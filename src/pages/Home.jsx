@@ -230,7 +230,7 @@ export default function Home() {
           selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
         <DiscoverSection mode="trending"  emoji="📖" title="مانجا رائجة"    type="manga" />
         <DiscoverSection mode="recommended" emoji="✨" title="مُقترح لك"    type="anime" />
-        <DiscoverSection mode="gems"      emoji="💎" title="جواهر مخفية"    type="anime" />
+        <DiscoverSection mode="gems"      emoji="💎" title="جواهر خفية"    type="anime" />
         <DiscoverSection mode="upcoming"  emoji="🕒" title="قريباً"        type="anime" />
       </div>
 

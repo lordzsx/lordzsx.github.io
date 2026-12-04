@@ -54,12 +54,12 @@ export default function MultiAccountSwitcher({ currentUser }) {
   const switchAccount = (account) => {
     if (account.email === currentUser?.email) { setOpen(false); return; }
     // Redirect to login pre-filling email hint
-    base44.auth.redirectToLogin(window.location.pathname);
+    (window.location.href = '/login?add=1');
     setOpen(false);
   };
 
   const addAccount = () => {
-    base44.auth.redirectToLogin(window.location.pathname);
+    (window.location.href = '/login?add=1');
   };
 
   const logout = (email) => {

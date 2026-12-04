@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { base44, isGoogleLoginEnabled } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,14 +9,15 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 
-// Google sign-in needs a Google Cloud client set up in Supabase first.
-const GOOGLE_ENABLED = false;
+
 import { toast } from "@/components/ui/use-toast";
 
 export default function Register() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [GOOGLE_ENABLED, setGoogleEnabled] = useState(false);
+  useEffect(() => { isGoogleLoginEnabled().then(setGoogleEnabled); }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
@@ -26,7 +27,11 @@ export default function Register() {
     e.preventDefault();
     setError("");
     if (password !== confirmPassword) {
-      setError("Passwords do not match");
+      setError("كلمتا المرور غير متطابقتين");
+      return;
+    }
+    if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
+      setError("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حروف وأرقام");
       return;
     }
     setLoading(true);
@@ -35,7 +40,7 @@ export default function Register() {
       if (res?.access_token) { window.location.href = "/"; return; }
       setShowOtp(true);
     } catch (err) {
-      setError(err.message || "Registration failed");
+      setError(err.message || "تعذّر إنشاء الحساب");
     } finally {
       setLoading(false);
     }
@@ -51,7 +56,7 @@ export default function Register() {
       }
       window.location.href = "/";
     } catch (err) {
-      setError(err.message || "Invalid verification code");
+      setError(err.message || "رمز التحقق غير صحيح");
     } finally {
       setLoading(false);
     }
@@ -62,11 +67,11 @@ export default function Register() {
     try {
       await base44.auth.resendOtp(email);
       toast({
-        title: "Code sent",
-        description: "Check your email for the new code.",
+        title: "تم إرسال الرمز",
+        description: "تحقق من بريدك للحصول على الرمز الجديد.",
       });
     } catch (err) {
-      setError(err.message || "Failed to resend code");
+      setError(err.message || "تعذّر إعادة إرسال الرمز");
     }
   };
 
@@ -78,7 +83,7 @@ export default function Register() {
     return (
       <AuthLayout
         icon={Mail}
-        title="Verify your email"
+        title="تأكيد بريدك الإلكتروني"
         subtitle={`We sent a code to ${email}`}
       >
         {error && (
@@ -112,16 +117,16 @@ export default function Register() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Verifying...
+              جارٍ التحقق...
             </>
           ) : (
-            "Verify"
+            "تأكيد"
           )}
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
-          Didn't receive the code?{" "}
+          لم يصلك الرمز؟{" "}
           <button onClick={handleResend} className="text-primary font-medium hover:underline">
-            Resend
+            إعادة الإرسال
           </button>
         </p>
       </AuthLayout>
@@ -131,13 +136,13 @@ export default function Register() {
   return (
     <AuthLayout
       icon={UserPlus}
-      title="Create your account"
-      subtitle="Sign up to get started"
+      title="إنشاء حساب جديد"
+      subtitle="سجّل لتبدأ مكتبتك في My Zord"
       footer={
         <>
-          Already have an account?{" "}
+          لديك حساب؟{" "}
           <Link to="/login" className="text-primary font-medium hover:underline">
-            Log in
+            سجّل الدخول
           </Link>
         </>
       }
@@ -149,7 +154,7 @@ export default function Register() {
         onClick={handleGoogle}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
+        المتابعة باستخدام Google
       </Button>
 
       <div className="relative mb-6">
@@ -170,7 +175,7 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">البريد الإلكتروني</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -178,7 +183,7 @@ export default function Register() {
               type="email"
               autoComplete="email"
               autoFocus
-              placeholder="you@example.com"
+              placeholder="you@example.com" dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"
@@ -187,7 +192,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">Password</Label>
+          <Label htmlFor="password">كلمة المرور</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -203,7 +208,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirm">Confirm Password</Label>
+          <Label htmlFor="confirm">تأكيد كلمة المرور</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -222,10 +227,10 @@ export default function Register() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Creating account...
+              جارٍ إنشاء الحساب...
             </>
           ) : (
-            "Create account"
+            "إنشاء الحساب"
           )}
         </Button>
       </form>

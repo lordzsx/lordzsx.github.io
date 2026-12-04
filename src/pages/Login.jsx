@@ -1,6 +1,6 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44 } from "@/api/base44Client";
+import { base44, isGoogleLoginEnabled } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -8,12 +8,13 @@ import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 
-// Google sign-in needs a Google Cloud client set up in Supabase first.
-const GOOGLE_ENABLED = false;
+
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [GOOGLE_ENABLED, setGoogleEnabled] = useState(false);
+  useEffect(() => { isGoogleLoginEnabled().then(setGoogleEnabled); }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -23,10 +24,16 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
-      const from = new URLSearchParams(window.location.search).get("from_url");
-      window.location.href = from && from.startsWith("/") && !from.startsWith("/login") ? from : "/";
+      // Only same-site paths: "//evil.com" or "/\\evil.com" must not leave the app.
+      const raw = new URLSearchParams(window.location.search).get("from_url");
+      let dest = "/";
+      try {
+        const u = new URL(raw || "/", window.location.origin);
+        if (u.origin === window.location.origin && !u.pathname.startsWith("/login")) dest = u.pathname + u.search + u.hash;
+      } catch { /* keep "/" */ }
+      window.location.href = dest;
     } catch (err) {
-      setError(err.message || "Invalid email or password");
+      setError(err.message || "البريد أو كلمة المرور غير صحيحة");
     } finally {
       setLoading(false);
     }
@@ -39,13 +46,13 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="Welcome back"
-      subtitle="Log in to your account"
+      title="مرحباً بعودتك"
+      subtitle="سجّل الدخول إلى مكتبتك"
       footer={
         <>
-          Don't have an account?{" "}
+          ليس لديك حساب؟{" "}
           <Link to="/register" className="text-primary font-medium hover:underline">
-            Create one
+            أنشئ حساباً
           </Link>
         </>
       }
@@ -57,7 +64,7 @@ export default function Login() {
         onClick={handleGoogle}
       >
         <GoogleIcon className="w-5 h-5 mr-2" />
-        Continue with Google
+        المتابعة باستخدام Google
       </Button>
 
       <div className="relative mb-6">
@@ -78,7 +85,7 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor="email">البريد الإلكتروني</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -86,7 +93,7 @@ export default function Login() {
               type="email"
               autoComplete="email"
               autoFocus
-              placeholder="you@example.com"
+              placeholder="you@example.com" dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="pl-10 h-12"
@@ -96,9 +103,9 @@ export default function Login() {
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password">كلمة المرور</Label>
             <Link to="/forgot-password" className="text-xs text-primary hover:underline">
-              Forgot password?
+              نسيت كلمة المرور؟
             </Link>
           </div>
           <div className="relative">
@@ -119,10 +126,10 @@ export default function Login() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              Logging in...
+              جارٍ الدخول...
             </>
           ) : (
-            "Log in"
+            "تسجيل الدخول"
           )}
         </Button>
       </form>

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { prefetchDetail } from '../lib/prefetch';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, ArrowRight, Star } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
@@ -12,6 +13,9 @@ const TITLES = {
   recommended: '✨ مُقترح لك',
   gems: '💎 جواهر خفية',
   airing: '📺 يُعرض الآن',
+  upcoming: '🗓️ قادم قريباً',
+  top: '🏆 الأعلى تقييماً',
+  new: '🆕 جديد',
 };
 
 function topGenre(items) {
@@ -112,6 +116,7 @@ export default function DiscoverSectionPage() {
                   <button
                     key={`${it.mal_id || it._anilist_id || i}`}
                     onClick={() => it.mal_id && navigate(`/discover/${navType}/${it.mal_id}`)}
+                    onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id); }}
                     className="text-right active:scale-95 transition-transform"
                   >
                     <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted/20 relative">
@@ -130,7 +135,7 @@ export default function DiscoverSectionPage() {
                         </div>
                       )}
                       <div className="absolute bottom-0 inset-x-0 p-2">
-                        <p className="text-[10px] font-bold text-white line-clamp-2 leading-tight">{getDisplayTitle(it)}</p>
+                        <p className="text-[10px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{getDisplayTitle(it)}</p>
                       </div>
                     </div>
                   </button>

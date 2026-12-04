@@ -11,6 +11,8 @@ import { getDisplayTitle, titleMatches } from '../lib/titleSystem';
 import { openQuickActions } from '../lib/quickActions';
 import { indicatorTransition } from '../lib/motion';
 import PosterCard from '@/components/media/PosterCard';
+import { prefetchDetail } from '@/lib/prefetch';
+import { typeLabelAr } from '@/lib/workKind';
 import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 
@@ -87,8 +89,8 @@ export default function Seasons() {
   const mounted = useRef(false);
 
   const years = useMemo(() => {
-    const top = Math.max(currentInfo.year, view.year) + 1;
-    return Array.from({ length: top - 1990 + 1 }, (_, i) => top - i);
+    const top = Math.max(currentInfo.year + 2, view.year);
+    return Array.from({ length: top - 1980 + 1 }, (_, i) => top - i);
   }, [currentInfo.year, view.year]);
 
   const label = `${SEASON_LABELS[view.season]} ${view.year}`;
@@ -222,10 +224,16 @@ export default function Seasons() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hasMore, loadingMore, loading, page, view, searchQuery]);
 
+  const [sortBy, setSortBy] = useState(() => sessionStorage.getItem('zord_seasons_sort') || 'popularity');
   const displayed = useMemo(() => {
-    if (!searchQuery.trim()) return items;
-    return items.filter(it => titleMatches(searchQuery, it));
-  }, [items, searchQuery]);
+    const list = searchQuery.trim() ? items.filter(it => titleMatches(searchQuery, it)) : items;
+    if (sortBy === 'popularity') return list; // the API already returns popularity order
+    const arr = [...list];
+    if (sortBy === 'score') arr.sort((a, b) => (b.score || 0) - (a.score || 0));
+    else if (sortBy === 'title') arr.sort((a, b) => String(getDisplayTitle(a)).localeCompare(String(getDisplayTitle(b))));
+    else if (sortBy === 'members') arr.sort((a, b) => (b.members || 0) - (a.members || 0));
+    return arr;
+  }, [items, searchQuery, sortBy]);
 
   const refresh = () => {
     setSearchQuery('');
@@ -354,9 +362,17 @@ export default function Seasons() {
               </button>
             )}
           </div>
-          <span className="px-2 py-2 rounded-xl bg-muted/15 border border-border/20 text-[11px] text-muted-foreground whitespace-nowrap">
-            حسب الشعبية
-          </span>
+          <select
+            value={sortBy}
+            onChange={e => { setSortBy(e.target.value); try { sessionStorage.setItem('zord_seasons_sort', e.target.value); } catch {} }}
+            aria-label="الترتيب"
+            className="px-2 py-2 rounded-xl bg-muted/15 border border-border/20 text-[11px] text-foreground outline-none"
+          >
+            <option value="popularity">الأكثر شعبية</option>
+            <option value="score">الأعلى تقييماً</option>
+            <option value="members">الأكثر متابعة</option>
+            <option value="title">أبجدياً</option>
+          </select>
           <button
             onClick={refresh}
             className="p-2 rounded-xl bg-muted/15 border border-border/20 text-muted-foreground active:scale-95"
@@ -486,10 +502,11 @@ function SeasonCard({ item, index, onClick }) {
       title={getDisplayTitle(item)}
       meta={item.year ? String(item.year) : ''}
       score={item.score}
-      topRight={item.type ? <span className="font-bold text-white">{item.type === 'TV' ? 'مسلسل' : item.type}</span> : null}
+      topRight={item.type ? <span className="font-bold text-white">{typeLabelAr(item)}</span> : null}
       isNew={!!item.airing}
       newLabel="مستمر"
       onClick={onClick}
+      onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id); }}
       onLongPress={() => openQuickActions(item, 'anime')}
     />
   );

@@ -14,6 +14,9 @@
  */
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+
+// Reader background chosen in Settings (zord_manga_bg)
+const readerBg = () => { try { return localStorage.getItem('zord_manga_bg') || '#000000'; } catch { return '#000000'; } };
 import { X, ChevronRight, ChevronLeft, BookOpen, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 
 // ─── Sequential Image Loader ──────────────────────────────────────────────────
@@ -201,7 +204,7 @@ export default function MangaReader({
 
   return (
     <div
-      className="fixed inset-0 z-[80] bg-black flex flex-col select-none"
+      className="fixed inset-0 z-[80] flex flex-col select-none" style={{ background: readerBg() }}
       onClick={touchUI}
       onTouchStart={touchUI}
     >
@@ -353,7 +356,7 @@ export default function MangaReader({
 // ─── Shell for loading/error/empty states ─────────────────────────────────────
 function ReaderShell({ children, onClose }) {
   return (
-    <div className="fixed inset-0 z-[80] bg-black flex flex-col">
+    <div className="fixed inset-0 z-[80] flex flex-col" style={{ background: readerBg() }}>
       <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
         <button onClick={onClose} className="p-2 rounded-full bg-white/10">
           <X size={18} className="text-white" />

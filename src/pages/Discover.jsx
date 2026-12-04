@@ -7,6 +7,7 @@ import { jikanList } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
+import { prefetchDetail } from '../lib/prefetch';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import DiscoverSections from '../components/discover/DiscoverSections';
 import { mangaKind, typeLabelAr, KIND_BADGE, MANGA_TYPE_FILTERS } from '../lib/workKind';
@@ -80,33 +81,33 @@ const GENRES = [
 const UNIQUE_GENRES = GENRES.filter((g, i, a) => a.findIndex(x => x.id === g.id) === i);
 
 const GENRES_AR = [
-  // أساسية
-  { id: 1, name: 'اكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
+  // Genres (MAL ids)
+  { id: 1, name: 'أكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
   { id: 8, name: 'دراما' }, { id: 10, name: 'فانتازيا' }, { id: 14, name: 'رعب' },
   { id: 7, name: 'غموض' }, { id: 22, name: 'رومانسي' }, { id: 24, name: 'خيال علمي' },
-  { id: 36, name: 'شونين' }, { id: 23, name: 'مدرسي' }, { id: 30, name: 'رياضي' },
-  { id: 17, name: 'فنون قتالية' }, { id: 38, name: 'عسكري' }, { id: 62, name: 'ايسيكاي' },
-  { id: 32, name: 'فضاء' }, { id: 18, name: 'موسيقى' }, { id: 40, name: 'نفسي' },
-  { id: 46, name: 'جوسي' }, { id: 63, name: 'جريمة' }, { id: 11, name: 'لعبة' },
-  { id: 13, name: 'تاريخي' }, { id: 15, name: 'أطفال' }, { id: 16, name: 'خارق للطبيعة' },
-  { id: 19, name: 'سامواري' }, { id: 33, name: 'شريحة من الحياة' }, { id: 6, name: 'مصاص دماء' },
-  { id: 48, name: 'محاكاة ساخرة' }, { id: 50, name: 'مأساة' }, { id: 5, name: 'أبراج' },
-  { id: 3, name: 'سيارات' }, { id: 21, name: 'شيطاني' }, { id: 31, name: 'استكشاف' },
-  // +18 / محتوى للبالغين
-  { id: 9, name: 'إيتشي 🔞' }, { id: 12, name: 'هينتاي 🔞' }, { id: 35, name: 'حريم 🔞' },
-  { id: 49, name: 'إيروتيكا 🔞' }, { id: 26, name: 'Girls Love 🔞' }, { id: 28, name: 'Boys Love 🔞' },
-  // إضافية
-  { id: 20, name: 'أبطال خارقون' }, { id: 25, name: 'نبلاء' }, { id: 27, name: 'سحر' },
-  { id: 34, name: 'بناء مملكة' }, { id: 37, name: 'تحقيق' }, { id: 39, name: 'رعاية' },
-  { id: 41, name: 'قراصنة' }, { id: 42, name: 'آلهة' }, { id: 43, name: 'مستذئبين' },
-  { id: 44, name: 'تنانين' }, { id: 45, name: 'أشباح' }, { id: 47, name: 'عودة بالزمن' },
-  { id: 51, name: 'بطل مضاد' }, { id: 52, name: 'عبقري' }, { id: 53, name: 'فقدان الذاكرة' },
-  { id: 54, name: 'سياسة' }, { id: 55, name: 'ألعاب VR' }, { id: 56, name: 'زواج مدبر' },
-  { id: 57, name: 'مثلث حب' }, { id: 58, name: 'تقمص' }, { id: 59, name: 'زراعة' },
-  { id: 60, name: 'زنزانة وداجن' }, { id: 64, name: 'مكان العمل' }, { id: 67, name: 'عصابات شوارع' },
-  // جديدة مطلوبة
-  { id: 38, name: 'نهاية العالم ☠️' }, { id: 73, name: 'زومبي 🧟' }, { id: 76, name: 'ما بعد الكارثة' },
-  { id: 75, name: 'بقاء على قيد الحياة' }, { id: 77, name: 'نهاية البشرية' },
+  { id: 36, name: 'شريحة من الحياة' }, { id: 30, name: 'رياضي' }, { id: 37, name: 'خارق للطبيعة' },
+  { id: 41, name: 'تشويق' }, { id: 46, name: 'حائز على جوائز' }, { id: 47, name: 'طبخ' },
+  { id: 5, name: 'تجريبي' }, { id: 9, name: 'إيتشي' },
+  // Demographics
+  { id: 27, name: 'شونين' }, { id: 42, name: 'سينين' }, { id: 25, name: 'شوجو' },
+  { id: 43, name: 'جوسي' }, { id: 15, name: 'أطفال' },
+  // Themes
+  { id: 62, name: 'إيسيكاي' }, { id: 72, name: 'تناسخ' }, { id: 23, name: 'مدرسي' },
+  { id: 17, name: 'فنون قتالية' }, { id: 38, name: 'عسكري' }, { id: 18, name: 'ميكا' },
+  { id: 40, name: 'نفسي' }, { id: 13, name: 'تاريخي' }, { id: 6, name: 'أساطير' },
+  { id: 21, name: 'ساموراي' }, { id: 29, name: 'فضاء' }, { id: 32, name: 'مصاصو دماء' },
+  { id: 31, name: 'قوى خارقة' }, { id: 76, name: 'بقاء' }, { id: 78, name: 'سفر عبر الزمن' },
+  { id: 79, name: 'ألعاب فيديو' }, { id: 11, name: 'ألعاب استراتيجية' }, { id: 59, name: 'رهانات عالية' },
+  { id: 58, name: 'دموي' }, { id: 39, name: 'تحقيق' }, { id: 68, name: 'جريمة منظمة' },
+  { id: 55, name: 'جانحون' }, { id: 19, name: 'موسيقى' }, { id: 60, name: 'آيدول' },
+  { id: 20, name: 'محاكاة ساخرة' }, { id: 57, name: 'كوميديا ساخرة' }, { id: 63, name: 'إياشيكي (مريح)' },
+  { id: 48, name: 'مكان العمل' }, { id: 50, name: 'شخصيات بالغة' }, { id: 67, name: 'طبي' },
+  { id: 3, name: 'سباقات' }, { id: 77, name: 'رياضات جماعية' }, { id: 54, name: 'رياضات قتالية' },
+  { id: 66, name: 'فتاة ساحرة' }, { id: 82, name: 'فانتازيا حضرية' }, { id: 83, name: 'الشريرة' },
+  { id: 35, name: 'حريم' }, { id: 73, name: 'حريم عكسي' }, { id: 64, name: 'مثلث حب' },
+  { id: 53, name: 'رعاية أطفال' }, { id: 71, name: 'حيوانات أليفة' }, { id: 69, name: 'ثقافة الأوتاكو' },
+  // Adult (hidden from the filter)
+  { id: 12, name: 'Hentai' }, { id: 49, name: 'Erotica' }, { id: 26, name: 'Girls Love' }, { id: 28, name: 'Boys Love' },
 ];
 
 // تصنيفات محجوبة تلقائياً (Hentai/Erotica/BL/GL فقط — Ecchi وHarem مسموح بهما)
@@ -597,7 +598,7 @@ function DiscoverCard({ item, index, onClick, section }) {
       transition={{ delay: Math.min(index * 0.02, 0.4) }}
       whileTap={{ scale: 0.95 }}
       onClick={lp.wrapClick(onClick)}
-      onPointerDown={lp.onPointerDown}
+      onPointerDown={(e) => { if (item.mal_id) prefetchDetail(section, item.mal_id); lp.onPointerDown(e); }}
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
@@ -624,7 +625,7 @@ function DiscoverCard({ item, index, onClick, section }) {
           </div>
         )}
         <div className="absolute bottom-0 left-0 right-0 p-2">
-          <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight">{getDisplayTitle(item)}</h3>
+          <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{getDisplayTitle(item)}</h3>
         </div>
       </div>
     </motion.div>

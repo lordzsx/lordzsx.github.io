@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Compass, Shield, BarChart3, Users, Info, Mail } from 'lucide-react';
+import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Compass, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
@@ -65,7 +65,7 @@ export default function SystemDrawer({ open, onClose }) {
             {/* Header */}
             <div className="flex items-center justify-between px-5 pt-12 pb-6 border-b border-border/20">
               <div>
-                <p className="text-xl font-black" style={{ color: '#DC143C' }}>ZORD</p>
+                <p className="text-xl font-black"><span style={{ color: "#fff" }}>My </span><span style={{ color: "#DC143C" }}>Zord</span></p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">النظام</p>
               </div>
               <button
@@ -152,6 +152,15 @@ export default function SystemDrawer({ open, onClose }) {
                 </Link>
               )}
             </nav>
+
+            {/* Logout */}
+            <button
+              onClick={() => { onClose(); base44.auth.logout('/login'); }}
+              className="mx-5 mb-5 px-4 py-3 rounded-2xl border flex items-center gap-3 text-sm font-bold"
+              style={{ borderColor: 'rgba(220,20,60,0.3)', color: '#ff6b81', background: 'rgba(220,20,60,0.06)', marginBottom: 'calc(var(--safe-bottom) + 20px)' }}
+            >
+              <LogOut size={18} /> تسجيل الخروج
+            </button>
           </motion.div>
         </>
       )}

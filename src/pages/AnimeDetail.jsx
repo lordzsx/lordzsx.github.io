@@ -9,13 +9,15 @@ import { base44 } from '@/api/base44Client';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import WhereToWatch from '../components/WhereToWatch';
+import { toast } from '@/components/ui/use-toast';
+import { addToActivityLog } from './ActivityLog';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users, RefreshCw,
-  BookOpen, ChevronDown, ChevronUp, AlertCircle
+  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2
 } from 'lucide-react';
-import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled } from '../lib/storage';
+import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import LibraryContextMenu from '../components/LibraryContextMenu';
 import { getBestImage } from '../lib/imageUtils';
@@ -55,7 +57,7 @@ export default function AnimeDetail() {
   const [characters, setCharacters]         = useState([]);
   const [loading, setLoading]               = useState(true);
   const [selectedStatus, setSelectedStatus] = useState(null);
-  const [isFav, setIsFav]                   = useState(false);
+  const [isFav, setIsFav]                   = useState(() => isFavorite(`mal_${id}`, type));
   const [notifOn, setNotifOn]               = useState(() => isNotifEnabled(`mal_${id}`, type));
   const [copied, setCopied]                 = useState(false);
   const copyTimer = useRef(null);
@@ -95,7 +97,7 @@ export default function AnimeDetail() {
     setArabicSynopsis(null);
     setSynopsisExpanded(false);
     setSelectedStatus(null);
-    setIsFav(false);
+    setIsFav(isFavorite(`mal_${id}`, type));
     setRelations([]);
     setMdxId(null);
     setMdxChapters([]);
@@ -110,6 +112,15 @@ export default function AnimeDetail() {
         const data = json.data;
         setItem(data);
         setLoading(false);
+        // every opened work goes to the activity log (سجل النشاط)
+        try {
+          addToActivityLog({
+            id: `${isAnime ? 'anime' : 'manga'}_${id}`, malId: String(id), section: isAnime ? 'anime' : 'manga',
+            title: getDisplayTitle(data), imageUrl: getBestImage(data.images),
+            genre: (data.genres || []).map(g => g.name).slice(0, 3).join(', '),
+            score: data.score || null, status: data.status || null,
+          });
+        } catch { /* ignore */ }
 
         // Characters + relations only AFTER the main item is on screen — the
         // hero never waits behind secondary requests.
@@ -223,7 +234,7 @@ export default function AnimeDetail() {
   const handleFav = () => {
     if (!item) return;
     toggleFavorite({ id: `mal_${id}`, title: item.title, imageUrl: getBestImage(item.images), score: item.score }, type);
-    setIsFav(f => !f);
+    setIsFav(isFavorite(`mal_${id}`, type)); // read back the real saved state
   };
 
   const handleNotif = () => {
@@ -347,7 +358,7 @@ export default function AnimeDetail() {
 
             {/* Right side: title + meta + actions */}
             <div className="flex-1 min-w-0 pt-1">
-              <h1
+              <h1 dir="auto"
                 className="text-lg font-black text-white leading-snug mb-0.5 no-callout"
                 style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
                 onTouchStart={startCopyTitle} onTouchEnd={cancelCopyTitle} onTouchMove={cancelCopyTitle}
@@ -394,8 +405,8 @@ export default function AnimeDetail() {
                 {isAnime ? '▶  شاهد الآن' : '📖  اقرأ الآن'}
               </button>
 
-              {/* Library + Favorite + Notifications row */}
-              <div className="flex gap-2">
+              {/* Library + Favorite + Notifications + Share row */}
+              <div className="flex gap-1.5">
                 <div className="flex-1 min-w-0">
                   <LibraryButton
                     selectedStatus={selectedStatus}
@@ -409,7 +420,7 @@ export default function AnimeDetail() {
                   />
                 </div>
                 <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav}
-                  className={`flex items-center justify-center px-3 py-2 rounded-xl border transition-all ${
+                  className={`flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border transition-all ${
                     isFav ? 'bg-[#1c1c1c] border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-border/30 text-white/50'
                   }`}
                   aria-label="المفضلة"
@@ -417,12 +428,25 @@ export default function AnimeDetail() {
                   <Heart size={15} className={isFav ? 'fill-red-400' : ''} />
                 </motion.button>
                 <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif}
-                  className={`flex items-center justify-center px-3 py-2 rounded-xl border transition-all ${
+                  className={`flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border transition-all ${
                     notifOn ? 'bg-[#1c1c1c] border-primary/40 text-primary' : 'bg-[#1c1c1c] border-border/30 text-white/50'
                   }`}
                   aria-label="الإشعارات"
                 >
                   <Bell size={15} className={notifOn ? 'fill-primary' : ''} />
+                </motion.button>
+                <motion.button whileTap={{ scale: 0.88 }} onClick={async () => {
+                    const url = `${window.location.origin}/discover/${type}/${id}`;
+                    const title = getDisplayTitle(item);
+                    try {
+                      if (navigator.share) await navigator.share({ title: `${title} • My Zord`, url });
+                      else { await navigator.clipboard.writeText(url); toast({ title: 'تم نسخ رابط العمل' }); }
+                    } catch { /* cancelled */ }
+                  }}
+                  className="flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border bg-[#1c1c1c] border-border/30 text-white/50"
+                  aria-label="مشاركة العمل"
+                >
+                  <Share2 size={15} />
                 </motion.button>
               </div>
               {notifOn && !notifEligible && (
@@ -481,8 +505,8 @@ export default function AnimeDetail() {
               {item.genres?.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-1.5">
                   {item.genres.map((g, i) => (
-                    <button key={g.mal_id}
-                      onClick={() => navigate(`/discover?type=${isAnime ? 'anime' : 'manga'}&genreId=${g.mal_id}`)}
+                    <button key={`${g.mal_id}-${g.name}`} disabled={!g.mal_id}
+                      onClick={() => g.mal_id && navigate(`/discover?type=${isAnime ? 'anime' : 'manga'}&genreId=${g.mal_id}`)}
                       className={`text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
                       {g.name}
                     </button>

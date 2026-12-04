@@ -2,6 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useCallback } fr
 import { base44, supabase } from '@/api/base44Client';
 import { setCurrentUserEmail } from '@/lib/contentFilter';
 import { initUserStore } from '@/lib/userStore';
+import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
 
 const AuthContext = createContext();
@@ -40,6 +41,9 @@ export const AuthProvider = ({ children }) => {
     checkUserAuth();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') checkUserAuth();
+      if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
+        base44.auth.me().then((me) => rememberAccount(me)).catch(() => {});
+      }
     });
     return () => sub.subscription.unsubscribe();
   }, [checkUserAuth]);

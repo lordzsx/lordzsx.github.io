@@ -85,7 +85,7 @@ export default function ItemCard({ item, onEdit, onDelete, onFavorite, isFav, in
 
       {/* Title box — separated below image */}
       <div className="bg-black px-2 py-2">
-        <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight">{item.title}</h3>
+        <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{item.title}</h3>
         {statusCfg && (
           <span className={`inline-block mt-1 text-[9px] px-1.5 py-0.5 rounded-full font-bold text-white ${statusCfg.bg}`}>
             {item.status}

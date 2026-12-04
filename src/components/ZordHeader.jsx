@@ -3,6 +3,7 @@ import { Menu, Search } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import GlobalSearch from './GlobalSearch';
 import NotificationsBell from './NotificationsBell';
+import NovaPanel from './NovaPanel';
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -14,6 +15,7 @@ export function isNewKSA(dateStr) {
 export default function ZordHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [novaOpen, setNovaOpen] = useState(false);
 
   useEffect(() => {
     const handleKey = (e) => {
@@ -45,7 +47,7 @@ export default function ZordHeader() {
       <header
         className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between"
         style={{
-          background: '#000000',
+          background: 'hsl(var(--background))',
           borderBottom: '1px solid rgba(255,255,255,0.06)',
           direction: 'ltr',
           paddingTop: 'var(--safe-top)',
@@ -55,19 +57,14 @@ export default function ZordHeader() {
         }}
       >
         {/* Logo — always far left */}
-        <span
-          className="text-2xl font-black tracking-widest select-none"
-          style={{ color: '#DC143C', fontFamily: 'inherit' }}
-          onDoubleClick={() => {
-            if (window.confirm('الدخول إلى وضع الضيف؟ سيتم مسح الجلسة.')) {
-              localStorage.clear();
-              sessionStorage.clear();
-              window.location.href = '/';
-            }
-          }}
-        >
-          ZORD
-        </span>
+        <a href="/" className="flex items-center gap-2 select-none" style={{ textDecoration: 'none' }} draggable={false}>
+          <img src="/logo.jpg" alt="My Zord" width={38} height={38} draggable={false}
+            style={{ borderRadius: 11, boxShadow: '0 0 14px rgba(220,20,60,0.45)', border: '1px solid rgba(220,20,60,0.35)' }} />
+          <span className="font-black select-none" style={{ fontSize: 19, letterSpacing: 0.5, lineHeight: 1 }}>
+            <span style={{ color: '#ffffff' }}>My </span>
+            <span style={{ color: '#DC143C' }}>Zord</span>
+          </span>
+        </a>
 
         {/* Buttons far right: [Q] [Nova] [≡] */}
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -86,6 +83,8 @@ export default function ZordHeader() {
 
           {/* Nova */}
           <button
+            aria-label="Nova"
+            onClick={() => setNovaOpen(true)}
             style={{ ...btnStyle, paddingLeft: 12, paddingRight: 12, height: 46, gap: 7 }}
             onTouchStart={() => {}}
           >
@@ -115,6 +114,7 @@ export default function ZordHeader() {
 
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+      <NovaPanel open={novaOpen} onClose={() => setNovaOpen(false)} />
     </>
   );
 }

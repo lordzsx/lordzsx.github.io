@@ -63,7 +63,7 @@ export default function ProfileHeader({
             <input
               ref={fileRef}
               type="file"
-              accept="image/*"
+              accept="image/png,image/jpeg,image/webp,image/gif"
               className="hidden"
               onChange={(e) => { const f = e.target.files?.[0]; if (f) onUploadPhoto(f); e.target.value = ''; }}
             />
@@ -91,7 +91,7 @@ export default function ProfileHeader({
               </div>
             ) : (
               <div className="flex items-center gap-1.5">
-                <h2 className="text-lg font-black text-white truncate">{user?.full_name || 'مستخدم ZORD'}</h2>
+                <h2 className="text-lg font-black text-white truncate">{user?.full_name || 'مستخدم My Zord'}</h2>
                 <button onClick={() => { setName(user?.full_name || ''); setEditing(true); }} className="text-white/35 active:scale-90 transition-transform">
                   <Edit2 size={12} />
                 </button>

@@ -94,7 +94,7 @@ export default function SelectableItemCard({
       {/* Title */}
       {/* Fixed-height caption — every card in a row ends on the same line */}
       <div className="bg-black px-2 py-1.5 h-[50px] flex flex-col overflow-hidden">
-        <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight">{item.title}</h3>
+        <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{item.title}</h3>
         {display.label && (
           <span className="mt-auto inline-block self-start max-w-full truncate text-[8.5px] px-1.5 py-0.5 rounded-full font-bold text-white" style={{ background: display.color }}>
             {display.label}

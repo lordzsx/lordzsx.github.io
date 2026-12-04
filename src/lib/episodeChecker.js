@@ -77,7 +77,7 @@ export async function checkNewEpisodes() {
       title,
       imageUrl,
       number,
-      message: number ? `حلقة ${number} متوفرة الآن 🔥` : 'حلقة جديدة متوفرة الآن 🔥',
+      message: number ? `الحلقة ${number} متوفرة الآن` : 'حلقة جديدة متوفرة الآن',
       path,
     });
 
@@ -85,9 +85,10 @@ export async function checkNewEpisodes() {
     dispatch({ malId, title, type: 'anime', number, imageUrl, isFirstRelease: false }, false).catch(() => {});
 
     if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
-      showNotificationSW(`🎌 ${title}`, {
-        body: number ? `▶️ حلقة ${number} متاحة — اضغط للمشاهدة` : '▶️ حلقة جديدة متاحة — اضغط للمشاهدة',
-        icon: NOTIF_ICON,
+      showNotificationSW(title, {
+        body: number ? `الحلقة ${number} متاحة الآن • اضغط لفتح العمل` : 'حلقة جديدة متاحة الآن • اضغط لفتح العمل',
+        icon: '/icon-192.png',
+        ...(imageUrl ? { image: imageUrl } : {}),
         badge: NOTIF_BADGE,
         tag: `ep_${malId}_${dateStr}`,
         data: { path },

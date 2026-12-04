@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Heart, Tv, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
-import { getSection, toggleFavorite } from '../lib/storage';
+import { getSection, toggleFavorite, useLibraryVersion } from '../lib/storage';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
@@ -16,6 +16,7 @@ const TYPE_TABS = [
 ];
 
 export default function Favorites() {
+  useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   useScrollRestoration('favorites');
   const [items, setItems] = useState(() => getSection('favorites'));
@@ -53,7 +54,7 @@ export default function Favorites() {
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 lg:gap-3">
           {filtered.map((item, i) => (
-            <FavCard key={item.id} item={item} i={i} onRemove={() => handleRemove(item)} onClick={() => navigate(`/discover/${item.type}/${item.originalId}`)} />
+            <FavCard key={item.id} item={item} i={i} onRemove={() => handleRemove(item)} onClick={() => navigate(`/discover/${item.type || "anime"}/${String(item.originalId || "").replace(/^mal_/, "")}`)} />
           ))}
         </div>
       )}
@@ -97,7 +98,7 @@ function FavCard({ item, i, onRemove, onClick }) {
         </div>
         <button onClick={onRemove} className="absolute bottom-10 left-1 opacity-0 group-hover:opacity-100 transition-opacity text-[9px] text-crimson glass rounded px-1.5 py-0.5">إزالة</button>
         <div className="absolute bottom-0 left-0 right-0 p-2">
-          <h3 className="text-xs font-bold text-white line-clamp-2">{item.title}</h3>
+          <h3 className="text-xs font-bold text-white line-clamp-2" dir="auto">{item.title}</h3>
         </div>
       </div>
     </motion.div>

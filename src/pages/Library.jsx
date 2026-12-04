@@ -1,7 +1,8 @@
 import { useState, useEffect, useRef } from 'react';
+import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2, SlidersHorizontal, CheckCircle } from 'lucide-react';
-import { getSection, toggleFavorite, deleteItem, updateItem, setNotifEnabled } from '../lib/storage';
+import { getSection, toggleFavorite, deleteItem, updateItem, setNotifEnabled, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
@@ -67,18 +68,6 @@ const TYPE_RANK = {
 };
 const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;
 
-function normalizeTitle(title) {
-  if (!title) return '';
-  return title
-    .replace(/\s*[-:]\s*(season|part|cour|nd|rd|th|st)\s*\d+/gi, '')
-    .replace(/\s+(2|3|4|5|6|7|8|9|10)$/i, '')
-    .replace(/\s*\d+(?:st|nd|rd|th)\s*season/gi, '')
-    .replace(/\s*season\s*\d+/gi, '')
-    .replace(/\s*part\s*\d+/gi, '')
-    .replace(/\s*cour\s*\d+/gi, '')
-    .replace(/\s*\(.*?\)/g, '')
-    .trim().toLowerCase();
-}
 
 // Group parts of one franchise — keyed by section so anime and manga never merge.
 function groupByFranchise(items) {
@@ -135,6 +124,7 @@ function useSmartSearch(section, searchQuery) {
 }
 
 export default function Library() {
+  useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   useScrollRestoration('library');
   const [savedLib] = useState(() => loadPageState('library') || {});

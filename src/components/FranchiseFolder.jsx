@@ -24,6 +24,11 @@ function computeSeriesStatus(parts, section) {
   if (statuses.some(s => s === 'معلّق')) return 'معلّق';
   if (statuses.every(s => !s || PLAN.includes(s))) return planLbl;
   if (statuses.every(s => s === 'مكتمل')) return 'مكتمل';
+  // dropped only when every part is dropped; a mix of finished + later means
+  // the series is still in progress (watch later for the rest)
+  if (statuses.every(s => s === 'متروك')) return 'متروك';
+  if (statuses.some(s => PLAN.includes(s))) return planLbl;
+  if (statuses.some(s => s === 'مكتمل')) return 'مكتمل';
   return 'متروك';
 }
 
@@ -147,7 +152,7 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
 
         {/* Same title block as a single card, so every row stays level */}
         <div className="bg-black px-2 py-1.5 h-[50px] flex flex-col overflow-hidden">
-          <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight">{seriesName}</h3>
+          <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{seriesName}</h3>
           <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{partsCount} أجزاء · مجلد</span>
         </div>
       </motion.div>

@@ -118,6 +118,29 @@
     -webkit-tap-highlight-color: transparent;
   }
 
+  /* No long-press text selection anywhere: on Android Chrome a selection opens
+     Google's "Touch to Search" / Lens panel. Inputs and .selectable stay usable. */
+  /* "Dim" background option (Settings > المظهر): dark gray instead of pure black */
+  html.dim {
+    --background: 0 0% 8%;
+    --card: 0 0% 12%;
+    --popover: 0 0% 10%;
+    --muted: 0 0% 15%;
+    --border: 0 0% 20%;
+  }
+  html.dim, html.dim body, html.dim #root { background-color: hsl(0 0% 8%) !important; }
+
+  html, body {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  input, textarea, [contenteditable="true"], .selectable, .selectable * {
+    -webkit-touch-callout: default;
+    -webkit-user-select: text;
+    user-select: text;
+  }
+
   /* Disable native long-press menu (Copy/Download/Share image) on all images */
   img {
     -webkit-touch-callout: none;

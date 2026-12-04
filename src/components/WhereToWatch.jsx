@@ -19,7 +19,7 @@ export default function WhereToWatch({ malId, isAnime }) {
     })
       .then(r => r.json())
       .then(j => {
-        const list = (j?.data?.Media?.externalLinks || []).filter(l => l.type === 'STREAMING');
+        const list = (j?.data?.Media?.externalLinks || []).filter(l => l.type === 'STREAMING' && /^https?:\/\//i.test(l.url || ''));
         cache.set(key, list);
         if (alive) setLinks(list);
       })

@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import { jikanGet } from '../lib/jikan';
+import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowRight, Eye, EyeOff, Sword, User, Mic } from 'lucide-react';
@@ -18,10 +20,13 @@ export default function CharacterDetail() {
   useEffect(() => {
     window.scrollTo(0, 0);
     setLoading(true);
-    fetch(`https://api.jikan.moe/v4/characters/${id}/full`)
-      .then(r => r.json())
+    // "al-123" = an AniList character (shown when MAL/Jikan was unavailable)
+    const load = String(id).startsWith('al-')
+      ? anilistCharacter(String(id).slice(3)).then(data => ({ data }))
+      : jikanGet(`/characters/${id}/full`);
+    load
       .then(json => {
-        const data = json.data;
+        const data = json?.data;
         setChar(data);
         setLoading(false);
         if (data?.about) {

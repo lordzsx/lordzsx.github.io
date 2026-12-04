@@ -84,7 +84,7 @@ function normalizeMedia(m){
     episodes: m.episodes ?? null, chapters: m.chapters ?? null, volumes: m.volumes ?? null, duration: m.duration ?? null,
     rating: null,
     season: cap(m.season), year: m.seasonYear || m.startDate?.year || null,
-    genres: (m.genres || []).map(g => ({ mal_id: 0, name: g })),
+    genres: (m.genres || []).map(g => ({ mal_id: AL_GENRE_TO_MAL[g] || 0, name: g })),
     explicit_genres: [], themes: [], demographics: [],
     studios: (m.studios?.nodes || []).map(s => ({ mal_id: s.id, name: s.name })),
     broadcast: null,
@@ -116,6 +116,26 @@ function pageInfo(p){
            : { has_next_page: false };
 }
 
+
+// MAL genre/theme id → AniList genre or tag (so Discover filters keep working on the fallback)
+const MAL_TO_AL = {
+  1:['g','Action'],2:['g','Adventure'],4:['g','Comedy'],8:['g','Drama'],10:['g','Fantasy'],14:['g','Horror'],
+  7:['g','Mystery'],22:['g','Romance'],24:['g','Sci-Fi'],36:['g','Slice of Life'],30:['g','Sports'],
+  37:['g','Supernatural'],41:['g','Thriller'],9:['g','Ecchi'],18:['g','Mecha'],19:['g','Music'],
+  40:['g','Psychological'],66:['g','Mahou Shoujo'],
+  27:['t','Shounen'],42:['t','Seinen'],25:['t','Shoujo'],43:['t','Josei'],15:['t','Kids'],
+  62:['t','Isekai'],72:['t','Reincarnation'],23:['t','School'],17:['t','Martial Arts'],38:['t','Military'],
+  13:['t','Historical'],6:['t','Mythology'],21:['t','Samurai'],29:['t','Space'],32:['t','Vampire'],
+  31:['t','Super Power'],76:['t','Survival'],78:['t','Time Manipulation'],79:['t','Video Games'],
+  11:['t','Strategy Game'],58:['t','Gore'],39:['t','Detective'],68:['t','Organized Crime'],
+  55:['t','Delinquents'],60:['t','Idol'],20:['t','Parody'],63:['t','Iyashikei'],48:['t','Workplace'],
+  50:['t','Adult Cast'],67:['t','Medicine'],3:['t','Motorcycles'],77:['t','Team Sports'],54:['t','Boxing'],
+  82:['t','Urban Fantasy'],83:['t','Villainess'],35:['t','Male Harem'],73:['t','Female Harem'],
+  64:['t','Love Triangle'],53:['t','Child Care'],71:['t','Pets'],69:['t','Otaku Culture'],47:['t','Food'],
+  57:['t','Satire'],46:['t','Award Winning'],5:['t','Avant Garde'],59:['t','Gambling'],
+};
+const AL_GENRE_TO_MAL = Object.fromEntries(Object.entries(MAL_TO_AL).filter(([,v])=>v[0]==='g').map(([k,v])=>[v[1],Number(k)]));
+
 // ─── /anime or /manga list ──────────────────────────────────────────────────
 const SORT_MAP = { start_date:'START_DATE_DESC', start_date_desc:'START_DATE_DESC', mal_id:'ID_DESC', id:'ID_DESC', score:'SCORE_DESC', popularity:'POPULARITY_DESC', members:'POPULARITY_DESC', favorites:'FAVOURITES_DESC', title:'TITLE_ROMAJI_DESC' };
 const SORT_ASC = { start_date:'START_DATE', mal_id:'ID', score:'SCORE', popularity:'POPULARITY', members:'POPULARITY', title:'TITLE_ROMAJI' };
@@ -125,8 +145,17 @@ async function listPath(base, params){
   const type = isAnime ? 'ANIME' : 'MANGA';
   const page = parseInt(params.get('page') || '1');
   const perPage = Math.min(parseInt(params.get('limit') || '24'), 50);
-  if (params.get('genres')) return null; // MAL genre ids not mappable to AniList reliably
   const args = [`type: ${type}`, `isAdult: false`];
+  if (params.get('genres')) {
+    const ids = params.get('genres').split(',').map(Number);
+    const g = [], t = [];
+    for (const id of ids) { const m = MAL_TO_AL[id]; if (!m) return null; (m[0] === 'g' ? g : t).push(m[1]); }
+    if (g.length) args.push(`genre_in: ${JSON.stringify(g)}`);
+    for (const tag of t) args.push(`tag_in: ${JSON.stringify([tag])}`);
+    if (t.length > 1) return null; // GraphQL can't repeat tag_in; let Jikan handle multi-tag
+  }
+  const sd = params.get('start_date');
+  if (sd && /^\d{4}/.test(sd)) { const y = parseInt(sd); args.push(`startDate_greater: ${y}0000`, `startDate_lesser: ${y}1232`); }
   const searchTerm = params.get('q');
   if (searchTerm) args.push(`search: "${String(searchTerm).replace(/["\\\n]/g, ' ')}"`);
   const st = params.get('status');
@@ -141,6 +170,7 @@ async function listPath(base, params){
   if (!isAnime && tf === 'manhua') args.push('format: MANGA', 'countryOfOrigin: "CN"');
   const ob = params.get('order_by') || 'popularity';
   const asc = params.get('sort') === 'asc';
+  if (ob === 'start_date' && asc && !sd) args.push('startDate_greater: 10000000'); // oldest released first, not undated upcoming
   const sortEnum = (asc ? SORT_ASC[ob] : SORT_MAP[ob]) || 'POPULARITY_DESC';
   args.push(`sort: ${sortEnum}`);
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;
@@ -357,6 +387,67 @@ export async function upcomingWorks(mediaType = 'anime', page = 1, perPage = 24)
   return { items, hasNext: !!(d.Page.pageInfo && d.Page.pageInfo.hasNextPage) };
 }
 
+
+// ─── /{type}/{id}/characters, /relations, /recommendations ────────────────────
+const REL_MAP = { PREQUEL:'Prequel', SEQUEL:'Sequel', SIDE_STORY:'Side story', ALTERNATIVE:'Alternative version', SPIN_OFF:'Spin-off', ADAPTATION:'Adaptation', SOURCE:'Adaptation', PARENT:'Parent story', SUMMARY:'Summary', CHARACTER:'Character', COMPILATION:'Summary', CONTAINS:'Other', OTHER:'Other' };
+
+async function subPath(base){
+  const m = base.match(/^\/(anime|manga)\/(\d+)\/(characters|relations|recommendations)$/);
+  if (!m) return null;
+  const type = m[1] === 'anime' ? 'ANIME' : 'MANGA';
+  const id = parseInt(m[2]);
+  if (m[3] === 'characters') {
+    const q = `{ Media(idMal:${id}, type:${type}){ characters(sort:[ROLE, RELEVANCE], perPage:40){ edges{ role node{ id name{ full native } image{ large medium } favourites } voiceActors(language:JAPANESE){ id name{ full } image{ medium } } } } } }`;
+    const d = await gql(q);
+    const edges = d?.Media?.characters?.edges || [];
+    return { data: edges.filter(e => e.node).map(e => ({
+      // AniList character ids are not MAL ids: "al-" routes the character page to AniList
+      character: { mal_id: `al-${e.node.id}`, name: e.node.name?.full || '', images: { jpg: { image_url: e.node.image?.large || e.node.image?.medium }, webp: { image_url: e.node.image?.large || e.node.image?.medium } } },
+      role: e.role === 'MAIN' ? 'Main' : 'Supporting',
+      favorites: e.node.favourites || 0,
+      voice_actors: (e.voiceActors || []).map(v => ({ language: 'Japanese', person: { mal_id: 0, name: v.name?.full, images: { jpg: { image_url: v.image?.medium } } } })),
+    })) };
+  }
+  if (m[3] === 'relations') {
+    const q = `{ Media(idMal:${id}, type:${type}){ relations{ edges{ relationType(version:2) node{ idMal type isAdult title{ romaji english } } } } } }`;
+    const d = await gql(q);
+    const groups = {};
+    (d?.Media?.relations?.edges || []).forEach(e => {
+      if (!e.node?.idMal || e.node.isAdult) return;
+      const rel = REL_MAP[e.relationType] || 'Other';
+      (groups[rel] = groups[rel] || []).push({ mal_id: e.node.idMal, type: e.node.type === 'ANIME' ? 'anime' : 'manga', name: e.node.title?.english || e.node.title?.romaji || '' });
+    });
+    return { data: Object.entries(groups).map(([relation, entry]) => ({ relation, entry })) };
+  }
+  const q = `{ Media(idMal:${id}, type:${type}){ recommendations(sort:RATING_DESC, perPage:20){ nodes{ mediaRecommendation{ ${MEDIA_FIELDS} } } } } }`;
+  const d = await gql(q);
+  const items = (d?.Media?.recommendations?.nodes || []).map(n => normalizeMedia(n.mediaRecommendation)).filter(x => x && x.mal_id);
+  return { data: items.map(entry => ({ entry })) };
+}
+
+/** AniList character page in Jikan's /characters/{id}/full shape. */
+export async function anilistCharacter(alId){
+  const q = `{ Character(id:${Number(alId)}){ id name{ full native alternative } image{ large } description(asHtml:false) favourites
+    media(sort:POPULARITY_DESC, perPage:20){ edges{ characterRole voiceActors(language:JAPANESE){ id name{ full } image{ medium } } node{ ${MEDIA_FIELDS} } } } } }`;
+  const d = await gql(q);
+  const c = d?.Character;
+  if (!c) return null;
+  const edges = (c.media?.edges || []).filter(e => e.node && !e.node.isAdult && e.node.idMal);
+  const role = (r) => (r === 'MAIN' ? 'Main' : 'Supporting');
+  const entry = (e) => { const n = normalizeMedia(e.node); return { role: role(e.characterRole), [e.node.type === 'ANIME' ? 'anime' : 'manga']: { mal_id: n.mal_id, title: n.title, images: n.images } }; };
+  const va = edges.flatMap(e => e.voiceActors || [])[0];
+  return {
+    mal_id: `al-${c.id}`,
+    name: c.name?.full || '', name_kanji: c.name?.native || '', nicknames: (c.name?.alternative || []).filter(Boolean),
+    images: { jpg: { image_url: c.image?.large }, webp: { image_url: c.image?.large } },
+    about: stripHtml((c.description || '').replace(/~!([\s\S]*?)!~/g, '')),
+    favorites: c.favourites || 0,
+    anime: edges.filter(e => e.node.type === 'ANIME').map(e => ({ role: role(e.characterRole), anime: entry(e).anime })),
+    manga: edges.filter(e => e.node.type === 'MANGA').map(e => ({ role: role(e.characterRole), manga: entry(e).manga })),
+    voices: va ? [{ language: 'Japanese', person: { mal_id: 0, name: va.name?.full, images: { jpg: { image_url: va.image?.medium } } } }] : [],
+  };
+}
+
 export async function anilistFallback(path){
   try {
     const [base, qs] = path.split('?');
@@ -366,6 +457,7 @@ export async function anilistFallback(path){
     if (base === '/schedules') return await schedulesPath(params);
     if (/^\/(anime|manga)\/\d+\/full$/.test(base)) return await fullPath(base);
     if (/^\/(anime|manga)\/\d+$/.test(base)) return await detailPath(base);
+    if (/^\/(anime|manga)\/\d+\/(characters|relations|recommendations)$/.test(base)) return await subPath(base);
     return null;
   } catch {
     return null;

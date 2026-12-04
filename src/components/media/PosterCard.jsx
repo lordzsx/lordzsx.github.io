@@ -103,7 +103,7 @@ export default function PosterCard({
           )}
 
           <div className="absolute inset-x-0 bottom-0 p-2">
-            <p className="text-[12px] font-bold text-white leading-snug line-clamp-2">{label}</p>
+            <p className="text-[12px] font-bold text-white leading-snug line-clamp-2" dir="auto">{label}</p>
             {meta ? <p className="text-[11px] text-white/55 mt-0.5 truncate leading-none">{meta}</p> : null}
           </div>
         </div>

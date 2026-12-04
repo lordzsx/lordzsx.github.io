@@ -243,7 +243,7 @@ function ScheduleCard({ anime, index, onClick }) {
 
         {/* Bottom info */}
         <div className="absolute bottom-0 left-0 right-0 p-1.5">
-          <h3 className="text-[10px] font-bold text-white line-clamp-2 leading-tight mb-1">{getDisplayTitle(anime)}</h3>
+          <h3 className="text-[10px] font-bold text-white line-clamp-2 leading-tight mb-1" dir="auto">{getDisplayTitle(anime)}</h3>
 
           <div className="flex items-center justify-between gap-1 flex-wrap">
             {anime.type && (

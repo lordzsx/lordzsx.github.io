@@ -25,11 +25,14 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
   const timerRef = useRef(null);
   const longPressedRef = useRef(false);
   const menuRef = useRef(null);
+  const openedAtRef = useRef(0);
 
   // Close on outside click / Escape — no full-screen backdrop needed
   useEffect(() => {
     if (!open) return;
     const handleDown = (e) => {
+      // Ignore the synthetic mouse/touch events fired right after the long-press finger lifts
+      if (Date.now() - openedAtRef.current < 700) return;
       if (menuRef.current && !menuRef.current.contains(e.target)) setOpen(false);
     };
     const handleEsc = (e) => { if (e.key === 'Escape') setOpen(false); };
@@ -48,6 +51,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
   const currentStatus = existing?.status;
 
   const openAt = useCallback((x, y) => {
+    openedAtRef.current = Date.now();
     setPos({ x, y });
     setOpen(true);
   }, []);
@@ -104,6 +108,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
         onMouseDown={handleMouseDown}
         onMouseUp={handleMouseUp}
         onContextMenu={handleContextMenu}
+        onClickCapture={(e) => { if (longPressedRef.current || Date.now() - openedAtRef.current < 700) { e.preventDefault(); e.stopPropagation(); longPressedRef.current = false; } }}
         className="no-callout"
         style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
       >

@@ -27,7 +27,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
       return;
     }
     // حساب بلا جلسة محفوظة (أُضيف من قبل) يحتاج تسجيل دخول مرة واحدة
-    base44.auth.redirectToLogin('/profile');
+    (window.location.href = '/login?add=1&from_url=%2Fprofile');
   };
 
   const handleRemove = (email) => {
@@ -129,7 +129,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
 
             <div className="border-t border-border/20 px-4 py-3 space-y-2">
               <button
-                onClick={() => base44.auth.redirectToLogin('/profile')}
+                onClick={() => (window.location.href = '/login?add=1&from_url=%2Fprofile')}
                 className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-xs font-black text-black active:scale-[0.99] transition-transform"
                 style={{ background: '#39FF14' }}
               >

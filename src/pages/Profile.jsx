@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
+import { toast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, ChevronLeft } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -73,17 +74,33 @@ export default function Profile() {
 
   // ─── إجراءات الحساب ────────────────────────────────────────────────────────
   const handleRename = async (name) => {
-    await base44.auth.updateMe({ full_name: name });
-    setUser(u => ({ ...u, full_name: name }));
+    const clean = String(name || '').trim().slice(0, 80);
+    if (!clean) { toast({ title: 'الاسم لا يمكن أن يكون فارغاً' }); return; }
+    setUser(u => ({ ...u, full_name: clean })); // show the new name immediately
+    try {
+      await base44.auth.updateMe({ full_name: clean });
+      toast({ title: 'تم حفظ الاسم' });
+    } catch {
+      toast({ title: 'تعذّر حفظ الاسم، حاول مرة أخرى' });
+    }
   };
 
   const handlePhoto = async (file) => {
+    if (!file) return;
+    if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || '')) { toast({ title: 'اختر صورة (PNG أو JPG أو WEBP أو GIF)' }); return; }
+    if (file.size > 5 * 1024 * 1024) { toast({ title: 'الصورة أكبر من 5 ميغابايت' }); return; }
     setUploadingPhoto(true);
-    const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
-    await base44.auth.updateMe({ profile_image: file_url });
-    setUser(u => ({ ...u, profile_image: file_url }));
-    setAccounts(rememberAccount({ ...user, profile_image: file_url }));
-    setUploadingPhoto(false);
+    try {
+      const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+      await base44.auth.updateMe({ profile_image: file_url });
+      setUser(u => ({ ...u, profile_image: file_url }));
+      setAccounts(rememberAccount({ ...user, profile_image: file_url }));
+      toast({ title: 'تم تحديث الصورة' });
+    } catch {
+      toast({ title: 'تعذّر رفع الصورة، حاول مرة أخرى' });
+    } finally {
+      setUploadingPhoto(false);
+    }
   };
 
   return (

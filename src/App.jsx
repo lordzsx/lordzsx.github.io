@@ -16,6 +16,7 @@ import { checkNewEpisodes } from '@/lib/episodeChecker';
 import Layout from './components/Layout';
 import WelcomeVideo from './components/WelcomeVideo';
 import UpdatePopup from './components/UpdatePopup';
+import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 import { base44 } from '@/api/base44Client';
@@ -63,7 +64,8 @@ function AuthPages() {
   const { pathname } = useLocation();
   if (isLoadingAuth) return <Spinner />;
   // already signed in: login/register send you home (reset-password still works)
-  if (isAuthenticated && pathname !== '/reset-password') { window.location.replace('/'); return null; }
+  const adding = new URLSearchParams(window.location.search).get('add') === '1';
+  if (isAuthenticated && pathname !== '/reset-password' && !adding) { window.location.replace('/'); return null; }
   return (
     <Suspense fallback={<Spinner />}>
       <Routes>
@@ -186,7 +188,8 @@ function App() {
         rememberAccount(me);
       } catch {}
       welcomeUid.current = uid;
-      if (localStorage.getItem(`zord_welcome_watched_${uid}`)) return;
+      // The logo intro plays on every launch (Settings can turn it off).
+      if (localStorage.getItem('zord_intro_off') === '1') return;
       setTimeout(() => {
         // If the user already moved (e.g. opened a card from Seasons), the
         // intro stays out of the way instead of interrupting them.
@@ -214,7 +217,13 @@ function App() {
     } catch {}
 
     // Disable native long-press context menu on ALL images (Copy/Download/Share image)
-    const preventImgMenu = (e) => { if (e.target && e.target.tagName === 'IMG') e.preventDefault(); };
+    // No native long-press menu anywhere (it offers Google Lens / Search);
+    // text fields keep their normal copy/paste menu.
+    const preventImgMenu = (e) => {
+      const t = e.target;
+      if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], .selectable')) return;
+      e.preventDefault();
+    };
     document.addEventListener('contextmenu', preventImgMenu);
 
     return () => {
@@ -226,7 +235,22 @@ function App() {
   // Warm caches + one-shot library refresh — deferred to idle so they never
   // compete with the first page render (keeps navigation snappy).
   useEffect(() => {
-    const run = () => { prefetchCommon(); updateLibraryOnce().catch(() => {}); };
+    const run = () => {
+      prefetchCommon();
+      updateLibraryOnce().catch(() => {});
+      // Preload the code of the most used pages one by one while the app is
+      // idle, so tapping them later opens instantly instead of downloading.
+      const conn = navigator.connection;
+      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+      const pages = [
+        () => import('./pages/AnimeDetail.jsx'), () => import('./pages/Discover'),
+        () => import('./pages/LatestReleases'), () => import('./pages/Library'),
+        () => import('./pages/Seasons'), () => import('./pages/Schedule'),
+        () => import('./pages/Profile'), () => import('./pages/Settings'),
+        () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
+      ];
+      pages.reduce((p, load) => p.then(() => new Promise((r) => setTimeout(r, 120))).then(() => load().catch(() => {})), Promise.resolve());
+    };
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2000));
     const id = idle(run, { timeout: 4000 });
     return () => {
@@ -280,15 +304,17 @@ function App() {
       setTimeout(() => setShowSplash(false), 2000);
     };
     window.addEventListener('zord_test_splash', handler);
-    return () => window.removeEventListener('zord_test_splash', handler);
+    const playIntro = () => setShowWelcome(true);
+    window.addEventListener('zord_play_intro', playIntro);
+    return () => { window.removeEventListener('zord_test_splash', handler); window.removeEventListener('zord_play_intro', playIntro); };
   }, []);
   const [pinUnlocked, setPinUnlocked] = useState(() => {
     // Check if PIN is enabled; if not, skip lock
     if (!isPinEnabled()) return true;
     // Check auto-lock setting
-    const autolock = localStorage.getItem('zord_autolock') || 'never';
-    if (autolock === 'never') return true;
-    if (autolock === 'restart') return false;
+    // PIN on => the app always locks; "never" is no longer an option
+    const autolock = localStorage.getItem('zord_autolock') || 'immediately';
+    if (autolock === 'restart' || autolock === 'immediately' || autolock === 'never') return false;
     const lastUnlock = parseInt(localStorage.getItem('zord_last_unlock') || '0');
     const minutes = parseInt(autolock);
     if (!isNaN(minutes) && Date.now() - lastUnlock < minutes * 60 * 1000) return true;
@@ -296,8 +322,26 @@ function App() {
   });
 
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 1800);
+    const timer = setTimeout(() => setShowSplash(false), 700);
     return () => clearTimeout(timer);
+  }, []);
+
+  // Lock again when the app goes to the background and comes back
+  // (immediately, or after the chosen number of minutes).
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (!isPinEnabled()) return;
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (!hiddenAt) return;
+      const mode = localStorage.getItem('zord_autolock') || 'immediately';
+      if (mode === 'restart') return;
+      const mins = parseInt(mode);
+      const away = Date.now() - hiddenAt;
+      if (mode === 'immediately' || mode === 'never' || (!isNaN(mins) && away >= mins * 60 * 1000)) setPinUnlocked(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
   const handleUnlock = () => {
@@ -344,6 +388,7 @@ function App() {
           <UpdatePopup />
         )}
 
+        <ForceUpdate />
         <Toaster />
         </MotionConfig>
       </QueryClientProvider>

@@ -19,7 +19,7 @@ const SPECIAL = { WatchHistory: { currentTime: 'current_time_seconds' } };
 const TABLES = {
   UserLibrary: {
     table: 'user_library',
-    columns: ['id', 'user_id', 'section', 'mal_id', 'title', 'image_url', 'status', 'previous_status', 'score', 'genre', 'type', 'episodes', 'chapters', 'volumes', 'notes', 'anilist_id', 'progress', 'release_status', 'format', 'country', 'created_date', 'updated_date'],
+    columns: ['id', 'user_id', 'section', 'mal_id', 'title', 'image_url', 'status', 'previous_status', 'score', 'genre', 'type', 'episodes', 'chapters', 'volumes', 'notes', 'anilist_id', 'progress', 'release_status', 'format', 'country', 'title_english', 'title_japanese', 'synonyms', 'airing_status', 'release_date', 'created_date', 'updated_date'],
   },
   UserFavorite: { table: 'user_favorites', columns: ['id', 'user_id', 'original_id', 'title', 'image_url', 'score', 'type', 'anilist_id', 'created_date', 'updated_date'] },
   WatchHistory: { table: 'watch_history', columns: ['id', 'user_id', 'mal_id', 'anime_title', 'episode_number', 'current_time_seconds', 'total_episodes', 'created_date', 'updated_date'] },
@@ -205,6 +205,8 @@ const auth = {
   },
   setToken() { /* sessions are managed by Supabase */ },
   async logout(redirectUrl) {
+    const { data } = await supabase.auth.getSession();
+    clearLocalUserData(data.session?.user?.id);
     await supabase.auth.signOut();
     if (redirectUrl !== undefined) window.location.href = '/login';
   },
@@ -213,6 +215,16 @@ const auth = {
     if (!window.location.pathname.startsWith('/login')) window.location.href = `/login${from}`;
   },
 };
+
+// Shows the Google button only once Google sign-in is switched on in Supabase.
+let _providers;
+export async function isGoogleLoginEnabled() {
+  if (_providers === undefined) {
+    _providers = fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
+      .then((r) => r.json()).then((j) => j?.external || {}).catch(() => ({}));
+  }
+  return !!(await _providers).google;
+}
 
 // ── integrations / functions ────────────────────────────────────────────────
 const integrations = {
@@ -234,16 +246,35 @@ const integrations = {
 const functions = {
   async invoke(name) {
     if (name === 'delete-account') {
-      const uid = await currentUserId();
-      if (!uid) throw authError('Authentication required');
-      for (const t of ['user_library', 'user_favorites', 'watch_history', 'user_preferences', 'user_subscriptions']) {
-        await supabase.from(t).delete().eq('user_id', uid);
-      }
-      return { data: { ok: true, note: 'account data deleted' } };
+      const { data } = await supabase.auth.getSession();
+      const token = data.session?.access_token;
+      if (!token) throw authError('Authentication required');
+      const res = await fetch(`${SUPABASE_URL}/functions/v1/delete-account`, {
+        method: 'POST',
+        headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      const out = await res.json().catch(() => ({}));
+      if (!res.ok || !out.ok) throw new Error(out.error || 'تعذّر حذف الحساب');
+      clearLocalUserData(data.session.user.id);
+      await supabase.auth.signOut().catch(() => {});
+      return { data: out };
     }
     throw new Error(`Function ${name} is not available`);
   },
 };
+
+// Remove everything this app cached on the device for a user (library,
+// notes, favorites, Nova chat) — used on logout and account deletion.
+export function clearLocalUserData(uid) {
+  try {
+    Object.keys(localStorage).forEach((k) => {
+      if (k === 'myzord_data' || k === 'base44_access_token' || k === 'token' ||
+          (uid && k.includes(uid)) || k.startsWith('zord_nova_')) localStorage.removeItem(k);
+    });
+    sessionStorage.clear();
+  } catch { /* ignore */ }
+}
 
 export const base44 = {
   auth,

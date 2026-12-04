@@ -5,7 +5,6 @@
  * لذلك التبديل بين الحسابات فوري بدون إعادة تسجيل الدخول.
  * البيانات محلية فقط (localStorage) ولا تُرسل لأي مكان.
  */
-import { base44 } from '@/api/base44Client';
 
 const KEY = 'zord_saved_accounts';
 export const ACCOUNTS_KEY = KEY;
@@ -23,8 +22,11 @@ function writeAccounts(list) {
   try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
 }
 
+// Supabase keeps the signed-in session (access + refresh token) under this key.
+const SB_KEY = `sb-${new URL(import.meta.env.VITE_SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
+
 function currentToken() {
-  try { return localStorage.getItem('base44_access_token') || null; } catch { return null; }
+  try { return localStorage.getItem(SB_KEY) || null; } catch { return null; }
 }
 
 /** يحفظ/يحدّث الحساب الحالي ويربطه برمز جلسته. */
@@ -32,7 +34,11 @@ export function rememberAccount(user) {
   if (!user?.email) return readAccounts();
   const list = readAccounts();
   const idx = list.findIndex(a => a.email === user.email);
-  const token = currentToken() || (idx >= 0 ? list[idx].token : null);
+  let token = idx >= 0 ? list[idx].token : null;
+  try {
+    const raw = currentToken();
+    if (raw && JSON.parse(raw)?.user?.email === user.email) token = raw;
+  } catch { /* keep the saved one */ }
   const entry = {
     email: user.email,
     name: user.full_name || user.email,
@@ -60,9 +66,9 @@ export function switchToAccount(email) {
   const account = readAccounts().find(a => a.email === email);
   if (!account?.token) return false;
   try {
-    base44.auth.setToken(account.token);
-    localStorage.setItem('base44_access_token', account.token);
-    localStorage.setItem('token', account.token);
+    // put the saved session back; Supabase refreshes it on the next load
+    if (!JSON.parse(account.token)?.refresh_token) return false;
+    localStorage.setItem(SB_KEY, account.token);
   } catch {
     return false;
   }

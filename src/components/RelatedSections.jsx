@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
+import { jikanGet } from '@/lib/jikan';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
@@ -31,7 +32,7 @@ async function enrichWithImages(entries, type) {
   const results = [];
   for (const entry of entries) {
     try {
-      const json = await jikanFetch(`https://api.jikan.moe/v4/${entry.type === 'manga' ? 'manga' : 'anime'}/${entry.mal_id}`);
+      const json = await jikanGet(`/${entry.type === 'manga' ? 'manga' : 'anime'}/${entry.mal_id}`);
       results.push({ ...entry, ...json.data });
     } catch {
       results.push(entry);
@@ -131,7 +132,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
       r.relation === 'Alternative version' || r.relation === 'Side story'
     )
     .flatMap(r => r.entry || [])
-    .filter(e => e.type === 'anime')
+    .filter(e => e.type === (type === 'manga' ? 'manga' : 'anime'))
     .slice(0, 10);
 
   const rawRelated = (relations || [])
@@ -140,7 +141,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
       r.relation !== 'Alternative version' && r.relation !== 'Side story'
     )
     .flatMap(r => (r.entry || []).map(e => ({ ...e, relation: r.relation })))
-    .filter(e => e.type === 'anime')
+    .filter(e => e.type === (type === 'manga' ? 'manga' : 'anime'))
     .slice(0, 10);
 
   // Enrich seasons with images when relations load
@@ -172,8 +173,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
 
     const currentMalId = malId;
 
-    const primaryFetch = fetch(`https://api.jikan.moe/v4/${type}/${malId}/recommendations`)
-      .then(r => r.json())
+    const primaryFetch = jikanGet(`/${type}/${malId}/recommendations`)
       .then(json => (json.data || []).map(r => r.entry))
       .catch(() => []);
 

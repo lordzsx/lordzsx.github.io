@@ -1,4 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
+import { toast } from '@/components/ui/use-toast';
+import ChangePassword from '@/components/ChangePassword';
 import { Download, Upload, Trash2, CheckCircle, Moon, Sun, Globe, LogOut, UserCircle, Trash, Video, BookOpen, ChevronDown, Shield, Lock, Unlock, Eye, EyeOff, Delete, Bell, Smartphone, UserX, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
@@ -49,6 +51,7 @@ function SettingRow({ icon, label, sub, children }) {
 }
 
 export default function Settings() {
+  const [introOn, setIntroOn] = useState(() => localStorage.getItem('zord_intro_off') !== '1');
   const navigate = useNavigate();
   const [importStatus, setImportStatus] = useState(null);
 
@@ -58,7 +61,10 @@ export default function Settings() {
   const [pinInput, setPinInput] = useState('');
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
-  const [autoLock, setAutoLock] = useState(() => localStorage.getItem('zord_autolock') || 'never');
+  const [autoLock, setAutoLock] = useState(() => {
+    const v = localStorage.getItem('zord_autolock');
+    return !v || v === 'never' ? 'immediately' : v;
+  });
 
   const AUTO_LOCK_OPTIONS = [
     { value: 'immediately', label: 'فوراً عند الخروج' },
@@ -68,7 +74,6 @@ export default function Settings() {
     { value: '30', label: 'بعد 30 دقيقة' },
     { value: '60', label: 'بعد ساعة' },
     { value: 'restart', label: 'عند إعادة التشغيل فقط' },
-    { value: 'never', label: 'بدون قفل تلقائي' },
   ];
 
   const handlePinDigit = (d, field) => {
@@ -156,7 +161,13 @@ export default function Settings() {
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    await importData(file);
+    try {
+      await importData(file);
+    } catch {
+      toast({ title: 'الملف غير صالح', description: 'اختر ملف نسخة احتياطية بصيغة JSON صدّرته من My Zord.' });
+      e.target.value = '';
+      return;
+    }
     setImportStatus('success');
     setTimeout(() => setImportStatus(null), 3000);
     e.target.value = '';
@@ -170,7 +181,11 @@ export default function Settings() {
 
   const handleClearCache = () => {
     localStorage.removeItem('zord_activity_log');
-    alert('تم مسح التخزين المؤقت بنجاح');
+    try {
+      Object.keys(localStorage).filter(k => k.startsWith('zord_jikan_cache:')).forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+    } catch {}
+    toast({ title: 'تم مسح ذاكرة التخزين المؤقت', description: 'مكتبتك وحسابك لم يتأثرا.' });
   };
 
   const toggleTheme = () => {
@@ -219,24 +234,27 @@ export default function Settings() {
         <h3 className="text-sm font-bold text-foreground mb-2">المظهر واللغة</h3>
 
         <SettingRow
-          icon={theme === 'dark' ? <Moon size={18} className="text-blue-400" /> : <Sun size={18} className="text-yellow-400" />}
-          label="المظهر"
-          sub={theme === 'dark' ? 'وضع داكن' : 'وضع فاتح'}
+          icon={theme === 'dim' ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-blue-400" />}
+          label="الخلفية"
+          sub={theme === 'dim' ? 'رمادي داكن' : 'أسود AMOLED'}
         >
-          <ToggleSwitch value={theme === 'dark'} onChange={v => { const n = v ? 'dark' : 'light'; setTheme(n); localStorage.setItem('zord_theme', n); document.documentElement.classList.toggle('light', !v); }} />
-        </SettingRow>
-
-        <SettingRow icon={<Globe size={18} className="text-primary" />} label="اللغة" sub={lang === 'ar' ? 'العربية' : 'English'}>
           <div className="flex rounded-xl overflow-hidden border border-border/40">
-            {['ar', 'en'].map(l => (
+            {[['dark', 'أسود'], ['dim', 'رمادي']].map(([v, l]) => (
               <button
-                key={l}
-                onClick={() => { setLang(l); localStorage.setItem('zord_lang', l); }}
-                className={`px-3 py-1.5 text-xs font-bold transition-all ${lang === l ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}
+                key={v}
+                onClick={() => { setTheme(v); localStorage.setItem('zord_theme', v); document.documentElement.classList.toggle('dim', v === 'dim'); }}
+                className={`px-3 py-1.5 text-xs font-bold transition-all ${theme === v ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}
               >
-                {l === 'ar' ? 'عربي' : 'EN'}
+                {l}
               </button>
             ))}
+          </div>
+        </SettingRow>
+
+        <SettingRow icon={<Video size={18} className="text-red-500" />} label="فيديو الافتتاحية" sub={introOn ? 'يُعرض عند كل تشغيل' : 'متوقف'}>
+          <div className="flex items-center gap-2">
+            <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">شاهد</button>
+            <ToggleSwitch value={introOn} onChange={v => { setIntroOn(v); localStorage.setItem('zord_intro_off', v ? '0' : '1'); }} />
           </div>
         </SettingRow>
       </motion.div>
@@ -274,20 +292,6 @@ export default function Settings() {
           <Video size={16} className="text-primary" />
           <h3 className="text-sm font-bold text-foreground">تفضيلات مشغل الفيديو</h3>
         </div>
-
-        {/* Quality */}
-        <SettingRow label="الجودة الافتراضية" sub="جودة تشغيل الفيديو">
-          <div className="relative">
-            <select
-              value={playerQuality}
-              onChange={e => { setPlayerQuality(e.target.value); savePref('zord_quality', e.target.value); }}
-              className="appearance-none bg-muted/30 border border-border/40 text-foreground text-xs rounded-lg px-3 pr-7 py-1.5 outline-none cursor-pointer"
-            >
-              {PLAYER_QUALITY_OPTIONS.map(q => <option key={q} value={q}>{q}</option>)}
-            </select>
-            <ChevronDown size={12} className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
-          </div>
-        </SettingRow>
 
         {/* Auto-play */}
         <SettingRow label="التشغيل التلقائي" sub="تشغيل الحلقة التالية تلقائياً">
@@ -330,32 +334,8 @@ export default function Settings() {
           <h3 className="text-sm font-bold text-foreground">إعدادات قارئ المانجا</h3>
         </div>
 
-        {/* Read mode */}
-        <SettingRow label="وضع القراءة">
-          <div className="flex gap-1">
-            {[{ v: 'vertical', l: 'عمودي' }, { v: 'horizontal', l: 'أفقي' }].map(m => (
-              <button key={m.v} onClick={() => { setMangaReadMode(m.v); savePref('zord_manga_mode', m.v); }}
-                className={`px-3 py-1 rounded-lg text-[10px] font-bold transition-all ${mangaReadMode === m.v ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}>
-                {m.l}
-              </button>
-            ))}
-          </div>
-        </SettingRow>
-
-        {/* Flip direction */}
-        <SettingRow label="اتجاه التقليب">
-          <div className="flex gap-1">
-            {[{ v: 'rtl', l: 'يمين←يسار' }, { v: 'ltr', l: 'يسار←يمين' }].map(d => (
-              <button key={d.v} onClick={() => { setMangaFlipDir(d.v); savePref('zord_manga_flip', d.v); }}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${mangaFlipDir === d.v ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}>
-                {d.l}
-              </button>
-            ))}
-          </div>
-        </SettingRow>
-
         {/* Data saver */}
-        <SettingRow label="توفير البيانات" sub="تحميل صور بجودة أقل">
+        <SettingRow label="توفير البيانات" sub="صور أصغر في البطاقات وصفحات المانجا">
           <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
         </SettingRow>
 
@@ -417,6 +397,8 @@ export default function Settings() {
           <Shield size={16} className="text-red-400" />
           <h3 className="text-sm font-bold text-foreground">الأمان والخصوصية</h3>
         </div>
+
+        <ChangePassword />
 
         {/* PIN toggle */}
         <SettingRow

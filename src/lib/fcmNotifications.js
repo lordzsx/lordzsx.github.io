@@ -35,7 +35,7 @@ export function buildNotificationPayload(type, { malId, title, mediaType }) {
   if (type === 'new_episode') {
     return {
       title,
-      body: '▶️ أنمي — حلقة جديدة متاحة',
+      body: 'أنمي • حلقة جديدة متاحة الآن',
       tag: `anime_ep_${malId}`,
       data: { path: deepLinkPath, type: 'new_episode', malId, mediaType },
     };
@@ -43,11 +43,11 @@ export function buildNotificationPayload(type, { malId, title, mediaType }) {
 
   if (type === 'new_chapter') {
     const mangaLabel = MANGA_TYPES.includes(mediaType?.toLowerCase())
-      ? { manhwa: 'مانهوا', manhua: 'مانهوا', manga: 'مانجا' }[mediaType?.toLowerCase()] ?? 'مانجا'
+      ? { manhwa: 'مانهوا', manhua: 'مانها', manga: 'مانجا' }[mediaType?.toLowerCase()] ?? 'مانجا'
       : 'مانجا';
     return {
       title,
-      body: `📖 ${mangaLabel} — فصل جديد متاح`,
+      body: `${mangaLabel} • فصل جديد متاح الآن`,
       tag: `manga_ch_${malId}`,
       data: { path: deepLinkPath, type: 'new_chapter', malId, mediaType },
     };
@@ -56,7 +56,7 @@ export function buildNotificationPayload(type, { malId, title, mediaType }) {
   if (type === 'new_anime') {
     return {
       title,
-      body: '🎌 أنمي جديد — لم يُبث بعد',
+      body: 'أنمي جديد • أُعلن عنه ولم يُعرض بعد',
       tag: `anime_new_${malId}`,
       data: { path: deepLinkPath, type: 'new_anime', malId, mediaType },
     };
@@ -71,7 +71,7 @@ export async function showLocalNotification({ title, body, tag, data }) {
   await showNotificationSW(title, {
     body,
     tag,
-    icon: NOTIF_ICON,
+    icon: '/icon-192.png',
     badge: NOTIF_BADGE,
     data,
   });

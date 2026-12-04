@@ -537,6 +537,18 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         )}
 
         {/* Native video element (HLS / MP4) */}
+        {/* Subtitle look from Settings (size / colour / background) */}
+        <style>{(() => {
+          let size = 'متوسط', color = '#ffffff', bg = true;
+          try {
+            size = localStorage.getItem('zord_sub_size') || size;
+            color = localStorage.getItem('zord_sub_color') || color;
+            bg = localStorage.getItem('zord_sub_bg') !== 'false';
+          } catch { /* ignore */ }
+          const px = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 }[size] || 22;
+          const safe = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#ffffff';
+          return `video::cue{font-size:${px}px;color:${safe};background:${bg ? 'rgba(0,0,0,0.75)' : 'transparent'};font-family:Cairo,sans-serif}`;
+        })()}</style>
         <video
           ref={videoRef}
           className={`absolute inset-0 w-full h-full ${videoUrl?.type === 'embed' ? 'hidden' : 'block'}`}

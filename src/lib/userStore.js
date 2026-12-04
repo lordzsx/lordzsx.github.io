@@ -66,6 +66,11 @@ export async function addLibraryItem(section, item) {
     chapters: item.chapters || null,
     volumes: item.volumes || null,
     notes: item.notes || '',
+    title_english: item.title_english || item.titleEnglish || null,
+    title_japanese: item.title_japanese || item.titleJapanese || null,
+    synonyms: Array.isArray(item.synonyms) ? item.synonyms.join(',') : (item.synonyms || null),
+    airing_status: item.airingStatus || null,
+    release_date: item.releaseDate || null,
   };
   const created = await base44.entities.UserLibrary.create(payload);
   // Invalidate cache
@@ -102,6 +107,11 @@ function dbItemToLocal(item) {
     chapters: item.chapters,
     volumes: item.volumes,
     notes: item.notes,
+    title_english: item.title_english || '',
+    title_japanese: item.title_japanese || '',
+    synonyms: item.synonyms || '',
+    airingStatus: item.airing_status || null,
+    releaseDate: item.release_date || null,
     createdAt: item.created_date,
   };
 }
@@ -118,9 +128,11 @@ export async function getFavoritesList() {
   }
 }
 
-export async function toggleFavoriteItem(item, type) {
+export async function toggleFavoriteItem(item, type, desired) {
   const all = await getFavoritesList();
   const existing = all.find(f => f.originalId === item.id && f.type === type);
+  if (desired === true && existing) return true;   // already saved
+  if (desired === false && !existing) return false; // already removed
   if (existing) {
     await base44.entities.UserFavorite.delete(existing.id);
   } else {

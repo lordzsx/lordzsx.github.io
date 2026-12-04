@@ -69,10 +69,10 @@ export async function showNotificationSW(title, options = {}) {
 async function sendPush({ title, number, type, malId }) {
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
-  const label = type === 'anime' ? `حلقة ${number}` : `فصل ${number}`;
-  await showNotificationSW(`🎌 ${title}`, {
-    body: `${label} متاحة الآن — اضغط للمشاهدة`,
-    icon: NOTIF_ICON,
+  const label = type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`;
+  await showNotificationSW(title, {
+    body: `${label} متاحة الآن • اضغط لفتح العمل`,
+    icon: '/icon-192.png',
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
     data: { url: `/discover/${type}/${malId}` },
@@ -109,7 +109,7 @@ export function getPushPermission() {
 
 // ─── Test ───────────────────────────────────────────────────────────────────
 export async function testPush() {
-  await showNotificationSW('🎌 اختبار My Zord', {
+  await showNotificationSW('My Zord • إشعار تجريبي', {
     body: 'الإشعارات تعمل على هذا الجهاز',
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,

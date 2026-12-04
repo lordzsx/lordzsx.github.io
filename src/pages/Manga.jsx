@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
+import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
-import { getSection, getFavorites, toggleFavorite, bulkUpdateItems } from '../lib/storage';
+import { getSection, getFavorites, toggleFavorite, bulkUpdateItems, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
@@ -17,13 +18,6 @@ const STATUS_COLORS = {
   'متروك':         '#6b7280',
 };
 
-function normalizeTitle(title) {
-  return title
-    .toLowerCase()
-    .replace(/\s+(volume|vol|chapter|ch|part)\s*\d+/gi, '')
-    .replace(/[^\w\u0600-\u06FF]/g, '')
-    .trim();
-}
 
 function groupByFranchise(items) {
   const groups = {};
@@ -37,6 +31,7 @@ function groupByFranchise(items) {
 }
 
 export default function Manga() {
+  useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('الكل');
   const [search, setSearch] = useState('');
@@ -125,11 +120,12 @@ export default function Manga() {
           <p className="text-muted-foreground text-sm">لا توجد عناوين</p>
         </div>
       ) : (
-        <div className="space-y-3">
+        /* One flat grid: a franchise folder is one cell, exactly like a single work */
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
           {grouped.map((group, gi) => (
             group.length > 1 ? (
               <FranchiseFolder
-                key={gi}
+                key={`folder-${gi}`}
                 group={group}
                 section="manga"
                 favorites={favorites}
@@ -140,22 +136,18 @@ export default function Manga() {
                 onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, 'manga'); setRefresh(r => r + 1); }}
               />
             ) : (
-              <div key={gi} className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2">
-                {group.map((item, i) => (
-                  <LibraryContextMenu key={item.id} malId={item.malId} title={item.title} imageUrl={item.imageUrl} score={item.score} section="manga">
-                    <SelectableItemCard
-                      item={item}
-                      index={i}
-                      isFav={favorites.some(f => f.id === `mal_${item.malId}`)}
-                      selectionMode={selectionMode}
-                      selected={selectedIds.includes(item.id)}
-                      onSelect={handleSelect}
-                      onClick={() => item.malId && navigate(`/discover/manga/${item.malId}`)}
-                      onFavorite={() => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, 'manga'); setRefresh(r => r + 1); }}
-                    />
-                  </LibraryContextMenu>
-                ))}
-              </div>
+              <LibraryContextMenu key={group[0].id} malId={group[0].malId} title={group[0].title} imageUrl={group[0].imageUrl} score={group[0].score} section="manga">
+                <SelectableItemCard
+                  item={group[0]}
+                  index={gi}
+                  isFav={favorites.some(f => f.id === `mal_${group[0].malId}`)}
+                  selectionMode={selectionMode}
+                  selected={selectedIds.includes(group[0].id)}
+                  onSelect={handleSelect}
+                  onClick={() => group[0].malId && navigate(`/discover/manga/${group[0].malId}`)}
+                  onFavorite={() => { toggleFavorite({ id: `mal_${group[0].malId}`, title: group[0].title, imageUrl: group[0].imageUrl, score: group[0].score }, 'manga'); setRefresh(r => r + 1); }}
+                />
+              </LibraryContextMenu>
             )
           ))}
         </div>

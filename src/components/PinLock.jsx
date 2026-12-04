@@ -129,7 +129,7 @@ export default function PinLock({ onUnlock, title = 'أدخل رمز المرو�
         className="text-3xl font-black tracking-widest mb-8"
         style={{ color: '#DC143C', textShadow: '0 0 20px rgba(220,20,60,0.4)' }}
       >
-        ZORD
+        <span style={{ color: '#fff' }}>My </span>Zord
       </motion.p>
 
       <p className="text-white/60 text-sm mb-8">{title}</p>

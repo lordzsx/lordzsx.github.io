@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Heart, Trash2, ArrowLeft, Info } from 'lucide-react';
@@ -31,6 +31,7 @@ export default function QuickActionsHost() {
       const { item, section } = e.detail || {};
       if (!item) return;
       setPayload({ item, section });
+      openedAt.current = Date.now();
       setOpen(true);
       setWarning('');
     };
@@ -56,7 +57,10 @@ export default function QuickActionsHost() {
   const PLAN_STATUSES = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
   const canPick = (s) => !locked || PLAN_STATUSES.includes(s);
 
+  const openedAt = useRef(0);
   const close = () => setOpen(false);
+  // The finger lift after a long-press lands on the backdrop — ignore it
+  const closeFromBackdrop = () => { if (Date.now() - openedAt.current > 600) setOpen(false); };
 
   const doFavorite = () => {
     toggleFavorite({ id: favId, title: norm.title, imageUrl: norm.imageUrl, score: norm.score }, section);
@@ -111,7 +115,7 @@ export default function QuickActionsHost() {
         <>
           <motion.div
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            onClick={close}
+            onClick={closeFromBackdrop}
             className="fixed inset-0 z-[120] bg-black/70"
           />
           <motion.div

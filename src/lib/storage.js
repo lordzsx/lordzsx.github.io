@@ -1,3 +1,4 @@
+import React from 'react';
 /**
  * storage.js — Unified Storage API
  *
@@ -37,6 +38,19 @@ function loadLocalData() {
 
 export function saveData(data) {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  // let open pages (Library, Anime, Manga, Favorites) re-render with fresh data
+  try { window.dispatchEvent(new Event('zord_data_changed')); } catch { /* ignore */ }
+}
+
+/** Re-render the calling component whenever the local library cache changes. */
+export function useLibraryVersion() {
+  const [v, setV] = React.useState(0);
+  React.useEffect(() => {
+    const bump = () => setV((x) => x + 1);
+    window.addEventListener('zord_data_changed', bump);
+    return () => window.removeEventListener('zord_data_changed', bump);
+  }, []);
+  return v;
 }
 
 // ─── Section read — returns cached or local data synchronously ───────────────
@@ -60,10 +74,31 @@ export async function syncSectionFromCloud(section) {
   } catch {}
 }
 
+// Favorites toggled locally whose cloud write may still be in flight.
+// A sync that lands in that window must not undo the user's tap.
+const FAV_PENDING_KEY = 'zord_fav_pending';
+function readFavPending() {
+  try {
+    const all = JSON.parse(localStorage.getItem(FAV_PENDING_KEY) || '{}');
+    const now = Date.now(); const out = {};
+    for (const [k, v] of Object.entries(all)) if (now - v.at < 30000) out[k] = v;
+    return out;
+  } catch { return {}; }
+}
+function writeFavPending(p) { try { localStorage.setItem(FAV_PENDING_KEY, JSON.stringify(p)); } catch {} }
+
 export async function syncFavoritesFromCloud() {
   if (!_useCloud) return;
   try {
-    const items = await getFavoritesList();
+    let items = await getFavoritesList();
+    const pending = readFavPending();
+    const local = loadLocalData().favorites || [];
+    for (const [key, v] of Object.entries(pending)) {
+      const [type, ...rest] = key.split('|'); const oid = rest.join('|');
+      const has = items.some(f => f.originalId === oid && f.type === type);
+      if (v.fav && !has) { const l = local.find(f => f.originalId === oid && f.type === type); if (l) items = [...items, l]; }
+      if (!v.fav && has) items = items.filter(f => !(f.originalId === oid && f.type === type));
+    }
     const data = loadLocalData();
     data.favorites = items;
     saveData(data);
@@ -144,7 +179,13 @@ export function toggleFavorite(item, type) {
   }
   saveData(data);
 
-  if (_useCloud) toggleFavoriteItem(item, type).catch(() => {});
+  if (_useCloud) {
+    const key = `${type}|${item.id}`;
+    const p = readFavPending(); p[key] = { fav: !exists, at: Date.now() }; writeFavPending(p);
+    toggleFavoriteItem(item, type, !exists)
+      .then(() => { const q = readFavPending(); if (q[key] && q[key].fav === !exists) { delete q[key]; writeFavPending(q); } })
+      .catch(() => {});
+  }
 
   return !exists;
 }
@@ -196,10 +237,15 @@ export function importData(file) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => {
-      const parsed = JSON.parse(e.target.result);
-      const merged = { ...getDefaultData(), ...parsed };
-      saveData(merged);
-      resolve(merged);
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad backup');
+        const merged = { ...getDefaultData(), ...parsed };
+        saveData(merged);
+        resolve(merged);
+      } catch (err) {
+        reject(err);
+      }
     };
     reader.onerror = reject;
     reader.readAsText(file);

@@ -12,14 +12,14 @@ import { useRef, useEffect, useState } from 'react';
  *  - "تخطي" closes it; it is marked watched once it ends
  */
 
-const DEFAULT_VIDEO_URL = '/intro.mp4';
+const DEFAULT_VIDEO_URL = '/logo-intro.mp4';
 
 export default function WelcomeVideo({ onEnded, onSkip }) {
   const videoRef = useRef(null);
   const endedRef = useRef(false);
   const [muted, setMuted] = useState(false);
 
-  const videoUrl = localStorage.getItem('zord_welcome_video_url') || DEFAULT_VIDEO_URL;
+  const videoUrl = DEFAULT_VIDEO_URL;
 
   useEffect(() => {
     const v = videoRef.current;
@@ -27,7 +27,16 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
     if (!videoUrl) { onSkip(); return; }
 
     let safetyTimer;
+    // Full screen on its own when the browser allows it (installed app, or a
+    // recent tap); otherwise the black layer already covers the whole screen.
+    const goFull = () => {
+      try {
+        const el = document.documentElement;
+        if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+      } catch { /* not allowed — fine */ }
+    };
     const start = async () => {
+      goFull();
       try {
         v.muted = false;
         await v.play();
@@ -50,10 +59,12 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
 
   const handleEnded = () => {
     endedRef.current = true;
+    try { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); } catch { /* ignore */ }
     onEnded();
   };
 
   const unmute = () => {
+    try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' }).catch(() => {}); } catch { /* ignore */ }
     const v = videoRef.current;
     if (!v) return;
     v.muted = false;
@@ -63,11 +74,11 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black flex items-center justify-center">
+    <div className="fixed inset-0 z-[200] bg-black flex items-center justify-center" style={{ width: "100vw", height: "100dvh" }}>
       <video
         ref={videoRef}
         src={videoUrl}
-        poster="/intro-poster.jpg"
+        poster="/logo-intro-poster.jpg"
         className="w-full h-full object-contain bg-black"
         playsInline
         autoPlay

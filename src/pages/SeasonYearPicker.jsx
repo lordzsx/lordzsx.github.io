@@ -16,14 +16,19 @@ export default function SeasonYearPicker() {
     setSelected(y);
     const season = seasonsState.view?.season || 'winter';
     setSeasonsState({ archiveYear: y, view: { year: y, season } });
-    navigate(-1); // auto-return to "other seasons" — no confirm button
+    goBack();
+  };
+  // opened directly (no in-app history) → go to /seasons instead of leaving the app
+  const goBack = () => {
+    if (window.history.state && window.history.state.idx > 0) navigate(-1);
+    else navigate('/seasons', { replace: true });
   };
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir="rtl">
       {/* Standard back button — returns to "other seasons", keeps previous year if nothing picked */}
       <div className="px-4 pb-2 flex items-center" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
-        <button onClick={() => navigate(-1)} className="p-2 -mr-2">
+        <button onClick={goBack} className="p-2 -mr-2">
           <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
         </button>
         <h2 className="text-base font-bold text-foreground mr-2">اختر السنة</h2>
