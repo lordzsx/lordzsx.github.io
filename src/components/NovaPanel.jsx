@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Sparkles, Trash2, ShieldCheck, BarChart3, Loader2 } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
@@ -222,9 +223,22 @@ export default function NovaPanel({ open, onClose }) {
                   )}
                   {messages.map((m, i) => (
                     <div key={i} className={`flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
-                      <div className={`selectable max-w-[85%] whitespace-pre-wrap rounded-2xl px-3.5 py-2.5 text-sm leading-7 ${m.role === 'user' ? 'rounded-tr-md bg-white/10 text-white' : 'rounded-tl-md text-white'}`}
+                      <div className={`selectable max-w-[85%] ${m.role === 'user' ? 'whitespace-pre-wrap' : ''} rounded-2xl px-3.5 py-2.5 text-sm leading-7 ${m.role === 'user' ? 'rounded-tr-md bg-white/10 text-white' : 'rounded-tl-md text-white'}`}
                         style={m.role === 'user' ? undefined : { background: 'linear-gradient(135deg,rgba(139,92,246,0.28),rgba(109,40,217,0.18))', border: '1px solid rgba(139,92,246,0.3)' }} dir="auto">
-                        {m.text}
+                        {m.role === 'user' ? m.text : (
+                          <ReactMarkdown
+                            allowedElements={['p', 'strong', 'em', 'ul', 'ol', 'li', 'br', 'code', 'h3', 'h4']}
+                            unwrapDisallowed
+                            components={{
+                              p: ({ children }) => <p className="mb-1.5 last:mb-0">{children}</p>,
+                              ul: ({ children }) => <ul className="list-disc ps-5 space-y-0.5 my-1">{children}</ul>,
+                              ol: ({ children }) => <ol className="list-decimal ps-5 space-y-0.5 my-1">{children}</ol>,
+                              strong: ({ children }) => <strong className="font-black text-violet-100">{children}</strong>,
+                              h3: ({ children }) => <p className="font-black mt-1">{children}</p>,
+                              h4: ({ children }) => <p className="font-bold mt-1">{children}</p>,
+                            }}
+                          >{m.text}</ReactMarkdown>
+                        )}
                       </div>
                     </div>
                   ))}
