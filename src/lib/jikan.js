@@ -1,0 +1,264 @@
+/**
+ * Unified Jikan (MyAnimeList) API client — stale-while-revalidate.
+ *
+ * Every page fetches through this so the whole app uses ONE robust method:
+ *  - returns a cached response INSTANTLY if present (fresh or stale)
+ *  - when stale, fires a silent background refresh so the cache stays current
+ *  - when no cache, fetches live with short retries, then falls back to
+ *    AniList GraphQL (normalized to Jikan shape) so cards always render
+ *  - prunes oldest entries automatically when localStorage quota is hit
+ */
+
+import { anilistFallback } from './anilist';
+
+const JIKAN_BASE = 'https://api.jikan.moe/v4';
+const MAX_ATTEMPTS = 2;        // interactive requests: two tries, never more
+const BASE_DELAY = 400;
+const ATTEMPT_TIMEOUT = 6000;  // 6s per attempt — a detail page can't hang 25s+
+
+const CACHE_PREFIX = 'zord_jikan_cache:';
+const CACHE_TTL = 60 * 60 * 1000; // 1 hour — serve fresh; refresh in background when stale
+
+function cacheKey(path) { return CACHE_PREFIX + path; }
+
+function readCache(path) {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(cacheKey(path));
+    if (!raw) return null;
+    const entry = JSON.parse(raw);
+    if (!entry || typeof entry !== 'object') return null;
+    return entry; // { data, pagination, ts }
+  } catch { return null; }
+}
+
+function getAllCacheKeys() {
+  const keys = [];
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (k && k.startsWith(CACHE_PREFIX)) keys.push(k);
+  }
+  return keys;
+}
+
+function pruneOldest(fraction) {
+  const entries = getAllCacheKeys().map(k => {
+    let ts = 0;
+    try { const e = JSON.parse(localStorage.getItem(k)); ts = e?.ts || 0; } catch {}
+    return { k, ts };
+  }).sort((a, b) => a.ts - b.ts);
+  const n = Math.max(1, Math.floor(entries.length * fraction));
+  for (let i = 0; i < n && i < entries.length; i++) localStorage.removeItem(entries[i].k);
+}
+
+function writeCache(path, json) {
+  try {
+    if (typeof localStorage === 'undefined') return;
+    const payload = JSON.stringify({ data: json.data, pagination: json.pagination, ts: Date.now() });
+    try {
+      localStorage.setItem(cacheKey(path), payload);
+    } catch {
+      // quota exceeded — prune oldest 30% and retry once
+      try { pruneOldest(0.3); localStorage.setItem(cacheKey(path), payload); } catch { /* give up */ }
+    }
+  } catch { /* private mode — ignore */ }
+}
+
+function isRetryable(status) {
+  return status === 429 || status === 504 || (status >= 500 && status < 600);
+}
+
+// After this long without a Jikan answer, the AniList backup starts in
+// parallel and whichever answers first wins — a slow or rate-limited Jikan can
+// no longer leave a page loading for 10+ seconds.
+const HEDGE_DELAY = 2500;
+
+// One abort signal that fires on the caller's cancel OR our own timeout.
+function linkSignals(signal, timeoutMs) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  const onAbort = () => ctrl.abort();
+  if (signal) {
+    if (signal.aborted) ctrl.abort();
+    else signal.addEventListener('abort', onAbort, { once: true });
+  }
+  return {
+    signal: ctrl.signal,
+    done: () => { clearTimeout(timer); if (signal) signal.removeEventListener('abort', onAbort); },
+  };
+}
+
+const abortError = () => {
+  try { return new DOMException('Aborted', 'AbortError'); } catch { const e = new Error('Aborted'); e.name = 'AbortError'; return e; }
+};
+
+/** Jikan only: retries transient failures; 429 gives up at once. */
+async function fetchJikan(path, signal) {
+  let lastErr;
+  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+    if (signal?.aborted) throw abortError();
+    const link = linkSignals(signal, ATTEMPT_TIMEOUT);
+    let retryAfterMs = 0;
+    let stop = false;
+    try {
+      const res = await fetch(`${JIKAN_BASE}${path}`, { signal: link.signal });
+      if (res.ok) return await res.json();
+      if (res.status === 429) {
+        lastErr = new Error('Jikan HTTP 429');
+        stop = true;
+      } else if (isRetryable(res.status)) {
+        lastErr = new Error(`Jikan HTTP ${res.status}`);
+        const ra = parseInt(res.headers.get('retry-after') || '0', 10);
+        retryAfterMs = ra > 0 ? Math.min(ra * 1000, 2000) : 800;
+      } else {
+        let msg = `Jikan HTTP ${res.status}`;
+        try { const j = await res.json(); if (j?.message) msg = j.message; } catch {}
+        lastErr = new Error(msg);
+        stop = true;
+      }
+    } catch (err) {
+      if (signal?.aborted) throw abortError();
+      lastErr = err?.name === 'AbortError' ? new Error('انتهت مهلة الاتصال') : err;
+    } finally {
+      link.done();
+    }
+    if (stop) break;
+    if (attempt < MAX_ATTEMPTS - 1) {
+      await new Promise(r => setTimeout(r, retryAfterMs || BASE_DELAY * Math.pow(2, attempt)));
+    }
+  }
+  throw lastErr || new Error('تعذّر الاتصال بـ Jikan');
+}
+
+/**
+ * Live fetch: Jikan first; AniList backup races in after HEDGE_DELAY or as
+ * soon as Jikan fails. First good answer wins and is cached.
+ */
+function fetchLive(path, { signal } = {}) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let jikanErr = null;
+    let jikanDone = false;
+    let fbState = 'idle'; // idle | running | failed
+    let hedgeTimer = null;
+
+    const finish = (fn, v) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(hedgeTimer);
+      fn(v);
+    };
+    const maybeFail = () => {
+      if (jikanDone && jikanErr && fbState === 'failed') finish(reject, jikanErr);
+    };
+    const startFallback = () => {
+      if (fbState !== 'idle' || settled) return;
+      fbState = 'running';
+      anilistFallback(path)
+        .then(fb => {
+          if (fb) { if (!settled) writeCache(path, fb); finish(resolve, fb); }
+          else { fbState = 'failed'; maybeFail(); }
+        })
+        .catch(() => { fbState = 'failed'; maybeFail(); });
+    };
+
+    if (signal) {
+      if (signal.aborted) { reject(abortError()); return; }
+      signal.addEventListener('abort', () => finish(reject, abortError()), { once: true });
+    }
+
+    hedgeTimer = setTimeout(startFallback, HEDGE_DELAY);
+    fetchJikan(path, signal)
+      .then(json => {
+        jikanDone = true;
+        writeCache(path, json); // better data for next time, even if AniList won
+        finish(resolve, json);
+      })
+      .catch(err => {
+        jikanDone = true;
+        if (err?.name === 'AbortError') { finish(reject, err); return; }
+        jikanErr = err;
+        if (fbState === 'idle') startFallback();
+        else maybeFail();
+      });
+  });
+}
+
+function refreshInBackground(path) {
+  // fire-and-forget; never throw into the UI
+  schedule(() => fetchLive(path)).catch(() => {});
+}
+
+// ── Request coordination ──────────────────────────────────────────────────────
+// Cap concurrent live requests (Jikan allows ~3/sec) and dedupe identical
+// in-flight paths, so N components asking for the same page cost ONE request
+// and a slow endpoint can never starve every other page.
+const MAX_CONCURRENT = 4;
+let activeRequests = 0;
+const waiting = [];       // normal priority (lists, characters, prefetch)
+const waitingHigh = [];   // the work's own page (/anime/{id}, /manga/{id})
+const inflight = new Map();
+
+// Two queues: the main detail request always jumps ahead of the secondary
+// requests it spawned (characters, relations) and of background prefetches.
+function schedule(task, highPriority = false, signal) {
+  return new Promise((resolve, reject) => {
+    const run = () => {
+      if (signal?.aborted) {
+        reject(abortError());
+        const next = waitingHigh.shift() || waiting.shift();
+        if (next) next();
+        return;
+      }
+      activeRequests++;
+      task()
+        .then(resolve, reject)
+        .finally(() => {
+          activeRequests--;
+          const next = waitingHigh.shift() || waiting.shift();
+          if (next) next();
+        });
+    };
+    if (activeRequests < MAX_CONCURRENT) run();
+    else (highPriority ? waitingHigh : waiting).push(run);
+  });
+}
+
+const isDetailPath = (path) => /^\/(anime|manga)\/\d+$/.test(path);
+
+/**
+ * Fetch a Jikan v4 path with stale-while-revalidate semantics.
+ * Cached data (fresh or stale) is returned instantly; a stale cache triggers
+ * a silent background refresh. With no cache, it fetches live.
+ */
+export async function jikanGet(path, { signal, allowCache = true, priority } = {}) {
+  if (allowCache) {
+    const cached = readCache(path);
+    if (cached) {
+      const age = Date.now() - (cached.ts || 0);
+      if (age >= CACHE_TTL) refreshInBackground(path); // stale → refresh silently
+      return { data: cached.data, pagination: cached.pagination };
+    }
+  }
+  // Dedupe: an identical path already in flight shares the same promise.
+  // (Not shared when the caller can cancel: one caller's cancel must not
+  // reject another caller's request.)
+  if (!signal && inflight.has(path)) return inflight.get(path);
+  const high = priority ?? isDetailPath(path);
+  const p = schedule(() => fetchLive(path, { signal }), high, signal);
+  if (signal) return p;
+  const shared = p.finally(() => inflight.delete(path));
+  inflight.set(path, shared);
+  return shared;
+}
+
+/**
+ * Fetch a Jikan list endpoint and return { items, hasNext }.
+ */
+export async function jikanList(path, opts = {}) {
+  const json = await jikanGet(path, opts);
+  return {
+    items: json.data || [],
+    hasNext: json.pagination?.has_next_page ?? false,
+  };
+}

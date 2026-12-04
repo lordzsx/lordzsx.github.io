@@ -1,0 +1,80 @@
+import { useNavigate } from 'react-router-dom';
+import PosterCard from '@/components/media/PosterCard';
+import SectionHeader from '@/components/media/SectionHeader';
+import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
+import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates';
+import { getBestImage } from '@/lib/imageUtils';
+import { getDisplayTitle } from '@/lib/titleSystem';
+import { isNewRelease } from '@/lib/newBadge';
+import { openQuickActions } from '@/lib/quickActions';
+import { prefetchDetail } from '@/lib/prefetch';
+
+const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
+
+/**
+ * A horizontal Home row built on the shared PosterCard. Long-press starts
+ * multi-select (or the quick actions), a tap navigates — same as before.
+ */
+export default function HomeRow({
+  title, emoji, subtitle, items, section, badgeFn, badgeKeyFn, onClick,
+  selectionMode, isSelected, onStartSelect, onToggle,
+  loading, error, onRetry, onViewAll,
+}) {
+  const navigate = useNavigate();
+  const list = items || [];
+  const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
+
+  const open = (it) => {
+    if (onClick) return onClick(it);
+    const mid = it.mal_id || it.malId;
+    if (mid) {
+      navigate(`/discover/${typeOf(it)}/${mid}`, {
+        state: { autoTab: it.latestChapter ? 'chapters' : 'episodes' },
+      });
+    }
+  };
+
+  const body = () => {
+    if (list.length === 0 && loading) return <RowSkeleton />;
+    if (list.length === 0 && error) return <ListError onRetry={onRetry} />;
+    if (list.length === 0) {
+      return <ListEmpty message="لا توجد أعمال هنا الآن" actionLabel="استكشف" onAction={() => navigate('/discover')} />;
+    }
+    return (
+      <HScrollRow>
+        {list.map((it, i) => {
+          const mid = it.mal_id || it.malId;
+          return (
+            <PosterCard
+              key={`${mid || i}-${i}`}
+              className={ROW_ITEM}
+              index={i}
+              image={getBestImage(it.images) || it.imageUrl}
+              title={getDisplayTitle(it) || it.title}
+              meta={it.year ? String(it.year) : ''}
+              score={it.score}
+              topRight={badgeFn?.(it)}
+              isNew={isNewRelease(badgeKeyFn?.(it))}
+              selectionMode={selectionMode}
+              selected={!!isSelected?.(it, section)}
+              onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid); }}
+              onClick={() => open(it)}
+              onToggle={() => onToggle?.(it, typeOf(it))}
+              onLongPress={() => {
+                if (onStartSelect) return onStartSelect(it, typeOf(it));
+                openQuickActions(it, typeOf(it));
+              }}
+            />
+          );
+        })}
+      </HScrollRow>
+    );
+  };
+
+  return (
+    <section className="mb-6" dir="rtl">
+      <SectionHeader emoji={emoji} title={title} subtitle={subtitle} onViewAll={onViewAll} />
+      {body()}
+    </section>
+  );
+}

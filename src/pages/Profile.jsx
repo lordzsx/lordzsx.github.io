@@ -1,131 +1,158 @@
-import { useMemo, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Camera, Pencil, Check, Tv, BookOpen, Heart, Bell, Trophy } from 'lucide-react'
-import { useStore, rankFor } from '../lib/store'
-import { supabase } from '../lib/supabase'
-import { GENRE_LABEL } from '../lib/anilist'
-import { ImageViewer } from '../components/ui'
+import { useState, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { BarChart3, ChevronLeft } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { getSection } from '@/lib/storage';
+import { calcXP, getRankInfo } from '@/lib/ranks';
+import { readAccounts, rememberAccount } from '@/lib/accountsStore';
+import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+import ProfileHeader from '@/components/profile/ProfileHeader';
+import RankProgress from '@/components/profile/RankProgress';
+import ProfileStats from '@/components/profile/ProfileStats';
+import ProfileBreakdown from '@/components/profile/ProfileBreakdown';
+import AccountSheet from '@/components/accounts/AccountSheet';
+
+const ROLE_LABELS = { admin: 'مدير', user: 'عضو' };
 
 export default function Profile() {
-  const { user, profile, setProfile, library, favorites, subs, notify } = useStore()
-  const [editing, setEditing] = useState(false)
-  const [name, setName] = useState('')
-  const [viewer, setViewer] = useState(false)
-  const [busy, setBusy] = useState(false)
-  const file = useRef(null)
+  const navigate = useNavigate();
+  useScrollRestoration('profile');
+  const [user, setUser] = useState(null);
+  const [uploadingPhoto, setUploadingPhoto] = useState(false);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+  const [accounts, setAccounts] = useState(() => readAccounts());
 
-  const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split('@')[0]
-  const avatar = profile?.profile_image
-  const rank = rankFor(library)
+  const anime = useMemo(() => getSection('anime'), []);
+  const manga = useMemo(() => getSection('manga'), []);
 
-  const stats = useMemo(() => {
-    const anime = library.filter((e) => e.section === 'anime')
-    const manga = library.filter((e) => e.section === 'manga')
-    const genres = {}
-    library.forEach((e) => (e.genre || '').split(', ').filter(Boolean).forEach((g) => { genres[g] = (genres[g] || 0) + 1 }))
-    const done = library.filter((e) => e.status === 'completed').length
-    return {
-      anime: anime.length, manga: manga.length, completed: done,
-      episodes: anime.reduce((a, e) => a + (e.progress || 0), 0),
-      chapters: manga.reduce((a, e) => a + (e.progress || 0), 0),
-      rate: library.length ? Math.round((done / library.length) * 100) : 0,
-      top: Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 5),
-    }
-  }, [library])
+  useEffect(() => {
+    base44.auth.me()
+      .then(u => {
+        setUser(u);
+        setAccounts(rememberAccount(u));
+      })
+      .catch(() => {});
+  }, []);
 
-  const saveName = async () => {
-    const v = name.trim()
-    if (!v) return setEditing(false)
-    const { data, error } = await supabase.from('profiles').update({ full_name: v }).eq('id', user.id).select().maybeSingle()
-    if (error) return notify('تعذّر حفظ الاسم', 'err')
-    await supabase.auth.updateUser({ data: { full_name: v } })
-    setProfile(data || { ...profile, full_name: v }); setEditing(false); notify('تم حفظ الاسم')
-  }
+  // ─── الإحصائيات ────────────────────────────────────────────────────────────
+  const totalXP = calcXP(anime, manga);
+  const rankInfo = getRankInfo(totalXP);
 
-  const upload = async (f) => {
-    if (!f) return
-    if (f.size > 5 * 1024 * 1024) return notify('الصورة أكبر من 5 ميغابايت', 'warn')
-    setBusy(true)
-    const path = `${user.id}/avatar-${Date.now()}.${(f.name.split('.').pop() || 'jpg').toLowerCase()}`
-    const up = await supabase.storage.from('public-files').upload(path, f, { upsert: true, contentType: f.type })
-    if (up.error) { setBusy(false); return notify('تعذّر رفع الصورة: ' + up.error.message, 'err') }
-    const url = supabase.storage.from('public-files').getPublicUrl(path).data.publicUrl
-    const { data } = await supabase.from('profiles').update({ profile_image: url }).eq('id', user.id).select().maybeSingle()
-    setProfile(data || { ...profile, profile_image: url }); setBusy(false); notify('تم تحديث الصورة')
-  }
+  const completedAnime = anime.filter(a => a.status === 'مكتمل').length;
+  const watchingAnime = anime.filter(a => a.status === 'يشاهد حالياً').length;
+  const planAnime = anime.filter(a => a.status === 'مشاهدة لاحقاً').length;
+  const completedManga = manga.filter(m => m.status === 'مكتمل').length;
+  const readingManga = manga.filter(m => m.status === 'يقرأ حالياً').length;
+  const planManga = manga.filter(m => m.status === 'قراءة لاحقاً').length;
+
+  const watchedEpisodes = anime.filter(a => a.status === 'مكتمل').reduce((s, a) => s + (a.episodes || 12), 0);
+  const watchHours = Math.round((watchedEpisodes * 24) / 60);
+  const totalChapters = manga.filter(m => m.status === 'مكتمل').reduce((s, m) => s + (m.chapters || 0), 0);
+
+  const scoredAnime = anime.filter(a => a.score);
+  const avgScore = scoredAnime.length ? (scoredAnime.reduce((s, a) => s + a.score, 0) / scoredAnime.length).toFixed(1) : '–';
+
+  const totalWorks = anime.length + manga.length;
+  const completedWorks = completedAnime + completedManga;
+  const completionPct = totalWorks ? Math.round((completedWorks / totalWorks) * 100) : 0;
+
+  const pieData = [
+    { name: 'أنمي مكتمل', value: completedAnime },
+    { name: 'أنمي يُشاهد', value: watchingAnime },
+    { name: 'مانجا مكتملة', value: completedManga },
+    { name: 'مانجا تُقرأ', value: readingManga },
+  ].filter(d => d.value > 0);
+
+  const genreMap = {};
+  [...anime, ...manga].forEach(item => {
+    (item.genre || '').split(',').map(g => g.trim()).filter(Boolean).forEach(g => {
+      genreMap[g] = (genreMap[g] || 0) + 1;
+    });
+  });
+  const topGenres = Object.entries(genreMap).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([name, value]) => ({ name, value }));
+
+  // ─── إجراءات الحساب ────────────────────────────────────────────────────────
+  const handleRename = async (name) => {
+    await base44.auth.updateMe({ full_name: name });
+    setUser(u => ({ ...u, full_name: name }));
+  };
+
+  const handlePhoto = async (file) => {
+    setUploadingPhoto(true);
+    const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
+    await base44.auth.updateMe({ profile_image: file_url });
+    setUser(u => ({ ...u, profile_image: file_url }));
+    setAccounts(rememberAccount({ ...user, profile_image: file_url }));
+    setUploadingPhoto(false);
+  };
 
   return (
-    <div className="px-4 pt-6 pb-6">
-      <div className="flex flex-col items-center text-center">
-        <div className="relative">
-          <button onClick={() => avatar && setViewer(true)} className="block">
-            {avatar
-              ? <img src={avatar} alt="" className="h-32 w-32 rounded-full object-cover ring-4 ring-crimson/60 shadow-[0_0_30px_rgba(225,29,46,.4)]" />
-              : <div className="flex h-32 w-32 items-center justify-center rounded-full bg-gradient-to-br from-ember to-crimson text-5xl font-extrabold text-white ring-4 ring-crimson/40">{displayName?.[0]?.toUpperCase()}</div>}
-          </button>
-          <button onClick={() => file.current?.click()} aria-label="تغيير الصورة" className="absolute bottom-1 left-1 rounded-full border-2 border-bg bg-crimson p-2 text-white">
-            {busy ? <span className="block h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <Camera size={16} />}
-          </button>
-          <input ref={file} type="file" accept="image/*" hidden onChange={(e) => upload(e.target.files?.[0])} />
-        </div>
-        {editing ? (
-          <div className="mt-3 flex gap-2">
-            <input autoFocus value={name} onChange={(e) => setName(e.target.value)} className="rounded-xl border border-line bg-panel px-3 py-2 text-center outline-none focus:border-crimson" />
-            <button onClick={saveName} className="rounded-xl bg-crimson px-3 text-white"><Check size={18} /></button>
+    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+      <ProfileHeader
+        user={user}
+        rank={rankInfo.rank}
+        levelLabel={rankInfo.levelLabel}
+        roleLabel={user?.role ? (ROLE_LABELS[user.role] || user.role) : null}
+        accountsCount={accounts.length}
+        accounts={accounts}
+        onOpenAccounts={() => setAccountsOpen(true)}
+        onRename={handleRename}
+        onUploadPhoto={handlePhoto}
+        uploadingPhoto={uploadingPhoto}
+      />
+
+      <div className="px-3.5 pt-4 max-w-xl mx-auto space-y-2.5">
+        <RankProgress
+          rank={rankInfo.rank}
+          rankIdx={rankInfo.rankIdx}
+          levelLabel={rankInfo.levelLabel}
+          pct={rankInfo.pct}
+          nextRank={rankInfo.nextRank}
+          xpInRank={rankInfo.xpInRank}
+          xpForNext={rankInfo.xpForNext}
+          totalXP={totalXP}
+          completedWorks={completedWorks}
+        />
+
+        <ProfileStats
+          watchHours={watchHours}
+          avgScore={avgScore}
+          watchedEpisodes={watchedEpisodes}
+          totalChapters={totalChapters}
+          completionPct={completionPct}
+          completedWorks={completedWorks}
+          totalWorks={totalWorks}
+        />
+
+        <ProfileBreakdown
+          pieData={pieData}
+          anime={{ total: anime.length, completed: completedAnime, watching: watchingAnime, plan: planAnime }}
+          manga={{ total: manga.length, completed: completedManga, watching: readingManga, plan: planManga }}
+          topGenres={topGenres}
+        />
+
+        {/* لوحة الإحصائيات الكاملة */}
+        <button
+          onClick={() => navigate('/dashboard')}
+          className="w-full flex items-center gap-3 p-3.5 rounded-2xl border border-neon/20 active:scale-[0.99] transition-transform"
+          style={{ background: 'rgba(57,255,20,0.05)' }}
+        >
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(57,255,20,0.12)' }}>
+            <BarChart3 size={16} className="text-neon" />
           </div>
-        ) : (
-          <button onClick={() => { setName(displayName || ''); setEditing(true) }} className="mt-3 flex items-center gap-2 text-xl font-extrabold">{displayName} <Pencil size={14} className="text-mute" /></button>
-        )}
-        <p className="text-xs text-mute" dir="ltr">{user?.email}</p>
-      </div>
-
-      <div className="mt-5 rounded-2xl border border-crimson/40 bg-gradient-to-br from-crimson/15 to-transparent p-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2"><Trophy className="text-amber-300" size={22} /><span className="text-lg font-extrabold">{rank.tierAr} {rank.level}</span></div>
-          <span className="text-xs text-mute" dir="ltr">{rank.tier} {rank.level} • {rank.xp} XP</span>
-        </div>
-        <div className="mt-3 h-2 overflow-hidden rounded-full bg-black/40"><div className="h-full btn-primary" style={{ width: `${Math.round(rank.progress * 100)}%` }} /></div>
-        <p className="mt-2 text-[11px] text-mute">تكسب نقاطاً من كل حلقة أو فصل تسجّله، و40 نقطة لكل عمل تكمله.</p>
-      </div>
-
-      <div className="mt-4 grid grid-cols-3 gap-2">
-        <Stat icon={<Tv size={16} />} label="أنمي" value={stats.anime} to="/library" />
-        <Stat icon={<BookOpen size={16} />} label="مانجا" value={stats.manga} to="/library" />
-        <Stat icon={<Check size={16} />} label="مكتمل" value={stats.completed} />
-        <Stat label="حلقة شوهدت" value={stats.episodes} />
-        <Stat label="فصل قُرئ" value={stats.chapters} />
-        <Stat label="نسبة الإكمال" value={`${stats.rate}%`} />
-        <Stat icon={<Heart size={16} />} label="مفضلة" value={favorites.length} to="/favorites" />
-        <Stat icon={<Bell size={16} />} label="اشتراك" value={subs.length} to="/notifications" />
-      </div>
-
-      {stats.top.length > 0 && (
-        <div className="mt-5">
-          <h3 className="mb-2 font-extrabold">تصنيفاتك المفضلة</h3>
-          <div className="space-y-1.5">
-            {stats.top.map(([g, n]) => (
-              <div key={g} className="flex items-center gap-2 text-sm">
-                <span className="w-24 shrink-0">{GENRE_LABEL[g] || g}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-panel2"><div className="h-full bg-crimson" style={{ width: `${(n / stats.top[0][1]) * 100}%` }} /></div>
-                <span className="w-6 text-mute">{n}</span>
-              </div>
-            ))}
+          <div className="flex-1 text-right">
+            <p className="text-xs font-black text-white">لوحة الإحصائيات</p>
+            <p className="text-[9.5px] text-muted-foreground">ساعات المشاهدة والتقدم في رسوم بيانية</p>
           </div>
-        </div>
-      )}
+          <ChevronLeft size={15} className="text-white/25" />
+        </button>
+      </div>
 
-      <Link to="/settings" className="mt-6 block rounded-xl border border-line bg-panel py-3 text-center text-sm font-bold">الإعدادات</Link>
-      {viewer && <ImageViewer src={avatar} title={displayName} onClose={() => setViewer(false)} />}
+      <AccountSheet
+        open={accountsOpen}
+        onClose={() => { setAccountsOpen(false); setAccounts(readAccounts()); }}
+        currentEmail={user?.email}
+      />
     </div>
-  )
-}
-
-function Stat({ icon, label, value, to }) {
-  const inner = (
-    <div className="rounded-xl border border-line bg-panel p-3 text-center">
-      <div className="flex items-center justify-center gap-1 text-lg font-extrabold">{icon}{value}</div>
-      <p className="text-[10px] text-mute">{label}</p>
-    </div>
-  )
-  return to ? <Link to={to}>{inner}</Link> : inner
+  );
 }

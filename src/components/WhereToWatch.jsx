@@ -1,0 +1,50 @@
+import { useEffect, useState } from 'react';
+import { ExternalLink } from 'lucide-react';
+
+// Official streaming / reading platforms for a work (from AniList, by MAL id).
+const cache = new Map();
+
+export default function WhereToWatch({ malId, isAnime }) {
+  const key = `${isAnime ? 'a' : 'm'}${malId}`;
+  const [links, setLinks] = useState(() => cache.get(key) || null);
+
+  useEffect(() => {
+    if (!malId || cache.has(key)) return;
+    let alive = true;
+    const query = `{ Media(idMal:${Number(malId)}, type:${isAnime ? 'ANIME' : 'MANGA'}){ externalLinks{ id url site type language icon color } } }`;
+    fetch('https://graphql.anilist.co', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query }),
+    })
+      .then(r => r.json())
+      .then(j => {
+        const list = (j?.data?.Media?.externalLinks || []).filter(l => l.type === 'STREAMING');
+        cache.set(key, list);
+        if (alive) setLinks(list);
+      })
+      .catch(() => { if (alive) setLinks([]); });
+    return () => { alive = false; };
+  }, [key, malId, isAnime]);
+
+  if (!links) return null;
+  return (
+    <div>
+      <p className="text-xs font-bold text-red-400 mb-3">{isAnime ? 'أين تشاهده رسمياً' : 'أين تقرأه رسمياً'}</p>
+      {links.length === 0 ? (
+        <p className="text-xs text-muted-foreground">لا توجد منصات رسمية مسجّلة لهذا العمل بعد.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {links.map(l => (
+            <a key={l.id} href={l.url} target="_blank" rel="noreferrer"
+              className="flex items-center gap-2 rounded-xl bg-[#1a1a1a] border border-white/10 px-3 py-2 text-xs font-bold text-white">
+              {l.icon && <img src={l.icon} alt="" className="w-4 h-4 rounded" style={{ background: l.color || 'transparent' }} />}
+              {l.site}{l.language ? <span className="text-white/40">({l.language})</span> : null}
+              <ExternalLink size={12} className="text-white/40" />
+            </a>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,51 +1,260 @@
-@import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
 
-@theme {
-  --color-bg: #050505;
-  --color-panel: #111113;
-  --color-panel2: #19191c;
-  --color-line: #26262b;
-  --color-ink: #f4f1ee;
-  --color-mute: #9b9693;
-  --color-crimson: #e11d2e;
-  --color-ember: #ff5a2a;
-  --color-nova: #8b5cf6;
-  --font-sans: "Cairo", system-ui, sans-serif;
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-cairo: 'Cairo', sans-serif;
+    --background: 0 0% 0%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 5%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 136 100% 54%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 204 80% 21%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 0 0% 55%;
+    --accent: 355 76% 56%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 355 76% 56%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14%;
+    --input: 0 0% 14%;
+    --ring: 136 100% 54%;
+    --chart-1: 136 100% 54%;
+    --chart-2: 204 80% 21%;
+    --chart-3: 355 76% 56%;
+    --chart-4: 0 0% 40%;
+    --chart-5: 45 100% 50%;
+    --radius: 0.75rem;
+    /* Safe Area + layout offsets — unified, used app-wide (never repeat env() inline) */
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+    --header-h: 56px;
+    --bottomnav-h: 64px;
+    --header-offset: calc(var(--safe-top) + var(--header-h));
+    --bottomnav-offset: calc(var(--safe-bottom) + var(--bottomnav-h));
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 0 0% 85%;
+    --sidebar-primary: 136 100% 54%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 0 0% 14%;
+    --sidebar-ring: 136 100% 54%;
+  }
+
+  .dark {
+    --background: 0 0% 0%;
+    --foreground: 0 0% 95%;
+    --card: 0 0% 7%;
+    --card-foreground: 0 0% 95%;
+    --popover: 0 0% 5%;
+    --popover-foreground: 0 0% 95%;
+    --primary: 136 100% 54%;
+    --primary-foreground: 0 0% 0%;
+    --secondary: 204 80% 21%;
+    --secondary-foreground: 0 0% 95%;
+    --muted: 0 0% 10%;
+    --muted-foreground: 0 0% 55%;
+    --accent: 355 76% 56%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 355 76% 56%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 14%;
+    --input: 0 0% 14%;
+    --ring: 136 100% 54%;
+    --chart-1: 136 100% 54%;
+    --chart-2: 204 80% 21%;
+    --chart-3: 355 76% 56%;
+    --chart-4: 0 0% 40%;
+    --chart-5: 45 100% 50%;
+    --sidebar-background: 0 0% 4%;
+    --sidebar-foreground: 0 0% 85%;
+    --sidebar-primary: 136 100% 54%;
+    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-accent: 0 0% 10%;
+    --sidebar-accent-foreground: 0 0% 95%;
+    --sidebar-border: 0 0% 14%;
+    --sidebar-ring: 136 100% 54%;
+  }
 }
 
-html.light {
-  --color-bg: #f5f3f1;
-  --color-panel: #ffffff;
-  --color-panel2: #eeebe8;
-  --color-line: #ddd8d4;
-  --color-ink: #141414;
-  --color-mute: #6b6661;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  html {
+    direction: rtl;
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-background text-foreground font-cairo;
+    font-family: var(--font-cairo);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    overscroll-behavior: none;
+  }
+
+  /* Prevent rubber-band / overscroll bounce inside WebView and browsers.
+     Inner scroll containers keep working — only the root is locked. */
+  #root {
+    overscroll-behavior: none;
+    min-height: 100dvh;
+  }
+
+  /* Suppress native long-press gray highlight / image callout (mobile WebView) */
+  * {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Disable native long-press menu (Copy/Download/Share image) on all images */
+  img {
+    -webkit-touch-callout: none;
+    user-select: none;
+    -webkit-user-drag: none;
+  }
+  .no-callout, .no-callout * {
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  .no-callout img {
+    -webkit-user-drag: none;
+    user-drag: none;
+  }
+
+  /* Scrollbar styling for AMOLED */
+  ::-webkit-scrollbar {
+    width: 4px;
+    height: 4px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: hsl(0 0% 20%);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: hsl(136 100% 54%);
+  }
 }
 
-html, body, #root { min-height: 100%; }
-body {
-  background: var(--color-bg);
-  color: var(--color-ink);
-  font-family: var(--font-sans);
-  -webkit-tap-highlight-color: transparent;
-}
-img { -webkit-touch-callout: none; user-select: none; }
+/* ── Safe Area + Dynamic Viewport utilities (unlayered so overrides win) ── */
+.h-dvh { height: 100dvh; }
+.min-h-dvh { min-height: 100dvh; }
 
-.glow-text {
-  background: linear-gradient(180deg, #ffb27a 0%, #ff5a2a 40%, #e11d2e 100%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  filter: drop-shadow(0 0 10px rgba(225, 29, 46, 0.55));
+.safe-pt { padding-top: var(--safe-top); }
+.safe-pb { padding-bottom: var(--safe-bottom); }
+.safe-px { padding-left: var(--safe-left); padding-right: var(--safe-right); }
+.safe-pad {
+  padding-top: var(--safe-top);
+  padding-bottom: var(--safe-bottom);
+  padding-left: var(--safe-left);
+  padding-right: var(--safe-right);
 }
-.btn-primary {
-  background: linear-gradient(135deg, #ff5a2a, #e11d2e);
-  box-shadow: 0 0 18px rgba(225, 29, 46, 0.35);
+
+/* Sticky elements that sit right under the global header */
+.top-header-safe { top: var(--header-offset); }
+.pt-header-safe { padding-top: var(--header-offset); }
+/* Bottom content clearance for the mobile bottom nav (+ safe area) */
+.pb-nav-safe { padding-bottom: var(--bottomnav-offset); }
+.h-header { height: var(--header-h); }
+.h-bottomnav { height: var(--bottomnav-h); }
+
+/* On desktop there is no bottom nav — drop the clearance */
+@media (min-width: 1024px) {
+  .pb-nav-safe { padding-bottom: 0; }
 }
-.no-scrollbar::-webkit-scrollbar { display: none; }
-.no-scrollbar { scrollbar-width: none; }
-.line-clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.line-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-.pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 72px); }
-.skeleton { background: linear-gradient(90deg, var(--color-panel) 25%, var(--color-panel2) 50%, var(--color-panel) 75%); background-size: 200% 100%; animation: sk 1.2s infinite; }
-@keyframes sk { from { background-position: 200% 0 } to { background-position: -200% 0 } }
+
+/* ── Shared layout + state utilities ────────────────────────────────────── */
+/* Page gutter: 16px on phones, 24px from desktop up */
+.page-x { padding-left: 16px; padding-right: 16px; }
+@media (min-width: 1024px) { .page-x { padding-left: 24px; padding-right: 24px; } }
+
+/* Every sticky page bar: same blur + same bottom border */
+.sticky-bar {
+  background: rgba(0, 0, 0, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border-bottom: 1px solid hsl(var(--border) / 0.55);
+}
+
+/* Skeleton shimmer (replaces the plain pulse) */
+.shimmer {
+  position: relative;
+  overflow: hidden;
+  background: hsl(0 0% 10%);
+}
+.shimmer::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.07), transparent);
+  animation: zord-shimmer 1.4s infinite;
+}
+@keyframes zord-shimmer {
+  100% { transform: translateX(100%); }
+}
+
+/* Hero autoplay progress on the active dot (pausable) */
+.hero-progress {
+  animation: zord-hero-progress 7s linear forwards;
+}
+@keyframes zord-hero-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+/* Glassmorphism utility */
+.glass {
+  background: rgba(18, 18, 18, 0.75);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.glass-heavy {
+  background: rgba(0, 0, 0, 0.85);
+  backdrop-filter: blur(40px);
+  -webkit-backdrop-filter: blur(40px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Neon glow effects */
+.neon-glow {
+  box-shadow: 0 0 15px rgba(57, 255, 20, 0.3), 0 0 30px rgba(57, 255, 20, 0.1);
+}
+
+.crimson-glow {
+  box-shadow: 0 0 15px rgba(230, 57, 70, 0.3), 0 0 30px rgba(230, 57, 70, 0.1);
+}
+
+.blue-glow {
+  box-shadow: 0 0 15px rgba(10, 61, 98, 0.5), 0 0 30px rgba(10, 61, 98, 0.2);
+}
+
+/* ── Hide the platform-injected "Edit with Base44" preview overlay ── */
+/* Matches any element whose class / id / data-testid / href contains "base44" */
+[class*="base44" i],
+[id*="base44" i],
+[data-testid*="base44" i],
+[href*="base44" i],
+[data-base44] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}

@@ -1,144 +1,490 @@
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
-import { Search, MoreVertical, Heart, Bell, Clock, Trash2, Check } from 'lucide-react'
-import { useStore, STATUSES, statusLabel, STATUS_DOT, mediaFromEntry } from '../lib/store'
-import { KIND_LABEL } from '../lib/anilist'
-import { Chip, Grid, Empty, Sheet, Spinner } from '../components/ui'
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Tv, BookOpen, Search, X, Loader2, SlidersHorizontal, CheckCircle } from 'lucide-react';
+import { getSection, toggleFavorite, deleteItem, updateItem, setNotifEnabled } from '../lib/storage';
+import SelectableItemCard from '../components/SelectableItemCard';
+import FranchiseFolder from '../components/FranchiseFolder';
+import BulkActionBar from '../components/BulkActionBar';
+import LibraryAdvancedFilter from '../components/LibraryAdvancedFilter';
+import { getFavorites } from '../lib/storage';
+import { getWorkNotifState, isComingSoon } from '../lib/workState';
+import { motion, AnimatePresence } from 'framer-motion';
+import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
+import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { loadPageState, savePageState } from '../lib/pageState';
 
-const SORTS = { updated: 'آخر تحديث', title: 'الاسم', score: 'التقييم', progress: 'التقدم' }
+const ANIME_STATUSES = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
+const MANGA_STATUSES = ['الكل', 'يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
+// "All" view merges anime + manga into one status bar using shared buckets.
+const ALL_STATUSES = ['الكل', 'يشاهد/يقرأ', 'مكتمل', 'لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
+
+const WATCHING = ['يشاهد حالياً', 'يقرأ حالياً'];
+const PLAN = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
+
+// One matcher drives both the per-tab counts and the grid, for every view.
+function statusMatch(label, item, favorites) {
+  if (label === 'الكل') return true;
+  if (label === 'المفضلة') return favorites.some(f => f.originalId === `mal_${item.malId}` && f.type === item.section);
+  if (label === 'الإشعارات') return getWorkNotifState(item).eligible;
+  if (label === 'قريباً') return isComingSoon(item);
+  if (label === 'يشاهد/يقرأ') return WATCHING.includes(item.status);
+  if (label === 'لاحقاً') return PLAN.includes(item.status) && !isComingSoon(item);
+  // Upcoming works live in «قريباً» only; once airing starts they return to their plan tab.
+  if (PLAN.includes(label)) return item.status === label && !isComingSoon(item);
+  return item.status === label;
+}
+
+// Bulk status picked in "All" uses anime labels; map to the manga equivalent.
+function mapStatusForSection(status, sec) {
+  if (sec === 'manga') {
+    if (status === 'يشاهد حالياً') return 'يقرأ حالياً';
+    if (status === 'مشاهدة لاحقاً') return 'قراءة لاحقاً';
+  }
+  return status;
+}
+
+// Unified My Zord sorting — six standardized methods, no "آخر تحديث".
+const SORTS = [
+  { key: 'type', label: 'حسب النوع' },
+  { key: 'recent', label: 'الأحدث إضافة' },
+  { key: 'oldest', label: 'الأقدم إضافة' },
+  { key: 'az', label: 'A-Z' },
+  { key: 'za', label: 'Z-A' },
+  { key: 'rating', label: 'التقييم' },
+  { key: 'popularity', label: 'الشعبية' },
+];
+
+// Automatic type grouping: works are ordered by how they are shown (TV, movie,
+// OVA, ONA, specials, manga, novels) so each block stays together.
+const TYPE_RANK = {
+  'تلفاز': 1, 'TV': 1, 'مسلسل': 1, 'TV Short': 1,
+  'فلم': 2, 'فيلم': 2, 'Movie': 2,
+  'أوفا': 3, 'OVA': 3,
+  'أونا': 4, 'ONA': 4,
+  'خاصة': 5, 'Special': 5, 'TV Special': 5,
+  'مانجا': 6, 'Manga': 6, 'مانهوا': 6, 'Manhwa': 6, 'مانهوا (مانجا)': 6,
+  'مانجا (رواية)': 7, 'رواية': 7, 'Novel': 7, 'Light Novel': 7,
+};
+const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;
+
+function normalizeTitle(title) {
+  if (!title) return '';
+  return title
+    .replace(/\s*[-:]\s*(season|part|cour|nd|rd|th|st)\s*\d+/gi, '')
+    .replace(/\s+(2|3|4|5|6|7|8|9|10)$/i, '')
+    .replace(/\s*\d+(?:st|nd|rd|th)\s*season/gi, '')
+    .replace(/\s*season\s*\d+/gi, '')
+    .replace(/\s*part\s*\d+/gi, '')
+    .replace(/\s*cour\s*\d+/gi, '')
+    .replace(/\s*\(.*?\)/g, '')
+    .trim().toLowerCase();
+}
+
+// Group parts of one franchise — keyed by section so anime and manga never merge.
+function groupByFranchise(items) {
+  const groups = {};
+  items.forEach(item => {
+    const key = `${item.section || 'anime'}|${normalizeTitle(item.title)}`;
+    if (!groups[key]) groups[key] = [];
+    groups[key].push(item);
+  });
+  return Object.values(groups);
+}
+
+// Smart search: local first; Jikan API only in a single-section view.
+function useSmartSearch(section, searchQuery) {
+  const [apiResults, setApiResults] = useState([]);
+  const [searching, setSearching] = useState(false);
+  const timerRef = useRef(null);
+
+  useEffect(() => {
+    if (!searchQuery || searchQuery.trim().length < 2) {
+      setApiResults([]);
+      setSearching(false);
+      return;
+    }
+
+    const localItems = section === 'all' ? [...getSection('anime'), ...getSection('manga')] : getSection(section);
+    const localMatch = localItems.filter(item => titleMatches(searchQuery, item));
+    if (localMatch.length > 0 || section === 'all') {
+      setApiResults([]);
+      setSearching(false);
+      return;
+    }
+
+    clearTimeout(timerRef.current);
+    setSearching(true);
+    timerRef.current = setTimeout(async () => {
+      try {
+        const res = await fetch(`https://api.jikan.moe/v4/${section}?q=${encodeURIComponent(searchQuery)}&limit=12`);
+        const json = await res.json();
+        const libraryMalIds = new Set(localItems.map(i => String(i.malId)));
+        const matched = (json.data || []).filter(item => libraryMalIds.has(String(item.mal_id)));
+        setApiResults(matched.map(item => item.mal_id));
+      } catch {
+        setApiResults([]);
+      } finally {
+        setSearching(false);
+      }
+    }, 500);
+
+    return () => clearTimeout(timerRef.current);
+  }, [searchQuery, section]);
+
+  return { apiResults, searching };
+}
 
 export default function Library() {
-  const store = useStore()
-  const { library, favorites, subs, loaded } = store
-  const [section, setSection] = useState(() => sessionStorage.getItem('zord_lib_section') || 'anime')
-  const [status, setStatus] = useState('all')
-  const [flag, setFlag] = useState('') // fav | sub | soon
-  const [q, setQ] = useState('')
-  const [sort, setSort] = useState('updated')
-  const [menu, setMenu] = useState(null)
+  const navigate = useNavigate();
+  useScrollRestoration('library');
+  const [savedLib] = useState(() => loadPageState('library') || {});
+  const [section, setSection] = useState(['anime', 'manga'].includes(savedLib.section) ? savedLib.section : 'anime');
+  const [activeStatus, setActiveStatus] = useState(typeof savedLib.activeStatus === 'string' ? savedLib.activeStatus : 'الكل');
+  const [search, setSearch] = useState(typeof savedLib.search === 'string' ? savedLib.search : '');
+  const [, setRefresh] = useState(0);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [sortBy, setSortBy] = useState(() => {
+    const s = localStorage.getItem('zord_lib_sort');
+    return (s && ['type', 'recent', 'oldest', 'az', 'za', 'rating', 'popularity'].includes(s)) ? s : 'type';
+  });
+  const [typeFilter, setTypeFilter] = useState(Array.isArray(savedLib.typeFilter) ? savedLib.typeFilter : []);
+  const [genreFilter, setGenreFilter] = useState(Array.isArray(savedLib.genreFilter) ? savedLib.genreFilter : []);
+  const [advOpen, setAdvOpen] = useState(false);
 
-  const pick = (s) => { setSection(s); sessionStorage.setItem('zord_lib_section', s); setStatus('all'); setFlag('') }
+  useEffect(() => { localStorage.setItem('zord_lib_sort', sortBy); }, [sortBy]);
+  useEffect(() => { savePageState('library', { section, activeStatus, search, typeFilter, genreFilter }); }, [section, activeStatus, search, typeFilter, genreFilter]);
 
-  const inSection = useMemo(() => library.filter((e) => e.section === section), [library, section])
-  const counts = useMemo(() => {
-    const c = { all: inSection.length }
-    STATUSES.forEach((s) => { c[s] = inSection.filter((e) => e.status === s).length })
-    return c
-  }, [inSection])
+  // Smart sticky header + floating selection FAB
+  const lastScrollY = useRef(0);
+  const [headerVisible, setHeaderVisible] = useState(true);
+  const [showSelectFab, setShowSelectFab] = useState(false);
 
-  const favSet = new Set(favorites.filter((f) => f.type === section).map((f) => f.anilist_id))
-  const subSet = new Set(subs.filter((s) => s.media_type === section).map((s) => s.anilist_id))
+  useEffect(() => {
+    const onScroll = () => {
+      const y = window.scrollY;
+      setShowSelectFab(y > 240);
+      if (y < 80) setHeaderVisible(true);
+      else if (y > lastScrollY.current + 5) setHeaderVisible(false);
+      else if (y < lastScrollY.current - 5) setHeaderVisible(true);
+      lastScrollY.current = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
-  const list = useMemo(() => {
-    let l = inSection
-    if (status !== 'all') l = l.filter((e) => e.status === status)
-    if (flag === 'fav') l = l.filter((e) => favSet.has(e.anilist_id))
-    if (flag === 'sub') l = l.filter((e) => subSet.has(e.anilist_id))
-    if (flag === 'soon') l = l.filter((e) => e.release_status === 'NOT_YET_RELEASED')
-    if (q.trim()) {
-      const n = (s) => (s || '').toLowerCase().replace(/[^a-z0-9؀-ۿ]/g, '')
-      const nq = n(q)
-      l = l.filter((e) => n(e.title).includes(nq))
+  const { apiResults, searching } = useSmartSearch(section, search);
+
+  const statuses = section === 'anime' ? ANIME_STATUSES : MANGA_STATUSES;
+  // Guard: a status tab saved from another view never blanks the current one.
+  const activeTab = statuses.includes(activeStatus) ? activeStatus : 'الكل';
+
+  // Every item carries its real section so nothing merges anime with manga.
+  const animeItems = getSection('anime').map(i => ({ ...i, section: 'anime' }));
+  const mangaItems = getSection('manga').map(i => ({ ...i, section: 'manga' }));
+  const allItems = section === 'anime' ? animeItems : mangaItems;
+
+  const favorites = getFavorites();
+
+  const statusCounts = {};
+  statuses.forEach(label => { statusCounts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length; });
+
+  const availableTypes = Array.from(new Set(allItems.map(i => i.type).filter(Boolean)));
+  const availableGenres = Array.from(new Set(
+    allItems.flatMap(i => (i.genre || '').split(',').map(s => s.trim()).filter(Boolean))
+  ));
+
+  const firstSectionChange = useRef(true);
+  useEffect(() => {
+    if (firstSectionChange.current) { firstSectionChange.current = false; return; }
+    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]);
+  }, [section]);
+
+  const filtered = allItems.filter(item => {
+    const matchStatus = statusMatch(activeTab, item, favorites);
+    const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
+    const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
+    const matchGenre = genreFilter.length === 0 || (item.genre && genreFilter.some(g => item.genre.includes(g)));
+    return matchStatus && matchSearch && matchType && matchGenre;
+  });
+
+  const sortedFiltered = (() => {
+    const a = [...filtered];
+    const addedAt = (it) => { const t = new Date(it.createdAt || it.id || 0).getTime(); return isNaN(t) ? 0 : t; };
+    const name = (it) => getDisplayTitle(it) || it.title || '';
+    const pop = (it) => it.members || it.popularity || 0;
+    switch (sortBy) {
+      case 'type':       a.sort((x, y) => typeRank(x.type) - typeRank(y.type) || name(x).localeCompare(name(y), 'en')); break;
+      case 'oldest':     a.sort((x, y) => addedAt(x) - addedAt(y)); break;
+      case 'az':         a.sort((x, y) => name(x).localeCompare(name(y), 'en')); break;
+      case 'za':         a.sort((x, y) => name(y).localeCompare(name(x), 'en')); break;
+      case 'rating':     a.sort((x, y) => (y.score || 0) - (x.score || 0) || pop(y) - pop(x) || name(x).localeCompare(name(y), 'en')); break;
+      case 'popularity': a.sort((x, y) => pop(y) - pop(x) || (y.score || 0) - (x.score || 0) || name(x).localeCompare(name(y), 'en')); break;
+      default:           a.sort((x, y) => addedAt(y) - addedAt(x));
     }
-    const by = {
-      updated: (a, b) => new Date(b.updated_date) - new Date(a.updated_date),
-      title: (a, b) => a.title.localeCompare(b.title),
-      score: (a, b) => (b.score || 0) - (a.score || 0),
-      progress: (a, b) => (b.progress || 0) - (a.progress || 0),
-    }[sort]
-    return [...l].sort(by)
-  }, [inSection, status, flag, q, sort, favorites, subs]) // eslint-disable-line react-hooks/exhaustive-deps
+    return a;
+  })();
+  const grouped = groupByFranchise(sortedFiltered);
 
-  if (!loaded) return <Spinner className="min-h-[60vh] items-center" />
+  const activeFilterCount = typeFilter.length + genreFilter.length + (sortBy !== 'type' ? 1 : 0);
+
+  const handleSelect = (id) => {
+    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
+  };
+
+  const handleBulkApply = (status) => {
+    const byId = new Map(allItems.map(i => [i.id, i.section]));
+    selectedIds.forEach(id => {
+      const sec = byId.get(id) || (section === 'all' ? 'anime' : section);
+      updateItem(sec, id, { status: mapStatusForSection(status, sec) });
+    });
+    setSelectedIds([]);
+    setSelectionMode(false);
+    setRefresh(r => r + 1);
+  };
+
+  const handleBulkFavorite = () => {
+    const byId = new Map(allItems.map(i => [i.id, i]));
+    const favs = getFavorites();
+    selectedIds.forEach(id => {
+      const it = byId.get(id); if (!it) return;
+      const favId = `mal_${it.malId}`;
+      if (!favs.some(f => f.originalId === favId && f.type === it.section)) {
+        toggleFavorite({ id: favId, title: it.title, imageUrl: it.imageUrl, score: it.score }, it.section);
+      }
+    });
+    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
+  };
+
+  const handleBulkNotif = () => {
+    const byId = new Map(allItems.map(i => [i.id, i]));
+    selectedIds.forEach(id => { const it = byId.get(id); if (it?.malId) setNotifEnabled(`mal_${it.malId}`, it.section, true); });
+    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
+  };
+
+  const handleBulkRemove = () => {
+    const byId = new Map(allItems.map(i => [i.id, i]));
+    selectedIds.forEach(id => { const it = byId.get(id); if (it) deleteItem(it.section, id); });
+    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
+  };
+
+  const toggleType = (t) => setTypeFilter(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
+  const toggleGenre = (g) => setGenreFilter(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]);
+  const resetAdv = () => { setTypeFilter([]); setGenreFilter([]); setSortBy('type'); };
 
   return (
-    <div>
-      <div className="sticky top-[57px] z-30 border-b border-line bg-bg/95 px-4 pt-3 pb-2 backdrop-blur">
-        <div className="grid grid-cols-2 gap-2">
-          {['anime', 'manga'].map((s) => (
-            <button key={s} onClick={() => pick(s)} className={`rounded-xl py-2.5 text-sm font-extrabold ${section === s ? 'btn-primary text-white' : 'border border-line bg-panel text-mute'}`}>
-              {s === 'anime' ? 'الأنمي' : 'المانجا والمانهوا'} <span className="opacity-80">({library.filter((e) => e.section === s).length})</span>
+    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+
+      {/* Smart Sticky Header */}
+      <motion.div
+        animate={{ y: headerVisible ? 0 : -160, opacity: headerVisible ? 1 : 0 }}
+        transition={{ duration: 0.25, ease: 'easeOut' }}
+        className="sticky top-header-safe z-30 bg-background/95 border-b border-border/20 px-4 pt-3 pb-2"
+        style={{ backdropFilter: 'blur(20px)' }}
+      >
+        {/* Unified section switch: All / Anime / Manga */}
+        <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1">
+          {[
+            { key: 'anime', label: 'الأنمي', icon: Tv, count: animeItems.length },
+            { key: 'manga', label: 'المانجا', icon: BookOpen, count: mangaItems.length },
+          ].map(t => {
+            const Icon = t.icon;
+            const active = section === t.key;
+            return (
+              <button
+                key={t.key}
+                onClick={() => setSection(t.key)}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all ${active ? 'text-black' : 'text-muted-foreground'}`}
+                style={active ? { background: '#DC143C', boxShadow: '0 0 12px rgba(220,20,60,0.3)' } : {}}
+              >
+                <Icon size={13} /> {t.label}
+                <span className={`text-[10px] font-black ${active ? 'text-black/55' : 'text-muted-foreground/50'}`}>{t.count}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Search + Advanced Filter button */}
+        <div className="flex gap-2 mb-2">
+          <div className="relative flex-1">
+            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50" />
+            <input
+              value={search}
+              onChange={e => setSearch(e.target.value)}
+              placeholder="بحث بأي اسم رسمي..."
+              className="w-full bg-[#1a1a1a] border border-border/30 rounded-xl pr-9 pl-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
+            />
+            {searching && (
+              <Loader2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-primary animate-spin" />
+            )}
+            {search && !searching && (
+              <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/50">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <button
+            onClick={() => setAdvOpen(true)}
+            className={`flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-all flex-shrink-0 ${
+              activeFilterCount > 0
+                ? 'border-neon/40 text-neon bg-neon/10'
+                : 'border-border/30 text-muted-foreground bg-[#1a1a1a]'
+            }`}
+          >
+            <SlidersHorizontal size={14} />
+            <span>فلترة</span>
+            {activeFilterCount > 0 && (
+              <span className="w-4 h-4 rounded-full bg-neon text-black text-[9px] flex items-center justify-center font-black">{activeFilterCount}</span>
+            )}
+          </button>
+        </div>
+
+        {/* Sticky status bar with live counts */}
+        <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+          {statuses.map(s => (
+            <button
+              key={s}
+              onClick={() => setActiveStatus(s)}
+              className="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all"
+              style={activeTab === s ? {
+                background: 'rgba(220,20,60,0.15)',
+                borderColor: 'rgba(220,20,60,0.5)',
+                color: '#DC143C',
+              } : {
+                background: 'rgba(255,255,255,0.04)',
+                borderColor: 'rgba(255,255,255,0.08)',
+                color: 'hsl(var(--muted-foreground))',
+              }}
+            >
+              {s}
+              {activeTab !== s && statusCounts[s] > 0 && (
+                <span className="mr-1 text-[9px] font-black opacity-60">{statusCounts[s]}</span>
+              )}
             </button>
           ))}
         </div>
-        <div className="no-scrollbar mt-2 flex gap-1.5 overflow-x-auto">
-          <Chip active={status === 'all'} onClick={() => setStatus('all')}>الكل {counts.all}</Chip>
-          {STATUSES.map((s) => <Chip key={s} active={status === s} onClick={() => setStatus(s)}>{statusLabel(s, section)} {counts[s]}</Chip>)}
-        </div>
-        <div className="no-scrollbar mt-2 flex items-center gap-1.5 overflow-x-auto">
-          <Chip active={flag === 'fav'} onClick={() => setFlag(flag === 'fav' ? '' : 'fav')}><Heart size={12} className="inline" /> المفضلة</Chip>
-          <Chip active={flag === 'sub'} onClick={() => setFlag(flag === 'sub' ? '' : 'sub')}><Bell size={12} className="inline" /> اشتراك</Chip>
-          <Chip active={flag === 'soon'} onClick={() => setFlag(flag === 'soon' ? '' : 'soon')}><Clock size={12} className="inline" /> قريباً</Chip>
-          <select value={sort} onChange={(e) => setSort(e.target.value)} className="mr-auto shrink-0 rounded-full border border-line bg-panel px-3 py-1.5 text-xs font-bold outline-none">
-            {Object.entries(SORTS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </div>
-      </div>
+      </motion.div>
 
-      <div className="px-4 pt-3">
-        {inSection.length > 0 && (
-          <div className="relative mb-3">
-            <Search size={16} className="absolute right-3 top-1/2 -translate-y-1/2 text-mute" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في مكتبتك" className="w-full rounded-xl border border-line bg-panel py-2.5 pr-9 pl-3 text-sm outline-none focus:border-crimson" />
+      <div className="p-4">
+        {/* Result count */}
+        <div className="flex items-center mb-3">
+          <span className="text-xs text-muted-foreground">
+            {filtered.length} عنوان
+            {searching && <span className="text-primary mr-1">· يبحث...</span>}
+          </span>
+        </div>
+
+        {/* Grid */}
+        {filtered.length === 0 && !searching ? (
+          <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-border/25 flex items-center justify-center">
+              {section === 'anime'
+                ? <Tv size={22} className="text-muted-foreground/40" />
+                : <BookOpen size={22} className="text-muted-foreground/40" />}
+            </div>
+            <div>
+              <p className="text-sm font-bold text-foreground">{search ? 'لا نتائج مطابقة' : 'مكتبتك فارغة هنا'}</p>
+              <p className="text-[11px] text-muted-foreground/60 mt-1">
+                {search ? 'جرب اسماً أو مرادفاً آخر' : 'أضف أعمالاً من صفحة الاستكشاف لتظهر هنا'}
+              </p>
+            </div>
+            {!search && (
+              <button
+                onClick={() => navigate('/discover')}
+                className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
+                style={{ background: '#DC143C' }}
+              >
+                استكشف الأعمال
+              </button>
+            )}
+          </div>
+        ) : (
+          /* One flat grid: each franchise folder is a single cell, exactly like a
+             standalone work, so every row keeps the same level top and bottom and
+             a newly added work fills the next cell from the right. */
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
+            {grouped.map((group, gi) => {
+              const groupSection = group[0].section || 'anime';
+              if (group.length > 1) {
+                return (
+                  <FranchiseFolder
+                    key={`folder-${gi}`}
+                    group={group}
+                    section={groupSection}
+                    favorites={favorites}
+                    selectionMode={selectionMode}
+                    selectedIds={selectedIds}
+                    onSelect={handleSelect}
+                    onClick={(item) => item.malId && navigate(`/discover/${groupSection}/${item.malId}`)}
+                    onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, groupSection); setRefresh(r => r + 1); }}
+                    onLongPress={(item) => { setSelectionMode(true); handleSelect(item.id); }}
+                  />
+                );
+              }
+              const item = group[0];
+              return (
+                <SelectableItemCard
+                  key={item.id}
+                  item={item}
+                  index={gi}
+                  section={item.section}
+                  isFav={favorites.some(f => f.originalId === `mal_${item.malId}` && f.type === item.section)}
+                  selectionMode={selectionMode}
+                  selected={selectedIds.includes(item.id)}
+                  onSelect={handleSelect}
+                  onClick={() => item.malId && navigate(`/discover/${item.section}/${item.malId}`)}
+                  onFavorite={() => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section); setRefresh(r => r + 1); }}
+                  onLongPress={() => { setSelectionMode(true); handleSelect(item.id); }}
+                />
+              );
+            })}
           </div>
         )}
-
-        {inSection.length === 0 ? (
-          <Empty icon="📚" title="مكتبتك فارغة" hint="افتح أي عمل واضغط «أضف للمكتبة»"
-            action={<Link to="/discover" className="btn-primary mt-4 rounded-xl px-5 py-2.5 text-sm font-bold text-white">استكشف الأعمال</Link>} />
-        ) : list.length === 0 ? (
-          <Empty icon="🔎" title="لا توجد أعمال هنا" hint="غيّر الفلتر أو الحالة" />
-        ) : (
-          <Grid>
-            {list.map((e) => {
-              const total = e.section === 'anime' ? e.episodes : e.chapters
-              const pct = total ? Math.min(100, Math.round(((e.progress || 0) / total) * 100)) : 0
-              return (
-                <div key={e.id} className="relative">
-                  <Link to={`/discover/${e.section}/${e.anilist_id}`} className="block" onContextMenu={(ev) => { ev.preventDefault(); setMenu(e) }}>
-                    <div className="relative aspect-[2/3] overflow-hidden rounded-xl bg-panel2 ring-1 ring-line">
-                      <img src={e.image_url} alt={e.title} loading="lazy" className="h-full w-full object-cover" />
-                      <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/90 to-transparent" />
-                      <span className={`absolute bottom-2 right-2 h-2.5 w-2.5 rounded-full ring-2 ring-black ${STATUS_DOT[e.status]}`} />
-                      {favSet.has(e.anilist_id) && <span className="absolute top-1.5 right-1.5 text-xs">❤️</span>}
-                      {subSet.has(e.anilist_id) && <Bell size={13} className="absolute top-9 left-2 text-amber-300" fill="currentColor" />}
-                      <span className="absolute bottom-1.5 left-1.5 text-[10px] font-bold text-white/90">{e.progress || 0}{total ? `/${total}` : ''}</span>
-                      {total ? <div className="absolute inset-x-0 bottom-0 h-1 bg-white/10"><div className="h-full bg-crimson" style={{ width: `${pct}%` }} /></div> : null}
-                    </div>
-                    <p className="mt-1.5 text-[12px] font-semibold leading-tight line-clamp-2" dir="auto">{e.title}</p>
-                    <p className="text-[10px] text-mute">{KIND_LABEL[e.type] || ''} • {statusLabel(e.status, e.section)}</p>
-                  </Link>
-                  <button aria-label="خيارات" onClick={() => setMenu(e)} className="absolute top-1 left-1 rounded-full bg-black/70 p-1.5"><MoreVertical size={14} /></button>
-                </div>
-              )
-            })}
-          </Grid>
-        )}
       </div>
 
-      <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu?.title}>
-        {menu && (() => {
-          const m = mediaFromEntry(menu)
-          const fav = favSet.has(menu.anilist_id)
-          const sub = subSet.has(menu.anilist_id)
-          return (
-            <div className="grid gap-2">
-              <div className="grid grid-cols-2 gap-2">
-                <button onClick={() => store.toggleFavorite(m)} className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold ${fav ? 'border-crimson bg-crimson/10 text-crimson' : 'border-line bg-panel2'}`}><Heart size={16} fill={fav ? 'currentColor' : 'none'} /> المفضلة</button>
-                <button onClick={() => store.toggleSubscribe(m)} className={`flex items-center justify-center gap-2 rounded-xl border py-3 text-sm font-bold ${sub ? 'border-amber-400 bg-amber-400/10 text-amber-300' : 'border-line bg-panel2'}`}><Bell size={16} fill={sub ? 'currentColor' : 'none'} /> اشتراك</button>
-              </div>
-              {STATUSES.map((s) => (
-                <button key={s} onClick={async () => { await store.setStatus(m, s); setMenu(null) }}
-                  className={`flex items-center justify-between rounded-xl border px-4 py-2.5 text-sm font-bold ${menu.status === s ? 'border-crimson bg-crimson/10' : 'border-line bg-panel2'}`}>
-                  <span className="flex items-center gap-2"><span className={`h-2.5 w-2.5 rounded-full ${STATUS_DOT[s]}`} />{statusLabel(s, menu.section)}</span>
-                  {menu.status === s && <Check size={16} className="text-crimson" />}
-                </button>
-              ))}
-              <button onClick={async () => { await store.removeEntry(menu); setMenu(null) }} className="flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-bold text-red-400"><Trash2 size={16} /> إزالة من المكتبة</button>
-            </div>
-          )
-        })()}
-      </Sheet>
+      <BulkActionBar
+        selectedIds={selectedIds}
+        section={section}
+        onApply={handleBulkApply}
+        onFavorite={handleBulkFavorite}
+        onNotif={handleBulkNotif}
+        onRemove={handleBulkRemove}
+        onCancel={() => { setSelectionMode(false); setSelectedIds([]); }}
+      />
+
+      {/* Advanced filter sheet */}
+      <LibraryAdvancedFilter
+        open={advOpen}
+        onClose={() => setAdvOpen(false)}
+        onReset={resetAdv}
+        sortOptions={SORTS}
+        sort={sortBy}
+        setSort={setSortBy}
+        types={availableTypes}
+        typeFilter={typeFilter}
+        toggleType={toggleType}
+        genres={availableGenres}
+        genreFilter={genreFilter}
+        toggleGenre={toggleGenre}
+      />
+
+      {/* Floating selection toggle — appears only when scrolled past the header */}
+      <AnimatePresence>
+        {showSelectFab && !selectionMode && (
+          <motion.button
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            transition={{ type: 'spring', damping: 22, stiffness: 300 }}
+            onClick={() => { setSelectionMode(true); setSelectedIds([]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+            className="lg:hidden fixed bottom-24 left-4 z-40 flex items-center gap-2 px-4 py-3 rounded-2xl border border-crimson/40 text-crimson active:scale-95"
+            style={{ background: 'rgba(220,20,60,0.12)', backdropFilter: 'blur(20px)' }}
+          >
+            <CheckCircle size={16} />
+            <span className="text-xs font-bold">تحديد</span>
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
-  )
+  );
 }

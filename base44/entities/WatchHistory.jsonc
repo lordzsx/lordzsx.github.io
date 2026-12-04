@@ -1,0 +1,77 @@
+{
+  "name": "WatchHistory",
+  "type": "object",
+  "properties": {
+    "malId": {
+      "type": "string",
+      "description": "ID of the anime from MyAnimeList."
+    },
+    "animeTitle": {
+      "type": "string",
+      "description": "Title of the anime for display."
+    },
+    "episodeNumber": {
+      "type": "number",
+      "description": "The current episode number the user is watching.",
+      "default": 1
+    },
+    "currentTime": {
+      "type": "number",
+      "description": "The timestamp in seconds within the episode where the user stopped.",
+      "default": 0
+    },
+    "totalEpisodes": {
+      "type": "number",
+      "description": "Total number of episodes in the anime."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional free-text description of this history entry (up to 1000 characters)."
+    }
+  },
+  "required": [
+    "malId",
+    "episodeNumber",
+    "currentTime"
+  ],
+  "rls": {
+    "create": null,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,166 @@
+import { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { Link, useLocation } from 'react-router-dom';
+import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Compass, Shield, BarChart3, Users, Info, Mail } from 'lucide-react';
+import { canAccessAdmin } from '@/lib/auditLog';
+import { base44 } from '@/api/base44Client';
+import { readAccounts } from '@/lib/accountsStore';
+import AccountSheet from '@/components/accounts/AccountSheet';
+
+const DRAWER_ITEMS = [
+  { path: '/dashboard', icon: BarChart3, label: 'الإحصائيات', sub: 'ساعات المشاهدة والتقدم' },
+  { path: '/discover', icon: Compass, label: 'استكشف', sub: 'تصفح الفلاتر والأقسام' },
+  { path: '/chrono', icon: Flame, label: 'Chrono-Drop', sub: 'آخر الإصدارات مرتبة' },
+  { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
+  { path: '/settings', icon: Settings, label: 'الإعدادات', sub: 'التفضيلات والخصوصية' },
+  { path: '/about', icon: Info, label: 'عن التطبيق', sub: 'ما هو My Zord ولمن' },
+  { path: '/contact', icon: Mail, label: 'تواصل معنا', sub: 'اقتراحات ومشاكل' },
+];
+
+export default function SystemDrawer({ open, onClose }) {
+  const location = useLocation();
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [pending, setPending] = useState(0);
+  const [email, setEmail] = useState(null);
+  const [accountsOpen, setAccountsOpen] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const a = await canAccessAdmin();
+      setIsAdmin(a);
+      try { const me = await base44.auth.me(); setEmail(me?.email || null); } catch {}
+      if (a) {
+        const r = await base44.entities.PermissionRequest.filter({ status: 'pending' }, '-created_date', 100).catch(() => []);
+        setPending(r.length);
+      }
+    })();
+  }, []);
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <>
+          {/* Backdrop */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
+            className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50"
+          />
+
+          {/* Drawer */}
+          <motion.div
+            initial={{ x: '100%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '100%' }}
+            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            drag="x"
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.2}
+            onDragEnd={(_, info) => { if (info.offset.x > 80) onClose(); }}
+            className="fixed top-0 right-0 bottom-0 w-72 z-50 flex flex-col"
+            style={{ background: 'rgba(0,0,0,0.97)', borderLeft: '1px solid rgba(220,20,60,0.2)' }}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between px-5 pt-12 pb-6 border-b border-border/20">
+              <div>
+                <p className="text-xl font-black" style={{ color: '#DC143C' }}>ZORD</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">النظام</p>
+              </div>
+              <button
+                onClick={onClose}
+                className="w-9 h-9 rounded-xl bg-muted/20 flex items-center justify-center"
+              >
+                <X size={16} className="text-muted-foreground" />
+              </button>
+            </div>
+
+            {/* Profile Button */}
+            <Link
+              to="/profile"
+              onClick={onClose}
+              className="mx-5 mt-4 mb-2 p-3 rounded-2xl border flex items-center gap-3 hover:opacity-80 transition-opacity"
+              style={{ borderColor: 'rgba(220,20,60,0.3)', background: 'rgba(220,20,60,0.07)' }}
+            >
+              <div className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(220,20,60,0.2)', border: '2px solid #DC143C' }}>
+                <UserCircle size={20} style={{ color: '#DC143C' }} />
+              </div>
+              <div>
+                <p className="text-xs font-black text-foreground">الملف الشخصي</p>
+                <p className="text-[10px]" style={{ color: '#DC143C' }}>الإحصائيات والحساب</p>
+              </div>
+              <ChevronLeft size={12} className="text-muted-foreground/30 mr-auto" />
+            </Link>
+
+            {/* Account switch — all accounts signed in on this device */}
+            <button
+              onClick={() => { onClose(); setAccountsOpen(true); }}
+              className="mx-5 mb-2 px-3 py-2.5 rounded-2xl border border-border/30 flex items-center gap-2 active:scale-[0.99] transition-transform"
+              style={{ background: 'rgba(255,255,255,0.04)' }}
+            >
+              <Users size={13} className="text-white/60" />
+              <span className="text-[11px] font-bold text-white/80 flex-1 text-right">تبديل الحساب</span>
+              <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full"
+                style={{ background: 'rgba(57,255,20,0.12)', color: '#39FF14' }}>
+                {readAccounts().length}
+              </span>
+            </button>
+
+            {/* Nav Items */}
+            <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
+              {DRAWER_ITEMS.map((item) => {
+                const Icon = item.icon;
+                const isActive = location.pathname === item.path;
+                return (
+                  <Link
+                    key={item.path}
+                    to={item.path}
+                    onClick={onClose}
+                    className={`flex items-center gap-3 px-4 py-3 rounded-2xl transition-all group ${
+                      isActive ? 'border' : 'hover:bg-muted/10'
+                    }`}
+                    style={isActive ? { background: 'rgba(220,20,60,0.1)', borderColor: 'rgba(220,20,60,0.3)' } : {}}
+                  >
+                    <Icon size={18} style={{ color: isActive ? '#DC143C' : undefined }} className={!isActive ? 'text-muted-foreground group-hover:text-foreground' : ''} />
+                    <div className="flex-1 min-w-0">
+                      <p className={`text-sm font-bold ${isActive ? '' : 'text-foreground'}`} style={isActive ? { color: '#DC143C' } : {}}>
+                        {item.label}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground">{item.sub}</p>
+                    </div>
+                    <ChevronLeft size={12} className="text-muted-foreground/30" />
+                  </Link>
+                );
+              })}
+              {isAdmin && (
+                <Link
+                  to="/admin"
+                  onClick={onClose}
+                  className="flex items-center gap-3 px-4 py-3 rounded-2xl transition-all hover:bg-muted/10 mt-2"
+                  style={{ background: 'rgba(220,20,60,0.08)', border: '1px solid rgba(220,20,60,0.3)' }}
+                >
+                  <Shield size={18} style={{ color: '#DC143C' }} />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-sm font-bold" style={{ color: '#DC143C' }}>الإدارة</p>
+                    <p className="text-[10px] text-muted-foreground">المستخدمون · الصلاحيات · السجلات</p>
+                  </div>
+                  {pending > 0 && (
+                    <span className="bg-red-500 text-white text-[9px] font-black rounded-full min-w-5 h-5 flex items-center justify-center px-1.5">{pending}</span>
+                  )}
+                  <ChevronLeft size={12} className="text-muted-foreground/30" />
+                </Link>
+              )}
+            </nav>
+          </motion.div>
+        </>
+      )}
+
+      <AccountSheet
+        open={accountsOpen}
+        onClose={() => setAccountsOpen(false)}
+        currentEmail={email}
+      />
+    </AnimatePresence>
+  );
+}

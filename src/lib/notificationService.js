@@ -1,0 +1,118 @@
+/**
+ * notificationService.js
+ * Device push notifications only — no external chat channels.
+ */
+
+import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
+
+const KEYS = {
+  PUSH_ON: 'zord_push_on',
+  SENT_LOG: 'zord_notif_sent_log', // JSON array of "type_malId_ep"
+};
+
+// Legacy Discord / Telegram settings are removed for good on first load.
+[
+  'zord_discord_anime_url', 'zord_discord_manga_url', 'zord_discord_anime_on', 'zord_discord_manga_on',
+  'zord_telegram_token', 'zord_telegram_anime_id', 'zord_telegram_manga_id',
+  'zord_telegram_anime_on', 'zord_telegram_manga_on',
+].forEach(k => { try { localStorage.removeItem(k); } catch {} });
+
+export function getConfig() {
+  return {
+    pushOn: localStorage.getItem(KEYS.PUSH_ON) !== 'false',
+  };
+}
+
+export function saveConfig(cfg) {
+  localStorage.setItem(KEYS.PUSH_ON, String(cfg.pushOn ?? true));
+}
+
+// ─── Sent-log helpers (dedup) ────────────────────────────────────────────────
+function getSentLog() {
+  try { return JSON.parse(localStorage.getItem(KEYS.SENT_LOG) || '[]'); } catch { return []; }
+}
+function markSent(key) {
+  const log = getSentLog();
+  if (!log.includes(key)) {
+    log.push(key);
+    localStorage.setItem(KEYS.SENT_LOG, JSON.stringify(log.slice(-500)));
+  }
+}
+function alreadySent(key) { return getSentLog().includes(key); }
+
+// ─── Internal error log ──────────────────────────────────────────────────────
+function logError(channel, error) {
+  try {
+    const log = JSON.parse(localStorage.getItem('zord_notif_errors') || '[]');
+    log.unshift({ channel, error: String(error), time: new Date().toISOString() });
+    localStorage.setItem('zord_notif_errors', JSON.stringify(log.slice(0, 50)));
+  } catch {}
+}
+
+export function getErrorLog() {
+  try { return JSON.parse(localStorage.getItem('zord_notif_errors') || '[]'); } catch { return []; }
+}
+
+// ─── Show notification via ServiceWorker (required by modern browsers) ──────
+export async function showNotificationSW(title, options = {}) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  if (!('serviceWorker' in navigator)) return;
+  try {
+    const reg = await navigator.serviceWorker.ready;
+    await reg.showNotification(title, options);
+  } catch {
+    // SW not available — silently skip
+  }
+}
+
+// ─── Push Notification (Web Push / PWA) ─────────────────────────────────────
+async function sendPush({ title, number, type, malId }) {
+  if (!('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  const label = type === 'anime' ? `حلقة ${number}` : `فصل ${number}`;
+  await showNotificationSW(`🎌 ${title}`, {
+    body: `${label} متاحة الآن — اضغط للمشاهدة`,
+    icon: NOTIF_ICON,
+    badge: NOTIF_BADGE,
+    tag: `${type}_${malId}_${number}`,
+    data: { url: `/discover/${type}/${malId}` },
+  });
+}
+
+/**
+ * dispatch — device notification for a new episode/chapter.
+ * Only library users receive it; nothing leaves the device.
+ */
+export async function dispatch(item, forLibraryUser = false) {
+  const cfg = getConfig();
+  const dedupKey = `${item.type}_${item.malId}_${item.number}`;
+  if (alreadySent(dedupKey)) return;
+
+  if (forLibraryUser && cfg.pushOn) {
+    await sendPush(item).catch(e => logError('push', e));
+  }
+  markSent(dedupKey);
+}
+
+// ─── Permission helpers ─────────────────────────────────────────────────────
+export async function requestPushPermission() {
+  if (!('Notification' in window)) throw new Error('المتصفح لا يدعم الإشعارات');
+  const perm = await Notification.requestPermission();
+  if (perm !== 'granted') throw new Error('تم رفض إذن الإشعارات');
+  return true;
+}
+
+export function getPushPermission() {
+  if (!('Notification' in window)) return 'unsupported';
+  return Notification.permission; // 'default' | 'granted' | 'denied'
+}
+
+// ─── Test ───────────────────────────────────────────────────────────────────
+export async function testPush() {
+  await showNotificationSW('🎌 اختبار My Zord', {
+    body: 'الإشعارات تعمل على هذا الجهاز',
+    icon: NOTIF_ICON,
+    badge: NOTIF_BADGE,
+    tag: 'zord_test',
+  });
+}

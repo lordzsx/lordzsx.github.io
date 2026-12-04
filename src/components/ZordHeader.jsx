@@ -1,0 +1,120 @@
+import { useState, useEffect } from 'react';
+import { Menu, Search } from 'lucide-react';
+import SystemDrawer from './SystemDrawer';
+import GlobalSearch from './GlobalSearch';
+import NotificationsBell from './NotificationsBell';
+
+export function isNewKSA(dateStr) {
+  if (!dateStr) return false;
+  const ksaOffset = 3 * 60 * 60 * 1000;
+  const nowKSA = Date.now() + ksaOffset;
+  return (nowKSA - new Date(dateStr).getTime()) < 24 * 60 * 60 * 1000;
+}
+
+export default function ZordHeader() {
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+
+  useEffect(() => {
+    const handleKey = (e) => {
+      if (e.ctrlKey && e.shiftKey && e.key === 'Z') {
+        localStorage.clear();
+        sessionStorage.clear();
+        window.location.href = '/';
+      }
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, []);
+
+  const btnStyle = {
+    background: '#111111',
+    border: '1px solid rgba(255,255,255,0.12)',
+    borderRadius: 14,
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    cursor: 'pointer',
+    WebkitTapHighlightColor: 'transparent',
+    userSelect: 'none',
+  };
+
+  return (
+    <>
+      {/* direction: ltr forces: ZORD left, buttons right (Q → Nova → ≡) regardless of global RTL */}
+      <header
+        className="fixed top-0 left-0 right-0 z-50 flex items-center justify-between"
+        style={{
+          background: '#000000',
+          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          direction: 'ltr',
+          paddingTop: 'var(--safe-top)',
+          paddingLeft: 'calc(var(--safe-left) + 12px)',
+          paddingRight: 'calc(var(--safe-right) + 12px)',
+          height: 'calc(var(--header-h) + var(--safe-top))',
+        }}
+      >
+        {/* Logo — always far left */}
+        <span
+          className="text-2xl font-black tracking-widest select-none"
+          style={{ color: '#DC143C', fontFamily: 'inherit' }}
+          onDoubleClick={() => {
+            if (window.confirm('الدخول إلى وضع الضيف؟ سيتم مسح الجلسة.')) {
+              localStorage.clear();
+              sessionStorage.clear();
+              window.location.href = '/';
+            }
+          }}
+        >
+          ZORD
+        </span>
+
+        {/* Buttons far right: [Q] [Nova] [≡] */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+
+          {/* Notifications */}
+          <NotificationsBell />
+
+          {/* Search */}
+          <button
+            onClick={() => setSearchOpen(true)}
+            style={{ ...btnStyle, width: 46, height: 46 }}
+            onTouchStart={() => {}}
+          >
+            <Search size={20} color="rgba(255,255,255,0.85)" strokeWidth={2} />
+          </button>
+
+          {/* Nova */}
+          <button
+            style={{ ...btnStyle, paddingLeft: 12, paddingRight: 12, height: 46, gap: 7 }}
+            onTouchStart={() => {}}
+          >
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none">
+              <circle cx="12" cy="12" r="11" fill="rgba(123,63,200,0.25)" />
+              <path
+                d="M12 3l1.8 5.4h5.7l-4.6 3.3 1.8 5.5L12 14l-4.7 3.2 1.8-5.5L4.5 8.4h5.7z"
+                fill="#9B5DE5"
+                stroke="#C084FC"
+                strokeWidth="0.5"
+              />
+            </svg>
+            <span style={{ color: 'rgba(255,255,255,0.9)', fontWeight: 700, fontSize: 15 }}>Nova</span>
+          </button>
+
+          {/* Menu — far right */}
+          <button
+            onClick={() => setDrawerOpen(true)}
+            style={{ ...btnStyle, width: 46, height: 46 }}
+            onTouchStart={() => {}}
+          >
+            <Menu size={20} color="rgba(255,255,255,0.85)" strokeWidth={2} />
+          </button>
+
+        </div>
+      </header>
+
+      <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </>
+  );
+}

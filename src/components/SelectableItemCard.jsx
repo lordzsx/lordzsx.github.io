@@ -1,0 +1,106 @@
+import { motion } from 'framer-motion';
+import { useState } from 'react';
+import { Heart, CheckCircle2 } from 'lucide-react';
+import { useLongPress } from '../hooks/useLongPress';
+import { openQuickActions } from '../lib/quickActions';
+import { getDisplayStatus } from '../lib/smartStatus';
+
+export default function SelectableItemCard({
+  item, index = 0, isFav, onClick, onFavorite, onDelete,
+  selectionMode, selected, onSelect, onLongPress,
+  section = 'anime',
+}) {
+  const [imgError, setImgError] = useState(false);
+  const display = getDisplayStatus(item);
+
+  const scoreColor = item.score >= 9 ? 'text-neon' :
+    item.score >= 7 ? 'text-yellow-400' :
+    item.score >= 5 ? 'text-orange-400' : 'text-crimson';
+
+  // Long-press → page-provided handler (multi-select) or unified quick actions; short tap → open / select
+  const lp = useLongPress(() => (onLongPress ? onLongPress(item) : openQuickActions(item, section)));
+
+  const handleClick = (e) => {
+    if (selectionMode) onSelect?.(item.id, false);
+    else onClick?.();
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.25 }}
+      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+      onClick={lp.wrapClick(handleClick)}
+      onPointerDown={lp.onPointerDown}
+      onPointerUp={lp.onPointerUp}
+      onPointerLeave={lp.onPointerLeave}
+      onPointerCancel={lp.onPointerCancel}
+      className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none ${
+        selected ? 'border-primary' : 'border-border/50 hover:border-neon/20'
+      }`}
+      style={selected ? { boxShadow: '0 0 10px #39FF14' } : {}}
+    >
+      {/* Selection overlay */}
+      {selectionMode && (
+        <div className={`absolute inset-0 z-10 transition-all ${selected ? 'bg-primary/20' : 'bg-black/0'}`}>
+          <div className={`absolute top-2 left-2 w-6 h-6 rounded-full flex items-center justify-center border-2 transition-all ${
+            selected ? 'border-primary bg-primary' : 'border-white/50 bg-black/30'
+          }`}>
+            {selected && <CheckCircle2 size={14} className="text-black" fill="currentColor" />}
+          </div>
+        </div>
+      )}
+
+      {/* Image */}
+      <div className="aspect-[3/4] relative overflow-hidden bg-muted/20">
+        {item.imageUrl && !imgError ? (
+          <img
+            src={item.imageUrl}
+            alt={item.title}
+            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+            onError={() => setImgError(true)}
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-deep-sea/20 to-charcoal">
+            <span className="text-3xl font-bold text-muted-foreground/20">{item.title?.charAt(0)}</span>
+          </div>
+        )}
+
+        {item.score && (
+          <div className="absolute top-2 left-2 glass rounded-lg px-2 py-1 flex items-center gap-1">
+            <span className={`text-xs font-bold ${scoreColor}`}>★{item.score}</span>
+          </div>
+        )}
+
+        {display.label && !selectionMode && (
+          <div className="absolute top-2 right-2 rounded-md px-1.5 py-0.5" style={{ background: display.color }}>
+            <span className="text-[9px] font-black text-white">{display.label === 'قادم قريباً' ? 'قريباً' : '•'}</span>
+          </div>
+        )}
+
+        {onFavorite && !selectionMode && (
+          <motion.button
+            whileTap={{ scale: 0.85 }}
+            onClick={(e) => { e.stopPropagation(); onFavorite(); }}
+            className="absolute bottom-2 left-2 w-7 h-7 glass rounded-full flex items-center justify-center z-20"
+          >
+            <Heart size={13} className={isFav ? 'text-crimson fill-crimson' : 'text-white/70'} />
+          </motion.button>
+        )}
+      </div>
+
+      {/* Title */}
+      {/* Fixed-height caption — every card in a row ends on the same line */}
+      <div className="bg-black px-2 py-1.5 h-[50px] flex flex-col overflow-hidden">
+        <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight">{item.title}</h3>
+        {display.label && (
+          <span className="mt-auto inline-block self-start max-w-full truncate text-[8.5px] px-1.5 py-0.5 rounded-full font-bold text-white" style={{ background: display.color }}>
+            {display.label}
+          </span>
+        )}
+      </div>
+    </motion.div>
+  );
+}

@@ -1,5 +1,9 @@
+#env
+.env
+.env.*
+
 # Logs
-logs
+/logs
 *.log
 npm-debug.log*
 yarn-debug.log*
@@ -23,5 +27,6 @@ dist-ssr
 *.sln
 *.sw?
 
-# keep the public Supabase config in the repo so the site can be rebuilt
-!.env
+.env
+.vite
+base44/.app.jsonc

@@ -1,0 +1,253 @@
+// Supabase adapter that keeps the same API the app used with the Base44 SDK
+// (base44.auth.*, base44.entities.*, base44.integrations.*, base44.functions.*),
+// so every page keeps working unchanged after leaving Base44.
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+});
+
+// ── field mapping ────────────────────────────────────────────────────────────
+const toSnake = (k) => k.replace(/([A-Z])/g, '_$1').toLowerCase();
+const toCamel = (k) => k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
+
+const SPECIAL = { WatchHistory: { currentTime: 'current_time_seconds' } };
+
+const TABLES = {
+  UserLibrary: {
+    table: 'user_library',
+    columns: ['id', 'user_id', 'section', 'mal_id', 'title', 'image_url', 'status', 'previous_status', 'score', 'genre', 'type', 'episodes', 'chapters', 'volumes', 'notes', 'anilist_id', 'progress', 'release_status', 'format', 'country', 'created_date', 'updated_date'],
+  },
+  UserFavorite: { table: 'user_favorites', columns: ['id', 'user_id', 'original_id', 'title', 'image_url', 'score', 'type', 'anilist_id', 'created_date', 'updated_date'] },
+  WatchHistory: { table: 'watch_history', columns: ['id', 'user_id', 'mal_id', 'anime_title', 'episode_number', 'current_time_seconds', 'total_episodes', 'created_date', 'updated_date'] },
+  UserPreferences: { table: 'user_preferences', columns: ['id', 'user_id', 'key', 'value', 'created_date', 'updated_date'] },
+  AuditLog: { table: 'audit_log', columns: ['id', 'user_id', 'actor_user_id', 'actor_email', 'actor_role', 'action', 'target_type', 'target_id', 'target_label', 'changes', 'previous_state', 'new_state', 'result', 'source', 'severity', 'related_id', 'created_date', 'updated_date'] },
+  PermissionRequest: { table: 'permission_requests', columns: ['id', 'user_id', 'requester_email', 'requested_permission', 'requested_role', 'reason', 'status', 'reviewed_by_user_id', 'reviewed_by_email', 'reviewed_at', 'review_note', 'created_date', 'updated_date'] },
+  User: { table: 'profiles', columns: ['id', 'email', 'full_name', 'profile_image', 'role', 'admin_role', 'secondary_categories', 'permissions', 'suspended', 'created_date', 'updated_date'] },
+};
+
+function toRow(entity, data) {
+  const { columns } = TABLES[entity];
+  const special = SPECIAL[entity] || {};
+  const row = {};
+  for (const [k, v] of Object.entries(data || {})) {
+    if (v === undefined) continue;
+    const col = special[k] || (columns.includes(k) ? k : toSnake(k));
+    if (!columns.includes(col) || col === 'id' || col === 'user_id' || col === 'created_date') continue;
+    // text columns in the old schema: keep objects readable
+    row[col] = v !== null && typeof v === 'object' && !Array.isArray(v) ? JSON.stringify(v) : v;
+  }
+  return row;
+}
+
+function fromRow(entity, row) {
+  if (!row) return row;
+  const special = Object.fromEntries(Object.entries(SPECIAL[entity] || {}).map(([a, b]) => [b, a]));
+  const out = { ...row };
+  for (const [k, v] of Object.entries(row)) {
+    const camel = special[k] || toCamel(k);
+    if (camel !== k && out[camel] === undefined) out[camel] = v;
+  }
+  return out;
+}
+
+function applySort(q, sort) {
+  if (!sort) return q.order('created_date', { ascending: false });
+  const desc = sort.startsWith('-');
+  const field = toSnake(sort.replace(/^[-+]/, ''));
+  return q.order(field, { ascending: !desc });
+}
+
+async function currentUserId() {
+  const { data } = await supabase.auth.getSession();
+  return data.session?.user?.id || null;
+}
+
+function entityApi(entity) {
+  const { table } = TABLES[entity];
+  const fail = (error) => { const e = new Error(error.message); e.status = error.code === 'PGRST301' ? 401 : 400; throw e; };
+  return {
+    async list(sort, limit) {
+      let q = applySort(supabase.from(table).select('*'), sort);
+      if (limit) q = q.limit(limit);
+      const { data, error } = await q;
+      if (error) fail(error);
+      return (data || []).map((r) => fromRow(entity, r));
+    },
+    async filter(query = {}, sort, limit) {
+      let q = supabase.from(table).select('*');
+      const row = toRow(entity, query);
+      if (query.id) q = q.eq('id', query.id);
+      for (const [k, v] of Object.entries(row)) q = v === null ? q.is(k, null) : q.eq(k, v);
+      q = applySort(q, sort);
+      if (limit) q = q.limit(limit);
+      const { data, error } = await q;
+      if (error) fail(error);
+      return (data || []).map((r) => fromRow(entity, r));
+    },
+    async get(id) {
+      const { data, error } = await supabase.from(table).select('*').eq('id', id).maybeSingle();
+      if (error) fail(error);
+      return fromRow(entity, data);
+    },
+    async create(data) {
+      const row = toRow(entity, data);
+      if (entity !== 'User') {
+        const uid = await currentUserId();
+        if (uid) row.user_id = uid;
+      }
+      const { data: out, error } = await supabase.from(table).insert(row).select().single();
+      if (error) fail(error);
+      return fromRow(entity, out);
+    },
+    async bulkCreate(list) {
+      return Promise.all((list || []).map((d) => this.create(d)));
+    },
+    async update(id, data) {
+      const row = { ...toRow(entity, data), updated_date: new Date().toISOString() };
+      const { data: out, error } = await supabase.from(table).update(row).eq('id', id).select().maybeSingle();
+      if (error) fail(error);
+      return fromRow(entity, out);
+    },
+    async delete(id) {
+      const { error } = await supabase.from(table).delete().eq('id', id);
+      if (error) fail(error);
+      return { id };
+    },
+  };
+}
+
+// ── auth ─────────────────────────────────────────────────────────────────────
+function authError(message, status = 401) {
+  const e = new Error(message);
+  e.status = status;
+  return e;
+}
+
+const ERRORS_AR = {
+  'Invalid login credentials': 'البريد أو كلمة المرور غير صحيحة',
+  'User already registered': 'هذا البريد مسجّل مسبقاً',
+  'Email not confirmed': 'لم يتم تأكيد البريد بعد',
+};
+const ar = (m) => ERRORS_AR[m] || m;
+
+const auth = {
+  async me() {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) throw authError('Authentication required');
+    const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    const merged = {
+      id: user.id,
+      email: user.email,
+      full_name: profile?.full_name || user.user_metadata?.full_name || '',
+      profile_image: profile?.profile_image || null,
+      role: profile?.role || 'user',
+      created_date: profile?.created_date || user.created_at,
+      ...(profile || {}),
+    };
+    return fromRow('User', merged);
+  },
+  async isAuthenticated() {
+    const { data } = await supabase.auth.getSession();
+    return !!data.session;
+  },
+  async updateMe(patch) {
+    const { data } = await supabase.auth.getSession();
+    const user = data.session?.user;
+    if (!user) throw authError('Authentication required');
+    const row = toRow('User', patch);
+    const { error } = await supabase.from('profiles').update(row).eq('id', user.id);
+    if (error) throw new Error(error.message);
+    if (patch.full_name) await supabase.auth.updateUser({ data: { full_name: patch.full_name } });
+    return auth.me();
+  },
+  async loginViaEmailPassword(email, password) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) throw authError(ar(error.message), 400);
+    return { access_token: data.session?.access_token, user: data.user };
+  },
+  async register({ email, password, full_name }) {
+    const { data, error } = await supabase.auth.signUp({
+      email: email.trim(), password,
+      options: { data: { full_name: full_name || '' }, emailRedirectTo: `${window.location.origin}/` },
+    });
+    if (error) throw authError(ar(error.message), 400);
+    return { access_token: data.session?.access_token || null, needs_verification: !data.session };
+  },
+  async verifyOtp({ email, otpCode }) {
+    const { data, error } = await supabase.auth.verifyOtp({ email, token: otpCode, type: 'signup' });
+    if (error) throw authError(ar(error.message), 400);
+    return { access_token: data.session?.access_token };
+  },
+  async resendOtp(email) {
+    const { error } = await supabase.auth.resend({ type: 'signup', email });
+    if (error) throw new Error(error.message);
+  },
+  async resetPasswordRequest(email) {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+    if (error) throw new Error(error.message);
+  },
+  async resetPassword({ newPassword }) {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(error.message);
+  },
+  async changePassword(newPassword) {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(error.message);
+  },
+  async loginWithProvider(provider, redirect = '/') {
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}${redirect}` } });
+    if (error) throw new Error(error.message);
+  },
+  setToken() { /* sessions are managed by Supabase */ },
+  async logout(redirectUrl) {
+    await supabase.auth.signOut();
+    if (redirectUrl !== undefined) window.location.href = '/login';
+  },
+  redirectToLogin(nextUrl) {
+    const from = nextUrl ? `?from_url=${encodeURIComponent(nextUrl)}` : '';
+    if (!window.location.pathname.startsWith('/login')) window.location.href = `/login${from}`;
+  },
+};
+
+// ── integrations / functions ────────────────────────────────────────────────
+const integrations = {
+  Core: {
+    // No AI provider is connected yet: callers already fall back to English.
+    async InvokeLLM() { throw new Error('AI translation is not configured'); },
+    async UploadPublicFile({ file }) {
+      const uid = await currentUserId();
+      if (!uid) throw authError('Authentication required');
+      const ext = (file.name?.split('.').pop() || 'jpg').toLowerCase();
+      const path = `${uid}/upload-${Date.now()}.${ext}`;
+      const { error } = await supabase.storage.from('public-files').upload(path, file, { upsert: true, contentType: file.type });
+      if (error) throw new Error(error.message);
+      return { file_url: supabase.storage.from('public-files').getPublicUrl(path).data.publicUrl };
+    },
+  },
+};
+
+const functions = {
+  async invoke(name) {
+    if (name === 'delete-account') {
+      const uid = await currentUserId();
+      if (!uid) throw authError('Authentication required');
+      for (const t of ['user_library', 'user_favorites', 'watch_history', 'user_preferences', 'user_subscriptions']) {
+        await supabase.from(t).delete().eq('user_id', uid);
+      }
+      return { data: { ok: true, note: 'account data deleted' } };
+    }
+    throw new Error(`Function ${name} is not available`);
+  },
+};
+
+export const base44 = {
+  auth,
+  entities: new Proxy({}, { get: (_, name) => (TABLES[name] ? entityApi(name) : undefined) }),
+  integrations,
+  functions,
+};
