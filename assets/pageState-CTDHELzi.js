@@ -1,0 +1,1 @@
+const a="zord_pagestate_";function s(e,t){try{sessionStorage.setItem(a+e,JSON.stringify(t))}catch{}}function n(e){try{const t=sessionStorage.getItem(a+e);return t?JSON.parse(t):null}catch{return null}}export{n as l,s};
