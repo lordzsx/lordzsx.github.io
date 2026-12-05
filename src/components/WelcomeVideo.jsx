@@ -12,14 +12,20 @@ import { useRef, useEffect, useState } from 'react';
  *  - "تخطي" closes it; it is marked watched once it ends
  */
 
-const DEFAULT_VIDEO_URL = '/my-zord-intro.mp4';
+// Tall screens (phones) get the vertical 1080x1920 version so the intro fills
+// the whole screen; wide screens get the square version.
+const isTall = () => typeof window !== 'undefined' && window.innerHeight > window.innerWidth * 1.15;
+const VIDEO = () => isTall()
+  ? { src: '/my-zord-intro-v.mp4', poster: '/my-zord-intro-v-poster.jpg', fit: 'object-cover' }
+  : { src: '/my-zord-intro.mp4', poster: '/my-zord-intro-poster.jpg', fit: 'object-contain' };
 
 export default function WelcomeVideo({ onEnded, onSkip }) {
   const videoRef = useRef(null);
   const endedRef = useRef(false);
   const [muted, setMuted] = useState(false);
 
-  const videoUrl = DEFAULT_VIDEO_URL;
+  const [video] = useState(VIDEO);
+  const videoUrl = video.src;
 
   useEffect(() => {
     const v = videoRef.current;
@@ -74,12 +80,12 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[200] bg-black flex items-center justify-center" style={{ width: "100vw", height: "100dvh" }}>
+    <div className="fixed inset-0 z-[300] bg-black overflow-hidden" style={{ width: '100vw', height: '100dvh' }}>
       <video
         ref={videoRef}
         src={videoUrl}
-        poster="/my-zord-intro-poster.jpg"
-        className="w-full h-full object-contain bg-black"
+        poster={video.poster}
+        className={`absolute inset-0 w-full h-full ${video.fit} bg-black`}
         playsInline
         autoPlay
         controls={false}
@@ -92,7 +98,7 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
       <div className="absolute inset-x-0 bottom-10 flex justify-center gap-3" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
         {muted && (
           <button onClick={unmute} className="rounded-full bg-white/15 px-4 py-2 text-sm font-bold text-white backdrop-blur">
-            🔊 تشغيل الصوت
+            تشغيل الصوت
           </button>
         )}
         <button onClick={handleEnded} className="rounded-full bg-white/10 px-4 py-2 text-sm font-bold text-white/80 backdrop-blur">

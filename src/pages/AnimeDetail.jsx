@@ -12,6 +12,7 @@ import WhereToWatch from '../components/WhereToWatch';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
 import { getPreview } from '../lib/prefetch';
+import { getSynopsisAr, cachedSynopsisAr } from '../lib/synopsisAr';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
@@ -64,6 +65,7 @@ export default function AnimeDetail() {
   const copyTimer = useRef(null);
   const [arabicSynopsis, setArabicSynopsis] = useState(null);
   const [translating, setTranslating]       = useState(false);
+  const [showOriginal, setShowOriginal]     = useState(false);
 
   // ── Translation cache helpers ───────────────────────────────────────────────
   const getCachedTranslation = (malId) => {
@@ -132,23 +134,16 @@ export default function AnimeDetail() {
         jikanGet(`/${type}/${id}/characters`).then(j => setCharacters(j.data || [])).catch(() => {});
         jikanGet(`/${type}/${id}/relations`).then(j => setRelations(j.data || [])).catch(() => {});
 
-        if (data?.synopsis) {
-          const cached = getCachedTranslation(id);
-          if (cached) {
-            setArabicSynopsis(cached);
-          } else {
+        // Story summary in Arabic (shared server translation, cached on device)
+        {
+          const cachedAr = cachedSynopsisAr(type, id);
+          if (cachedAr) setArabicSynopsis(cachedAr);
+          else {
             setTranslating(true);
-            base44.integrations.Core.InvokeLLM({
-              prompt: `أنت مترجم محترف متخصص في محتوى الأنمي والمانجا. ترجم الملخص التالي إلى العربية الفصحى السلسة مع الحفاظ على الأسماء الأصلية لأبطال الأنمي ومصطلحاته الشائعة. أعطني الترجمة فقط بدون مقدمات أو تعليقات:\n\n${data.synopsis}`,
-            }).then(res => {
-              setArabicSynopsis(res);
-              setCachedTranslation(id, res);
-              setTranslating(false);
-            }).catch(() => {
-              // Fallback to English on failure
-              setArabicSynopsis(data.synopsis);
-              setTranslating(false);
-            });
+            getSynopsisAr(type, id)
+              .then(ar => { if (ar) setArabicSynopsis(ar); })
+              .catch(() => {})
+              .finally(() => setTranslating(false));
           }
         }
 
@@ -315,7 +310,7 @@ export default function AnimeDetail() {
   const mainChars    = characters.filter(c => c.role === 'Main');
   const supportChars = characters.filter(c => c.role === 'Supporting');
   // Arabic first (cached or freshly translated), fallback to English
-  const synopsis = arabicSynopsis || item.synopsis || '';
+  const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || '';
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
 
   const TABS = [
@@ -491,19 +486,26 @@ export default function AnimeDetail() {
             {/* 1. Synopsis */}
             <div>
               <p className="text-xs font-bold text-red-400 mb-3">الملخص</p>
-              {translating ? (
-                <div className="flex items-center gap-2 py-4">
-                  <div className="w-4 h-4 border-2 border-muted border-t-red-500 rounded-full animate-spin" />
-                  <p className="text-xs text-muted-foreground">جاري الترجمة...</p>
-                </div>
-              ) : (synopsis || item.synopsis) ? (
+              {(synopsis || item.synopsis) ? (
                 <>
-                  <p className="text-sm leading-7 text-white/75">{synopsisShort}</p>
-                  {synopsis.length > 300 && (
-                    <button onClick={() => setSynopsisExpanded(e => !e)} className="flex items-center gap-1 text-[11px] text-primary mt-3 font-bold">
-                      {synopsisExpanded ? <><ChevronUp size={13} /> عرض أقل</> : <><ChevronDown size={13} /> عرض المزيد</>}
-                    </button>
+                  {translating && !arabicSynopsis && (
+                    <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
+                      <span className="w-3 h-3 border-2 border-muted border-t-red-500 rounded-full animate-spin" /> جاري الترجمة إلى العربية…
+                    </p>
                   )}
+                  <p className={`text-sm leading-7 whitespace-pre-line ${translating && !arabicSynopsis ? 'text-white/45' : 'text-white/80'}`} dir="auto">{synopsisShort}</p>
+                  <div className="flex items-center gap-4 mt-3">
+                    {synopsis.length > 300 && (
+                      <button onClick={() => setSynopsisExpanded(e => !e)} className="flex items-center gap-1 text-[11px] text-primary font-bold">
+                        {synopsisExpanded ? <><ChevronUp size={13} /> عرض أقل</> : <><ChevronDown size={13} /> عرض المزيد</>}
+                      </button>
+                    )}
+                    {arabicSynopsis && item.synopsis && (
+                      <button onClick={() => setShowOriginal(v => !v)} className="text-[11px] text-muted-foreground font-bold hover:text-foreground">
+                        {showOriginal ? 'عرض الترجمة العربية' : 'عرض النص الأصلي'}
+                      </button>
+                    )}
+                  </div>
                 </>
               ) : (
                 <p className="text-xs text-muted-foreground">لا يوجد ملخص</p>

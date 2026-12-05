@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { getSynopsisAr, cachedSynopsisAr } from '../lib/synopsisAr';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, BookMarked, Sparkles } from 'lucide-react';
@@ -39,6 +40,7 @@ function FeaturedHero({ items }) {
   const navigate = useNavigate();
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [arSyn, setArSyn] = useState({});
   const touchX = useRef(null);
   const lib = useMemo(() => getSection('anime'), []);
 
@@ -50,6 +52,14 @@ function FeaturedHero({ items }) {
   }, [paused, items.length]);
 
   const go = useCallback((d) => setIdx(i => (i + d + items.length) % items.length), [items.length]);
+  // Arabic summary for the visible slide (shared translation cache)
+  useEffect(() => {
+    const id = items[idx]?.mal_id;
+    if (!id || arSyn[id]) return;
+    const cached = cachedSynopsisAr('anime', id);
+    if (cached) { setArSyn(m => ({ ...m, [id]: cached })); return; }
+    getSynopsisAr('anime', id).then(t => { if (t) setArSyn(m => ({ ...m, [id]: t })); }).catch(() => {});
+  }, [idx, items]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!items.length) return <div className="h-[56vh] min-h-[340px] rounded-b-3xl shimmer" />;
 
   const it = items[idx];
@@ -104,8 +114,8 @@ function FeaturedHero({ items }) {
             })}
           </div>
         )}
-        {it.synopsis && (
-          <p className="text-xs text-white/65 line-clamp-2 mb-3 max-w-xl leading-relaxed">{it.synopsis}</p>
+        {(arSyn[it.mal_id] || it.synopsis) && (
+          <p className="text-xs text-white/70 line-clamp-2 mb-3 max-w-xl leading-relaxed" dir="auto">{arSyn[it.mal_id] || it.synopsis}</p>
         )}
         <div className="flex items-center gap-2">
           <button

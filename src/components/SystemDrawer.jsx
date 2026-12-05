@@ -1,7 +1,8 @@
 import { useState, useEffect } from 'react';
+import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Compass, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
+import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
@@ -9,7 +10,6 @@ import AccountSheet from '@/components/accounts/AccountSheet';
 
 const DRAWER_ITEMS = [
   { path: '/dashboard', icon: BarChart3, label: 'الإحصائيات', sub: 'ساعات المشاهدة والتقدم' },
-  { path: '/discover', icon: Compass, label: 'استكشف', sub: 'تصفح الفلاتر والأقسام' },
   { path: '/chrono', icon: Flame, label: 'Chrono-Drop', sub: 'آخر الإصدارات مرتبة' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
   { path: '/settings', icon: Settings, label: 'الإعدادات', sub: 'التفضيلات والخصوصية' },
@@ -152,6 +152,8 @@ export default function SystemDrawer({ open, onClose }) {
                 </Link>
               )}
             </nav>
+
+            <div className="mx-5 mb-3"><CommunityLinks compact /></div>
 
             {/* Logout */}
             <button

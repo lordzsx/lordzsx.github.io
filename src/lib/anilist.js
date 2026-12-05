@@ -155,6 +155,10 @@ async function listPath(base, params){
     if (t.length > 1) return null; // GraphQL can't repeat tag_in; let Jikan handle multi-tag
   }
   const sd = params.get('start_date');
+  if (params.get('released') === '1') {
+    const d = new Date(); const ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
+    args.push(`startDate_lesser: ${ymd + 1}`); // released on or before today
+  }
   if (sd && /^\d{4}/.test(sd)) { const y = parseInt(sd); args.push(`startDate_greater: ${y}0000`, `startDate_lesser: ${y}1232`); }
   const searchTerm = params.get('q');
   if (searchTerm) args.push(`search: "${String(searchTerm).replace(/["\\\n]/g, ' ')}"`);
@@ -162,6 +166,7 @@ async function listPath(base, params){
   if (st === 'airing' || st === 'publishing') args.push('status: RELEASING');
   else if (st === 'complete') args.push('status: FINISHED');
   else if (st === 'upcoming') args.push('status: NOT_YET_RELEASED');
+  else if (st === 'hiatus') args.push('status: HIATUS');
   const tf = params.get('type');
   const fmt = { tv:'TV', movie:'MOVIE', ova:'OVA', ona:'ONA', special:'SPECIAL', novel:'NOVEL', lightnovel:'NOVEL', oneshot:'ONE_SHOT' }[tf];
   if (fmt) args.push(`format: ${fmt}`);
@@ -170,7 +175,7 @@ async function listPath(base, params){
   if (!isAnime && tf === 'manhua') args.push('format: MANGA', 'countryOfOrigin: "CN"');
   const ob = params.get('order_by') || 'popularity';
   const asc = params.get('sort') === 'asc';
-  if (ob === 'start_date' && asc && !sd) args.push('startDate_greater: 10000000'); // oldest released first, not undated upcoming
+  if (ob === 'start_date' && !sd) args.push('startDate_greater: 10000000'); // works with a known start date only
   const sortEnum = (asc ? SORT_ASC[ob] : SORT_MAP[ob]) || 'POPULARITY_DESC';
   args.push(`sort: ${sortEnum}`);
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;

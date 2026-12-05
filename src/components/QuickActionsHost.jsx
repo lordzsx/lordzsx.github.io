@@ -25,6 +25,7 @@ export default function QuickActionsHost() {
   const [payload, setPayload] = useState(null);
   const [warning, setWarning] = useState('');
   const [tick, setTick] = useState(0);
+  const openedAt = useRef(0); // hooks must stay above the early return below
 
   useEffect(() => {
     const handler = (e) => {
@@ -57,7 +58,6 @@ export default function QuickActionsHost() {
   const PLAN_STATUSES = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
   const canPick = (s) => !locked || PLAN_STATUSES.includes(s);
 
-  const openedAt = useRef(0);
   const close = () => setOpen(false);
   // The finger lift after a long-press lands on the backdrop — ignore it
   const closeFromBackdrop = () => { if (Date.now() - openedAt.current > 600) setOpen(false); };

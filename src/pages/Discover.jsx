@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, ChevronDown, Loader2, X, Star, Compass, ArrowUp } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, Loader2, X, Star, Compass, ArrowUp, Wand2 } from 'lucide-react';
 import { filterItems } from '../lib/contentFilter';
 import { jikanList } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -11,6 +11,7 @@ import { openQuickActions } from '../lib/quickActions';
 import { prefetchDetail } from '../lib/prefetch';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
+import WorkPoster from '../components/media/WorkPoster';
 import { mangaKind, typeLabelAr, KIND_BADGE, MANGA_TYPE_FILTERS } from '../lib/workKind';
 
 const TYPES = [
@@ -29,6 +30,13 @@ const SEASONS = [
 const ANIME_STATUSES = [
   { value: 'airing', label: 'مستمرة' },
   { value: 'complete', label: 'مكتمل' },
+  { value: 'upcoming', label: 'قريباً' },
+];
+
+const MANGA_STATUSES = [
+  { value: 'publishing', label: 'مستمرة' },
+  { value: 'complete', label: 'مكتملة' },
+  { value: 'hiatus', label: 'متوقفة' },
   { value: 'upcoming', label: 'قريباً' },
 ];
 
@@ -266,6 +274,45 @@ export default function Discover() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
+  const SORT_LABEL = { popularity: 'الأشهر', rating: 'الأعلى تقييماً', added_desc: 'الأحدث', added_asc: 'الأقدم', az: 'أ-ي', za: 'ي-أ' };
+  const filterSummary = [
+    sortBy !== 'popularity' ? SORT_LABEL[sortBy] : '',
+    filterAnimeType ? [...ANIME_TYPES, ...MANGA_TYPE_FILTERS].find(t => t.value === filterAnimeType)?.label : '',
+    filterStatus ? [...ANIME_STATUSES, ...MANGA_STATUSES].find(x => x.value === filterStatus)?.label : '',
+    filterYear ? String(filterYear) : '',
+    filterSeason ? SEASONS.find(x => x.value === filterSeason)?.label : '',
+    ...filterGenres.map(id => GENRES_AR.find(g => g.id === id)?.name),
+  ].filter(Boolean).join(' • ');
+
+  // One-tap smart presets (each sets a complete filter combination)
+  const PRESETS = type === 'anime' ? [
+    { label: 'الأعلى تقييماً على الإطلاق', apply: { sortBy: 'rating' } },
+    { label: 'يُعرض الآن', apply: { filterStatus: 'airing' } },
+    { label: 'قادم قريباً', apply: { filterStatus: 'upcoming', sortBy: 'popularity' } },
+    { label: 'مكتمل للمشاهدة دفعة واحدة', apply: { filterStatus: 'complete', sortBy: 'rating' } },
+    { label: 'أفلام', apply: { filterAnimeType: 'movie', sortBy: 'rating' } },
+    { label: `موسم ${currentYear}`, apply: { filterYear: String(currentYear) } },
+    { label: 'إيسيكاي', apply: { filterGenres: [62] } },
+    { label: 'رومانسي كوميدي', apply: { filterGenres: [22, 4] } },
+  ] : [
+    { label: 'الأعلى تقييماً', apply: { sortBy: 'rating' } },
+    { label: 'مانهوا شائعة', apply: { filterAnimeType: 'manhwa' } },
+    { label: 'مانها شائعة', apply: { filterAnimeType: 'manhua' } },
+    { label: 'مانجا مستمرة', apply: { filterAnimeType: 'manga', filterStatus: 'publishing' } },
+    { label: 'روايات خفيفة', apply: { filterAnimeType: 'lightnovel' } },
+    { label: 'أكشن وفانتازيا', apply: { filterGenres: [1, 10] } },
+  ];
+  const applyPreset = (p) => {
+    resetFilters();
+    const a = p.apply;
+    if (a.sortBy) setSortBy(a.sortBy);
+    if (a.filterStatus) setFilterStatus(a.filterStatus);
+    if (a.filterAnimeType) setFilterAnimeType(a.filterAnimeType);
+    if (a.filterYear) setFilterYear(a.filterYear);
+    if (a.filterGenres) { setFilterGenres(a.filterGenres); setBlockedGenres(prev => prev.filter(g => !a.filterGenres.includes(g))); }
+    setShowFilters(false);
+  };
+
   const toggleQuickGenre = (id) => {
     setFilterGenres(prev => prev.includes(id) ? prev.filter(g => g !== id) : [...prev, id]);
     setBlockedGenres(prev => prev.filter(g => g !== id));
@@ -340,69 +387,33 @@ export default function Discover() {
               </button>
             )}
           </div>
-          <button
-            type="button"
-            aria-label="الفلاتر"
-            onClick={() => setShowFilters(true)}
-            className={`relative flex items-center justify-center gap-1.5 px-3.5 h-11 rounded-2xl text-xs font-bold border transition-all flex-shrink-0 ${
-              hasActiveFilters ? 'bg-neon/15 text-neon border-neon/40' : 'bg-background/70 text-muted-foreground border-border/50'
-            }`}
-          >
-            <SlidersHorizontal size={16} />
-            <span className="hidden sm:inline">فلاتر</span>
-            {activeFilterCount > 0 && (
-              <span className="absolute -top-1.5 -left-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-neon text-primary-foreground text-[10px] flex items-center justify-center font-black">{activeFilterCount}</span>
-            )}
-          </button>
         </form>
       </div>
 
-      {/* Quick sort / kind chips */}
-      <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1 mb-2">
-        {QUICK_SORTS.map(o => (
-          <button key={o.value} onClick={() => setSortBy(o.value)} className={chip(sortBy === o.value && !search)} disabled={!!search}>
-            {o.label}
-          </button>
-        ))}
-        <span className="w-px bg-border/50 my-1.5 flex-shrink-0" />
-        {type === 'manga'
-          ? MANGA_TYPE_FILTERS.filter(t => ['manga', 'manhwa', 'manhua'].includes(t.value)).map(t => (
-              <button key={t.value} onClick={() => setFilterAnimeType(filterAnimeType === t.value ? '' : t.value)} className={chip(filterAnimeType === t.value)}>
-                {t.label}
-              </button>
-            ))
-          : ANIME_STATUSES.map(st => (
-              <button key={st.value} onClick={() => setFilterStatus(filterStatus === st.value ? '' : st.value)} className={chip(filterStatus === st.value)}>
-                {st.label}
-              </button>
-            ))}
-      </div>
-
-      {/* Quick genres */}
-      {!search && (
-        <div className="flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1 pb-1 mb-3">
-          {QUICK_GENRES.map(id => {
-            const g = GENRES_AR.find(x => x.id === id);
-            if (!g) return null;
-            const on = filterGenres.includes(id);
-            return (
-              <button key={id} onClick={() => toggleQuickGenre(id)}
-                className={`flex-shrink-0 px-3 h-7 rounded-lg text-[11px] font-bold border transition-all whitespace-nowrap ${
-                  on ? 'bg-neon/15 text-neon border-neon/40' : 'bg-transparent text-muted-foreground/80 border-border/30 hover:text-foreground'
-                }`}>
-                {g.name}
-              </button>
-            );
-          })}
-        </div>
-      )}
+      {/* One button → the smart filter */}
+      <button
+        onClick={() => setShowFilters(true)}
+        className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-card px-3.5 py-3 mb-3 text-right active:scale-[0.99] transition-transform"
+      >
+        <span className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--neon-rgb) / 0.14)' }}>
+          <Wand2 size={18} className="text-neon" />
+        </span>
+        <span className="flex-1 min-w-0">
+          <span className="block text-sm font-black text-foreground">الفلتر الذكي</span>
+          <span className="block text-[11px] text-muted-foreground truncate">{filterSummary || 'الترتيب، النوع، الحالة، التصنيفات، السنة والموسم'}</span>
+        </span>
+        {activeFilterCount > 0 && (
+          <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-neon text-primary-foreground text-[11px] flex items-center justify-center font-black">{activeFilterCount}</span>
+        )}
+        <SlidersHorizontal size={16} className="text-muted-foreground flex-shrink-0" />
+      </button>
 
       {/* Active filter chips */}
       {hasActiveFilters && (
         <div className="flex flex-wrap items-center gap-1.5 mb-3">
           {filterYear && <Chip label={`سنة: ${filterYear}`} onRemove={() => setFilterYear('')} />}
           {filterSeason && <Chip label={SEASONS.find(s => s.value === filterSeason)?.label} onRemove={() => setFilterSeason('')} />}
-          {filterStatus && <Chip label={ANIME_STATUSES.find(s => s.value === filterStatus)?.label} onRemove={() => setFilterStatus('')} />}
+          {filterStatus && <Chip label={[...ANIME_STATUSES, ...MANGA_STATUSES].find(s => s.value === filterStatus)?.label} onRemove={() => setFilterStatus('')} />}
           {filterAnimeType && <Chip label={[...ANIME_TYPES, ...MANGA_TYPE_FILTERS].find(t => t.value === filterAnimeType)?.label} onRemove={() => setFilterAnimeType('')} />}
           {filterRating && <Chip label={RATINGS.find(r => r.value === filterRating)?.label} onRemove={() => setFilterRating('')} />}
           {filterGenres.map(id => {
@@ -442,13 +453,7 @@ export default function Discover() {
           </div>
           <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
             {items.map((item, i) => (
-              <DiscoverCard
-                key={`${item.mal_id}-${i}`}
-                item={item}
-                index={i}
-                section={type}
-                onClick={() => navigate(`/discover/${type}/${item.mal_id}`)}
-              />
+              <WorkPoster key={`${item.mal_id}-${i}`} item={item} index={i % 24} section={type} />
             ))}
           </div>
           {/* Infinite scroll trigger */}
@@ -495,7 +500,7 @@ export default function Discover() {
               dragConstraints={{ top: 0, bottom: 0 }}
               dragElastic={0.2}
               onDragEnd={(_, info) => { if (info.offset.y > 80) setShowFilters(false); }}
-              className="fixed bottom-0 left-0 right-0 z-50 bg-card border-t border-border/40 rounded-t-3xl max-h-[90vh] flex flex-col"
+              className="fixed bottom-0 left-0 right-0 z-[60] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col"
             >
               {/* Sheet Header */}
               <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 flex-shrink-0">
@@ -511,6 +516,18 @@ export default function Discover() {
 
               <div className="overflow-y-auto flex-1">
                 <div className="p-5 space-y-6 pb-16">
+                  <div>
+                    <p className="text-base font-black text-foreground flex items-center gap-2 mb-1"><Wand2 size={17} className="text-neon" /> الفلتر الذكي</p>
+                    <p className="text-[11px] text-muted-foreground mb-3">اختر اقتراحاً جاهزاً بضغطة، أو خصّص كل شيء بالأسفل</p>
+                    <div className="grid grid-cols-2 gap-2">
+                      {PRESETS.map(p => (
+                        <button key={p.label} onClick={() => applyPreset(p)}
+                          className="rounded-2xl border border-border/40 bg-muted/20 px-3 py-3 text-right text-xs font-black text-foreground hover:border-neon/50 active:scale-[0.98] transition-all">
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
 
                   {/* Sort */}
                   <div>
@@ -557,11 +574,11 @@ export default function Discover() {
                   )}
 
                   {/* Status */}
-                  {type === 'anime' && (
+                  {(
                     <div>
                       <p className="text-sm font-bold text-foreground mb-3">الحالة</p>
                       <div className="flex flex-wrap gap-2">
-                        {ANIME_STATUSES.map(s => (
+                        {(type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES).map(s => (
                           <button key={s.value} onClick={() => setFilterStatus(filterStatus === s.value ? '' : s.value)}
                             className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${filterStatus === s.value ? 'bg-neon/15 text-neon border-neon/30' : 'bg-muted/20 text-muted-foreground border-border/30'}`}>
                             {s.label}
@@ -668,52 +685,5 @@ function Chip({ label, onRemove }) {
       {label}
       <button onClick={onRemove} className="text-neon/60 hover:text-neon text-xs leading-none">✕</button>
     </span>
-  );
-}
-
-function DiscoverCard({ item, index, onClick, section }) {
-  const image = getBestImage(item.images);
-  const lp = useLongPress(() => openQuickActions(item, section || 'anime'));
-  const year = item.year || item.aired?.prop?.from?.year || (item.aired?.from || item.published?.from || '').slice(0, 4) || '';
-  const meta = [section === 'manga' ? typeLabelAr(item) : (item.type === 'Movie' ? 'فلم' : item.type === 'TV' ? 'مسلسل' : item.type), year].filter(Boolean).join(' • ');
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min((index % 24) * 0.018, 0.3) }}
-      whileTap={{ scale: 0.96 }}
-      onClick={lp.wrapClick(onClick)}
-      onPointerDown={(e) => { if (item.mal_id) prefetchDetail(section, item.mal_id, item); lp.onPointerDown(e); }}
-      onPointerUp={lp.onPointerUp}
-      onPointerLeave={lp.onPointerLeave}
-      onPointerCancel={lp.onPointerCancel}
-      className="group cursor-pointer min-w-0"
-    >
-      <div className="aspect-[2/3] relative overflow-hidden rounded-2xl bg-muted/25 border border-border/40 group-hover:border-neon/40 transition-colors">
-        {image ? (
-          <img src={image} alt="" className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" decoding="async" />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-2xl text-muted-foreground/25 font-black">{item.title?.charAt(0)}</span>
-          </div>
-        )}
-        <div className="absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
-        {item.score ? (
-          <div data-score className="absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-0.5 bg-black/70 backdrop-blur-sm">
-            <Star size={9} className="text-yellow-400" fill="currentColor" />
-            <span className="text-[10px] font-black text-white">{Number(item.score).toFixed(1)}</span>
-          </div>
-        ) : null}
-        {section === 'manga' && mangaKind(item) && (
-          <div className={`absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9px] font-black ${KIND_BADGE[mangaKind(item)]}`}>
-            {typeLabelAr(item)}
-          </div>
-        )}
-      </div>
-      <div data-card-title className="pt-1.5 px-0.5">
-        <h3 className="text-[11.5px] font-bold text-foreground line-clamp-2 leading-snug" dir="auto">{getDisplayTitle(item)}</h3>
-        {meta && <p className="text-[10px] text-muted-foreground/80 mt-0.5 truncate">{meta}</p>}
-      </div>
-    </motion.div>
   );
 }

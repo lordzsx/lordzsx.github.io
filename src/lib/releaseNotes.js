@@ -6,11 +6,33 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.1.0';
+export const APP_VERSION = '2.2.0';
 export const APP_RELEASE_DATE = '2026-12-05';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.2.0',
+    date: '2026-12-05',
+    status: 'published',
+    features: [
+      'مشغل حلقات جديد بالكامل: تقديم وإرجاع 10 ثوانٍ، نقرتان على الشاشة للتقديم، شريط تقدم قابل للسحب، إعدادات السرعة والترجمة والجودة، والعرض على التلفاز.',
+      'ملخصات القصص بالعربية في صفحة العمل والصفحة الرئيسية وChrono Drop.',
+      'الفلتر الذكي في الاستكشاف: زر واحد يفتح فلتراً كبيراً مع اقتراحات جاهزة بضغطة.',
+      'Chrono Drop بتصميم جديد: خط زمني حسب تاريخ الصدور مع بطاقات أكبر.',
+      'روابط القنوات الرسمية داخل التطبيق.',
+    ],
+    improvements: [
+      'تصميم موحّد للبطاقات في كل الصفحات.',
+      'الضغط المطوّل يعمل في الرئيسية والاستكشاف والمواسم وكل الصفحات.',
+      'فيديو الافتتاحية بنسخة طولية تملأ شاشة الهاتف بالكامل.',
+    ],
+    fixes: [
+      'إصلاح الشاشة السوداء التي كانت تظهر عند الضغط المطوّل على أي بطاقة.',
+      'شارة «جديد» لم تعد تظهر على أعمال لم تصدر بعد.',
+    ],
+    other: [],
+  },
   {
     version: '2.1.0',
     date: '2026-12-05',

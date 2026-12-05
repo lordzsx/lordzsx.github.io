@@ -4,6 +4,8 @@ import ChangePassword from '@/components/ChangePassword';
 import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE, RELEASE_HISTORY } from '../lib/releaseNotes';
+import CommunityLinks from '@/components/community/CommunityLinks';
+import AnnouncePanel from '@/components/community/AnnouncePanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { exportData, importData, saveData, clearUserData } from '../lib/storage';
@@ -534,6 +536,7 @@ export default function Settings() {
               <ChevronLeft size={15} />
             </button>
           )}
+          {isAdmin && <AnnouncePanel />}
           <button onClick={handleLogout} className="w-full flex items-center gap-3 rounded-2xl border border-red-500/30 p-3 text-right text-red-400 hover:bg-red-500/10">
             <LogOut size={18} />
             <div className="flex-1"><p className="text-sm font-bold">تسجيل الخروج</p><p className="text-[10.5px] text-red-400/70">الخروج من الحساب الحالي</p></div>
@@ -571,6 +574,7 @@ export default function Settings() {
             </ul>
           </details>
         )}
+        <div className="mb-3"><CommunityLinks /></div>
         <div className="flex gap-2">
           <button onClick={() => navigate('/about')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> عن My Zord</button>
           <button onClick={() => navigate('/contact')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> تواصل معنا</button>

@@ -6,6 +6,7 @@ import { readFeed, writeFeed } from '@/lib/feedCache';
 import { prefetchDetail } from '@/lib/prefetch';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
+import WorkPoster from '@/components/media/WorkPoster';
 import PosterCard from '@/components/media/PosterCard';
 import SectionHeader from '@/components/media/SectionHeader';
 import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
@@ -56,17 +57,9 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
     return (
       <HScrollRow>
         {items.map((it, i) => (
-          <PosterCard
-            key={`${it.mal_id || it._anilist_id || i}`}
-            className={ROW_ITEM}
-            index={i}
-            image={getBestImage(it.images)}
-            title={getDisplayTitle(it)}
-            meta={typeLabelAr(it)}
-            score={it.score}
-            onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id, it); }}
-            onClick={() => it.mal_id && navigate(`/discover/${navType}/${it.mal_id}`)}
-          />
+          <div key={`${it.mal_id || it._anilist_id || i}`} className={ROW_ITEM}>
+            <WorkPoster item={it} section={navType} index={i} />
+          </div>
         ))}
       </HScrollRow>
     );

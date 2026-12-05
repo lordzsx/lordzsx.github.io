@@ -1,4 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import WorkPoster from '@/components/media/WorkPoster';
+import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { prefetchDetail } from '../lib/prefetch';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, ArrowRight, Star } from 'lucide-react';
@@ -27,6 +29,7 @@ function topGenre(items) {
 
 /** Full-page view for a Discover curated section ("عرض الكل") — same ranking. */
 export default function DiscoverSectionPage() {
+  const appearance = useAppearance();
   const { mode } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -98,9 +101,9 @@ export default function DiscoverSectionPage() {
 
       <div className="page-x py-4">
         {loading ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 gap-2">
+          <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5`}>
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="aspect-[3/4] rounded-xl bg-muted/20 animate-pulse" />
+              <div key={i}><div className="aspect-[2/3] rounded-2xl bg-muted/25 animate-pulse" /><div className="h-2.5 w-4/5 rounded bg-muted/25 animate-pulse mt-2" /></div>
             ))}
           </div>
         ) : items.length === 0 ? (
@@ -109,38 +112,10 @@ export default function DiscoverSectionPage() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2">
-              {items.map((it, i) => {
-                const img = getBestImage(it.images);
-                return (
-                  <button
-                    key={`${it.mal_id || it._anilist_id || i}`}
-                    onClick={() => it.mal_id && navigate(`/discover/${navType}/${it.mal_id}`)}
-                    onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id, it); }}
-                    className="text-right active:scale-95 transition-transform"
-                  >
-                    <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted/20 relative">
-                      {img ? (
-                        <img src={img} alt={it.title} className="w-full h-full object-cover" loading="lazy" />
-                      ) : (
-                        <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 font-black text-2xl">
-                          {(getDisplayTitle(it) || '?')[0]}
-                        </div>
-                      )}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/90 to-transparent" />
-                      {it.score && (
-                        <div className="absolute top-1.5 right-1.5 glass rounded-md px-1.5 py-0.5 flex items-center gap-0.5">
-                          <Star size={9} className="text-yellow-400" fill="currentColor" />
-                          <span className="text-[9px] font-bold text-white">{it.score}</span>
-                        </div>
-                      )}
-                      <div className="absolute bottom-0 inset-x-0 p-2">
-                        <p className="text-[10px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{getDisplayTitle(it)}</p>
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
+            <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
+              {items.map((it, i) => (
+                <WorkPoster key={`${it.mal_id || it._anilist_id || i}`} item={it} section={navType} index={i} />
+              ))}
             </div>
             <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">
               {loadingMore && <Loader2 size={18} className="text-primary animate-spin" />}

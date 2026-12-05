@@ -16,6 +16,11 @@ export default function ZordHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
+  useEffect(() => {
+    const open = () => setNovaOpen(true);
+    window.addEventListener('zord_open_nova', open);
+    return () => window.removeEventListener('zord_open_nova', open);
+  }, []);
 
   useEffect(() => {
     const handleKey = (e) => {

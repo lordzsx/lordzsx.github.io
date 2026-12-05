@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import WorkPoster from '@/components/media/WorkPoster';
+import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Calendar, Clock, Star } from 'lucide-react';
@@ -64,16 +66,18 @@ function convertToKSA(broadcastString) {
 }
 
 function SkeletonGrid() {
+  const appearance = useAppearance();
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2">
+    <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
       {Array.from({ length: 24 }).map((_, i) => (
-        <div key={i} className="aspect-[2/3] rounded-xl bg-muted/20 animate-pulse" />
+        <div key={i} className="aspect-[2/3] rounded-2xl bg-muted/25 animate-pulse" />
       ))}
     </div>
   );
 }
 
 export default function Schedule() {
+  const appearance = useAppearance();
   const navigate = useNavigate();
   useScrollRestoration('schedule');
   const [now, setNow] = useState(new Date());
@@ -178,7 +182,7 @@ export default function Schedule() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
-            className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-2"
+            className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}
           >
             {items.map((anime, i) => (
               <ScheduleCard key={anime.mal_id} anime={anime} index={i} onClick={() => navigate(`/discover/anime/${anime.mal_id}`)} />
@@ -190,74 +194,16 @@ export default function Schedule() {
   );
 }
 
-function ScheduleCard({ anime, index, onClick }) {
-  const image = anime.images?.webp?.large_image_url || anime.images?.jpg?.large_image_url || anime.images?.jpg?.image_url;
+function ScheduleCard({ anime, index }) {
   const ksaTime = convertToKSA(anime.broadcast?.string);
-  const lp = useLongPress(() => openQuickActions(anime, 'anime'));
-
+  const ep = anime.nextEpisode ? `الحلقة ${anime.nextEpisode}` : (anime.episodes ? `${anime.episodes} حلقة` : '');
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      transition={{ delay: Math.min(index * 0.02, 0.4) }}
-      whileTap={{ scale: 0.95 }}
-      onClick={lp.wrapClick(onClick)}
-      onPointerDown={lp.onPointerDown}
-      onPointerUp={lp.onPointerUp}
-      onPointerLeave={lp.onPointerLeave}
-      onPointerCancel={lp.onPointerCancel}
-      className="group cursor-pointer rounded-xl overflow-hidden bg-card border border-border/40 hover:border-neon/30 transition-all duration-200"
-    >
-      {/* Poster */}
-      <div className="aspect-[2/3] relative overflow-hidden bg-muted/20">
-        {image ? (
-          <img
-            src={image}
-            alt={anime.title}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <span className="text-xl font-bold text-muted-foreground/20">{anime.title?.charAt(0)}</span>
-          </div>
-        )}
-
-        {/* Gradient overlay */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/30 to-transparent" />
-
-        {/* Score */}
-        {anime.score && (
-          <div className="absolute top-1.5 left-1.5 flex items-center gap-0.5 glass rounded-md px-1.5 py-0.5">
-            <Star size={8} className="text-yellow-400" fill="currentColor" />
-            <span className="text-[9px] font-bold text-white">{anime.score}</span>
-          </div>
-        )}
-
-        {/* Episode number — plain white, no tag / background / frame */}
-        {(anime.nextEpisode || anime.episodes) != null && (
-          <span className="absolute top-1.5 right-1.5 text-[9px] font-bold text-white">
-            {anime.nextEpisode ? `EP ${anime.nextEpisode}` : anime.episodes}
-          </span>
-        )}
-
-        {/* Bottom info */}
-        <div className="absolute bottom-0 left-0 right-0 p-1.5">
-          <h3 className="text-[10px] font-bold text-white line-clamp-2 leading-tight mb-1" dir="auto">{getDisplayTitle(anime)}</h3>
-
-          <div className="flex items-center justify-between gap-1 flex-wrap">
-            {anime.type && (
-              <span className="text-[8px] text-white/60 bg-white/10 px-1.5 py-0.5 rounded-full font-medium">{anime.type}</span>
-            )}
-            {ksaTime && (
-              <div className="flex items-center gap-0.5">
-                <Clock size={7} className="text-neon/80" />
-                <span className="text-[8px] font-bold text-neon/90">{ksaTime}</span>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </motion.div>
+    <WorkPoster
+      item={anime}
+      section="anime"
+      index={index}
+      meta={[ksaTime ? `${ksaTime} مكة` : '', ep].filter(Boolean).join(' • ')}
+      topRight={ksaTime || null}
+    />
   );
 }
