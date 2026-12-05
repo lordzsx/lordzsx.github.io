@@ -93,7 +93,7 @@ export default function NovaPanel({ open, onClose }) {
     if (!t || busy) return;
     const next = [...messages, { role: 'user', text: t, at: Date.now() }];
     setMessages(next); setInput(''); setBusy(true);
-    let reply;
+    let reply; let sources = [];
     try {
       const { data } = await supabase.auth.getSession();
       const res = await fetch(FN_URL, {
@@ -110,15 +110,15 @@ export default function NovaPanel({ open, onClose }) {
         }),
       });
       const j = await res.json().catch(() => ({}));
-      if (res.ok && j.text) reply = j.text;
+      if (res.ok && j.text) { reply = j.text; sources = Array.isArray(j.sources) ? j.sources.filter(x => /^https:\/\//.test(x?.url)) : []; }
       else if (j.error === 'not_configured') reply = 'Nova جاهز لكن مفتاح الذكاء الاصطناعي لم يُضبط بعد على الخادم. سيعمل فور إضافته.';
-      else if (j.error === 'rate_limited') reply = 'رسائل كثيرة خلال دقيقة. انتظر قليلاً ثم أعد المحاولة.';
+      else if (j.error === 'rate_limited') reply = 'Nova مشغول الآن أو انتهت حصته اليومية المجانية. حاول بعد قليل.';
       else if (res.status === 401) reply = 'سجّل الدخول أولاً لتتحدث مع Nova.';
       else reply = 'تعذّر الوصول إلى Nova الآن. حاول مرة أخرى بعد قليل.';
     } catch {
       reply = 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.';
     }
-    const done = [...next, { role: 'assistant', text: reply, at: Date.now() }].slice(-60);
+    const done = [...next, { role: 'assistant', text: reply, sources, at: Date.now() }].slice(-60);
     setMessages(done); save(uid, 'history', done); setBusy(false);
   };
 
@@ -238,6 +238,14 @@ export default function NovaPanel({ open, onClose }) {
                               h4: ({ children }) => <p className="font-bold mt-1">{children}</p>,
                             }}
                           >{m.text}</ReactMarkdown>
+                        )}
+                        {m.role !== 'user' && m.sources?.length > 0 && (
+                          <div className="mt-2 pt-2 border-t border-white/10 flex flex-wrap gap-1.5">
+                            {m.sources.map((src, k) => (
+                              <a key={k} href={src.url} target="_blank" rel="noopener noreferrer"
+                                className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-violet-100 hover:bg-white/15">{src.title}</a>
+                            ))}
+                          </div>
                         )}
                       </div>
                     </div>

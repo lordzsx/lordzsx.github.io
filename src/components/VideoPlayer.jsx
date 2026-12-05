@@ -14,6 +14,8 @@ import {
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import EpisodeGrid from './EpisodeGrid';
+import { saveContinue } from '../lib/continueStore';
+import { subtitleFileToUrl, guessSubtitleLang } from '../lib/subtitles';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -47,7 +49,8 @@ const fmt = s => {
 };
 
 // ── Main Component ───────────────────────────────────────────────────────────
-export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack }) {
+export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local }) {
+  // `local` = { url, title, subs: [{ lang, label, url }] } — a video file opened from this device
   const videoRef      = useRef(null);
   const hlsRef        = useRef(null);
   const containerRef  = useRef(null);
@@ -155,6 +158,13 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     setPlaying(false);
     setHlsSubs([]);
 
+    if (local?.url) {
+      setSubTracks(local.subs || []);
+      setVideoUrl({ url: local.url, type: 'direct', sourceLabel: 'ملف من جهازك', isLocal: true });
+      setLoadingVideo(false);
+      return;
+    }
+
     // Saved subtitle files for this episode (Arabic + English)
     const savedSubs = loadSubs(malId, ep);
     setSubTracks(savedSubs);
@@ -211,11 +221,11 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
 
     setAllFailed(true);
     setLoadingVideo(false);
-  }, [malId, animeTitle]);
+  }, [malId, animeTitle, local]);
 
   useEffect(() => {
     if (episode) resolveVideo(episode, 0);
-  }, [episode, malId]);
+  }, [episode, malId, local?.url, local?.subs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── HLS / video setup ─────────────────────────────────────────────────────
   useEffect(() => {
@@ -314,6 +324,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
       if (!video || !malId) return;
       const t = video.currentTime;
       saveP(malId, episode, t);
+      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0) });
       const data = { malId, animeTitle, episodeNumber: episode, currentTime: Math.floor(t), totalEpisodes: epCount || null };
       if (historyIdRef.current) {
         base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
@@ -575,7 +586,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         )}
         <div className="min-w-0 flex-1">
           <p className="text-white text-[15px] font-bold leading-tight truncate" dir="auto">{animeTitle}</p>
-          <p className="text-white/60 text-[11.5px] truncate text-left" dir="rtl" style={{ textAlign: "left" }}>{epTitle ? `${epTitle} - ` : ''}الحلقة {episode}</p>
+          <p className="text-white/60 text-[11.5px] truncate text-left" dir="rtl" style={{ textAlign: "left" }}>{local ? 'ملف من جهازك' : `${epTitle ? `${epTitle} - ` : ''}الحلقة ${episode}`}</p>
         </div>
         <button onClick={openNova} className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-full text-white text-xs font-bold flex-shrink-0 hover:bg-white/5">
           <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: ACCENT }}><Sparkles size={13} /></span>
@@ -630,7 +641,8 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           } catch { /* ignore */ }
           const px = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 }[size] || 22;
           const safe = /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#ffffff';
-          return `video::cue{font-size:${px}px;color:${safe};background:${bg ? 'rgba(0,0,0,0.75)' : 'transparent'};font-family:Cairo,sans-serif}`;
+          const ar = activeSub === 'ar';
+          return `video::cue{font-size:${px}px;color:${safe};background:${bg ? 'rgba(0,0,0,0.78)' : 'transparent'};font-family:Cairo,'Noto Naskh Arabic',sans-serif;line-height:1.5;unicode-bidi:plaintext;${ar ? 'direction:rtl;' : ''}text-shadow:0 1px 2px rgba(0,0,0,0.9)}`;
         })()}</style>
         <video
           ref={videoRef}
@@ -713,7 +725,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           </div>
 
           {/* episode strip */}
-          <div className="flex items-center justify-between gap-2 mt-2.5" dir="rtl">
+          {!local && <div className="flex items-center justify-between gap-2 mt-2.5" dir="rtl">
             <button onClick={() => canPrev && changeEpisode(episode - 1)} disabled={!canPrev}
               className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold disabled:opacity-30">
               <ChevronRight size={14} /> السابقة
@@ -725,7 +737,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
               className="flex items-center gap-1 px-3 h-8 rounded-full text-white text-[11px] font-bold disabled:opacity-30" style={{ background: ACCENT }}>
               التالية <ChevronLeft size={14} />
             </button>
-          </div>
+          </div>}
         </div>
       ) : (
         <div className="flex items-center justify-between gap-2 px-4 py-3 bg-black" dir="rtl">
@@ -784,6 +796,22 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
                 className="w-10 h-5 rounded-full relative transition-colors" style={{ background: localStorage.getItem('zord_autoplay') !== 'false' ? ACCENT : 'rgba(255,255,255,0.2)' }}>
                 <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${localStorage.getItem('zord_autoplay') !== 'false' ? 'left-5' : 'left-0.5'}`} />
               </button>
+            </div>
+
+            <div className="pt-3 border-t border-white/10 space-y-2">
+              <p className="text-white/60 text-xs font-bold">ملف ترجمة من جهازك</p>
+              <label className="flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-white/10 text-white text-[11px] font-bold cursor-pointer">
+                اختر ملف .srt أو .vtt
+                <input type="file" accept=".srt,.vtt,text/vtt,application/x-subrip" className="hidden"
+                  onChange={async (e) => {
+                    const f = e.target.files?.[0]; e.target.value = '';
+                    if (!f) return;
+                    const lang = await guessSubtitleLang(f);
+                    const url = await subtitleFileToUrl(f);
+                    setSubTracks(prev => [...prev.filter(t => t.lang !== lang), { lang, label: lang === 'ar' ? 'العربية' : 'English', url }]);
+                    applySub(lang);
+                  }} />
+              </label>
             </div>
 
             <div className="pt-3 border-t border-white/10 space-y-2">

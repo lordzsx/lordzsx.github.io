@@ -38,6 +38,7 @@ const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const Seasons = lazy(() => import('./pages/Seasons'));
 const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
 const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
+const LocalFiles = lazy(() => import('./pages/LocalFiles'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -152,6 +153,7 @@ const AuthenticatedApp = () => {
           <Route path="/seasons" element={<Seasons />} />
           <Route path="/seasons/years" element={<SeasonYearPicker />} />
           <Route path="/chrono" element={<ChronoDrop />} />
+          <Route path="/local" element={<LocalFiles />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
           <Route path="/profile" element={<Profile />} />

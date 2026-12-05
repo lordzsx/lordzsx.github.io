@@ -1,368 +1,264 @@
 /**
- * MangaReader v2 — Manga / Manhwa / Manhua Reader Engine
- *
- * Features:
- * - MangaDex API for real chapter images
- * - Sequential image loading (one-by-one, never bulk)
- * - Smart memory management: unloads pages >5 screens away
- * - Vertical scroll only (forced, no user override)
- * - Automatic image retry on failure (up to 3 attempts)
- * - Progress tracking per chapter
- * - UI auto-hide with interaction restore
- * - Cinema mode (hides nav automatically)
- * - Keyboard: ESC → close, ← → chapter nav
+ * MangaReader — full-screen chapter reader.
+ *  - Two modes: vertical (webtoon scroll) and paged (one page at a time)
+ *  - Right-to-left page order for manga (toggle), remembered on this device
+ *  - Preloads the next 3 pages so turning pages never waits
+ *  - Previous / next chapter, page counter, tap zones, keyboard arrows
+ *  - Source + scanlation-group credit (MangaDex) or the local file name
  */
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { X, ChevronLeft, ChevronRight, Rows3, BookOpen, ArrowLeftRight, Loader2, AlertCircle, RefreshCw, Settings2 } from 'lucide-react';
 
-// Reader background chosen in Settings (zord_manga_bg)
-const readerBg = () => { try { return localStorage.getItem('zord_manga_bg') || '#000000'; } catch { return '#000000'; } };
-import { X, ChevronRight, ChevronLeft, BookOpen, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
+const readerBg = () => pref('zord_manga_bg', '#000000');
 
-// ─── Sequential Image Loader ──────────────────────────────────────────────────
-// Requests one image at a time; the next starts after the current resolves.
-// Returns [loaded Set, triggerLoad fn] — parent decides what to render.
-
-function useSequentialLoader(urls) {
-  const [loaded, setLoaded]     = useState(new Set());
-  const [failed, setFailed]     = useState(new Map()); // url -> retry count
-  const pendingRef              = useRef(false);
-  const queueRef                = useRef([]);
-
-  useEffect(() => {
-    setLoaded(new Set());
-    setFailed(new Map());
-    pendingRef.current = false;
-    queueRef.current = urls.slice();
-    loadNext();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [urls.join(',')]);
-
-  function loadNext() {
-    if (pendingRef.current || queueRef.current.length === 0) return;
-    const url = queueRef.current.shift();
-    pendingRef.current = true;
-
-    const img = new window.Image();
-    img.referrerPolicy = 'no-referrer';
-    img.crossOrigin = 'anonymous';
-    img.onload = () => {
-      setLoaded(prev => new Set([...prev, url]));
-      pendingRef.current = false;
-      loadNext();
-    };
-    img.onerror = () => {
-      setFailed(prev => {
-        const next = new Map(prev);
-        const retries = (prev.get(url) || 0) + 1;
-        next.set(url, retries);
-        if (retries < 3) {
-          // re-queue for retry
-          queueRef.current.unshift(url);
-        } else {
-          // give up, mark as loaded to unblock queue
-          setLoaded(p => new Set([...p, url]));
-        }
-        return next;
-      });
-      pendingRef.current = false;
-      loadNext();
-    };
-    img.src = url;
-  }
-
-  return { loaded, failed };
+function Shell({ children }) {
+  return <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: readerBg() }} dir="rtl">{children}</div>;
 }
 
-// ─── MangaReader ──────────────────────────────────────────────────────────────
+// If a MangaDex page can't load directly, retry it once through our image relay.
+const IMG_RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
+const canRelay = (src) => /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//.test(src || '');
+
+function PageImg({ src, alt, className, eager }) {
+  const [cur, setCur] = useState(src);
+  const [state, setState] = useState('loading'); // loading | ok | failed
+  useEffect(() => { setCur(src); setState('loading'); }, [src]);
+  return (
+    <div className="relative w-full" style={state === 'ok' ? undefined : { minHeight: '55vh' }}>
+      <img src={cur} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false}
+        onLoad={() => setState('ok')}
+        onError={() => {
+          if (cur === src && canRelay(src)) setCur(IMG_RELAY + encodeURIComponent(src));
+          else setState('failed');
+        }} />
+      {state !== 'ok' && (
+        <div className="absolute inset-0 flex items-center justify-center text-white/30 text-xs pointer-events-none">
+          {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className="w-6 h-6 rounded-full border-2 border-white/20 border-t-white/70 animate-spin" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function MangaReader({
-  pages       = [],        // image URLs for current chapter
-  loading     = false,     // chapter pages still being fetched
-  error       = null,      // string error message
+  pages = [],
+  loading = false,
+  error = null,
   chapterTitle = '',
-  totalChapters = null,
-  currentChapter = null,
+  currentChapter,
+  totalChapters,
+  attribution = null,        // { source: 'MangaDex', group, lang, url } or { source: 'ملف محلي', name }
+  initialPage = 0,
+  onPageChange,
   onClose,
   onNextChapter,
   onPrevChapter,
   onRetry,
-  onPageChange,
 }) {
-  const containerRef  = useRef(null);
-  const uiTimerRef    = useRef(null);
+  const [mode, setMode] = useState(() => pref('zord_reader_mode', 'vertical'));
+  const [rtl, setRtl] = useState(() => pref('zord_reader_rtl', 'true') === 'true');
+  const [page, setPage] = useState(0);
+  const [ui, setUi] = useState(true);
+  const [panel, setPanel] = useState(false);
+  const scrollRef = useRef(null);
+  const pageRefs = useRef([]);
 
-  const [showUI, setShowUI]         = useState(true);
-  const [currentPage, setCurrentPage] = useState(0);
-
-  const { loaded, failed } = useSequentialLoader(pages);
-
-  // ── UI auto-hide ────────────────────────────────────────────────────────────
-  const touchUI = useCallback(() => {
-    setShowUI(true);
-    clearTimeout(uiTimerRef.current);
-    uiTimerRef.current = setTimeout(() => setShowUI(false), 3500);
-  }, []);
-
-  useEffect(() => { touchUI(); return () => clearTimeout(uiTimerRef.current); }, [touchUI]);
-
-  // Reset page on chapter change
+  // Start on the saved page when a chapter loads
   useEffect(() => {
-    setCurrentPage(0);
-    containerRef.current?.scrollTo({ top: 0, behavior: 'auto' });
-  }, [pages]);
+    if (!pages.length) return;
+    const start = Math.min(Math.max(initialPage || 0, 0), pages.length - 1);
+    setPage(start);
+    if (mode === 'vertical') requestAnimationFrame(() => pageRefs.current[start]?.scrollIntoView({ block: 'start' }));
+    else scrollRef.current?.scrollTo?.(0, 0);
+  }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Page tracking via IntersectionObserver ──────────────────────────────────
+  // Report progress
+  useEffect(() => { if (pages.length) onPageChange?.(page, pages.length); }, [page, pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Preload the next 3 pages (and the previous one)
   useEffect(() => {
-    if (!containerRef.current || pages.length === 0) return;
-    const els = containerRef.current.querySelectorAll('[data-page]');
-    if (!els.length) return;
-    const obs = new IntersectionObserver(entries => {
-      entries.forEach(e => {
-        if (e.isIntersecting) {
-          const idx = parseInt(e.target.getAttribute('data-page'));
-          setCurrentPage(idx);
-          onPageChange?.(idx);
-        }
-      });
-    }, { root: containerRef.current, threshold: 0.35 });
-    els.forEach(el => obs.observe(el));
-    return () => obs.disconnect();
-  }, [pages, loaded.size, onPageChange]);
+    const keep = [];
+    for (let i = page - 1; i <= page + 3; i++) {
+      if (i < 0 || i >= pages.length) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = pages[i];
+      keep.push(img);
+    }
+    return () => { keep.length = 0; };
+  }, [page, pages]);
 
-  // ── Cinema mode: hide nav ───────────────────────────────────────────────────
+  // Vertical mode: track the page in view
+  useEffect(() => {
+    if (mode !== 'vertical' || !pages.length) return;
+    const ob = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) setPage(Number(e.target.dataset.idx)); });
+    }, { root: scrollRef.current, threshold: 0.5 });
+    pageRefs.current.forEach(el => el && ob.observe(el));
+    return () => ob.disconnect();
+  }, [mode, pages]);
+
+  // Hide the app's bottom bar while reading
   useEffect(() => {
     const nav = document.getElementById('zord-layout-nav');
     if (nav) nav.style.display = 'none';
-    return () => { if (nav) nav.style.display = ''; };
+    document.body.style.overflow = 'hidden';
+    return () => { if (nav) nav.style.display = ''; document.body.style.overflow = ''; };
   }, []);
 
-  // ── Keyboard shortcuts ──────────────────────────────────────────────────────
+  const next = useCallback(() => {
+    if (page < pages.length - 1) setPage(p => p + 1);
+    else onNextChapter?.();
+  }, [page, pages.length, onNextChapter]);
+  const prev = useCallback(() => {
+    if (page > 0) setPage(p => p - 1);
+    else onPrevChapter?.();
+  }, [page, onPrevChapter]);
+
   useEffect(() => {
-    const h = e => {
-      if (e.key === 'Escape')     onClose?.();
-      if (e.key === 'ArrowRight') onPrevChapter?.();
-      if (e.key === 'ArrowLeft')  onNextChapter?.();
+    const h = (e) => {
+      if (e.key === 'Escape') onClose?.();
+      if (mode !== 'paged') return;
+      if (e.key === 'ArrowLeft') (rtl ? next : prev)();
+      if (e.key === 'ArrowRight') (rtl ? prev : next)();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [onClose, onNextChapter, onPrevChapter]);
+  }, [mode, rtl, next, prev, onClose]);
 
-  const progress = pages.length > 0 ? Math.round(((currentPage + 1) / pages.length) * 100) : 0;
-  const loadedCount = loaded.size;
-  const totalPages  = pages.length;
+  const changeMode = (m) => { setMode(m); setPref('zord_reader_mode', m); };
+  const toggleRtl = () => { setRtl(v => { setPref('zord_reader_rtl', !v); return !v; }); };
 
-  // ── Loading state ───────────────────────────────────────────────────────────
-  if (loading) return (
-    <ReaderShell onClose={onClose}>
-      <div className="flex-1 flex flex-col items-center justify-center gap-4">
-        <Loader2 size={32} className="text-primary animate-spin" />
-        <p className="text-white/60 text-sm">جاري تحميل الفصل...</p>
-      </div>
-    </ReaderShell>
-  );
+  // Paged mode taps: outer thirds turn the page, middle toggles the bars
+  const onPagedTap = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (x > 0.33 && x < 0.67) { setUi(v => !v); return; }
+    const leftSide = x <= 0.33;
+    if (rtl ? leftSide : !leftSide) next(); else prev();
+  };
 
-  // ── Error state ─────────────────────────────────────────────────────────────
-  if (error) return (
-    <ReaderShell onClose={onClose}>
-      <div className="flex-1 flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <AlertCircle size={40} className="text-orange-400" />
-        <div>
-          <p className="text-white/80 font-bold mb-1">تعذّر تحميل الفصل</p>
-          <p className="text-white/40 text-xs">{error}</p>
-        </div>
-        <div className="flex gap-2">
-          {onRetry && (
-            <button onClick={onRetry} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-black text-xs font-bold">
-              <RefreshCw size={12} /> إعادة المحاولة
-            </button>
-          )}
-          {onPrevChapter && (
-            <button onClick={onPrevChapter} className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold">
-              الفصل السابق
-            </button>
+  const credit = useMemo(() => {
+    if (!attribution) return null;
+    if (attribution.name) return `${attribution.source} • ${attribution.name}`;
+    return [attribution.source, attribution.group ? `ترجمة: ${attribution.group}` : null, attribution.lang ? attribution.lang.toUpperCase() : null].filter(Boolean).join(' • ');
+  }, [attribution]);
+
+  const header = (
+    <div className={`absolute inset-x-0 top-0 z-20 transition-opacity ${ui ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      style={{ paddingTop: 'var(--safe-top)', background: 'linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0))' }}>
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white"><X size={18} /></button>
+        <div className="flex-1 min-w-0">
+          <p className="text-white text-sm font-black truncate" dir="auto">{chapterTitle}</p>
+          {credit && (
+            attribution?.url
+              ? <a href={attribution.url} target="_blank" rel="noopener noreferrer" className="block text-white/55 text-[10.5px] truncate underline-offset-2 hover:underline">{credit}</a>
+              : <p className="text-white/55 text-[10.5px] truncate">{credit}</p>
           )}
         </div>
+        <button onClick={() => setPanel(v => !v)} aria-label="إعدادات القارئ" className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${panel ? 'bg-white/25' : 'bg-white/10'}`}><Settings2 size={17} /></button>
       </div>
-    </ReaderShell>
+      {panel && (
+        <div className="mx-3 mb-2 rounded-2xl bg-black/85 border border-white/10 p-3 space-y-2.5">
+          <div className="flex gap-1.5">
+            {[['vertical', 'تمرير عمودي', Rows3], ['paged', 'صفحة بصفحة', BookOpen]].map(([m, l, I]) => (
+              <button key={m} onClick={() => changeMode(m)}
+                className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${mode === m ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/80'}`}>
+                <I size={14} /> {l}
+              </button>
+            ))}
+          </div>
+          {mode === 'paged' && (
+            <button onClick={toggleRtl} className="w-full h-9 rounded-xl bg-white/10 text-white/85 text-xs font-bold flex items-center justify-center gap-1.5">
+              <ArrowLeftRight size={14} /> اتجاه القراءة: {rtl ? 'من اليمين لليسار (مانجا)' : 'من اليسار لليمين'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
   );
 
-  // ── Empty state ─────────────────────────────────────────────────────────────
-  if (pages.length === 0) return (
-    <ReaderShell onClose={onClose}>
-      <div className="flex-1 flex flex-col items-center justify-center gap-4">
-        <BookOpen size={40} className="text-white/20" />
-        <p className="text-white/50 text-sm">لا توجد صفحات متاحة لهذا الفصل</p>
-        {onRetry && (
-          <button onClick={onRetry} className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-muted/30 text-white text-xs font-bold">
-            <RefreshCw size={12} /> إعادة المحاولة
-          </button>
+  const footer = (
+    <div className={`absolute inset-x-0 bottom-0 z-20 transition-opacity ${ui ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      style={{ paddingBottom: 'var(--safe-bottom)', background: 'linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0))' }}>
+      <div className="px-3 pt-6 pb-3 space-y-2">
+        {pages.length > 0 && (
+          <div className="flex items-center gap-2" dir={mode === 'paged' && rtl ? 'rtl' : 'ltr'}>
+            <input type="range" min={0} max={pages.length - 1} value={page}
+              onChange={e => {
+                const p = Number(e.target.value); setPage(p);
+                if (mode === 'vertical') pageRefs.current[p]?.scrollIntoView({ block: 'start' });
+              }}
+              aria-label="الانتقال إلى صفحة" className="flex-1 accent-neon" />
+            <span className="text-white text-xs font-bold tabular-nums w-14 text-center" dir="ltr">{page + 1} / {pages.length}</span>
+          </div>
         )}
-        <button onClick={onClose} className="text-primary text-xs">رجوع</button>
+        <div className="flex items-center justify-between gap-2">
+          <button onClick={onPrevChapter || undefined} disabled={!onPrevChapter}
+            className="flex items-center gap-1 h-9 px-3 rounded-full bg-white/10 text-white text-xs font-bold disabled:opacity-30">
+            <ChevronRight size={15} /> الفصل السابق
+          </button>
+          {currentChapter && totalChapters ? <span className="text-white/60 text-[11px]">{currentChapter} / {totalChapters}</span> : <span />}
+          <button onClick={onNextChapter || undefined} disabled={!onNextChapter}
+            className="flex items-center gap-1 h-9 px-3 rounded-full bg-neon text-primary-foreground text-xs font-bold disabled:opacity-30">
+            الفصل التالي <ChevronLeft size={15} />
+          </button>
+        </div>
       </div>
-    </ReaderShell>
+    </div>
+  );
+
+  if (loading) return (
+    <Shell>{header}
+      <div className="flex-1 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={30} className="text-neon animate-spin" />
+        <p className="text-white/60 text-xs">جاري تحميل الفصل…</p>
+      </div>
+    </Shell>
+  );
+
+  if (error || !pages.length) return (
+    <Shell>{header}
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <AlertCircle size={34} className="text-orange-400" />
+        <p className="text-white/80 text-sm font-bold">{error || 'لا توجد صفحات في هذا الفصل'}</p>
+        <div className="flex gap-2">
+          {onRetry && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-neon text-primary-foreground text-xs font-bold"><RefreshCw size={13} /> إعادة المحاولة</button>}
+          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
+        </div>
+      </div>
+      {footer}
+    </Shell>
   );
 
   return (
-    <div
-      className="fixed inset-0 z-[80] flex flex-col select-none" style={{ background: readerBg() }}
-      onClick={touchUI}
-      onTouchStart={touchUI}
-    >
-      {/* ── Top Bar ── */}
-      <AnimatePresence>
-        {showUI && (
-          <motion.div
-            initial={{ y: -64, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -64, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/95 via-black/60 to-transparent"
-          >
-            <button onClick={onClose} className="p-2 rounded-full bg-white/10 active:bg-white/20">
-              <X size={18} className="text-white" />
-            </button>
-            <div className="text-center flex-1 px-3">
-              <p className="text-white text-xs font-bold line-clamp-1">{chapterTitle}</p>
-              <p className="text-white/45 text-[10px]">
-                صفحة {currentPage + 1} / {totalPages}
-                {loadedCount < totalPages && (
-                  <span className="mr-1 text-primary/80"> · يُحمَّل {loadedCount}/{totalPages}</span>
-                )}
-              </p>
-            </div>
-            {currentChapter && totalChapters && (
-              <span className="text-[10px] text-white/40 font-bold whitespace-nowrap">
-                {currentChapter}/{totalChapters}
-              </span>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ── Vertical Scroll Viewport (FORCED — no option to change) ── */}
-      <div
-        ref={containerRef}
-        className="flex-1 overflow-y-auto overflow-x-hidden"
-        style={{ scrollBehavior: 'smooth', overscrollBehavior: 'contain' }}
-      >
-        <div className="max-w-2xl mx-auto pt-12 pb-2">
-          {pages.map((url, idx) => {
-            const isLoaded  = loaded.has(url);
-            const hasFailed = (failed.get(url) || 0) >= 3;
-            // Memory management: only render DOM for pages within 8 slots of current
-            const inRange = Math.abs(idx - currentPage) <= 8;
-
-            return (
-              <div
-                key={idx}
-                data-page={idx}
-                className="relative w-full"
-                style={{ minHeight: inRange ? undefined : 500 }}
-              >
-                {inRange && isLoaded ? (
-                  <img
-                    src={url}
-                    alt={`صفحة ${idx + 1}`}
-                    className="w-full h-auto block"
-                    loading="lazy"
-                    decoding="async"
-                    draggable={false}
-                    referrerPolicy="no-referrer"
-                    crossOrigin="anonymous"
-                  />
-                ) : inRange && hasFailed ? (
-                  <div className="w-full flex flex-col items-center justify-center gap-2 bg-[#1a1a1a]" style={{ minHeight: 300 }}>
-                    <AlertCircle size={24} className="text-orange-400/50" />
-                    <span className="text-[10px] text-white/30">صفحة {idx + 1} — تعذّر التحميل</span>
-                  </div>
-                ) : inRange ? (
-                  <div className="w-full flex items-center justify-center bg-black/40" style={{ minHeight: 400 }}>
-                    <Loader2 size={18} className="text-white/20 animate-spin" />
-                  </div>
-                ) : (
-                  /* Distant page placeholder — memory-safe */
-                  <div className="w-full bg-black/30" style={{ minHeight: 500 }} />
-                )}
-                {/* Page number watermark */}
-                {inRange && isLoaded && (
-                  <div className="text-center py-1">
-                    <span className="text-[8px] text-white/15 font-mono">{idx + 1}</span>
-                  </div>
-                )}
+    <Shell>
+      {header}
+      {mode === 'vertical' ? (
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)}>
+          <div className="max-w-3xl mx-auto">
+            {pages.map((src, idx) => (
+              <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full" style={{ minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
+                {Math.abs(idx - page) <= 6
+                  ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} />
+                  : <div className="w-full h-[60vh] flex items-center justify-center text-white/20 text-xs">{idx + 1}</div>}
               </div>
-            );
-          })}
-
-          {/* Chapter nav footer */}
-          <div className="flex items-center justify-between px-5 py-10 gap-3">
-            <button
-              onClick={onPrevChapter}
-              disabled={!onPrevChapter}
-              className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-white/8 text-white text-sm font-bold disabled:opacity-25 border border-white/10"
-            >
-              <ChevronRight size={16} /> السابق
-            </button>
-            <div className="text-center">
-              <span className="text-white/30 text-[10px] block">{progress}% مقروء</span>
-              <span className="text-white/20 text-[9px]">{loadedCount}/{totalPages} محمّل</span>
-            </div>
-            <button
-              onClick={onNextChapter}
-              disabled={!onNextChapter}
-              className="flex items-center gap-2 px-5 py-3 rounded-2xl bg-primary text-black text-sm font-bold disabled:opacity-25"
-            >
-              التالي <ChevronLeft size={16} />
-            </button>
+            ))}
+            {onNextChapter && (
+              <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }}
+                className="w-full my-6 py-4 rounded-2xl bg-neon text-primary-foreground font-black text-sm">الفصل التالي</button>
+            )}
           </div>
         </div>
-      </div>
-
-      {/* ── Bottom Progress Bar ── */}
-      <AnimatePresence>
-        {showUI && (
-          <motion.div
-            initial={{ y: 40, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 40, opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="absolute bottom-0 left-0 right-0 px-4 pb-6 pt-8 bg-gradient-to-t from-black/90 to-transparent pointer-events-none"
-          >
-            <div className="h-1 rounded-full bg-white/10 overflow-hidden">
-              <div
-                className="h-full bg-primary rounded-full transition-all duration-500"
-                style={{ width: `${progress}%` }}
-              />
-            </div>
-            {/* Chapter navigation (tappable area in bottom bar) */}
-            <div className="flex justify-between mt-2 pointer-events-auto">
-              {onPrevChapter && (
-                <button onClick={onPrevChapter} className="text-[10px] text-white/40 hover:text-white transition-colors px-2">
-                  ← السابق
-                </button>
-              )}
-              {onNextChapter && (
-                <button onClick={onNextChapter} className="text-[10px] text-primary/80 hover:text-primary font-bold transition-colors px-2 mr-auto">
-                  التالي →
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-    </div>
-  );
-}
-
-// ─── Shell for loading/error/empty states ─────────────────────────────────────
-function ReaderShell({ children, onClose }) {
-  return (
-    <div className="fixed inset-0 z-[80] flex flex-col" style={{ background: readerBg() }}>
-      <div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
-        <button onClick={onClose} className="p-2 rounded-full bg-white/10">
-          <X size={18} className="text-white" />
-        </button>
-      </div>
-      {children}
-    </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={onPagedTap}>
+          <PageImg key={pages[page]} src={pages[page]} alt={`صفحة ${page + 1}`} className="max-w-full max-h-[85vh] mx-auto object-contain" eager />
+        </div>
+      )}
+      {footer}
+    </Shell>
   );
 }

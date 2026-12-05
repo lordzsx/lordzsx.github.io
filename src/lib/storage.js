@@ -222,8 +222,12 @@ export function toggleNotifEnabled(itemId, type) {
 
 // ─── Export / Import (local only) ────────────────────────────────────────────
 
+// Device-only extras that travel inside the backup file
+const EXTRA_KEYS = ['zord_continue', 'zord_appearance', 'zord_reader_mode', 'zord_reader_rtl', 'zord_ch_lang'];
+
 export function exportData() {
-  const data = loadLocalData();
+  const data = { ...loadLocalData(), _device: {} };
+  for (const k of EXTRA_KEYS) { const v = localStorage.getItem(k); if (v != null) data._device[k] = v; }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -240,7 +244,12 @@ export function importData(file) {
       try {
         const parsed = JSON.parse(e.target.result);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad backup');
-        const merged = { ...getDefaultData(), ...parsed };
+        const { _device, ...rest } = parsed;
+        if (_device && typeof _device === 'object') {
+          for (const k of EXTRA_KEYS) if (typeof _device[k] === 'string') localStorage.setItem(k, _device[k]);
+          window.dispatchEvent(new Event('zord_continue_changed'));
+        }
+        const merged = { ...getDefaultData(), ...rest };
         saveData(merged);
         resolve(merged);
       } catch (err) {

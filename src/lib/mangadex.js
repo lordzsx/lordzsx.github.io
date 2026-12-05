@@ -10,83 +10,37 @@ const TIMEOUT_MS = 8000;
  * MangaDex request with an 8s timeout and exactly one retry, so a stalled
  * endpoint can never leave the UI hanging forever.
  */
-async function mdFetchJson(url) {
-  const once = async () => {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
-    try {
-      const res = await fetch(url, { signal: ctrl.signal });
-      if (!res.ok) throw new Error(`MangaDex HTTP ${res.status}`);
-      return await res.json();
-    } finally {
-      clearTimeout(timer);
-    }
-  };
-  try { return await once(); } catch { return await once(); }
+// MangaDex shows browsers a bot challenge, so API calls go through our
+// read-only relay (Supabase function "mdx"), with a direct call as backup.
+const RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx`;
+const RELAY_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+
+function relayUrl(url) {
+  const u = new URL(url);
+  const q = new URLSearchParams(u.search);
+  return `${RELAY}?p=${encodeURIComponent(u.pathname)}${q.toString() ? '&' + q.toString() : ''}`;
 }
 
-/** Search for a manga by title — returns best match or null */
-export async function searchMangaDex(title) {
-  const url = `${BASE}/manga?title=${encodeURIComponent(title)}&limit=5&availableTranslatedLanguage[]=en&order[relevance]=desc`;
-  const res = await fetch(url);
-  if (!res.ok) throw new Error(`MangaDex search failed: ${res.status}`);
-  const json = await res.json();
-  return json.data?.[0] || null;
-}
-
-/** Get full chapter list (all pages, deduplicated, sorted by chapter number) */
-export async function getMangaDexChapters(mangaId) {
-  const all = [];
-  let offset = 0;
-  let total = null; // will be set from first response
-
-  while (true) {
-    const url = `${BASE}/manga/${mangaId}/feed?limit=100&offset=${offset}&translatedLanguage[]=en&order[chapter]=asc&contentRating[]=safe&contentRating[]=suggestive`;
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`MangaDex feed failed: ${res.status}`);
-    const json = await res.json();
-
-    const batch = json.data || [];
-    if (batch.length === 0) break;
-
-    all.push(...batch);
-
-    // MangaDex returns total at top level
-    if (total === null) total = json.total ?? batch.length;
-
-    if (all.length >= total || batch.length < 100) break;
-    offset += 100;
-    await new Promise(r => setTimeout(r, 300));
+async function getJson(url, headers) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers });
+    if (res.status === 429) throw new Error('MangaDex مشغول حالياً، حاول بعد دقيقة');
+    if (!res.ok) throw new Error(`MangaDex HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
   }
-
-  // Deduplicate by chapter number — keep first occurrence (allow null = oneshots)
-  const seen = new Set();
-  return all.filter(ch => {
-    const num = ch.attributes?.chapter ?? 'oneshot';
-    if (seen.has(num)) return false;
-    seen.add(num);
-    return true;
-  });
 }
 
-/** Get full-res page image URLs for a chapter */
-export async function getMangaDexPages(chapterId) {
-  const res = await fetch(`${BASE}/at-home/server/${chapterId}`);
-  if (!res.ok) throw new Error(`MangaDex pages failed: ${res.status}`);
-  const json = await res.json();
-  if (!json.chapter) return [];
-  const { baseUrl, chapter: { hash, data } } = json;
-  return data.map(file => `${baseUrl}/data/${hash}/${file}`);
-}
-
-/** Data-saver (compressed) page URLs — fallback for slow connections */
-export async function getMangaDexPagesSaver(chapterId) {
-  const res = await fetch(`${BASE}/at-home/server/${chapterId}`);
-  if (!res.ok) throw new Error(`MangaDex pages failed: ${res.status}`);
-  const json = await res.json();
-  if (!json.chapter) return [];
-  const { baseUrl, chapter: { hash, dataSaver } } = json;
-  return (dataSaver || []).map(file => `${baseUrl}/data-saver/${hash}/${file}`);
+async function mdFetchJson(url) {
+  if (url.startsWith(BASE) && RELAY_KEY) {
+    try {
+      return await getJson(relayUrl(url), { apikey: RELAY_KEY, Authorization: `Bearer ${RELAY_KEY}` });
+    } catch { /* fall through to a direct call */ }
+  }
+  try { return await getJson(url); } catch { return await getJson(url); }
 }
 
 /**
@@ -165,4 +119,84 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
 
   const hasNext = (json.data || []).length >= limit;
   return { items, hasNext };
+}
+
+// ─── Arabic + English chapters with scanlation groups ────────────────────────
+
+/**
+ * Find the MangaDex entry for a work. Prefers the result whose MyAnimeList
+ * link matches the work's MAL id, so similarly named series are not confused.
+ */
+export async function findMangaDexForMal(malId, titles = []) {
+  const tried = new Set();
+  for (const t of titles.filter(Boolean)) {
+    const key = t.toLowerCase().trim();
+    if (tried.has(key)) continue;
+    tried.add(key);
+    const url = `${BASE}/manga?title=${encodeURIComponent(t)}&limit=10&order[relevance]=desc`
+      + `&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
+    let json;
+    try { json = await mdFetchJson(url); } catch { continue; }
+    const list = json.data || [];
+    const exact = malId ? list.find(m => String(m.attributes?.links?.mal || '') === String(malId)) : null;
+    if (exact) return exact;
+    if (!malId && list[0]) return list[0];
+  }
+  // last resort: first result of the first title
+  try {
+    const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titles[0] || '')}&limit=1&order[relevance]=desc`);
+    return json.data?.[0] || null;
+  } catch { return null; }
+}
+
+/**
+ * Every Arabic and English chapter of a manga, newest first, normalised:
+ * { id, chapter, num, title, lang, group, publishAt, pages, externalUrl }.
+ * One entry per (chapter number, language) — the most recent upload wins.
+ */
+export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
+  const all = [];
+  let offset = 0;
+  const lq = langs.map(l => `translatedLanguage[]=${l}`).join('&');
+  for (let page = 0; page < 30; page++) {
+    const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
+      + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
+    const json = await mdFetchJson(url);
+    const batch = json.data || [];
+    all.push(...batch);
+    offset += batch.length;
+    if (!batch.length || offset >= (json.total ?? 0)) break;
+    await new Promise(r => setTimeout(r, 250));
+  }
+  const seen = new Set();
+  const out = [];
+  for (const ch of all) {
+    const a = ch.attributes || {};
+    const key = `${a.chapter ?? 'oneshot'}|${a.translatedLanguage}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const group = (ch.relationships || []).find(r => r.type === 'scanlation_group')?.attributes?.name || null;
+    out.push({
+      id: ch.id,
+      chapter: a.chapter ?? null,
+      num: a.chapter != null ? parseFloat(a.chapter) : -1,
+      title: a.title || '',
+      lang: a.translatedLanguage,
+      group,
+      publishAt: a.publishAt || a.readableAt || null,
+      pages: a.pages || 0,
+      externalUrl: a.externalUrl || null,
+    });
+  }
+  return out.sort((x, y) => (y.num - x.num) || String(y.publishAt).localeCompare(String(x.publishAt)));
+}
+
+/** Page URLs for a chapter (full quality or data-saver). */
+export async function getChapterPages(chapterId, saver = false) {
+  const json = await mdFetchJson(`${BASE}/at-home/server/${chapterId}`);
+  if (!json.chapter) return [];
+  const { baseUrl, chapter: { hash, data, dataSaver } } = json;
+  return saver
+    ? (dataSaver || []).map(f => `${baseUrl}/data-saver/${hash}/${f}`)
+    : (data || []).map(f => `${baseUrl}/data/${hash}/${f}`);
 }

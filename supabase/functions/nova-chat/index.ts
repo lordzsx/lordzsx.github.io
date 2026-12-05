@@ -52,7 +52,7 @@ function userFromJwt(auth: string | null): string | null {
   } catch { return null; }
 }
 
-const SYSTEM = `You are Nova, the AI companion inside "My Zord", a personal anime, manga, manhwa and manhua tracking app.
+const SYSTEM_BASE = `You are Nova, the AI companion inside "My Zord", a personal anime, manga, manhwa and manhua tracking app.
 Rules:
 - Reply in the same language the user writes in (Arabic or English). Default to Arabic.
 - Be warm, concise and practical. Use short paragraphs or short lists.
@@ -60,7 +60,46 @@ Rules:
 - When recommending, explain briefly why each pick fits the user's library and tastes.
 - You can reason about the user's library snapshot when one is provided; do not invent entries that are not in it.
 - If you are unsure about a fact (episode counts, release dates), say so instead of guessing.
-- Never ask for passwords or personal data.`;
+- Never ask for passwords or personal data.
+- Your built-in knowledge is out of date. For anything that changes over time (latest chapter or episode numbers, next episode, release dates, whether a series has ended), ALWAYS call lookup_work first and answer only from its result, saying where the number comes from. If the result has no confirmed number, say you cannot confirm the latest number right now — never guess from memory.
+- MangaDex numbers are the latest chapter available on MangaDex; officially licensed series (for example One Piece) may have newer official chapters, so say so when relevant.`;
+const system = () => `${SYSTEM_BASE}\n- Today's date is ${new Date().toISOString().slice(0, 10)} (UTC).`;
+
+const UA = { "User-Agent": "MyZord/2.2 (+https://lordzsx.github.io)" };
+async function lookupWork(query: string, type: string) {
+  const T = type === "manga" ? "MANGA" : "ANIME";
+  const q = `query($s:String){ Media(search:$s, type:${T}, isAdult:false){ idMal title{ romaji english native } format status episodes chapters volumes averageScore startDate{year month day} endDate{year month day} nextAiringEpisode{ episode airingAt } countryOfOrigin } }`;
+  const out: any = { query, type, checked_at: new Date().toISOString() };
+  try {
+    const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", ...UA }, body: JSON.stringify({ query: q, variables: { s: String(query).slice(0, 100) } }) });
+    const m = r.ok ? (await r.json())?.data?.Media : null;
+    if (m) out.anilist = {
+      title: m.title?.english || m.title?.romaji, native: m.title?.native, format: m.format, status: m.status,
+      episodes: m.episodes, chapters: m.chapters, volumes: m.volumes, score: m.averageScore,
+      start: m.startDate, end: m.endDate, mal_id: m.idMal, country: m.countryOfOrigin,
+      next_episode: m.nextAiringEpisode ? { number: m.nextAiringEpisode.episode, airs_at: new Date(m.nextAiringEpisode.airingAt * 1000).toISOString(), last_aired: m.nextAiringEpisode.episode - 1 } : null,
+    };
+  } catch { /* ignore */ }
+  if (T === "MANGA") {
+    try {
+      const title = out.anilist?.title || query;
+      const sr = await fetch(`https://api.mangadex.org/manga?limit=1&title=${encodeURIComponent(title)}&order[relevance]=desc&contentRating[]=safe&contentRating[]=suggestive`, { headers: UA });
+      const id = sr.ok ? (await sr.json())?.data?.[0]?.id : null;
+      if (id) {
+        const fr = await fetch(`https://api.mangadex.org/manga/${id}/feed?limit=1&order[chapter]=desc&translatedLanguage[]=en&translatedLanguage[]=ar`, { headers: UA });
+        const ch = fr.ok ? (await fr.json())?.data?.[0]?.attributes : null;
+        out.mangadex = ch ? { latest_chapter_on_mangadex: ch.chapter, language: ch.translatedLanguage, published: ch.publishAt } : { latest_chapter_on_mangadex: null };
+      }
+    } catch { /* ignore */ }
+  }
+  return out;
+}
+
+const TOOLS = [{ functionDeclarations: [{
+  name: "lookup_work",
+  description: "Live data for an anime or manga/manhwa/manhua: status, episode/chapter counts, next airing episode, latest chapter on MangaDex. Use the English or romaji title.",
+  parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Title in English or romaji, e.g. One Piece" }, type: { type: "STRING", enum: ["anime", "manga"] } }, required: ["query", "type"] },
+}] }];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -91,32 +130,52 @@ Deno.serve(async (req) => {
   if (body.profile && typeof body.profile === "object") context.push("User preferences: " + JSON.stringify(body.profile).slice(0, 1000));
   if (typeof body.library === "string" && body.library.trim()) context.push("User library snapshot (provided with consent):\n" + body.library.slice(0, MAX_LIBRARY));
 
-  const payload = JSON.stringify({
-    systemInstruction: { parts: [{ text: SYSTEM + (context.length ? "\n\n" + context.join("\n\n") : "") }] },
-    contents,
-    generationConfig: { temperature: 0.8, maxOutputTokens: 1200 },
-  });
+  const sys = { parts: [{ text: system() + (context.length ? "\n\n" + context.join("\n\n") : "") }] };
+  const convo: any[] = [...contents];
+  const lookups: any[] = [];
 
-  let res: Response | null = null;
-  for (const model of MODELS) {
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 45_000);
-    try {
-      res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST", signal: ctrl.signal,
-        headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-        body: payload,
-      });
-    } catch { clearTimeout(timer); res = null; continue; }
-    clearTimeout(timer);
-    // Retired model, overload or quota → try the next model
-    if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
+  async function callModel(withTools: boolean): Promise<Response | null> {
+    let res: Response | null = null;
+    for (const model of MODELS) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 45_000);
+      try {
+        res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: "POST", signal: ctrl.signal,
+          headers: { "Content-Type": "application/json", "x-goog-api-key": key! },
+          body: JSON.stringify({ systemInstruction: sys, contents: convo, ...(withTools ? { tools: TOOLS } : {}), generationConfig: { temperature: 0.6, maxOutputTokens: 1400 } }),
+        });
+      } catch { clearTimeout(timer); res = null; continue; }
+      clearTimeout(timer);
+      if (res.ok || ![404, 429, 500, 503].includes(res.status)) break;
+    }
+    return res;
   }
-  if (!res) return json({ error: "model_timeout" }, 504);
-  if (res.status === 429) return json({ error: "rate_limited" }, 429);
-  if (!res.ok) return json({ error: "model_error", status: res.status }, 502);
-  const data = await res.json();
-  const text = data?.candidates?.[0]?.content?.parts?.map((p: any) => p.text || "").join("").trim();
+
+  let text = "";
+  for (let round = 0; round < 4; round++) {
+    const res = await callModel(round < 3);
+    if (!res) return json({ error: "model_timeout" }, 504);
+    if (res.status === 429) return json({ error: "rate_limited" }, 429);
+    if (!res.ok) return json({ error: "model_error", status: res.status }, 502);
+    const data = await res.json();
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const calls = parts.filter((p: any) => p.functionCall);
+    if (!calls.length) { text = parts.map((p: any) => p.text || "").join("").trim(); break; }
+    convo.push({ role: "model", parts });
+    const responses = [];
+    for (const c of calls.slice(0, 3)) {
+      const args = c.functionCall.args || {};
+      const result = c.functionCall.name === "lookup_work" ? await lookupWork(String(args.query || ""), String(args.type || "anime")) : { error: "unknown_tool" };
+      lookups.push(result);
+      responses.push({ functionResponse: { name: c.functionCall.name, response: result } });
+    }
+    convo.push({ role: "user", parts: responses });
+  }
   if (!text) return json({ error: "empty_reply" }, 502);
-  return json({ text });
+  const sources = lookups.flatMap((l) => [
+    l.anilist ? { title: `AniList: ${l.anilist.title}`, url: l.anilist.mal_id ? `https://myanimelist.net/${l.type}/${l.anilist.mal_id}` : "https://anilist.co" } : null,
+    l.mangadex?.latest_chapter_on_mangadex ? { title: "MangaDex", url: "https://mangadex.org" } : null,
+  ]).filter(Boolean).slice(0, 4);
+  return json({ text, sources });
 });

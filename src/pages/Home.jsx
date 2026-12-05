@@ -10,6 +10,7 @@ import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import DiscoverSection from '@/components/discover/DiscoverSection';
 import HomeRow from '@/components/HomeRow';
+import ContinueRow from '@/components/ContinueRow';
 import BulkActionBar from '@/components/BulkActionBar';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
@@ -230,6 +231,7 @@ export default function Home() {
       <FeaturedHero items={heroItems} />
 
       <div className="page-x pt-4 relative z-10">
+        <ContinueRow />
         <DiscoverSection mode="trending"  emoji="🔥" title="الرائج الآن"   type="anime" />
         <HomeRow title="إصدارات جديدة" emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
           loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(t => t + 1); }}

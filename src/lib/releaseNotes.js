@@ -6,11 +6,31 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.2.0';
+export const APP_VERSION = '2.3.0';
 export const APP_RELEASE_DATE = '2026-12-05';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.3.0',
+    date: '2026-12-05',
+    status: 'published',
+    features: [
+      'قارئ مانجا جديد: وضع تمرير طولي (ويبتون) ووضع صفحة بصفحة، مع اتجاه القراءة من اليمين لليسار.',
+      'فصول MangaDex بالعربية والإنجليزية مع شارة AR / EN، اسم فريق الترجمة، وفلتر اللغة.',
+      '«تابع القراءة» و«تابع المشاهدة»: يحفظ التطبيق مكانك ويظهر في صف جديد بالرئيسية.',
+      '«ملفاتي»: افتح مانجا .cbz / .zip أو فيديو مع ترجمة .srt / .vtt من جهازك مباشرة.',
+      'تحميل ملف ترجمة من جهازك داخل المشغل لأي حلقة.',
+      'Nova تبحث الآن في بيانات حية لآخر الفصول والحلقات بدلاً من الاعتماد على الذاكرة.',
+    ],
+    improvements: [
+      'أيقونة التطبيق بحجم مناسب على الشاشة الرئيسية للهاتف.',
+      'الترجمة العربية في المشغل تُعرض باتجاه صحيح وبخط أوضح.',
+      'النسخة الاحتياطية تشمل الآن «تابع من حيث توقفت» وإعدادات المظهر والقارئ.',
+    ],
+    fixes: [],
+    other: [],
+  },
   {
     version: '2.2.0',
     date: '2026-12-05',
