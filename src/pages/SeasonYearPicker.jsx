@@ -42,9 +42,9 @@ export default function SeasonYearPicker() {
               onClick={() => pick(y)}
               className="py-3 rounded-xl text-sm font-bold border transition-all"
               style={selected === y ? {
-                background: 'rgba(57,255,20,0.15)',
-                borderColor: 'rgba(57,255,20,0.6)',
-                color: '#39FF14',
+                background: 'rgb(var(--neon-rgb) / 0.15)',
+                borderColor: 'rgb(var(--neon-rgb) / 0.6)',
+                color: 'rgb(var(--neon-rgb))',
               } : {
                 background: 'rgba(255,255,255,0.04)',
                 borderColor: 'rgba(255,255,255,0.10)',

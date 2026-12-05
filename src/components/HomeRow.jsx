@@ -57,7 +57,7 @@ export default function HomeRow({
               isNew={isNewRelease(badgeKeyFn?.(it))}
               selectionMode={selectionMode}
               selected={!!isSelected?.(it, section)}
-              onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid); }}
+              onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid, it); }}
               onClick={() => open(it)}
               onToggle={() => onToggle?.(it, typeOf(it))}
               onLongPress={() => {

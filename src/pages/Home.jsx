@@ -89,7 +89,7 @@ function FeaturedHero({ items }) {
       {/* Content */}
       <div className="absolute inset-x-0 bottom-0 p-4 lg:p-8 max-w-3xl">
         <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider px-2 py-0.5 rounded-full mb-2"
-          style={{ background: 'rgba(57,255,20,0.15)', color: '#39FF14', border: '1px solid rgba(57,255,20,0.3)' }}>
+          style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))', border: '1px solid rgb(var(--neon-rgb) / 0.3)' }}>
           <Sparkles size={10} /> مميّز
         </span>
         <h1 className="text-2xl lg:text-4xl font-black text-white leading-tight mb-1.5 drop-shadow-lg">
@@ -111,7 +111,7 @@ function FeaturedHero({ items }) {
           <button
             onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`, { state: { autoTab: 'episodes' } })}
             className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-black text-sm text-black active:scale-95 transition-transform"
-            style={{ background: '#39FF14', boxShadow: '0 0 18px rgba(57,255,20,0.4)' }}
+            style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 18px rgb(var(--neon-rgb) / 0.4)' }}
           >
             <Play size={15} fill="currentColor" /> {watching ? 'متابعة' : (inLib ? 'متابعة' : 'ابدأ المشاهدة')}
           </button>
@@ -137,14 +137,14 @@ function FeaturedHero({ items }) {
                 className="h-1.5 rounded-full overflow-hidden transition-all duration-200"
                 style={{
                   width: active ? 24 : 6,
-                  background: active ? 'rgba(57,255,20,0.25)' : 'rgba(255,255,255,0.35)',
+                  background: active ? 'rgb(var(--neon-rgb) / 0.25)' : 'rgba(255,255,255,0.35)',
                 }}
               >
                 {active && (
                   <span
                     className="block h-full w-full rounded-full origin-right hero-progress"
                     style={{
-                      background: '#39FF14',
+                      background: 'rgb(var(--neon-rgb))',
                       animationPlayState: paused ? 'paused' : 'running',
                     }}
                   />

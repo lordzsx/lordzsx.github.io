@@ -12,7 +12,7 @@ import { useRef, useEffect, useState } from 'react';
  *  - "تخطي" closes it; it is marked watched once it ends
  */
 
-const DEFAULT_VIDEO_URL = '/logo-intro.mp4';
+const DEFAULT_VIDEO_URL = '/my-zord-intro.mp4';
 
 export default function WelcomeVideo({ onEnded, onSkip }) {
   const videoRef = useRef(null);
@@ -78,7 +78,7 @@ export default function WelcomeVideo({ onEnded, onSkip }) {
       <video
         ref={videoRef}
         src={videoUrl}
-        poster="/logo-intro-poster.jpg"
+        poster="/my-zord-intro-poster.jpg"
         className="w-full h-full object-contain bg-black"
         playsInline
         autoPlay

@@ -76,7 +76,7 @@ export default function NotificationSettings() {
       </div>
 
       {/* ── New Episode Alerts ── */}
-      <SectionCard title="تنبيهات الحلقات الجديدة" icon={<Bell size={16} />} color="#39FF14">
+      <SectionCard title="تنبيهات الحلقات الجديدة" icon={<Bell size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
           <ToggleSwitch value={epsAlerts} onChange={v => { setEpsAlerts(v); setEpisodesAlertsOn(v); }} />
           <span className="text-xs font-bold text-foreground text-right">إشعار تلقائي عند صدور حلقة جديدة لأعمال قائمتك</span>
@@ -87,7 +87,7 @@ export default function NotificationSettings() {
       </SectionCard>
 
       {/* ── Push Notifications ── */}
-      <SectionCard title="إشعارات الجهاز" icon={<Smartphone size={16} />} color="#39FF14">
+      <SectionCard title="إشعارات الجهاز" icon={<Smartphone size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between mb-3">
           <ToggleSwitch value={cfg.pushOn} onChange={v => set('pushOn', v)} />
           <span className="text-xs font-bold text-foreground">تفعيل إشعارات الجهاز</span>

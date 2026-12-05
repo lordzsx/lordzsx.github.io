@@ -2,7 +2,7 @@ import { useRef, useState } from 'react';
 import { Camera, Check, Edit2, X, ChevronLeft, Users, Trophy, ShieldCheck } from 'lucide-react';
 
 function initials(name) {
-  return name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
+  return (name || '').split(/[\s@._-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'Z';
 }
 
 /**
@@ -47,7 +47,7 @@ export default function ProfileHeader({
             >
               {avatar
                 ? <img src={avatar} alt="avatar" className="w-full h-full object-cover" />
-                : <span style={{ color: rank.color }}>{initials(user?.full_name)}</span>
+                : <span style={{ color: rank.color }}>{initials(user?.full_name || user?.email)}</span>
               }
             </div>
             <button

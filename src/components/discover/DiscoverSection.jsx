@@ -64,7 +64,7 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
             title={getDisplayTitle(it)}
             meta={typeLabelAr(it)}
             score={it.score}
-            onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id); }}
+            onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id, it); }}
             onClick={() => it.mal_id && navigate(`/discover/${navType}/${it.mal_id}`)}
           />
         ))}

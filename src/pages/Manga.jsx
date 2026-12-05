@@ -87,7 +87,7 @@ export default function Manga() {
         </div>
         <LibraryFilters filters={filters} onChange={setFilters} />
         <span className="text-xs font-bold flex-shrink-0"
-          style={filtered.length > 0 ? { color: '#39FF14', textShadow: '0 0 8px #39FF14' } : { color: 'hsl(var(--muted-foreground))' }}>
+          style={filtered.length > 0 ? { color: 'rgb(var(--neon-rgb))', textShadow: '0 0 8px rgb(var(--neon-rgb))' } : { color: 'hsl(var(--muted-foreground))' }}>
           {filtered.length}
         </span>
       </div>

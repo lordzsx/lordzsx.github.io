@@ -152,7 +152,7 @@ export default function Schedule() {
                   ? 'border-neon/40 text-neon bg-neon/5'
                   : 'border-border/30 text-muted-foreground bg-muted/10'
               }`}
-              style={isActive ? { background: '#39FF14', boxShadow: '0 0 12px rgba(57,255,20,0.4)' } : {}}
+              style={isActive ? { background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 12px rgb(var(--neon-rgb) / 0.4)' } : {}}
             >
               <span>{day.short}</span>
               <span className="text-[10px] font-medium opacity-70" dir="ltr">{dateLabel(weekDates[i])}</span>

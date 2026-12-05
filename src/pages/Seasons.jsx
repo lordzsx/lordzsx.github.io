@@ -322,11 +322,11 @@ export default function Seasons() {
                         layoutId="season-part"
                         transition={indicatorTransition}
                         className="absolute inset-0 rounded-xl"
-                        style={{ background: 'rgba(57,255,20,0.12)', border: '1px solid rgba(57,255,20,0.45)' }}
+                        style={{ background: 'rgb(var(--neon-rgb) / 0.12)', border: '1px solid rgb(var(--neon-rgb) / 0.45)' }}
                       />
                     )}
                     <span className="relative text-sm leading-none">{SEASON_EMOJI[s]}</span>
-                    <span className="relative text-[11px] font-black" style={{ color: active ? '#39FF14' : 'hsl(var(--muted-foreground))' }}>
+                    <span className="relative text-[11px] font-black" style={{ color: active ? 'rgb(var(--neon-rgb))' : 'hsl(var(--muted-foreground))' }}>
                       {SEASON_LABELS[s]}
                     </span>
                   </button>
@@ -387,7 +387,7 @@ export default function Seasons() {
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-black text-foreground">
             {label} {SEASON_EMOJI[view.season]}
-            {isCurrent && <span className="mr-1.5 text-[10px] font-black px-1.5 py-0.5 rounded" style={{ background: 'rgba(57,255,20,0.15)', color: '#39FF14' }}>الحالي</span>}
+            {isCurrent && <span className="mr-1.5 text-[10px] font-black px-1.5 py-0.5 rounded" style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))' }}>الحالي</span>}
           </h3>
           {displayed.length > 0 && (
             <span className="text-[11px] font-bold text-muted-foreground">
@@ -429,7 +429,7 @@ export default function Seasons() {
                 onClick={loadAllForSearch}
                 disabled={searchAllLoading}
                 className="mt-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-[11px] font-black text-black active:scale-95 disabled:opacity-60"
-                style={{ background: '#39FF14' }}
+                style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 {searchAllLoading && <Loader2 size={12} className="animate-spin" />}
                 ابحث في كل الموسم
@@ -465,7 +465,7 @@ export default function Seasons() {
                     onClick={loadAllForSearch}
                     disabled={searchAllLoading}
                     className="flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-[11px] font-black text-black active:scale-95 disabled:opacity-60"
-                    style={{ background: '#39FF14' }}
+                    style={{ background: 'rgb(var(--neon-rgb))' }}
                   >
                     {searchAllLoading && <Loader2 size={12} className="animate-spin" />}
                     ابحث في كل الموسم
@@ -506,7 +506,7 @@ function SeasonCard({ item, index, onClick }) {
       isNew={!!item.airing}
       newLabel="مستمر"
       onClick={onClick}
-      onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id); }}
+      onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id, item); }}
       onLongPress={() => openQuickActions(item, 'anime')}
     />
   );

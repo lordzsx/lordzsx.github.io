@@ -77,7 +77,7 @@ export async function checkNewEpisodes() {
       title,
       imageUrl,
       number,
-      message: number ? `الحلقة ${number} متوفرة الآن` : 'حلقة جديدة متوفرة الآن',
+      message: number ? `الحلقة ${number} متاحة الآن` : 'حلقة جديدة متاحة الآن',
       path,
     });
 
@@ -86,9 +86,8 @@ export async function checkNewEpisodes() {
 
     if ('Notification' in window && Notification.permission === 'granted' && 'serviceWorker' in navigator) {
       showNotificationSW(title, {
-        body: number ? `الحلقة ${number} متاحة الآن • اضغط لفتح العمل` : 'حلقة جديدة متاحة الآن • اضغط لفتح العمل',
-        icon: '/icon-192.png',
-        ...(imageUrl ? { image: imageUrl } : {}),
+        body: number ? `الحلقة ${number} متاحة الآن` : 'حلقة جديدة متاحة الآن',
+        icon: NOTIF_ICON,
         badge: NOTIF_BADGE,
         tag: `ep_${malId}_${dateStr}`,
         data: { path },

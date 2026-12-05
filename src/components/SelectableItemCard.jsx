@@ -39,7 +39,7 @@ export default function SelectableItemCard({
       className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none ${
         selected ? 'border-primary' : 'border-border/50 hover:border-neon/20'
       }`}
-      style={selected ? { boxShadow: '0 0 10px #39FF14' } : {}}
+      style={selected ? { boxShadow: '0 0 10px rgb(var(--neon-rgb))' } : {}}
     >
       {/* Selection overlay */}
       {selectionMode && (

@@ -71,7 +71,7 @@ export async function showLocalNotification({ title, body, tag, data }) {
   await showNotificationSW(title, {
     body,
     tag,
-    icon: '/icon-192.png',
+    icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     data,
   });

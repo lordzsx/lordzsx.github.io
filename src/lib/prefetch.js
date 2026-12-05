@@ -41,10 +41,21 @@ export function prefetchCommon() {
 // Warm a work's detail endpoint the moment the card is touched, so the detail
 // page opens against the cache instead of waiting on the network.
 const _warmed = new Set();
-export function prefetchDetail(type, id) {
+// Card data the user just tapped, so the work page can paint instantly
+// (title, cover, score, synopsis) while the full record loads.
+const _previews = new Map();
+export function getPreview(type, id) {
+  return _previews.get(`${type === 'manga' ? 'manga' : 'anime'}/${id}`) || null;
+}
+
+export function prefetchDetail(type, id, item) {
   if (!id) return;
   const t = type === 'manga' ? 'manga' : 'anime';
   const key = `${t}/${id}`;
+  if (item && item.images && (item.title || item.title_english)) {
+    _previews.set(key, item);
+    if (_previews.size > 60) _previews.delete(_previews.keys().next().value);
+  }
   if (_warmed.has(key)) return;
   _warmed.add(key);
   jikanGet(`/${t}/${id}`).catch(() => {});

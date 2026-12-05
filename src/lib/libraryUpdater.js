@@ -66,7 +66,7 @@ function fireNotif(item, section, number, label) {
     title: item.title,
     imageUrl: item.imageUrl,
     number,
-    message: `${label} ${number} متوفرة الآن 🔥`,
+    message: `${label} ${number} متاحة الآن`,
     path: `/discover/${section}/${item.malId}`,
   });
   // Discord + Telegram channels on new episode/chapter detection

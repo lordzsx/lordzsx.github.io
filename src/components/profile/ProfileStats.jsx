@@ -9,7 +9,7 @@ export default function ProfileStats({ watchHours, avgScore, watchedEpisodes, to
     { icon: Clock,    label: 'ساعات المشاهدة', value: watchHours,      color: '#60A5FA' },
     { icon: Star,     label: 'متوسط التقييم',   value: avgScore,        color: '#FBBF24' },
     { icon: Tv,       label: 'حلقات مشاهَدة',  value: watchedEpisodes, color: '#F43F5E' },
-    { icon: BookOpen, label: 'فصول مقروءة',     value: totalChapters,   color: '#39FF14' },
+    { icon: BookOpen, label: 'فصول مقروءة',     value: totalChapters,   color: 'rgb(var(--neon-rgb))' },
   ];
 
   return (

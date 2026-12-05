@@ -36,10 +36,10 @@ export default function LibraryFilters({ filters, onChange }) {
         onClick={() => setOpen(true)}
         className="flex items-center gap-1.5 px-3 h-9 rounded-xl text-xs font-bold border transition-all flex-shrink-0"
         style={activeCount > 0 ? {
-          background: 'rgba(57,255,20,0.08)',
-          borderColor: 'rgba(57,255,20,0.35)',
-          color: '#39FF14',
-          boxShadow: '0 0 10px #39FF14'
+          background: 'rgb(var(--neon-rgb) / 0.08)',
+          borderColor: 'rgb(var(--neon-rgb) / 0.35)',
+          color: 'rgb(var(--neon-rgb))',
+          boxShadow: '0 0 10px rgb(var(--neon-rgb))'
         } : {
           background: 'rgba(255,255,255,0.05)',
           borderColor: 'rgba(255,255,255,0.15)',
@@ -48,7 +48,7 @@ export default function LibraryFilters({ filters, onChange }) {
       >
         <SlidersHorizontal size={13} />
         {activeCount > 0 && (
-          <span className="w-4 h-4 rounded-full text-black text-[9px] flex items-center justify-center font-black" style={{ background: '#39FF14' }}>{activeCount}</span>
+          <span className="w-4 h-4 rounded-full text-black text-[9px] flex items-center justify-center font-black" style={{ background: 'rgb(var(--neon-rgb))' }}>{activeCount}</span>
         )}
       </button>
 
@@ -73,7 +73,7 @@ export default function LibraryFilters({ filters, onChange }) {
                 <button
                   onClick={() => setOpen(false)}
                   className="text-xs font-bold text-black px-4 py-1.5 rounded-xl"
-                  style={{ background: '#39FF14', boxShadow: '0 0 10px #39FF14' }}
+                  style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 10px rgb(var(--neon-rgb))' }}
                 >تطبيق</button>
               </div>
 
@@ -122,10 +122,10 @@ function FilterChip({ label, active, onClick }) {
       onClick={onClick}
       className="px-3 py-1.5 rounded-full text-xs font-medium border transition-all"
       style={active ? {
-        background: 'rgba(57,255,20,0.12)',
-        borderColor: 'rgba(57,255,20,0.4)',
-        color: '#39FF14',
-        boxShadow: '0 0 10px #39FF14'
+        background: 'rgb(var(--neon-rgb) / 0.12)',
+        borderColor: 'rgb(var(--neon-rgb) / 0.4)',
+        color: 'rgb(var(--neon-rgb))',
+        boxShadow: '0 0 10px rgb(var(--neon-rgb))'
       } : {
         background: 'rgba(255,255,255,0.05)',
         borderColor: 'rgba(255,255,255,0.15)',

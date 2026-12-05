@@ -9,7 +9,7 @@ export default function PageNotFound() {
   return (
     <div className="min-h-[70dvh] flex items-center justify-center p-6" dir="rtl">
       <div className="max-w-sm w-full text-center">
-        <img src="/logo.jpg" alt="My Zord" className="mx-auto mb-5 h-20 w-20 rounded-2xl" style={{ boxShadow: '0 0 24px rgba(220,20,60,0.35)' }} />
+        <img src="/my-zord-logo.jpg" alt="My Zord" className="mx-auto mb-5 h-20 w-20 rounded-2xl" style={{ boxShadow: '0 0 24px rgba(220,20,60,0.35)' }} />
         <p className="text-6xl font-black" style={{ color: '#DC143C' }}>404</p>
         <h1 className="mt-2 text-xl font-black text-foreground">الصفحة غير موجودة</h1>
         <p className="mt-2 text-sm text-muted-foreground">

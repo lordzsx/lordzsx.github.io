@@ -104,8 +104,8 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                       ) : (
                         <span className="text-[9px] font-black px-2 py-1 rounded-full flex-shrink-0 flex items-center gap-1"
                           style={{
-                            background: account.token ? 'rgba(57,255,20,0.12)' : 'rgba(255,255,255,0.06)',
-                            color: account.token ? '#39FF14' : 'rgba(255,255,255,0.45)',
+                            background: account.token ? 'rgb(var(--neon-rgb) / 0.12)' : 'rgba(255,255,255,0.06)',
+                            color: account.token ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)',
                           }}>
                           {account.token ? <ShieldCheck size={9} /> : <LogIn size={9} />}
                           {account.token ? 'جاهز' : 'دخول'}
@@ -131,7 +131,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
               <button
                 onClick={() => (window.location.href = '/login?add=1&from_url=%2Fprofile')}
                 className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-xs font-black text-black active:scale-[0.99] transition-transform"
-                style={{ background: '#39FF14' }}
+                style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 <Plus size={14} /> إضافة حساب آخر
               </button>

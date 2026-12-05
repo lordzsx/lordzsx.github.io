@@ -16,7 +16,20 @@
  *   3. Native title (title_japanese) as a last resort.
  */
 
+// Title language chosen in Settings > Appearance ('main' | 'english' | 'native')
+let _titleLang = null;
+function titleLang() {
+  if (_titleLang === null) {
+    try { _titleLang = JSON.parse(localStorage.getItem('zord_appearance') || '{}').titleLang || 'main'; } catch { _titleLang = 'main'; }
+  }
+  return _titleLang;
+}
+if (typeof window !== 'undefined') window.addEventListener('zord_appearance', () => { _titleLang = null; });
+
 export function getDisplayTitle(item = {}) {
+  const pref = titleLang();
+  if (pref === 'english') { const en = (item.title_english || '').trim(); if (en) return en; }
+  if (pref === 'native') { const jp = (item.title_japanese || '').trim(); if (jp) return jp; }
   // MAL's `title` is the curated primary name — the official / most-famous one.
   // For Japanese works this is Romaji or English (whichever MAL ranks primary);
   // for Korean manhwa / Chinese manhua it is already the English name.

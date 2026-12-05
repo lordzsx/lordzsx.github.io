@@ -142,7 +142,7 @@ export default function GlobalSearch({ open, onClose }) {
             style={{
               maxHeight: '92vh',
               background: 'rgba(5,5,5,0.98)',
-              borderBottom: '1px solid rgba(57,255,20,0.15)',
+              borderBottom: '1px solid rgb(var(--neon-rgb) / 0.15)',
               pointerEvents: 'auto',
             }}
             onClick={e => e.stopPropagation()}

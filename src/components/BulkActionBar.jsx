@@ -58,7 +58,7 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 100, opacity: 0 }}
             className="fixed bottom-20 left-4 right-4 z-50 rounded-2xl border border-primary/30 flex items-center gap-2 px-3 py-2.5"
-            style={{ background: 'rgba(5,5,5,0.95)', backdropFilter: 'blur(20px)', boxShadow: '0 0 20px rgba(57,255,20,0.15)' }}
+            style={{ background: 'rgba(5,5,5,0.95)', backdropFilter: 'blur(20px)', boxShadow: '0 0 20px rgb(var(--neon-rgb) / 0.15)' }}
             dir="rtl"
           >
             <button onClick={onCancel} className="text-muted-foreground hover:text-foreground flex-shrink-0" aria-label="إلغاء">

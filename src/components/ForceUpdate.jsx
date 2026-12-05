@@ -99,7 +99,7 @@ export default function ForceUpdate() {
   return (
     <div className="fixed inset-0 z-[300] flex items-center justify-center p-5" style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(10px)' }} dir="rtl">
       <div className="w-full max-w-sm rounded-3xl border p-6 text-center" style={{ background: '#0a0a0a', borderColor: 'rgba(220,20,60,0.35)' }}>
-        <img src="/logo.jpg" alt="" className="mx-auto mb-4 h-20 w-20 rounded-2xl" style={{ boxShadow: '0 0 30px rgba(220,20,60,0.4)' }} />
+        <img src="/my-zord-logo.jpg" alt="" className="mx-auto mb-4 h-20 w-20 rounded-2xl" style={{ boxShadow: '0 0 30px rgba(220,20,60,0.4)' }} />
         <h2 className="text-lg font-black text-white">تحديث إلزامي لـ My Zord</h2>
         <p className="mt-1 text-xs text-white/60">
           صدرت نسخة جديدة{target.version ? ` (${target.version})` : ''}، ويجب تثبيتها لمتابعة الاستخدام. لا تحتاج أن تفعل شيئاً.

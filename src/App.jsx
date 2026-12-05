@@ -1,11 +1,12 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, useLocation } from 'react-router-dom';
+import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { useAppearance } from '@/lib/appearance';
 import SplashScreen from './components/SplashScreen';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
@@ -80,6 +81,22 @@ function AuthPages() {
 
 // Watches the route so the welcome video can never cancel or override a
 // navigation the user already made.
+// Opens the start page chosen in Settings (once per app launch).
+function StartPage() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('zord_start_done')) return;
+      sessionStorage.setItem('zord_start_done', '1');
+      const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
+      const map = { discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
+      if (pathname === '/' && map[start]) navigate(map[start], { replace: true });
+    } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
 function RouteWatcher({ onChange }) {
   const { pathname } = useLocation();
   useEffect(() => { onChange(pathname); }, [pathname, onChange]);
@@ -344,6 +361,8 @@ function App() {
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
+  const appearance = useAppearance();
+
   const handleUnlock = () => {
     localStorage.setItem('zord_last_unlock', String(Date.now()));
     setPinUnlocked(true);
@@ -358,10 +377,11 @@ function App() {
   return (
     <AuthProvider>
       <QueryClientProvider client={queryClientInstance}>
-        <MotionConfig reducedMotion="user">
+        <MotionConfig reducedMotion={appearance.motion ? "user" : "always"}>
         {/* Router always mounted so pages load in background */}
         <Router>
           <RouteWatcher onChange={handleRouteChange} />
+          <StartPage />
           <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />

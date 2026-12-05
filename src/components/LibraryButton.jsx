@@ -49,12 +49,12 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
     <div ref={ref} className="relative" dir="rtl">
       <button
         onClick={() => setOpen(o => !o)}
-        className="w-full min-w-0 flex items-center gap-2 px-3 py-2.5 rounded-xl bg-[#1c1c1c] border border-border/30 hover:bg-[#242424] transition-all"
+        className="w-full min-w-0 flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-[#1c1c1c] border border-border/30 hover:bg-[#242424] transition-all"
       >
-        <BookMarked size={14} className="text-white/60 flex-shrink-0" />
+        <BookMarked size={14} className="text-white/60 flex-shrink-0 hidden sm:block" />
         {selectedStatus
-          ? <span className={`text-xs font-bold truncate ${statusColor}`}>{selectedStatus}</span>
-          : <span className="text-xs font-bold text-white/80 truncate">أضف للمكتبة</span>}
+          ? <span className={`text-[11.5px] font-bold truncate ${statusColor}`}>{selectedStatus}</span>
+          : <span className="text-[11.5px] font-bold text-white/85 truncate">أضف للمكتبة</span>}
         <ChevronDown size={12} className={`flex-shrink-0 ms-auto text-muted-foreground/50 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 

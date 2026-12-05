@@ -1,7 +1,9 @@
 import { useState, useRef, useEffect } from 'react';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
-import { Download, Upload, Trash2, CheckCircle, Moon, Sun, Globe, LogOut, UserCircle, Trash, Video, BookOpen, ChevronDown, Shield, Lock, Unlock, Eye, EyeOff, Delete, Bell, Smartphone, UserX, Loader2 } from 'lucide-react';
+import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
+import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
+import { APP_VERSION, APP_RELEASE_DATE, RELEASE_HISTORY } from '../lib/releaseNotes';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { exportData, importData, saveData, clearUserData } from '../lib/storage';
@@ -35,20 +37,60 @@ function ToggleSwitch({ value, onChange }) {
   );
 }
 
-function SettingRow({ icon, label, sub, children }) {
+function SettingRow({ icon, label, sub, children, stack = false }) {
   return (
-    <div className="flex items-center justify-between py-2.5 border-t border-border/20 first:border-0">
-      <div className="flex items-center gap-3">
-        {icon}
-        <div>
-          <p className="text-sm font-medium text-foreground">{label}</p>
-          {sub && <p className="text-[10px] text-muted-foreground">{sub}</p>}
+    <div className={`py-3 border-t border-border/20 first:border-0 first:pt-0 ${stack ? 'space-y-2.5' : 'flex items-center justify-between gap-3'}`}>
+      <div className="flex items-center gap-3 min-w-0">
+        {icon && <span className="w-8 h-8 rounded-xl bg-muted/40 flex items-center justify-center flex-shrink-0">{icon}</span>}
+        <div className="min-w-0">
+          <p className="text-sm font-bold text-foreground">{label}</p>
+          {sub && <p className="text-[10.5px] text-muted-foreground leading-snug">{sub}</p>}
         </div>
       </div>
-      {children}
+      <div className={stack ? '' : 'flex-shrink-0'}>{children}</div>
     </div>
   );
 }
+
+function Segmented({ options, value, onChange }) {
+  return (
+    <div className="flex rounded-xl p-0.5 bg-muted/30 border border-border/40">
+      {options.map(o => (
+        <button key={o.id} onClick={() => onChange(o.id)}
+          className={`flex-1 px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all whitespace-nowrap ${value === o.id ? 'bg-neon text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Section({ id, title, icon: Icon, children, delay = 0, tone }) {
+  return (
+    <motion.section id={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}
+      className={`scroll-mt-28 rounded-3xl bg-card border p-4 lg:p-5 mb-3 ${tone === 'danger' ? 'border-red-500/25' : 'border-border/50'}`}>
+      <h3 className={`text-[13px] font-black mb-3 flex items-center gap-2 ${tone === 'danger' ? 'text-red-400' : 'text-foreground'}`}>
+        {Icon && <Icon size={16} className={tone === 'danger' ? 'text-red-400' : 'text-neon'} />} {title}
+      </h3>
+      {children}
+    </motion.section>
+  );
+}
+
+function storageUsedKB() {
+  try {
+    let n = 0;
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; }
+    return Math.round((n * 2) / 1024);
+  } catch { return 0; }
+}
+
+/* global __APP_BUILD__ */
+const BUILD_ID = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
+const SECTIONS = [
+  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['data', 'البيانات'],
+  ['security', 'الأمان'], ['account', 'الحساب'], ['about', 'حول التطبيق'],
+];
 
 export default function Settings() {
   const [introOn, setIntroOn] = useState(() => localStorage.getItem('zord_intro_off') !== '1');
@@ -225,179 +267,195 @@ export default function Settings() {
     }
   };
 
+  const ap = useAppearance();
+  const [me, setMe] = useState(null);
+  useEffect(() => { base44.auth.me().then(setMe).catch(() => {}); }, []);
+  const [storageKB, setStorageKB] = useState(storageUsedKB);
+  const latest = RELEASE_HISTORY[0];
+  const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
   return (
-    <div className="p-4 lg:p-8 max-w-2xl pb-28 lg:pb-10" dir="rtl">
-      <h2 className="text-lg font-bold text-foreground mb-6">الإعدادات</h2>
+    <div className="p-4 lg:p-8 max-w-2xl mx-auto pb-28 lg:pb-10" dir="rtl">
+      <div className="mb-3">
+        <h2 className="text-xl font-black text-foreground">الإعدادات</h2>
+        <p className="text-[11px] text-muted-foreground">كل تغيير يُطبَّق فوراً ويُحفظ على هذا الجهاز</p>
+      </div>
 
-      {/* Appearance & Language */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-1">
-        <h3 className="text-sm font-bold text-foreground mb-2">المظهر واللغة</h3>
+      {/* Quick jump */}
+      <div className="sticky z-20 -mx-4 px-4 py-2 mb-2 flex gap-1.5 overflow-x-auto no-scrollbar"
+        style={{ top: 'var(--header-offset)', background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(16px)' }}>
+        {SECTIONS.map(([id, label]) => (
+          <button key={id} onClick={() => jump(id)} className="flex-shrink-0 px-3 h-7 rounded-full text-[11px] font-bold bg-muted/30 text-muted-foreground border border-border/40 hover:text-foreground">
+            {label}
+          </button>
+        ))}
+      </div>
 
-        <SettingRow
-          icon={theme === 'dim' ? <Sun size={18} className="text-yellow-400" /> : <Moon size={18} className="text-blue-400" />}
-          label="الخلفية"
-          sub={theme === 'dim' ? 'رمادي داكن' : 'أسود AMOLED'}
-        >
-          <div className="flex rounded-xl overflow-hidden border border-border/40">
-            {[['dark', 'أسود'], ['dim', 'رمادي']].map(([v, l]) => (
-              <button
-                key={v}
-                onClick={() => { setTheme(v); localStorage.setItem('zord_theme', v); document.documentElement.classList.toggle('dim', v === 'dim'); }}
-                className={`px-3 py-1.5 text-xs font-bold transition-all ${theme === v ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}
-              >
-                {l}
+      {/* ── Appearance ── */}
+      <Section id="appearance" title="المظهر" icon={Palette}>
+        {/* Live preview */}
+        <div className="rounded-2xl border border-border/40 p-3 mb-3 bg-background">
+          <div className="flex items-center justify-between mb-2.5">
+            <span className="text-[11px] font-bold text-muted-foreground">معاينة مباشرة</span>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-neon text-primary-foreground">زر رئيسي</span>
+          </div>
+          <div className="grid grid-cols-4 gap-2">
+            {[0, 1, 2, 3].map(i => (
+              <div key={i}>
+                <div className="aspect-[2/3] rounded-xl relative overflow-hidden border border-border/40"
+                  style={{ background: `linear-gradient(160deg, rgb(var(--neon-rgb) / ${0.35 - i * 0.07}), hsl(var(--card)) 70%)` }}>
+                  <span data-score className="absolute bottom-1 left-1 text-[9px] font-black text-white bg-black/60 rounded px-1">{(8.9 - i * 0.3).toFixed(1)}</span>
+                </div>
+                <div data-card-title className="h-2 rounded bg-muted/60 mt-1.5 w-4/5" />
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <SettingRow icon={<Palette size={15} className="text-neon" />} label="اللون الرئيسي" sub={ACCENTS.find(a => a.id === ap.accent)?.label} stack>
+          <div className="flex flex-wrap gap-2.5">
+            {ACCENTS.map(a => (
+              <button key={a.id} onClick={() => setAppearance({ accent: a.id })} aria-label={a.label} title={a.label}
+                className={`w-9 h-9 rounded-full transition-all ${ap.accent === a.id ? 'ring-2 ring-offset-2 ring-offset-card ring-white scale-110' : 'opacity-80 hover:opacity-100'}`}
+                style={{ background: `rgb(${a.rgb})`, boxShadow: `0 0 14px rgb(${a.rgb} / 0.45)` }} />
+            ))}
+          </div>
+        </SettingRow>
+
+        <SettingRow icon={<Droplets size={15} className="text-sky-400" />} label="الخلفية" sub="لون خلفية التطبيق" stack>
+          <div className="grid grid-cols-3 gap-2">
+            {BACKGROUNDS.map(b => (
+              <button key={b.id} onClick={() => setAppearance({ background: b.id })}
+                className={`rounded-xl border p-2 flex items-center gap-2 transition-all ${ap.background === b.id ? 'border-neon' : 'border-border/40'}`}>
+                <span className="w-6 h-6 rounded-lg border border-white/15" style={{ background: b.swatch }} />
+                <span className="text-xs font-bold text-foreground">{b.label}</span>
               </button>
             ))}
           </div>
         </SettingRow>
 
-        <SettingRow icon={<Video size={18} className="text-red-500" />} label="فيديو الافتتاحية" sub={introOn ? 'يُعرض عند كل تشغيل' : 'متوقف'}>
+        <SettingRow icon={<LayoutGrid size={15} className="text-violet-400" />} label="حجم البطاقات" sub="عدد الأعمال في كل صف" stack>
+          <Segmented options={CARD_SIZES} value={ap.cardSize} onChange={v => setAppearance({ cardSize: v })} />
+        </SettingRow>
+
+        <SettingRow icon={<Type size={15} className="text-amber-400" />} label="حجم الخط" stack>
+          <Segmented options={FONT_SIZES} value={ap.fontSize} onChange={v => setAppearance({ fontSize: v })} />
+        </SettingRow>
+
+        <SettingRow icon={<Square size={15} className="text-pink-400" />} label="شكل الزوايا" stack>
+          <Segmented options={RADII} value={ap.radius} onChange={v => setAppearance({ radius: v })} />
+        </SettingRow>
+
+        <SettingRow icon={<Star size={15} className="text-yellow-400" />} label="إظهار التقييم على البطاقات">
+          <ToggleSwitch value={ap.showScores} onChange={v => setAppearance({ showScores: v })} />
+        </SettingRow>
+        <SettingRow icon={<Eye size={15} className="text-sky-400" />} label="إظهار الأسماء تحت البطاقات">
+          <ToggleSwitch value={ap.showTitles} onChange={v => setAppearance({ showTitles: v })} />
+        </SettingRow>
+        <SettingRow icon={<Sparkles size={15} className="text-neon" />} label="الحركات والانتقالات" sub="أوقفها لتطبيق أسرع وأخف">
+          <ToggleSwitch value={ap.motion} onChange={v => setAppearance({ motion: v })} />
+        </SettingRow>
+        <SettingRow icon={<Droplets size={15} className="text-violet-400" />} label="تأثير الزجاج" sub="ضبابية خلف الشريط والقوائم">
+          <ToggleSwitch value={ap.glass} onChange={v => setAppearance({ glass: v })} />
+        </SettingRow>
+
+        <button onClick={() => { resetAppearance(); toast({ title: 'تمت استعادة المظهر الافتراضي' }); }}
+          className="mt-2 w-full flex items-center justify-center gap-2 h-10 rounded-xl text-xs font-bold text-muted-foreground border border-border/40 hover:text-foreground">
+          <RotateCcw size={14} /> استعادة المظهر الافتراضي
+        </button>
+      </Section>
+
+      {/* ── Content & browsing ── */}
+      <Section id="content" title="التصفح والمحتوى" icon={LayoutGrid} delay={0.03}>
+        <SettingRow icon={<Languages size={15} className="text-sky-400" />} label="لغة أسماء الأعمال" sub="تُستخدم في البطاقات وصفحات الأعمال" stack>
+          <Segmented options={TITLE_LANGS} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
+        </SettingRow>
+        <SettingRow icon={<HomeIcon size={15} className="text-neon" />} label="صفحة البداية" sub="الصفحة التي تفتح عند تشغيل التطبيق">
+          <select value={ap.startPage} onChange={e => setAppearance({ startPage: e.target.value })}
+            className="bg-muted/30 border border-border/40 text-foreground text-xs font-bold rounded-xl px-3 py-2 outline-none">
+            {START_PAGES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+          </select>
+        </SettingRow>
+        <SettingRow icon={<Video size={15} className="text-red-500" />} label="فيديو الافتتاحية" sub={introOn ? 'يُعرض بملء الشاشة عند كل تشغيل' : 'متوقف'}>
           <div className="flex items-center gap-2">
             <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">شاهد</button>
             <ToggleSwitch value={introOn} onChange={v => { setIntroOn(v); localStorage.setItem('zord_intro_off', v ? '0' : '1'); }} />
           </div>
         </SettingRow>
-      </motion.div>
+        <SettingRow icon={<HardDrive size={15} className="text-orange-400" />} label="توفير البيانات" sub="صور أصغر في البطاقات وصفحات المانجا">
+          <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
+        </SettingRow>
+        <SettingRow icon={<Bell size={15} className="text-violet-400" />} label="الإشعارات" sub="إشعارات الجهاز وتنبيهات الحلقات والفصول">
+          <button onClick={() => navigate('/notifications')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">
+            فتح <ChevronLeft size={13} />
+          </button>
+        </SettingRow>
+      </Section>
 
-      {/* Data Management */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.05 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-3">
-        <h3 className="text-sm font-bold text-foreground">إدارة البيانات</h3>
-
-        <Button onClick={exportData} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <Download size={18} className="text-primary" />
-          <div className="text-right"><p className="text-sm font-medium">تصدير البيانات</p><p className="text-[10px] text-muted-foreground">حفظ نسخة احتياطية كملف JSON</p></div>
-        </Button>
-
-        <Button onClick={() => fileRef.current?.click()} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <Upload size={18} className="text-blue-400" />
-          <div className="text-right"><p className="text-sm font-medium">استيراد البيانات</p><p className="text-[10px] text-muted-foreground">استعادة من ملف JSON</p></div>
-        </Button>
-        <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
-
-        <Button onClick={handleClearCache} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <Trash size={18} className="text-orange-400" />
-          <div className="text-right"><p className="text-sm font-medium">مسح التخزين المؤقت</p><p className="text-[10px] text-muted-foreground">مسح سجل النشاط والكاش</p></div>
-        </Button>
-
-        {importStatus === 'success' && (
-          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-primary text-sm p-3 rounded-lg bg-primary/10">
-            <CheckCircle size={16} />تم استيراد البيانات بنجاح!
-          </motion.div>
-        )}
-      </motion.div>
-
-      {/* Video Player Settings */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-1">
-        <div className="flex items-center gap-2 mb-3">
-          <Video size={16} className="text-primary" />
-          <h3 className="text-sm font-bold text-foreground">تفضيلات مشغل الفيديو</h3>
-        </div>
-
-        {/* Auto-play */}
+      {/* ── Player & reader ── */}
+      <Section id="player" title="المشغل والقارئ" icon={Video} delay={0.06}>
         <SettingRow label="التشغيل التلقائي" sub="تشغيل الحلقة التالية تلقائياً">
           <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('zord_autoplay', v); }} />
         </SettingRow>
-
-        {/* Subtitle size */}
         <SettingRow label="حجم خط الترجمة">
           <div className="flex gap-1">
-            {SUBTITLE_SIZES.map(s => (
-              <button key={s} onClick={() => { setSubtitleSize(s); savePref('zord_sub_size', s); }}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${subtitleSize === s ? 'bg-primary text-primary-foreground' : 'bg-muted/20 text-muted-foreground'}`}>
-                {s}
+            {SUBTITLE_SIZES.map(sz => (
+              <button key={sz} onClick={() => { setSubtitleSize(sz); savePref('zord_sub_size', sz); }}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${subtitleSize === sz ? 'bg-neon text-primary-foreground' : 'bg-muted/30 text-muted-foreground'}`}>
+                {sz}
               </button>
             ))}
           </div>
         </SettingRow>
-
-        {/* Subtitle color */}
         <SettingRow label="لون الترجمة">
           <div className="flex gap-2">
             {SUBTITLE_COLORS.map(c => (
               <button key={c.value} onClick={() => { setSubtitleColor(c.value); savePref('zord_sub_color', c.value); }}
-                className={`w-6 h-6 rounded-full border-2 transition-all ${subtitleColor === c.value ? 'border-primary scale-110' : 'border-border/40'}`}
-                style={{ background: c.value }} title={c.label} />
+                className={`w-7 h-7 rounded-full border-2 transition-all ${subtitleColor === c.value ? 'border-neon scale-110' : 'border-border/40'}`}
+                style={{ background: c.value }} title={c.label} aria-label={c.label} />
             ))}
           </div>
         </SettingRow>
-
-        {/* Subtitle background */}
-        <SettingRow label="خلفية الترجمة" sub="صندوق أسود خلف النص">
+        <SettingRow label="خلفية الترجمة" sub="صندوق داكن خلف النص">
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
         </SettingRow>
-      </motion.div>
-
-      {/* Manga Reader Settings */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-1">
-        <div className="flex items-center gap-2 mb-3">
-          <BookOpen size={16} className="text-blue-400" />
-          <h3 className="text-sm font-bold text-foreground">إعدادات قارئ المانجا</h3>
-        </div>
-
-        {/* Data saver */}
-        <SettingRow label="توفير البيانات" sub="صور أصغر في البطاقات وصفحات المانجا">
-          <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
-        </SettingRow>
-
-        {/* Manga bg */}
-        <SettingRow label="خلفية القارئ" sub="لون المسافات بين الصفحات">
+        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="خلفية قارئ المانجا" sub="لون المسافات بين الصفحات">
           <div className="flex gap-2">
             {MANGA_BG_OPTIONS.map(c => (
               <button key={c.value} onClick={() => { setMangaBg(c.value); savePref('zord_manga_bg', c.value); }}
-                className={`w-6 h-6 rounded-full border-2 transition-all ${mangaBg === c.value ? 'border-primary scale-110' : 'border-border/40'}`}
-                style={{ background: c.value }} title={c.label} />
+                className={`w-7 h-7 rounded-full border-2 transition-all ${mangaBg === c.value ? 'border-neon scale-110' : 'border-border/40'}`}
+                style={{ background: c.value }} title={c.label} aria-label={c.label} />
             ))}
           </div>
         </SettingRow>
-      </motion.div>
+      </Section>
 
-
-
-      {/* Notifications shortcut */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4">
-        <Button onClick={() => navigate('/notifications')} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <Bell size={18} style={{ color: '#7B2FBE' }} />
-          <div className="text-right"><p className="text-sm font-medium">الإشعارات</p><p className="text-[10px] text-muted-foreground">إشعارات الجهاز · تنبيهات الحلقات</p></div>
-        </Button>
-      </motion.div>
-
-      {/* Administration & permission requests */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.19 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-3">
-        <h3 className="text-sm font-bold text-foreground">الإدارة والصلاحيات</h3>
-        <Button onClick={() => setShowPermReq(true)} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <Lock size={18} className="text-yellow-400" />
-          <div className="text-right"><p className="text-sm font-medium">طلب صلاحية جديدة</p><p className="text-[10px] text-muted-foreground">اطلب دوراً أو صلاحية من المشرفين</p></div>
-        </Button>
-        {isAdmin && (
-          <Button onClick={() => navigate('/admin')} variant="outline" className="w-full h-12 justify-start gap-3 bg-crimson/10 border-crimson/30 hover:bg-crimson/20 rounded-xl text-crimson">
-            <Shield size={18} />
-            <div className="text-right"><p className="text-sm font-medium">لوحة الإدارة</p><p className="text-[10px] text-crimson/60">إدارة المستخدمين والصلاحيات والسجلات</p></div>
-          </Button>
-        )}
-      </motion.div>
-
-      {/* Account */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4 space-y-3">
-        <h3 className="text-sm font-bold text-foreground">الحساب</h3>
-
-        <Button onClick={() => navigate('/profile')} variant="outline" className="w-full h-12 justify-start gap-3 bg-muted/20 border-border/50 hover:bg-muted/40 rounded-xl">
-          <UserCircle size={18} className="text-primary" />
-          <div className="text-right"><p className="text-sm font-medium">تعديل الملف الشخصي</p><p className="text-[10px] text-muted-foreground">الاسم والصورة الشخصية</p></div>
-        </Button>
-
-        <Button onClick={handleLogout} variant="outline" className="w-full h-12 justify-start gap-3 border-red-500/30 hover:bg-red-500/10 rounded-xl text-red-400">
-          <LogOut size={18} />
-          <div className="text-right"><p className="text-sm font-medium">تسجيل الخروج</p><p className="text-[10px] text-red-400/60">الخروج من الحساب الحالي</p></div>
-        </Button>
-      </motion.div>
-
-      {/* Security & Privacy */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.22 }} className="rounded-2xl bg-card border border-border/50 p-5 mb-4">
-        <div className="flex items-center gap-2 mb-4">
-          <Shield size={16} className="text-red-400" />
-          <h3 className="text-sm font-bold text-foreground">الأمان والخصوصية</h3>
+      {/* ── Data ── */}
+      <Section id="data" title="البيانات والنسخ الاحتياطي" icon={Database} delay={0.09}>
+        <div className="grid grid-cols-3 gap-2">
+          {[
+            { icon: Download, label: 'تصدير', sub: 'ملف JSON', onClick: exportData, cls: 'text-neon' },
+            { icon: Upload, label: 'استيراد', sub: 'من ملف', onClick: () => fileRef.current?.click(), cls: 'text-blue-400' },
+            { icon: Trash, label: 'مسح المؤقت', sub: 'الكاش والسجل', onClick: () => { handleClearCache(); setStorageKB(storageUsedKB()); }, cls: 'text-orange-400' },
+          ].map(({ icon: I, label, sub, onClick, cls }) => (
+            <button key={label} onClick={onClick} className="rounded-2xl border border-border/40 bg-muted/20 py-3 flex flex-col items-center gap-1 active:scale-95 transition-transform">
+              <I size={18} className={cls} />
+              <span className="text-xs font-bold text-foreground">{label}</span>
+              <span className="text-[9.5px] text-muted-foreground">{sub}</span>
+            </button>
+          ))}
         </div>
+        <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
+        {importStatus === 'success' && (
+          <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-neon text-sm p-3 rounded-xl bg-neon/10 mt-3">
+            <CheckCircle size={16} />تم استيراد البيانات بنجاح
+          </motion.div>
+        )}
+        <p className="text-[10.5px] text-muted-foreground mt-3">مكتبتك محفوظة في حسابك وتتزامن بين أجهزتك. المساحة المستخدمة على هذا الجهاز: {storageKB} KB</p>
+      </Section>
 
+      {/* ── Security ── */}
+      <Section id="security" title="الأمان والخصوصية" icon={Shield} delay={0.12}>
         <ChangePassword />
 
         {/* PIN toggle */}
@@ -454,11 +512,73 @@ export default function Settings() {
             </select>
           </SettingRow>
         )}
-      </motion.div>
+      </Section>
 
-      {/* Danger zone */}
-      <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }} className="rounded-2xl bg-card border border-crimson/20 p-5">
-        <h3 className="text-sm font-bold text-crimson mb-3">منطقة الخطر</h3>
+      {/* ── Account ── */}
+      <Section id="account" title="الحساب" icon={User} delay={0.15}>
+        <div className="space-y-2">
+          <button onClick={() => navigate('/profile')} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
+            <UserCircle size={18} className="text-neon" />
+            <div className="flex-1 min-w-0"><p className="text-sm font-bold">الملف الشخصي</p><p className="text-[10.5px] text-muted-foreground truncate">{me?.email || 'الاسم والصورة والإحصائيات'}</p></div>
+            <ChevronLeft size={15} className="text-muted-foreground/50" />
+          </button>
+          <button onClick={() => setShowPermReq(true)} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
+            <Lock size={18} className="text-yellow-400" />
+            <div className="flex-1"><p className="text-sm font-bold">طلب صلاحية</p><p className="text-[10.5px] text-muted-foreground">اطلب دوراً أو صلاحية من المشرفين</p></div>
+            <ChevronLeft size={15} className="text-muted-foreground/50" />
+          </button>
+          {isAdmin && (
+            <button onClick={() => navigate('/admin')} className="w-full flex items-center gap-3 rounded-2xl border border-crimson/30 bg-crimson/10 p-3 text-right text-crimson">
+              <Shield size={18} />
+              <div className="flex-1"><p className="text-sm font-bold">لوحة الإدارة</p><p className="text-[10.5px] text-crimson/70">المستخدمون والصلاحيات والسجلات</p></div>
+              <ChevronLeft size={15} />
+            </button>
+          )}
+          <button onClick={handleLogout} className="w-full flex items-center gap-3 rounded-2xl border border-red-500/30 p-3 text-right text-red-400 hover:bg-red-500/10">
+            <LogOut size={18} />
+            <div className="flex-1"><p className="text-sm font-bold">تسجيل الخروج</p><p className="text-[10.5px] text-red-400/70">الخروج من الحساب الحالي</p></div>
+          </button>
+        </div>
+      </Section>
+
+      {/* ── About ── */}
+      <Section id="about" title="حول التطبيق" icon={Info} delay={0.18}>
+        <div className="flex items-center gap-3 mb-3">
+          <img src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
+          <div>
+            <p className="text-base font-black"><span className="text-white">My </span><span style={{ color: '#E8203A' }}>Zord</span></p>
+            <p className="text-[11px] text-muted-foreground">أرشيفك الشخصي للأنمي والمانجا والمانهوا والمانها</p>
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-2 text-[11px] mb-3">
+          {[
+            ['الإصدار', APP_VERSION],
+            ['تاريخ الإصدار', APP_RELEASE_DATE],
+            ['رقم البناء', String(BUILD_ID).slice(-6)],
+            ['مصادر البيانات', 'MyAnimeList • AniList • MangaDex'],
+          ].map(([k, v]) => (
+            <div key={k} className="rounded-xl bg-muted/25 border border-border/30 px-3 py-2">
+              <p className="text-muted-foreground">{k}</p>
+              <p className="font-bold text-foreground truncate" dir="auto">{v}</p>
+            </div>
+          ))}
+        </div>
+        {latest && (
+          <details className="rounded-2xl border border-border/40 bg-muted/15 p-3 mb-2">
+            <summary className="text-xs font-black text-foreground cursor-pointer">ما الجديد في {latest.version}</summary>
+            <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground list-disc pr-4">
+              {[...(latest.features || []), ...(latest.improvements || []), ...(latest.fixes || [])].slice(0, 12).map((l, i) => <li key={i}>{l}</li>)}
+            </ul>
+          </details>
+        )}
+        <div className="flex gap-2">
+          <button onClick={() => navigate('/about')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> عن My Zord</button>
+          <button onClick={() => navigate('/contact')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> تواصل معنا</button>
+        </div>
+      </Section>
+
+      {/* ── Danger zone ── */}
+      <Section title="منطقة الخطر" icon={Trash2} tone="danger" delay={0.2}>
         {!showConfirmClear ? (
           <Button onClick={() => setShowConfirmClear(true)} variant="outline" className="w-full h-12 justify-start gap-3 border-crimson/30 hover:bg-crimson/10 rounded-xl text-crimson">
             <Trash2 size={18} />
@@ -537,7 +657,7 @@ export default function Settings() {
             </div>
           </div>
         )}
-      </motion.div>
+      </Section>
 
       <PermissionRequestModal open={showPermReq} onClose={() => setShowPermReq(false)} />
     </div>

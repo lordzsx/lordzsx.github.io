@@ -7,7 +7,7 @@ export default function SearchBar({ value, onChange, placeholder = 'ابحث...'
 
   return (
     <motion.div
-      animate={{ boxShadow: focused ? '0 0 20px rgba(57,255,20,0.15)' : '0 0 0px rgba(0,0,0,0)' }}
+      animate={{ boxShadow: focused ? '0 0 20px rgb(var(--neon-rgb) / 0.15)' : '0 0 0px rgba(0,0,0,0)' }}
       className="relative"
     >
       <div className={`flex items-center gap-2 glass rounded-xl px-4 h-12 transition-all duration-300 ${

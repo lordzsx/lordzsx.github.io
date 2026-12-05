@@ -127,46 +127,37 @@ export default function NotificationsBell() {
 }
 
 function NotifCard({ n, onGo, onRemove }) {
-  const isAnime = n.type === 'anime';
-  const typeBadge = n.type ? (isAnime ? 'أنمي' : 'مانجا') : '';
-  const numLabel = n.number ? (isAnime ? `حلقة ${n.number}` : `فصل ${n.number}`) : '';
-
+  const kind = n.type === 'anime' ? 'أنمي' : n.type === 'manga' ? 'مانجا' : '';
   return (
     <div
       onClick={() => onGo(n)}
-      className={`relative flex gap-3 px-3 py-3 border-b border-border/10 hover:bg-white/[0.03] transition-colors cursor-pointer ${!n.read ? 'border-r-2' : ''}`}
-      style={n.read ? {} : { borderRightColor: '#39FF14' }}
+      className="relative px-3 py-3 border-b border-border/15 hover:bg-white/[0.03] transition-colors cursor-pointer"
+      style={n.read ? {} : { background: 'rgb(var(--neon-rgb) / 0.05)' }}
     >
-      {/* Cover image */}
-      <div className="w-12 h-16 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20 border border-border/20">
-        {n.imageUrl
-          ? <img src={n.imageUrl} alt={n.title || ''} className="w-full h-full object-cover" loading="lazy" />
-          : <div className="w-full h-full flex items-center justify-center text-muted-foreground/20 text-lg font-bold">{(n.title || '🎌').charAt(0)}</div>}
+      {/* App line: logo • name • kind • time */}
+      <div className="flex items-center gap-1.5 mb-1.5">
+        <img src="/my-zord-logo-160.jpg" alt="" className="w-4 h-4 rounded" />
+        <span className="text-[10px] font-bold text-foreground/80">My Zord</span>
+        {kind && <span className="text-[10px] text-muted-foreground">• {kind}</span>}
+        <span className="text-[10px] text-muted-foreground">• {timeAgo(n.createdAt)}</span>
+        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neon mr-auto" aria-label="غير مقروء" />}
       </div>
-
-      {/* Content */}
-      <div className="flex-1 min-w-0">
-        {typeBadge && (
-          <span className="text-[9px] font-bold px-1.5 py-0.5 rounded mb-1 inline-block"
-            style={{ background: isAnime ? 'rgba(123,47,190,0.2)' : 'rgba(139,0,0,0.25)', color: isAnime ? '#C084FC' : '#F87171' }}>
-            {typeBadge}
-          </span>
+      <div className="flex gap-3 items-start">
+        <div className="flex-1 min-w-0">
+          {n.title && <p className="text-[13px] font-bold text-foreground line-clamp-1 leading-snug" dir="auto">{n.title}</p>}
+          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{n.message}</p>
+        </div>
+        {n.imageUrl && (
+          <img src={n.imageUrl} alt="" className="w-11 h-11 flex-shrink-0 rounded-lg object-cover border border-border/30" loading="lazy" />
         )}
-        {n.title && <p className="text-xs font-bold text-foreground line-clamp-1 leading-tight">{n.title}</p>}
-        {numLabel && <p className="text-[11px] font-bold text-primary mt-0.5">{numLabel}</p>}
-        <p className="text-[11px] text-muted-foreground line-clamp-1 mt-0.5">{n.message}</p>
-        <p className="text-[9px] text-muted-foreground/60 mt-1">{timeAgo(n.createdAt)}</p>
+        <button
+          onClick={(e) => onRemove(e, n.id)}
+          aria-label="حذف الإشعار"
+          className="flex-shrink-0 p-1.5 -m-1 rounded-lg hover:bg-red-500/10 active:scale-90 transition-transform"
+        >
+          <Trash2 size={14} className="text-muted-foreground/60 hover:text-red-400" />
+        </button>
       </div>
-
-      {/* Delete button — always visible, easy to tap on touch */}
-      <button
-        onClick={(e) => onRemove(e, n.id)}
-        aria-label="حذف الإشعار"
-        className="flex-shrink-0 self-start p-1.5 rounded-lg hover:bg-red-500/10 active:scale-90 transition-transform"
-        style={{ display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-      >
-        <Trash2 size={15} className="text-muted-foreground/70 hover:text-red-400" />
-      </button>
     </div>
   );
 }

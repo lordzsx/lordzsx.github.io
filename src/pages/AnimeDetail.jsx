@@ -11,6 +11,7 @@ import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import WhereToWatch from '../components/WhereToWatch';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
+import { getPreview } from '../lib/prefetch';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
@@ -106,6 +107,10 @@ export default function AnimeDetail() {
     const endpoint = isAnime
       ? `/anime/${id}`
       : `/manga/${id}`;
+
+    // Paint instantly from the tapped card, then replace with the full record.
+    const preview = getPreview(type, id);
+    if (preview) { setItem(preview); setLoading(false); }
 
     jikanGet(endpoint)
       .then(json => {
@@ -327,6 +332,21 @@ export default function AnimeDetail() {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10">
+      <button
+        onClick={async () => {
+          if (!item) return;
+          const url = `${window.location.origin}/discover/${type}/${id}`;
+          try {
+            if (navigator.share) await navigator.share({ title: `${getDisplayTitle(item)} • My Zord`, url });
+            else { await navigator.clipboard.writeText(url); toast({ title: 'تم نسخ رابط العمل' }); }
+          } catch { /* cancelled */ }
+        }}
+        aria-label="مشاركة العمل"
+        className="fixed left-4 z-50 p-2"
+        style={{ top: 'calc(var(--safe-top) + 12px)' }}
+      >
+        <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
+      </button>
       <button onClick={() => navigate(-1)} className="fixed right-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
       </button>
@@ -434,19 +454,6 @@ export default function AnimeDetail() {
                   aria-label="الإشعارات"
                 >
                   <Bell size={15} className={notifOn ? 'fill-primary' : ''} />
-                </motion.button>
-                <motion.button whileTap={{ scale: 0.88 }} onClick={async () => {
-                    const url = `${window.location.origin}/discover/${type}/${id}`;
-                    const title = getDisplayTitle(item);
-                    try {
-                      if (navigator.share) await navigator.share({ title: `${title} • My Zord`, url });
-                      else { await navigator.clipboard.writeText(url); toast({ title: 'تم نسخ رابط العمل' }); }
-                    } catch { /* cancelled */ }
-                  }}
-                  className="flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border bg-[#1c1c1c] border-border/30 text-white/50"
-                  aria-label="مشاركة العمل"
-                >
-                  <Share2 size={15} />
                 </motion.button>
               </div>
               {notifOn && !notifEligible && (

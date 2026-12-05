@@ -71,8 +71,8 @@ async function sendPush({ title, number, type, malId }) {
   if (Notification.permission !== 'granted') return;
   const label = type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`;
   await showNotificationSW(title, {
-    body: `${label} متاحة الآن • اضغط لفتح العمل`,
-    icon: '/icon-192.png',
+    body: `${label} متاحة الآن`,
+    icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
     data: { url: `/discover/${type}/${malId}` },
@@ -109,7 +109,7 @@ export function getPushPermission() {
 
 // ─── Test ───────────────────────────────────────────────────────────────────
 export async function testPush() {
-  await showNotificationSW('My Zord • إشعار تجريبي', {
+  await showNotificationSW('My Zord', {
     body: 'الإشعارات تعمل على هذا الجهاز',
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,

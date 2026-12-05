@@ -13,7 +13,7 @@ module.exports = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
-        neon: '#39FF14',
+        neon: 'rgb(var(--neon-rgb) / <alpha-value>)',
         'deep-sea': '#0A3D62',
         charcoal: '#0D0D0D',
         crimson: '#E63946',

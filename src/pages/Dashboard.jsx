@@ -119,7 +119,7 @@ export default function Dashboard() {
   ];
 
   const kpis = [
-    { icon: Clock,  label: 'ساعات المشاهدة', value: stats.watchHours, sub: `${stats.watchedEpisodes} حلقة`, color: '#39FF14' },
+    { icon: Clock,  label: 'ساعات المشاهدة', value: stats.watchHours, sub: `${stats.watchedEpisodes} حلقة`, color: 'rgb(var(--neon-rgb))' },
     { icon: Trophy, label: 'أعمال مكتملة',   value: stats.completedWorks, sub: `من ${stats.totalWorks} عمل`, color: '#FBBF24' },
     { icon: Layers, label: 'فصول مقروءة',    value: stats.readChapters, sub: 'مانجا', color: MANGA_COLOR },
     { icon: Star,   label: 'متوسط التقييم',  value: stats.avgScore, sub: `${stats.favorites} مفضلة`, color: ANIME_COLOR },
@@ -142,7 +142,7 @@ export default function Dashboard() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-2xl p-4 border border-neon/25"
-          style={{ background: 'linear-gradient(135deg, rgba(57,255,20,0.10) 0%, rgba(0,0,0,0) 60%), #0b0b0b' }}
+          style={{ background: 'linear-gradient(135deg, rgb(var(--neon-rgb) / 0.10) 0%, rgba(0,0,0,0) 60%), #0b0b0b' }}
         >
           <div className="flex items-center gap-2 mb-1">
             <Clock size={13} className="text-neon" />
@@ -222,7 +222,7 @@ export default function Dashboard() {
                   <span className="text-[9.5px] text-muted-foreground/60 w-3 tabular-nums">{i + 1}</span>
                   <span className="text-[10.5px] text-foreground flex-1 truncate">{g.name}</span>
                   <div className="w-20 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                    <div className="h-full rounded-full" style={{ width: `${(g.value / stats.genres[0].value) * 100}%`, background: '#39FF14' }} />
+                    <div className="h-full rounded-full" style={{ width: `${(g.value / stats.genres[0].value) * 100}%`, background: 'rgb(var(--neon-rgb))' }} />
                   </div>
                   <span className="text-[9.5px] font-bold text-neon w-4 text-left tabular-nums">{g.value}</span>
                 </div>

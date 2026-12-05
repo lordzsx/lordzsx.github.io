@@ -87,7 +87,7 @@ export default function Anime() {
         </div>
         <LibraryFilters filters={filters} onChange={setFilters} />
         <span className="text-xs font-bold text-muted-foreground flex-shrink-0"
-          style={filtered.length > 0 ? { color: '#39FF14', textShadow: '0 0 8px #39FF14' } : {}}>
+          style={filtered.length > 0 ? { color: 'rgb(var(--neon-rgb))', textShadow: '0 0 8px rgb(var(--neon-rgb))' } : {}}>
           {filtered.length}
         </span>
       </div>

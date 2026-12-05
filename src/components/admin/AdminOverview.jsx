@@ -68,7 +68,7 @@ export default function AdminOverview() {
   if (err) return <p className="text-sm text-muted-foreground text-center py-10">تعذّر تحميل التحليلات</p>;
 
   const stats = [
-    { icon: Users, label: 'المستخدمون', value: data.users.length, color: '#39FF14' },
+    { icon: Users, label: 'المستخدمون', value: data.users.length, color: 'rgb(var(--neon-rgb))' },
     { icon: BookOpen, label: 'عناوين المكتبة', value: data.lib.length, color: '#DC143C' },
     { icon: Eye, label: 'سجل المشاهدة', value: data.hist.length, color: '#0A3D62' },
     { icon: ScrollText, label: 'سجلات التدقيق', value: data.audit.length, color: '#FFD700' },

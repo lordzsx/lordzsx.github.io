@@ -3,7 +3,7 @@ import { toast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { BarChart3, ChevronLeft } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { getSection } from '@/lib/storage';
+import { getSection, useLibraryVersion } from '@/lib/storage';
 import { calcXP, getRankInfo } from '@/lib/ranks';
 import { readAccounts, rememberAccount } from '@/lib/accountsStore';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -12,6 +12,7 @@ import RankProgress from '@/components/profile/RankProgress';
 import ProfileStats from '@/components/profile/ProfileStats';
 import ProfileBreakdown from '@/components/profile/ProfileBreakdown';
 import AccountSheet from '@/components/accounts/AccountSheet';
+import ProfileShelves from '@/components/profile/ProfileShelves';
 
 const ROLE_LABELS = { admin: 'مدير', user: 'عضو' };
 
@@ -23,8 +24,9 @@ export default function Profile() {
   const [accountsOpen, setAccountsOpen] = useState(false);
   const [accounts, setAccounts] = useState(() => readAccounts());
 
-  const anime = useMemo(() => getSection('anime'), []);
-  const manga = useMemo(() => getSection('manga'), []);
+  const libVersion = useLibraryVersion();
+  const anime = useMemo(() => getSection('anime'), [libVersion]);
+  const manga = useMemo(() => getSection('manga'), [libVersion]);
 
   useEffect(() => {
     base44.auth.me()
@@ -119,6 +121,8 @@ export default function Profile() {
       />
 
       <div className="px-3.5 pt-4 max-w-xl mx-auto space-y-2.5">
+        <ProfileShelves anime={anime} manga={manga} />
+
         <RankProgress
           rank={rankInfo.rank}
           rankIdx={rankInfo.rankIdx}
@@ -152,9 +156,9 @@ export default function Profile() {
         <button
           onClick={() => navigate('/dashboard')}
           className="w-full flex items-center gap-3 p-3.5 rounded-2xl border border-neon/20 active:scale-[0.99] transition-transform"
-          style={{ background: 'rgba(57,255,20,0.05)' }}
+          style={{ background: 'rgb(var(--neon-rgb) / 0.05)' }}
         >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(57,255,20,0.12)' }}>
+          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgb(var(--neon-rgb) / 0.12)' }}>
             <BarChart3 size={16} className="text-neon" />
           </div>
           <div className="flex-1 text-right">

@@ -102,7 +102,7 @@ export default function SystemDrawer({ open, onClose }) {
               <Users size={13} className="text-white/60" />
               <span className="text-[11px] font-bold text-white/80 flex-1 text-right">تبديل الحساب</span>
               <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full"
-                style={{ background: 'rgba(57,255,20,0.12)', color: '#39FF14' }}>
+                style={{ background: 'rgb(var(--neon-rgb) / 0.12)', color: 'rgb(var(--neon-rgb))' }}>
                 {readAccounts().length}
               </span>
             </button>

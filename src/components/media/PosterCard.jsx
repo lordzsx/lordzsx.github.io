@@ -90,7 +90,7 @@ export default function PosterCard({
           {isNew && (
             <span
               className={`absolute right-1.5 text-[10px] font-black px-1.5 py-0.5 rounded leading-none ${topRight ? 'top-8' : 'top-1.5'}`}
-              style={{ background: '#39FF14', color: '#000' }}
+              style={{ background: 'rgb(var(--neon-rgb))', color: '#000' }}
             >
               {newLabel}
             </span>

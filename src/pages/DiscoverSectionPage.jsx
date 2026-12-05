@@ -116,7 +116,7 @@ export default function DiscoverSectionPage() {
                   <button
                     key={`${it.mal_id || it._anilist_id || i}`}
                     onClick={() => it.mal_id && navigate(`/discover/${navType}/${it.mal_id}`)}
-                    onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id); }}
+                    onPointerDown={() => { if (it.mal_id) prefetchDetail(navType, it.mal_id, it); }}
                     className="text-right active:scale-95 transition-transform"
                   >
                     <div className="aspect-[3/4] rounded-xl overflow-hidden bg-muted/20 relative">

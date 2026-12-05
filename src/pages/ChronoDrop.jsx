@@ -84,7 +84,7 @@ export default function ChronoDrop() {
         <div className="flex items-center gap-2 mb-3">
           <Zap size={18} style={{ color: '#DC143C' }} />
           <h2 className="text-base font-black text-foreground">Chrono-Drop</h2>
-          <span className="text-[9px] font-black px-2 py-0.5 rounded-full ml-1" style={{ background: 'rgba(57,255,20,0.15)', color: '#39FF14' }}>LIVE</span>
+          <span className="text-[9px] font-black px-2 py-0.5 rounded-full ml-1" style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))' }}>LIVE</span>
         </div>
         {/* Tabs */}
         <div className="flex gap-2">
@@ -152,7 +152,7 @@ function ChronoCard({ item, i, section, onClick }) {
         <div className="flex items-start gap-2">
           <h3 className="text-sm font-bold text-foreground line-clamp-1 flex-1">{getDisplayTitle(item)}</h3>
           {isNew && (
-            <span className="flex-shrink-0 text-[8px] font-black px-1.5 py-0.5 rounded-full" style={{ background: '#39FF14', color: '#000' }}>NEW</span>
+            <span className="flex-shrink-0 text-[8px] font-black px-1.5 py-0.5 rounded-full" style={{ background: 'rgb(var(--neon-rgb))', color: '#000' }}>NEW</span>
           )}
         </div>
         <div className="flex items-center gap-2 mt-1 flex-wrap">

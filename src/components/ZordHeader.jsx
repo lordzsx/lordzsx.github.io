@@ -58,7 +58,7 @@ export default function ZordHeader() {
       >
         {/* Logo — always far left */}
         <a href="/" className="flex items-center gap-2 select-none" style={{ textDecoration: 'none' }} draggable={false}>
-          <img src="/logo.jpg" alt="My Zord" width={38} height={38} draggable={false}
+          <img src="/my-zord-logo-160.jpg" alt="My Zord" width={38} height={38} draggable={false}
             style={{ borderRadius: 11, boxShadow: '0 0 14px rgba(220,20,60,0.45)', border: '1px solid rgba(220,20,60,0.35)' }} />
           <span className="font-black select-none" style={{ fontSize: 19, letterSpacing: 0.5, lineHeight: 1 }}>
             <span style={{ color: '#ffffff' }}>My </span>

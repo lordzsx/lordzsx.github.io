@@ -71,7 +71,23 @@ function isRetryable(status) {
 // After this long without a Jikan answer, the AniList backup starts in
 // parallel and whichever answers first wins — a slow or rate-limited Jikan can
 // no longer leave a page loading for 10+ seconds.
-const HEDGE_DELAY = 2500;
+const HEDGE_MAX = 2000;
+const HEDGE_MIN = 900;
+
+// Jikan health, learnt from real responses during this session:
+// - while Jikan has failed recently, AniList starts at once (no waiting);
+// - otherwise the backup waits ~2x Jikan's typical response time.
+const health = (() => {
+  try { return JSON.parse(sessionStorage.getItem('zord_jikan_health') || 'null') || { ewma: 900, downUntil: 0 }; }
+  catch { return { ewma: 900, downUntil: 0 }; }
+})();
+function saveHealth() { try { sessionStorage.setItem('zord_jikan_health', JSON.stringify(health)); } catch { /* ignore */ } }
+function noteJikanOk(ms) { health.ewma = Math.round(health.ewma * 0.7 + ms * 0.3); health.downUntil = 0; saveHealth(); }
+function noteJikanFail() { health.downUntil = Date.now() + 3 * 60 * 1000; saveHealth(); }
+function hedgeDelay() {
+  if (Date.now() < health.downUntil) return 0;
+  return Math.max(HEDGE_MIN, Math.min(HEDGE_MAX, health.ewma * 2));
+}
 
 // One abort signal that fires on the caller's cancel OR our own timeout.
 function linkSignals(signal, timeoutMs) {
@@ -119,6 +135,7 @@ async function fetchJikan(path, signal) {
     } catch (err) {
       if (signal?.aborted) throw abortError();
       lastErr = err?.name === 'AbortError' ? new Error('انتهت مهلة الاتصال') : err;
+      if (err?.name !== 'AbortError') noteJikanFail(); // unreachable: let other requests go straight to the backup
     } finally {
       link.done();
     }
@@ -131,7 +148,7 @@ async function fetchJikan(path, signal) {
 }
 
 /**
- * Live fetch: Jikan first; AniList backup races in after HEDGE_DELAY or as
+ * Live fetch: Jikan first; AniList backup races in after hedgeDelay() or as
  * soon as Jikan fails. First good answer wins and is cached.
  */
 function fetchLive(path, { signal } = {}) {
@@ -167,16 +184,20 @@ function fetchLive(path, { signal } = {}) {
       signal.addEventListener('abort', () => finish(reject, abortError()), { once: true });
     }
 
-    hedgeTimer = setTimeout(startFallback, HEDGE_DELAY);
+    const delay = hedgeDelay();
+    if (delay === 0) startFallback(); else hedgeTimer = setTimeout(startFallback, delay);
+    const t0 = Date.now();
     fetchJikan(path, signal)
       .then(json => {
         jikanDone = true;
+        noteJikanOk(Date.now() - t0);
         writeCache(path, json); // better data for next time, even if AniList won
         finish(resolve, json);
       })
       .catch(err => {
         jikanDone = true;
         if (err?.name === 'AbortError') { finish(reject, err); return; }
+        noteJikanFail();
         jikanErr = err;
         if (fbState === 'idle') startFallback();
         else maybeFail();

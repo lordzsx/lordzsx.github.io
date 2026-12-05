@@ -10,9 +10,9 @@ export default function EmptyState({ icon: Icon, title, subtitle }) {
       <div
         className="w-24 h-24 rounded-full flex items-center justify-center mb-7"
         style={{
-          background: 'radial-gradient(circle at 50% 50%, rgba(57,255,20,0.12) 0%, rgba(0,0,0,0) 70%)',
-          border: '1.5px solid rgba(57,255,20,0.3)',
-          boxShadow: '0 0 30px rgba(57,255,20,0.1)',
+          background: 'radial-gradient(circle at 50% 50%, rgb(var(--neon-rgb) / 0.12) 0%, rgba(0,0,0,0) 70%)',
+          border: '1.5px solid rgb(var(--neon-rgb) / 0.3)',
+          boxShadow: '0 0 30px rgb(var(--neon-rgb) / 0.1)',
         }}
       >
         <Icon size={38} className="text-neon" strokeWidth={1.5} />
