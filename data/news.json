@@ -1,6 +1,15 @@
 {
-  "last_updated": "2026-12-06T20:30:03+03:00",
+  "last_updated": "2026-12-06T20:36:13+03:00",
   "articles": [
+    {
+      "headline": "الكشف عن ملصق تشويقي لفيلم الأنمي الجديد Galaxy Express 999",
+      "summary": "أعلن استوديو توي أنيميشن عن العمل على فيلم أنمي سينمائي جديد مقتبس من مانغا المانكا الراحل ليجي ماتسوموتو. وقد نشر الحساب الرسمي للفيلم المنتظر ملصقاً تشويقياً أولياً يظهر قطار الفضاء الشهير بطل العمل، دون الكشف عن العنوان النهائي للفيلم حتى الآن.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/new-galaxy-express-999-anime-movie-teaser-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/2e485d85f0/999-logo.jpg",
+      "published_at": "2026-12-06T17:34:00+00:00"
+    },
     {
       "headline": "مراجعة مانغا Because I, the True Saint, was Banished",
       "summary": "صدرت مراجعة جديدة للمجلدات من الأول إلى السادس لمانغا Because I, the True Saint, was Banished, that Country is Done For! العمل يقدم قصة مريحة رغم أنها قد لا تثير إعجاب المتابعين المتعبين من قصص القديسات النمطية.",
@@ -81,6 +90,15 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-06/hollywood-reporter-ichi-the-killer-has-ai-animated-adaptation-in-development/.244505",
       "image_url": "",
       "published_at": "2026-12-06T10:15:00+00:00"
+    },
+    {
+      "headline": "أنمي Maiden Blood يكشف عن طاقم العمل وموعد العرض",
+      "summary": "كشف الموقع الرسمي لأنمي الأصلي Maiden Blood عن أعضاء إضافيين في طاقم العمل وعرض تشويقي جديد. ومن المقرر أن يبدأ عرض الأنمي عبر فقرة بث أنديزم في شهر أبريل من عام 2027، وسط ترقب واسع من محبي الأعمال الأصلية.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75024872?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796529865-f9cf13a25cfc7c481857f6208bbebc5b.jpeg",
+      "published_at": "2026-12-06T04:09:58+00:00"
     },
     {
       "headline": "أنمي Maiden Blood يكشف عن عرضه التشويقي وطاقم العمل لموسم ربيع 2027",
