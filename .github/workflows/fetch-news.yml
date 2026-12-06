@@ -1,0 +1,62 @@
+name: Fetch Anime News
+
+on:
+  # Every 3 hours (GitHub cron is always UTC).
+  schedule:
+    - cron: '0 */3 * * *'
+  # Manual run from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Never let two runs push at the same time.
+concurrency:
+  group: fetch-news
+  cancel-in-progress: false
+
+jobs:
+  update-news:
+    name: Fetch, dedupe & translate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install groq feedparser requests
+
+      - name: Run news pipeline
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: python .github/scripts/update_news.py
+
+      - name: Commit updated news
+        run: |
+          if [ ! -f data/news.json ]; then
+            echo "data/news.json was not created — nothing to commit."
+            exit 0
+          fi
+
+          if [ -z "$(git status --porcelain data/news.json)" ]; then
+            echo "No changes in data/news.json — skipping commit."
+            exit 0
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/news.json
+          git commit -m "chore(news): auto-update $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push

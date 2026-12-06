@@ -1,0 +1,942 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <title>Zord News — أخبار الأنمي والمانغا</title>
+  <meta name="description" content="آخر أخبار الأنمي والمانغا والأفلام والألعاب، مترجمة إلى العربية وتُحدَّث تلقائياً كل ثلاث ساعات." />
+  <link rel="icon" type="image/png" href="/favicon-v2.png" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
+  <link rel="preconnect" href="https://www.animenewsnetwork.com" crossorigin />
+  <link rel="preconnect" href="https://cdn.myanimelist.net" crossorigin />
+  <link rel="dns-prefetch" href="https://cr-news-api-service.prd.crunchyrollsvc.com" />
+  <style>
+/* Zord News — AMOLED black, Arabic RTL. */
+
+:root {
+  --bg: #000000;
+  --card: #0a0a0a;
+  --card-2: #101012;
+  --line: #1c1c1e;
+  --line-strong: #2a2a2e;
+  --text: #f5f5f7;
+  --muted: #9a9aa2;
+  --dim: #6f6f78;
+  --accent: #e11d48;
+  --accent-soft: rgba(225, 29, 72, 0.12);
+  --radius: 16px;
+  --shadow: 0 18px 40px -22px rgba(225, 29, 72, 0.55);
+}
+
+* { box-sizing: border-box; }
+
+html {
+  background: var(--bg);
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: "Segoe UI", "Noto Kufi Arabic", "Cairo", Tahoma, Arial, sans-serif;
+  line-height: 1.6;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: inherit; }
+
+img { display: block; max-width: 100%; }
+
+::selection { background: var(--accent); color: #fff; }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 8px;
+}
+
+.skip-link {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: -60px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 10px;
+  background: var(--accent);
+  color: #fff;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+.skip-link:focus { top: 12px; }
+
+.wrap {
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+/* ---------------------------------- topbar --------------------------------- */
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(0, 0, 0, 0.78);
+  backdrop-filter: saturate(160%) blur(14px);
+  -webkit-backdrop-filter: saturate(160%) blur(14px);
+  border-bottom: 1px solid var(--line);
+}
+
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 72px;
+  padding-block: 10px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+  color: var(--text);
+}
+
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f43f5e, #be123c);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.35rem;
+  box-shadow: 0 8px 22px -10px rgba(225, 29, 72, 0.9);
+}
+
+.brand-text { display: flex; flex-direction: column; line-height: 1.25; }
+.brand-text strong { font-size: 1.06rem; letter-spacing: 0.2px; }
+.brand-text small { color: var(--muted); font-size: 0.76rem; }
+
+.updated {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 0.8rem;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 7px 14px;
+  max-width: 58%;
+  text-align: center;
+}
+
+.pulse {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.7);
+  animation: pulse 2.4s infinite;
+}
+
+@keyframes pulse {
+  0% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0.65); }
+  70% { box-shadow: 0 0 0 8px rgba(225, 29, 72, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(225, 29, 72, 0); }
+}
+
+/* ----------------------------------- hero --------------------------------- */
+
+.hero { padding: 42px 0 26px; }
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: clamp(1.65rem, 4vw, 2.55rem);
+  line-height: 1.25;
+  font-weight: 800;
+  letter-spacing: -0.4px;
+}
+
+.hero h1 span {
+  background: linear-gradient(100deg, #fb7185, #e11d48 65%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.hero p {
+  margin: 0;
+  max-width: 62ch;
+  color: var(--muted);
+  font-size: 0.94rem;
+}
+
+.hero strong { color: #d7d7dc; font-weight: 600; }
+
+/* --------------------------------- toolbar -------------------------------- */
+
+.toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-bottom: 24px;
+}
+
+.search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 0 14px;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.search:focus-within {
+  border-color: rgba(225, 29, 72, 0.6);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.search svg { width: 18px; height: 18px; color: var(--dim); flex: 0 0 auto; }
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: 0;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.92rem;
+  padding: 13px 0;
+}
+
+.search input::placeholder { color: var(--dim); }
+.search input::-webkit-search-cancel-button { display: none; }
+
+.clear {
+  border: 0;
+  background: var(--line-strong);
+  color: var(--text);
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.clear:hover { background: var(--accent); }
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+
+.chip {
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 8px 18px;
+  cursor: pointer;
+  transition: color 0.16s ease, background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
+}
+
+.chip:hover { color: var(--text); border-color: var(--line-strong); }
+
+.chip.active {
+  color: #fff;
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+
+.chip:active { transform: scale(0.97); }
+
+/* --------------------------------- statuses ------------------------------- */
+
+.status {
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 22px;
+  margin-bottom: 22px;
+  color: var(--muted);
+}
+
+.status strong {
+  display: block;
+  color: var(--text);
+  font-size: 1.02rem;
+  margin-bottom: 6px;
+}
+
+.status p { margin: 0 0 14px; font-size: 0.9rem; }
+
+.status.error { border-color: rgba(225, 29, 72, 0.45); background: rgba(225, 29, 72, 0.06); }
+.status.error strong { color: #fda4af; }
+
+.btn {
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--line-strong);
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: 9px 18px;
+  cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
+}
+
+.btn:hover { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+.counter {
+  margin: 0 0 16px;
+  color: var(--dim);
+  font-size: 0.82rem;
+}
+
+/* ---------------------------------- grid ---------------------------------- */
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 18px;
+  padding-bottom: 56px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+  border-color: rgba(225, 29, 72, 0.55);
+  box-shadow: var(--shadow);
+  background: #0c0c0d;
+}
+
+.thumb {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: var(--card-2);
+  overflow: hidden;
+}
+
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.4s ease;
+}
+
+.card:hover .thumb img { transform: scale(1.04); }
+
+.thumb.placeholder {
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(circle at 28% 18%, rgba(225, 29, 72, 0.28), transparent 58%),
+    linear-gradient(150deg, #141416, #0a0a0a 70%);
+  color: rgba(255, 255, 255, 0.35);
+  font-weight: 800;
+  letter-spacing: 3px;
+  font-size: 0.9rem;
+  text-transform: uppercase;
+}
+
+.card .body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 16px 18px;
+  flex: 1;
+}
+
+.meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.76rem;
+}
+
+.badge {
+  border: 1px solid transparent;
+  border-radius: 999px;
+  padding: 3px 11px;
+  font-weight: 700;
+  font-size: 0.72rem;
+  line-height: 1.6;
+}
+
+.badge[data-cat="أنمي"] { color: #fda4af; background: rgba(225, 29, 72, 0.14); border-color: rgba(225, 29, 72, 0.32); }
+.badge[data-cat="مانغا"] { color: #93c5fd; background: rgba(59, 130, 246, 0.13); border-color: rgba(59, 130, 246, 0.32); }
+.badge[data-cat="أفلام"] { color: #fcd34d; background: rgba(245, 158, 11, 0.13); border-color: rgba(245, 158, 11, 0.32); }
+.badge[data-cat="ألعاب"] { color: #86efac; background: rgba(34, 197, 94, 0.13); border-color: rgba(34, 197, 94, 0.32); }
+
+.source {
+  color: var(--muted);
+  font-weight: 600;
+  max-width: 45%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.meta time {
+  margin-inline-start: auto;
+  color: var(--dim);
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.card h2 {
+  margin: 0;
+  font-size: 1.04rem;
+  line-height: 1.65;
+  font-weight: 700;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.card .summary {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.86rem;
+  line-height: 1.85;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.cta {
+  margin-top: auto;
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--accent);
+  text-decoration: none;
+  padding-top: 6px;
+  border-bottom: 1px solid transparent;
+  transition: gap 0.16s ease, border-color 0.16s ease;
+}
+
+.cta:hover { gap: 11px; border-color: var(--accent); }
+
+/* -------------------------------- skeleton -------------------------------- */
+
+.skeleton { pointer-events: none; }
+.skeleton:hover { transform: none; border-color: var(--line); box-shadow: none; }
+
+.sk-block, .sk-line {
+  background: linear-gradient(100deg, #121214 25%, #1b1b1f 40%, #121214 55%);
+  background-size: 250% 100%;
+  animation: shimmer 1.4s infinite linear;
+}
+
+.sk-line { height: 11px; border-radius: 6px; }
+
+@keyframes shimmer {
+  from { background-position: 130% 0; }
+  to { background-position: -30% 0; }
+}
+
+/* --------------------------------- empty ---------------------------------- */
+
+.empty {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 64px 24px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.empty-icon { font-size: 2rem; color: var(--accent); line-height: 1; }
+.empty strong { color: var(--text); font-size: 1.05rem; }
+.empty p { margin: 0 0 8px; font-size: 0.88rem; }
+
+/* --------------------------------- footer --------------------------------- */
+
+.footer {
+  border-top: 1px solid var(--line);
+  background: #050505;
+}
+
+.footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 26px;
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+
+.footer p { margin: 0; }
+.footer a { color: var(--muted); text-decoration: none; }
+.footer a:hover { color: var(--accent); }
+
+/* ------------------------------- responsive ------------------------------- */
+
+@media (max-width: 640px) {
+  .wrap { padding: 0 14px; }
+  .topbar-inner { min-height: 64px; gap: 10px; }
+  .brand-mark { width: 36px; height: 36px; border-radius: 10px; font-size: 1.15rem; }
+  .brand-text small { display: none; }
+  .updated { font-size: 0.7rem; padding: 6px 10px; max-width: 62%; }
+  .hero { padding: 30px 0 20px; }
+  .grid { grid-template-columns: 1fr; gap: 14px; }
+  .meta time { margin-inline-start: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#newsGrid">تجاوز إلى الأخبار</a>
+
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="/" aria-label="My Zord — الصفحة الرئيسية">
+        <span class="brand-mark" aria-hidden="true">Z</span>
+        <span class="brand-text">
+          <strong>Zord News</strong>
+          <small>أخبار الأنمي والمانغا</small>
+        </span>
+      </a>
+      <div class="updated" title="وقت آخر تحديث تلقائي (توقيت السعودية)">
+        <span class="pulse" aria-hidden="true"></span>
+        <span id="lastUpdated">جارٍ جلب آخر تحديث…</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>آخر أخبار <span>الأنمي والمانغا</span></h1>
+      <p>
+        تحديث تلقائي كل ٣ ساعات من
+        <strong>Anime News Network</strong> و<strong>MyAnimeList</strong> و<strong>Crunchyroll</strong>،
+        مع ترجمة عربية ومعالجة ذكية تمنع التكرار.
+      </p>
+    </section>
+
+    <div class="toolbar">
+      <div class="search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.5-3.5" stroke-linecap="round"></path>
+        </svg>
+        <input id="searchInput" type="search" placeholder="ابحث في العناوين والملخصات…"
+               autocomplete="off" spellcheck="false" aria-label="بحث في الأخبار" />
+        <button id="clearSearch" class="clear" type="button" hidden aria-label="مسح البحث">×</button>
+      </div>
+      <div id="chips" class="chips" role="group" aria-label="تصفية حسب التصنيف"></div>
+    </div>
+
+    <div id="status" class="status" role="alert" hidden></div>
+    <p id="counter" class="counter" aria-live="polite" hidden></p>
+
+    <section id="newsGrid" class="grid" aria-live="polite" aria-busy="true"></section>
+  </main>
+
+  <footer class="footer">
+    <div class="wrap footer-inner">
+      <p>© <span id="year">2026</span> <a href="/">My Zord</a> — أخبار آلية بالكامل عبر GitHub Actions.</p>
+      <p class="hint">الصور والمصادر ملك لأصحابها. الترجمة والصياغة بمساعدة الذكاء الاصطناعي.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var DATA_URL = './data/news.json';
+      var CATEGORIES = ['الكل', 'أنمي', 'مانغا', 'أفلام', 'ألعاب'];
+      var PLACEHOLDER = 'Zord News';
+
+      var grid = document.getElementById('newsGrid');
+      var chips = document.getElementById('chips');
+      var statusBox = document.getElementById('status');
+      var counter = document.getElementById('counter');
+      var searchInput = document.getElementById('searchInput');
+      var clearSearch = document.getElementById('clearSearch');
+      var lastUpdated = document.getElementById('lastUpdated');
+
+      var all = [];
+      var activeCategory = 'الكل';
+      var searchQuery = '';
+      var lastUpdatedRaw = null;
+
+      /* ----------------------------- helpers ----------------------------- */
+
+      function esc(value) {
+        return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch];
+        });
+      }
+
+      function safeUrl(value) {
+        if (!value) return '';
+        try {
+          var url = new URL(String(value), window.location.href);
+          if (url.protocol !== 'http:' && url.protocol !== 'https:') return '';
+          return url.href;
+        } catch (err) {
+          return '';
+        }
+      }
+
+      function normalize(value) {
+        return String(value || '')
+          .toLowerCase()
+          .replace(/[\u064B-\u065F\u0670\u0640]/g, '')
+          .replace(/[أإآٱ]/g, 'ا')
+          .replace(/ى/g, 'ي')
+          .replace(/ة/g, 'ه')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      function absoluteDate(date) {
+        try {
+          return new Intl.DateTimeFormat('ar', {
+            day: 'numeric', month: 'long', year: 'numeric',
+            hour: '2-digit', minute: '2-digit',
+            timeZone: 'Asia/Riyadh', numberingSystem: 'latn'
+          }).format(date);
+        } catch (err) {
+          return date.toLocaleString('ar');
+        }
+      }
+
+      function relativeDate(date) {
+        var seconds = Math.max(0, (Date.now() - date.getTime()) / 1000);
+        if (seconds < 60) return 'الآن';
+        var minutes = Math.floor(seconds / 60);
+        if (minutes < 60) return 'قبل ' + minutes + ' دقيقة';
+        var hours = Math.floor(minutes / 60);
+        if (hours < 24) {
+          if (hours === 1) return 'قبل ساعة';
+          if (hours === 2) return 'قبل ساعتين';
+          return 'قبل ' + hours + ' ساعات';
+        }
+        var days = Math.floor(hours / 24);
+        if (days === 1) return 'أمس';
+        if (days < 7) return 'قبل ' + days + ' أيام';
+        if (days < 30) return 'قبل ' + Math.floor(days / 7) + ' أسابيع';
+        return absoluteDate(date);
+      }
+
+      function parseDate(value) {
+        if (!value) return null;
+        var date = new Date(value);
+        return isNaN(date.getTime()) ? null : date;
+      }
+
+      /* ----------------------------- state UI ---------------------------- */
+
+      function setStatus(kind, html) {
+        statusBox.hidden = false;
+        statusBox.className = 'status ' + kind;
+        statusBox.innerHTML = html;
+      }
+
+      function clearStatus() {
+        statusBox.hidden = true;
+        statusBox.innerHTML = '';
+        statusBox.className = 'status';
+      }
+
+      function showSkeleton() {
+        var cards = '';
+        for (var i = 0; i < 6; i += 1) {
+          cards +=
+            '<div class="card skeleton" aria-hidden="true">' +
+              '<div class="thumb sk-block"></div>' +
+              '<div class="body">' +
+                '<div class="sk-line" style="width:38%"></div>' +
+                '<div class="sk-line" style="width:92%"></div>' +
+                '<div class="sk-line" style="width:78%"></div>' +
+                '<div class="sk-line" style="width:55%"></div>' +
+              '</div>' +
+            '</div>';
+        }
+        grid.innerHTML = cards;
+        grid.setAttribute('aria-busy', 'true');
+      }
+
+      function renderLastUpdated(value) {
+        if (value) lastUpdatedRaw = value;
+        var date = parseDate(value);
+        if (!date) {
+          lastUpdated.textContent = 'لم يتم التحديث بعد';
+          return;
+        }
+        lastUpdated.textContent = 'آخر تحديث: ' + absoluteDate(date) + ' · ' + relativeDate(date);
+      }
+
+      /* ------------------------------ chips ------------------------------ */
+
+      function buildChips() {
+        chips.innerHTML = '';
+        CATEGORIES.forEach(function (category) {
+          var button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'chip' + (category === activeCategory ? ' active' : '');
+          button.textContent = category;
+          button.setAttribute('aria-pressed', String(category === activeCategory));
+          button.addEventListener('click', function () {
+            if (activeCategory === category) return;
+            activeCategory = category;
+            Array.prototype.forEach.call(chips.children, function (chip) {
+              var isActive = chip.textContent === category;
+              chip.classList.toggle('active', isActive);
+              chip.setAttribute('aria-pressed', String(isActive));
+            });
+            render();
+          });
+          chips.appendChild(button);
+        });
+      }
+
+      /* ------------------------------ cards ------------------------------ */
+
+      function cardMarkup(article) {
+        var image = safeUrl(article.image_url);
+        var source = safeUrl(article.source_url);
+        var category = CATEGORIES.indexOf(article.category) > -1 ? article.category : 'أنمي';
+        var published = parseDate(article.published_at);
+
+        var thumb = image
+          ? '<div class="thumb"><img src="' + esc(image) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>'
+          : '<div class="thumb placeholder" aria-hidden="true">' + PLACEHOLDER + '</div>';
+
+        var timeHtml = '';
+        if (published) {
+          timeHtml = '<time datetime="' + esc(published.toISOString()) + '" title="' +
+            esc(absoluteDate(published)) + '">' + esc(relativeDate(published)) + '</time>';
+        }
+
+        var cta = source
+          ? '<a class="cta" href="' + esc(source) + '" target="_blank" rel="noopener noreferrer">' +
+              'قراءة الخبر من المصدر <span aria-hidden="true">←</span></a>'
+          : '';
+
+        return thumb +
+          '<div class="body">' +
+            '<div class="meta">' +
+              '<span class="badge" data-cat="' + esc(category) + '">' + esc(category) + '</span>' +
+              (article.source_name ? '<span class="source">' + esc(article.source_name) + '</span>' : '') +
+              timeHtml +
+            '</div>' +
+            '<h2>' + esc(article.headline) + '</h2>' +
+            '<p class="summary">' + esc(article.summary) + '</p>' +
+            cta +
+          '</div>';
+      }
+
+      function makeCard(article) {
+        var card = document.createElement('article');
+        card.className = 'card';
+        card.dataset.category = article.category || '';
+        card.innerHTML = cardMarkup(article);
+
+        var image = card.querySelector('.thumb img');
+        if (image) {
+          image.addEventListener('error', function () {
+            var thumb = image.parentElement;
+            if (!thumb) return;
+            thumb.classList.add('placeholder');
+            thumb.textContent = PLACEHOLDER;
+            image.remove();
+          });
+        }
+        return card;
+      }
+
+      /* ----------------------------- filtering --------------------------- */
+
+      function visibleArticles() {
+        var query = normalize(searchQuery);
+        return all.filter(function (article) {
+          if (activeCategory !== 'الكل' && article.category !== activeCategory) return false;
+          if (!query) return true;
+          return (
+            normalize(article.headline).indexOf(query) > -1 ||
+            normalize(article.summary).indexOf(query) > -1 ||
+            normalize(article.source_name).indexOf(query) > -1
+          );
+        });
+      }
+
+      function renderEmptyFilter() {
+        grid.innerHTML =
+          '<div class="empty">' +
+            '<span class="empty-icon" aria-hidden="true">⌕</span>' +
+            '<strong>لا توجد نتائج مطابقة</strong>' +
+            '<p>جرّب كلمة بحث مختلفة أو أعد التصفية على «الكل».</p>' +
+            '<button type="button" class="btn" id="resetFilters">إعادة ضبط الفلاتر</button>' +
+          '</div>';
+        document.getElementById('resetFilters').addEventListener('click', function () {
+          activeCategory = 'الكل';
+          searchQuery = '';
+          searchInput.value = '';
+          clearSearch.hidden = true;
+          buildChips();
+          render();
+        });
+      }
+
+      function render() {
+        var items = visibleArticles();
+        grid.setAttribute('aria-busy', 'false');
+
+        counter.hidden = false;
+        counter.textContent = items.length === all.length
+          ? all.length + ' خبر'
+          : 'عرض ' + items.length + ' من ' + all.length + ' خبر';
+
+        if (!items.length) {
+          renderEmptyFilter();
+          return;
+        }
+
+        var fragment = document.createDocumentFragment();
+        items.forEach(function (article) {
+          fragment.appendChild(makeCard(article));
+        });
+        grid.innerHTML = '';
+        grid.appendChild(fragment);
+      }
+
+      /* ------------------------------- load ------------------------------ */
+
+      function showFatalError(message) {
+        grid.innerHTML = '';
+        grid.setAttribute('aria-busy', 'false');
+        counter.hidden = true;
+        setStatus(
+          'error',
+          '<strong>تعذّر تحميل الأخبار</strong>' +
+          '<p>' + esc(message) + ' — تحقّق من اتصالك بالإنترنت ثم أعد المحاولة.</p>' +
+          '<button type="button" class="btn" id="retryBtn">إعادة المحاولة</button>'
+        );
+        document.getElementById('retryBtn').addEventListener('click', load);
+      }
+
+      function load() {
+        clearStatus();
+        showSkeleton();
+        counter.hidden = true;
+
+        fetch(DATA_URL + '?v=' + Date.now(), { cache: 'no-store' })
+          .then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+          })
+          .then(function (data) {
+            all = (data && Array.isArray(data.articles)) ? data.articles : [];
+            renderLastUpdated(data && data.last_updated);
+
+            if (!all.length) {
+              grid.innerHTML = '';
+              grid.setAttribute('aria-busy', 'false');
+              setStatus(
+                'info',
+                '<strong>لا توجد أخبار منشورة بعد</strong>' +
+                '<p>سيقوم GitHub Actions بجلب أول دفعة أخبار خلال الدقائق القادمة، ثم يتحدّث الملف تلقائياً كل ٣ ساعات.</p>'
+              );
+              return;
+            }
+
+            render();
+          })
+          .catch(function (error) {
+            showFatalError(error && error.message ? error.message : 'خطأ غير معروف');
+          });
+      }
+
+      /* ------------------------------ events ----------------------------- */
+
+      var searchTimer = null;
+      searchInput.addEventListener('input', function () {
+        searchQuery = searchInput.value;
+        clearSearch.hidden = searchQuery.length === 0;
+        window.clearTimeout(searchTimer);
+        searchTimer = window.setTimeout(render, 80);
+      });
+
+      clearSearch.addEventListener('click', function () {
+        searchInput.value = '';
+        searchQuery = '';
+        clearSearch.hidden = true;
+        searchInput.focus();
+        render();
+      });
+
+      document.addEventListener('keydown', function (event) {
+        if (event.key === '/' && document.activeElement !== searchInput) {
+          event.preventDefault();
+          searchInput.focus();
+        }
+      });
+
+      document.getElementById('year').textContent = String(new Date().getFullYear());
+
+      buildChips();
+      load();
+
+      // Gently refresh relative timestamps while the page stays open.
+      window.setInterval(function () {
+        if (all.length && lastUpdatedRaw) renderLastUpdated(lastUpdatedRaw);
+      }, 60000);
+    })();
+  </script>
+</body>
+</html>

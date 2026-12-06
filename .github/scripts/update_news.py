@@ -1,0 +1,660 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Zord News — fully automated anime & manga news pipeline.
+
+What it does
+------------
+1. Pulls the newest items from three official RSS feeds
+   (Anime News Network, MyAnimeList, Crunchyroll News).
+2. Removes anything whose URL already exists in ``data/news.json``.
+3. Sends the remaining raw items + the last 25 published Arabic headlines to
+   an LLM and asks it to:
+     * merge items from different sources that describe the same event,
+     * drop items whose topic is already covered,
+     * rewrite/translate the rest into professional Arabic,
+     * classify each one as  أنمي | مانغا | أفلام | ألعاب.
+4. Keeps the newest 50 articles and writes ``data/news.json``.
+
+AI providers (automatic fallback)
+---------------------------------
+1. Groq   — llama-3.3-70b-versatile   (env: GROQ_API_KEY)
+2. Gemini — gemini-2.5-flash          (env: GEMINI_API_KEY)
+   Older models return HTTP 404 for new keys, so the script automatically
+   retries the next available model (gemini-3.5-flash-lite, gemini-flash-latest).
+   Override the first choice with the GEMINI_MODEL environment variable.
+
+Usage
+-----
+    python .github/scripts/update_news.py
+    python .github/scripts/update_news.py --dry-run
+    python .github/scripts/update_news.py --max-per-source 3 --verbose
+"""
+
+from __future__ import annotations
+
+import argparse
+import html as html_lib
+import json
+import os
+import re
+import sys
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from typing import Any
+
+import feedparser
+import requests
+
+# --------------------------------------------------------------------------- #
+# Configuration
+# --------------------------------------------------------------------------- #
+
+ROOT = Path(__file__).resolve().parents[2]
+DATA_FILE = ROOT / "data" / "news.json"
+
+MAX_ARTICLES = 50          # how many articles to keep in data/news.json
+DEFAULT_PER_SOURCE = 7     # newest items to read from each feed
+HISTORY_TITLES = 25        # how many published headlines the AI sees
+REQUEST_TIMEOUT = 30       # seconds, per HTTP request
+GROQ_MODEL = "llama-3.3-70b-versatile"
+GEMINI_MODEL = "gemini-2.5-flash"
+# Newer API keys can no longer call older Gemini models (HTTP 404). Try the
+# requested model first, then the current generation as a safety net.
+GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-latest")
+
+SAUDI_TZ = timezone(timedelta(hours=3))
+CATEGORIES = ("أنمي", "مانغا", "أفلام", "ألعاب")
+
+SOURCES = (
+    {
+        "id": "ann",
+        "name": "Anime News Network",
+        "url": "https://www.animenewsnetwork.com/all/rss.xml",
+    },
+    {
+        "id": "mal",
+        "name": "MyAnimeList",
+        "url": "https://myanimelist.net/rss/news.xml",
+    },
+    {
+        "id": "cr",
+        "name": "Crunchyroll News",
+        "url": "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss",
+    },
+)
+
+USER_AGENT = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 ZordNewsBot/1.0"
+)
+
+SYSTEM_PROMPT = """أنت محرر أخبار محترف لموقع عربي متخصص في الأنمي والمانغا.
+مهمتك تحويل قائمة أخبار إنجليزية خام إلى أخبار عربية جاهزة للنشر، وفق القواعد التالية بدقة:
+
+1) الدمج: إذا تحدّث خبران أو أكثر (من مصادر مختلفة أو نفس المصدر) عن نفس الحدث تحديداً
+   (نفس العمل/الإعلان/الخبر)، فادمجهما في خبر واحد فقط، واختر primary_id للخبر الأكثر
+   تفصيلاً أو الذي يملك صورة. لا تدمج أخباراً تتشابه فقط في الموضوع العام.
+2) الاستبعاد: احذف أي خبر جديد يطابق موضوعه أحد العناوين الموجودة في published_titles.
+3) الترجمة: أعد صياغة كل خبر بالعربية الفصحى بأسلوب صحفي جذاب لمحبي الأنمي.
+   - headline: عنوان مختصر من 5 إلى 12 كلمة، دقيق وغير مضلّل.
+   - summary: ملخص من جملتين إلى ثلاث جمل (30-70 كلمة) يشرح الخبر ومعلوماته المهمة.
+4) التصنيف: اختر category واحدة فقط من: "أنمي" أو "مانغا" أو "أفلام" أو "ألعاب".
+   (أنمي = مسلسلات/مواسم/استوديوهات، مانغا = مانغا/مانهوا/فصول،
+    أفلام = أفلام سينمائية، ألعاب = ألعاب فيديو أو موبايل).
+5) لا تختلق معلومات أو أرقاماً أو تواريخ غير موجودة في النص الأصلي، ولا تكتب روابط.
+6) رتّب النتائج من الأحدث إلى الأقدم حسب published_at.
+7) إذا لم يتبقَّ أي خبر صالح، أعد: {"articles": []}
+
+أعد JSON صالحاً فقط بهذا الشكل، دون أي شرح أو علامات code fence:
+{"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","category":"أنمي"}]}
+"""
+
+
+# --------------------------------------------------------------------------- #
+# Small helpers
+# --------------------------------------------------------------------------- #
+
+def log(message: str) -> None:
+    print(message, flush=True)
+
+
+def clean_text(value: Any) -> str:
+    """Strip HTML tags/entities and collapse whitespace."""
+    if not value:
+        return ""
+    text = html_lib.unescape(str(value))
+    text = re.sub(r"<script\b[^>]*>.*?</script>", " ", text, flags=re.I | re.S)
+    text = re.sub(r"<style\b[^>]*>.*?</style>", " ", text, flags=re.I | re.S)
+    text = re.sub(r"<[^>]+>", " ", text)
+    text = re.sub(r"\s+", " ", text)
+    return text.strip()
+
+
+def entry_html(entry: Any) -> str:
+    """Concatenate every textual field that may contain the article body."""
+    parts = [entry.get("summary", "") or ""]
+    for block in entry.get("content", []) or []:
+        parts.append(block.get("value", "") or "")
+    return " ".join(parts)
+
+
+def extract_image(entry: Any) -> str:
+    """Find a thumbnail in media_thumbnail / media_content / enclosure / <img>."""
+    for key in ("media_thumbnail", "media_content"):
+        for media in entry.get(key, []) or []:
+            url = media.get("url") if isinstance(media, dict) else None
+            if url:
+                return str(url).strip()
+
+    for link in entry.get("links", []) or []:
+        if link.get("rel") == "enclosure" and str(link.get("type", "")).startswith("image"):
+            href = link.get("href")
+            if href:
+                return str(href).strip()
+
+    for key in ("summary", "description"):
+        match = re.search(
+            r"<img[^>]+src=[\"']([^\"']+)[\"']", entry.get(key, "") or "", flags=re.I
+        )
+        if match:
+            return html_lib.unescape(match.group(1)).strip()
+
+    for block in entry.get("content", []) or []:
+        match = re.search(
+            r"<img[^>]+src=[\"']([^\"']+)[\"']", block.get("value", "") or "", flags=re.I
+        )
+        if match:
+            return html_lib.unescape(match.group(1)).strip()
+
+    return ""
+
+
+def entry_date(entry: Any) -> str:
+    """Original publication date as ISO-8601 (UTC); falls back to now."""
+    parsed = entry.get("published_parsed") or entry.get("updated_parsed")
+    if parsed:
+        try:
+            return datetime(*parsed[:6], tzinfo=timezone.utc).replace(
+                microsecond=0
+            ).isoformat()
+        except (TypeError, ValueError):
+            pass
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
+
+
+def url_key(url: str) -> str:
+    """Normalised URL used for de-duplication (ignores query/fragment/slash)."""
+    value = (url or "").strip().split("#", 1)[0]
+    value = value.split("?", 1)[0]
+    return value.rstrip("/").lower()
+
+
+def saudi_now_iso() -> str:
+    return datetime.now(SAUDI_TZ).replace(microsecond=0).isoformat()
+
+
+# --------------------------------------------------------------------------- #
+# RSS fetching
+# --------------------------------------------------------------------------- #
+
+def fetch_source(source: dict[str, str], limit: int) -> list[dict[str, str]]:
+    headers = {
+        "User-Agent": USER_AGENT,
+        "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.8",
+    }
+    try:
+        response = requests.get(source["url"], headers=headers, timeout=REQUEST_TIMEOUT)
+        response.raise_for_status()
+    except requests.RequestException as exc:
+        log(f"[warn] {source['name']}: request failed ({exc})")
+        return []
+
+    feed = feedparser.parse(response.content)
+    if not feed.entries:
+        log(f"[warn] {source['name']}: no entries parsed")
+        return []
+
+    items: list[dict[str, str]] = []
+    for index, entry in enumerate(feed.entries[:limit]):
+        link = (entry.get("link") or "").strip()
+        title = clean_text(entry.get("title"))
+        if not link or not title:
+            continue
+        items.append(
+            {
+                "id": f"{source['id']}-{index}",
+                "source_name": source["name"],
+                "title": title,
+                "summary": clean_text(entry_html(entry))[:600],
+                "source_url": link,
+                "image_url": extract_image(entry),
+                "published_at": entry_date(entry),
+            }
+        )
+
+    log(f"[ok] {source['name']}: {len(items)} item(s)")
+    return items
+
+
+# --------------------------------------------------------------------------- #
+# data/news.json
+# --------------------------------------------------------------------------- #
+
+def load_existing() -> dict[str, Any]:
+    if not DATA_FILE.exists():
+        return {"last_updated": None, "articles": []}
+    try:
+        data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        log(f"[warn] could not read {DATA_FILE}: {exc}")
+        return {"last_updated": None, "articles": []}
+    if not isinstance(data, dict):
+        return {"last_updated": None, "articles": []}
+    if not isinstance(data.get("articles"), list):
+        data["articles"] = []
+    return data
+
+
+def write_data(articles: list[dict[str, Any]], dry_run: bool = False) -> None:
+    payload = {"last_updated": saudi_now_iso(), "articles": articles}
+    if dry_run:
+        log("[dry-run] would write:\n" + json.dumps(payload, ensure_ascii=False, indent=2))
+        return
+
+    DATA_FILE.parent.mkdir(parents=True, exist_ok=True)
+    temp_file = DATA_FILE.with_name(DATA_FILE.name + ".tmp")
+    temp_file.write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+    )
+    os.replace(temp_file, DATA_FILE)
+    log(f"[ok] wrote {len(articles)} article(s) to {DATA_FILE}")
+
+
+# --------------------------------------------------------------------------- #
+# AI providers
+# --------------------------------------------------------------------------- #
+
+def build_user_prompt(items: list[dict[str, str]], published_titles: list[str]) -> str:
+    payload = {
+        "published_titles": published_titles,
+        "new_items": [
+            {
+                "id": item["id"],
+                "source": item["source_name"],
+                "title": item["title"],
+                "summary": item["summary"][:350],
+                "has_image": bool(item["image_url"]),
+                "published_at": item["published_at"],
+            }
+            for item in items
+        ],
+    }
+    return (
+        "INPUT_JSON (published_titles = عناوين منشورة مسبقاً، new_items = أخبار جديدة خام):\n"
+        + json.dumps(payload, ensure_ascii=False)
+        + "\n\nأعد الآن JSON فقط."
+    )
+
+
+def call_groq(system_prompt: str, user_prompt: str) -> str:
+    api_key = (os.environ.get("GROQ_API_KEY") or "").strip()
+    if not api_key:
+        raise RuntimeError("GROQ_API_KEY is not set")
+
+    messages = [
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_prompt},
+    ]
+
+    try:
+        from groq import Groq  # type: ignore
+
+        client = Groq(api_key=api_key, timeout=120.0, max_retries=2)
+        completion = client.chat.completions.create(
+            model=GROQ_MODEL,
+            messages=messages,
+            temperature=0.2,
+            max_tokens=4096,
+            response_format={"type": "json_object"},
+        )
+        content = completion.choices[0].message.content
+        if not content:
+            raise RuntimeError("Groq returned an empty response")
+        return str(content)
+    except ImportError:
+        log("[warn] groq package is missing, calling the REST API instead")
+        return call_groq_http(api_key, messages)
+
+
+def call_groq_http(api_key: str, messages: list[dict[str, str]]) -> str:
+    response = requests.post(
+        "https://api.groq.com/openai/v1/chat/completions",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json",
+        },
+        json={
+            "model": GROQ_MODEL,
+            "messages": messages,
+            "temperature": 0.2,
+            "max_tokens": 4096,
+            "response_format": {"type": "json_object"},
+        },
+        timeout=180,
+    )
+    response.raise_for_status()
+    data = response.json()
+    content = data["choices"][0]["message"]["content"]
+    if not content:
+        raise RuntimeError("Groq returned an empty response")
+    return str(content)
+
+
+def gemini_models() -> list[str]:
+    """Requested model first (env override allowed), then the fallback chain."""
+    preferred = (os.environ.get("GEMINI_MODEL") or GEMINI_MODEL).strip() or GEMINI_MODEL
+    models = [preferred]
+    for candidate in GEMINI_FALLBACK_MODELS:
+        if candidate not in models:
+            models.append(candidate)
+    return models
+
+
+def call_gemini(system_prompt: str, user_prompt: str) -> str:
+    api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
+    if not api_key:
+        raise RuntimeError("GEMINI_API_KEY is not set")
+
+    body: dict[str, Any] = {
+        "systemInstruction": {"parts": [{"text": system_prompt}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": {
+            "temperature": 0.2,
+            "responseMimeType": "application/json",
+            "maxOutputTokens": 8192,
+        },
+    }
+
+    last_error: Exception | None = None
+    for model in gemini_models():
+        url = (
+            "https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent"
+        )
+        try:
+            response = requests.post(
+                url,
+                params={"key": api_key},
+                json=body,
+                headers={"Content-Type": "application/json"},
+                timeout=180,
+            )
+
+            if response.status_code == 404:
+                last_error = RuntimeError(
+                    f"Gemini model {model} is unavailable (HTTP 404)"
+                )
+                log(f"[warn] {last_error} — trying the next model")
+                continue
+
+            if response.status_code >= 400:
+                raise RuntimeError(
+                    f"Gemini HTTP {response.status_code}: {response.text[:400]}"
+                )
+
+            data = response.json()
+            candidates = data.get("candidates") or []
+            if not candidates:
+                raise RuntimeError("Gemini returned no candidates")
+            parts = (candidates[0].get("content") or {}).get("parts") or []
+            text = "".join(
+                part.get("text", "") for part in parts if isinstance(part, dict)
+            )
+            if not text.strip():
+                raise RuntimeError("Gemini returned an empty response")
+
+            log(f"[ok] Gemini answered with {model}")
+            return text
+        except requests.RequestException as exc:
+            last_error = exc
+            log(f"[warn] Gemini model {model} failed: {exc} — trying the next model")
+
+    raise RuntimeError(f"Every Gemini model failed (last error: {last_error})")
+
+
+def parse_ai_json(raw: str) -> dict[str, Any]:
+    """Parse the first JSON object found in an LLM answer."""
+    text = (raw or "").strip()
+    text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
+    text = re.sub(r"\s*```$", "", text).strip()
+
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        pass
+
+    start, end = text.find("{"), text.rfind("}")
+    if start != -1 and end > start:
+        return json.loads(text[start : end + 1])
+    raise ValueError("AI response did not contain a JSON object")
+
+
+def run_ai(items: list[dict[str, str]], titles: list[str]) -> dict[str, Any]:
+    user_prompt = build_user_prompt(items, titles)
+    groq_error = None
+
+    if (os.environ.get("GROQ_API_KEY") or "").strip():
+        try:
+            log(f"[ai] Groq ({GROQ_MODEL}) ...")
+            return parse_ai_json(call_groq(SYSTEM_PROMPT, user_prompt))
+        except Exception as exc:  # noqa: BLE001 - broad on purpose (rate limits, JSON, network)
+            groq_error = exc
+            log(f"[warn] Groq failed: {exc}")
+    else:
+        log("[warn] GROQ_API_KEY is missing, skipping Groq")
+
+    if (os.environ.get("GEMINI_API_KEY") or "").strip():
+        try:
+            log(f"[ai] Gemini fallback ({GEMINI_MODEL}) ...")
+            return parse_ai_json(call_gemini(SYSTEM_PROMPT, user_prompt))
+        except Exception as exc:  # noqa: BLE001
+            log(f"[error] Gemini failed: {exc}")
+            raise RuntimeError(
+                f"All AI providers failed (Groq: {groq_error}; Gemini: {exc})"
+            ) from exc
+
+    raise RuntimeError(f"All AI providers failed (Groq: {groq_error}; Gemini: not configured)")
+
+
+# --------------------------------------------------------------------------- #
+# AI output → final articles
+# --------------------------------------------------------------------------- #
+
+def normalize_articles(
+    ai_payload: dict[str, Any],
+    raw_by_id: dict[str, dict[str, str]],
+    blocked_urls: set[str],
+) -> list[dict[str, str]]:
+    ai_articles = ai_payload.get("articles")
+    if not isinstance(ai_articles, list):
+        raise ValueError("AI JSON is missing the 'articles' array")
+
+    result: list[dict[str, str]] = []
+    used_urls = set(blocked_urls)
+
+    for item in ai_articles:
+        if not isinstance(item, dict):
+            continue
+
+        primary = raw_by_id.get(str(item.get("primary_id", "")).strip())
+        if not primary:
+            log(f"[skip] unknown primary_id: {item.get('primary_id')!r}")
+            continue
+
+        key = url_key(primary["source_url"])
+        if not key or key in used_urls:
+            continue
+
+        headline = clean_text(item.get("headline"))
+        summary = clean_text(item.get("summary"))
+        if len(headline) < 8 or len(summary) < 20:
+            log(f"[skip] too short: {headline!r}")
+            continue
+
+        category = str(item.get("category", "")).strip()
+        if category not in CATEGORIES:
+            category = "أنمي"
+
+        result.append(
+            {
+                "headline": headline,
+                "summary": summary,
+                "category": category,
+                "source_name": primary["source_name"],
+                "source_url": primary["source_url"],
+                "image_url": primary["image_url"] or "",
+                "published_at": primary["published_at"],
+            }
+        )
+        used_urls.add(key)
+
+    return result
+
+
+def merge_with_history(
+    new_articles: list[dict[str, str]], existing: list[dict[str, Any]]
+) -> list[dict[str, str]]:
+    """New articles first, then the existing ones, de-duplicated and capped."""
+    merged: list[dict[str, str]] = []
+    seen: set[str] = set()
+
+    for article in list(new_articles) + list(existing):
+        if not isinstance(article, dict):
+            continue
+        url = str(article.get("source_url") or "")
+        key = url_key(url)
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        merged.append(
+            {
+                "headline": str(article.get("headline") or ""),
+                "summary": str(article.get("summary") or ""),
+                "category": (
+                    article.get("category")
+                    if article.get("category") in CATEGORIES
+                    else "أنمي"
+                ),
+                "source_name": str(article.get("source_name") or ""),
+                "source_url": url,
+                "image_url": str(article.get("image_url") or ""),
+                "published_at": str(article.get("published_at") or ""),
+            }
+        )
+
+    merged.sort(key=lambda article: str(article.get("published_at") or ""), reverse=True)
+    return merged[:MAX_ARTICLES]
+
+
+# --------------------------------------------------------------------------- #
+# Main
+# --------------------------------------------------------------------------- #
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Fetch, de-duplicate and translate anime news.")
+    parser.add_argument("--dry-run", action="store_true", help="print JSON, do not write the file")
+    parser.add_argument(
+        "--max-per-source",
+        type=int,
+        default=DEFAULT_PER_SOURCE,
+        help=f"items per feed (default {DEFAULT_PER_SOURCE})",
+    )
+    parser.add_argument("--verbose", action="store_true", help="extra logging")
+    args = parser.parse_args()
+
+    started = time.time()
+    existing_data = load_existing()
+    existing_articles = [a for a in existing_data.get("articles", []) if isinstance(a, dict)]
+
+    blocked_urls = {
+        url_key(str(a.get("source_url") or "")) for a in existing_articles
+    }
+    blocked_urls.discard("")
+
+    published_titles = [
+        str(a.get("headline") or "")
+        for a in existing_articles[:HISTORY_TITLES]
+        if a.get("headline")
+    ]
+
+    raw_items: list[dict[str, str]] = []
+    for source in SOURCES:
+        raw_items.extend(fetch_source(source, max(1, args.max_per_source)))
+
+    raw_by_id = {item["id"]: item for item in raw_items}
+
+    fresh: list[dict[str, str]] = []
+    for item in raw_items:
+        key = url_key(item["source_url"])
+        if not key or key in blocked_urls:
+            continue
+        blocked_urls.add(key)
+        fresh.append(item)
+
+    log(f"[info] {len(existing_articles)} stored, {len(raw_items)} fetched, {len(fresh)} new")
+
+    if not fresh:
+        log("[done] nothing new — data/news.json left untouched")
+        return 0
+
+    if args.verbose:
+        for item in fresh:
+            log(f"  - [{item['source_name']}] {item['title']}")
+
+    if args.dry_run:
+        log("[dry-run] raw new items:")
+        log(json.dumps(fresh, ensure_ascii=False, indent=2))
+        return 0
+
+    if not (os.environ.get("GROQ_API_KEY") or os.environ.get("GEMINI_API_KEY")):
+        log("[error] neither GROQ_API_KEY nor GEMINI_API_KEY is available")
+        return 1
+
+    try:
+        ai_payload = run_ai(fresh, published_titles)
+    except Exception as exc:  # noqa: BLE001
+        log(f"[error] {exc}")
+        return 1
+
+    blocked_for_ai = {
+        url_key(str(a.get("source_url") or "")) for a in existing_articles
+    }
+    blocked_for_ai.discard("")
+
+    new_articles = normalize_articles(ai_payload, raw_by_id, blocked_for_ai)
+    log(f"[ai] accepted {len(new_articles)} article(s) after merge/filter")
+
+    if not new_articles:
+        log("[done] AI produced no publishable articles — nothing to write")
+        return 0
+
+    final_articles = merge_with_history(new_articles, existing_articles)
+    write_data(final_articles, dry_run=args.dry_run)
+
+    elapsed = time.time() - started
+    log(
+        f"[done] {len(new_articles)} new, {len(final_articles)} total "
+        f"in {elapsed:.1f}s · last_updated={saudi_now_iso()}"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except (AttributeError, ValueError):
+        pass
+    raise SystemExit(main())
