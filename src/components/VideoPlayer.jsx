@@ -81,7 +81,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   const [fullscreen, setFullscreen]   = useState(false);
   const [showUi, setShowUi]           = useState(true);
   const [showSettings, setShowSettings] = useState(false);
-  const [showEpisodes, setShowEpisodes] = useState(false);
+  const [showEpisodes, setShowEpisodes] = useState(() => !local);
   const [speed, setSpeed]             = useState(1);
   const [quality, setQuality]         = useState('auto');
   const [qualities, setQualities]     = useState([]);
@@ -836,8 +836,16 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
             <div className="px-4 py-3">
               <div className="flex items-center justify-between mb-3">
                 <button onClick={() => setShowEpisodes(false)} className="text-white/50 hover:text-white"><X size={14} /></button>
-                <p className="text-xs text-white/60 font-bold">{loadingEps ? 'جاري التحميل...' : `${epCount} حلقة`}</p>
+                <div className="text-right">
+                  <p className="text-sm text-white font-black">قائمة الحلقات</p>
+                  <p className="text-[10px] text-white/55">{loadingEps ? 'جاري التحميل...' : `${episodeList.length || epCount} حلقة · ${watchedEps.length} مشاهدة`}</p>
+                </div>
               </div>
+              {!loadingEps && epCount > 0 && (
+                <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div className="h-full rounded-full transition-all" style={{ width: `${Math.min(100, Math.round(watchedEps.length / epCount * 100))}%`, background: ACCENT }} />
+                </div>
+              )}
               <EpisodeGrid
                 episodeList={episodeList}
                 totalEpisodes={totalEpisodes}
@@ -847,6 +855,11 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
                 malId={malId}
                 completed={['Finished Airing', 'Finished', 'Complete', 'Completed', 'مكتمل'].includes(workStatus)}
                 onSelect={changeEpisode}
+                onToggleWatched={epId => setWatchedEps(prev => {
+                  const next = prev.includes(epId) ? prev.filter(id => id !== epId) : [...prev, epId];
+                  saveW(malId, next);
+                  return next;
+                })}
                 onMarkAllWatched={ids => {
                   setWatchedEps(prev => {
                     const merged = [...new Set([...prev, ...ids])];

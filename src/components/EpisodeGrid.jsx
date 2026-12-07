@@ -3,7 +3,7 @@
  */
 import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Check, Loader2, Eye, EyeOff } from 'lucide-react';
+import { Search, Check, Loader2, Eye, EyeOff, ListFilter } from 'lucide-react';
 
 export default function EpisodeGrid({
   episodeList = [],
@@ -13,22 +13,30 @@ export default function EpisodeGrid({
   loadingEps = false,
   onSelect,
   onMarkAllWatched,
+  onToggleWatched,
   completed = false,
 }) {
   const [search, setSearch] = useState('');
+  const [filter, setFilter] = useState('all');
   const [bulkMode, setBulkMode] = useState(false);
   const [selected, setSelected] = useState(new Set());
 
   const epCount = episodeList.length || totalEpisodes || 0;
+  const displayEpisodes = episodeList.length
+    ? episodeList
+    : Array.from({ length: Math.min(totalEpisodes || 0, 500) }, (_, index) => ({ mal_id: index + 1 }));
 
   const filteredEps = useMemo(() => {
-    if (!search.trim()) return episodeList;
-    const q = search.toLowerCase();
-    return episodeList.filter(ep =>
-      String(ep.mal_id).includes(q) ||
-      (ep.title && ep.title.toLowerCase().includes(q))
-    );
-  }, [episodeList, search]);
+    const q = search.trim().toLowerCase();
+    return displayEpisodes.filter(ep => {
+      const id = ep.mal_id ?? ep.episode ?? ep.id;
+      const watched = watchedEps.includes(id) || watchedEps.includes(Number(id));
+      if (filter === 'unwatched' && watched) return false;
+      if (filter === 'watched' && !watched) return false;
+      if (filter === 'filler' && !ep.filler) return false;
+      return !q || String(id).includes(q) || (ep.title && ep.title.toLowerCase().includes(q));
+    });
+  }, [displayEpisodes, filter, search, watchedEps]);
 
   const toggleSelected = useCallback((epId) => {
     setSelected(prev => {
@@ -47,11 +55,11 @@ export default function EpisodeGrid({
 
   const handleMarkUpTo = useCallback((epId) => {
     if (!episodeList.length) return;
-    const idx = episodeList.findIndex(e => e.mal_id === epId);
+    const idx = displayEpisodes.findIndex(e => (e.mal_id ?? e.episode ?? e.id) === epId);
     if (idx < 0) return;
-    const ids = episodeList.slice(0, idx + 1).map(e => e.mal_id);
+    const ids = displayEpisodes.slice(0, idx + 1).map(e => e.mal_id ?? e.episode ?? e.id);
     onMarkAllWatched?.(ids);
-  }, [episodeList, onMarkAllWatched]);
+  }, [displayEpisodes, onMarkAllWatched]);
 
   if (loadingEps) {
     return (
@@ -65,14 +73,14 @@ export default function EpisodeGrid({
   if (epCount === 0) return <p className="text-xs text-muted-foreground text-center py-6">لا توجد حلقات متاحة</p>;
 
   const watchedCount = watchedEps.length;
-  const progressPct = epCount > 0 ? Math.round((watchedCount / epCount) * 100) : 0;
+  const progressPct = epCount > 0 ? Math.min(100, Math.round((watchedCount / epCount) * 100)) : 0;
 
   return (
     <div className="space-y-3" dir="rtl">
       {watchedCount > 0 && (
         <div>
           <div className="flex justify-between text-[10px] text-muted-foreground mb-1">
-            <span>{watchedCount}/{epCount} مشاهَدة</span>
+            <span>{Math.min(watchedCount, epCount)}/{epCount} مشاهَدة</span>
             <span>{progressPct}%</span>
           </div>
           <div className="h-1.5 rounded-full bg-muted/20 overflow-hidden">
@@ -107,64 +115,57 @@ export default function EpisodeGrid({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pb-1">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        <ListFilter size={13} className="shrink-0 text-muted-foreground" />
+        {[['all', 'الكل'], ['unwatched', 'غير مشاهدة'], ['watched', 'مشاهدة'], ['filler', 'حشو']].map(([key, label]) => (
+          <button key={key} onClick={() => setFilter(key)}
+            className={`shrink-0 rounded-full border px-2.5 h-7 text-[9px] font-bold ${filter === key ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
+            {label}
+          </button>
+        ))}
+        <span className="mr-auto shrink-0 text-[9px] text-muted-foreground">{filteredEps.length} حلقة</span>
+      </div>
+
+      <div className="grid grid-cols-4 sm:grid-cols-6 gap-2 max-h-72 overflow-y-auto pb-2 pr-1">
         {filteredEps.length > 0 ? (
           filteredEps.map(ep => {
-            const epId = ep.mal_id;
-            const isWatched = watchedEps.includes(epId);
-            const isCurrent = epId === currentEpisode;
+            const epId = ep.mal_id ?? ep.episode ?? ep.id;
+            const isWatched = watchedEps.includes(epId) || watchedEps.includes(Number(epId));
+            const isCurrent = Number(epId) === Number(currentEpisode);
             const isSelected = selected.has(epId);
             return (
-              <motion.button key={epId} whileTap={{ scale: 0.92 }}
-                onClick={() => bulkMode ? toggleSelected(epId) : onSelect(epId)}
-                onContextMenu={(e) => { e.preventDefault(); handleMarkUpTo(epId); }}
-                title={ep.title || `حلقة ${epId}`}
-                className={`relative min-w-[42px] px-2 h-9 rounded-xl text-[10px] font-black transition-all select-none ${
-                  isCurrent ? 'bg-red-600 text-white shadow-lg shadow-red-900/50'
-                  : isSelected ? 'bg-primary/30 text-primary border border-primary/50'
-                  : ep.filler ? 'bg-orange-900/30 text-orange-400 hover:bg-orange-900/50'
-                  : isWatched ? 'bg-muted/20 text-muted-foreground/50'
-                  : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
-                }`}>
-                {epId}
-                <button
-                  type="button"
-                  onClick={(e) => { e.stopPropagation(); onSelect?.(epId); }}
-                  aria-label={isWatched ? 'إزالة علامة المشاهدة' : 'تعليم كمشاهدة'}
-                  className={`absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center border ${
-                    completed ? 'bg-red-600 border-red-400/80 text-white'
-                    : isWatched ? 'bg-emerald-500 border-emerald-300/80 text-black'
-                    : 'bg-black/85 border-white/25 text-white/55'
-                  }`}
-                >
+              <motion.div key={epId} whileTap={{ scale: 0.97 }} className="relative min-w-0">
+                <button onClick={() => bulkMode ? toggleSelected(epId) : onSelect(epId)}
+                  onContextMenu={(e) => { e.preventDefault(); handleMarkUpTo(epId); }}
+                  title={ep.title || `حلقة ${epId}`}
+                  className={`w-full min-h-[58px] rounded-xl border px-1.5 pt-1.5 pb-2 text-right transition-all ${
+                    isCurrent ? 'border-red-500/60 bg-red-600/20 text-white'
+                    : isSelected ? 'border-primary/50 bg-primary/20 text-primary'
+                    : ep.filler ? 'border-orange-500/20 bg-orange-900/20 text-orange-300'
+                    : isWatched ? 'border-border/20 bg-muted/10 text-muted-foreground/70'
+                    : 'border-border/30 bg-muted/20 text-foreground hover:border-primary/40'
+                  }`}>
+                  <span className="flex items-center justify-between gap-1">
+                    <span className="text-[11px] font-black">الحلقة {epId}</span>
+                    {isWatched && <Check size={11} className="text-emerald-400" />}
+                  </span>
+                  {ep.title && <span className="mt-1 block truncate text-[9px] opacity-65">{ep.title}</span>}
+                  {ep.filler && <span className="mt-1 block text-[8px] text-orange-300/70">حشو</span>}
+                </button>
+                <button type="button" onClick={() => onToggleWatched?.(epId)}
+                  aria-label={isWatched ? `إزالة علامة مشاهدة الحلقة ${epId}` : `تعليم الحلقة ${epId} كمشاهدة`}
+                  className={`absolute left-1 top-1 flex h-5 w-5 items-center justify-center rounded-full border ${
+                    completed ? 'border-red-400/80 bg-red-600 text-white'
+                    : isWatched ? 'border-emerald-300/80 bg-emerald-500 text-black'
+                    : 'border-white/20 bg-black/70 text-white/60'
+                  }`}>
                   {completed ? <Check size={9} strokeWidth={3} /> : isWatched ? <Eye size={10} /> : <EyeOff size={10} />}
                 </button>
-                {isWatched && !isCurrent && !completed && (
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full flex items-center justify-center">
-                    <Check size={7} className="text-black" strokeWidth={3} />
-                  </span>
-                )}
-              </motion.button>
+              </motion.div>
             );
           })
         ) : (
-          Array.from({ length: Math.min(epCount, 500) }, (_, i) => i + 1).map(ep => {
-            const isWatched = watchedEps.includes(ep);
-            const isCurrent = ep === currentEpisode;
-            return (
-              <button key={ep} onClick={() => bulkMode ? toggleSelected(ep) : onSelect(ep)}
-                className={`relative w-9 h-9 rounded-xl text-[11px] font-black transition-all ${
-                  isCurrent ? 'bg-red-600 text-white' : isWatched ? 'bg-muted/20 text-muted-foreground/50' : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
-                }`}>
-                {ep}
-                {isWatched && !isCurrent && (
-                  <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full flex items-center justify-center">
-                    <Check size={7} className="text-black" strokeWidth={3} />
-                  </span>
-                )}
-              </button>
-            );
-          })
+          <p className="col-span-full py-4 text-center text-xs text-muted-foreground">لا توجد حلقات مطابقة لهذا البحث أو الفلتر</p>
         )}
       </div>
     </div>

@@ -13,8 +13,8 @@ const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === n
 const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
 const readerBg = () => pref('zord_manga_bg', '#000000');
 
-function Shell({ children }) {
-  return <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: readerBg() }} dir="rtl">{children}</div>;
+function Shell({ children, background, ...props }) {
+  return <div {...props} className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background }} dir="rtl">{children}</div>;
 }
 
 // If a MangaDex page can't load directly, retry it once through our image relay.
@@ -66,7 +66,11 @@ export default function MangaReader({
   const [gap, setGap] = useState(() => pref('zord_manga_gap', '0'));
   const [brightness, setBrightness] = useState(() => pref('zord_manga_brightness', '100'));
   const [keepAwake, setKeepAwake] = useState(() => pref('zord_manga_wake', 'false') === 'true');
+  const [background, setBackground] = useState(readerBg);
+  const [hideDelay, setHideDelay] = useState(() => pref('zord_reader_hide_delay', '0'));
+  const [preloadCount, setPreloadCount] = useState(() => pref('zord_reader_preload', '3'));
   const wakeRef = useRef(null);
+  const hideTimerRef = useRef(null);
   const scrollRef = useRef(null);
   const pageRefs = useRef([]);
 
@@ -82,10 +86,11 @@ export default function MangaReader({
   // Report progress
   useEffect(() => { if (pages.length) onPageChange?.(page, pages.length); }, [page, pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Preload the next 3 pages (and the previous one)
+  // Preload nearby pages to make page turns feel immediate.
   useEffect(() => {
     const keep = [];
-    for (let i = page - 1; i <= page + 3; i++) {
+    const ahead = Number(preloadCount);
+    for (let i = page - 1; i <= page + ahead; i++) {
       if (i < 0 || i >= pages.length) continue;
       const img = new Image();
       img.decoding = 'async';
@@ -93,7 +98,7 @@ export default function MangaReader({
       keep.push(img);
     }
     return () => { keep.length = 0; };
-  }, [page, pages]);
+  }, [page, pages, preloadCount]);
 
   // Vertical mode: track the page in view
   useEffect(() => {
@@ -124,6 +129,7 @@ export default function MangaReader({
 
   useEffect(() => {
     const h = (e) => {
+      revealUi();
       if (e.key === 'Escape') onClose?.();
       if (mode !== 'paged') return;
       if (e.key === 'ArrowLeft') (rtl ? next : prev)();
@@ -131,7 +137,7 @@ export default function MangaReader({
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [mode, rtl, next, prev, onClose]);
+  }, [mode, rtl, next, prev, onClose, revealUi]);
 
   const changeMode = (m) => { setMode(m); setPref('zord_reader_mode', m); };
   const toggleRtl = () => { setRtl(v => { setPref('zord_reader_rtl', !v); return !v; }); };
@@ -150,6 +156,17 @@ export default function MangaReader({
       wakeRef.current = null;
     };
   }, [keepAwake]);
+
+  const revealUi = useCallback(() => {
+    setUi(true);
+    clearTimeout(hideTimerRef.current);
+    if (Number(hideDelay) > 0) hideTimerRef.current = setTimeout(() => setUi(false), Number(hideDelay) * 1000);
+  }, [hideDelay]);
+
+  useEffect(() => {
+    if (Number(hideDelay) > 0) revealUi();
+    return () => clearTimeout(hideTimerRef.current);
+  }, [hideDelay, revealUi]);
 
   // Paged mode taps: outer thirds turn the page, middle toggles the bars
   const onPagedTap = (e) => {
@@ -182,7 +199,7 @@ export default function MangaReader({
         <button onClick={() => setPanel(v => !v)} aria-label="إعدادات القارئ" className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${panel ? 'bg-white/25' : 'bg-white/10'}`}><Settings2 size={17} /></button>
       </div>
       {panel && (
-        <div className="mx-3 mb-2 rounded-2xl bg-black/85 border border-white/10 p-3 space-y-2.5">
+        <div className="mx-3 mb-2 max-h-[58vh] overflow-y-auto rounded-2xl bg-black/90 border border-white/10 p-3 space-y-2.5">
           <div className="flex gap-1.5">
             {[['vertical', 'تمرير عمودي', Rows3], ['paged', 'صفحة بصفحة', BookOpen]].map(([m, l, I]) => (
               <button key={m} onClick={() => changeMode(m)}
@@ -209,10 +226,32 @@ export default function MangaReader({
               تباعد الصفحات <span dir="ltr" className="font-bold text-white">{gap}px</span>
               <input type="range" min="0" max="24" value={gap} onChange={e => { setGap(e.target.value); setPref('zord_manga_gap', e.target.value); }} className="mt-1 w-full accent-neon" />
             </label>
+            <label className="rounded-xl bg-white/10 px-2 py-2 text-[10px] text-white/70">
+              التحميل المسبق <span dir="ltr" className="font-bold text-white">{preloadCount} صفحات</span>
+              <input type="range" min="1" max="6" value={preloadCount} onChange={e => { setPreloadCount(e.target.value); setPref('zord_reader_preload', e.target.value); }} className="mt-1 w-full accent-neon" />
+            </label>
+            <label className="rounded-xl bg-white/10 px-2 py-2 text-[10px] text-white/70">
+              إخفاء الأدوات تلقائياً
+              <select value={hideDelay} onChange={e => { setHideDelay(e.target.value); setPref('zord_reader_hide_delay', e.target.value); }}
+                className="mt-1 block w-full rounded-lg bg-black/50 px-2 py-1 text-white">
+                <option value="0">إيقاف</option><option value="3">بعد 3 ثوانٍ</option><option value="5">بعد 5 ثوانٍ</option><option value="10">بعد 10 ثوانٍ</option>
+              </select>
+            </label>
             <button onClick={() => { setKeepAwake(v => { setPref('zord_manga_wake', !v); return !v; }); }}
               className={`rounded-xl px-2 py-2 text-[10px] font-bold ${keepAwake ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/75'}`}>
               إبقاء الشاشة تعمل
             </button>
+          </div>
+          <div className="rounded-xl bg-white/10 px-2 py-2">
+            <p className="mb-2 text-[10px] text-white/70">خلفية القارئ</p>
+            <div className="flex items-center gap-2">
+              {[['#000000', 'أسود'], ['#171717', 'رمادي'], ['#f4f0e6', 'ورقي']].map(([color, label]) => (
+                <button key={color} onClick={() => { setBackground(color); setPref('zord_manga_bg', color); }}
+                  aria-label={label} title={label}
+                  className={`h-7 flex-1 rounded-lg border ${background === color ? 'border-neon ring-1 ring-neon' : 'border-white/20'}`}
+                  style={{ background: color }} />
+              ))}
+            </div>
           </div>
         </div>
       )}
@@ -250,7 +289,7 @@ export default function MangaReader({
   );
 
   if (loading) return (
-    <Shell>{header}
+    <Shell background={background}>{header}
       <div className="flex-1 flex flex-col items-center justify-center gap-3">
         <Loader2 size={30} className="text-neon animate-spin" />
         <p className="text-white/60 text-xs">جاري تحميل الفصل…</p>
@@ -259,7 +298,7 @@ export default function MangaReader({
   );
 
   if (error || !pages.length) return (
-    <Shell>{header}
+    <Shell background={background}>{header}
       <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
         <AlertCircle size={34} className="text-orange-400" />
         <p className="text-white/80 text-sm font-bold">{error || 'لا توجد صفحات في هذا الفصل'}</p>
@@ -273,10 +312,10 @@ export default function MangaReader({
   );
 
   return (
-    <Shell>
+    <Shell background={background} onPointerMove={revealUi} onTouchStart={revealUi}>
       {header}
       {mode === 'vertical' ? (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)} style={{ filter: `brightness(${brightness}%)` }}>
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => { if (Number(hideDelay) === 0) setUi(v => !v); else revealUi(); }} style={{ filter: `brightness(${brightness}%)` }}>
           <div className="mx-auto" style={{ maxWidth: `${Math.round(768 * Number(pageWidth) / 100)}px`, paddingInline: 0 }}>
             {pages.map((src, idx) => (
               <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full" style={{ minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined, marginBottom: `${gap}px` }}>
@@ -292,7 +331,7 @@ export default function MangaReader({
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={onPagedTap} style={{ filter: `brightness(${brightness}%)` }}>
+        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={e => { revealUi(); onPagedTap(e); }} style={{ filter: `brightness(${brightness}%)` }}>
           <div style={{ width: `${pageWidth}%`, height: '85dvh' }} className="flex items-center justify-center">
             <PageImg key={pages[page]} src={pages[page]} alt={`صفحة ${page + 1}`} className="max-w-full max-h-[85vh] mx-auto object-contain" eager />
           </div>
