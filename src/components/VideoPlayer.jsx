@@ -14,8 +14,9 @@ import {
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import EpisodeGrid from './EpisodeGrid';
-import { saveContinue } from '../lib/continueStore';
+import { getContinueFor, saveContinue } from '../lib/continueStore';
 import { subtitleFileToUrl, guessSubtitleLang } from '../lib/subtitles';
+import { jikanGet } from '../lib/jikan';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -29,12 +30,33 @@ const EMBED_SOURCES = [];
 
 // ── Local storage helpers ────────────────────────────────────────────────────
 const wKey  = id => `zord_watched_${id}`;
-const loadW = id => { try { return JSON.parse(localStorage.getItem(wKey(id)) || '[]'); } catch { return []; } };
-const saveW = (id, arr) => localStorage.setItem(wKey(id), JSON.stringify(arr));
+const loadW = id => {
+  try {
+    const value = JSON.parse(localStorage.getItem(wKey(id)) || '[]');
+    return Array.isArray(value) ? value.filter(Number.isFinite) : [];
+  } catch { return []; }
+};
+const saveW = (id, arr) => {
+  try { localStorage.setItem(wKey(id), JSON.stringify(arr)); } catch { /* storage unavailable */ }
+};
 
 const pKey  = (id, ep) => `zord_pos_${id}_${ep}`;
 const loadP = (id, ep) => { try { return parseFloat(localStorage.getItem(pKey(id, ep)) || '0'); } catch { return 0; } };
-const saveP = (id, ep, t) => localStorage.setItem(pKey(id, ep), String(t));
+const saveP = (id, ep, t) => { try { localStorage.setItem(pKey(id, ep), String(t)); } catch { /* storage unavailable */ } };
+const lastEpisodeKey = id => `zord_last_episode_${id}`;
+const getSavedEpisode = id => {
+  const savedProgress = Number(getContinueFor('anime', String(id))?.number);
+  if (Number.isInteger(savedProgress) && savedProgress > 0) return savedProgress;
+  try {
+    const saved = Number(localStorage.getItem(lastEpisodeKey(id)));
+    if (Number.isInteger(saved) && saved > 0) return saved;
+  } catch { /* storage unavailable */ }
+  return 1;
+};
+const hasSavedEpisode = id => {
+  if (getContinueFor('anime', String(id))) return true;
+  try { return localStorage.getItem(lastEpisodeKey(id)) !== null; } catch { return false; }
+};
 
 // Per-episode stream + subtitle sources (Arabic first by default)
 const directKey = (id, ep) => `zord_direct_${id}_${ep}`;
@@ -49,7 +71,7 @@ const fmt = s => {
 };
 
 // ── Main Component ───────────────────────────────────────────────────────────
-export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local, workStatus }) {
+export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local = null, workStatus }) {
   // `local` = { url, title, subs: [{ lang, label, url }] } — a video file opened from this device
   const videoRef      = useRef(null);
   const hlsRef        = useRef(null);
@@ -60,9 +82,18 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
 
   // Episode state
   const playerRef = useRef(null);
-  const [episode, setEpisode]         = useState(1);
+  const [episode, setEpisode]         = useState(() => getSavedEpisode(malId));
   const [episodeList, setEpisodeList] = useState([]);
-  const [loadingEps, setLoadingEps]   = useState(true);
+  const [loadingEps, setLoadingEps]   = useState(Boolean(malId));
+  const [refreshingEps, setRefreshingEps] = useState(false);
+  const [episodesError, setEpisodesError] = useState(null);
+  const episodeListRef = useRef([]);
+  const episodeFetchRef = useRef(false);
+  const episodeRequestIdRef = useRef(0);
+  const lastEpisodeFetchRef = useRef(0);
+  const expectedEpisodeCountRef = useRef(totalEpisodes);
+  expectedEpisodeCountRef.current = totalEpisodes;
+  const userSelectedEpisodeRef = useRef(false);
   const [watchedEps, setWatchedEps]   = useState(() => loadW(malId));
 
   // Playback state
@@ -70,6 +101,8 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   const [videoUrl, setVideoUrl]       = useState(null);   // resolved m3u8/mp4
   const [loadingVideo, setLoadingVideo] = useState(true);
   const [allFailed, setAllFailed]     = useState(false);
+  const [playbackError, setPlaybackError] = useState(null);
+  const [sourceError, setSourceError] = useState(null);
   const [currentSrcKey, setCurrentSrcKey] = useState(EMBED_SOURCES[0]?.key || 'direct');
 
   // Player controls state
@@ -95,44 +128,122 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
 
   // Auto-next
   const [autoNextCountdown, setAutoNextCountdown] = useState(null);
-  const [autoPlay] = useState(() => localStorage.getItem('zord_autoplay') !== 'false');
+  const [autoPlay, setAutoPlay] = useState(() => {
+    try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; }
+  });
 
   const epCount  = episodeList.length || totalEpisodes || 0;
   const canNext  = epCount > 0 && episode < epCount;
   const canPrev  = episode > 1;
 
-  // ── Fetch episode list ────────────────────────────────────────────────────
-  useEffect(() => {
-    if (!malId) return;
-    setLoadingEps(true);
-    let cancelled = false;
-    (async () => {
-      let all = [], page = 1, hasNext = true;
-      while (hasNext && page <= 20 && !cancelled) {
-        try {
-          const r = await fetch(`https://api.jikan.moe/v4/anime/${malId}/episodes?page=${page}`);
-          const j = await r.json();
-          all = [...all, ...(j.data || [])];
-          hasNext = j.pagination?.has_next_page ?? false;
-          page++;
-          if (hasNext) await new Promise(r => setTimeout(r, 400));
-        } catch { hasNext = false; }
+  // ── Fetch every available episode page; refresh on return and periodically ──
+  const loadEpisodes = useCallback(async (
+    /** @type {{ force?: boolean, signal?: AbortSignal }} */ options = {},
+  ) => {
+    const { force = false, signal } = options;
+    if (!malId || episodeFetchRef.current) return;
+    episodeFetchRef.current = true;
+    const requestId = ++episodeRequestIdRef.current;
+    const hasCachedList = episodeListRef.current.length > 0;
+    setLoadingEps(!hasCachedList);
+    setRefreshingEps(hasCachedList);
+    setEpisodesError(null);
+    try {
+      const all = [];
+      let page = 1;
+      let hasNext = true;
+      while (hasNext) {
+        if (signal?.aborted || requestId !== episodeRequestIdRef.current) return;
+        const result = await jikanGet(`/anime/${malId}/episodes?page=${page}`, {
+          allowCache: !force,
+          signal,
+        });
+        if (!Array.isArray(result?.data)) {
+          throw new Error('استجابة قائمة الحلقات غير صالحة');
+        }
+        const batch = result.data;
+        if (!batch.length && result.pagination?.has_next_page) {
+          throw new Error('تعذّر تحميل بقية صفحات الحلقات');
+        }
+        all.push(...batch);
+        hasNext = result.pagination?.has_next_page === true;
+        page += 1;
+        if (hasNext) await new Promise(resolve => setTimeout(resolve, 400));
       }
-      if (!cancelled) { setEpisodeList(all); setLoadingEps(false); }
-    })();
-    return () => { cancelled = true; };
+      if (!all.length && expectedEpisodeCountRef.current > 0) {
+        throw new Error('لم يُرجع مصدر الحلقات أي نتائج');
+      }
+      episodeListRef.current = all;
+      setEpisodeList(all);
+      lastEpisodeFetchRef.current = Date.now();
+    } catch (error) {
+      if (!signal?.aborted && requestId === episodeRequestIdRef.current) {
+        setEpisodesError(error?.message || 'تعذّر تحميل الحلقات من Jikan');
+      }
+    } finally {
+      if (requestId === episodeRequestIdRef.current) {
+        episodeFetchRef.current = false;
+      }
+      if (!signal?.aborted && requestId === episodeRequestIdRef.current) {
+        setLoadingEps(false);
+        setRefreshingEps(false);
+      }
+    }
   }, [malId]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    loadEpisodes({ signal: controller.signal });
+    const refreshIfStale = () => {
+      if (
+        document.visibilityState === 'visible'
+        && Date.now() - lastEpisodeFetchRef.current >= 15 * 60 * 1000
+      ) {
+        loadEpisodes({ force: true });
+      }
+    };
+    const interval = window.setInterval(refreshIfStale, 15 * 60 * 1000);
+    document.addEventListener('visibilitychange', refreshIfStale);
+    return () => {
+      controller.abort();
+      episodeRequestIdRef.current += 1;
+      episodeFetchRef.current = false;
+      window.clearInterval(interval);
+      document.removeEventListener('visibilitychange', refreshIfStale);
+    };
+  }, [loadEpisodes]);
+
+  useEffect(() => {
+    episodeListRef.current = episodeList;
+  }, [episodeList]);
 
   // ── Load watch history ────────────────────────────────────────────────────
   useEffect(() => {
     if (!malId) return;
+    const localContinue = getContinueFor('anime', String(malId));
+    if (localContinue || hasSavedEpisode(malId)) {
+      setEpisode(getSavedEpisode(malId));
+      return;
+    }
     base44.entities.WatchHistory.filter({ malId })
       .then(results => {
-        if (results[0]) {
+        const saved = Number(results[0]?.episodeNumber);
+        if (!userSelectedEpisodeRef.current && Number.isInteger(saved) && saved > 0) {
           historyIdRef.current = results[0].id;
-          setEpisode(results[0].episodeNumber || 1);
+          setEpisode(saved);
+          try { localStorage.setItem(lastEpisodeKey(malId), String(saved)); } catch { /* storage unavailable */ }
         }
       }).catch(() => {});
+  }, [malId]);
+
+  useEffect(() => {
+    episodeListRef.current = [];
+    lastEpisodeFetchRef.current = 0;
+    historyIdRef.current = null;
+    userSelectedEpisodeRef.current = false;
+    setEpisodeList([]);
+    setWatchedEps(loadW(malId));
+    setEpisode(getSavedEpisode(malId));
   }, [malId]);
 
   // ── Mark watched if completed ─────────────────────────────────────────────
@@ -154,6 +265,8 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   const resolveVideo = useCallback(async (ep, startIdx = 0) => {
     setLoadingVideo(true);
     setAllFailed(false);
+    setPlaybackError(null);
+    setSourceError(null);
     setVideoUrl(null);
     setPlaying(false);
     setHlsSubs([]);
@@ -174,9 +287,19 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     });
 
     // A direct stream the user attached to this episode wins over every embed
-    const savedDirect = localStorage.getItem(directKey(malId, ep)) || '';
+    let savedDirect = '';
+    try { savedDirect = localStorage.getItem(directKey(malId, ep)) || ''; } catch { /* storage unavailable */ }
     setDirectUrl(savedDirect);
     if (savedDirect) {
+      try {
+        const parsed = new URL(savedDirect);
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Unsupported protocol');
+      } catch {
+        setPlaybackError('رابط التشغيل المحفوظ غير صالح. حدّثه من إعدادات المشغل.');
+        setAllFailed(true);
+        setLoadingVideo(false);
+        return;
+      }
       setCurrentSrcKey('direct');
       setVideoUrl({ url: savedDirect, type: 'direct', sourceLabel: 'رابط مباشر' });
       setLoadingVideo(false);
@@ -414,7 +537,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   // ── Subtitles ─────────────────────────────────────────────────────────────
   const applySub = (lang) => {
     setActiveSub(lang);
-    localStorage.setItem('zord_sub_lang', lang);
+    try { localStorage.setItem('zord_sub_lang', lang); } catch { /* storage unavailable */ }
     if (hlsRef.current && hlsSubs.length) {
       if (lang === 'off') { hlsRef.current.subtitleTrack = -1; hlsRef.current.subtitleDisplay = false; }
       else {
@@ -436,11 +559,27 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   }, [activeSub, subTracks, videoUrl]);
 
   const saveEpisodeSources = () => {
-    localStorage.setItem(directKey(malId, episode), directUrl.trim());
+    const streamUrl = directUrl.trim();
+    if (streamUrl) {
+      try {
+        const parsed = new URL(streamUrl);
+        if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('Unsupported protocol');
+      } catch {
+        setSourceError('أدخل رابط تشغيل صالحاً يبدأ بـ https:// أو http://');
+        return;
+      }
+    }
     const list = [];
     if (subDraft.ar.trim()) list.push({ lang: 'ar', label: 'العربية', url: subDraft.ar.trim() });
     if (subDraft.en.trim()) list.push({ lang: 'en', label: 'English', url: subDraft.en.trim() });
-    localStorage.setItem(subsKey(malId, episode), JSON.stringify(list));
+    try {
+      localStorage.setItem(directKey(malId, episode), streamUrl);
+      localStorage.setItem(subsKey(malId, episode), JSON.stringify(list));
+    } catch {
+      setSourceError('تعذّر حفظ المصدر في هذا الجهاز. تحقق من مساحة التخزين.');
+      return;
+    }
+    setSourceError(null);
     setSubTracks(list);
     setShowSettings(false);
     resolveVideo(episode, 0);
@@ -455,9 +594,24 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   }, [malId]);
 
   const changeEpisode = useCallback((ep) => {
+    userSelectedEpisodeRef.current = true;
     const v = videoRef.current;
-    if (v) { saveP(malId, episode, v.currentTime); v.pause(); }
-    markWatched(episode);
+    if (v) {
+      saveP(malId, episode, v.currentTime);
+      if (v.currentTime > 5) {
+        saveContinue({
+          type: 'anime',
+          malId: String(malId),
+          title: animeTitle,
+          imageUrl: imageUrl || null,
+          unit: 'episode',
+          number: episode,
+          time: Math.floor(v.currentTime),
+          duration: Math.floor(v.duration || 0),
+        });
+      }
+      v.pause();
+    }
     setAutoNextCountdown(null);
     setShowEpisodes(false);
     setPlaying(false);
@@ -465,8 +619,9 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     setDuration(0);
     setQualities([]);
     setEpisode(ep);
+    try { localStorage.setItem(lastEpisodeKey(malId), String(ep)); } catch { /* storage unavailable */ }
     addToActivityLog({ id: `anime_${malId}_ep_${ep}`, title: `${animeTitle} — الحلقة ${ep}`, section: 'anime', malId });
-  }, [malId, episode, animeTitle, markWatched]);
+  }, [malId, episode, animeTitle, imageUrl]);
 
   // ── Keyboard shortcuts ────────────────────────────────────────────────────
   useEffect(() => {
@@ -540,7 +695,10 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     try {
       if (!document.fullscreenElement) {
         await playerRef.current?.requestFullscreen?.();
-        try { await screen.orientation?.lock?.('landscape'); } catch { /* not supported */ }
+        try {
+          const orientation = /** @type {ScreenOrientation & { lock?: (value: string) => Promise<void> }} */ (screen.orientation);
+          await orientation.lock?.('landscape');
+        } catch { /* not supported */ }
       } else {
         try { screen.orientation?.unlock?.(); } catch { /* ignore */ }
         await document.exitFullscreen?.();
@@ -566,7 +724,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
       {children}
     </button>
   );
-  const Replay10 = ({ fwd }) => (
+  const Replay10 = ({ fwd = false }) => (
     <span className="relative inline-flex items-center justify-center w-9 h-9">
       <RotateCcw size={30} strokeWidth={1.8} className={fwd ? '-scale-x-100' : ''} style={{ color: ACCENT }} />
       <span className="absolute text-[10px] font-black text-white" style={{ marginTop: 2 }}>10</span>
@@ -617,13 +775,22 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir="rtl">
             <AlertCircle size={38} style={{ color: ACCENT }} />
             <p className="text-white/85 text-sm font-bold">لا يوجد مصدر تشغيل لهذه الحلقة داخل التطبيق</p>
-            <p className="text-white/45 text-xs">شاهدها على المنصات الرسمية من صفحة العمل، أو أضف رابطاً مباشراً من الإعدادات.</p>
+            <p className="text-white/45 text-xs">{playbackError || 'اختر حلقة من القائمة أو استخدم إحدى منصات المشاهدة الرسمية أعلاه. ويمكنك إضافة رابط تملك حق استخدامه من الإعدادات.'}</p>
             <div className="flex gap-2 mt-1">
               <button onClick={() => resolveVideo(episode, 0)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
                 <RefreshCw size={12} /> إعادة المحاولة
               </button>
               <button onClick={() => setShowSettings(true)} className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold">إضافة رابط</button>
             </div>
+          </div>
+        )}
+        {playbackError && !loadingVideo && !allFailed && videoUrl?.type !== 'embed' && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-10 gap-3 px-6 text-center" dir="rtl" role="alert">
+            <AlertCircle size={34} style={{ color: ACCENT }} />
+            <p className="text-white/80 text-xs">{playbackError}</p>
+            <button onClick={() => setShowSettings(true)} className="rounded-xl bg-white/10 px-4 py-2 text-xs font-bold text-white">
+              تعديل رابط التشغيل
+            </button>
           </div>
         )}
 
@@ -649,6 +816,11 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           className={`absolute inset-0 w-full h-full object-contain ${videoUrl?.type === 'embed' ? 'hidden' : 'block'}`}
           playsInline
           onClick={onVideoTap}
+          onError={() => {
+            if (videoUrl?.type === 'direct') {
+              setPlaybackError('تعذّر تحميل رابط الفيديو. تحقق من الرابط أو جرّب مصدراً آخر.');
+            }
+          }}
         >
           {subTracks.map(t => (
             <track key={`${t.lang}-${t.url}`} kind="subtitles" src={t.url} srcLang={t.lang} label={t.label} default={t.lang === 'ar'} />
@@ -792,9 +964,15 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
             <div className="flex items-center justify-between py-2 border-t border-white/10">
               <p className="text-white/70 text-xs">تشغيل الحلقة التالية تلقائياً</p>
               <button
-                onClick={() => { const next = localStorage.getItem('zord_autoplay') !== 'false' ? 'false' : 'true'; localStorage.setItem('zord_autoplay', next); touchUi(); }}
-                className="w-10 h-5 rounded-full relative transition-colors" style={{ background: localStorage.getItem('zord_autoplay') !== 'false' ? ACCENT : 'rgba(255,255,255,0.2)' }}>
-                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${localStorage.getItem('zord_autoplay') !== 'false' ? 'left-5' : 'left-0.5'}`} />
+                onClick={() => {
+                  const next = !autoPlay;
+                  setAutoPlay(next);
+                  try { localStorage.setItem('zord_autoplay', String(next)); } catch { /* storage unavailable */ }
+                  touchUi();
+                }}
+                aria-pressed={autoPlay}
+                className="w-10 h-5 rounded-full relative transition-colors" style={{ background: autoPlay ? ACCENT : 'rgba(255,255,255,0.2)' }}>
+                <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow transition-all ${autoPlay ? 'left-5' : 'left-0.5'}`} />
               </button>
             </div>
 
@@ -816,6 +994,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
 
             <div className="pt-3 border-t border-white/10 space-y-2">
               <p className="text-white/60 text-xs font-bold">مصادر هذه الحلقة</p>
+              {sourceError && <p className="text-[11px] text-red-300" role="alert">{sourceError}</p>}
               <input value={directUrl} onChange={e => setDirectUrl(e.target.value)} dir="ltr" placeholder="https://example.com/episode.m3u8"
                 className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
               <input value={subDraft.ar} onChange={e => setSubDraft(d => ({ ...d, ar: e.target.value }))} dir="ltr" placeholder="ترجمة عربية .vtt"
@@ -836,9 +1015,24 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
             <div className="px-4 py-3">
               <div className="flex items-center justify-between mb-3">
                 <button onClick={() => setShowEpisodes(false)} className="text-white/50 hover:text-white"><X size={14} /></button>
-                <div className="text-right">
-                  <p className="text-sm text-white font-black">قائمة الحلقات</p>
-                  <p className="text-[10px] text-white/55">{loadingEps ? 'جاري التحميل...' : `${episodeList.length || epCount} حلقة · ${watchedEps.length} مشاهدة`}</p>
+                <div className="flex items-center gap-2 text-right">
+                  <button
+                    type="button"
+                    onClick={() => loadEpisodes({ force: true })}
+                    disabled={refreshingEps || loadingEps}
+                    aria-label="تحديث قائمة الحلقات"
+                    title="تحديث قائمة الحلقات"
+                    className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white/70 disabled:opacity-40"
+                  >
+                    <RefreshCw size={13} className={refreshingEps ? 'animate-spin' : ''} />
+                  </button>
+                  <div>
+                    <p className="text-sm text-white font-black">قائمة الحلقات</p>
+                    <p className="text-[10px] text-white/55">
+                      {loadingEps ? 'جاري التحميل...' : `${episodeList.length || epCount} حلقة · ${watchedEps.length} مشاهدة`}
+                      {refreshingEps ? ' · يجري التحديث' : ''}
+                    </p>
+                  </div>
                 </div>
               </div>
               {!loadingEps && epCount > 0 && (
@@ -852,7 +1046,9 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
                 currentEpisode={episode}
                 watchedEps={watchedEps}
                 loadingEps={loadingEps}
-                malId={malId}
+                episodesError={episodesError}
+                refreshingEps={refreshingEps}
+                onRetry={() => loadEpisodes({ force: true })}
                 completed={['Finished Airing', 'Finished', 'Complete', 'Completed', 'مكتمل'].includes(workStatus)}
                 onSelect={changeEpisode}
                 onToggleWatched={epId => setWatchedEps(prev => {

@@ -5,13 +5,32 @@ import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { Search, Check, Loader2, Eye, EyeOff, ListFilter } from 'lucide-react';
 
+/**
+ * @param {{
+ *   episodeList?: Array<{ mal_id?: number|string, episode?: number|string, id?: number|string, title?: string, filler?: boolean }>,
+ *   totalEpisodes?: number,
+ *   currentEpisode: number,
+ *   watchedEps?: Array<number|string>,
+ *   loadingEps?: boolean,
+ *   episodesError?: string|null,
+ *   refreshingEps?: boolean,
+ *   onSelect?: (episode: number|string) => void,
+ *   onRetry?: () => void,
+ *   onMarkAllWatched?: (episodes: Array<number|string>) => void,
+ *   onToggleWatched?: (episode: number|string) => void,
+ *   completed?: boolean
+ * }} props
+ */
 export default function EpisodeGrid({
   episodeList = [],
   totalEpisodes = 0,
   currentEpisode,
   watchedEps = [],
   loadingEps = false,
+  episodesError = null,
+  refreshingEps = false,
   onSelect,
+  onRetry,
   onMarkAllWatched,
   onToggleWatched,
   completed = false,
@@ -22,9 +41,7 @@ export default function EpisodeGrid({
   const [selected, setSelected] = useState(new Set());
 
   const epCount = episodeList.length || totalEpisodes || 0;
-  const displayEpisodes = episodeList.length
-    ? episodeList
-    : Array.from({ length: Math.min(totalEpisodes || 0, 500) }, (_, index) => ({ mal_id: index + 1 }));
+  const displayEpisodes = episodeList;
 
   const filteredEps = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -70,7 +87,28 @@ export default function EpisodeGrid({
     );
   }
 
-  if (epCount === 0) return <p className="text-xs text-muted-foreground text-center py-6">لا توجد حلقات متاحة</p>;
+  if (episodesError && displayEpisodes.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-8 text-center" role="alert">
+        <p className="text-xs text-muted-foreground">{episodesError}</p>
+        <button onClick={onRetry} disabled={refreshingEps}
+          className="rounded-xl border border-primary/30 bg-primary/10 px-3 py-2 text-xs font-bold text-primary disabled:opacity-50">
+          {refreshingEps ? 'جارٍ التحديث…' : 'إعادة تحميل الحلقات'}
+        </button>
+      </div>
+    );
+  }
+
+  if (displayEpisodes.length === 0) {
+    return (
+      <div className="flex flex-col items-center gap-3 py-6 text-center">
+        <p className="text-xs text-muted-foreground">
+          {epCount > 0 ? `تعذّر جلب تفاصيل الحلقات (${epCount} متوقعة)` : 'لا توجد حلقات منشورة حالياً'}
+        </p>
+        {onRetry && <button onClick={onRetry} className="text-xs font-bold text-primary">تحديث القائمة</button>}
+      </div>
+    );
+  }
 
   const watchedCount = watchedEps.length;
   const progressPct = epCount > 0 ? Math.min(100, Math.round((watchedCount / epCount) * 100)) : 0;
@@ -86,6 +124,14 @@ export default function EpisodeGrid({
           <div className="h-1.5 rounded-full bg-muted/20 overflow-hidden">
             <div className="h-full bg-primary rounded-full transition-all duration-500" style={{ width: `${progressPct}%` }} />
           </div>
+        </div>
+      )}
+      {episodesError && (
+        <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/5 px-3 py-2" role="status">
+          <p className="text-[10px] text-amber-200/80">تعذّر تحديث القائمة؛ المعروض هو آخر إصدار محفوظ.</p>
+          <button onClick={onRetry} disabled={refreshingEps} className="shrink-0 text-[10px] font-bold text-primary">
+            {refreshingEps ? 'جارٍ التحديث…' : 'إعادة المحاولة'}
+          </button>
         </div>
       )}
 

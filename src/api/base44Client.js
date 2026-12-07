@@ -68,7 +68,11 @@ async function currentUserId() {
 
 function entityApi(entity) {
   const { table } = TABLES[entity];
-  const fail = (error) => { const e = new Error(error.message); e.status = error.code === 'PGRST301' ? 401 : 400; throw e; };
+  const fail = (error) => {
+    const e = /** @type {Error & { status?: number }} */ (new Error(error.message));
+    e.status = error.code === 'PGRST301' ? 401 : 400;
+    throw e;
+  };
   return {
     async list(sort, limit) {
       let q = applySort(supabase.from(table).select('*'), sort);
@@ -122,7 +126,7 @@ function entityApi(entity) {
 
 // ── auth ─────────────────────────────────────────────────────────────────────
 function authError(message, status = 401) {
-  const e = new Error(message);
+  const e = /** @type {Error & { status?: number }} */ (new Error(message));
   e.status = status;
   return e;
 }
@@ -276,6 +280,7 @@ export function clearLocalUserData(uid) {
   } catch { /* ignore */ }
 }
 
+/** @type {{ auth: typeof auth, entities: Record<string, ReturnType<typeof entityApi>>, integrations: typeof integrations, functions: typeof functions }} */
 export const base44 = {
   auth,
   entities: new Proxy({}, { get: (_, name) => (TABLES[name] ? entityApi(name) : undefined) }),

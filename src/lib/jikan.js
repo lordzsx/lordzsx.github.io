@@ -150,6 +150,8 @@ async function fetchJikan(path, signal) {
 /**
  * Live fetch: Jikan first; AniList backup races in after hedgeDelay() or as
  * soon as Jikan fails. First good answer wins and is cached.
+ * @param {string} path
+ * @param {{ signal?: AbortSignal }} options
  */
 function fetchLive(path, { signal } = {}) {
   return new Promise((resolve, reject) => {
@@ -251,6 +253,8 @@ const isDetailPath = (path) => /^\/(anime|manga)\/\d+$/.test(path);
  * Fetch a Jikan v4 path with stale-while-revalidate semantics.
  * Cached data (fresh or stale) is returned instantly; a stale cache triggers
  * a silent background refresh. With no cache, it fetches live.
+ * @param {string} path
+ * @param {{ signal?: AbortSignal, allowCache?: boolean, priority?: boolean }} options
  */
 export async function jikanGet(path, { signal, allowCache = true, priority } = {}) {
   if (allowCache) {

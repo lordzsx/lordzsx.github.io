@@ -104,7 +104,9 @@ export default function MangaReader({
   useEffect(() => {
     if (mode !== 'vertical' || !pages.length) return;
     const ob = new IntersectionObserver((entries) => {
-      entries.forEach(e => { if (e.isIntersecting) setPage(Number(e.target.dataset.idx)); });
+      entries.forEach(e => {
+        if (e.isIntersecting) setPage(Number(e.target.getAttribute('data-idx')));
+      });
     }, { root: scrollRef.current, threshold: 0.5 });
     pageRefs.current.forEach(el => el && ob.observe(el));
     return () => ob.disconnect();
@@ -126,6 +128,12 @@ export default function MangaReader({
     if (page > 0) setPage(p => p - 1);
     else onPrevChapter?.();
   }, [page, onPrevChapter]);
+
+  const revealUi = useCallback(() => {
+    setUi(true);
+    clearTimeout(hideTimerRef.current);
+    if (Number(hideDelay) > 0) hideTimerRef.current = setTimeout(() => setUi(false), Number(hideDelay) * 1000);
+  }, [hideDelay]);
 
   useEffect(() => {
     const h = (e) => {
@@ -156,12 +164,6 @@ export default function MangaReader({
       wakeRef.current = null;
     };
   }, [keepAwake]);
-
-  const revealUi = useCallback(() => {
-    setUi(true);
-    clearTimeout(hideTimerRef.current);
-    if (Number(hideDelay) > 0) hideTimerRef.current = setTimeout(() => setUi(false), Number(hideDelay) * 1000);
-  }, [hideDelay]);
 
   useEffect(() => {
     if (Number(hideDelay) > 0) revealUi();
@@ -201,10 +203,13 @@ export default function MangaReader({
       {panel && (
         <div className="mx-3 mb-2 max-h-[58vh] overflow-y-auto rounded-2xl bg-black/90 border border-white/10 p-3 space-y-2.5">
           <div className="flex gap-1.5">
-            {[['vertical', 'تمرير عمودي', Rows3], ['paged', 'صفحة بصفحة', BookOpen]].map(([m, l, I]) => (
-              <button key={m} onClick={() => changeMode(m)}
-                className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${mode === m ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/80'}`}>
-                <I size={14} /> {l}
+            {[
+              { key: 'vertical', label: 'تمرير عمودي', Icon: Rows3 },
+              { key: 'paged', label: 'صفحة بصفحة', Icon: BookOpen },
+            ].map(({ key, label, Icon }) => (
+              <button key={key} onClick={() => changeMode(key)}
+                className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${mode === key ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/80'}`}>
+                <Icon size={14} /> {label}
               </button>
             ))}
           </div>

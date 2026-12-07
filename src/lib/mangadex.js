@@ -129,6 +129,10 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
  */
 export async function findMangaDexForMal(malId, titles = []) {
   const tried = new Set();
+  const normalizeTitle = value => String(value || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
   for (const t of titles.filter(Boolean)) {
     const key = t.toLowerCase().trim();
     if (tried.has(key)) continue;
@@ -140,9 +144,21 @@ export async function findMangaDexForMal(malId, titles = []) {
     const list = json.data || [];
     const exact = malId ? list.find(m => String(m.attributes?.links?.mal || '') === String(malId)) : null;
     if (exact) return exact;
+    const wanted = normalizeTitle(t);
+    const exactTitle = list.find(m => {
+      const attributes = m.attributes || {};
+      const names = [
+        ...Object.values(attributes.title || {}),
+        ...(attributes.altTitles || []).flatMap(alias => Object.values(alias || {})),
+      ];
+      return names.some(name => normalizeTitle(name) === wanted);
+    });
+    if (exactTitle) return exactTitle;
     if (!malId && list[0]) return list[0];
   }
-  // last resort: first result of the first title
+  // Never attach a similarly titled series when a MAL id was supplied.
+  if (malId) return null;
+
   try {
     const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titles[0] || '')}&limit=1&order[relevance]=desc`);
     return json.data?.[0] || null;
@@ -158,14 +174,23 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   const all = [];
   let offset = 0;
   const lq = langs.map(l => `translatedLanguage[]=${l}`).join('&');
-  for (let page = 0; page < 30; page++) {
+  while (true) {
     const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
       + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
     const json = await mdFetchJson(url);
     const batch = json.data || [];
+    const total = Number(json.total);
+    if (!batch.length) {
+      if (Number.isFinite(total) && offset < total) {
+        throw new Error('تعذّر تحميل قائمة الفصول كاملة من MangaDex');
+      }
+      break;
+    }
     all.push(...batch);
-    offset += batch.length;
-    if (!batch.length || offset >= (json.total ?? 0)) break;
+    const nextOffset = offset + batch.length;
+    if (nextOffset <= offset) throw new Error('تعذّر متابعة ترقيم الفصول من MangaDex');
+    offset = nextOffset;
+    if ((Number.isFinite(total) && offset >= total) || batch.length < 500) break;
     await new Promise(r => setTimeout(r, 250));
   }
   const seen = new Set();
