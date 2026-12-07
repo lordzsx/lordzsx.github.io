@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -37,7 +37,6 @@ const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const Seasons = lazy(() => import('./pages/Seasons'));
 const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
 const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
-const LocalFiles = lazy(() => import('./pages/LocalFiles'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -154,10 +153,10 @@ const AuthenticatedApp = () => {
           <Route path="/seasons" element={<Seasons />} />
           <Route path="/seasons/years" element={<SeasonYearPicker />} />
           <Route path="/chrono" element={<ChronoDrop />} />
-          <Route path="/local" element={<LocalFiles />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
           <Route path="/profile" element={<Profile />} />
+          <Route path="/local" element={<Navigate to="/library" replace />} />
           <Route path="/latest" element={<LatestReleases />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />

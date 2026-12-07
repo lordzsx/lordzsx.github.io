@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, FolderOpen, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
+import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
@@ -11,7 +11,6 @@ import AccountSheet from '@/components/accounts/AccountSheet';
 const DRAWER_ITEMS = [
   { path: '/dashboard', icon: BarChart3, label: 'الإحصائيات', sub: 'ساعات المشاهدة والتقدم' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop', sub: 'آخر الإصدارات مرتبة' },
-  { path: '/local', icon: FolderOpen, label: 'ملفاتي', sub: 'اقرأ وشاهد ملفات من جهازك' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
   { path: '/settings', icon: Settings, label: 'الإعدادات', sub: 'التفضيلات والخصوصية' },
   { path: '/about', icon: Info, label: 'عن التطبيق', sub: 'ما هو My Zord ولمن' },

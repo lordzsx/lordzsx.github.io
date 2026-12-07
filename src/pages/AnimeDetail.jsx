@@ -628,7 +628,7 @@ export default function AnimeDetail() {
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
                 <p className="text-muted-foreground text-sm">لا توجد فصول بالعربية أو الإنجليزية على MangaDex</p>
-                <p className="text-muted-foreground/60 text-xs mt-1">جرّب المنصات الرسمية في صفحة نظرة عامة، أو افتح ملفاً من «ملفاتي»</p>
+                <p className="text-muted-foreground/60 text-xs mt-1">جرّب المنصات الرسمية في صفحة نظرة عامة أو اختر إحدى روابط المشاهدة المتاحة</p>
               </div>
             ) : (() => {
               const cont = getContinueFor('manga', String(id));

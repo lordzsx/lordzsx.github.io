@@ -29,6 +29,8 @@ export default function ContentNav() {
               <Link
                 key={item.path}
                 to={item.path}
+                aria-label={item.label}
+                aria-current={isActive ? 'page' : undefined}
                 className="flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 active:bg-white/5 transition-colors"
                 style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
               >

@@ -7,12 +7,26 @@ import { getLayout } from '@/lib/pageLayouts';
 import { pageMotion } from '@/lib/motion';
 import { ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { useEffect } from 'react';
 
 export default function Layout() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const layout = getLayout(pathname);
   const showBack = pathname !== '/';
+  useEffect(() => {
+    const titles = {
+      '/': 'My Zord',
+      '/news': 'الأخبار | My Zord',
+      '/latest': 'الأحدث | My Zord',
+      '/library': 'المكتبة | My Zord',
+      '/schedule': 'الجدول | My Zord',
+      '/seasons': 'المواسم | My Zord',
+      '/discover': 'استكشف | My Zord',
+      '/settings': 'الإعدادات | My Zord',
+    };
+    document.title = titles[pathname] || 'My Zord';
+  }, [pathname]);
 
   // Fullscreen pages own the entire screen (no global chrome, no safe-area
   // padding from Layout — the page handles its own back button + insets).
