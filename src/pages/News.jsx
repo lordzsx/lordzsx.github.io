@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Bookmark, Check, ExternalLink, Loader2, Newspaper, RefreshCw, Search, SlidersHorizontal, X,
+  Bookmark, Check, Clock3, ExternalLink, Layers3, Loader2, Newspaper, RefreshCw, Search,
+  SlidersHorizontal, Sparkles, X,
 } from 'lucide-react';
 
 const FEEDS = [
@@ -47,6 +48,9 @@ function parseXml(xml, feed) {
       category: feed.category,
       title: stripMarkup(text('title')),
       description: stripMarkup(text('description') || text('summary') || text('content')),
+      image: node.querySelector('enclosure')?.getAttribute('url')
+        || node.querySelector('thumbnail')?.getAttribute('url')
+        || '',
       link,
       date: Number.isNaN(Date.parse(date)) ? '' : new Date(date).toISOString(),
     };
@@ -61,6 +65,7 @@ function parseRssJson(data, feed) {
     category: feed.category,
     title: stripMarkup(item.title || ''),
     description: stripMarkup(item.description || item.content || ''),
+    image: item.thumbnail || item.enclosure?.link || '',
     link: item.link || '',
     date: Number.isNaN(Date.parse(item.pubDate || '')) ? '' : new Date(item.pubDate).toISOString(),
   })).filter(item => item.title && item.link);
@@ -103,6 +108,13 @@ function formatAge(date) {
   if (minutes < 60) return `منذ ${minutes} د`;
   if (minutes < 1440) return `منذ ${Math.floor(minutes / 60)} س`;
   return `منذ ${Math.floor(minutes / 1440)} ي`;
+}
+
+function markRead(item, readIds, setReadIds) {
+  if (readIds.has(item.id)) return;
+  const next = new Set(readIds).add(item.id);
+  setReadIds(next);
+  try { localStorage.setItem(READ_KEY, JSON.stringify([...next])); } catch {}
 }
 
 export default function News() {
@@ -196,49 +208,84 @@ export default function News() {
   return (
     <div className="min-h-screen page-x py-4 pb-28 lg:pb-10" dir="rtl">
       <header className="mb-4 rounded-3xl border border-border/40 p-4"
-        style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgb(var(--neon-rgb) / .13), transparent 60%), hsl(var(--card))' }}>
-        <div className="flex items-center justify-between gap-3">
-          <div>
-            <h1 className="text-xl font-black flex items-center gap-2"><Newspaper size={20} className="text-primary" /> أخبار الأنمي والمانجا</h1>
-            <p className="mt-1 text-[11px] text-muted-foreground">{items.length} خبر من مصادر متعددة · تابع المصدر الأصلي للخبر الكامل</p>
+        style={{ background: 'radial-gradient(90% 150% at 100% 0%, rgb(var(--neon-rgb) / .17), transparent 65%), radial-gradient(60% 100% at 0% 100%, rgb(34 197 94 / .06), transparent 75%), hsl(var(--card))' }}>
+        <div className="flex items-start justify-between gap-4">
+          <div className="flex min-w-0 items-start gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+              <Newspaper size={21} />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h1 className="text-xl font-black">موجز الأنمي والمانجا</h1>
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2 py-1 text-[9px] font-bold text-emerald-300">
+                  <span className={`h-1.5 w-1.5 rounded-full ${loading ? 'animate-pulse bg-amber-300' : 'bg-emerald-400'}`} />
+                  {loading ? 'جارٍ التحديث' : 'آخر الأخبار'}
+                </span>
+              </div>
+              <p className="mt-1 text-[11px] text-muted-foreground">تغطية مختارة من مصادر أنمي ومانجا متعددة</p>
+            </div>
           </div>
           <button onClick={() => load(true)} aria-label="تحديث الأخبار" disabled={loading}
-            className="zord-card-hit w-11 rounded-xl border border-border/40 bg-muted/20 flex items-center justify-center disabled:opacity-50">
-            <RefreshCw size={16} className={loading ? 'animate-spin text-primary' : 'text-muted-foreground'} />
+            className="zord-card-hit flex h-10 shrink-0 items-center gap-2 rounded-xl border border-border/40 bg-background/60 px-3 text-xs font-bold text-muted-foreground transition-colors hover:border-primary/30 hover:text-primary disabled:opacity-50">
+            <RefreshCw size={14} className={loading ? 'animate-spin text-primary' : ''} />
+            <span className="hidden sm:inline">تحديث</span>
           </button>
         </div>
-        <label className="mt-4 flex h-11 items-center gap-2 rounded-2xl border border-border/50 bg-background/70 px-3">
+        <div className="mt-4 grid grid-cols-3 gap-2">
+          {[
+            { label: 'خبر متاح', value: items.length, icon: Newspaper },
+            { label: 'مصدر نشط', value: new Set(items.map(item => item.source)).size, icon: Layers3 },
+            { label: 'غير مقروء', value: items.filter(item => !readIds.has(item.id)).length, icon: Sparkles },
+          ].map(({ label, value, icon: Icon }) => (
+            <div key={label} className="flex min-w-0 items-center gap-2 rounded-xl border border-border/30 bg-background/35 px-3 py-2">
+              <Icon size={14} className="shrink-0 text-primary/80" />
+              <span className="min-w-0">
+                <span className="block text-sm font-black tabular-nums">{value}</span>
+                <span className="block truncate text-[9px] text-muted-foreground">{label}</span>
+              </span>
+            </div>
+          ))}
+        </div>
+        <label className="mt-3 flex h-11 items-center gap-2 rounded-2xl border border-border/50 bg-background/70 px-3 transition-colors focus-within:border-primary/50">
           <Search size={15} className="text-muted-foreground" />
           <input value={query} onChange={event => { setQuery(event.target.value); setVisible(PAGE_SIZE); }}
-            placeholder="ابحث في عناوين الأخبار..." className="min-w-0 flex-1 bg-transparent text-sm outline-none" />
+            placeholder="ابحث في عناوين الأخبار..." className="min-w-0 flex-1 bg-transparent text-xs outline-none sm:text-sm" />
           {query && <button onClick={() => setQuery('')} aria-label="مسح البحث"><X size={15} /></button>}
         </label>
       </header>
 
-      <div className="mb-3 flex gap-2 overflow-x-auto no-scrollbar">
-        {['الكل', 'أنمي', 'مانجا', 'صناعة'].map(value => (
-          <button key={value} onClick={() => { setCategory(value); setVisible(PAGE_SIZE); }}
-            className={`zord-card-hit flex-shrink-0 rounded-full border px-3.5 text-xs font-black ${category === value ? 'bg-neon text-primary-foreground border-neon' : 'bg-muted/20 border-border/40 text-muted-foreground'}`}>
-            {value}
+      <section className="mb-4 rounded-2xl border border-border/30 bg-card/60 p-3">
+        <div className="mb-2 flex items-center gap-1.5 text-[10px] font-bold text-muted-foreground">
+          <SlidersHorizontal size={12} /> تصفية الأخبار
+        </div>
+        <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
+          {['الكل', 'أنمي', 'مانجا', 'صناعة'].map(value => (
+            <button key={value} onClick={() => { setCategory(value); setVisible(PAGE_SIZE); }}
+              className={`zord-card-hit flex h-8 shrink-0 items-center rounded-full border px-3.5 text-[10px] font-black transition-colors ${category === value ? 'border-neon bg-neon text-primary-foreground shadow-[0_0_16px_rgb(var(--neon-rgb)/.18)]' : 'border-border/40 bg-muted/20 text-muted-foreground hover:text-foreground'}`}>
+              {value}
+            </button>
+          ))}
+          <span className="mx-1 w-px shrink-0 bg-border/50" />
+          {sources.map(value => (
+            <button key={value} onClick={() => { setSource(value); setVisible(PAGE_SIZE); }}
+              className={`flex h-8 shrink-0 items-center rounded-full border px-3 text-[10px] font-bold transition-colors ${source === value ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground hover:text-foreground'}`}>
+              {value}
+            </button>
+          ))}
+          <button onClick={() => setUnreadOnly(value => !value)}
+            className={`flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[10px] font-bold ${unreadOnly ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
+            غير مقروءة
           </button>
-        ))}
-      </div>
-      <div className="mb-3 flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {sources.map(value => (
-          <button key={value} onClick={() => { setSource(value); setVisible(PAGE_SIZE); }}
-            className={`flex-shrink-0 rounded-full border px-3 h-8 text-[10px] font-bold ${source === value ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
-            {value}
+          <button onClick={() => setSavedOnly(value => !value)}
+            className={`flex h-8 shrink-0 items-center gap-1 rounded-full border px-3 text-[10px] font-bold ${savedOnly ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
+            محفوظة
           </button>
-        ))}
-        <button onClick={() => setUnreadOnly(value => !value)}
-          className={`flex-shrink-0 rounded-full border px-3 h-8 text-[10px] font-bold ${unreadOnly ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
-          غير مقروءة
-        </button>
-        <button onClick={() => setSavedOnly(value => !value)}
-          className={`flex-shrink-0 rounded-full border px-3 h-8 text-[10px] font-bold ${savedOnly ? 'border-primary/50 bg-primary/10 text-primary' : 'border-border/30 bg-muted/10 text-muted-foreground'}`}>
-          المحفوظة
-        </button>
-      </div>
+        </div>
+        <div className="mt-2 flex items-center justify-between text-[10px] text-muted-foreground">
+          <span>{filteredItems.length} نتيجة</span>
+          <span className="inline-flex items-center gap-1"><Clock3 size={11} /> مرتبة بالأحدث</span>
+        </div>
+      </section>
 
       {failedSources.length > 0 && (
         <div className="mb-3 rounded-xl border border-amber-500/20 bg-amber-500/5 p-3 text-[10px] text-amber-200/80">
@@ -256,34 +303,55 @@ export default function News() {
         </div>
       )}
 
-      <div className="space-y-3">
-        {filteredItems.slice(0, visible).map(item => {
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+        {filteredItems.slice(0, visible).map((item, index) => {
           const isRead = readIds.has(item.id);
           const isSaved = savedIds.has(item.id);
+          const isFeatured = index === 0;
           return (
-            <article key={item.id} className={`rounded-2xl border p-4 ${isRead ? 'border-border/30 bg-card/70' : 'border-primary/20 bg-card'}`}>
-              <div className="mb-2 flex items-center justify-between gap-3">
-                <span className="truncate text-[10px] font-black text-primary">{item.source} · {item.category}</span>
-                <div className="flex shrink-0 items-center gap-2 text-[9px] text-muted-foreground">
-                  {item.date && <time dateTime={item.date}>{formatAge(item.date)}</time>}
-                  <button onClick={() => persistSet(setSavedIds, SAVED_KEY, item.id)} aria-label={isSaved ? 'إزالة من المحفوظات' : 'حفظ الخبر'}
-                    className={`zord-card-hit flex h-8 w-8 items-center justify-center rounded-full ${isSaved ? 'text-primary' : 'text-muted-foreground'}`}>
-                    {isSaved ? <Bookmark size={14} fill="currentColor" /> : <Bookmark size={14} />}
-                  </button>
+            <article key={item.id}
+              className={`group relative flex min-h-44 flex-col overflow-hidden rounded-2xl border transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_12px_34px_rgb(0_0_0/.2)] ${isFeatured ? 'md:col-span-2 md:min-h-56' : ''} ${isRead ? 'border-border/30 bg-card/60' : 'border-border/40 bg-card'}`}>
+              {isFeatured && <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,rgb(var(--neon-rgb)/.11),transparent_58%)]" />}
+              {item.image && (
+                <div className={`absolute inset-y-0 left-0 w-1/3 overflow-hidden opacity-25 ${isFeatured ? 'md:w-2/5' : ''}`} aria-hidden="true">
+                  <img src={item.image} alt="" loading="lazy" className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    onError={event => { event.currentTarget.parentElement.style.display = 'none'; }} />
+                  <div className="absolute inset-0 bg-gradient-to-l from-card via-card/65 to-transparent" />
                 </div>
-              </div>
-              <h2 className="text-sm font-black leading-relaxed">{item.title}</h2>
-              {item.description && <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground line-clamp-3">{item.description}</p>}
-              <div className="mt-3 flex items-center justify-between gap-3">
-                <button onClick={() => persistSet(setReadIds, READ_KEY, item.id)}
-                  className="flex items-center gap-1 text-[10px] font-bold text-muted-foreground">
-                  {isRead ? <><Check size={12} /> مقروء</> : 'تحديد كمقروء'}
-                </button>
-                <a href={item.link} target="_blank" rel="noopener noreferrer"
-                  onClick={() => { if (!isRead) persistSet(setReadIds, READ_KEY, item.id); }}
-                  className="inline-flex items-center gap-1 text-[10px] font-black text-primary">
-                  قراءة من المصدر <ExternalLink size={11} />
-                </a>
+              )}
+              <div className={`relative flex h-full flex-col p-4 ${isFeatured ? 'md:p-5' : ''}`}>
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-1.5">
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary shadow-[0_0_8px_rgb(var(--neon-rgb)/.7)]" />
+                    <span className="truncate text-[10px] font-black text-primary">{item.source}</span>
+                    <span className="shrink-0 rounded-md border border-border/40 bg-background/40 px-1.5 py-0.5 text-[9px] text-muted-foreground">{item.category}</span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1 text-[9px] text-muted-foreground">
+                    {item.date && <time dateTime={item.date}>{formatAge(item.date)}</time>}
+                    <button onClick={() => persistSet(setSavedIds, SAVED_KEY, item.id)} aria-label={isSaved ? 'إزالة من المحفوظات' : 'حفظ الخبر'}
+                      className={`zord-card-hit flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-primary/10 ${isSaved ? 'text-primary' : 'text-muted-foreground'}`}>
+                      {isSaved ? <Bookmark size={14} fill="currentColor" /> : <Bookmark size={14} />}
+                    </button>
+                  </div>
+                </div>
+                {isFeatured && (
+                  <span className="mb-2 flex items-center gap-1 text-[9px] font-black uppercase tracking-wide text-emerald-300">
+                    <Sparkles size={11} /> أبرز خبر الآن
+                  </span>
+                )}
+                <h2 dir="auto" className={`font-black leading-relaxed ${isFeatured ? 'text-base sm:text-lg md:max-w-3xl' : 'text-sm'}`}>{item.title}</h2>
+                {item.description && <p dir="auto" className={`mt-2 text-[11px] leading-relaxed text-muted-foreground ${isFeatured ? 'line-clamp-3 md:max-w-3xl' : 'line-clamp-2'}`}>{item.description}</p>}
+                <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+                  <button onClick={() => persistSet(setReadIds, READ_KEY, item.id)}
+                    className={`inline-flex items-center gap-1 text-[10px] font-bold transition-colors ${isRead ? 'text-emerald-400' : 'text-muted-foreground hover:text-foreground'}`}>
+                    {isRead ? <><Check size={12} /> تمت القراءة</> : 'تحديد كمقروء'}
+                  </button>
+                  <a href={item.link} target="_blank" rel="noopener noreferrer"
+                    onClick={() => markRead(item, readIds, setReadIds)}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-primary/20 bg-primary/5 px-2.5 py-1.5 text-[10px] font-black text-primary transition-colors hover:border-primary/40 hover:bg-primary/10">
+                    اقرأ الخبر <ExternalLink size={11} />
+                  </a>
+                </div>
               </div>
             </article>
           );
@@ -291,7 +359,7 @@ export default function News() {
       </div>
       {visible < filteredItems.length && <div ref={loaderRef} className="h-16" />}
       {loading && items.length > 0 && <div className="flex justify-center py-5"><Loader2 size={18} className="animate-spin text-primary" /></div>}
-      <div className="mt-5 text-center text-[10px] text-muted-foreground">
+      <div className="mx-auto mt-5 max-w-2xl text-center text-[10px] leading-relaxed text-muted-foreground">
         الأخبار مجمّعة من RSS ومصادر عامة؛ لا يمكن ضمان تغطية كل المواقع، وقد تتوقف بعض الخلاصات مؤقتاً.
         <a href="https://x.com/kunaiu_app" target="_blank" rel="noopener noreferrer" className="mr-1 text-primary underline">كونايو على X</a>
       </div>
