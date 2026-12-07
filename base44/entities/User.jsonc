@@ -1,0 +1,47 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "Built-in app role (platform-managed): admin or user.",
+      "enum": [
+        "admin",
+        "user"
+      ]
+    },
+    "adminRole": {
+      "type": "string",
+      "description": "Phase 9 administration RBAC role. owner = full control; super_admin / admin = configurable; moderator = limited; user = no admin access. Drives access to Administration.",
+      "enum": [
+        "owner",
+        "super_admin",
+        "admin",
+        "moderator",
+        "user"
+      ]
+    },
+    "secondaryCategories": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Secondary program categories (e.g. Contributor, Beta Tester). Independent of the primary RBAC role and never grant admin permissions by themselves."
+    },
+    "permissions": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Granular permission codes granted to this user (e.g. users.view, releases.rollback, repairs.run). Individually controllable."
+    },
+    "suspended": {
+      "type": "boolean",
+      "description": "True when the account is administratively suspended.",
+      "default": false
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

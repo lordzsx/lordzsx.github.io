@@ -1,0 +1,62 @@
+/**
+ * Prefetch the most-used endpoints on app open so their results are in the
+ * localStorage cache before the user navigates to them. Each call returns
+ * instantly when the cache is already fresh, so this is cheap after the first
+ * run. Runs fire-and-forget, sequentially with a tiny gap to stay gentle on
+ * Jikan rate limits (and on AniList when Jikan is down).
+ */
+
+import { jikanGet } from './jikan';
+
+function currentSeason() {
+  const m = new Date().getMonth() + 1;
+  const y = new Date().getFullYear();
+  let s;
+  if (m >= 3 && m <= 5) s = 'spring';
+  else if (m >= 6 && m <= 8) s = 'summer';
+  else if (m >= 9 && m <= 11) s = 'fall';
+  else s = 'winter';
+  return { y, s };
+}
+
+const ENDPOINTS = () => {
+  const { y, s } = currentSeason();
+  return [
+    `/seasons/${y}/${s}?limit=24&page=1`,                                  // Seasons (default tab)
+    `/anime?status=airing&order_by=start_date&sort=desc&limit=24&page=1`,   // Latest episodes (anime)
+    `/anime?order_by=mal_id&sort=desc&limit=24&page=1`,                     // New titles (anime)
+    `/manga?status=publishing&order_by=start_date&sort=desc&limit=24&page=1`, // Latest (manga)
+  ];
+};
+
+export function prefetchCommon() {
+  (async () => {
+    for (const p of ENDPOINTS()) {
+      try { await jikanGet(p); } catch { /* ignore — best-effort warm */ }
+      await new Promise(r => setTimeout(r, 150));
+    }
+  })();
+}
+
+// Warm a work's detail endpoint the moment the card is touched, so the detail
+// page opens against the cache instead of waiting on the network.
+const _warmed = new Set();
+// Card data the user just tapped, so the work page can paint instantly
+// (title, cover, score, synopsis) while the full record loads.
+const _previews = new Map();
+export function getPreview(type, id) {
+  return _previews.get(`${type === 'manga' ? 'manga' : 'anime'}/${id}`) || null;
+}
+
+export function prefetchDetail(type, id, item) {
+  if (!id) return;
+  const t = type === 'manga' ? 'manga' : 'anime';
+  const key = `${t}/${id}`;
+  if (item && item.images && (item.title || item.title_english)) {
+    _previews.set(key, item);
+    if (_previews.size > 60) _previews.delete(_previews.keys().next().value);
+  }
+  if (_warmed.has(key)) return;
+  _warmed.add(key);
+  jikanGet(`/${t}/${id}`).catch(() => {});
+}

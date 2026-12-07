@@ -1,0 +1,95 @@
+import { useCallback } from 'react';
+import LiveGrid from './LiveGrid';
+import ReleaseCard from './ReleaseCard';
+import { jikanList } from '@/lib/jikan';
+
+const isUpcoming = (item) => {
+  const status = String(item.status || '');
+  if (/not yet|upcoming/i.test(status)) return true;
+  const start = item.aired?.from || item.published?.from;
+  if (!start) return false;
+  const t = new Date(start).getTime();
+  return !isNaN(t) && t > Date.now();
+};
+
+// Each feed is capped, so one slow endpoint can never hold the whole page on
+// skeletons — whatever arrived is shown, the rest is skipped.
+const FEED_CAP_MS = 7000;
+const capFeed = (p) => Promise.race([
+  p,
+  new Promise((resolve) => setTimeout(() => resolve(null), FEED_CAP_MS)),
+]);
+
+/**
+ * Page 2 — every work that is new to the database or not released yet.
+ * Upcoming titles (nearest first) lead the list, then the newest ids.
+ * One card per work; scrolling keeps loading until both feeds are exhausted.
+ */
+export default function NewWorksPage({ mediaType }) {
+  const fetchFn = useCallback(async (page) => {
+    const isAnime = mediaType === 'anime';
+    const upcomingPath = isAnime
+      ? `/seasons/upcoming?limit=18&page=${page}`
+      : `/manga?status=upcoming&order_by=popularity&sort=desc&limit=18&page=${page}`;
+
+    const [up, fresh] = await Promise.allSettled([
+      capFeed(jikanList(upcomingPath)),
+      capFeed(jikanList(`/${mediaType}?order_by=mal_id&sort=desc&limit=18&page=${page}`)),
+    ]);
+
+    const upRes = up.status === 'fulfilled' ? up.value : null;
+    const freshRes = fresh.status === 'fulfilled' ? fresh.value : null;
+
+    // Both feeds failed (or timed out) → let the grid show its error + retry
+    // instead of a false "no new works".
+    if (!upRes && !freshRes) {
+      throw (up.reason || fresh.reason || new Error('تعذّر تحميل الأعمال الجديدة'));
+    }
+
+    const items = [
+      ...(upRes?.items || []),
+      ...(freshRes?.items || []),
+    ];
+
+    const seen = new Set();
+    const merged = [];
+    items.forEach((it) => {
+      const key = String(it.mal_id ?? it.malId ?? '');
+      if (!key || seen.has(key)) return;
+      seen.add(key);
+      merged.push(it);
+    });
+
+    return { items: merged, hasNext: !!(upRes?.hasNext || freshRes?.hasNext) };
+  }, [mediaType]);
+
+  const renderCard = (item, i) => {
+    const soon = isUpcoming(item);
+    return (
+      <ReleaseCard
+        key={String(item.mal_id)}
+        item={item}
+        index={i}
+        section={mediaType}
+        badgeKey={`new_${item.mal_id}`}
+        badge={soon
+          ? <span className="text-[10px] font-bold text-neon">قريباً</span>
+          : item.year
+            ? <span className="text-[10px] font-bold text-neon">{item.year}</span>
+            : null}
+      />
+    );
+  };
+
+  return (
+    <LiveGrid
+      key={`new-${mediaType}`}
+      cacheKey={`latest:new3:${mediaType}`}
+      fetchFn={fetchFn}
+      refreshMs={180000}
+      renderCard={renderCard}
+      emptyTitle="لا توجد أعمال جديدة"
+      emptyHint="ستظهر هنا الأعمال الجديدة والقادمة"
+    />
+  );
+}

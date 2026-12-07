@@ -1,0 +1,54 @@
+import { useState } from 'react';
+import { KeyRound, Loader2, ChevronDown } from 'lucide-react';
+import { supabase } from '@/api/base44Client';
+
+/** Change password: asks for the current one first, then signs out other devices. */
+export default function ChangePassword() {
+  const [open, setOpen] = useState(false);
+  const [current, setCurrent] = useState('');
+  const [next, setNext] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  const submit = async (e) => {
+    e.preventDefault();
+    setMsg(null);
+    if (next !== confirm) return setMsg({ err: true, t: 'كلمتا المرور الجديدتان غير متطابقتين' });
+    if (next.length < 8 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) return setMsg({ err: true, t: '8 أحرف على الأقل مع حروف وأرقام' });
+    if (next === current) return setMsg({ err: true, t: 'اختر كلمة مرور مختلفة عن الحالية' });
+    setBusy(true);
+    try {
+      const { data } = await supabase.auth.getSession();
+      const email = data.session?.user?.email;
+      const check = await supabase.auth.signInWithPassword({ email, password: current });
+      if (check.error) { setMsg({ err: true, t: 'كلمة المرور الحالية غير صحيحة' }); return; }
+      const { error } = await supabase.auth.updateUser({ password: next });
+      if (error) { setMsg({ err: true, t: error.message }); return; }
+      await supabase.auth.signOut({ scope: 'others' }).catch(() => {});
+      setCurrent(''); setNext(''); setConfirm('');
+      setMsg({ err: false, t: 'تم تغيير كلمة المرور وتسجيل الخروج من الأجهزة الأخرى' });
+    } finally { setBusy(false); }
+  };
+
+  const input = 'w-full rounded-xl border border-border/40 bg-muted/20 px-3 py-2.5 text-sm outline-none focus:border-primary';
+  return (
+    <div className="py-2">
+      <button onClick={() => setOpen(o => !o)} className="flex w-full items-center justify-between py-1.5">
+        <span className="flex items-center gap-3 text-sm font-medium text-foreground"><KeyRound size={18} className="text-yellow-400" /> تغيير كلمة المرور</span>
+        <ChevronDown size={16} className={`text-muted-foreground transition-transform ${open ? 'rotate-180' : ''}`} />
+      </button>
+      {open && (
+        <form onSubmit={submit} className="mt-3 space-y-2">
+          <input type="password" className={input} placeholder="كلمة المرور الحالية" value={current} onChange={e => setCurrent(e.target.value)} required dir="ltr" autoComplete="current-password" />
+          <input type="password" className={input} placeholder="كلمة المرور الجديدة" value={next} onChange={e => setNext(e.target.value)} required dir="ltr" autoComplete="new-password" />
+          <input type="password" className={input} placeholder="تأكيد كلمة المرور الجديدة" value={confirm} onChange={e => setConfirm(e.target.value)} required dir="ltr" autoComplete="new-password" />
+          {msg && <p className={`text-xs ${msg.err ? 'text-red-400' : 'text-green-400'}`}>{msg.t}</p>}
+          <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{ background: '#DC143C' }}>
+            {busy && <Loader2 size={14} className="animate-spin" />} حفظ كلمة المرور
+          </button>
+        </form>
+      )}
+    </div>
+  );
+}

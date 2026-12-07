@@ -1,0 +1,297 @@
+import React from 'react';
+/**
+ * storage.js — Unified Storage API
+ *
+ * Delegates to userStore (account-bound, entity-backed) when a user is logged in.
+ * Falls back to localStorage for guest/offline use.
+ *
+ * All write operations are async internally but expose sync-compatible interfaces
+ * for legacy callers via optimistic local cache updates.
+ */
+
+import { cleanStorageData } from './contentFilter';
+import {
+  getLibrarySection, addLibraryItem, updateLibraryItem, deleteLibraryItem,
+  bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
+  saveWatchProgress, getWatchProgress, clearAccountCache,
+} from './userStore';
+
+// ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
+const STORAGE_KEY = 'myzord_data';
+
+let _useCloud = false; // true when user is authenticated
+
+export function enableCloudStorage() { _useCloud = true; }
+export function disableCloudStorage() { _useCloud = false; }
+
+// ─── Local fallback helpers ───────────────────────────────────────────────────
+
+function getDefaultData() {
+  return { anime: [], manga: [], characters: [], favorites: [], gameProgress: [], notifDisabled: [] };
+}
+
+function loadLocalData() {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  if (!raw) return getDefaultData();
+  try { return cleanStorageData(JSON.parse(raw)); } catch { return getDefaultData(); }
+}
+
+export function saveData(data) {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  // let open pages (Library, Anime, Manga, Favorites) re-render with fresh data
+  try { window.dispatchEvent(new Event('zord_data_changed')); } catch { /* ignore */ }
+}
+
+/** Re-render the calling component whenever the local library cache changes. */
+export function useLibraryVersion() {
+  const [v, setV] = React.useState(0);
+  React.useEffect(() => {
+    const bump = () => setV((x) => x + 1);
+    window.addEventListener('zord_data_changed', bump);
+    return () => window.removeEventListener('zord_data_changed', bump);
+  }, []);
+  return v;
+}
+
+// ─── Section read — returns cached or local data synchronously ───────────────
+
+export function getSection(section) {
+  // Return from local cache (populated async by cloud sync)
+  const data = loadLocalData();
+  return data[section] || [];
+}
+
+// ─── Async cloud sync — call on page load to hydrate local cache ──────────────
+
+export async function syncSectionFromCloud(section) {
+  if (!_useCloud) return;
+  try {
+    const items = await getLibrarySection(section);
+    const data = loadLocalData();
+    data[section] = items;
+    saveData(data);
+    return items;
+  } catch {}
+}
+
+// Favorites toggled locally whose cloud write may still be in flight.
+// A sync that lands in that window must not undo the user's tap.
+const FAV_PENDING_KEY = 'zord_fav_pending';
+function readFavPending() {
+  try {
+    const all = JSON.parse(localStorage.getItem(FAV_PENDING_KEY) || '{}');
+    const now = Date.now(); const out = {};
+    for (const [k, v] of Object.entries(all)) if (now - v.at < 30000) out[k] = v;
+    return out;
+  } catch { return {}; }
+}
+function writeFavPending(p) { try { localStorage.setItem(FAV_PENDING_KEY, JSON.stringify(p)); } catch {} }
+
+export async function syncFavoritesFromCloud() {
+  if (!_useCloud) return;
+  try {
+    let items = await getFavoritesList();
+    const pending = readFavPending();
+    const local = loadLocalData().favorites || [];
+    for (const [key, v] of Object.entries(pending)) {
+      const [type, ...rest] = key.split('|'); const oid = rest.join('|');
+      const has = items.some(f => f.originalId === oid && f.type === type);
+      if (v.fav && !has) { const l = local.find(f => f.originalId === oid && f.type === type); if (l) items = [...items, l]; }
+      if (!v.fav && has) items = items.filter(f => !(f.originalId === oid && f.type === type));
+    }
+    const data = loadLocalData();
+    data.favorites = items;
+    saveData(data);
+    return items;
+  } catch {}
+}
+
+// ─── Add item ─────────────────────────────────────────────────────────────────
+
+export function addItem(section, item) {
+  // Optimistic local write
+  const data = loadLocalData();
+  const newItem = { ...item, id: Date.now().toString(), createdAt: new Date().toISOString() };
+  data[section] = [newItem, ...(data[section] || [])];
+  saveData(data);
+
+  // Async cloud write
+  if (_useCloud) {
+    addLibraryItem(section, newItem).then(cloudItem => {
+      if (cloudItem?.id && cloudItem.id !== newItem.id) {
+        // Update local ID to match cloud ID for future operations
+        const d = loadLocalData();
+        d[section] = (d[section] || []).map(i => i.id === newItem.id ? { ...i, id: cloudItem.id } : i);
+        saveData(d);
+      }
+    }).catch(() => {});
+  }
+
+  return newItem;
+}
+
+// ─── Update item ──────────────────────────────────────────────────────────────
+
+export function updateItem(section, id, updates) {
+  const data = loadLocalData();
+  data[section] = (data[section] || []).map(item => item.id === id ? { ...item, ...updates } : item);
+  saveData(data);
+  if (_useCloud) updateLibraryItem(section, id, updates).catch(() => {});
+}
+
+// ─── Bulk update ──────────────────────────────────────────────────────────────
+
+export function bulkUpdateItems(section, ids, updates) {
+  const data = loadLocalData();
+  data[section] = (data[section] || []).map(item => ids.includes(item.id) ? { ...item, ...updates } : item);
+  saveData(data);
+  if (_useCloud) bulkUpdateLibraryItems(section, ids, updates).catch(() => {});
+}
+
+// ─── Delete item ──────────────────────────────────────────────────────────────
+
+export function deleteItem(section, id) {
+  const data = loadLocalData();
+  data[section] = (data[section] || []).filter(item => item.id !== id);
+  saveData(data);
+  if (_useCloud) deleteLibraryItem(section, id).catch(() => {});
+}
+
+// ─── Favorites ────────────────────────────────────────────────────────────────
+
+export function getFavorites() {
+  return loadLocalData().favorites || [];
+}
+
+export function toggleFavorite(item, type) {
+  const data = loadLocalData();
+  const exists = data.favorites.find(f => f.originalId === item.id && f.type === type);
+  if (exists) {
+    data.favorites = data.favorites.filter(f => !(f.originalId === item.id && f.type === type));
+  } else {
+    data.favorites.push({
+      ...item,
+      id: Date.now().toString(),
+      originalId: item.id,
+      type,
+      favoritedAt: new Date().toISOString()
+    });
+  }
+  saveData(data);
+
+  if (_useCloud) {
+    const key = `${type}|${item.id}`;
+    const p = readFavPending(); p[key] = { fav: !exists, at: Date.now() }; writeFavPending(p);
+    toggleFavoriteItem(item, type, !exists)
+      .then(() => { const q = readFavPending(); if (q[key] && q[key].fav === !exists) { delete q[key]; writeFavPending(q); } })
+      .catch(() => {});
+  }
+
+  return !exists;
+}
+
+export function isFavorite(itemId, type) {
+  return loadLocalData().favorites.some(f => f.originalId === itemId && f.type === type);
+}
+
+// ─── Per-work notification preference (enabled by default; opt-out per work) ──
+// A work is "notification-enabled" unless explicitly disabled. episodeChecker
+// only alerts enabled works, giving per-work control without breaking the
+// existing all-library-alerts behavior for current users.
+export function isNotifEnabled(itemId, type) {
+  const arr = loadLocalData().notifDisabled || [];
+  return !arr.some(n => n.originalId === itemId && n.type === type);
+}
+
+export function setNotifEnabled(itemId, type, enabled) {
+  const data = loadLocalData();
+  if (!data.notifDisabled) data.notifDisabled = [];
+  if (enabled) {
+    data.notifDisabled = data.notifDisabled.filter(n => !(n.originalId === itemId && n.type === type));
+  } else if (!data.notifDisabled.some(n => n.originalId === itemId && n.type === type)) {
+    data.notifDisabled.push({ originalId: itemId, type, disabledAt: new Date().toISOString() });
+  }
+  saveData(data);
+}
+
+export function toggleNotifEnabled(itemId, type) {
+  const next = !isNotifEnabled(itemId, type);
+  setNotifEnabled(itemId, type, next);
+  return next;
+}
+
+// ─── Export / Import (local only) ────────────────────────────────────────────
+
+// Device-only extras that travel inside the backup file
+const EXTRA_KEYS = ['zord_continue', 'zord_appearance', 'zord_reader_mode', 'zord_reader_rtl', 'zord_ch_lang'];
+
+export function exportData() {
+  const data = { ...loadLocalData(), _device: {} };
+  for (const k of EXTRA_KEYS) { const v = localStorage.getItem(k); if (v != null) data._device[k] = v; }
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `myzord_backup_${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+export function importData(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      try {
+        const parsed = JSON.parse(e.target.result);
+        if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad backup');
+        const { _device, ...rest } = parsed;
+        if (_device && typeof _device === 'object') {
+          for (const k of EXTRA_KEYS) if (typeof _device[k] === 'string') localStorage.setItem(k, _device[k]);
+          window.dispatchEvent(new Event('zord_continue_changed'));
+        }
+        const merged = { ...getDefaultData(), ...rest };
+        saveData(merged);
+        resolve(merged);
+      } catch (err) {
+        reject(err);
+      }
+    };
+    reader.onerror = reject;
+    reader.readAsText(file);
+  });
+}
+
+// ─── Notifications (local only) ───────────────────────────────────────────────
+
+export function getNotifications() {
+  const raw = localStorage.getItem('myzord_notifications');
+  return raw ? JSON.parse(raw) : [];
+}
+
+export function addNotification(notif) {
+  const notifications = getNotifications();
+  notifications.unshift({ ...notif, id: Date.now().toString(), read: false, createdAt: new Date().toISOString() });
+  localStorage.setItem('myzord_notifications', JSON.stringify(notifications.slice(0, 50)));
+}
+
+export function markAllRead() {
+  const notifications = getNotifications().map(n => ({ ...n, read: true }));
+  localStorage.setItem('myzord_notifications', JSON.stringify(notifications));
+}
+
+export function deleteNotification(id) {
+  const notifications = getNotifications().filter(n => n.id !== id);
+  localStorage.setItem('myzord_notifications', JSON.stringify(notifications));
+}
+
+export function clearAllNotifications() {
+  localStorage.removeItem('myzord_notifications');
+}
+
+// ─── Clear account-specific data on logout ────────────────────────────────────
+
+export function clearUserData() {
+  clearAccountCache();
+  // Reset local store to empty (next login will hydrate from cloud)
+  saveData(getDefaultData());
+}

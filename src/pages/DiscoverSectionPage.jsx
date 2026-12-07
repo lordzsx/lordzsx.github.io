@@ -1,0 +1,130 @@
+import { useState, useEffect, useRef, useCallback } from 'react';
+import WorkPoster from '@/components/media/WorkPoster';
+import { useAppearance, gridColsClass } from '@/lib/appearance';
+import { prefetchDetail } from '../lib/prefetch';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Loader2, ArrowRight, Star } from 'lucide-react';
+import { discoverFeed } from '@/lib/anilist';
+import { getBestImage } from '@/lib/imageUtils';
+import { getDisplayTitle } from '@/lib/titleSystem';
+import { getSection } from '@/lib/storage';
+import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+
+const TITLES = {
+  trending: '🔥 الرائج الآن',
+  recommended: '✨ مُقترح لك',
+  gems: '💎 جواهر خفية',
+  airing: '📺 يُعرض الآن',
+  upcoming: '🗓️ قادم قريباً',
+  top: '🏆 الأعلى تقييماً',
+  new: '🆕 جديد',
+};
+
+function topGenre(items) {
+  const m = {};
+  items.forEach(it => (it.genre || '').split(',').map(g => g.trim()).filter(Boolean).forEach(g => { m[g] = (m[g] || 0) + 1; }));
+  const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : null;
+}
+
+/** Full-page view for a Discover curated section ("عرض الكل") — same ranking. */
+export default function DiscoverSectionPage() {
+  const appearance = useAppearance();
+  const { mode } = useParams();
+  const navigate = useNavigate();
+  const location = useLocation();
+  useScrollRestoration(`discover_section_${mode}`);
+  const urlParams = new URLSearchParams(location.search);
+  const type = mode === 'airing' ? 'anime' : (urlParams.get('type') || 'anime');
+  const navType = mode === 'airing' ? 'anime' : type;
+
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loaderRef = useRef(null);
+  const seen = useRef(new Set());
+
+  const buildOpts = useCallback(() => {
+    if (mode !== 'recommended') return { type };
+    const all = [...getSection('anime'), ...getSection('manga')];
+    return { type, excludeIds: new Set(all.map(i => String(i.malId)).filter(Boolean)), genre: topGenre(all) };
+  }, [mode, type]);
+
+  useEffect(() => {
+    setLoading(true);
+    seen.current = new Set();
+    setItems([]);
+    setPage(1);
+    setHasMore(true);
+    discoverFeed(mode, 1, 24, buildOpts())
+      .then(r => {
+        const uni = r.items.filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
+        setItems(uni);
+        setHasMore(r.hasNext);
+        setPage(2);
+        setLoading(false);
+      })
+      .catch(() => setLoading(false));
+  }, [mode, type, buildOpts]);
+
+  const [moreFailed, setMoreFailed] = useState(false);
+  const loadMore = useCallback(async () => {
+    if (loadingMore || !hasMore || moreFailed) return;
+    setLoadingMore(true);
+    try {
+      const r = await discoverFeed(mode, page, 24, buildOpts());
+      const uni = r.items.filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
+      setItems(prev => [...prev, ...uni]);
+      setHasMore(r.hasNext);
+      setPage(p => p + 1);
+    } catch { setMoreFailed(true); } finally { setLoadingMore(false); }
+  }, [mode, page, hasMore, loadingMore, buildOpts, moreFailed]);
+
+  useEffect(() => {
+    const el = loaderRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(e => { if (e[0].isIntersecting) loadMore(); }, { rootMargin: '600px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [loadMore]);
+
+  return (
+    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+      <div className="flex items-center gap-2 px-4 pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
+        <button onClick={() => navigate(-1)} className="p-2 -mr-2">
+          <ArrowRight size={24} className="text-foreground" strokeWidth={2.5} />
+        </button>
+        <h2 className="text-base font-black text-foreground">{TITLES[mode] || 'استكشف'}</h2>
+      </div>
+
+      <div className="page-x py-4">
+        {loading ? (
+          <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5`}>
+            {Array.from({ length: 12 }).map((_, i) => (
+              <div key={i}><div className="aspect-[2/3] rounded-2xl bg-muted/25 animate-pulse" /><div className="h-2.5 w-4/5 rounded bg-muted/25 animate-pulse mt-2" /></div>
+            ))}
+          </div>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24">
+            <p className="text-sm text-muted-foreground">لا توجد نتائج حاليًا</p>
+          </div>
+        ) : (
+          <>
+            <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
+              {items.map((it, i) => (
+                <WorkPoster key={`${it.mal_id || it._anilist_id || i}`} item={it} section={navType} index={i} />
+              ))}
+            </div>
+            <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">
+              {loadingMore && <Loader2 size={18} className="text-primary animate-spin" />}
+              {moreFailed && !loadingMore && <button onClick={() => setMoreFailed(false)} className="text-xs font-bold text-primary border border-primary/30 rounded-full px-4 py-1.5">إعادة المحاولة</button>}
+              {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">تم تحميل جميع النتائج</p>}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}

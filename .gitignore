@@ -7,3 +7,17 @@ venv/
 # OS / editor
 .DS_Store
 Thumbs.db
+
+# App source (2.3.0) — the built output in assets/ is what Pages serves
+node_modules/
+dist/
+dist-ssr/
+*.local
+.env
+.env.*
+!.env.example
+.vite
+base44/.app.jsonc
+
+# Local backups of the previous artifact build
+*.bak-*

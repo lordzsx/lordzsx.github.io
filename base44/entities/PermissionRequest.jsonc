@@ -1,0 +1,82 @@
+{
+  "name": "PermissionRequest",
+  "type": "object",
+  "properties": {
+    "requesterEmail": {
+      "type": "string",
+      "description": "Email of the user requesting the permission/role."
+    },
+    "requestedPermission": {
+      "type": "string",
+      "description": "Permission code requested, or the requested role value when no specific permission."
+    },
+    "requestedRole": {
+      "type": "string",
+      "description": "Optional role the user is requesting (owner/super_admin/admin/moderator)."
+    },
+    "reason": {
+      "type": "string",
+      "description": "User-supplied justification for the request."
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "approved",
+        "rejected"
+      ],
+      "default": "pending",
+      "description": "Review status. pending = awaiting an admin."
+    },
+    "reviewedByUserId": {
+      "type": "string",
+      "description": "User id of the admin who reviewed the request."
+    },
+    "reviewedByEmail": {
+      "type": "string",
+      "description": "Email of the admin who reviewed the request."
+    },
+    "reviewedAt": {
+      "type": "string",
+      "description": "ISO timestamp of the review."
+    },
+    "reviewNote": {
+      "type": "string",
+      "description": "Optional admin note attached to the review."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional free-text description of this request (up to 1000 characters)."
+    }
+  },
+  "required": [
+    "requesterEmail",
+    "requestedPermission",
+    "status"
+  ],
+  "rls": {
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

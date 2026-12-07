@@ -1,0 +1,424 @@
+import { Toaster } from "@/components/ui/toaster"
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClientInstance } from '@/lib/query-client'
+import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import PageNotFound from './lib/PageNotFound';
+import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import UserNotRegisteredError from '@/components/UserNotRegisteredError';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { useAppearance } from '@/lib/appearance';
+import SplashScreen from './components/SplashScreen';
+import PinLock, { isPinEnabled } from './components/PinLock';
+import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { onForegroundMessage } from '@/lib/firebase';
+import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
+import { prefetchCommon } from '@/lib/prefetch';
+import { checkNewEpisodes } from '@/lib/episodeChecker';
+import Layout from './components/Layout';
+import WelcomeVideo from './components/WelcomeVideo';
+import UpdatePopup from './components/UpdatePopup';
+import ForceUpdate from './components/ForceUpdate';
+import QuickActionsHost from './components/QuickActionsHost';
+import { updateLibraryOnce } from './lib/libraryUpdater';
+import { base44 } from '@/api/base44Client';
+import { rememberAccount } from '@/lib/accountsStore';
+import Home from './pages/Home';
+
+// Every other page is code-split: the app opens on the home screen only,
+// and each route loads its own chunk the first time it is opened.
+const Anime = lazy(() => import('./pages/Anime.jsx'));
+const Manga = lazy(() => import('./pages/Manga.jsx'));
+const Discover = lazy(() => import('./pages/Discover'));
+const DiscoverSectionPage = lazy(() => import('./pages/DiscoverSectionPage'));
+const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
+const Favorites = lazy(() => import('./pages/Favorites'));
+const Schedule = lazy(() => import('./pages/Schedule'));
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const ActivityLog = lazy(() => import('./pages/ActivityLog'));
+const Seasons = lazy(() => import('./pages/Seasons'));
+const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
+const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
+const LocalFiles = lazy(() => import('./pages/LocalFiles'));
+const Settings = lazy(() => import('./pages/Settings'));
+const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
+const Profile = lazy(() => import('./pages/Profile'));
+const LatestReleases = lazy(() => import('./pages/LatestReleases'));
+const Library = lazy(() => import('./pages/Library'));
+const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
+const Admin = lazy(() => import('./pages/Admin'));
+const About = lazy(() => import('./pages/About'));
+const Contact = lazy(() => import('./pages/Contact'));
+const Login = lazy(() => import('./pages/Login'));
+const Register = lazy(() => import('./pages/Register'));
+const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
+const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+
+const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
+
+const Spinner = () => (
+  <div className="fixed inset-0 flex items-center justify-center">
+    <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
+  </div>
+);
+
+function AuthPages() {
+  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const { pathname } = useLocation();
+  if (isLoadingAuth) return <Spinner />;
+  // already signed in: login/register send you home (reset-password still works)
+  const adding = new URLSearchParams(window.location.search).get('add') === '1';
+  if (isAuthenticated && pathname !== '/reset-password' && !adding) { window.location.replace('/'); return null; }
+  return (
+    <Suspense fallback={<Spinner />}>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+      </Routes>
+    </Suspense>
+  );
+}
+
+// Watches the route so the welcome video can never cancel or override a
+// navigation the user already made.
+// Opens the start page chosen in Settings (once per app launch).
+function StartPage() {
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem('zord_start_done')) return;
+      sessionStorage.setItem('zord_start_done', '1');
+      const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
+      const map = { discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
+      if (pathname === '/' && map[start]) navigate(map[start], { replace: true });
+    } catch { /* ignore */ }
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+function RouteWatcher({ onChange }) {
+  const { pathname } = useLocation();
+  useEffect(() => { onChange(pathname); }, [pathname, onChange]);
+  return null;
+}
+
+const AuthenticatedApp = () => {
+  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { pathname } = useLocation();
+  if (AUTH_PATHS.includes(pathname)) return <AuthPages />;
+
+  // Show loading spinner while checking app public settings or auth
+  if (isLoadingPublicSettings || isLoadingAuth) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      </div>
+    );
+  }
+
+  // Handle authentication errors
+  if (authError) {
+    if (authError.type === 'user_not_registered') {
+      return <UserNotRegisteredError />;
+    } else if (authError.type === 'auth_required') {
+      // Redirect to login automatically
+      navigateToLogin();
+      return null;
+    }
+  }
+
+  // Render the main app
+  return (
+    <Suspense
+      fallback={
+        <div className="fixed inset-0 flex items-center justify-center">
+          <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
+        </div>
+      }
+    >
+      <Routes>
+        <Route element={<Layout />}>
+          <Route path="/" element={<Home />} />
+          <Route path="/anime" element={<Anime />} />
+          <Route path="/manga" element={<Manga />} />
+          <Route path="/favorites" element={<Favorites />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/discover/section/:mode" element={<DiscoverSectionPage />} />
+          <Route path="/discover/:type/:id" element={<AnimeDetail />} />
+          <Route path="/schedule" element={<Schedule />} />
+          <Route path="/activity" element={<ActivityLog />} />
+          <Route path="/seasons" element={<Seasons />} />
+          <Route path="/seasons/years" element={<SeasonYearPicker />} />
+          <Route path="/chrono" element={<ChronoDrop />} />
+          <Route path="/local" element={<LocalFiles />} />
+          <Route path="/settings" element={<Settings />} />
+          <Route path="/character/:id" element={<CharacterDetail />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/latest" element={<LatestReleases />} />
+          <Route path="/library" element={<Library />} />
+          <Route path="/notifications" element={<NotificationSettings />} />
+          <Route path="/admin" element={<Admin />} />
+          <Route path="/about" element={<About />} />
+          <Route path="/contact" element={<Contact />} />
+          <Route path="*" element={<PageNotFound />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+};
+
+
+function App() {
+  const [showSplash, setShowSplash] = useState(true);
+  const [showWelcome, setShowWelcome] = useState(false);
+  const welcomeUid = useRef('guest');
+  const startPathRef = useRef(null);        // route the app opened on
+  const pathRef = useRef(null);             // current route
+  const welcomeCancelledRef = useRef(false);
+  const showWelcomeRef = useRef(false);
+  useEffect(() => { showWelcomeRef.current = showWelcome; }, [showWelcome]);
+
+  // Any navigation closes the intro for good — it must never override it.
+  const handleRouteChange = useCallback((path) => {
+    if (startPathRef.current === null) {
+      startPathRef.current = path;
+      pathRef.current = path;
+      return;
+    }
+    if (pathRef.current === path) return;
+    pathRef.current = path;
+    welcomeCancelledRef.current = true;
+    if (showWelcomeRef.current) {
+      localStorage.setItem(`zord_welcome_watched_${welcomeUid.current}`, '1');
+      setShowWelcome(false);
+    }
+  }, []);
+
+  // First-run / new-account welcome video — gated per account
+  useEffect(() => {
+    (async () => {
+      let uid = 'guest';
+      try {
+        const me = await base44.auth.me();
+        if (me?.id) uid = String(me.id);
+        rememberAccount(me);
+      } catch {}
+      welcomeUid.current = uid;
+      // The logo intro plays on every launch (Settings can turn it off).
+      if (localStorage.getItem('zord_intro_off') === '1') return;
+      // …but only once per app launch: index.html marks the session so a page
+      // refresh (or the app's own redirects) never replays it.
+      if (window.__mzIntroSeen) return;
+      setTimeout(() => {
+        // If the user already moved (e.g. opened a card from Seasons), the
+        // intro stays out of the way instead of interrupting them.
+        if (welcomeCancelledRef.current) return;
+        if (startPathRef.current !== null && pathRef.current !== startPathRef.current) return;
+        setShowWelcome(true);
+      }, 60);
+    })();
+  }, []);
+
+  // ── FCM: register service worker + listen for foreground messages ──────────
+  useEffect(() => {
+    // Register SW for background FCM
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
+    }
+    // Request notification permission silently
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
+    // Foreground message handler
+    let unsubscribe;
+    try {
+      unsubscribe = onForegroundMessage(handleIncomingFCMMessage);
+    } catch {}
+
+    // Disable native long-press context menu on ALL images (Copy/Download/Share image)
+    // No native long-press menu anywhere (it offers Google Lens / Search);
+    // text fields keep their normal copy/paste menu.
+    const preventImgMenu = (e) => {
+      const t = e.target;
+      if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], .selectable')) return;
+      e.preventDefault();
+    };
+    document.addEventListener('contextmenu', preventImgMenu);
+
+    return () => {
+      if (unsubscribe) unsubscribe();
+      document.removeEventListener('contextmenu', preventImgMenu);
+    };
+  }, []);
+
+  // Warm caches + one-shot library refresh — deferred to idle so they never
+  // compete with the first page render (keeps navigation snappy).
+  useEffect(() => {
+    const run = () => {
+      prefetchCommon();
+      updateLibraryOnce().catch(() => {});
+      // Preload the code of the most used pages one by one while the app is
+      // idle, so tapping them later opens instantly instead of downloading.
+      const conn = navigator.connection;
+      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
+      const pages = [
+        () => import('./pages/AnimeDetail.jsx'), () => import('./pages/Discover'),
+        () => import('./pages/LatestReleases'), () => import('./pages/Library'),
+        () => import('./pages/Seasons'), () => import('./pages/Schedule'),
+        () => import('./pages/Profile'), () => import('./pages/Settings'),
+        () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
+      ];
+      pages.reduce((p, load) => p.then(() => new Promise((r) => setTimeout(r, 120))).then(() => load().catch(() => {})), Promise.resolve());
+    };
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2000));
+    const id = idle(run, { timeout: 4000 });
+    return () => {
+      if (window.cancelIdleCallback) window.cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+  }, []);
+
+  // On a full app load, reset cross-navigation session state (Discover filters +
+  // saved scroll positions) so a reload starts fresh, while in-app navigation
+  // back-and-forth preserves them.
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem('zord_discover_state');
+      Object.keys(sessionStorage).forEach(k => { if (k.startsWith('zord_scroll_') || k.startsWith('zord_pagestate_')) sessionStorage.removeItem(k); });
+    } catch {}
+  }, []);
+
+  // Episode alerts: check library vs today's airing schedule after idle + every 30 min
+  useEffect(() => {
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 3000));
+    const id = idle(() => checkNewEpisodes().catch(() => {}), { timeout: 6000 });
+    const t = setInterval(() => checkNewEpisodes().catch(() => {}), 30 * 60 * 1000);
+    return () => {
+      clearInterval(t);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(id);
+      else clearTimeout(id);
+    };
+  }, []);
+
+  // Hide the platform-injected "Edit with Base44" preview overlay (best-effort)
+  useEffect(() => {
+    const RE = /^edit\s+with\s+base44$/i;
+    const hide = (el) => {
+      if (!el || el.nodeType !== 1) return;
+      const own = (el.textContent || '').trim();
+      if (RE.test(own) && el.getBoundingClientRect().width < 360) {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    };
+    document.querySelectorAll('*').forEach(hide);
+    const obs = new MutationObserver((muts) => muts.forEach(m => m.addedNodes.forEach(hide)));
+    obs.observe(document.body, { childList: true, subtree: true });
+    return () => obs.disconnect();
+  }, []);
+
+  // Allow manual splash test from Settings
+  useEffect(() => {
+    const handler = () => {
+      setShowSplash(true);
+      setTimeout(() => setShowSplash(false), 2000);
+    };
+    window.addEventListener('zord_test_splash', handler);
+    const playIntro = () => setShowWelcome(true);
+    window.addEventListener('zord_play_intro', playIntro);
+    return () => { window.removeEventListener('zord_test_splash', handler); window.removeEventListener('zord_play_intro', playIntro); };
+  }, []);
+  const [pinUnlocked, setPinUnlocked] = useState(() => {
+    // Check if PIN is enabled; if not, skip lock
+    if (!isPinEnabled()) return true;
+    // Check auto-lock setting
+    // PIN on => the app always locks; "never" is no longer an option
+    const autolock = localStorage.getItem('zord_autolock') || 'immediately';
+    if (autolock === 'restart' || autolock === 'immediately' || autolock === 'never') return false;
+    const lastUnlock = parseInt(localStorage.getItem('zord_last_unlock') || '0');
+    const minutes = parseInt(autolock);
+    if (!isNaN(minutes) && Date.now() - lastUnlock < minutes * 60 * 1000) return true;
+    return false;
+  });
+
+  useEffect(() => {
+    const timer = setTimeout(() => setShowSplash(false), 700);
+    return () => clearTimeout(timer);
+  }, []);
+
+  // Lock again when the app goes to the background and comes back
+  // (immediately, or after the chosen number of minutes).
+  useEffect(() => {
+    let hiddenAt = 0;
+    const onVis = () => {
+      if (!isPinEnabled()) return;
+      if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
+      if (!hiddenAt) return;
+      const mode = localStorage.getItem('zord_autolock') || 'immediately';
+      if (mode === 'restart') return;
+      const mins = parseInt(mode);
+      const away = Date.now() - hiddenAt;
+      if (mode === 'immediately' || mode === 'never' || (!isNaN(mins) && away >= mins * 60 * 1000)) setPinUnlocked(false);
+    };
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
+  }, []);
+
+  const appearance = useAppearance();
+
+  const handleUnlock = () => {
+    localStorage.setItem('zord_last_unlock', String(Date.now()));
+    setPinUnlocked(true);
+  };
+
+  const handleWelcomeEnded = () => {
+    localStorage.setItem(`zord_welcome_watched_${welcomeUid.current}`, '1');
+    setShowWelcome(false);
+  };
+  const handleWelcomeSkip = () => setShowWelcome(false);
+
+  return (
+    <AuthProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <MotionConfig reducedMotion={appearance.motion ? "user" : "always"}>
+        {/* Router always mounted so pages load in background */}
+        <Router>
+          <RouteWatcher onChange={handleRouteChange} />
+          <StartPage />
+          <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
+            <AuthenticatedApp />
+            <QuickActionsHost />
+          </div>
+        </Router>
+
+        {/* Splash on top */}
+        <AnimatePresence>
+          {showSplash && <SplashScreen key="splash" />}
+        </AnimatePresence>
+
+        {/* PIN lock after splash */}
+        {!showSplash && !pinUnlocked && isPinEnabled() && (
+          <PinLock onUnlock={handleUnlock} />
+        )}
+
+        {/* First-run / new-account welcome video (after splash & PIN) */}
+        {!showSplash && (!isPinEnabled() || pinUnlocked) && showWelcome && (
+          <WelcomeVideo onEnded={handleWelcomeEnded} onSkip={handleWelcomeSkip} />
+        )}
+
+        {/* Update popup — shown once after a new confirmed version, before the main app */}
+        {!showSplash && (!isPinEnabled() || pinUnlocked) && !showWelcome && (
+          <UpdatePopup />
+        )}
+
+        <ForceUpdate />
+        <Toaster />
+        </MotionConfig>
+      </QueryClientProvider>
+    </AuthProvider>
+  )
+}
+
+export default App

@@ -1,0 +1,95 @@
+{
+  "name": "AuditLog",
+  "type": "object",
+  "properties": {
+    "actorUserId": {
+      "type": "string",
+      "description": "User id of who performed the action. 'system' for bootstrap actions."
+    },
+    "actorEmail": {
+      "type": "string",
+      "description": "Email of who performed the action."
+    },
+    "actorRole": {
+      "type": "string",
+      "description": "Admin role of the actor at the moment the action was performed."
+    },
+    "action": {
+      "type": "string",
+      "description": "Action code, e.g. ROLE_CHANGED, PERMISSION_CHANGED, USER_SUSPENDED, RELEASE_PUBLISHED, RELEASE_ROLLED_BACK, REPAIR_STARTED, REPAIR_COMPLETED, SYSTEM_SETTING_CHANGED."
+    },
+    "targetType": {
+      "type": "string",
+      "description": "Type of the affected record: user, work, release, incident, repair, system, integration."
+    },
+    "targetId": {
+      "type": "string",
+      "description": "Identifier of the affected record."
+    },
+    "targetLabel": {
+      "type": "string",
+      "description": "Human-readable label of the affected record (e.g. user email or work title)."
+    },
+    "changes": {
+      "type": "string",
+      "description": "Human-readable summary of what changed."
+    },
+    "previousState": {
+      "type": "string",
+      "description": "Summary/JSON of the previous state where appropriate."
+    },
+    "newState": {
+      "type": "string",
+      "description": "Summary/JSON of the new state where appropriate."
+    },
+    "result": {
+      "type": "string",
+      "enum": [
+        "success",
+        "failure"
+      ],
+      "description": "Whether the action succeeded or failed."
+    },
+    "source": {
+      "type": "string",
+      "description": "Where the action originated: ui, system, api."
+    },
+    "severity": {
+      "type": "string",
+      "enum": [
+        "info",
+        "warning",
+        "critical"
+      ],
+      "default": "info"
+    },
+    "relatedId": {
+      "type": "string",
+      "description": "Related release/incident/repair job id when applicable."
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional free-text description of this log entry (up to 1000 characters)."
+    }
+  },
+  "required": [
+    "actorEmail",
+    "action",
+    "result"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": false,
+    "delete": false
+  }
+}

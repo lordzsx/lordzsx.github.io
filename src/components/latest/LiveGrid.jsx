@@ -1,0 +1,239 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { filterItems } from '@/lib/contentFilter';
+import { readFeed, writeFeed } from '@/lib/feedCache';
+
+const keyOf = (it) => String(it.mal_id ?? it.malId ?? it.id);
+// The release number a card is showing (episode for anime, chapter for manga).
+const relNum = (it) =>
+  Number(it.nextEpisode ?? it.latestChapter ?? it.episodes ?? it.chapters ?? 0) || 0;
+
+// A grid must never sit on skeletons longer than this.
+const SKELETON_TIMEOUT = 10000;
+
+/**
+ * One work = one card. When the work releases a new episode/chapter, its old
+ * card is dropped and re-inserted at the FRONT with the same data plus the new
+ * number (top-right in RTL). Cards that did not change keep their position and
+ * only get their info refreshed — so the grid never jumps while updating.
+ */
+function mergeRelease(prev, fresh) {
+  const byId = new Map(prev.map((it) => [keyOf(it), it]));
+  const bumped = [];
+
+  fresh.forEach((f) => {
+    const k = keyOf(f);
+    const old = byId.get(k);
+    if (!old) { bumped.push(f); return; }
+    if (relNum(f) > relNum(old)) {
+      bumped.push({ ...old, ...f });
+      byId.delete(k);
+    } else {
+      byId.set(k, { ...old, ...f });
+    }
+  });
+
+  const bumpedKeys = new Set(bumped.map(keyOf));
+  const rest = prev
+    .filter((it) => !bumpedKeys.has(keyOf(it)))
+    .map((it) => byId.get(keyOf(it)) || it);
+
+  return [...bumped, ...rest];
+}
+
+/**
+ * Live, paginated grid used by all three Latest pages.
+ * - paints instantly from cache when present (never a skeleton on revisit)
+ * - refreshes automatically (interval + on focus) without losing cards
+ * - a failed refresh keeps the cards and offers a small retry bar
+ * - loads every page through infinite scroll, with an explicit fallback button
+ */
+export default function LiveGrid({
+  fetchFn,
+  renderCard,
+  cacheKey,
+  refreshMs = 60000,
+  emptyTitle = 'لا توجد نتائج',
+  emptyHint,
+  emptyAction,
+}) {
+  const cached = cacheKey ? readFeed(cacheKey)?.data : null;
+  const [items, setItems] = useState(() => (Array.isArray(cached) ? cached : []));
+  const [loading, setLoading] = useState(!(Array.isArray(cached) && cached.length));
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
+  const [error, setError] = useState(null);
+  const [refreshError, setRefreshError] = useState(false);
+
+  const pageRef = useRef(1);
+  const seenRef = useRef(new Set((Array.isArray(cached) ? cached : []).map(keyOf)));
+  const busyRef = useRef(false);
+  const fetchRef = useRef(fetchFn);
+  fetchRef.current = fetchFn;
+  const loaderRef = useRef(null);
+  const itemsRef = useRef(items);
+  itemsRef.current = items;
+
+  const loadFirst = useCallback(async ({ refresh = false } = {}) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    try {
+      let res;
+      try {
+        res = await fetchRef.current(1);
+      } catch (firstErr) {
+        await new Promise((r) => setTimeout(r, 1000));
+        try {
+          res = await fetchRef.current(1);
+        } catch (secondErr) {
+          throw secondErr || firstErr;
+        }
+      }
+      const fresh = filterItems(res.items || []).filter((it) => it.mal_id || it.malId);
+      fresh.forEach((it) => seenRef.current.add(keyOf(it)));
+      setItems((prev) => mergeRelease(prev, fresh));
+      setHasMore(!!res.hasNext);
+      pageRef.current = 2;
+      setError(null);
+      setRefreshError(false);
+      if (cacheKey) writeFeed(cacheKey, fresh);
+    } catch (err) {
+      // Never throw away cards that are already on screen: a background
+      // refresh failure only shows a small retry bar.
+      if (refresh || itemsRef.current.length > 0) setRefreshError(true);
+      else setError(err?.message || 'تعذّر تحميل البيانات — تحقق من الاتصال');
+    } finally {
+      setLoading(false);
+      busyRef.current = false;
+    }
+  }, [cacheKey]);
+
+  const loadMore = useCallback(async () => {
+    if (busyRef.current || loadingMore || !hasMore) return;
+    setLoadingMore(true);
+    try {
+      const res = await fetchRef.current(pageRef.current);
+      const more = filterItems(res.items || []).filter(
+        (it) => (it.mal_id || it.malId) && !seenRef.current.has(keyOf(it)),
+      );
+      more.forEach((it) => seenRef.current.add(keyOf(it)));
+      if (more.length) setItems((prev) => [...prev, ...more]);
+      setHasMore(!!res.hasNext);
+      pageRef.current += 1;
+    } catch {
+      /* transient — the button stays available */
+    } finally {
+      setLoadingMore(false);
+    }
+  }, [hasMore, loadingMore]);
+
+  // first load
+  useEffect(() => { loadFirst(); }, [loadFirst]);
+
+  // skeletons can never outlive the timeout — after that, the error + retry
+  useEffect(() => {
+    if (!loading) return;
+    const t = setTimeout(() => {
+      setLoading(false);
+      if (!itemsRef.current.length) setError('تعذّر تحميل البيانات — تحقق من الاتصال');
+    }, SKELETON_TIMEOUT);
+    return () => clearTimeout(t);
+  }, [loading]);
+
+  // infinite scroll
+  useEffect(() => {
+    const el = loaderRef.current;
+    if (!el) return;
+    const obs = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) loadMore();
+    }, { rootMargin: '500px' });
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [loadMore]);
+
+  // live refresh: keeps the grid as-is and only moves genuinely new releases up
+  useEffect(() => {
+    if (!refreshMs) return;
+    const tick = () => {
+      if (document.visibilityState === 'visible') loadFirst({ refresh: true });
+    };
+    const timer = setInterval(tick, refreshMs);
+    document.addEventListener('visibilitychange', tick);
+    window.addEventListener('focus', tick);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', tick);
+      window.removeEventListener('focus', tick);
+    };
+  }, [loadFirst, refreshMs]);
+
+  // Nothing to show yet
+  if (items.length === 0) {
+    if (loading) {
+      return (
+        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+          {Array.from({ length: 12 }).map((_, i) => (
+            <div key={i} className="aspect-[2/3] rounded-xl shimmer" />
+          ))}
+        </div>
+      );
+    }
+
+    if (error) {
+      return (
+        <div className="flex flex-col items-center justify-center py-16 gap-3">
+          <AlertTriangle size={28} className="text-muted-foreground/30" />
+          <p className="text-xs text-muted-foreground">{error}</p>
+          <button
+            onClick={() => { setError(null); setLoading(true); loadFirst(); }}
+            className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
+          >
+            إعادة المحاولة
+          </button>
+        </div>
+      );
+    }
+
+    return (
+      <div className="flex flex-col items-center justify-center py-16 gap-2 text-center">
+        <p className="text-sm font-bold text-foreground">{emptyTitle}</p>
+        {emptyHint && <p className="text-[11px] text-muted-foreground/70 max-w-[250px] leading-relaxed">{emptyHint}</p>}
+        {emptyAction}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      {refreshError && (
+        <button
+          onClick={() => { setRefreshError(false); loadFirst({ refresh: true }); }}
+          className="w-full mb-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10.5px] font-bold border border-crimson/30 text-crimson active:scale-[0.99]"
+          style={{ background: 'rgba(220,20,60,0.08)' }}
+        >
+          <RefreshCw size={11} />
+          تعذّر التحديث — إعادة المحاولة
+        </button>
+      )}
+
+      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+        {items.map((item, i) => renderCard(item, i))}
+      </div>
+
+      <div ref={loaderRef} className="mt-3 min-h-[48px] flex items-center justify-center">
+        {loadingMore ? (
+          <Loader2 size={18} className="text-primary animate-spin" />
+        ) : hasMore ? (
+          <button
+            onClick={loadMore}
+            className="px-5 py-2 rounded-xl text-[11px] font-bold border border-border/40 bg-white/[0.03] text-muted-foreground active:scale-95"
+          >
+            تحميل المزيد
+          </button>
+        ) : (
+          <p className="text-[11px] text-muted-foreground/60">تم تحميل جميع النتائج</p>
+        )}
+      </div>
+    </>
+  );
+}

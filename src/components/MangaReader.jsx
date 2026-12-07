@@ -1,0 +1,264 @@
+/**
+ * MangaReader — full-screen chapter reader.
+ *  - Two modes: vertical (webtoon scroll) and paged (one page at a time)
+ *  - Right-to-left page order for manga (toggle), remembered on this device
+ *  - Preloads the next 3 pages so turning pages never waits
+ *  - Previous / next chapter, page counter, tap zones, keyboard arrows
+ *  - Source + scanlation-group credit (MangaDex) or the local file name
+ */
+import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { X, ChevronLeft, ChevronRight, Rows3, BookOpen, ArrowLeftRight, Loader2, AlertCircle, RefreshCw, Settings2 } from 'lucide-react';
+
+const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
+const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
+const readerBg = () => pref('zord_manga_bg', '#000000');
+
+function Shell({ children }) {
+  return <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: readerBg() }} dir="rtl">{children}</div>;
+}
+
+// If a MangaDex page can't load directly, retry it once through our image relay.
+const IMG_RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
+const canRelay = (src) => /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//.test(src || '');
+
+function PageImg({ src, alt, className, eager }) {
+  const [cur, setCur] = useState(src);
+  const [state, setState] = useState('loading'); // loading | ok | failed
+  useEffect(() => { setCur(src); setState('loading'); }, [src]);
+  return (
+    <div className="relative w-full" style={state === 'ok' ? undefined : { minHeight: '55vh' }}>
+      <img src={cur} alt={alt} className={className} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false}
+        onLoad={() => setState('ok')}
+        onError={() => {
+          if (cur === src && canRelay(src)) setCur(IMG_RELAY + encodeURIComponent(src));
+          else setState('failed');
+        }} />
+      {state !== 'ok' && (
+        <div className="absolute inset-0 flex items-center justify-center text-white/30 text-xs pointer-events-none">
+          {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className="w-6 h-6 rounded-full border-2 border-white/20 border-t-white/70 animate-spin" />}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function MangaReader({
+  pages = [],
+  loading = false,
+  error = null,
+  chapterTitle = '',
+  currentChapter,
+  totalChapters,
+  attribution = null,        // { source: 'MangaDex', group, lang, url } or { source: 'ملف محلي', name }
+  initialPage = 0,
+  onPageChange,
+  onClose,
+  onNextChapter,
+  onPrevChapter,
+  onRetry,
+}) {
+  const [mode, setMode] = useState(() => pref('zord_reader_mode', 'vertical'));
+  const [rtl, setRtl] = useState(() => pref('zord_reader_rtl', 'true') === 'true');
+  const [page, setPage] = useState(0);
+  const [ui, setUi] = useState(true);
+  const [panel, setPanel] = useState(false);
+  const scrollRef = useRef(null);
+  const pageRefs = useRef([]);
+
+  // Start on the saved page when a chapter loads
+  useEffect(() => {
+    if (!pages.length) return;
+    const start = Math.min(Math.max(initialPage || 0, 0), pages.length - 1);
+    setPage(start);
+    if (mode === 'vertical') requestAnimationFrame(() => pageRefs.current[start]?.scrollIntoView({ block: 'start' }));
+    else scrollRef.current?.scrollTo?.(0, 0);
+  }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Report progress
+  useEffect(() => { if (pages.length) onPageChange?.(page, pages.length); }, [page, pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Preload the next 3 pages (and the previous one)
+  useEffect(() => {
+    const keep = [];
+    for (let i = page - 1; i <= page + 3; i++) {
+      if (i < 0 || i >= pages.length) continue;
+      const img = new Image();
+      img.decoding = 'async';
+      img.src = pages[i];
+      keep.push(img);
+    }
+    return () => { keep.length = 0; };
+  }, [page, pages]);
+
+  // Vertical mode: track the page in view
+  useEffect(() => {
+    if (mode !== 'vertical' || !pages.length) return;
+    const ob = new IntersectionObserver((entries) => {
+      entries.forEach(e => { if (e.isIntersecting) setPage(Number(e.target.dataset.idx)); });
+    }, { root: scrollRef.current, threshold: 0.5 });
+    pageRefs.current.forEach(el => el && ob.observe(el));
+    return () => ob.disconnect();
+  }, [mode, pages]);
+
+  // Hide the app's bottom bar while reading
+  useEffect(() => {
+    const nav = document.getElementById('zord-layout-nav');
+    if (nav) nav.style.display = 'none';
+    document.body.style.overflow = 'hidden';
+    return () => { if (nav) nav.style.display = ''; document.body.style.overflow = ''; };
+  }, []);
+
+  const next = useCallback(() => {
+    if (page < pages.length - 1) setPage(p => p + 1);
+    else onNextChapter?.();
+  }, [page, pages.length, onNextChapter]);
+  const prev = useCallback(() => {
+    if (page > 0) setPage(p => p - 1);
+    else onPrevChapter?.();
+  }, [page, onPrevChapter]);
+
+  useEffect(() => {
+    const h = (e) => {
+      if (e.key === 'Escape') onClose?.();
+      if (mode !== 'paged') return;
+      if (e.key === 'ArrowLeft') (rtl ? next : prev)();
+      if (e.key === 'ArrowRight') (rtl ? prev : next)();
+    };
+    window.addEventListener('keydown', h);
+    return () => window.removeEventListener('keydown', h);
+  }, [mode, rtl, next, prev, onClose]);
+
+  const changeMode = (m) => { setMode(m); setPref('zord_reader_mode', m); };
+  const toggleRtl = () => { setRtl(v => { setPref('zord_reader_rtl', !v); return !v; }); };
+
+  // Paged mode taps: outer thirds turn the page, middle toggles the bars
+  const onPagedTap = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    if (x > 0.33 && x < 0.67) { setUi(v => !v); return; }
+    const leftSide = x <= 0.33;
+    if (rtl ? leftSide : !leftSide) next(); else prev();
+  };
+
+  const credit = useMemo(() => {
+    if (!attribution) return null;
+    if (attribution.name) return `${attribution.source} • ${attribution.name}`;
+    return [attribution.source, attribution.group ? `ترجمة: ${attribution.group}` : null, attribution.lang ? attribution.lang.toUpperCase() : null].filter(Boolean).join(' • ');
+  }, [attribution]);
+
+  const header = (
+    <div className={`absolute inset-x-0 top-0 z-20 transition-opacity ${ui ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      style={{ paddingTop: 'var(--safe-top)', background: 'linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0))' }}>
+      <div className="flex items-center gap-2 px-3 py-2.5">
+        <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white"><X size={18} /></button>
+        <div className="flex-1 min-w-0">
+          <p className="text-white text-sm font-black truncate" dir="auto">{chapterTitle}</p>
+          {credit && (
+            attribution?.url
+              ? <a href={attribution.url} target="_blank" rel="noopener noreferrer" className="block text-white/55 text-[10.5px] truncate underline-offset-2 hover:underline">{credit}</a>
+              : <p className="text-white/55 text-[10.5px] truncate">{credit}</p>
+          )}
+        </div>
+        <button onClick={() => setPanel(v => !v)} aria-label="إعدادات القارئ" className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${panel ? 'bg-white/25' : 'bg-white/10'}`}><Settings2 size={17} /></button>
+      </div>
+      {panel && (
+        <div className="mx-3 mb-2 rounded-2xl bg-black/85 border border-white/10 p-3 space-y-2.5">
+          <div className="flex gap-1.5">
+            {[['vertical', 'تمرير عمودي', Rows3], ['paged', 'صفحة بصفحة', BookOpen]].map(([m, l, I]) => (
+              <button key={m} onClick={() => changeMode(m)}
+                className={`flex-1 h-9 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 ${mode === m ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/80'}`}>
+                <I size={14} /> {l}
+              </button>
+            ))}
+          </div>
+          {mode === 'paged' && (
+            <button onClick={toggleRtl} className="w-full h-9 rounded-xl bg-white/10 text-white/85 text-xs font-bold flex items-center justify-center gap-1.5">
+              <ArrowLeftRight size={14} /> اتجاه القراءة: {rtl ? 'من اليمين لليسار (مانجا)' : 'من اليسار لليمين'}
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+
+  const footer = (
+    <div className={`absolute inset-x-0 bottom-0 z-20 transition-opacity ${ui ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
+      style={{ paddingBottom: 'var(--safe-bottom)', background: 'linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0))' }}>
+      <div className="px-3 pt-6 pb-3 space-y-2">
+        {pages.length > 0 && (
+          <div className="flex items-center gap-2" dir={mode === 'paged' && rtl ? 'rtl' : 'ltr'}>
+            <input type="range" min={0} max={pages.length - 1} value={page}
+              onChange={e => {
+                const p = Number(e.target.value); setPage(p);
+                if (mode === 'vertical') pageRefs.current[p]?.scrollIntoView({ block: 'start' });
+              }}
+              aria-label="الانتقال إلى صفحة" className="flex-1 accent-neon" />
+            <span className="text-white text-xs font-bold tabular-nums w-14 text-center" dir="ltr">{page + 1} / {pages.length}</span>
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2">
+          <button onClick={onPrevChapter || undefined} disabled={!onPrevChapter}
+            className="flex items-center gap-1 h-9 px-3 rounded-full bg-white/10 text-white text-xs font-bold disabled:opacity-30">
+            <ChevronRight size={15} /> الفصل السابق
+          </button>
+          {currentChapter && totalChapters ? <span className="text-white/60 text-[11px]">{currentChapter} / {totalChapters}</span> : <span />}
+          <button onClick={onNextChapter || undefined} disabled={!onNextChapter}
+            className="flex items-center gap-1 h-9 px-3 rounded-full bg-neon text-primary-foreground text-xs font-bold disabled:opacity-30">
+            الفصل التالي <ChevronLeft size={15} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  if (loading) return (
+    <Shell>{header}
+      <div className="flex-1 flex flex-col items-center justify-center gap-3">
+        <Loader2 size={30} className="text-neon animate-spin" />
+        <p className="text-white/60 text-xs">جاري تحميل الفصل…</p>
+      </div>
+    </Shell>
+  );
+
+  if (error || !pages.length) return (
+    <Shell>{header}
+      <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
+        <AlertCircle size={34} className="text-orange-400" />
+        <p className="text-white/80 text-sm font-bold">{error || 'لا توجد صفحات في هذا الفصل'}</p>
+        <div className="flex gap-2">
+          {onRetry && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-neon text-primary-foreground text-xs font-bold"><RefreshCw size={13} /> إعادة المحاولة</button>}
+          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
+        </div>
+      </div>
+      {footer}
+    </Shell>
+  );
+
+  return (
+    <Shell>
+      {header}
+      {mode === 'vertical' ? (
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)}>
+          <div className="max-w-3xl mx-auto">
+            {pages.map((src, idx) => (
+              <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full" style={{ minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
+                {Math.abs(idx - page) <= 6
+                  ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} />
+                  : <div className="w-full h-[60vh] flex items-center justify-center text-white/20 text-xs">{idx + 1}</div>}
+              </div>
+            ))}
+            {onNextChapter && (
+              <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }}
+                className="w-full my-6 py-4 rounded-2xl bg-neon text-primary-foreground font-black text-sm">الفصل التالي</button>
+            )}
+          </div>
+        </div>
+      ) : (
+        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={onPagedTap}>
+          <PageImg key={pages[page]} src={pages[page]} alt={`صفحة ${page + 1}`} className="max-w-full max-h-[85vh] mx-auto object-contain" eager />
+        </div>
+      )}
+      {footer}
+    </Shell>
+  );
+}

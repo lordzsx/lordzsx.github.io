@@ -1,0 +1,74 @@
+{
+  "name": "UserFavorite",
+  "type": "object",
+  "properties": {
+    "originalId": {
+      "type": "string",
+      "description": "e.g. mal_12345"
+    },
+    "title": {
+      "type": "string",
+      "description": "Title name"
+    },
+    "imageUrl": {
+      "type": "string",
+      "description": "Cover image URL"
+    },
+    "score": {
+      "type": "number",
+      "description": "Score"
+    },
+    "type": {
+      "type": "string",
+      "description": "anime or manga"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000,
+      "description": "Optional free-text description of this favorite (up to 1000 characters)."
+    }
+  },
+  "required": [
+    "originalId",
+    "title"
+  ],
+  "rls": {
+    "create": null,
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

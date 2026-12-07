@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { X, Play, BookOpen } from 'lucide-react';
+import { getContinue, removeContinue, CONTINUE_EVENT } from '@/lib/continueStore';
+
+// "تابع من حيث توقفت" — episodes and chapters you started, saved on this device.
+export default function ContinueRow() {
+  const navigate = useNavigate();
+  const [items, setItems] = useState(() => getContinue());
+
+  useEffect(() => {
+    const refresh = () => setItems(getContinue());
+    window.addEventListener(CONTINUE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => { window.removeEventListener(CONTINUE_EVENT, refresh); window.removeEventListener('storage', refresh); };
+  }, []);
+
+  if (!items.length) return null;
+
+  return (
+    <section className="mb-6">
+      <h3 className="text-base font-black text-foreground mb-2.5">تابع من حيث توقفت</h3>
+      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+        {items.slice(0, 12).map(it => {
+          const pct = it.unit === 'episode'
+            ? (it.duration ? Math.min(100, (it.time / it.duration) * 100) : 0)
+            : (it.pages ? Math.min(100, ((it.page + 1) / it.pages) * 100) : 0);
+          return (
+            <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
+              <button onClick={() => navigate(`/${it.type}/${it.malId}`)} className="block w-full text-right">
+                <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
+                  {it.imageUrl && <img src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
+                  <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
+                    {it.unit === 'episode' ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
+                    {it.unit === 'episode' ? `الحلقة ${it.number}` : `الفصل ${it.number}`}
+                    {it.lang && <span className="mr-auto text-[9px] px-1 rounded bg-white/20">{it.lang.toUpperCase()}</span>}
+                  </span>
+                  <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20"><div className="h-full bg-neon" style={{ width: `${pct}%` }} /></div>
+                </div>
+                <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
+              </button>
+              <button onClick={() => removeContinue(it.key || `${it.type}:${it.malId}`)} aria-label="إزالة"
+                className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
+                <X size={12} />
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
