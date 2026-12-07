@@ -175,7 +175,8 @@
           var btn = ensureBack();
           var here = route();
           var isHome = here === '/' || here === '/index.html';
-          btn.style.display = isHome ? 'none' : 'grid';
+          var isAuth = here.indexOf('/login') === 0 || here.indexOf('/register') === 0;
+          btn.style.display = isHome || isAuth ? 'none' : 'grid';
         }
 
         /* ------------------------------------------------------------------ *
@@ -183,7 +184,14 @@
          * ------------------------------------------------------------------ */
 
         var positions = {};
-        var restoring = false;
+        var appliedValues = {};
+        var restoringUntil = 0;
+        var restoreToken = 0;
+
+        function cancelRestore() {
+          restoreToken += 1;
+          restoringUntil = 0;
+        }
 
         function rootEl() {
           return document.scrollingElement || document.documentElement;
@@ -200,35 +208,56 @@
         }
 
         function onScroll(ev) {
-          if (restoring) return;
           var el = ev.target;
           if (el === document || el === window) el = rootEl();
           if (!el || el.nodeType !== 1 || typeof el.scrollTop !== 'number') return;
+          var key = slotFor(el);
+          var value = el.scrollTop;
+
+          if (Date.now() < restoringUntil) {
+            // Ignore our own restore and the app's post-mount reset to 0;
+            // anything else is a real move, so stop restoring and save it.
+            if (value === 0 || value === appliedValues[key]) return;
+            cancelRestore();
+          }
+
           var bag = positions[route()] || (positions[route()] = {});
-          bag[slotFor(el)] = el.scrollTop;
+          bag[key] = value;
         }
 
-        function restore(tries) {
-          var bag = positions[route()];
-          if (!bag) return;
-          restoring = true;
+        function restore(bag, tries, token) {
+          if (token !== restoreToken) return;
+          restoringUntil = Date.now() + 1000;
           var pending = false;
           var keys = Object.keys(bag);
           for (var i = 0; i < keys.length; i += 1) {
             var key = keys[i];
+            var target = bag[key];
+            if (!(target >= 0)) continue;
             var el = key === 'root' ? rootEl() : document.querySelector('[data-mz-scroll="' + key + '"]');
             if (!el) {
               pending = true;
               continue;
             }
-            var target = bag[key];
             if (el.scrollHeight - el.clientHeight < target) pending = true;
-            if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target;
+            if (Math.abs(el.scrollTop - target) > 1) {
+              el.scrollTop = target;
+              appliedValues[key] = target;
+            }
           }
-          restoring = false;
-          if (pending && tries > 0) {
-            window.setTimeout(function () { restore(tries - 1); }, 150);
+          // Re-apply while the route mounts: pages often reset scroll after paint.
+          if (tries > 0) {
+            window.setTimeout(function () { restore(bag, tries - 1, token); }, 120);
           }
+        }
+
+        function resetKnownScrollers() {
+          try {
+            var root = rootEl();
+            if (root) root.scrollTop = 0;
+            var nodes = document.querySelectorAll('[data-mz-scroll]');
+            for (var i = 0; i < nodes.length; i += 1) nodes[i].scrollTop = 0;
+          } catch (e) {}
         }
 
         var lastRoute = route();
@@ -238,7 +267,12 @@
           var now = route();
           if (now === lastRoute) return;
           lastRoute = now;
-          restore(10);
+          var bag = positions[now];
+          if (bag) {
+            restore(bag, 8, ++restoreToken);
+          } else {
+            resetKnownScrollers();
+          }
         }
 
         /* ------------------------------------------------------------------ *
@@ -268,6 +302,11 @@
             try { afterRoute(); } catch (e) {}
           });
           document.addEventListener('scroll', onScroll, true);
+
+          // Any real user gesture wins over a pending position restore.
+          ['wheel', 'touchstart', 'mousedown', 'keydown'].forEach(function (name) {
+            window.addEventListener(name, cancelRestore, { capture: true, passive: true });
+          });
 
           new MutationObserver(schedulePill).observe(document.documentElement, {
             childList: true,
