@@ -17,16 +17,15 @@ import EpisodeGrid from './EpisodeGrid';
 import { getContinueFor, saveContinue } from '../lib/continueStore';
 import { subtitleFileToUrl, guessSubtitleLang } from '../lib/subtitles';
 import { jikanGet } from '../lib/jikan';
+import WhereToWatch from './WhereToWatch';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
 const AUTO_NEXT_SEC    = 5;
 const COMPLETE_PCT     = 0.95;
 
-// No third-party embed sources: the previous VidSrc / 2Embed embeds served
-// episodes without a licence, so they were removed. The player still plays a
-// direct stream link the user attaches to an episode.
-const EMBED_SOURCES = [];
+// Licensed providers open externally; inline playback is limited to local or
+// user-provided video links.
 
 // ── Local storage helpers ────────────────────────────────────────────────────
 const wKey  = id => `zord_watched_${id}`;
@@ -97,13 +96,11 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   const [watchedEps, setWatchedEps]   = useState(() => loadW(malId));
 
   // Playback state
-  const [srcIdx, setSrcIdx]           = useState(0);
   const [videoUrl, setVideoUrl]       = useState(null);   // resolved m3u8/mp4
   const [loadingVideo, setLoadingVideo] = useState(true);
   const [allFailed, setAllFailed]     = useState(false);
   const [playbackError, setPlaybackError] = useState(null);
   const [sourceError, setSourceError] = useState(null);
-  const [currentSrcKey, setCurrentSrcKey] = useState(EMBED_SOURCES[0]?.key || 'direct');
 
   // Player controls state
   const [playing, setPlaying]         = useState(false);
@@ -261,8 +258,8 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     }
   }, [malId, totalEpisodes, episodeList.length]);
 
-  // ── Resolve video URL from embed sources ──────────────────────────────────
-  const resolveVideo = useCallback(async (ep, startIdx = 0) => {
+  // ── Resolve the user-provided or local video for this episode ──────────────
+  const resolveVideo = useCallback((ep) => {
     setLoadingVideo(true);
     setAllFailed(false);
     setPlaybackError(null);
@@ -286,7 +283,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
       en: savedSubs.find(t => t.lang === 'en')?.url || '',
     });
 
-    // A direct stream the user attached to this episode wins over every embed
+    // A direct stream the user attached to this episode takes priority.
     let savedDirect = '';
     try { savedDirect = localStorage.getItem(directKey(malId, ep)) || ''; } catch { /* storage unavailable */ }
     setDirectUrl(savedDirect);
@@ -300,59 +297,22 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         setLoadingVideo(false);
         return;
       }
-      setCurrentSrcKey('direct');
       setVideoUrl({ url: savedDirect, type: 'direct', sourceLabel: 'رابط مباشر' });
       setLoadingVideo(false);
       return;
     }
 
-    for (let i = startIdx; i < EMBED_SOURCES.length; i++) {
-      const src = EMBED_SOURCES[i];
-      setSrcIdx(i);
-      setCurrentSrcKey(src.key);
-
-      // Try to get the embed URL and extract a direct stream link
-      const embedUrl = src.getUrl(malId, ep, animeTitle);
-
-      // Attempt direct stream resolution via a CORS proxy pattern
-      // Since we can't bypass CORS from the browser, we use the embed URL directly in an iframe
-      // but ALSO try known direct API endpoints for vidsrc-family providers
-      let resolved = null;
-
-      try {
-        // VidSrc family has a known pattern for direct stream fetch
-        if (src.key === 'vidsrc') {
-          const apiUrl = `https://vidsrc.to/embed/anime/${malId}/${ep}`;
-          resolved = apiUrl; // fallback to direct embed
-        } else if (src.key === 'vidsrc2') {
-          resolved = `https://vidsrc.me/embed/anime?mal_id=${malId}&episode=${ep}`;
-        } else if (src.key === 'vidsrc3') {
-          resolved = `https://vidsrc.xyz/embed/anime?mal_id=${malId}&ep=${ep}`;
-        } else {
-          resolved = embedUrl;
-        }
-
-        if (resolved) {
-          setVideoUrl({ url: resolved, type: 'embed', sourceKey: src.key, sourceLabel: src.label });
-          setLoadingVideo(false);
-          return;
-        }
-      } catch {
-        // try next
-      }
-    }
-
     setAllFailed(true);
     setLoadingVideo(false);
-  }, [malId, animeTitle, local]);
+  }, [malId, local]);
 
   useEffect(() => {
-    if (episode) resolveVideo(episode, 0);
+    if (episode) resolveVideo(episode);
   }, [episode, malId, local?.url, local?.subs?.length]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── HLS / video setup ─────────────────────────────────────────────────────
   useEffect(() => {
-    if (!videoUrl || videoUrl.type === 'embed') return;
+    if (!videoUrl) return;
     const video = videoRef.current;
     if (!video) return;
 
@@ -389,7 +349,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         video.play().then(() => setPlaying(true)).catch(() => {});
       });
       hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) resolveVideo(episode, srcIdx + 1);
+        if (data.fatal) setPlaybackError('تعذّر تحميل رابط الفيديو. تحقق من الرابط أو جرّب مصدراً آخر.');
       });
       hlsRef.current = hls;
     } else if (video.canPlayType('application/vnd.apple.mpegurl') && isHls) {
@@ -409,7 +369,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     return () => {
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
     };
-  }, [videoUrl]);
+  }, [videoUrl, episode]);
 
   // ── Video event listeners ──────────────────────────────────────────────────
   useEffect(() => {
@@ -472,10 +432,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
   const touchUi = useCallback(() => {
     setShowUi(true);
     clearTimeout(hideUiTimer.current);
-    // Only auto-hide if playing and not embed
-    if (videoUrl?.type !== 'embed') {
-      hideUiTimer.current = setTimeout(() => setShowUi(false), 3000);
-    }
+    hideUiTimer.current = setTimeout(() => setShowUi(false), 3000);
   }, [videoUrl]);
 
   useEffect(() => { touchUi(); return () => clearTimeout(hideUiTimer.current); }, [playing]);
@@ -582,7 +539,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
     setSourceError(null);
     setSubTracks(list);
     setShowSettings(false);
-    resolveVideo(episode, 0);
+    resolveVideo(episode);
   };
 
   const markWatched = useCallback((ep) => {
@@ -775,16 +732,18 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir="rtl">
             <AlertCircle size={38} style={{ color: ACCENT }} />
             <p className="text-white/85 text-sm font-bold">لا يوجد مصدر تشغيل لهذه الحلقة داخل التطبيق</p>
-            <p className="text-white/45 text-xs">{playbackError || 'اختر حلقة من القائمة أو استخدم إحدى منصات المشاهدة الرسمية أعلاه. ويمكنك إضافة رابط تملك حق استخدامه من الإعدادات.'}</p>
+            <p className="text-white/45 text-xs max-w-lg">
+              {playbackError || 'اختر منصة رسمية أدناه، أو أضف رابط فيديو تملك حق استخدامه من إعدادات المشغل.'}
+            </p>
             <div className="flex gap-2 mt-1">
-              <button onClick={() => resolveVideo(episode, 0)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
+              <button onClick={() => resolveVideo(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
                 <RefreshCw size={12} /> إعادة المحاولة
               </button>
               <button onClick={() => setShowSettings(true)} className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold">إضافة رابط</button>
             </div>
           </div>
         )}
-        {playbackError && !loadingVideo && !allFailed && videoUrl?.type !== 'embed' && (
+        {playbackError && !loadingVideo && !allFailed && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/95 z-10 gap-3 px-6 text-center" dir="rtl" role="alert">
             <AlertCircle size={34} style={{ color: ACCENT }} />
             <p className="text-white/80 text-xs">{playbackError}</p>
@@ -792,11 +751,6 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
               تعديل رابط التشغيل
             </button>
           </div>
-        )}
-
-        {!loadingVideo && !allFailed && videoUrl?.type === 'embed' && (
-          <iframe key={`${videoUrl.url}-${episode}`} src={videoUrl.url} className="absolute inset-0 w-full h-full"
-            allowFullScreen allow="autoplay; fullscreen; picture-in-picture; encrypted-media" referrerPolicy="no-referrer" />
         )}
 
         <style>{(() => {
@@ -813,7 +767,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         })()}</style>
         <video
           ref={videoRef}
-          className={`absolute inset-0 w-full h-full object-contain ${videoUrl?.type === 'embed' ? 'hidden' : 'block'}`}
+          className="absolute inset-0 w-full h-full object-contain"
           playsInline
           onClick={onVideoTap}
           onError={() => {
@@ -838,7 +792,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         </AnimatePresence>
 
         {/* Big centre play when paused */}
-        {!playing && !loadingVideo && !allFailed && videoUrl?.type !== 'embed' && (
+        {!playing && !loadingVideo && !allFailed && (
           <button onClick={(e) => { e.stopPropagation(); togglePlay(); }} aria-label="تشغيل"
             className="absolute inset-0 m-auto w-16 h-16 rounded-full flex items-center justify-center shadow-2xl z-10"
             style={{ background: `${ACCENT}e6` }}>
@@ -859,9 +813,14 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
         </AnimatePresence>
       </div>
 
+      {allFailed && !loadingVideo && !local && !fullscreen && (
+        <div className="mx-3 mt-3 rounded-2xl border border-white/10 bg-white/[0.03] p-4" dir="rtl">
+          <WhereToWatch malId={malId} isAnime />
+        </div>
+      )}
+
       {/* ── Bottom controls ── */}
-      {videoUrl?.type !== 'embed' ? (
-        <div className={`px-3 sm:px-5 pt-3 pb-3 ${fullscreen ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity ${showUi ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
+      <div className={`px-3 sm:px-5 pt-3 pb-3 ${fullscreen ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity ${showUi ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
           <div className="flex items-center gap-3 sm:gap-5">
             <IconBtn onClick={togglePlay} label={playing ? 'إيقاف مؤقت' : 'تشغيل'} className="w-10 h-10 flex-shrink-0">
               {playing ? <Pause size={30} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={30} fill={ACCENT} style={{ color: ACCENT }} />}
@@ -910,14 +869,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
               التالية <ChevronLeft size={14} />
             </button>
           </div>}
-        </div>
-      ) : (
-        <div className="flex items-center justify-between gap-2 px-4 py-3 bg-black" dir="rtl">
-          <button onClick={() => canPrev && changeEpisode(episode - 1)} disabled={!canPrev} className="px-3 h-8 rounded-full bg-white/10 text-white text-xs font-bold disabled:opacity-30">السابقة</button>
-          <span className="text-white/50 text-xs">{episode} / {epCount || '?'}</span>
-          <button onClick={() => canNext && changeEpisode(episode + 1)} disabled={!canNext} className="px-3 h-8 rounded-full text-white text-xs font-bold disabled:opacity-30" style={{ background: ACCENT }}>التالية</button>
-        </div>
-      )}
+      </div>
 
       {/* ── Settings panel ── */}
       <AnimatePresence>

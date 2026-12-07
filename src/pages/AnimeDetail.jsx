@@ -720,9 +720,6 @@ export default function AnimeDetail() {
                 {item.episodes ? `${item.episodes} حلقة` : 'قائمة الحلقات'}
               </span>
             </div>
-            <div className="mb-4 rounded-2xl border border-border/35 bg-card/60 p-4">
-              <WhereToWatch malId={id} isAnime />
-            </div>
             <VideoPlayer
               key={String(id)}
               malId={String(id)}
