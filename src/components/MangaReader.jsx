@@ -62,6 +62,11 @@ export default function MangaReader({
   const [page, setPage] = useState(0);
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(false);
+  const [pageWidth, setPageWidth] = useState(() => pref('zord_manga_width', '100'));
+  const [gap, setGap] = useState(() => pref('zord_manga_gap', '0'));
+  const [brightness, setBrightness] = useState(() => pref('zord_manga_brightness', '100'));
+  const [keepAwake, setKeepAwake] = useState(() => pref('zord_manga_wake', 'false') === 'true');
+  const wakeRef = useRef(null);
   const scrollRef = useRef(null);
   const pageRefs = useRef([]);
 
@@ -131,6 +136,21 @@ export default function MangaReader({
   const changeMode = (m) => { setMode(m); setPref('zord_reader_mode', m); };
   const toggleRtl = () => { setRtl(v => { setPref('zord_reader_rtl', !v); return !v; }); };
 
+  useEffect(() => {
+    let alive = true;
+    const enable = async () => {
+      if (!keepAwake || !('wakeLock' in navigator)) return;
+      try { wakeRef.current = await navigator.wakeLock.request('screen'); } catch { /* unsupported */ }
+    };
+    if (keepAwake) enable();
+    return () => {
+      if (!alive) return;
+      alive = false;
+      wakeRef.current?.release?.().catch?.(() => {});
+      wakeRef.current = null;
+    };
+  }, [keepAwake]);
+
   // Paged mode taps: outer thirds turn the page, middle toggles the bars
   const onPagedTap = (e) => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -176,6 +196,24 @@ export default function MangaReader({
               <ArrowLeftRight size={14} /> اتجاه القراءة: {rtl ? 'من اليمين لليسار (مانجا)' : 'من اليسار لليمين'}
             </button>
           )}
+          <div className="grid grid-cols-2 gap-2">
+            <label className="rounded-xl bg-white/10 px-2 py-2 text-[10px] text-white/70">
+              عرض الصفحة <span dir="ltr" className="font-bold text-white">{pageWidth}%</span>
+              <input type="range" min="70" max="100" value={pageWidth} onChange={e => { setPageWidth(e.target.value); setPref('zord_manga_width', e.target.value); }} className="mt-1 w-full accent-neon" />
+            </label>
+            <label className="rounded-xl bg-white/10 px-2 py-2 text-[10px] text-white/70">
+              سطوع الواجهة <span dir="ltr" className="font-bold text-white">{brightness}%</span>
+              <input type="range" min="60" max="100" value={brightness} onChange={e => { setBrightness(e.target.value); setPref('zord_manga_brightness', e.target.value); }} className="mt-1 w-full accent-neon" />
+            </label>
+            <label className="rounded-xl bg-white/10 px-2 py-2 text-[10px] text-white/70">
+              تباعد الصفحات <span dir="ltr" className="font-bold text-white">{gap}px</span>
+              <input type="range" min="0" max="24" value={gap} onChange={e => { setGap(e.target.value); setPref('zord_manga_gap', e.target.value); }} className="mt-1 w-full accent-neon" />
+            </label>
+            <button onClick={() => { setKeepAwake(v => { setPref('zord_manga_wake', !v); return !v; }); }}
+              className={`rounded-xl px-2 py-2 text-[10px] font-bold ${keepAwake ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/75'}`}>
+              إبقاء الشاشة تعمل
+            </button>
+          </div>
         </div>
       )}
     </div>
@@ -238,10 +276,10 @@ export default function MangaReader({
     <Shell>
       {header}
       {mode === 'vertical' ? (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)}>
-          <div className="max-w-3xl mx-auto">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)} style={{ filter: `brightness(${brightness}%)` }}>
+          <div className="mx-auto" style={{ maxWidth: `${Math.round(768 * Number(pageWidth) / 100)}px`, paddingInline: 0 }}>
             {pages.map((src, idx) => (
-              <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full" style={{ minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
+              <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full" style={{ minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined, marginBottom: `${gap}px` }}>
                 {Math.abs(idx - page) <= 6
                   ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} />
                   : <div className="w-full h-[60vh] flex items-center justify-center text-white/20 text-xs">{idx + 1}</div>}
@@ -254,8 +292,10 @@ export default function MangaReader({
           </div>
         </div>
       ) : (
-        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={onPagedTap}>
-          <PageImg key={pages[page]} src={pages[page]} alt={`صفحة ${page + 1}`} className="max-w-full max-h-[85vh] mx-auto object-contain" eager />
+        <div className="flex-1 flex items-center justify-center overflow-hidden" onClick={onPagedTap} style={{ filter: `brightness(${brightness}%)` }}>
+          <div style={{ width: `${pageWidth}%`, height: '85dvh' }} className="flex items-center justify-center">
+            <PageImg key={pages[page]} src={pages[page]} alt={`صفحة ${page + 1}`} className="max-w-full max-h-[85vh] mx-auto object-contain" eager />
+          </div>
         </div>
       )}
       {footer}

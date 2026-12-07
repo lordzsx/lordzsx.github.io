@@ -23,6 +23,17 @@ export default function ZordHeader() {
   }, []);
 
   useEffect(() => {
+    const openSearch = () => setSearchOpen(true);
+    const closeOverlays = () => { setDrawerOpen(false); setSearchOpen(false); setNovaOpen(false); };
+    window.addEventListener('zord_open_search', openSearch);
+    window.addEventListener('zord_close_overlays', closeOverlays);
+    return () => {
+      window.removeEventListener('zord_open_search', openSearch);
+      window.removeEventListener('zord_close_overlays', closeOverlays);
+    };
+  }, []);
+
+  useEffect(() => {
     const handleKey = (e) => {
       if (e.ctrlKey && e.shiftKey && e.key === 'Z') {
         localStorage.clear();

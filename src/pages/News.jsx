@@ -37,14 +37,18 @@ export default function News() {
   const [visible, setVisible] = useState(12);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [source, setSource] = useState('الكل');
+  const [readIds, setReadIds] = useState(() => {
+    try { return new Set(JSON.parse(localStorage.getItem('myzord_news_read') || '[]')); } catch { return new Set(); }
+  });
   const loaderRef = useRef(null);
 
-  const load = async () => {
+  const load = async (bypassCache = false) => {
     setLoading(true);
     setError('');
     try {
       const cached = sessionStorage.getItem('myzord_news_v1');
-      if (cached) {
+      if (!bypassCache && cached) {
         setItems(JSON.parse(cached));
         setLoading(false);
         return;
@@ -80,7 +84,7 @@ export default function News() {
           <h1 className="text-xl font-black flex items-center gap-2"><Newspaper size={20} className="text-primary" /> الأخبار</h1>
           <p className="text-[11px] text-muted-foreground mt-1">آنيمي · مانجا · كونايو</p>
         </div>
-        <button onClick={load} className="w-10 h-10 rounded-xl border border-border/40 bg-muted/20 flex items-center justify-center" aria-label="تحديث الأخبار">
+        <button onClick={() => load(true)} className="w-10 h-10 rounded-xl border border-border/40 bg-muted/20 flex items-center justify-center" aria-label="تحديث الأخبار">
           <RefreshCw size={16} className={loading ? 'animate-spin text-primary' : 'text-muted-foreground'} />
         </button>
       </div>
@@ -88,11 +92,25 @@ export default function News() {
       {loading && <div className="py-16 flex justify-center"><Loader2 size={24} className="animate-spin text-primary" /></div>}
       {error && <p className="py-12 text-center text-xs text-orange-400">{error}</p>}
 
+      <div className="no-scrollbar flex gap-2 overflow-x-auto pb-3">
+        {['الكل', 'كونايو', 'Anime News Network', 'Crunchyroll News'].map(name => (
+          <button key={name} onClick={() => { setSource(name); setVisible(12); }}
+            className={`zord-card-hit flex-shrink-0 px-3.5 rounded-full border text-xs font-black ${source === name ? 'bg-neon text-primary-foreground border-neon' : 'bg-muted/20 text-muted-foreground border-border/40'}`}>
+            {name}
+          </button>
+        ))}
+      </div>
       <div className="space-y-3">
-        {items.slice(0, visible).map(item => (
-          <article key={item.id} className="rounded-2xl border border-border/30 bg-card p-4">
+        {items.filter(item => source === 'الكل' || item.source === source).slice(0, visible).map(item => (
+          <article key={item.id} onClick={() => {
+            setReadIds(prev => {
+              const next = new Set(prev).add(item.id);
+              try { localStorage.setItem('myzord_news_read', JSON.stringify([...next])); } catch {}
+              return next;
+            });
+          }} className={`rounded-2xl border p-4 transition-colors ${readIds.has(item.id) ? 'border-border/20 bg-card/70' : 'border-primary/20 bg-card'}`}>
             <div className="flex items-center justify-between gap-3 mb-2">
-              <span className="text-[10px] font-black text-primary">{item.source}</span>
+              <span className="text-[10px] font-black text-primary">{item.source}{readIds.has(item.id) ? ' • تمت القراءة' : ''}</span>
               {item.date && <time className="text-[9px] text-muted-foreground">{new Date(item.date).toLocaleDateString('ar')}</time>}
             </div>
             <h2 className="text-sm font-black leading-relaxed">{item.title}</h2>

@@ -48,6 +48,7 @@ export default function PosterCard({
     >
       <motion.button
         type="button"
+        aria-label={`${label}${meta ? `، ${meta}` : ''}${score ? `، التقييم ${score}` : ''}`}
         whileTap={{ scale: 0.96 }}
         transition={{ duration: DUR.fast, ease: EASE }}
         onClick={lp.wrapClick(handleClick)}

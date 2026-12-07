@@ -8,6 +8,7 @@ import { pageMotion } from '@/lib/motion';
 import { ArrowRight } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { useEffect } from 'react';
+import AppEnhancements from './AppEnhancements';
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -36,6 +37,7 @@ export default function Layout() {
 
   return (
     <div className="min-h-dvh bg-background font-cairo">
+      <AppEnhancements />
       {layout.showGlobalHeader && <ZordHeader />}
       {layout.showBottomNavigation && <ContentNav />}
       {showBack && layout.showGlobalHeader && (
