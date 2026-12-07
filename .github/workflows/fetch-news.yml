@@ -1,6 +1,12 @@
 name: Fetch Anime News
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - '.github/scripts/update_news.py'
+      - '.github/workflows/fetch-news.yml'
   # Every 3 hours (GitHub cron is always UTC).
   schedule:
     - cron: '0 */3 * * *'

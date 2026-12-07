@@ -4,8 +4,8 @@
 
 What it does
 ------------
-1. Pulls the newest items from three official RSS feeds
-   (Anime News Network, MyAnimeList, Crunchyroll News).
+1. Pulls the newest items from four public RSS feeds
+   (Anime News Network, MyAnimeList, Crunchyroll News, Anime Corner).
 2. Removes anything whose URL already exists in ``data/news.json``.
 3. Sends the remaining raw items + the last 25 published Arabic headlines to
    an LLM and asks it to:
@@ -18,11 +18,10 @@ What it does
 
 AI providers (automatic fallback)
 ---------------------------------
-1. Groq   — llama-3.3-70b-versatile   (env: GROQ_API_KEY)
-2. Gemini — gemini-2.5-flash          (env: GEMINI_API_KEY)
-   Older models return HTTP 404 for new keys, so the script automatically
-   retries the next available model (gemini-3.5-flash-lite, gemini-flash-latest).
-   Override the first choice with the GEMINI_MODEL environment variable.
+1. Groq   — openai/gpt-oss-20b         (env: GROQ_API_KEY)
+2. Gemini — gemini-3.8-flash           (env: GEMINI_API_KEY)
+   Gemini retries configured fallback models if a model is unavailable or
+   returns malformed output. Override the first choice with GEMINI_MODEL.
 
 Usage
 -----
@@ -58,11 +57,9 @@ MAX_ARTICLES = 200         # how many articles to keep in data/news.json
 DEFAULT_PER_SOURCE = 7     # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request
-GROQ_MODEL = "llama-3.3-70b-versatile"
-GEMINI_MODEL = "gemini-2.5-flash"
-# Newer API keys can no longer call older Gemini models (HTTP 404). Try the
-# requested model first, then the current generation as a safety net.
-GEMINI_FALLBACK_MODELS = ("gemini-3.5-flash-lite", "gemini-flash-latest")
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
 
 SAUDI_TZ = timezone(timedelta(hours=3))
 CATEGORIES = ("أنمي", "مانغا", "أفلام", "ألعاب")
@@ -82,6 +79,11 @@ SOURCES = (
         "id": "cr",
         "name": "Crunchyroll News",
         "url": "https://cr-news-api-service.prd.crunchyrollsvc.com/v1/en-US/rss",
+    },
+    {
+        "id": "ac",
+        "name": "Anime Corner",
+        "url": "https://animecorner.me/feed/",
     },
 )
 
@@ -110,6 +112,26 @@ SYSTEM_PROMPT = """أنت محرر أخبار محترف لموقع عربي م�
 أعد JSON صالحاً فقط بهذا الشكل، دون أي شرح أو علامات code fence:
 {"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","category":"أنمي"}]}
 """
+
+AI_RESPONSE_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "articles": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "primary_id": {"type": "STRING"},
+                    "headline": {"type": "STRING"},
+                    "summary": {"type": "STRING"},
+                    "category": {"type": "STRING", "enum": list(CATEGORIES)},
+                },
+                "required": ["primary_id", "headline", "summary", "category"],
+            },
+        },
+    },
+    "required": ["articles"],
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -199,7 +221,7 @@ def saudi_now_iso() -> str:
 # RSS fetching
 # --------------------------------------------------------------------------- #
 
-def fetch_source(source: dict[str, str], limit: int) -> list[dict[str, str]]:
+def fetch_source(source: dict[str, str], limit: int) -> tuple[list[dict[str, str]], bool]:
     headers = {
         "User-Agent": USER_AGENT,
         "Accept": "application/rss+xml, application/xml, text/xml;q=0.9, */*;q=0.8",
@@ -210,12 +232,15 @@ def fetch_source(source: dict[str, str], limit: int) -> list[dict[str, str]]:
         response.raise_for_status()
     except requests.RequestException as exc:
         log(f"[warn] {source['name']}: request failed ({exc})")
-        return []
+        return [], False
 
     feed = feedparser.parse(response.content)
     if not feed.entries:
-        log(f"[warn] {source['name']}: no entries parsed")
-        return []
+        if getattr(feed, "bozo", False):
+            log(f"[warn] {source['name']}: invalid feed ({feed.bozo_exception})")
+            return [], False
+        log(f"[ok] {source['name']}: feed checked, no entries")
+        return [], True
 
     items: list[dict[str, str]] = []
     for index, entry in enumerate(feed.entries[:limit]):
@@ -236,7 +261,7 @@ def fetch_source(source: dict[str, str], limit: int) -> list[dict[str, str]]:
         )
 
     log(f"[ok] {source['name']}: {len(items)} item(s)")
-    return items
+    return items, True
 
 
 # --------------------------------------------------------------------------- #
@@ -245,21 +270,29 @@ def fetch_source(source: dict[str, str], limit: int) -> list[dict[str, str]]:
 
 def load_existing() -> dict[str, Any]:
     if not DATA_FILE.exists():
-        return {"last_updated": None, "articles": []}
+        return {"last_updated": None, "last_checked": None, "articles": []}
     try:
         data = json.loads(DATA_FILE.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         log(f"[warn] could not read {DATA_FILE}: {exc}")
-        return {"last_updated": None, "articles": []}
+        return {"last_updated": None, "last_checked": None, "articles": []}
     if not isinstance(data, dict):
-        return {"last_updated": None, "articles": []}
+        return {"last_updated": None, "last_checked": None, "articles": []}
     if not isinstance(data.get("articles"), list):
         data["articles"] = []
     return data
 
 
-def write_data(articles: list[dict[str, Any]], dry_run: bool = False) -> None:
-    payload = {"last_updated": saudi_now_iso(), "articles": articles}
+def write_data(
+    articles: list[dict[str, Any]],
+    dry_run: bool = False,
+    last_updated: str | None = None,
+) -> None:
+    payload = {
+        "last_updated": last_updated or saudi_now_iso(),
+        "last_checked": saudi_now_iso(),
+        "articles": articles,
+    }
     if dry_run:
         log("[dry-run] would write:\n" + json.dumps(payload, ensure_ascii=False, indent=2))
         return
@@ -363,7 +396,7 @@ def gemini_models() -> list[str]:
     return models
 
 
-def call_gemini(system_prompt: str, user_prompt: str) -> str:
+def call_gemini(system_prompt: str, user_prompt: str) -> dict[str, Any]:
     api_key = (os.environ.get("GEMINI_API_KEY") or "").strip()
     if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not set")
@@ -374,6 +407,7 @@ def call_gemini(system_prompt: str, user_prompt: str) -> str:
         "generationConfig": {
             "temperature": 0.2,
             "responseMimeType": "application/json",
+            "responseSchema": AI_RESPONSE_SCHEMA,
             "maxOutputTokens": 8192,
         },
     }
@@ -393,9 +427,9 @@ def call_gemini(system_prompt: str, user_prompt: str) -> str:
                 timeout=180,
             )
 
-            if response.status_code == 404:
+            if response.status_code in (400, 404, 429) or response.status_code >= 500:
                 last_error = RuntimeError(
-                    f"Gemini model {model} is unavailable (HTTP 404)"
+                    f"Gemini model {model} failed (HTTP {response.status_code})"
                 )
                 log(f"[warn] {last_error} — trying the next model")
                 continue
@@ -408,16 +442,30 @@ def call_gemini(system_prompt: str, user_prompt: str) -> str:
             data = response.json()
             candidates = data.get("candidates") or []
             if not candidates:
-                raise RuntimeError("Gemini returned no candidates")
+                last_error = RuntimeError("Gemini returned no candidates")
+                log(f"[warn] {last_error} — trying the next model")
+                continue
             parts = (candidates[0].get("content") or {}).get("parts") or []
             text = "".join(
                 part.get("text", "") for part in parts if isinstance(part, dict)
             )
             if not text.strip():
-                raise RuntimeError("Gemini returned an empty response")
+                last_error = RuntimeError("Gemini returned an empty response")
+                log(f"[warn] {last_error} — trying the next model")
+                continue
 
-            log(f"[ok] Gemini answered with {model}")
-            return text
+            try:
+                result = parse_ai_json(text)
+            except ValueError as exc:
+                last_error = exc
+                log(
+                    f"[warn] Gemini model {model} returned invalid output: "
+                    f"{exc} — trying the next model"
+                )
+                continue
+
+            log(f"[ok] Gemini returned structured JSON with {model}")
+            return result
         except requests.RequestException as exc:
             last_error = exc
             log(f"[warn] Gemini model {model} failed: {exc} — trying the next model")
@@ -431,14 +479,21 @@ def parse_ai_json(raw: str) -> dict[str, Any]:
     text = re.sub(r"^```[a-zA-Z]*\s*", "", text)
     text = re.sub(r"\s*```$", "", text).strip()
 
+    def validate(payload: Any) -> dict[str, Any]:
+        if not isinstance(payload, dict) or not isinstance(
+            payload.get("articles"), list
+        ):
+            raise ValueError("AI response must contain an 'articles' array")
+        return payload
+
     try:
-        return json.loads(text)
+        return validate(json.loads(text))
     except json.JSONDecodeError:
         pass
 
     start, end = text.find("{"), text.rfind("}")
     if start != -1 and end > start:
-        return json.loads(text[start : end + 1])
+        return validate(json.loads(text[start : end + 1]))
     raise ValueError("AI response did not contain a JSON object")
 
 
@@ -459,7 +514,7 @@ def run_ai(items: list[dict[str, str]], titles: list[str]) -> dict[str, Any]:
     if (os.environ.get("GEMINI_API_KEY") or "").strip():
         try:
             log(f"[ai] Gemini fallback ({GEMINI_MODEL}) ...")
-            return parse_ai_json(call_gemini(SYSTEM_PROMPT, user_prompt))
+            return call_gemini(SYSTEM_PROMPT, user_prompt)
         except Exception as exc:  # noqa: BLE001
             log(f"[error] Gemini failed: {exc}")
             raise RuntimeError(
@@ -591,8 +646,15 @@ def main() -> int:
     ]
 
     raw_items: list[dict[str, str]] = []
+    successful_sources = 0
     for source in SOURCES:
-        raw_items.extend(fetch_source(source, max(1, args.max_per_source)))
+        source_items, succeeded = fetch_source(source, max(1, args.max_per_source))
+        raw_items.extend(source_items)
+        successful_sources += int(succeeded)
+
+    if successful_sources == 0:
+        log("[error] all RSS sources failed; keeping existing news data unchanged")
+        return 1
 
     raw_by_id = {item["id"]: item for item in raw_items}
 
@@ -607,7 +669,12 @@ def main() -> int:
     log(f"[info] {len(existing_articles)} stored, {len(raw_items)} fetched, {len(fresh)} new")
 
     if not fresh:
-        log("[done] nothing new — data/news.json left untouched")
+        write_data(
+            existing_articles,
+            dry_run=args.dry_run,
+            last_updated=existing_data.get("last_updated"),
+        )
+        log(f"[done] nothing new; {successful_sources}/{len(SOURCES)} feeds checked")
         return 0
 
     if args.verbose:
@@ -638,7 +705,12 @@ def main() -> int:
     log(f"[ai] accepted {len(new_articles)} article(s) after merge/filter")
 
     if not new_articles:
-        log("[done] AI produced no publishable articles — nothing to write")
+        write_data(
+            existing_articles,
+            dry_run=args.dry_run,
+            last_updated=existing_data.get("last_updated"),
+        )
+        log("[done] AI produced no publishable articles")
         return 0
 
     final_articles = merge_with_history(new_articles, existing_articles)

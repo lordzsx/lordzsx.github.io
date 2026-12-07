@@ -796,7 +796,7 @@ body.view-open { overflow: hidden; }
       <h1>آخر أخبار <span>الأنمي والمانغا</span></h1>
       <p>
         تحديث تلقائي كل ٣ ساعات من
-        <strong>Anime News Network</strong> و<strong>MyAnimeList</strong> و<strong>Crunchyroll</strong>،
+        <strong>Anime News Network</strong> و<strong>MyAnimeList</strong> و<strong>Crunchyroll</strong> و<strong>Anime Corner</strong>،
         مع ترجمة عربية ومعالجة ذكية تمنع التكرار.
       </p>
     </section>
@@ -894,6 +894,7 @@ body.view-open { overflow: hidden; }
       var activeCategory = 'الكل';
       var activeSource = 'الكل';
       var searchQuery = '';
+      var lastCheckedRaw = null;
       var lastUpdatedRaw = null;
 
       /* ----------------------------- helpers ----------------------------- */
@@ -994,14 +995,22 @@ body.view-open { overflow: hidden; }
         grid.setAttribute('aria-busy', 'true');
       }
 
-      function renderLastUpdated(value) {
-        if (value) lastUpdatedRaw = value;
-        var date = parseDate(value);
-        if (!date) {
+      function renderLastUpdated(checkedValue, updatedValue) {
+        if (checkedValue) lastCheckedRaw = checkedValue;
+        if (updatedValue) lastUpdatedRaw = updatedValue;
+        var checkedRaw = lastCheckedRaw || lastUpdatedRaw;
+        var checkedDate = parseDate(checkedRaw);
+        var updatedDate = parseDate(lastUpdatedRaw);
+        if (!checkedDate) {
           lastUpdated.textContent = 'لم يتم التحديث بعد';
           return;
         }
-        lastUpdated.textContent = 'آخر تحديث: ' + absoluteDate(date) + ' · ' + relativeDate(date);
+        var label = lastCheckedRaw ? 'آخر تحقق من المصادر: ' : 'آخر تحديث: ';
+        var text = label + absoluteDate(checkedDate) + ' · ' + relativeDate(checkedDate);
+        if (updatedDate && lastCheckedRaw && lastUpdatedRaw !== lastCheckedRaw) {
+          text += ' · آخر خبر: ' + absoluteDate(updatedDate);
+        }
+        lastUpdated.textContent = text;
       }
 
       /* ------------------------------ chips ------------------------------ */
@@ -1346,7 +1355,7 @@ body.view-open { overflow: hidden; }
             all = (data && Array.isArray(data.articles)) ? data.articles : [];
             updateOverview();
             buildSourceChips();
-            renderLastUpdated(data && data.last_updated);
+            renderLastUpdated(data && data.last_checked, data && data.last_updated);
 
             if (!all.length) {
               grid.innerHTML = '';
@@ -1432,7 +1441,9 @@ body.view-open { overflow: hidden; }
 
       // Gently refresh relative timestamps while the page stays open.
       window.setInterval(function () {
-        if (all.length && lastUpdatedRaw) renderLastUpdated(lastUpdatedRaw);
+        if (all.length && (lastCheckedRaw || lastUpdatedRaw)) {
+          renderLastUpdated(lastCheckedRaw, lastUpdatedRaw);
+        }
       }, 60000);
     })();
   </script>
