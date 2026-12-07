@@ -17,7 +17,6 @@ import { checkNewEpisodes } from '@/lib/episodeChecker';
 import Layout from './components/Layout';
 import WelcomeVideo from './components/WelcomeVideo';
 import UpdatePopup from './components/UpdatePopup';
-import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 import { base44 } from '@/api/base44Client';
@@ -414,7 +413,6 @@ function App() {
           <UpdatePopup />
         )}
 
-        <ForceUpdate />
         <Toaster />
         </MotionConfig>
       </QueryClientProvider>
