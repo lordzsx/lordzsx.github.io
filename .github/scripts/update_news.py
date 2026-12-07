@@ -13,7 +13,8 @@ What it does
      * drop items whose topic is already covered,
      * rewrite/translate the rest into professional Arabic,
      * classify each one as  أنمي | مانغا | أفلام | ألعاب.
-4. Keeps the newest 50 articles and writes ``data/news.json``.
+4. Keeps the newest 200 articles and writes ``data/news.json`` (the page renders
+   them in an infinite feed, so a deeper archive is useful).
 
 AI providers (automatic fallback)
 ---------------------------------
@@ -53,7 +54,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "news.json"
 
-MAX_ARTICLES = 50          # how many articles to keep in data/news.json
+MAX_ARTICLES = 200         # how many articles to keep in data/news.json
 DEFAULT_PER_SOURCE = 7     # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request

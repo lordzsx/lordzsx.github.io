@@ -17,31 +17,97 @@
     <style>
       html, body, #root { background-color: #000000 !important; margin: 0; padding: 0; }
     </style>
+    <!-- Intro video: once per app launch, not on every reload. -->
+    <script>
+      (function () {
+        try {
+          if (sessionStorage.getItem('mz_intro_shown') === '1') {
+            window.__mzIntroSeen = true;
+          } else {
+            sessionStorage.setItem('mz_intro_shown', '1');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <script type="module" crossorigin src="/assets/index-lgAaP6Ef.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-DXra7G-T.css">
   </head>
   <body style="background:#000000;margin:0">
     <!--
-      Discover is folded into the global search: the bottom bar now hosts
-      «الأخبار» (News), so this adds an «استكشف» shortcut inside the search sheet.
+      Shell helpers (all defensive, they can never break the app):
+        1. Discover is folded into the global search: an «استكشف» pill inside
+           the search sheet that closes the sheet before navigating.
+        2. A floating back arrow on every page except home.
+        3. Per-page scroll memory (in RAM: cleared by a reload or app close).
     -->
     <script>
       (function () {
+        'use strict';
+
+        function route() {
+          return window.location.pathname + window.location.search;
+        }
+
+        /* ------------------------------------------------------------------ *
+         * 1. «استكشف» pill inside the search sheet                            *
+         * ------------------------------------------------------------------ */
+
         var LABEL = '\u0627\u0633\u062a\u0643\u0634\u0641';
         var PH = '\u0627\u0628\u062d\u062b \u0639\u0646 \u0623\u0646\u0645\u064a';
         var FLAG = 'data-mz-discover';
         var queued = false;
 
-        function goDiscover() {
-          try {
-            history.pushState({}, '', '/discover');
-            window.dispatchEvent(new PopStateEvent('popstate'));
-          } catch (e) {
-            window.location.href = '/discover';
+        function clickCloseButton() {
+          var labels = ['\u0625\u063a\u0644\u0627\u0642', '\u0627\u063a\u0644\u0627\u0642', 'close', 'Close'];
+          var buttons = document.querySelectorAll('button');
+          for (var i = buttons.length - 1; i >= 0; i -= 1) {
+            var btn = buttons[i];
+            if (btn.hasAttribute(FLAG)) continue;
+            var hay = (btn.getAttribute('aria-label') || '') + ' ' + (btn.title || '');
+            for (var j = 0; j < labels.length; j += 1) {
+              if (hay.indexOf(labels[j]) > -1) {
+                btn.click();
+                return true;
+              }
+            }
+            if (btn.querySelector('svg.lucide-x')) {
+              btn.click();
+              return true;
+            }
           }
+          return false;
         }
 
-        function inject() {
+        function closeSearchSheet() {
+          try {
+            if (clickCloseButton()) return;
+            var ev = new KeyboardEvent('keydown', {
+              key: 'Escape',
+              code: 'Escape',
+              keyCode: 27,
+              which: 27,
+              bubbles: true,
+              cancelable: true,
+            });
+            document.dispatchEvent(ev);
+            var input = document.querySelector('input[placeholder^="' + PH + '"]');
+            if (input) input.blur();
+          } catch (e) {}
+        }
+
+        function goDiscover() {
+          closeSearchSheet();
+          window.setTimeout(function () {
+            try {
+              history.pushState({}, '', '/discover');
+              window.dispatchEvent(new PopStateEvent('popstate'));
+            } catch (e) {
+              window.location.href = '/discover';
+            }
+          }, 160);
+        }
+
+        function injectPill() {
           queued = false;
           var input = document.querySelector('input[placeholder^="' + PH + '"]');
           if (!input) return;
@@ -51,6 +117,7 @@
           btn.type = 'button';
           btn.setAttribute(FLAG, '1');
           btn.textContent = LABEL;
+          btn.setAttribute('aria-label', '\u0627\u0644\u0627\u0646\u062a\u0642\u0627\u0644 \u0625\u0644\u0649 \u0635\u0641\u062d\u0629 \u0627\u0644\u0627\u0633\u062a\u0643\u0634\u0627\u0641');
           btn.style.cssText =
             'flex:0 0 auto;margin-inline-start:8px;padding:7px 13px;border-radius:999px;' +
             'border:1px solid rgba(225,29,72,.45);background:rgba(225,29,72,.14);' +
@@ -63,17 +130,170 @@
           row.appendChild(btn);
         }
 
-        function schedule() {
+        function schedulePill() {
           if (queued) return;
           queued = true;
-          requestAnimationFrame(inject);
+          requestAnimationFrame(injectPill);
         }
 
-        new MutationObserver(schedule).observe(document.documentElement, {
-          childList: true,
-          subtree: true,
-        });
-        schedule();
+        /* ------------------------------------------------------------------ *
+         * 2. Floating back arrow                                              *
+         * ------------------------------------------------------------------ */
+
+        var backBtn = null;
+
+        function ensureBack() {
+          if (backBtn) return backBtn;
+          backBtn = document.createElement('button');
+          backBtn.type = 'button';
+          backBtn.setAttribute('aria-label', '\u0631\u062c\u0648\u0639');
+          backBtn.title = '\u0631\u062c\u0648\u0639';
+          backBtn.innerHTML =
+            '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" ' +
+            'stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M9 6l6 6-6 6"></path></svg>';
+          backBtn.style.cssText =
+            'position:fixed;left:12px;bottom:86px;z-index:2147483000;width:40px;height:40px;' +
+            'display:none;place-items:center;border-radius:50%;color:#ffffff;' +
+            'border:1px solid rgba(255,255,255,0.18);background:rgba(12,12,14,0.78);' +
+            'backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);' +
+            'box-shadow:0 8px 22px rgba(0,0,0,0.55);cursor:pointer;padding:0';
+          backBtn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            ev.stopPropagation();
+            try {
+              history.back();
+            } catch (err) {}
+          });
+          backBtn.addEventListener('mouseenter', function () { backBtn.style.color = '#e11d48'; });
+          backBtn.addEventListener('mouseleave', function () { backBtn.style.color = '#ffffff'; });
+          document.body.appendChild(backBtn);
+          return backBtn;
+        }
+
+        function syncBack() {
+          var btn = ensureBack();
+          var here = route();
+          var isHome = here === '/' || here === '/index.html';
+          btn.style.display = isHome ? 'none' : 'grid';
+        }
+
+        /* ------------------------------------------------------------------ *
+         * 3. Per-page scroll memory (RAM only)                                *
+         * ------------------------------------------------------------------ */
+
+        var positions = {};
+        var restoring = false;
+
+        function rootEl() {
+          return document.scrollingElement || document.documentElement;
+        }
+
+        function slotFor(el) {
+          if (el === rootEl() || el === document.documentElement || el === document.body) return 'root';
+          var id = el.getAttribute('data-mz-scroll');
+          if (!id) {
+            id = 's' + (document.querySelectorAll('[data-mz-scroll]').length + 1);
+            el.setAttribute('data-mz-scroll', id);
+          }
+          return id;
+        }
+
+        function onScroll(ev) {
+          if (restoring) return;
+          var el = ev.target;
+          if (el === document || el === window) el = rootEl();
+          if (!el || el.nodeType !== 1 || typeof el.scrollTop !== 'number') return;
+          var bag = positions[route()] || (positions[route()] = {});
+          bag[slotFor(el)] = el.scrollTop;
+        }
+
+        function restore(tries) {
+          var bag = positions[route()];
+          if (!bag) return;
+          restoring = true;
+          var pending = false;
+          var keys = Object.keys(bag);
+          for (var i = 0; i < keys.length; i += 1) {
+            var key = keys[i];
+            var el = key === 'root' ? rootEl() : document.querySelector('[data-mz-scroll="' + key + '"]');
+            if (!el) {
+              pending = true;
+              continue;
+            }
+            var target = bag[key];
+            if (el.scrollHeight - el.clientHeight < target) pending = true;
+            if (Math.abs(el.scrollTop - target) > 1) el.scrollTop = target;
+          }
+          restoring = false;
+          if (pending && tries > 0) {
+            window.setTimeout(function () { restore(tries - 1); }, 150);
+          }
+        }
+
+        var lastRoute = route();
+
+        function afterRoute() {
+          syncBack();
+          var now = route();
+          if (now === lastRoute) return;
+          lastRoute = now;
+          restore(10);
+        }
+
+        /* ------------------------------------------------------------------ *
+         * wire it up                                                          *
+         * ------------------------------------------------------------------ */
+
+        try {
+          if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+
+          var pushState = history.pushState;
+          var replaceState = history.replaceState;
+          history.pushState = function () {
+            var out = pushState.apply(this, arguments);
+            try { afterRoute(); } catch (e) {}
+            return out;
+          };
+          history.replaceState = function () {
+            var out = replaceState.apply(this, arguments);
+            try { afterRoute(); } catch (e) {}
+            return out;
+          };
+
+          window.addEventListener('popstate', function () {
+            window.setTimeout(function () { try { afterRoute(); } catch (e) {} }, 0);
+          });
+          window.addEventListener('hashchange', function () {
+            try { afterRoute(); } catch (e) {}
+          });
+          document.addEventListener('scroll', onScroll, true);
+
+          new MutationObserver(schedulePill).observe(document.documentElement, {
+            childList: true,
+            subtree: true,
+          });
+        } catch (e) {}
+
+        function boot() {
+          try { syncBack(); } catch (e) {}
+          try { schedulePill(); } catch (e) {}
+        }
+
+        if (document.readyState === 'loading') {
+          document.addEventListener('DOMContentLoaded', boot);
+        } else {
+          boot();
+        }
+
+        // Catch late mounts (lazy routes) without polling forever.
+        var ticks = 0;
+        var ticker = window.setInterval(function () {
+          ticks += 1;
+          try { syncBack(); } catch (e) {}
+          try { schedulePill(); } catch (e) {}
+          if (ticks > 14) window.clearInterval(ticker);
+        }, 1200);
       })();
     </script>
     <div id="root" style="background:#000000"></div>
