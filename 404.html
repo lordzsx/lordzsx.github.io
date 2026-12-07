@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon-v2.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon-v3.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon-v2.png" />
     <meta name="theme-color" content="#000000" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="manifest" href="/manifest.json" />
@@ -17,26 +17,10 @@
     <style>
       html, body, #root { background-color: #000000 !important; margin: 0; padding: 0; }
     </style>
-    <!--
-      Intro video: once per app launch, not on every refresh.
-      sessionStorage lives for one tab session, so a refresh keeps the flag and
-      the intro stays away; closing the app clears it and the intro plays again.
-    -->
-    <script>
-      (function () {
-        try {
-          if (sessionStorage.getItem('mz_intro_shown') === '1') {
-            window.__mzIntroSeen = true;
-          } else {
-            sessionStorage.setItem('mz_intro_shown', '1');
-          }
-        } catch (e) {}
-      })();
-    </script>
-    <script type="module" crossorigin src="/assets/index-CnTY09el.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-CCBOP0v8.css">
+    <script type="module" crossorigin src="/assets/index-MFis6NIM.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-Bdl3vMvO.css">
   </head>
   <body style="background:#000000;margin:0">
-    <div id="root" style="background:#000000"></div>
+    <div id="root" style="background:#000000"></div>
   </body>
 </html>
