@@ -49,7 +49,7 @@ const fmt = s => {
 };
 
 // ── Main Component ───────────────────────────────────────────────────────────
-export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local }) {
+export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local, workStatus }) {
   // `local` = { url, title, subs: [{ lang, label, url }] } — a video file opened from this device
   const videoRef      = useRef(null);
   const hlsRef        = useRef(null);
@@ -845,6 +845,7 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
                 watchedEps={watchedEps}
                 loadingEps={loadingEps}
                 malId={malId}
+                completed={['Finished Airing', 'Finished', 'Complete', 'Completed', 'مكتمل'].includes(workStatus)}
                 onSelect={changeEpisode}
                 onMarkAllWatched={ids => {
                   setWatchedEps(prev => {

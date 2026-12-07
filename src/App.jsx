@@ -50,6 +50,7 @@ const About = lazy(() => import('./pages/About'));
 const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
+const News = lazy(() => import('./pages/News'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 
@@ -141,6 +142,7 @@ const AuthenticatedApp = () => {
       <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
+          <Route path="/news" element={<News />} />
           <Route path="/anime" element={<Anime />} />
           <Route path="/manga" element={<Manga />} />
           <Route path="/favorites" element={<Favorites />} />
@@ -207,6 +209,8 @@ function App() {
         rememberAccount(me);
       } catch {}
       welcomeUid.current = uid;
+      if (sessionStorage.getItem('mz_intro_shown') === '1') return;
+      sessionStorage.setItem('mz_intro_shown', '1');
       // The logo intro plays on every launch (Settings can turn it off).
       if (localStorage.getItem('zord_intro_off') === '1') return;
       setTimeout(() => {

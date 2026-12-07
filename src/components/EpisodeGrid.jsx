@@ -3,7 +3,7 @@
  */
 import { useState, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
-import { Search, Check, Loader2 } from 'lucide-react';
+import { Search, Check, Loader2, Eye, EyeOff } from 'lucide-react';
 
 export default function EpisodeGrid({
   episodeList = [],
@@ -13,6 +13,7 @@ export default function EpisodeGrid({
   loadingEps = false,
   onSelect,
   onMarkAllWatched,
+  completed = false,
 }) {
   const [search, setSearch] = useState('');
   const [bulkMode, setBulkMode] = useState(false);
@@ -126,7 +127,19 @@ export default function EpisodeGrid({
                   : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
                 }`}>
                 {epId}
-                {isWatched && !isCurrent && (
+                <button
+                  type="button"
+                  onClick={(e) => { e.stopPropagation(); onSelect?.(epId); }}
+                  aria-label={isWatched ? 'إزالة علامة المشاهدة' : 'تعليم كمشاهدة'}
+                  className={`absolute -top-2 -left-2 w-5 h-5 rounded-full flex items-center justify-center border ${
+                    completed ? 'bg-red-600 border-red-400/80 text-white'
+                    : isWatched ? 'bg-emerald-500 border-emerald-300/80 text-black'
+                    : 'bg-black/85 border-white/25 text-white/55'
+                  }`}
+                >
+                  {completed ? <Check size={9} strokeWidth={3} /> : isWatched ? <Eye size={10} /> : <EyeOff size={10} />}
+                </button>
+                {isWatched && !isCurrent && !completed && (
                   <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary rounded-full flex items-center justify-center">
                     <Check size={7} className="text-black" strokeWidth={3} />
                   </span>

@@ -174,13 +174,9 @@ export default function Home() {
   const sel = useBulkSelection();
   const [heroItems, setHeroItems] = useState([]);
   const [newEps, setNewEps] = useState([]);
-  const [newCh, setNewCh] = useState([]);
   const [epsLoading, setEpsLoading] = useState(true);
   const [epsError, setEpsError] = useState(false);
-  const [chLoading, setChLoading] = useState(true);
-  const [chError, setChError] = useState(false);
   const [epsTick, setEpsTick] = useState(0);
-  const [chTick, setChTick] = useState(0);
 
   // Hero: trending anime (AniList — works even when Jikan/MAL is down)
   useEffect(() => {
@@ -208,24 +204,8 @@ export default function Home() {
     return () => { alive = false; };
   }, [epsTick]);
 
-  // New Chapters (manga) — same contract
-  useEffect(() => {
-    let alive = true;
-    const cached = readFeed('home:ch');
-    if (cached?.data?.length) { setNewCh(cached.data); setChLoading(false); }
-    setChError(false);
-    recentMangaChapters(18, 1).then(r => {
-      writeFeed('home:ch', r.items);
-      if (alive) { setNewCh(r.items); setChLoading(false); setChError(false); }
-    }).catch(() => { if (alive) { setChLoading(false); setChError(true); } });
-    return () => { alive = false; };
-  }, [chTick]);
-
   const epBadge = (it) => { const n = it.nextEpisode || it.episodes; return n ? <><Play size={9} className="text-crimson" fill="currentColor" /><span className="text-[10px] font-bold text-white">EP {n}</span></> : null; };
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
-  const chBadge = (it) => { const n = it.latestChapter || it.chapters; return n ? <><BookMarked size={9} className="text-crimson" /><span className="text-[10px] font-bold text-white">CH {n}</span></> : null; };
-  const chBadgeKey = (it) => `ch_${it.mal_id}_${it.latestChapter || it.chapters || 0}`;
-
   return (
     <div className="pb-4" dir="rtl">
       <FeaturedHero items={heroItems} />
@@ -237,9 +217,6 @@ export default function Home() {
           loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(t => t + 1); }}
           selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
         <DiscoverSection mode="airing"    emoji="📺" title="يُعرض الآن"     type="anime" />
-        <HomeRow title="فصول جديدة" emoji="⚡" items={newCh} section="manga" badgeFn={chBadge} badgeKeyFn={chBadgeKey}
-          loading={chLoading} error={chError} onRetry={() => { setChLoading(true); setChTick(t => t + 1); }}
-          selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
         <DiscoverSection mode="trending"  emoji="📖" title="مانجا رائجة"    type="manga" />
         <DiscoverSection mode="recommended" emoji="✨" title="مُقترح لك"    type="anime" />
         <DiscoverSection mode="gems"      emoji="💎" title="جواهر خفية"    type="anime" />

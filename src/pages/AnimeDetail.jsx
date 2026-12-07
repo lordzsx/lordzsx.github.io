@@ -18,7 +18,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users, RefreshCw,
-  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2
+  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2, Eye, EyeOff
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
@@ -93,6 +93,9 @@ export default function AnimeDetail() {
   const [readerOpen, setReaderOpen]         = useState(false);
   const [readerLoading, setReaderLoading]   = useState(false);
   const [readerError, setReaderError]       = useState(null);
+  const [readChapters, setReadChapters] = useState(() => {
+    try { return JSON.parse(localStorage.getItem(`zord_read_manga_${id}`) || '[]'); } catch { return []; }
+  });
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -195,6 +198,12 @@ export default function AnimeDetail() {
   const openChapter = useCallback(async (idx, page = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
+    const chapterKey = String(chapter.chapter ?? chapter.id);
+    setReadChapters(prev => {
+      const next = prev.includes(chapterKey) ? prev : [...prev, chapterKey];
+      try { localStorage.setItem(`zord_read_manga_${id}`, JSON.stringify(next)); } catch {}
+      return next;
+    });
     if (chapter.externalUrl || !chapter.pages) {
       if (chapter.externalUrl) window.open(chapter.externalUrl, '_blank', 'noopener');
       return;
@@ -215,7 +224,7 @@ export default function AnimeDetail() {
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList]);
+  }, [readingList, id]);
 
   const retryChapter = useCallback(() => openChapter(currentChapterIdx), [openChapter, currentChapterIdx]);
 
@@ -591,6 +600,7 @@ export default function AnimeDetail() {
               imageUrl={getBestImage(item.images)}
               totalEpisodes={item.episodes || null}
               episodeDuration={item.duration ? parseInt(item.duration) || 24 : 24}
+              workStatus={item.status}
               onBack={() => setActiveTab('overview')}
             />
           </div>
@@ -655,9 +665,32 @@ export default function AnimeDetail() {
                       const pub = ch.publishAt ? new Date(ch.publishAt).toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
                       const ext = ch.externalUrl || !ch.pages;
                       const isCont = cont && (cont.chapterId === ch.id);
+                      const chapterKey = String(ch.chapter ?? ch.id);
+                      const isRead = readChapters.includes(chapterKey);
+                      const workCompleted = ['Finished', 'Complete', 'Completed', 'مكتمل'].includes(item.status);
                       return (
                         <button key={ch.id} onClick={() => openChapter(idx)}
                           className={`flex items-center gap-3 px-3.5 py-3 rounded-xl bg-card border transition-all text-right ${isCont ? 'border-neon/60' : 'border-border/30 hover:border-primary/40'}`}>
+                          <span
+                            role="button"
+                            tabIndex={0}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setReadChapters(prev => {
+                                const next = prev.includes(chapterKey) ? prev.filter(k => k !== chapterKey) : [...prev, chapterKey];
+                                try { localStorage.setItem(`zord_read_manga_${id}`, JSON.stringify(next)); } catch {}
+                                return next;
+                              });
+                            }}
+                            className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center border ${
+                              workCompleted ? 'bg-red-600/90 border-red-400 text-white'
+                              : isRead ? 'bg-emerald-500 border-emerald-300 text-black'
+                              : 'bg-black/40 border-white/20 text-white/55'
+                            }`}
+                            aria-label={isRead ? 'إلغاء علامة قراءة الفصل' : 'تعليم الفصل كمقروء'}
+                          >
+                            {workCompleted ? <Eye size={13} /> : isRead ? <Eye size={13} /> : <EyeOff size={13} />}
+                          </span>
                           <span className={`flex-shrink-0 w-9 h-6 rounded-md text-[10px] font-black flex items-center justify-center ${ch.lang === 'ar' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}`}>
                             {ch.lang === 'ar' ? 'AR' : 'EN'}
                           </span>
