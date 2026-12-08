@@ -26,5 +26,8 @@ export default defineConfig({
   plugins: [react(), versionFile()],
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
-  build: { chunkSizeWarningLimit: 1500 },
+  build: {
+    chunkSizeWarningLimit: 1500,
+    rollupOptions: { input: { index: path.resolve(__dirname, 'index.source.html') } },
+  },
 })
