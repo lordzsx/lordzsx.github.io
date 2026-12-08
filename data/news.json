@@ -1,7 +1,106 @@
 {
-  "last_updated": "2026-12-08T07:08:42+03:00",
-  "last_checked": "2026-12-08T07:08:42+03:00",
+  "last_updated": "2026-12-08T20:57:32+03:00",
+  "last_checked": "2026-12-08T20:57:32+03:00",
   "articles": [
+    {
+      "headline": "الكشف عن العرض الترويجي الأول لأنمي Ghost of Tsushima Legends",
+      "summary": "أطلقت منصة كرانشي رول بالتعاون مع بلايستيشن العرض الترويجي الأول للأنمي المقتبس من لعبة Ghost of Tsushima Legends من إنتاج استوديو Kamikaze Douga. كما تم الإعلان عن انضمام المؤدي الصوتي كاباي ياماغوتشي إلى طاقم التمثيل الياباني.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/ghost-of-tsushima-legends-anime-first-look-trailer-kappei-yamaguchi",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/c87be37182/ghost-of-tsushima-legends-pv.png",
+      "published_at": "2026-12-08T17:32:00+00:00"
+    },
+    {
+      "headline": "مبيعات لعبة Onimusha: Way of the Sword تتجاوز مليوني نسخة",
+      "summary": "أعلنت شركة كابكوم عن تجاوز مبيعات لعبة Onimusha: Way of the Sword حاجز المليوني نسخة حول العالم منذ إطلاقها في يونيو الماضي. واحتفالاً بهذا الإنجاز، شاركت الشركة رسماً توضيحياً خاصاً لشخصية البطل.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/onimusha-way-of-the-sword-surpasses-2-million-copies",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/19a450010b/onimusha-2m-2.jpg",
+      "published_at": "2026-12-08T17:14:00+00:00"
+    },
+    {
+      "headline": "إطلاق التوسعة الثانية للعبة Fire Emblem: Fortune’s Weave في 16 ديسمبر",
+      "summary": "كشفت شركتا نينتندو وإننتليجنت سيستمز عن موعد إطلاق الحزمة الثانية من بطاقة التوسعة للعبة Fire Emblem: Fortune’s Weave في 16 ديسمبر الحالي. وتضيف التوسعة الجديدة ثلاث شخصيات إلهية للانضمام إلى المعارك.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/fire-emblem-fortunes-weave-expansion-pass-wave-2-dlc-launch-date",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/bd2c887197/fire-emblem-fortunes-weave-hero.jpeg",
+      "published_at": "2026-12-08T17:01:00+00:00"
+    },
+    {
+      "headline": "مخرج A Returner's Magic Should Be Special يتحدث عن أسلوبه في الإخراج",
+      "summary": "نشرت منصة كرانشي رول بالتعاون مع مجلة نيوتيب مقابلة حصرية مع مخرج أنمي A Returner's Magic Should Be Special تايشي كواغوتشي. وتطرق المخرج خلال المقابلة إلى نهجه التقليدي في إخراج العمل وتفاصيل عملية الإنتاج.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/interviews/2026/12/8/a-returners-magic-should-be-special-director-taishi-kawaguchi-newtype-interview",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/be4df4d442/a-returners-magic-should-be-special.png",
+      "published_at": "2026-12-08T17:00:00+00:00"
+    },
+    {
+      "headline": "الموسم الثاني من أنمي MARRIAGETOXIN يستعرض أرك عائلة جيرو في عرض جديد",
+      "summary": "كشف القائمون على أنمي MARRIAGETOXIN عن ملصق وعرض ترويجي جديدين للموسم الثاني يسلطان الضوء على أرك عائلة جيرو المرتقب. ومن المقرر أن يبدأ عرض الموسم الجديد في 5 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/marriagetoxin-season-2-anime-gero-family-arc-trailer-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/4a29b5c0bd/marriagetoxin-season-2-gero-family-arc.png",
+      "published_at": "2026-12-08T16:10:00+00:00"
+    },
+    {
+      "headline": "فيلم Sonic 4 الحي التشويقي يُلوّح بطرح العرض الترويجي الرسمي قريباً",
+      "summary": "نشر القائمون على الفيلم الحي Sonic the Hedgehog 4 مقطعاً تشويقياً يجمع الممثل لي مجذوب بالممثل نيك أوفرمان. وتشوق اللقطة لصدور العرض الترويجي الكامل للفيلم في التاسع من ديسمبر.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/live-action-sonic-the-hedgehog-4-film-video-clip-teases-upcoming-trailer-on-december-9/.244594",
+      "image_url": "",
+      "published_at": "2026-12-08T16:01:09+00:00"
+    },
+    {
+      "headline": "كرانشي رول واستوديو P.A. Works ينتجان فيديو أنمي خاص لشركة خطوط دلتا",
+      "summary": "أعلنت منصة كرانشي رول بالتعاون مع استوديو P.A. Works وشركة دلتا للطيران عن إنتاج فيديو أنمي أصلي يستعرض الشخصية المبتكرة هيمي. ومن المقرر توفير الفيديو للمسافرين على رحلات طيران دلتا بداية من 10 ديسمبر.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/announcements/2026/12/8/crunchyroll-delta-pa-works-hime-anime-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/3ad1d9916e/hime-delta.jpg",
+      "published_at": "2026-12-08T15:00:00+00:00"
+    },
+    {
+      "headline": "الكشف عن موعد عرض فيلم الأنمي Pokémon: Wild Card في صيف 2027",
+      "summary": "أُطلق العرض الترويجي الثاني والملصق التجاري لفيلم الأنمي الجديد Pokémon: Wild Card من إنتاج استوديو CloverWorks. وأكد القائمون على العمل تحديد صيف عام 2027 موعداً لعرض الفيلم في دور السينما اليابانية.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/pokemon-wild-card-anime-film-second-teaser-trailer-summer-2027-release",
+      "image_url": "https://a.storyblok.com/f/178900/1200x675/e18ef0e0d2/pokemon-wild-card-anime-film-mimikyu-entei.png",
+      "published_at": "2026-12-08T14:29:00+00:00"
+    },
+    {
+      "headline": "الموسم الثالث من أنمي Shangri-La Frontier يستعرض شارة البداية في عرض جديد",
+      "summary": "كشف طاقم إنتاج أنمي Shangri-La Frontier عن العرض الترويجي الرئيسي للموسم الثالث. ويستعرض العرض أغنية شارة البداية الجديدة بعنوان THE WAY OF THE WOLF من أداء فرقة PornoGraffitti.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/shangri-la-frontier-season-3-reveals-main-trailer-featuring-opening-theme/",
+      "image_url": "",
+      "published_at": "2026-12-08T10:36:03+00:00"
+    },
+    {
+      "headline": "وفاة الكاتب والملحن الشهير جون مايدا مبتكر Clannad عن عمر 51 عاماً",
+      "summary": "غيّب الموت الكاتب والملحن الياباني جون مايدا عن عمر يناهز 51 عاماً بعد صراع مع سرطان البلعوم. ويُعد مايدا من أشهر كتاب الروايات المرئية ومبتكر أعمال كلاسيكية شهيرة مثل Clannad وKanon وAir.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75033704?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796724570-d5ac188d946c71b3c2917099dea42a98.jpeg",
+      "published_at": "2026-12-08T10:10:19+00:00"
+    },
+    {
+      "headline": "أنمي Spirit Circle يكشف عن عرض ترويجي جديد وطاقم التمثيل وموعد العرض",
+      "summary": "كشف الموقع الرسمي للأنمي المقتبس من مانغا Spirit Circle عن العرض الترويجي الثاني والملصق الرئيسي وطاقم الأداء الصوتي الإضافي. وسينطلق عرض الأنمي المكون من 18 حلقة في 27 ديسمبر بإنطلاقة خاصة تمتد لثلاث ساعات.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75033653?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796722964-17e6dd86b985d1f8ca74857767173bc3.jpeg",
+      "published_at": "2026-12-08T09:44:42+00:00"
+    },
     {
       "headline": "الإعلان عن تحويل الرواية الخفيفة The One-Eyed, One-Armed, One-Legged Sorcerer إلى أنمي",
       "summary": "أعلنت دار النشر اليابانية TO Books عن بدء إنتاج مشروع أنمي تلفزيوني مقتبس من سلسلة الروايات الخفيفة الفنتازية للمؤلف سوزوسوكي. وتدور القصة حول الساحر آينس الذي يعيش عزلة طويلة في الغابة ويُعرف بسيد الشياطين رغم رغبته في دراسة السحر فقط.",
