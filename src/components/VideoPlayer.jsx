@@ -149,9 +149,10 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
       const all = [];
       let page = 1;
       let hasNext = true;
+      let reportedTotal = 0;
       while (hasNext) {
         if (signal?.aborted || requestId !== episodeRequestIdRef.current) return;
-        const result = await jikanGet(`/anime/${malId}/episodes?page=${page}`, {
+        const result = await jikanGet(`/anime/${malId}/episodes?page=${page}&limit=100`, {
           allowCache: !force,
           signal,
         });
@@ -159,6 +160,8 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
           throw new Error('استجابة قائمة الحلقات غير صالحة');
         }
         const batch = result.data;
+        const pageTotal = Number(result.pagination?.items?.total);
+        if (Number.isFinite(pageTotal)) reportedTotal = Math.max(reportedTotal, pageTotal);
         if (!batch.length && result.pagination?.has_next_page) {
           throw new Error('تعذّر تحميل بقية صفحات الحلقات');
         }
@@ -169,6 +172,13 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
       }
       if (!all.length && expectedEpisodeCountRef.current > 0) {
         throw new Error('لم يُرجع مصدر الحلقات أي نتائج');
+      }
+      if (reportedTotal > all.length) {
+        episodeListRef.current = all;
+        setEpisodeList(all);
+        setEpisodesError('لم تكتمل قائمة الحلقات؛ أعد المحاولة لتحميل البقية.');
+        lastEpisodeFetchRef.current = Date.now();
+        return;
       }
       episodeListRef.current = all;
       setEpisodeList(all);

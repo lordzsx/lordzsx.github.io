@@ -56,6 +56,11 @@ export default function WhereToWatch({ malId, isAnime }) {
   return (
     <div>
       <p className="text-xs font-bold text-red-400 mb-3">{isAnime ? 'أين تشاهده رسمياً' : 'أين تقرأه رسمياً'}</p>
+      {isAnime && (
+        <p className="mb-2 text-[10px] text-muted-foreground">
+          روابط السلسلة لا تؤكد توفر الدبلجة أو الترجمة العربية لكل حلقة.
+        </p>
+      )}
       {loading && !links ? (
         <p className="text-xs text-muted-foreground">جارٍ جلب المنصات المتاحة…</p>
       ) : error && !links?.length ? (

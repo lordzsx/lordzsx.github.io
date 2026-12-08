@@ -714,7 +714,7 @@ export default function AnimeDetail() {
             <div className="mb-3 flex items-center justify-between gap-3 rounded-2xl border border-border/35 bg-card/70 px-4 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-black">الحلقات والمشاهدة</p>
-                <p className="mt-1 text-[10px] text-muted-foreground">اختر حلقة، وتابع تقدمك أو أضف مصدر تشغيل من إعدادات المشغل.</p>
+                <p className="mt-1 text-[10px] text-muted-foreground">تُحمّل كل صفحات الحلقات وتُعرض أرقامها بالعربية. أسماء الحلقات وتوفر الدبلجة أو الترجمة يحددهما المصدر والمنصة الرسمية.</p>
               </div>
               <span className="shrink-0 rounded-full border border-primary/20 bg-primary/10 px-3 py-1.5 text-[10px] font-black text-primary">
                 {item.episodes ? `${item.episodes} حلقة` : 'قائمة الحلقات'}
