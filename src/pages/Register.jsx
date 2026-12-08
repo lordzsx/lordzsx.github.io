@@ -234,6 +234,12 @@ export default function Register() {
           )}
         </Button>
       </form>
+      <p className="mt-4 text-center text-[11px] leading-6 text-muted-foreground">
+        بإنشاء الحساب، أنت توافق على{' '}
+        <Link to="/about#terms" className="font-bold text-primary hover:underline">شروط الاستخدام</Link>
+        {' '}وتقرّ باطلاعك على{' '}
+        <Link to="/about#privacy" className="font-bold text-primary hover:underline">سياسة الخصوصية</Link>.
+      </p>
     </AuthLayout>
   );
 }

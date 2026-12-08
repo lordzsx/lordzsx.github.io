@@ -575,9 +575,11 @@ export default function Settings() {
           </details>
         )}
         <div className="mb-3"><CommunityLinks /></div>
-        <div className="flex gap-2">
-          <button onClick={() => navigate('/about')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> عن My Zord</button>
-          <button onClick={() => navigate('/contact')} className="flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> تواصل معنا</button>
+        <div className="grid grid-cols-2 gap-2">
+          <button onClick={() => navigate('/about')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> عن My Zord</button>
+          <button onClick={() => navigate('/contact')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> تواصل معنا</button>
+          <button onClick={() => navigate('/about#help')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><BookOpen size={14} /> المساعدة</button>
+          <button onClick={() => navigate('/about#privacy')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Shield size={14} /> الخصوصية والشروط</button>
         </div>
       </Section>
 

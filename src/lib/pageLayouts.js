@@ -36,7 +36,6 @@ const PAGE_LAYOUTS = [
   { pattern: '/seasons/years',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/discover/section/:mode', layout: { showBackButton: false } },
   { pattern: '/seasons',            layout: { showBackButton: false } },
-  { pattern: '/contact',            layout: { showBackButton: false } },
 ];
 
 export function getLayout(pathname) {

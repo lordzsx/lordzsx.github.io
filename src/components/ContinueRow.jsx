@@ -27,7 +27,12 @@ export default function ContinueRow() {
             : (it.pages ? Math.min(100, ((it.page + 1) / it.pages) * 100) : 0);
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
-              <button onClick={() => navigate(`/${it.type}/${it.malId}`)} className="block w-full text-right">
+              <button
+                onClick={() => navigate(`/discover/${it.unit === 'episode' ? 'anime' : 'manga'}/${it.malId}`, {
+                  state: { autoTab: it.unit === 'episode' ? 'episodes' : 'chapters' },
+                })}
+                className="block w-full text-right"
+              >
                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
                   {it.imageUrl && <img src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />

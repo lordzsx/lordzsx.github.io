@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, FolderOpen, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, LogOut } from 'lucide-react';
+import { X, Clock, FolderOpen, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, CircleHelp, LogOut } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
@@ -14,7 +14,8 @@ const DRAWER_ITEMS = [
   { path: '/local', icon: FolderOpen, label: 'ملفاتي', sub: 'اقرأ وشاهد ملفات من جهازك' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
   { path: '/settings', icon: Settings, label: 'الإعدادات', sub: 'التفضيلات والخصوصية' },
-  { path: '/about', icon: Info, label: 'عن التطبيق', sub: 'ما هو My Zord ولمن' },
+  { path: '/about#about', activeHash: '#about', icon: Info, label: 'عن التطبيق', sub: 'ما هو My Zord ولمن' },
+  { path: '/about#help', activeHash: '#help', icon: CircleHelp, label: 'المساعدة والسياسات', sub: 'الأسئلة الشائعة والخصوصية والشروط' },
   { path: '/contact', icon: Mail, label: 'تواصل معنا', sub: 'اقتراحات ومشاكل' },
 ];
 
@@ -112,7 +113,11 @@ export default function SystemDrawer({ open, onClose }) {
             <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">
               {DRAWER_ITEMS.map((item) => {
                 const Icon = item.icon;
-                const isActive = location.pathname === item.path;
+                const path = item.path.split('#')[0];
+                const isActive = location.pathname === path && (
+                  !item.activeHash || location.hash === item.activeHash ||
+                  (item.activeHash === '#about' && !location.hash)
+                );
                 return (
                   <Link
                     key={item.path}

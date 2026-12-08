@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Route, Routes, useLocation, useNavigate } from 'react-router-dom';
+import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -104,6 +104,11 @@ function RouteWatcher({ onChange }) {
   return null;
 }
 
+function LegacyDetailRedirect({ type, autoTab }) {
+  const { id } = useParams();
+  return <Navigate to={`/discover/${type}/${id}`} state={{ autoTab }} replace />;
+}
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
@@ -142,7 +147,9 @@ const AuthenticatedApp = () => {
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/anime" element={<Anime />} />
+          <Route path="/anime/:id" element={<LegacyDetailRedirect type="anime" autoTab="episodes" />} />
           <Route path="/manga" element={<Manga />} />
+          <Route path="/manga/:id" element={<LegacyDetailRedirect type="manga" autoTab="chapters" />} />
           <Route path="/favorites" element={<Favorites />} />
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/discover" element={<Discover />} />
@@ -163,6 +170,10 @@ const AuthenticatedApp = () => {
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/terms" element={<Navigate to="/about#terms" replace />} />
+          <Route path="/privacy" element={<Navigate to="/about#privacy" replace />} />
+          <Route path="/help" element={<Navigate to="/about#help" replace />} />
+          <Route path="/sources" element={<Navigate to="/about#sources" replace />} />
           <Route path="*" element={<PageNotFound />} />
         </Route>
       </Routes>

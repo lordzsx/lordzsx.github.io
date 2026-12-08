@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom';
-import { Mail, MessageSquare, Clock, ArrowRight } from 'lucide-react';
+import { Mail, MessageSquare, Clock, ArrowRight, CircleHelp, ShieldCheck } from 'lucide-react';
 
 const EMAIL = 'kh.m.ezzi2023@gmail.com';
 
@@ -17,8 +17,8 @@ export default function Contact() {
         </h1>
 
         <p className="mt-3 text-sm leading-7 text-muted-foreground">
-          للاقتراحات، الإبلاغ عن مشكلة، أو طلب إضافة عمل إلى الأرشيف — استخدم البريد التالي
-          وسنرد عليك في أقرب وقت ممكن.
+          للاقتراحات أو الإبلاغ عن مشكلة في التطبيق أو بيانات العمل، استخدم البريد التالي. لا ترسل كلمة مرورك
+          أو بيانات دفع أو معلومات حساسة في رسالتك.
         </p>
 
         <a
@@ -47,7 +47,18 @@ export default function Contact() {
           </div>
         </div>
 
-        <Link to="/about" className="mt-6 inline-flex items-center gap-1.5 text-[11px] font-bold text-primary">
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <Link to="/about#help" className="flex items-center gap-2 rounded-xl border border-border/40 bg-card px-3 py-3 text-[11px] font-bold text-muted-foreground hover:text-foreground">
+            <CircleHelp size={14} className="text-primary" />
+            الأسئلة الشائعة
+          </Link>
+          <Link to="/about#privacy" className="flex items-center gap-2 rounded-xl border border-border/40 bg-card px-3 py-3 text-[11px] font-bold text-muted-foreground hover:text-foreground">
+            <ShieldCheck size={14} className="text-primary" />
+            سياسة الخصوصية
+          </Link>
+        </div>
+
+        <Link to="/about#about" className="mt-6 inline-flex items-center gap-1.5 text-[11px] font-bold text-primary">
           تعرّف أكثر عن My Zord
           <ArrowRight size={12} className="rotate-180" />
         </Link>
