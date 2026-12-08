@@ -1,7 +1,106 @@
 {
-  "last_updated": "2026-12-07T22:49:17+03:00",
-  "last_checked": "2026-12-07T22:49:17+03:00",
+  "last_updated": "2026-12-08T07:08:42+03:00",
+  "last_checked": "2026-12-08T07:08:42+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن تحويل الرواية الخفيفة The One-Eyed, One-Armed, One-Legged Sorcerer إلى أنمي",
+      "summary": "أعلنت دار النشر اليابانية TO Books عن بدء إنتاج مشروع أنمي تلفزيوني مقتبس من سلسلة الروايات الخفيفة الفنتازية للمؤلف سوزوسوكي. وتدور القصة حول الساحر آينس الذي يعيش عزلة طويلة في الغابة ويُعرف بسيد الشياطين رغم رغبته في دراسة السحر فقط.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75032944?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796702325-1925fb44c8d528845286db251522af78.jpeg",
+      "published_at": "2026-12-08T03:59:29+00:00"
+    },
+    {
+      "headline": "رسام مانغا The Apothecary Diaries الفرعية يقدم رسمة خاصة للفيلم المرتقب",
+      "summary": "شارك الرسام إيتسوكي ناناو، مؤلف المانغا الفرعية لـ The Apothecary Diaries، رسمة تشجيعية خاصة بمناسبة اقتراب عرض الفيلم السينمائي الجديد للسلسلة. وتستعرض الرسمة شخصية شياولان لدعم العمل السينمائي القادم.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/the-apothecary-diaries-xiaolan-spin-off-manga-artist-draws-new-illustration-ahead-of-movie/",
+      "image_url": "",
+      "published_at": "2026-12-08T03:04:59+00:00"
+    },
+    {
+      "headline": "أنمي Magical Buffs يكشف عن عرض ترويجي جديد وانضمام أفراد لطاقم التمثيل",
+      "summary": "كشف الموقع الرسمي لأنمي الفنتازيا Magical Buffs: The Support Caster Is Stronger Than He Realized! عن عرض ترويجي جديد يستعرض شارة النهاية revive من أداء موري كاليوبي. كما تم الإعلان عن انضمام مؤدي أصوات جُدد استعداداً لبدء العرض.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/magical-buffs-the-support-caster-is-stronger-than-he-realized-anime-mori-calliope-ending-theme-song-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/411e46dcfd/magical-buffs-the-support-caster-is-stronger-than-he-realized.jpg",
+      "published_at": "2026-12-08T02:50:00+00:00"
+    },
+    {
+      "headline": "الكشف عن طاقم تمثيل المسلسل الحي My Noisy Roommate وموعد العرض",
+      "summary": "أُعلن عن تحويل مانغا My Noisy Roommate إلى مسلسل درامي حي، مع الكشف عن الممثلين الرئيسيَين سوسوكي أوجاتا وريوتو ياماموتو لأداء دورَي البطولة. ومن المقرر أن يبدأ عرض المسلسل الجديد في 24 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-07/live-action-my-noisy-roommate-series-reveals-main-cast-january-24-debut/.244572",
+      "image_url": "",
+      "published_at": "2026-12-08T02:39:09+00:00"
+    },
+    {
+      "headline": "العرض الترويجي لمسرحية A Tale of the Secret Saint يكشف عن أزياء أبطال العمل",
+      "summary": "استعرض الفيديو الترويجي الأول للمسرحية المقتبسة من سلسلة الروايات الخفيفة A Tale of the Secret Saint الممثلين الرئيسيَين بالأزياء الرسمية للشخصيات. ومن المقرر عرض المسرحية في العاصمة طوكيو خلال شهر يناير 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/a-tale-of-the-secret-saint-stage-play-trailer-cast-visuals-in-costume",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/95ffa5a16a/a-tale-of-the-secret-saint-stage-play-header.png",
+      "published_at": "2026-12-08T02:17:00+00:00"
+    },
+    {
+      "headline": "هيرويوكي سوانو وكوتا ياماموتو يقدمان معزوفات هجوم العمالقة في بث مباشر على يوتيوب",
+      "summary": "أعلن الملحنان هيرويوكي سوانو وكوتا ياماموتو عن تقديم سلسلة فيديوهات بث مباشر على يوتيوب لأشهر معزوفات أنمي Attack on Titan. وسيُعرض الفيديو الأول من أصل ستة فيديوهات موسيقية حية لاسترخاء واسترجاع ذكريات الأنمي الشهير.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-07/musicians-hiroyuki-sawano-kohta-yamamoto-to-play-greatest-hits-from-attack-on-titan-live-on-youtube/.244554",
+      "image_url": "",
+      "published_at": "2026-12-08T02:00:00+00:00"
+    },
+    {
+      "headline": "تحويل مانغا Not a Serious Relationship إلى مسلسل حي يعرض في يناير المقبل",
+      "summary": "أُعلن رسمياً عن اقتباس مانغا الرومانسية والدراما Not a Serious Relationship للمؤلفة مايا ميازاكي إلى مسلسل درامي حي. ومن المقرر انطلاق عرض المسلسل في 6 يناير القادم برئاسة كانا تاكيتشي وناوتو في دورَي البطولة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-07/maya-miyazaki-not-a-serious-relationship-manga-gets-live-action-series/.244571",
+      "image_url": "",
+      "published_at": "2026-12-08T01:19:42+00:00"
+    },
+    {
+      "headline": "الإعلان عن موعد عرض الموسم الثاني من أنمي Gachiakuta في 2027",
+      "summary": "كشف الموقع الرسمي لأنمي الأكشن والإثارة Gachiakuta عن عرض ترويجي جديد يُؤكد عرض الموسم الثاني خلال عام 2027. وستتولى منصة كرانشي رول بث الموسم الجديد تزامناً مع عرضه في اليابان.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/gachiakuta-season-2-anime-2027-premiere-new-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/af99a85942/gachiakuta-season2-trailer.jpg",
+      "published_at": "2026-12-08T01:00:00+00:00"
+    },
+    {
+      "headline": "أنمي BLESS يستعرض شارة البداية في عرض ترويجي جديد وموعد العرض",
+      "summary": "أطلق القائمون على أنمي الدراما BLESS المقتبس من المانغا مقطعاً ترويجياً جديداً يُبرز شارة البداية Bunshakalaka من أداء المغنية tuki.. ومن المقرر أن يبدأ عرض الأنمي في 8 يناير القادم مع بثه عبر منصة كرانشي رول.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/bless-anime-opening-theme-song-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/409bd159d6/bless.jpg",
+      "published_at": "2026-12-08T00:55:00+00:00"
+    },
+    {
+      "headline": "فيلم Godzilla Minus Zero يتراجع إلى المركز الثالث في شباك التذاكر الياباني",
+      "summary": "تراجع فيلم Godzilla Minus Zero إلى المرتبة الثالثة في شباك التذاكر الياباني خلال عطلة نهاية الأسبوع الخامسة لعرضه، ليخسر الصدارة لأول مرة لصالح فيلم الدراما VIVANT. ورغم هذا التراجع يستمر الفيلم في تحقيق إيرادات ممتازة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/godzilla-minus-zero-number-3-5th-weekend-japan-box-office",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/b7e3a49310/godzilla-minus-zero.png",
+      "published_at": "2026-12-08T00:48:00+00:00"
+    },
+    {
+      "headline": "لعبة Stranger Than Heaven تستعرض عرضها القلبي وتُشوّق لإعلان ضخم قريباً",
+      "summary": "كشفت شركة التطوير عن العرض الترويجي الأخير للقصة الخاصة بلعبة Stranger Than Heaven، مع التلميح لإعلان رئيسي مرتقب في 17 ديسمبر. وتتوفر اللعبة رسمياً في 15 يناير على منصات بلايستيشن 5 وإكس بوكس والحاسب الشخصي.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-07/stranger-than-heaven-game-reveals-final-story-trailer-teases-major-announcement-on-december-17/.244564",
+      "image_url": "",
+      "published_at": "2026-12-07T23:00:00+00:00"
+    },
     {
       "headline": "منصة K Manga تضيف مانغا The Academy's Strongest Healer إلى مكتبتها",
       "summary": "أعلنت منصة K Manga عن إدراج المانغا الجديدة The Academy's Strongest Healer ضمن مكتبتها الرقمية لتصبح متاحة للقراء عبر التطبيق.",
