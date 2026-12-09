@@ -1,7 +1,97 @@
 {
-  "last_updated": "2026-12-08T20:57:32+03:00",
-  "last_checked": "2026-12-08T20:57:32+03:00",
+  "last_updated": "2026-12-09T06:37:02+03:00",
+  "last_checked": "2026-12-09T06:37:02+03:00",
   "articles": [
+    {
+      "headline": "فرقة SPYAIR تطلق ملخصاً كرتونياً لألبومها الموسيقي الخاص بأغاني الأنمي",
+      "summary": "شاركت فرقة الروك اليابانية SPYAIR مقطع فيديو ترويجي مجمع لألبومها الجديد الذي يضم 17 شارة أنمي قُدمت بين عامي 2010 و2026. يستعرض الفيديو ست مقاطع غنائية مصحوبة برسوم متحركة تستعرض أعضاء الفرقة.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/spyair-best-of-anime-compilation-album-special-animated-digest-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/98912363cb/spyair-best-of-anime-mv.png",
+      "published_at": "2026-12-09T02:18:00+00:00"
+    },
+    {
+      "headline": "مانغا The Seven Deadly Sins: Four Knights of the Apocalypse تدخل الأرك الأخير",
+      "summary": "أُعلن رسمياً عن دخول مانغا Four Knights of the Apocalypse، وهي التكملة المباشرة لفرنشايز خطايا السبع المميتة، في أركها الأخير ابتداءً من 23 ديسمبر. تشهد الأحداث تصاعداً كبيراً مع اقتراب المانغا من محطتها الختامية.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/the-seven-deadly-sins-four-knights-of-the-apocalypse-manga-to-enter-final-arc/.244608",
+      "image_url": "",
+      "published_at": "2026-12-09T01:38:53+00:00"
+    },
+    {
+      "headline": "تأجيل إطلاق لعبة Corpse Party II: Darkness Distortion والإعلان عن نسخة نينتندو سويتش 2",
+      "summary": "تقرر تأجيل موعد إطلاق لعبة الرعب Corpse Party II: Darkness Distortion إلى 22 يوليو 2027 بعد أن كان مأمولاً إطلاقها في 2026. كما تم الإعلان عن كشف نسخة رقمية مخصصة لمنصة نينتندو سويتش 2 لتنضم إلى بقية المنصات.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/corpse-party-ii-darkness-distortion-delayed-switch-2-version-added",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/9af0acdfa2/corpse-party-2-date.jpg",
+      "published_at": "2026-12-09T01:22:00+00:00"
+    },
+    {
+      "headline": "فيلم Rascal Does Not Dream of a Dear Friend يحقق أعلى إيرادات في تاريخ السلسلة",
+      "summary": "حقّق فيلم الأنمي الجديد Rascal Does Not Dream of a Dear Friend إنجازاً قياسياً بتتويجه كأعلى الأفلام إيراداً في السلسلة، حيث تجاوزت أرباحه 570 مليون ين في شباك التذاكر الياباني. وتستعد كرانشي رول وسوني لإطلاقه عالمياً في فبراير 2027.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/rascal-does-not-dream-of-a-dear-friend-anime-film-franchise-highest-box-office-gross",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/01cc280696/rascal-does-not-dream-of-a-dear-friend.jpg",
+      "published_at": "2026-12-09T01:15:00+00:00"
+    },
+    {
+      "headline": "مؤلفة The Invisible Man and His Soon-to-Be Wife تطلق مانغا جديدة",
+      "summary": "بدأت المانغاكا إيواتوبينيكو نشر سلسلة مانغا جديدة بعنوان Ōkami Onii-san to Issho. تأتي هذه الخطوة بعد النجاح الذي حققته أعمالها السابقة في تصنيف الشريحة من الحياة والكوميديا.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/the-invisible-man-and-his-soon-to-be-wife-iwatobineko-launches-new-manga/.244579",
+      "image_url": "",
+      "published_at": "2026-12-09T00:00:00+00:00"
+    },
+    {
+      "headline": "شركة GKIDS تحصل على حقوق توزيع فيلم الأنمي الأصلي ghost في أمريكا الشمالية",
+      "summary": "أعلنت شركة GKIDS عن استحواذها على حقوق عرض وتوزيع فيلم الأنمي السينمائي الأصلي ghost للمخرج شينغو ناتسومي واستوديو مادهاوس. من المقرر عرض الفيلم في صالات السينما بأمريكا الشمالية خلال عام 2027.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/gkids-licenses-shingo-natsume-and-madhouses-original-anime-movie-ghost-for-2027-release-in-north-america/",
+      "image_url": "",
+      "published_at": "2026-12-08T23:36:33+00:00"
+    },
+    {
+      "headline": "فرنشايز Puzzle & Dragons يعلن عن أول لعبة فرعية للحاسب الشخصي",
+      "summary": "كشفت الشركة المطورة لفرنشايز Puzzle & Dragons عن لعبة الدفاع الجديدة Task Bar & Dragons المخصصة للحاسب الشخصي عبر مقطع ترويجي. ستوفر اللعبة تجربة دفاع أفقية وتُطلق عبر نظام الولوج المبكر في 23 ديسمبر.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/puzzle-and-dragons-franchise-gets-first-pc-spinoff-game-task-bar-and-dragons/.244602",
+      "image_url": "",
+      "published_at": "2026-12-08T23:00:00+00:00"
+    },
+    {
+      "headline": "وفاة مؤدي الأصوات الياباني جون هازومي عن عمر يناهز 92 عاماً",
+      "summary": "توفي مؤدي الأصوات القدير جون هازومي عن عمر ناهز 92 عاماً، بعد مسيرة حافلة قدم خلالها شخصيات بارزة في أعمال أنمي كلاسيكية شهيرة مثل Jungle Emperor Leo وPatlabor وThe Flying House.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/voice-actor-jun-hazumi-dies-at-92/.244573",
+      "image_url": "",
+      "published_at": "2026-12-08T22:00:00+00:00"
+    },
+    {
+      "headline": "شركة Good Smile تُعيد تسجيل الدخول للمتجر الإلكتروني بعد خرق أمني",
+      "summary": "أعادت شركة Good Smile Company فتح نظام تسجيل الدخول لمتجرها الإلكتروني بشكل جزئي بعد إصلاح الخرق الأمني الذي تعرضت له بيانات المستخدمين في أكتوبر الماضي. وتعمل الشركة على تعزيز إجراءات الحماية لضمان سلامة بيانات العملاء.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/good-smile-company-partially-restores-account-logins-following-data-breach-of-online-store/.244566",
+      "image_url": "",
+      "published_at": "2026-12-08T21:30:00+00:00"
+    },
+    {
+      "headline": "الكشف عن العرض التشويقي الأول والملصق الرسمي لفيلم Godzilla x Kong: Supernova",
+      "summary": "أطلقت شركة ليجندري العرض التشويقي الأول والملصق الدائي لفيلم Godzilla x Kong: Supernova، وهو الإصدار السادس في عالم الوحوش MonsterVerse. من المقرر عرض الفيلم في دور السينما عالمياً في 26 مارس 2027.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/godzilla-kong-supernova-teaser-trailer-poster",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/d07c8f117d/godzilla_x_kong_supernova_teaser_header.jpg",
+      "published_at": "2026-12-08T17:59:00+00:00"
+    },
     {
       "headline": "الكشف عن العرض الترويجي الأول لأنمي Ghost of Tsushima Legends",
       "summary": "أطلقت منصة كرانشي رول بالتعاون مع بلايستيشن العرض الترويجي الأول للأنمي المقتبس من لعبة Ghost of Tsushima Legends من إنتاج استوديو Kamikaze Douga. كما تم الإعلان عن انضمام المؤدي الصوتي كاباي ياماغوتشي إلى طاقم التمثيل الياباني.",
@@ -174,6 +264,15 @@
       "published_at": "2026-12-08T01:00:00+00:00"
     },
     {
+      "headline": "أنمي Wanpaku! Touken Ranbu يكشف عن طاقم التمثيل والعرض الترويجي الأول",
+      "summary": "استعرض الحساب الرسمي لأنمي Wanpaku! Touken Ranbu العرض الترويجي الأول والملصق الرئيسي إلى جانب الكشف عن طاقم الأداء الصوتي. ينطلق عرض المسلسل المقتبس من شخصيات سانريو ولعبة التفاعل في 6 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75032533?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796691304-a25ad35774995a4d9202afd00c837704.jpeg",
+      "published_at": "2026-12-08T00:55:44+00:00"
+    },
+    {
       "headline": "أنمي BLESS يستعرض شارة البداية في عرض ترويجي جديد وموعد العرض",
       "summary": "أطلق القائمون على أنمي الدراما BLESS المقتبس من المانغا مقطعاً ترويجياً جديداً يُبرز شارة البداية Bunshakalaka من أداء المغنية tuki.. ومن المقرر أن يبدأ عرض الأنمي في 8 يناير القادم مع بثه عبر منصة كرانشي رول.",
       "category": "أنمي",
@@ -280,6 +379,15 @@
       "source_url": "https://animecorner.me/attack-on-titan-3-game-previews-new-opening-animation-by-mappa-in-sneak-peek-teaser-reveals-making-of-video/",
       "image_url": "",
       "published_at": "2026-12-07T11:35:55+00:00"
+    },
+    {
+      "headline": "أنمي Shin no Seijo يكشف عن العرض الترويجي الأول وطاقم العمل والشارات",
+      "summary": "كشف الموقع الرسمي لأنمي Shin no Seijo de Aru Watashi wa Tsuihou saremashita عن العرض الترويجي الأول والملصق الرئيسي بالإضافة إلى الشارات الغنائية وأفراد طاقم التمثيل والإنتاج المشاركين في العمل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75029778?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796637472-ebe59627171b8803eb53519253d3255d.jpeg",
+      "published_at": "2026-12-07T09:58:47+00:00"
     },
     {
       "headline": "أنمي Because I, the True Saint, was Banished يكشف عن عرض ترويجي وموعد العرض",
