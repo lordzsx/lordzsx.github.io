@@ -6,23 +6,11 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.3.1';
-export const APP_RELEASE_DATE = '2026-12-09';
+export const APP_VERSION = '2.3.0';
+export const APP_RELEASE_DATE = '2026-12-05';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
-  {
-    version: '2.3.1',
-    date: '2026-12-09',
-    status: 'published',
-    features: [],
-    improvements: [
-      'تحديث تصميم صفحة العمل بالكامل: واجهة علوية وبطاقات معلومات وشخصيات أوضح، وتبويبات بمؤشر متحرك.',
-      'شاشة الحلقة عند عدم توفر مصدر تشغيل أصبحت أوضح، مع زر مباشر للمشاهدة على المنصات الرسمية.',
-    ],
-    fixes: [],
-    other: [],
-  },
   {
     version: '2.3.0',
     date: '2026-12-05',
