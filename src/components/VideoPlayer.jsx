@@ -49,7 +49,7 @@ const fmt = s => {
 };
 
 // ── Main Component ───────────────────────────────────────────────────────────
-export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local }) {
+export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeDuration, onBack, imageUrl, local, onWatchOfficial }) {
   // `local` = { url, title, subs: [{ lang, label, url }] } — a video file opened from this device
   const videoRef      = useRef(null);
   const hlsRef        = useRef(null);
@@ -615,10 +615,17 @@ export default function VideoPlayer({ malId, animeTitle, totalEpisodes, episodeD
 
         {allFailed && !loadingVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir="rtl">
-            <AlertCircle size={38} style={{ color: ACCENT }} />
+            <span className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: `${ACCENT}1f` }}>
+              <AlertCircle size={30} style={{ color: ACCENT }} />
+            </span>
             <p className="text-white/85 text-sm font-bold">لا يوجد مصدر تشغيل لهذه الحلقة داخل التطبيق</p>
-            <p className="text-white/45 text-xs">شاهدها على المنصات الرسمية من صفحة العمل، أو أضف رابطاً مباشراً من الإعدادات.</p>
-            <div className="flex gap-2 mt-1">
+            <p className="text-white/45 text-xs max-w-xs">My Zord لا يستضيف أي حلقات — شاهدها على المنصات الرسمية، أو أضف رابطاً مباشراً إن كان لديك واحد.</p>
+            <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
+              {onWatchOfficial && (
+                <button onClick={onWatchOfficial} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold bg-red-600 hover:bg-red-700">
+                  شاهد على المنصات الرسمية
+                </button>
+              )}
               <button onClick={() => resolveVideo(episode, 0)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
                 <RefreshCw size={12} /> إعادة المحاولة
               </button>

@@ -18,7 +18,9 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users, RefreshCw,
-  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2
+  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
+  PlayCircle, CheckCircle2, CalendarDays, Clapperboard,
+  Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
@@ -374,31 +376,35 @@ export default function AnimeDetail() {
       <div className="relative overflow-hidden">
         {image && (
           <>
-            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-xl opacity-40" />
-            <div className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/75 to-background" />
+            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
+            <div className="absolute inset-0 bg-gradient-to-t from-red-950/25 via-transparent to-transparent" />
           </>
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-5" dir="rtl">
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir="rtl">
           {/* Poster + Info side by side */}
-          <div className="flex gap-4 items-start mb-4">
+          <div className="flex gap-4 items-start mb-5">
             {/* Poster */}
-            <button
+            <motion.button
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
               onClick={() => image && setImageViewerOpen(true)}
-              className="w-[140px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/10 active:scale-95 transition-transform shadow-2xl no-callout"
+              className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
             >
               {image
                 ? <img src={image} alt={item.title} className="w-full h-full object-cover" />
                 : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
               }
-            </button>
+              <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
+            </motion.button>
 
             {/* Right side: title + meta + actions */}
-            <div className="flex-1 min-w-0 pt-1">
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
+              className="flex-1 min-w-0 pt-1">
               <h1 dir="auto"
-                className="text-lg font-black text-white leading-snug mb-0.5 no-callout"
+                className="text-xl font-black text-white leading-snug mb-1 no-callout tracking-tight"
                 style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
                 onTouchStart={startCopyTitle} onTouchEnd={cancelCopyTitle} onTouchMove={cancelCopyTitle}
                 onMouseDown={startCopyTitle} onMouseUp={cancelCopyTitle} onMouseLeave={cancelCopyTitle}
@@ -408,7 +414,7 @@ export default function AnimeDetail() {
                 {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">تم النسخ</span>}
               </h1>
               {((item.title_english && item.title_english !== item.title) || item.title_japanese) && (
-                <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2">
+                <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2.5">
                   {item.title_english && item.title_english !== item.title && (
                     <span className="text-[11px] text-white/40">{item.title_english}</span>
                   )}
@@ -419,30 +425,31 @@ export default function AnimeDetail() {
               )}
 
               {/* Score + badges */}
-              <div className="flex items-center gap-1.5 flex-wrap mb-3">
+              <div className="flex items-center gap-1.5 flex-wrap mb-3.5">
                 {item.score && (
-                  <div className="flex items-center gap-1 bg-yellow-500/15 rounded-full px-2 py-0.5">
+                  <div className="flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/20 rounded-full px-2 py-0.5">
                     <Star size={11} className="text-yellow-400" fill="currentColor" />
                     <span className="text-xs font-black text-yellow-400">{item.score}</span>
                   </div>
                 )}
                 {item.type && (() => {
                   const k = !isAnime ? mangaKind(item) : null;
-                  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item)}</span>;
+                  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item)}</span>;
                 })()}
                 {item.season && item.year && (
-                  <span className="text-[10px] font-bold text-white/60 bg-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
+                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
                 )}
               </div>
 
               {/* Watch Now button */}
-              <button
+              <motion.button whileTap={{ scale: 0.97 }}
                 onClick={() => setActiveTab(isAnime ? 'episodes' : 'chapters')}
                 disabled={item.status === 'Not yet aired'}
-                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-black transition-all disabled:opacity-40 disabled:cursor-not-allowed mb-3"
+                className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gradient-to-l from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-sm font-black transition-all disabled:opacity-40 disabled:cursor-not-allowed mb-3 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]"
               >
-                {isAnime ? '▶  شاهد الآن' : '📖  اقرأ الآن'}
-              </button>
+                {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
+                {isAnime ? 'شاهد الآن' : 'اقرأ الآن'}
+              </motion.button>
 
               {/* Library + Favorite + Notifications + Share row */}
               <div className="flex gap-1.5">
@@ -460,7 +467,7 @@ export default function AnimeDetail() {
                 </div>
                 <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav}
                   className={`flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border transition-all ${
-                    isFav ? 'bg-[#1c1c1c] border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-border/30 text-white/50'
+                    isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/50 hover:border-white/20'
                   }`}
                   aria-label="المفضلة"
                 >
@@ -468,7 +475,7 @@ export default function AnimeDetail() {
                 </motion.button>
                 <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif}
                   className={`flex flex-shrink-0 items-center justify-center px-2.5 py-2 rounded-xl border transition-all ${
-                    notifOn ? 'bg-[#1c1c1c] border-primary/40 text-primary' : 'bg-[#1c1c1c] border-border/30 text-white/50'
+                    notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/50 hover:border-white/20'
                   }`}
                   aria-label="الإشعارات"
                 >
@@ -476,11 +483,11 @@ export default function AnimeDetail() {
                 </motion.button>
               </div>
               {notifOn && !notifEligible && (
-                <p className="text-[10px] text-primary/70 leading-tight mt-1">
+                <p className="text-[10px] text-primary/70 leading-tight mt-1.5">
                   {workComingSoon ? 'سيُفعّل عند صدور العمل' : 'يُفعّل عند بدء المشاهدة'}
                 </p>
               )}
-            </div>
+            </motion.div>
           </div>
         </div>
       </div>
@@ -488,16 +495,21 @@ export default function AnimeDetail() {
       <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir="rtl">
 
         {/* ── Tabs ── */}
-        <div className="flex bg-[#1c1c1c] rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
+        <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
           {TABS.map(tab => {
             const Icon = tab.icon;
+            const active = activeTab === tab.key;
             return (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all whitespace-nowrap ${
-                  activeTab === tab.key ? 'bg-red-600 text-white' : 'text-muted-foreground'
+                className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
+                  active ? 'text-white' : 'text-muted-foreground hover:text-white/70'
                 }`}
               >
-                <Icon size={12} /> {tab.label}
+                {active && (
+                  <motion.span layoutId="animedetail-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-red-600 to-red-700 shadow-[0_6px_16px_-6px_rgba(220,38,38,0.7)]" />
+                )}
+                <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
               </button>
             );
           })}
@@ -508,8 +520,10 @@ export default function AnimeDetail() {
           <div dir="rtl" className="space-y-5">
 
             {/* 1. Synopsis */}
-            <div>
-              <p className="text-xs font-bold text-red-400 mb-3">الملخص</p>
+            <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                <Info size={13} /> الملخص
+              </p>
               {(synopsis || item.synopsis) ? (
                 <>
                   {translating && !arabicSynopsis && (
@@ -536,44 +550,51 @@ export default function AnimeDetail() {
               )}
               {/* Genres */}
               {item.genres?.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
+                <div className="mt-4 pt-4 border-t border-white/5 flex flex-wrap gap-1.5">
                   {item.genres.map((g, i) => (
                     <button key={`${g.mal_id}-${g.name}`} disabled={!g.mal_id}
                       onClick={() => g.mal_id && navigate(`/discover?type=${isAnime ? 'anime' : 'manga'}&genreId=${g.mal_id}`)}
-                      className={`text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
-                      {g.name}
+                      className={`flex items-center gap-1 text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
+                      <Tag size={9} /> {g.name}
                     </button>
                   ))}
                 </div>
               )}
             </div>
 
-            <WhereToWatch malId={id} isAnime={isAnime} />
+            <div id="where-to-watch">
+              <WhereToWatch malId={id} isAnime={isAnime} />
+            </div>
 
             {/* 2. Information */}
             <div>
               <p className="text-xs font-bold text-red-400 mb-3">المعلومات</p>
-              <div className="rounded-2xl bg-[#1a1a1a] overflow-hidden">
+              <div className="grid grid-cols-2 gap-2">
                 {[
-                  { icon: '📺', label: 'النوع',       value: typeLabelAr(item) },
-                  { icon: '✅', label: 'الحالة',      value: item.status === 'Currently Airing' ? 'مستمر' : item.status === 'Finished Airing' ? 'منتهي' : item.status === 'Not yet aired' ? 'قريباً' : item.status === 'On Hiatus' ? 'منقطع' : item.status },
-                  { icon: '🌸', label: 'الموسم',      value: item.season ? `${item.season} ${item.year || ''}` : null },
-                  { icon: '📖', label: 'المصدر',      value: item.source },
-                  { icon: '🎬', label: 'الاستوديو',   value: studios.join(', ') || null },
-                  { icon: '⏱',  label: 'مدة الحلقة', value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
-                  { icon: '🎞', label: 'الحلقات',     value: item.episodes ? String(item.episodes) : null },
-                  { icon: '🔞', label: 'التصنيف',     value: item.rating },
-                  { icon: '🏆', label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
-                  { icon: '💬', label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
-                ].filter(r => r.value).map((row, i, arr) => (
-                  <div key={i} className={`flex items-center justify-between px-4 py-2.5 ${i < arr.length - 1 ? 'border-b border-border/15' : ''}`}>
-                    <span className="text-xs text-white/65 font-medium">{row.value}</span>
-                    <div className="flex items-center gap-2">
-                      <span className="text-[11px] text-muted-foreground">{row.label}</span>
-                      <span className="text-sm">{row.icon}</span>
+                  { icon: Film,          label: 'النوع',       value: typeLabelAr(item) },
+                  { icon: CheckCircle2,  label: 'الحالة',      value: item.status === 'Currently Airing' ? 'مستمر' : item.status === 'Finished Airing' ? 'منتهي' : item.status === 'Not yet aired' ? 'قريباً' : item.status === 'On Hiatus' ? 'منقطع' : item.status },
+                  { icon: CalendarDays,  label: 'الموسم',      value: item.season ? `${item.season} ${item.year || ''}` : null },
+                  { icon: BookOpen,      label: 'المصدر',      value: item.source },
+                  { icon: Clapperboard,  label: 'الاستوديو',   value: studios.join(', ') || null },
+                  { icon: Clock3,        label: 'مدة الحلقة', value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
+                  { icon: Hash,          label: 'الحلقات',     value: item.episodes ? String(item.episodes) : null },
+                  { icon: ShieldHalf,    label: 'التصنيف',     value: item.rating },
+                  { icon: Trophy,        label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
+                  { icon: MessageCircle, label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
+                ].filter(r => r.value).map((row, i) => {
+                  const Icon = row.icon;
+                  return (
+                    <div key={i} className="flex items-center gap-2.5 rounded-xl bg-[#161616] border border-white/5 px-3 py-2.5 min-w-0">
+                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+                        <Icon size={14} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[10px] text-muted-foreground leading-none mb-1">{row.label}</span>
+                        <span className="block text-xs text-white/85 font-bold leading-none truncate">{row.value}</span>
+                      </span>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             </div>
 
@@ -584,7 +605,7 @@ export default function AnimeDetail() {
 
         {/* ── EPISODES (Anime) ── */}
         {activeTab === 'episodes' && isAnime && (
-          <div className="mb-8">
+          <div className="mb-8 rounded-3xl overflow-hidden shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
             <VideoPlayer
               malId={String(id)}
               animeTitle={item.title}
@@ -592,6 +613,10 @@ export default function AnimeDetail() {
               totalEpisodes={item.episodes || null}
               episodeDuration={item.duration ? parseInt(item.duration) || 24 : 24}
               onBack={() => setActiveTab('overview')}
+              onWatchOfficial={() => {
+                setActiveTab('overview');
+                setTimeout(() => document.getElementById('where-to-watch')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+              }}
             />
           </div>
         )}
@@ -741,12 +766,13 @@ function CharCard({ c }) {
   const navigate = useNavigate();
   const char = c.character;
   const va = c.voice_actors?.find(v => v.language === 'Japanese');
+  const isMain = c.role === 'Main';
   return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.97 }}
       onClick={() => navigate(`/character/${char.mal_id}`)}
-      className="flex gap-2 p-2.5 rounded-xl bg-[#1c1c1c] border border-border/20 cursor-pointer hover:bg-[#242424] transition-all"
+      className="flex gap-2.5 p-2.5 rounded-xl bg-[#161616] border border-white/5 cursor-pointer hover:border-white/15 hover:bg-[#1d1d1d] transition-all"
     >
-      <div className="w-12 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20">
+      <div className="relative w-12 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20 ring-1 ring-white/5">
         {char.images?.jpg?.image_url
           ? <img src={char.images.jpg.image_url} alt={char.name} className="w-full h-full object-cover" loading="lazy" />
           : <div className="w-full h-full flex items-center justify-center"><span className="text-muted-foreground/30 text-lg font-bold">{char.name?.charAt(0)}</span></div>
@@ -754,8 +780,10 @@ function CharCard({ c }) {
       </div>
       <div className="flex-1 min-w-0 text-right">
         <p className="text-xs font-bold text-foreground line-clamp-1">{char.name}</p>
-        <p className="text-[10px] text-red-400">{c.role === 'Main' ? 'أساسي' : 'ثانوي'}</p>
-        {va && <p className="text-[10px] text-muted-foreground mt-0.5 line-clamp-1">{va.person?.name}</p>}
+        <span className={`inline-block text-[9.5px] font-bold px-1.5 py-0.5 rounded-full mt-1 ${isMain ? 'bg-red-500/15 text-red-400' : 'bg-white/10 text-muted-foreground'}`}>
+          {isMain ? 'أساسي' : 'ثانوي'}
+        </span>
+        {va && <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{va.person?.name}</p>}
       </div>
     </motion.div>
   );
