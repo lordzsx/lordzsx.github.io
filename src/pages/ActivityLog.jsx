@@ -1,8 +1,7 @@
-import { useState, useCallback } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Play, Tv, BookOpen, Sparkles, Trash2 } from 'lucide-react';
-import { getSection } from '../lib/storage';
 
 const MAX_LOG = 30;
 

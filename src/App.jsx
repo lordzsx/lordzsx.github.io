@@ -20,7 +20,7 @@ import UpdatePopup from './components/UpdatePopup';
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import { updateLibraryOnce } from './lib/libraryUpdater';
-import { initSlidingWindow } from './lib/media/slidingWindow';
+import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
 import Home from './pages/Home';
@@ -39,7 +39,6 @@ const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const Seasons = lazy(() => import('./pages/Seasons'));
 const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
 const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
-const LocalFiles = lazy(() => import('./pages/LocalFiles'));
 const Settings = lazy(() => import('./pages/Settings'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
@@ -165,7 +164,7 @@ const AuthenticatedApp = () => {
           <Route path="/seasons" element={<Seasons />} />
           <Route path="/seasons/years" element={<SeasonYearPicker />} />
           <Route path="/chrono" element={<ChronoDrop />} />
-          <Route path="/local" element={<LocalFiles />} />
+          <Route path="/local" element={<Navigate to="/" replace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
           <Route path="/profile" element={<Profile />} />
@@ -285,8 +284,8 @@ function App() {
   useEffect(() => {
     const run = () => {
       prefetchCommon();
-      // Offline window for Watching/Reading works (current + next only)
-      try { initSlidingWindow(); } catch { /* storage unavailable */ }
+      // Silent next-chapter/episode cache cleanup (works that left Watching/Reading)
+      try { initSilentCache(); } catch { /* storage unavailable */ }
       updateLibraryOnce().catch(() => {});
       // Preload the code of the most used pages one by one while the app is
       // idle, so tapping them later opens instantly instead of downloading.
@@ -349,10 +348,7 @@ function App() {
 
   // Allow manual splash test from Settings
   useEffect(() => {
-    const handler = () => {
-      setShowSplash(true);
-      setTimeout(() => setShowSplash(false), 2000);
-    };
+    const handler = () => setShowSplash(true);
     window.addEventListener('zord_test_splash', handler);
     const playIntro = () => setShowWelcome(true);
     window.addEventListener('zord_play_intro', playIntro);
@@ -371,10 +367,14 @@ function App() {
     return false;
   });
 
+  // Launch ring: completes once the page has fully loaded (SplashScreen caps the wait).
+  const [bootReady, setBootReady] = useState(() => typeof document !== 'undefined' && document.readyState === 'complete');
   useEffect(() => {
-    const timer = setTimeout(() => setShowSplash(false), 700);
-    return () => clearTimeout(timer);
-  }, []);
+    if (bootReady) return;
+    const on = () => setBootReady(true);
+    window.addEventListener('load', on, { once: true });
+    return () => window.removeEventListener('load', on);
+  }, [bootReady]);
 
   // Lock again when the app goes to the background and comes back
   // (immediately, or after the chosen number of minutes).
@@ -422,7 +422,7 @@ function App() {
 
         {/* Splash on top */}
         <AnimatePresence>
-          {showSplash && <SplashScreen key="splash" />}
+          {showSplash && <SplashScreen key="splash" ready={bootReady} onDone={() => setShowSplash(false)} />}
         </AnimatePresence>
 
         {/* PIN lock after splash */}

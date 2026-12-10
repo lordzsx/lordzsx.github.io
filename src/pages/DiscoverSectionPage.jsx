@@ -1,12 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import WorkPoster from '@/components/media/WorkPoster';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
-import { prefetchDetail } from '../lib/prefetch';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader2, ArrowRight, Star } from 'lucide-react';
+import { Loader2, ArrowRight } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
-import { getBestImage } from '@/lib/imageUtils';
-import { getDisplayTitle } from '@/lib/titleSystem';
 import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 

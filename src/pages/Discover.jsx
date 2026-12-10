@@ -1,18 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, SlidersHorizontal, ChevronDown, Loader2, X, Star, Compass, ArrowUp, Wand2 } from 'lucide-react';
+import { Search, SlidersHorizontal, ChevronDown, Loader2, X, Compass, ArrowUp, Wand2 } from 'lucide-react';
 import { filterItems } from '../lib/contentFilter';
 import { jikanList } from '../lib/jikan';
-import { getDisplayTitle } from '../lib/titleSystem';
-import { getBestImage } from '../lib/imageUtils';
-import { useLongPress } from '../hooks/useLongPress';
-import { openQuickActions } from '../lib/quickActions';
-import { prefetchDetail } from '../lib/prefetch';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
 import WorkPoster from '../components/media/WorkPoster';
-import { mangaKind, typeLabelAr, KIND_BADGE, MANGA_TYPE_FILTERS } from '../lib/workKind';
+import { MANGA_TYPE_FILTERS } from '../lib/workKind';
 
 const TYPES = [
   { value: 'anime', label: 'أنمي' },

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye, Plus } from 'lucide-react';
-import { addItem, toggleFavorite, isFavorite, getSection } from '../lib/storage';
+import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye } from 'lucide-react';
+import { addItem, toggleFavorite, getSection } from '../lib/storage';
 import { getDisplayTitle } from '../lib/titleSystem';
 
 const ANIME_ACTIONS = [

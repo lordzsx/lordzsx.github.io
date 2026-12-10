@@ -311,3 +311,8 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 /* Horizontal chip rows: scroll without a visible scrollbar */
 .no-scrollbar, .scrollbar-hide, .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar, .scrollbar-none::-webkit-scrollbar { display: none; }
+
+/* Page entrance (see Layout.jsx) — ends fully visible no matter what */
+@keyframes zord-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.page-enter { animation: zord-page-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+@media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }

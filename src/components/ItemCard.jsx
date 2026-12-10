@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Star, Heart, Trash2, Edit3 } from 'lucide-react';
+import { Star, Heart, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 const STATUS_CONFIG = {

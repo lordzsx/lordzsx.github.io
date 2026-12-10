@@ -1,22 +1,25 @@
 /**
- * MangaReader — full-screen chapter reader.
+ * MangaReader — full-screen chapter reader, laid out like a modern web reader
+ * (Comix-style): the page fills the screen, a floating chapter pill
+ * (‹ الفصل 80 / 82 ›), a slim vertical tool rail, a zoom control in the corner
+ * and a thin page rail along the edge. Panels open as centred cards.
  *
- * Reading modes: RTL (manga) and LTR, each as single page or two-page spread,
- * plus a vertical webtoon / long-strip mode with adjustable page gap.
- * Display: fit to width / fit to height / original size, pinch + Ctrl-wheel
- * zoom (double-tap to zoom), brightness + warmth eye-care filter, background
- * (AMOLED black, dark gray, light).
- * Navigation: next 3 pages decoded in memory ahead of time, keyboard arrows,
- * tap zones, a thumbnail scrubber, and an end-of-chapter card that moves to
- * the next chapter (which rotates the offline window).
- * Source credit (MangaDex group, or the local file name) stays visible.
+ * Reading modes: RTL / LTR (single page or two-page spread) and vertical
+ * webtoon with adjustable gap. Display: fit width / height / original, pinch,
+ * Ctrl+wheel and button zoom, brightness + warmth filter, AMOLED / gray /
+ * light background. Next 3 pages are decoded ahead, keyboard + tap zones,
+ * auto-scroll, fullscreen, chapter list with search, end-of-chapter card.
+ * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
-  X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings2,
-  Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Sun, Flame, LayoutGrid, CheckCircle2,
+  X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
+  Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand,
 } from 'lucide-react';
 
+const ACCENT = '#DC143C';
 const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
 const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
 
@@ -32,6 +35,7 @@ const BACKGROUNDS = [
   { value: '#1c1c1e', label: 'رمادي داكن' },
   { value: '#f2f2f2', label: 'فاتح' },
 ];
+const SCROLL_SPEEDS = [{ v: 40, l: 'بطيء' }, { v: 80, l: 'متوسط' }, { v: 150, l: 'سريع' }];
 
 // If a MangaDex page can't load directly, retry it once through our image relay.
 const IMG_RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
@@ -51,7 +55,7 @@ function PageImg({ src, alt, style, className, eager, light }) {
         }} />
       {state !== 'ok' && (
         <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${light ? 'text-black/40' : 'text-white/30'}`}>
-          {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className={`w-6 h-6 rounded-full border-2 animate-spin ${light ? 'border-black/15 border-t-black/60' : 'border-white/20 border-t-white/70'}`} />}
+          {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className={`w-7 h-7 rounded-full border-2 animate-spin ${light ? 'border-black/15 border-t-black/60' : 'border-white/15 border-t-white/70'}`} />}
         </div>
       )}
     </div>
@@ -62,21 +66,53 @@ const Seg = ({ options, value, onChange }) => (
   <div className="flex gap-1.5">
     {options.map(([v, l, I]) => (
       <button key={v} onClick={() => onChange(v)}
-        className={`flex-1 h-9 rounded-xl text-[11px] font-bold flex items-center justify-center gap-1 ${value === v ? 'bg-neon text-primary-foreground' : 'bg-white/10 text-white/80'}`}>
+        className={`flex-1 h-9 rounded-lg text-[11px] font-bold flex items-center justify-center gap-1 transition-colors ${value === v ? 'text-white' : 'bg-white/[0.06] text-white/75 hover:bg-white/10'}`}
+        style={value === v ? { background: ACCENT } : undefined}>
         {I && <I size={13} />} {l}
       </button>
     ))}
   </div>
 );
 
+// Floating glass panel used by the pill, rail and zoom control
+const glass = 'bg-[#16181b]/90 backdrop-blur-md border border-white/[0.08] shadow-[0_8px_30px_-10px_rgba(0,0,0,0.8)]';
+
+function RailBtn({ icon: Icon, label, onClick, active }) {
+  return (
+    <button onClick={(e) => { e.stopPropagation(); onClick?.(); }} aria-label={label} title={label}
+      className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors ${active ? 'text-white' : 'text-white/70 hover:text-white hover:bg-white/[0.07]'}`}
+      style={active ? { background: `${ACCENT}cc` } : undefined}>
+      <Icon size={18} strokeWidth={1.8} />
+    </button>
+  );
+}
+
+function Modal({ title, onClose, children }) {
+  return (
+    <div className="fixed inset-0 z-[170] flex items-center justify-center p-3 bg-black/60 backdrop-blur-[2px]" onClick={onClose}>
+      <div className={`w-full max-w-md max-h-[85dvh] flex flex-col rounded-2xl ${glass}`} onClick={(e) => e.stopPropagation()} dir="rtl">
+        <div className="flex items-center justify-between px-4 h-12 border-b border-white/[0.07] flex-shrink-0">
+          <p className="text-white text-sm font-black">{title}</p>
+          <button onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07]"><X size={16} /></button>
+        </div>
+        <div className="overflow-y-auto p-4">{children}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function MangaReader({
   pages = [],
   loading = false,
   error = null,
-  chapterTitle = '',
-  currentChapter,
-  totalChapters,
-  attribution = null,        // { source: 'MangaDex', group, lang, url } or { source: 'ملف محلي', name }
+  chapterNumber = '',
+  lastChapterNumber = '',
+  currentChapter,            // 1-based position in the reading list
+  chapters = null,           // [{ key, number, title, external }] in reading order
+  onSelectChapter,
+  chapterLang,               // 'auto' | 'ar' | 'en'
+  onChapterLangChange,
+  attribution = null,        // { source: 'MangaDex', group, url }
   initialPage = 0,
   onPageChange,
   onClose,
@@ -86,6 +122,7 @@ export default function MangaReader({
   onComplete,                // called once when the last page is reached
   nextLabel,                 // e.g. "الفصل 12"
 }) {
+  const navigate = useNavigate();
   const [mode, setModeState] = useState(initialMode);                                  // 'rtl' | 'ltr' | 'vertical'
   const [spread, setSpreadState] = useState(() => pref('zord_reader_spread', 'single')); // 'single' | 'double'
   const [fit, setFitState] = useState(() => pref('zord_reader_fit', 'width'));          // 'width' | 'height' | 'original'
@@ -93,12 +130,17 @@ export default function MangaReader({
   const [bright, setBrightState] = useState(() => Number(pref('zord_reader_brightness', '1')));
   const [warmth, setWarmthState] = useState(() => Number(pref('zord_reader_warmth', '0')));
   const [bg, setBgState] = useState(() => pref('zord_manga_bg', '#000000'));
+  const [scrollSpeed, setScrollSpeedState] = useState(() => Number(pref('zord_reader_autospeed', '80')));
   const [page, setPage] = useState(0);
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
-  const [panel, setPanel] = useState(false);
-  const [thumbs, setThumbs] = useState(false);
+  const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
+  const [auto, setAuto] = useState(false);
+  const [isFull, setIsFull] = useState(false);
+  const [chQuery, setChQuery] = useState('');
+  const [chDesc, setChDesc] = useState(true);
+  const rootRef = useRef(null);
   const scrollRef = useRef(null);
   const pageRefs = useRef([]);
   const completedRef = useRef(false);
@@ -115,6 +157,7 @@ export default function MangaReader({
   const setBright = (v) => { setBrightState(v); setPref('zord_reader_brightness', v); };
   const setWarmth = (v) => { setWarmthState(v); setPref('zord_reader_warmth', v); };
   const setBg = (v) => { setBgState(v); setPref('zord_manga_bg', v); };
+  const setScrollSpeed = (v) => { setScrollSpeedState(v); setPref('zord_reader_autospeed', v); };
 
   // Two-page spreads: the first page (cover) stands alone, then pairs.
   const spreads = useMemo(() => {
@@ -129,11 +172,15 @@ export default function MangaReader({
   useEffect(() => {
     completedRef.current = false;
     setAtEnd(false);
+    setAuto(false);
     setZoom({ s: 1, x: 0, y: 0 });
     if (!pages.length) return;
     const start = Math.min(Math.max(initialPage || 0, 0), pages.length - 1);
     setPage(start);
-    if (!paged) requestAnimationFrame(() => pageRefs.current[start]?.scrollIntoView({ block: 'start' }));
+    if (!paged) requestAnimationFrame(() => {
+      if (start > 0) pageRefs.current[start]?.scrollIntoView({ block: 'start' });
+      else scrollRef.current?.scrollTo?.(0, 0);
+    });
   }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Progress + completion (last page reached)
@@ -178,6 +225,19 @@ export default function MangaReader({
     return () => { if (nav) nav.style.display = ''; document.body.style.overflow = ''; };
   }, []);
 
+  // Fullscreen
+  useEffect(() => {
+    const on = () => setIsFull(document.fullscreenElement === rootRef.current);
+    document.addEventListener('fullscreenchange', on);
+    return () => { document.removeEventListener('fullscreenchange', on); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ } };
+  }, []);
+  const toggleFull = () => {
+    try {
+      if (document.fullscreenElement) document.exitFullscreen();
+      else rootRef.current?.requestFullscreen?.({ navigationUI: 'hide' });
+    } catch { /* not allowed */ }
+  };
+
   const goSpread = useCallback((i) => {
     setZoom({ s: 1, x: 0, y: 0 });
     setAtEnd(false);
@@ -208,15 +268,40 @@ export default function MangaReader({
   }, [paged, atEnd, spreadIdx, goSpread, onPrevChapter]);
 
   const jumpTo = (p) => {
-    setThumbs(false);
     if (paged) { const i = spreads.findIndex(s => s.includes(p)); goSpread(i < 0 ? 0 : i); }
     else { setPage(p); pageRefs.current[p]?.scrollIntoView({ block: 'start' }); }
   };
 
+  // Auto-scroll: smooth scroll in webtoon mode, page turn every 6 s when paged
+  useEffect(() => {
+    if (!auto || !pages.length) return;
+    if (paged) {
+      const t = setInterval(() => {
+        if (atEnd) { setAuto(false); return; }
+        next();
+      }, 6000);
+      return () => clearInterval(t);
+    }
+    let raf, last = performance.now(), carry = 0;
+    const step = (now) => {
+      const el = scrollRef.current;
+      if (!el) return;
+      carry += (scrollSpeed * (now - last)) / 1000;
+      last = now;
+      const px = Math.floor(carry);
+      if (px >= 1) { el.scrollTop += px; carry -= px; }
+      if (el.scrollTop + el.clientHeight >= el.scrollHeight - 2) { setAuto(false); return; }
+      raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [auto, paged, scrollSpeed, pages.length, atEnd, next]);
+
   useEffect(() => {
     const h = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
-      if (e.key === 'Escape') { if (panel) setPanel(false); else if (thumbs) setThumbs(false); else onClose?.(); return; }
+      if (e.key === 'Escape') { if (panel) setPanel(null); else onClose?.(); return; }
+      if (panel) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); (paged ? (rtl ? next : prev) : prev)(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); (paged ? (rtl ? prev : next) : next)(); }
       else if (e.key === 'ArrowDown' && paged) { e.preventDefault(); next(); }
@@ -225,19 +310,38 @@ export default function MangaReader({
       else if (e.key === 'PageUp') { e.preventDefault(); prev(); }
       else if (e.key === 'Home') jumpTo(0);
       else if (e.key === 'End') jumpTo(pages.length - 1);
+      else if (e.key === 'f' || e.key === 'F') toggleFull();
+      else if (e.key === 'a' || e.key === 'A') setAuto(v => !v);
+      else if (e.key === 'l' || e.key === 'L') setPanel('chapters');
+      else if (e.key === '[' && onPrevChapter) onPrevChapter();
+      else if (e.key === ']' && onNextChapter) onNextChapter();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [paged, rtl, next, prev, onClose, panel, thumbs, pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // ── Zoom: pinch, Ctrl+wheel, double-tap; drag to pan when zoomed ──────────
+  // ── Zoom: pinch, Ctrl+wheel, buttons, double-tap; drag to pan when zoomed ─
   const pointers = useRef(new Map());
   const pinch = useRef(null);
   const pan = useRef(null);
   const lastTap = useRef(0);
   const tapStart = useRef(null);
-
   const clampZoom = (z) => ({ ...z, s: Math.max(1, Math.min(4, z.s)) });
+
+  const [stripW, setStripW] = useState(() => Number(pref('zord_reader_strip', '800')));
+  const STRIP_MAX = 1800, STRIP_MIN = 320;
+  const changeStrip = (f) => setStripW(w => { const v = Math.max(STRIP_MIN, Math.min(STRIP_MAX, Math.round(w * f))); setPref('zord_reader_strip', v); return v; });
+
+  const zoomBy = (f) => {
+    if (paged) setZoom(z => clampZoom({ ...z, s: z.s * f, ...(z.s * f <= 1 ? { x: 0, y: 0 } : {}) }));
+    else changeStrip(f);
+  };
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1000;
+  const zoomPct = paged ? Math.round(zoom.s * 100) : Math.round((Math.min(stripW, vw) / vw) * 100);
+  const cycleFit = () => {
+    if (paged) setFit(fit === 'width' ? 'height' : fit === 'height' ? 'original' : 'width');
+    else setStripW(w => { const v = w >= vw ? 800 : STRIP_MAX; setPref('zord_reader_strip', v); return v; });
+  };
 
   const onDown = (e) => {
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -269,7 +373,6 @@ export default function MangaReader({
     const t = tapStart.current;
     tapStart.current = null;
     if (!t || wasPan || Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10 || Date.now() - t.t > 400) return;
-    // double tap → zoom in / out
     if (Date.now() - lastTap.current < 280) {
       lastTap.current = 0;
       setZoom(z => (z.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }));
@@ -277,7 +380,7 @@ export default function MangaReader({
     }
     lastTap.current = Date.now();
     if (zoom.s > 1) return;
-    // tap zones: outer thirds turn the page, the middle shows / hides the bars
+    // tap zones: outer thirds turn the page, the middle shows / hides the tools
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     if (x > 0.3 && x < 0.7) { setUi(v => !v); return; }
@@ -287,212 +390,302 @@ export default function MangaReader({
   const onWheel = (e) => {
     if (!e.ctrlKey) return;
     e.preventDefault();
-    setZoom(z => clampZoom({ ...z, s: z.s * (e.deltaY < 0 ? 1.12 : 0.89) }));
+    zoomBy(e.deltaY < 0 ? 1.12 : 0.89);
   };
-  useEffect(() => { if (zoom.s === 1 && (zoom.x || zoom.y)) setZoom({ s: 1, x: 0, y: 0 }); }, [zoom]);
-
-  // Vertical zoom: Ctrl+wheel / pinch changes the strip width
-  const [stripW, setStripW] = useState(() => Number(pref('zord_reader_strip', '768')));
   const onStripWheel = (e) => {
+    if (auto && !e.ctrlKey) setAuto(false);
     if (!e.ctrlKey) return;
     e.preventDefault();
-    setStripW(w => { const v = Math.max(360, Math.min(1800, Math.round(w * (e.deltaY < 0 ? 1.1 : 0.9)))); setPref('zord_reader_strip', v); return v; });
+    changeStrip(e.deltaY < 0 ? 1.1 : 0.9);
   };
 
   const filter = `brightness(${bright}) sepia(${warmth}) saturate(${1 + warmth * 0.3}) hue-rotate(-${warmth * 12}deg)`;
   const fitStyle = (count) => {
     if (fit === 'original') return { maxWidth: 'none', maxHeight: 'none' };
     if (fit === 'height') return { height: '100dvh', width: 'auto', maxWidth: `${100 / count}vw`, objectFit: 'contain' };
-    return { width: `${100 / count}vw`, maxWidth: count === 1 ? '900px' : '50vw', height: 'auto' };
+    return { width: `${100 / count}vw`, maxWidth: count === 1 ? '1000px' : '50vw', height: 'auto' };
   };
 
-  const credit = useMemo(() => {
-    if (!attribution) return null;
-    if (attribution.name) return `${attribution.source} • ${attribution.name}`;
-    return [attribution.source, attribution.group ? `ترجمة: ${attribution.group}` : null, attribution.lang ? attribution.lang.toUpperCase() : null].filter(Boolean).join(' • ');
-  }, [attribution]);
+  const credit = attribution
+    ? [attribution.source, attribution.group ? `ترجمة: ${attribution.group}` : null].filter(Boolean).join(' • ')
+    : null;
 
   const visiblePages = paged ? (spreads[spreadIdx] || []) : [page];
   const pageLabel = paged && visiblePages.length > 1 ? `${visiblePages[0] + 1}-${visiblePages[1] + 1}` : `${page + 1}`;
+  const showTools = ui || !!panel;
+  const toolsFade = showTools ? 'opacity-100' : 'opacity-0 pointer-events-none';
 
-  const header = (
-    <div className={`absolute inset-x-0 top-0 z-20 transition-opacity ${ui || panel ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-      style={{ paddingTop: 'var(--safe-top)', background: 'linear-gradient(to bottom, rgba(0,0,0,0.9), rgba(0,0,0,0))' }}>
-      <div className="flex items-center gap-2 px-3 py-2.5">
-        <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white"><X size={18} /></button>
-        <div className="flex-1 min-w-0">
-          <p className="text-white text-sm font-black truncate" dir="auto">{chapterTitle}</p>
-          {credit && (
-            attribution?.url
-              ? <a href={attribution.url} target="_blank" rel="noopener noreferrer" className="block text-white/55 text-[10.5px] truncate underline-offset-2 hover:underline">{credit}</a>
-              : <p className="text-white/55 text-[10.5px] truncate">{credit}</p>
-          )}
-        </div>
-        {pages.length > 1 && (
-          <button onClick={() => setThumbs(v => !v)} aria-label="الصفحات" className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${thumbs ? 'bg-white/25' : 'bg-white/10'}`}><LayoutGrid size={16} /></button>
-        )}
-        <button onClick={() => setPanel(v => !v)} aria-label="إعدادات القارئ" className={`w-9 h-9 rounded-full flex items-center justify-center text-white ${panel ? 'bg-white/25' : 'bg-white/10'}`}><Settings2 size={17} /></button>
-      </div>
-      {panel && (
-        <div className="mx-3 mb-2 rounded-2xl bg-black/90 border border-white/10 p-3 space-y-3 max-h-[70vh] overflow-y-auto">
-          <div>
-            <p className="text-white/50 text-[10.5px] font-bold mb-1.5">طريقة القراءة</p>
-            <Seg value={mode} onChange={setMode} options={[['rtl', 'يمين ← يسار', BookOpen], ['ltr', 'يسار → يمين', BookOpen], ['vertical', 'ويبتون', Rows3]]} />
-          </div>
-          {paged ? (
-            <>
-              <div>
-                <p className="text-white/50 text-[10.5px] font-bold mb-1.5">عرض الصفحات</p>
-                <Seg value={spread} onChange={setSpread} options={[['single', 'صفحة واحدة', Square], ['double', 'صفحتان', Columns2]]} />
-              </div>
-              <div>
-                <p className="text-white/50 text-[10.5px] font-bold mb-1.5">ملاءمة الصورة</p>
-                <Seg value={fit} onChange={setFit} options={[['width', 'العرض', MoveHorizontal], ['height', 'الارتفاع', MoveVertical], ['original', 'الأصلي', Maximize2]]} />
-              </div>
-            </>
-          ) : (
-            <div>
-              <p className="text-white/50 text-[10.5px] font-bold mb-1.5">المسافة بين الصفحات: {gap}px</p>
-              <input type="range" min={0} max={48} step={2} value={gap} onChange={e => setGap(Number(e.target.value))} className="w-full accent-neon" />
-            </div>
-          )}
-          <div>
-            <p className="text-white/50 text-[10.5px] font-bold mb-1.5 flex items-center gap-1"><Sun size={11} /> السطوع: {Math.round(bright * 100)}%</p>
-            <input type="range" min={0.3} max={1} step={0.05} value={bright} onChange={e => setBright(Number(e.target.value))} className="w-full accent-neon" />
-          </div>
-          <div>
-            <p className="text-white/50 text-[10.5px] font-bold mb-1.5 flex items-center gap-1"><Flame size={11} /> الدفء (حماية العين): {Math.round(warmth * 100)}%</p>
-            <input type="range" min={0} max={0.6} step={0.05} value={warmth} onChange={e => setWarmth(Number(e.target.value))} className="w-full accent-neon" />
-          </div>
-          <div>
-            <p className="text-white/50 text-[10.5px] font-bold mb-1.5">الخلفية</p>
-            <div className="flex gap-1.5">
-              {BACKGROUNDS.map(b => (
-                <button key={b.value} onClick={() => setBg(b.value)}
-                  className={`flex-1 h-9 rounded-xl text-[11px] font-bold border-2 ${bg === b.value ? 'border-neon' : 'border-white/10'}`}
-                  style={{ background: b.value, color: b.value === '#f2f2f2' ? '#111' : '#fff' }}>{b.label}</button>
-              ))}
-            </div>
-          </div>
-          <p className="text-white/35 text-[10px] leading-relaxed">اضغط مرتين للتكبير، أو استخدم إصبعين. الأسهم ومسافة للتنقل، Home / End لأول وآخر صفحة.</p>
-        </div>
-      )}
+  // ── Floating chapter pill (‹ الفصل 80 / 82 ›) ────────────────────────────
+  const pill = (
+    <div className={`absolute z-30 left-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
+      style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir="rtl">
+      <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label="الفصل السابق"
+        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
+      <button onClick={(e) => { e.stopPropagation(); if (chapters?.length) setPanel('chapters'); }}
+        className="px-2.5 h-full flex items-center gap-1 text-[12.5px] font-bold text-white tabular-nums hover:bg-white/[0.06]">
+        الفصل {chapterNumber || currentChapter || ''}
+        {lastChapterNumber ? <span className="text-white/40 font-medium">/ {lastChapterNumber}</span> : null}
+      </button>
+      <button onClick={(e) => { e.stopPropagation(); onNextChapter?.(); }} disabled={!onNextChapter} aria-label="الفصل التالي"
+        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronLeft size={17} /></button>
     </div>
   );
 
-  const thumbStrip = thumbs && pages.length > 0 && (
-    <div className="absolute inset-x-0 bottom-0 z-30 bg-black/95 border-t border-white/10" style={{ paddingBottom: 'var(--safe-bottom)' }}>
-      <div className="flex gap-2 overflow-x-auto px-3 py-3" dir={paged && rtl ? 'rtl' : 'ltr'}>
-        {pages.map((src, i) => (
-          <button key={src} onClick={() => jumpTo(i)} ref={el => { if (el && i === page) el.scrollIntoView({ inline: 'center', block: 'nearest' }); }}
-            className={`relative flex-shrink-0 w-16 h-24 rounded-lg overflow-hidden border-2 ${visiblePages.includes(i) ? 'border-neon' : 'border-transparent opacity-70'}`}>
-            <img src={src} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover" draggable={false} />
-            <span className="absolute bottom-0 inset-x-0 bg-black/70 text-white text-[9px] font-bold text-center">{i + 1}</span>
-          </button>
-        ))}
-      </div>
+  // ── Vertical tool rail ───────────────────────────────────────────────────
+  const rail = (
+    <div className={`absolute z-30 left-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
+      style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
+      <RailBtn icon={Home} label="الرئيسية" onClick={() => { onClose?.(); navigate('/'); }} />
+      <RailBtn icon={BookOpen} label="صفحة العمل" onClick={onClose} />
+      {chapters?.length ? <RailBtn icon={List} label="قائمة الفصول" onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
+      <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
+      <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
+      <RailBtn icon={Settings} label="الإعدادات" onClick={() => setPanel('settings')} active={panel === 'settings'} />
+      <RailBtn icon={HelpCircle} label="المساعدة" onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
   );
 
-  const footer = (
-    <div className={`absolute inset-x-0 bottom-0 z-20 transition-opacity ${ui && !thumbs ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}
-      style={{ paddingBottom: 'var(--safe-bottom)', background: 'linear-gradient(to top, rgba(0,0,0,0.92), rgba(0,0,0,0))' }}>
-      <div className="px-3 pt-6 pb-3 space-y-2">
-        {pages.length > 0 && (
-          <div className="flex items-center gap-2" dir={paged && rtl ? 'rtl' : 'ltr'}>
-            <input type="range" min={0} max={pages.length - 1} value={page}
-              onChange={e => jumpTo(Number(e.target.value))}
-              aria-label="الانتقال إلى صفحة" className="flex-1 accent-neon" />
-            <span className="text-white text-xs font-bold tabular-nums min-w-14 text-center" dir="ltr">{pageLabel} / {pages.length}</span>
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <button onClick={onPrevChapter || undefined} disabled={!onPrevChapter}
-            className="flex items-center gap-1 h-9 px-3 rounded-full bg-white/10 text-white text-xs font-bold disabled:opacity-30">
-            <ChevronRight size={15} /> الفصل السابق
+  // ── Zoom control (bottom corner) ─────────────────────────────────────────
+  const zoomCtl = pages.length > 0 && (
+    <div className={`absolute z-30 left-3 flex items-center h-10 rounded-xl ${glass} transition-opacity ${toolsFade}`}
+      style={{ bottom: 'calc(var(--safe-bottom, 0px) + 12px)' }} dir="ltr" onClick={(e) => e.stopPropagation()}>
+      <button onClick={cycleFit} aria-label="ملاءمة" title={paged ? (fit === 'width' ? 'ملاءمة العرض' : fit === 'height' ? 'ملاءمة الارتفاع' : 'الحجم الأصلي') : 'عرض كامل'}
+        className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white border-r border-white/[0.07]">
+        {paged && fit === 'height' ? <MoveVertical size={16} /> : paged && fit === 'original' ? <Expand size={15} /> : <MoveHorizontal size={16} />}
+      </button>
+      <button onClick={() => zoomBy(0.89)} aria-label="تصغير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
+      <span className="w-12 text-center text-[11.5px] font-bold text-white/85 tabular-nums">{zoomPct}%</span>
+      <button onClick={() => zoomBy(1.12)} aria-label="تكبير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
+    </div>
+  );
+
+  // ── Thin page rail along the right edge (tap a segment to jump) ──────────
+  const pageRail = pages.length > 1 && (
+    <div className={`absolute z-20 right-0 top-0 bottom-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
+      style={{ paddingTop: 'calc(var(--safe-top, 0px) + 8px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
+      onClick={(e) => e.stopPropagation()}>
+      {pages.map((_, i) => {
+        const on = visiblePages.includes(i);
+        const done = i < page;
+        return (
+          <button key={i} onClick={() => jumpTo(i)} aria-label={`الصفحة ${i + 1}`} title={`${i + 1}`}
+            className="flex-1 min-h-[3px] w-full flex items-center justify-end pr-0.5 group">
+            <span className="block h-[calc(100%-2px)] rounded-full transition-all group-hover:w-2.5"
+              style={{ width: on ? 8 : 4, background: on ? ACCENT : done ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)' }} />
           </button>
-          {currentChapter && totalChapters ? <span className="text-white/60 text-[11px]">{currentChapter} / {totalChapters}</span> : <span />}
-          <button onClick={onNextChapter || undefined} disabled={!onNextChapter}
-            className="flex items-center gap-1 h-9 px-3 rounded-full bg-neon text-primary-foreground text-xs font-bold disabled:opacity-30">
-            الفصل التالي <ChevronLeft size={15} />
-          </button>
-        </div>
-      </div>
+        );
+      })}
+    </div>
+  );
+
+  // Page counter (small, bottom centre)
+  const counter = pages.length > 0 && (
+    <div className={`absolute z-20 right-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade}`}
+      style={{ bottom: 'calc(var(--safe-bottom, 0px) + 18px)' }} dir="ltr">
+      {pageLabel} / {pages.length}
     </div>
   );
 
   const endCard = (
     <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" dir="rtl">
-      <CheckCircle2 size={40} className="text-neon" />
+      <CheckCircle2 size={40} style={{ color: ACCENT }} />
       <p className={`text-base font-black ${light ? 'text-black' : 'text-white'}`}>انتهى الفصل</p>
       {onNextChapter ? (
         <>
           <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>{nextLabel ? `التالي: ${nextLabel}` : 'الفصل التالي جاهز'}</p>
-          <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }} className="px-6 h-11 rounded-2xl bg-neon text-primary-foreground font-black text-sm">الفصل التالي</button>
+          <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }} className="px-6 h-11 rounded-xl text-white font-black text-sm" style={{ background: ACCENT }}>الفصل التالي</button>
         </>
       ) : (
         <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>هذا آخر فصل متاح</p>
       )}
       {paged && <button onClick={(e) => { e.stopPropagation(); setAtEnd(false); }} className={`text-xs font-bold ${light ? 'text-black/50' : 'text-white/50'}`}>العودة لآخر صفحة</button>}
+      {credit && (
+        attribution?.url
+          ? <a href={attribution.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`mt-2 text-[10.5px] ${light ? 'text-black/45' : 'text-white/40'} hover:underline`}>{credit}</a>
+          : <p className={`mt-2 text-[10.5px] ${light ? 'text-black/45' : 'text-white/40'}`}>{credit}</p>
+      )}
     </div>
   );
 
-  if (loading) return (
-    <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: bg }} dir="rtl">{header}
-      <div className="flex-1 flex flex-col items-center justify-center gap-3">
-        <Loader2 size={30} className="text-neon animate-spin" />
-        <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>جاري تحميل الفصل…</p>
+  // ── Panels ───────────────────────────────────────────────────────────────
+  const chapterPanel = panel === 'chapters' && chapters?.length > 0 && (() => {
+    const q = chQuery.trim().toLowerCase();
+    const list = (chDesc ? [...chapters].reverse() : chapters)
+      .filter(c => !q || String(c.number).startsWith(q) || (c.title || '').toLowerCase().includes(q));
+    return (
+      <Modal title="الفصول" onClose={() => setPanel(null)}>
+        <div className="flex items-center gap-1.5 mb-3">
+          <label className="flex-1 min-w-0 flex items-center gap-2 h-9 px-3 rounded-lg bg-white/[0.06] border border-white/[0.07]">
+            <Search size={13} className="text-white/50" />
+            <input value={chQuery} onChange={e => setChQuery(e.target.value)} placeholder="رقم الفصل أو عنوانه"
+              className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/40" />
+          </label>
+          <button onClick={() => setChDesc(v => !v)} className="flex items-center gap-1 h-9 px-3 rounded-lg bg-white/[0.06] border border-white/[0.07] text-white/80 text-[11px] font-bold">
+            <ArrowUpDown size={12} /> {chDesc ? 'الأحدث' : 'الأقدم'}
+          </button>
+        </div>
+        <div className="flex flex-col gap-1">
+          {list.slice(0, 400).map(c => {
+            const cur = c.key === currentChapter - 1;
+            return (
+              <button key={c.key} ref={cur ? (el) => el?.scrollIntoView({ block: 'center' }) : undefined}
+                onClick={() => { setPanel(null); onSelectChapter?.(c.key); }}
+                className={`flex items-center gap-3 h-11 px-3 rounded-lg text-right transition-colors ${cur ? 'text-white' : 'text-white/85 hover:bg-white/[0.06]'}`}
+                style={cur ? { background: `${ACCENT}33`, boxShadow: `inset 0 0 0 1px ${ACCENT}88` } : undefined}>
+                <span className="flex-shrink-0 text-[12.5px] font-black tabular-nums">الفصل {c.number}</span>
+                <span className="flex-1 min-w-0 truncate text-[11.5px] text-white/55" dir="auto">{c.title}</span>
+                {c.external && <ExternalLink size={12} className="flex-shrink-0 text-white/35" />}
+              </button>
+            );
+          })}
+          {list.length === 0 && <p className="text-center text-xs text-white/50 py-6">لا توجد نتائج</p>}
+        </div>
+      </Modal>
+    );
+  })();
+
+  const settingsPanel = panel === 'settings' && (
+    <Modal title="إعدادات القارئ" onClose={() => setPanel(null)}>
+      <div className="space-y-4">
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">طريقة القراءة</p>
+          <Seg value={mode} onChange={setMode} options={[['rtl', 'يمين ← يسار', BookOpen], ['ltr', 'يسار → يمين', BookOpen], ['vertical', 'ويبتون', Rows3]]} />
+        </div>
+        {paged ? (
+          <>
+            <div>
+              <p className="text-white/55 text-[11px] font-bold mb-1.5">عرض الصفحات</p>
+              <Seg value={spread} onChange={setSpread} options={[['single', 'صفحة واحدة', Square], ['double', 'صفحتان', Columns2]]} />
+            </div>
+            <div>
+              <p className="text-white/55 text-[11px] font-bold mb-1.5">ملاءمة الصورة</p>
+              <Seg value={fit} onChange={setFit} options={[['width', 'العرض', MoveHorizontal], ['height', 'الارتفاع', MoveVertical], ['original', 'الأصلي', Expand]]} />
+            </div>
+          </>
+        ) : (
+          <div>
+            <p className="text-white/55 text-[11px] font-bold mb-1.5">المسافة بين الصفحات: {gap}px</p>
+            <input type="range" min={0} max={48} step={2} value={gap} onChange={e => setGap(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
+          </div>
+        )}
+        {onChapterLangChange && (
+          <div>
+            <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Languages size={11} /> لغة الفصول</p>
+            <Seg value={chapterLang || 'auto'} onChange={onChapterLangChange} options={[['auto', 'تلقائي'], ['ar', 'العربية'], ['en', 'English']]} />
+            <p className="text-white/35 text-[10px] mt-1">التلقائي = لغة التطبيق. إن لم يتوفر فصل بلغتك يُعرض باللغة الأخرى.</p>
+          </div>
+        )}
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">سرعة التمرير التلقائي</p>
+          <Seg value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, s.l])} />
+        </div>
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Sun size={11} /> السطوع: {Math.round(bright * 100)}%</p>
+          <input type="range" min={0.3} max={1} step={0.05} value={bright} onChange={e => setBright(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
+        </div>
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Flame size={11} /> الدفء (حماية العين): {Math.round(warmth * 100)}%</p>
+          <input type="range" min={0} max={0.6} step={0.05} value={warmth} onChange={e => setWarmth(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
+        </div>
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">الخلفية</p>
+          <div className="flex gap-1.5">
+            {BACKGROUNDS.map(b => (
+              <button key={b.value} onClick={() => setBg(b.value)}
+                className="flex-1 h-9 rounded-lg text-[11px] font-bold border-2"
+                style={{ background: b.value, color: b.value === '#f2f2f2' ? '#111' : '#fff', borderColor: bg === b.value ? ACCENT : 'rgba(255,255,255,0.1)' }}>{b.label}</button>
+            ))}
+          </div>
+        </div>
       </div>
-    </div>
+    </Modal>
   );
 
-  if (error || !pages.length) return (
-    <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: bg }} dir="rtl">{header}
-      <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
+  const helpPanel = panel === 'help' && (
+    <Modal title="المساعدة" onClose={() => setPanel(null)}>
+      <div className="space-y-3 text-[11.5px] text-white/75">
+        <p>اضغط على وسط الشاشة لإظهار الأدوات أو إخفائها، وعلى الأطراف للتنقل بين الصفحات. اضغط مرتين للتكبير، أو استخدم إصبعين.</p>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
+          {[['← →', 'الصفحة التالية / السابقة'], ['Space', 'التالي'], ['[ ]', 'الفصل السابق / التالي'], ['Home / End', 'أول / آخر صفحة'], ['F', 'ملء الشاشة'], ['A', 'تمرير تلقائي'], ['L', 'قائمة الفصول'], ['Ctrl + عجلة', 'تكبير وتصغير'], ['Esc', 'إغلاق']].map(([k, l]) => (
+            <div key={k} className="flex items-center justify-between gap-2">
+              <span>{l}</span>
+              <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-white/10 text-white/85 font-mono text-[10px]">{k}</kbd>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Modal>
+  );
+
+  const tools = (
+    <>
+      {pill}
+      {rail}
+      {zoomCtl}
+      {pageRail}
+      {counter}
+      {chapterPanel}
+      {settingsPanel}
+      {helpPanel}
+    </>
+  );
+
+  let body;
+  if (loading) {
+    body = (
+      <div className="absolute inset-0 flex items-center justify-center">
+        <Loader2 size={34} className="animate-spin" style={{ color: ACCENT }} />
+      </div>
+    );
+  } else if (error || !pages.length) {
+    body = (
+      <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
         <AlertCircle size={34} className="text-orange-400" />
         <p className={`text-sm font-bold ${light ? 'text-black/80' : 'text-white/80'}`}>{error || 'لا توجد صفحات في هذا الفصل'}</p>
         <div className="flex gap-2">
-          {onRetry && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-xl bg-neon text-primary-foreground text-xs font-bold"><RefreshCw size={13} /> إعادة المحاولة</button>}
-          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
+          {onRetry && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
+          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
         </div>
       </div>
-      {footer}
-    </div>
-  );
+    );
+  } else if (!paged) {
+    body = (
+      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)} onWheel={onStripWheel}
+        onTouchStart={() => { if (auto) setAuto(false); }}>
+        <div className="mx-auto" style={{ maxWidth: `${stripW}px`, filter }}>
+          {pages.map((src, idx) => (
+            <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full"
+              style={{ marginBottom: idx < pages.length - 1 ? gap : 0, minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
+              {Math.abs(idx - page) <= 6
+                ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} />
+                : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{idx + 1}</div>}
+            </div>
+          ))}
+        </div>
+        {endCard}
+      </div>
+    );
+  } else if (atEnd) {
+    body = <div className="absolute inset-0 flex items-center justify-center" onClick={() => setUi(v => !v)}>{endCard}</div>;
+  } else {
+    body = (
+      <div className={`absolute inset-0 ${fit === 'original' || zoom.s > 1 ? 'overflow-auto' : 'overflow-hidden'} touch-none`}
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
+        {/* dir=ltr so that RTL spreads put the earlier page on the RIGHT (manga order) */}
+        <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
+          style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
+          {visiblePages.map(i => (
+            <PageImg key={pages[i]} src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none" style={fitStyle(visiblePages.length)} eager light={light} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="fixed inset-0 z-[150] flex flex-col select-none" style={{ background: bg }} dir="rtl">
-      {header}
-      {!paged ? (
-        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)} onWheel={onStripWheel}>
-          <div className="mx-auto" style={{ maxWidth: `${stripW}px`, filter }}>
-            {pages.map((src, idx) => (
-              <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full"
-                style={{ marginBottom: idx < pages.length - 1 ? gap : 0, minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
-                {Math.abs(idx - page) <= 6
-                  ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} />
-                  : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{idx + 1}</div>}
-              </div>
-            ))}
-          </div>
-          {endCard}
-        </div>
-      ) : atEnd ? (
-        <div className="flex-1 flex items-center justify-center" onClick={() => setUi(v => !v)}>{endCard}</div>
-      ) : (
-        <div className={`flex-1 relative ${fit === 'original' || zoom.s > 1 ? 'overflow-auto' : 'overflow-hidden'} touch-none`}
-          onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
-          {/* dir=ltr so that RTL spreads put the earlier page on the RIGHT (manga order) */}
-          <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
-            style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
-            {visiblePages.map(i => (
-              <PageImg key={pages[i]} src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none" style={fitStyle(visiblePages.length)} eager light={light} />
-            ))}
-          </div>
-        </div>
-      )}
-      {footer}
-      {thumbStrip}
+    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg }} dir="rtl">
+      {body}
+      {tools}
     </div>
   );
 }

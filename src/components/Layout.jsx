@@ -1,11 +1,9 @@
 import { Outlet, useLocation } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import ZordHeader from './ZordHeader';
 import ContentNav from './ContentNav';
 import PageErrorBoundary from './PageErrorBoundary';
 import BackButton from './BackButton';
 import { getLayout } from '@/lib/pageLayouts';
-import { pageMotion } from '@/lib/motion';
 
 export default function Layout() {
   const { pathname } = useLocation();
@@ -24,16 +22,15 @@ export default function Layout() {
       {layout.showBackButton && <BackButton />}
 
       <main className={mainClass}>
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={pathname}
-            {...pageMotion}
-          >
-            <PageErrorBoundary resetKey={pathname}>
-              <Outlet />
-            </PageErrorBoundary>
-          </motion.div>
-        </AnimatePresence>
+        {/* Plain CSS entrance keyed on the route. The old framer-motion
+            AnimatePresence (mode="wait") could get stuck at opacity 0 when
+            routes changed quickly, leaving every screen black. A CSS
+            animation always ends visible, even if it is interrupted. */}
+        <div key={pathname} className="page-enter">
+          <PageErrorBoundary resetKey={pathname}>
+            <Outlet />
+          </PageErrorBoundary>
+        </div>
       </main>
     </div>
   );

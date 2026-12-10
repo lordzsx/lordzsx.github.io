@@ -23,7 +23,8 @@ function relayUrl(url) {
 
 async function getJson(url, headers) {
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  // Big chapter feeds (500 per page with groups) need longer than a lookup.
+  const timer = setTimeout(() => ctrl.abort(), /\/feed/.test(url) ? 20000 : TIMEOUT_MS);
   try {
     const res = await fetch(url, { signal: ctrl.signal, headers });
     if (res.status === 429) throw new Error('MangaDex مشغول حالياً، حاول بعد دقيقة');
@@ -161,20 +162,34 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   for (let page = 0; page < 30; page++) {
     const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
       + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
-    const json = await mdFetchJson(url);
+    let json = null;
+    for (let attempt = 0; attempt < 3 && !json; attempt++) {
+      try { json = await mdFetchJson(url); } catch (e) {
+        if (attempt === 2) { if (all.length) break; throw e; }
+        await new Promise(r => setTimeout(r, 800 * (attempt + 1)));
+      }
+    }
+    if (!json) break;
     const batch = json.data || [];
     all.push(...batch);
     offset += batch.length;
     if (!batch.length || offset >= (json.total ?? 0)) break;
     await new Promise(r => setTimeout(r, 250));
   }
-  const seen = new Set();
-  const out = [];
+  // One entry per (chapter number, language). A readable upload always beats
+  // an external-link-only entry; otherwise the most recent upload wins.
+  const best = new Map();
   for (const ch of all) {
     const a = ch.attributes || {};
     const key = `${a.chapter ?? 'oneshot'}|${a.translatedLanguage}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
+    const readable = (a.pages || 0) > 0 && !a.externalUrl;
+    const cur = best.get(key);
+    if (cur && (cur.readable || !readable)) continue;
+    best.set(key, { ch, readable });
+  }
+  const out = [];
+  for (const { ch } of best.values()) {
+    const a = ch.attributes || {};
     const group = (ch.relationships || []).find(r => r.type === 'scanlation_group')?.attributes?.name || null;
     out.push({
       id: ch.id,

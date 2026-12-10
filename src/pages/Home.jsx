@@ -80,7 +80,7 @@ function FeaturedHero({ items }) {
         touchX.current = null; setPaused(false);
       }}
     >
-      <AnimatePresence mode="wait">
+      <AnimatePresence initial={false}>
         <motion.div
           key={it.mal_id}
           initial={{ opacity: 0, scale: 1.04 }}

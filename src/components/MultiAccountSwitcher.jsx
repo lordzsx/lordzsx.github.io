@@ -5,7 +5,7 @@
  */
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, Plus, Settings2, Check, LogOut, Trash2, X, User } from 'lucide-react';
+import { ChevronDown, Plus, Check, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 
 const ACCOUNTS_KEY = 'zord_saved_accounts';

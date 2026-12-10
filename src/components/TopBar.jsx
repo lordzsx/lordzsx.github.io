@@ -2,7 +2,7 @@ import { useState, useRef } from 'react';
 import { getNotifications, markAllRead } from '../lib/storage';
 import { Search, Download, Upload, X, Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { exportData, importData } from '../lib/storage';
 
 const PAGE_TITLES = {

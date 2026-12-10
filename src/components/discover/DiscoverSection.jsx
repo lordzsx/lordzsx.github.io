@@ -1,13 +1,8 @@
 import { useState, useEffect } from 'react';
-import { typeLabelAr } from '@/lib/workKind';
 import { useNavigate } from 'react-router-dom';
 import { discoverFeed } from '@/lib/anilist';
 import { readFeed, writeFeed } from '@/lib/feedCache';
-import { prefetchDetail } from '@/lib/prefetch';
-import { getBestImage } from '@/lib/imageUtils';
-import { getDisplayTitle } from '@/lib/titleSystem';
 import WorkPoster from '@/components/media/WorkPoster';
-import PosterCard from '@/components/media/PosterCard';
 import SectionHeader from '@/components/media/SectionHeader';
 import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
 import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates';

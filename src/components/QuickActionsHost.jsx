@@ -5,7 +5,7 @@ import { X, Heart, Trash2, ArrowLeft, Info } from 'lucide-react';
 import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites } from '../lib/storage';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
-import { isNotStarted, getDisplayStatus, UPCOMING_COLOR, UPCOMING_LABEL } from '../lib/smartStatus';
+import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
 
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];

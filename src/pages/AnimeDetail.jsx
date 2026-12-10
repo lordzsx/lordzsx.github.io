@@ -6,7 +6,6 @@ import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages } from '../lib/mangadex';
 import { saveContinue, getContinueFor } from '../lib/continueStore';
-import { base44 } from '@/api/base44Client';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import WhereToWatch from '../components/WhereToWatch';
@@ -24,15 +23,12 @@ import {
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
-import LibraryContextMenu from '../components/LibraryContextMenu';
 import { getBestImage } from '../lib/imageUtils';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
-import MediaSourcePanel from '../components/media/MediaSourcePanel';
-import { useMediaIndex } from '../lib/media/useMediaIndex';
-import { openChapter as openIndexedChapter } from '../lib/media/playable';
-import { completeItem, startItem } from '../lib/media/slidingWindow';
-import { getCurrent as getMediaCurrent } from '../lib/media/progress';
+import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
+import { Search, ArrowUpDown, ExternalLink } from 'lucide-react';
+import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 
 // Release status in Arabic for both anime (Jikan "… Airing") and
 // manga / manhwa / manhua (Jikan "Publishing", "Finished", …).
@@ -108,25 +104,19 @@ export default function AnimeDetail() {
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [chaptersError, setChaptersError]   = useState(null);
   const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
-  const [chLang, setChLang] = useState(() => { try { return localStorage.getItem('zord_ch_lang') || 'all'; } catch { return 'all'; } });
+  // Chapter language: chosen inside the reader / Settings; "auto" follows the app language.
+  const [chLang, setChLang] = useState(chapterLang);
+  const [chSearch, setChSearch] = useState('');
+  const [chNewestFirst, setChNewestFirst] = useState(true);
+  const [chShown, setChShown] = useState(80);
   const [startPage, setStartPage] = useState(0);
   const [readerPages, setReaderPages]       = useState([]);
   const [readerOpen, setReaderOpen]         = useState(false);
   const [readerLoading, setReaderLoading]   = useState(false);
   const [readerError, setReaderError]       = useState(null);
-
-  // ── The user's own files (folder / Google Drive / links) ───────────────────
-  const mediaType = isAnime ? 'anime' : 'manga';
-  const mediaTitles = item ? [getDisplayTitle(item), item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].filter(Boolean) : [];
-  // Only once the page shows THIS work (the component is reused when moving
-  // between works, so `item` can briefly still be the previous one).
-  const itemIsCurrent = !!item?.title && (item.mal_id == null || String(item.mal_id) === String(id));
-  const media = useMediaIndex(mediaType, id, mediaTitles, itemIsCurrent);
-  const [requestedEp, setRequestedEp] = useState(null);           // { ep, n } for the player
-  const [localReader, setLocalReader] = useState(null);           // { num, pages, loading, error, revoke }
-  const localRevokeRef = useRef(null);
-  const localReqRef = useRef(0);
-  useEffect(() => () => { localRevokeRef.current?.(); }, []);
+  const readerReqRef = useRef(0);
+  const readerRevokeRef = useRef(null);
+  const readerFinishedRef = useRef(false);
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -143,8 +133,8 @@ export default function AnimeDetail() {
     setTranslating(false);
     setReaderOpen(false);
     setCurrentChapterIdx(0);
-    setRequestedEp(null);
-    setLocalReader(null);
+    setChSearch('');
+    setChShown(80);
     setRelations([]);
     setMdxId(null);
     setMdxChapters([]);
@@ -175,8 +165,8 @@ export default function AnimeDetail() {
 
         // Characters + relations only AFTER the main item is on screen — the
         // hero never waits behind secondary requests.
-        jikanGet(`/${type}/${id}/characters`).then(j => setCharacters(j.data || [])).catch(() => {});
-        jikanGet(`/${type}/${id}/relations`).then(j => setRelations(j.data || [])).catch(() => {});
+        jikanGet(`/${type}/${id}/characters`).then(j => setCharacters(Array.isArray(j?.data) ? j.data : [])).catch(() => {});
+        jikanGet(`/${type}/${id}/relations`).then(j => setRelations(Array.isArray(j?.data) ? j.data : [])).catch(() => {});
 
         // Story summary in Arabic (shared server translation, cached on device)
         {
@@ -219,23 +209,58 @@ export default function AnimeDetail() {
       .finally(() => setLoadingChapters(false));
   }, [id]);
 
-  // Chapters in reading order (oldest → newest) for the chosen language
+  // One entry per chapter number, oldest → newest: the chosen language when it
+  // exists, otherwise the other one, so the list runs from the first chapter
+  // to the last without gaps caused by a missing translation.
   const readingList = useMemo(() => {
-    const list = chLang === 'all' ? mdxChapters : mdxChapters.filter(c => c.lang === chLang);
-    // with "all", keep one entry per chapter number (Arabic preferred)
+    const other = chLang === 'ar' ? 'en' : 'ar';
+    const rank = (c) => (c.pages ? 0 : 2) + (c.lang === chLang ? 0 : c.lang === other ? 1 : 3);
     const byNum = new Map();
-    for (const c of list) {
-      const k = c.chapter ?? c.id;
+    for (const c of mdxChapters) {
+      const k = c.chapter ?? `x-${c.id}`;
       const cur = byNum.get(k);
-      if (!cur || (chLang === 'all' && c.lang === 'ar' && cur.lang !== 'ar')) byNum.set(k, c);
+      if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
     }
-    return [...byNum.values()].sort((a, b) => (a.num - b.num));
-  }, [mdxChapters, chLang]);
+    // Complete the list from chapter 1 to the latest known chapter. Numbers
+    // MangaDex does not have become rows that open the official platforms.
+    const known = [...byNum.values()];
+    const maxNum = Math.max(0, Number(item?.chapters) || 0, ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
+    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
+    if (known.length && maxNum <= 5000) {
+      for (let n = 1; n <= maxNum; n++) {
+        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
+      }
+    }
+    return known.sort((a, b) => (a.num - b.num));
+  }, [mdxChapters, chLang, item?.chapters]);
+
+  // After the chapter language changes inside the reader, reopen the same
+  // chapter number in the new language.
+  const reopenNumRef = useRef(null);
+  useEffect(() => {
+    const n = reopenNumRef.current;
+    if (n == null || !readerOpen) return;
+    reopenNumRef.current = null;
+    const i = readingList.findIndex(c => c.num === n);
+    if (i >= 0) openChapter(i);
+  }, [readingList]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const changeChapterLang = useCallback((lang) => {
+    try { localStorage.setItem('zord_ch_lang', lang); } catch { /* ignore */ }
+    setChLang(chapterLang());
+  }, []);
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const openChapter = useCallback(async (idx, page = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
+    if (chapter.gap) {
+      // Not on MangaDex: send the reader to the official platforms.
+      setReaderOpen(false);
+      setActiveTab('overview');
+      setTimeout(() => document.getElementById('where-to-watch')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 80);
+      return;
+    }
     if (chapter.externalUrl || !chapter.pages) {
       if (chapter.externalUrl) window.open(chapter.externalUrl, '_blank', 'noopener');
       return;
@@ -246,51 +271,52 @@ export default function AnimeDetail() {
     setReaderLoading(true);
     setReaderError(null);
     setReaderPages([]);
+    readerFinishedRef.current = false;
+    const req = ++readerReqRef.current;
+    readerRevokeRef.current?.();
+    readerRevokeRef.current = null;
+    // Quietly get the NEXT chapter ready while this one is read ("يقرأ حالياً" only).
+    const next = readingList[idx + 1];
+    if (next && next.pages && !next.externalUrl) prefetchChapter(id, next.num, next.id, getDisplayTitle(item || {}));
     try {
+      const num = chapter.num;
+      const cached = await cachedChapter(id, num);
+      if (req !== readerReqRef.current) { cached?.revoke(); return; }
+      if (cached) {
+        readerRevokeRef.current = cached.revoke;
+        setReaderPages(cached.pages);
+        return;
+      }
       const saver = localStorage.getItem('zord_data_saver') === 'true';
       const pages = await getChapterPages(chapter.id, saver);
+      if (req !== readerReqRef.current) return;
       if (!pages.length) throw new Error('لا توجد صفحات في هذا الفصل');
       setReaderPages(pages);
     } catch (err) {
+      if (req !== readerReqRef.current) return;
       setReaderError(err.message || 'فشل تحميل صفحات الفصل');
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList]);
+  }, [readingList, id, item]);
+
+  // Closing the reader before the chapter is finished drops this work's cache.
+  const closeReader = useCallback(() => {
+    readerReqRef.current++;
+    readerRevokeRef.current?.();
+    readerRevokeRef.current = null;
+    if (!readerFinishedRef.current) purgeWork('manga', id);
+    setReaderOpen(false); setReaderPages([]); setReaderError(null);
+  }, [id]);
+  const readerOpenRef = useRef(false);
+  readerOpenRef.current = readerOpen;
+  useEffect(() => () => {
+    readerRevokeRef.current?.();
+    if (readerOpenRef.current && !readerFinishedRef.current) purgeWork('manga', id);
+  }, [id]);
 
   const retryChapter = useCallback(() => openChapter(currentChapterIdx), [openChapter, currentChapterIdx]);
 
-  // ── Open a file from the user's own index ──────────────────────────────────
-  const openIndexed = useCallback(async (entry) => {
-    if (!entry) return;
-    if (isAnime) {
-      setActiveTab('episodes');
-      setRequestedEp({ ep: entry.num, n: Date.now() });
-      setTimeout(() => document.getElementById('zord-player-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
-      return;
-    }
-    const index = media.index;
-    if (!index) return;
-    localRevokeRef.current?.();
-    localRevokeRef.current = null;
-    setLocalReader({ num: entry.num, name: entry.name, pages: [], loading: true, error: null });
-    // Opening the current item or a later one re-centres the offline window;
-    // older chapters are read on demand and never stored.
-    if (entry.num >= getMediaCurrent('manga', String(id))) startItem('manga', String(id), entry.num).catch(() => {});
-    const req = ++localReqRef.current;
-    try {
-      const ch = await openIndexedChapter(index, entry, true);
-      if (req !== localReqRef.current) { ch.revoke(); return; } // a newer chapter was opened meanwhile
-      localRevokeRef.current = ch.revoke;
-      setLocalReader(r => (r ? { ...r, pages: ch.pages, loading: false, offline: ch.offline } : r));
-    } catch (e) {
-      if (req !== localReqRef.current) return;
-      setLocalReader(r => (r ? { ...r, loading: false, error: e?.message || 'تعذّر فتح الفصل' } : r));
-    }
-  }, [isAnime, media.index, id]);
-
-  const localEntries = media.index?.entries || [];
-  const localPos = localReader ? localEntries.findIndex(e => e.num === localReader.num) : -1;
 
   const handleAddToList = (status) => {
     if (!item) return;
@@ -694,8 +720,6 @@ export default function AnimeDetail() {
           <>
           <div id="zord-player-anchor" className="mb-5 rounded-3xl shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
             <VideoPlayer
-              mediaIndex={media.index}
-              requestedEpisode={requestedEp}
               malId={String(id)}
               animeTitle={item.title}
               imageUrl={getBestImage(item.images)}
@@ -708,14 +732,12 @@ export default function AnimeDetail() {
               }}
             />
           </div>
-          <MediaSourcePanel type="anime" malId={String(id)} media={media} onOpen={openIndexed} accent="#7c3aed" />
           </>
         )}
 
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
-            <MediaSourcePanel type="manga" malId={String(id)} media={media} onOpen={openIndexed} accent="#DC143C" />
             {loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
@@ -734,14 +756,16 @@ export default function AnimeDetail() {
             ) : mdxChapters.length === 0 ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
-                <p className="text-muted-foreground text-sm">لا توجد فصول بالعربية أو الإنجليزية على MangaDex</p>
-                <p className="text-muted-foreground/60 text-xs mt-1">جرّب المنصات الرسمية في صفحة نظرة عامة، أو افتح ملفاً من «ملفاتي»</p>
+                <p className="text-muted-foreground text-sm">لا توجد فصول متاحة لهذا العمل حالياً</p>
+                <p className="text-muted-foreground/60 text-xs mt-1">جرّب المنصات الرسمية في صفحة نظرة عامة</p>
               </div>
             ) : (() => {
               const cont = getContinueFor('manga', String(id));
-              const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && c.chapter === cont.number)) : -1;
-              const counts = { all: new Set(mdxChapters.map(c => c.chapter)).size, ar: mdxChapters.filter(c => c.lang === 'ar').length, en: mdxChapters.filter(c => c.lang === 'en').length };
-              const shown = [...readingList].reverse(); // newest first
+              const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && String(c.chapter) === String(cont.number))) : -1;
+              const q = chSearch.trim().toLowerCase();
+              const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
+              const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
+              const visible = filtered.slice(0, chShown);
               return (
                 <div className="space-y-3">
                   {contIdx >= 0 && (
@@ -751,43 +775,45 @@ export default function AnimeDetail() {
                       <span className="text-xs font-bold">الفصل {cont.number} • صفحة {(cont.page || 0) + 1}{cont.pages ? ` من ${cont.pages}` : ''}</span>
                     </button>
                   )}
+
+                  {/* One bar: search + order + start */}
                   <div className="flex items-center gap-1.5">
-                    {[['all', 'الكل'], ['ar', 'العربية'], ['en', 'English']].map(([k, l]) => (
-                      <button key={k} disabled={k !== 'all' && !counts[k]}
-                        onClick={() => { setChLang(k); try { localStorage.setItem('zord_ch_lang', k); } catch { /* ignore */ } }}
-                        className={`flex-1 h-9 rounded-xl text-xs font-bold border transition-all disabled:opacity-30 ${chLang === k ? 'bg-neon text-primary-foreground border-neon' : 'bg-muted/25 text-muted-foreground border-border/40'}`}>
-                        {l} <span className="opacity-70">({counts[k]})</span>
-                      </button>
-                    ))}
+                    <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
+                      <Search size={14} className="text-white/50 flex-shrink-0" />
+                      <input value={chSearch} onChange={e => { setChSearch(e.target.value); setChShown(80); }} inputMode="search"
+                        placeholder={`ابحث في ${readingList.length} فصل`}
+                        className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
+                    </label>
+                    <button onClick={() => setChNewestFirst(v => !v)} aria-label="ترتيب الفصول"
+                      className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
+                      <ArrowUpDown size={13} /> {chNewestFirst ? 'الأحدث' : 'الأقدم'}
+                    </button>
+                    <button onClick={() => openChapter(0)}
+                      className="h-10 px-3 rounded-xl bg-primary/15 border border-primary/30 text-primary text-[11px] font-black flex-shrink-0">من الأول</button>
                   </div>
-                  <div className="flex items-center justify-between px-1">
-                    <p className="text-xs text-muted-foreground font-bold">{readingList.length} فصل • الأحدث أولاً</p>
-                    {readingList.length > 0 && (
-                      <button onClick={() => openChapter(0)} className="text-xs font-bold text-primary">ابدأ من الفصل الأول</button>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 gap-1.5 max-h-[60vh] overflow-y-auto">
-                    {shown.map((ch) => {
+
+                  <div className="grid grid-cols-1 gap-1.5">
+                    {visible.map((ch) => {
                       const idx = readingList.indexOf(ch);
-                      const pub = ch.publishAt ? new Date(ch.publishAt).toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
-                      const ext = ch.externalUrl || !ch.pages;
-                      const isCont = cont && (cont.chapterId === ch.id);
+                      const ext = ch.gap || ch.externalUrl || !ch.pages;
+                      const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
                       return (
                         <button key={ch.id} onClick={() => openChapter(idx)}
-                          className={`flex items-center gap-3 px-3.5 py-3 rounded-xl bg-card border transition-all text-right ${isCont ? 'border-neon/60' : 'border-border/30 hover:border-primary/40'}`}>
-                          <span className={`flex-shrink-0 w-9 h-6 rounded-md text-[10px] font-black flex items-center justify-center ${ch.lang === 'ar' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}`}>
-                            {ch.lang === 'ar' ? 'AR' : 'EN'}
-                          </span>
-                          <span className="flex-1 min-w-0">
-                            <span className="block text-xs font-black text-foreground">الفصل {ch.chapter ?? '—'}{ch.title ? <span className="font-medium text-muted-foreground"> — {ch.title}</span> : null}</span>
-                            <span className="block text-[10px] text-muted-foreground truncate">{[ch.group, pub].filter(Boolean).join(' • ')}</span>
-                          </span>
-                          {ext && <span className="flex-shrink-0 text-[9.5px] font-bold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300">رابط خارجي</span>}
+                          className={`flex items-center gap-3 px-4 h-12 rounded-xl bg-[#161616] border transition-colors text-right ${isCont ? 'border-primary/60' : 'border-white/5 hover:border-white/15'}`}>
+                          <span className="flex-shrink-0 text-[13px] font-black text-white tabular-nums">الفصل {ch.chapter ?? 'خاص'}</span>
+                          {ch.title && <span className="flex-1 min-w-0 truncate text-[12px] text-white/60" dir="auto">{ch.title}</span>}
+                          {!ch.title && <span className="flex-1" />}
+                          {ext && <ExternalLink size={13} className="flex-shrink-0 text-white/40" />}
                         </button>
                       );
                     })}
+                    {filtered.length === 0 && <p className="text-center text-xs text-white/50 py-6">لا يوجد فصل بهذا الرقم</p>}
+                    {filtered.length > visible.length && (
+                      <button onClick={() => setChShown(n => n + 200)} className="h-10 rounded-xl text-xs font-bold text-white/70 bg-white/5">
+                        عرض المزيد ({filtered.length - visible.length})
+                      </button>
+                    )}
                   </div>
-                  <p className="text-[10px] text-muted-foreground/70 text-center">الفصول من <a href={mdxId ? `https://mangadex.org/title/${mdxId}` : 'https://mangadex.org'} target="_blank" rel="noopener noreferrer" className="underline">MangaDex</a> وفرق الترجمة المذكورة بجانب كل فصل</p>
                 </div>
               );
             })()}
@@ -834,50 +860,35 @@ export default function AnimeDetail() {
           pages={readerLoading ? [] : readerPages}
           loading={readerLoading}
           error={readerError}
+          workTitle={getDisplayTitle(item)}
           chapterTitle={chapterTitle}
           totalChapters={readingList.length}
           currentChapter={currentChapterIdx + 1}
+          chapterNumber={currentChapter?.chapter ?? ''}
+          lastChapterNumber={readingList[readingList.length - 1]?.chapter ?? ''}
+          chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? 'خاص', title: c.title, external: !!(c.externalUrl || !c.pages) }))}
+          onSelectChapter={(i) => openChapter(i)}
+          chapterLang={chapterLangPref()}
+          onChapterLangChange={(lang) => { reopenNumRef.current = currentChapter?.num ?? null; changeChapterLang(lang); }}
           initialPage={startPage}
-          attribution={currentChapter ? { source: 'MangaDex', group: currentChapter.group, lang: currentChapter.lang, url: `https://mangadex.org/chapter/${currentChapter.id}` } : null}
+          attribution={currentChapter ? { source: 'MangaDex', group: currentChapter.group, url: `https://mangadex.org/chapter/${currentChapter.id}` } : null}
           onPageChange={(pg, total) => {
             if (!currentChapter) return;
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
           }}
-          onClose={() => { setReaderOpen(false); setReaderPages([]); setReaderError(null); }}
+          onClose={closeReader}
           onNextChapter={currentChapterIdx < readingList.length - 1 ? () => openChapter(currentChapterIdx + 1) : null}
           onPrevChapter={currentChapterIdx > 0 ? () => openChapter(currentChapterIdx - 1) : null}
           onRetry={retryChapter}
           onComplete={() => {
-            const n = parseFloat(currentChapter?.chapter);
-            if (!Number.isNaN(n)) completeItem('manga', String(id), n).catch(() => {});
+            readerFinishedRef.current = true;
+            if (currentChapter) finishItem('manga', id, currentChapter.num);
           }}
           nextLabel={readingList[currentChapterIdx + 1] ? `الفصل ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
         />
       )}
 
-      {/* Reader for the user's own files */}
-      {localReader && (
-        <MangaReader
-          pages={localReader.pages}
-          loading={localReader.loading}
-          error={localReader.error}
-          chapterTitle={`${getDisplayTitle(item)} • الفصل ${localReader.num}`}
-          totalChapters={localEntries.length}
-          currentChapter={localPos + 1}
-          attribution={{ source: localReader.offline ? 'محفوظ على الجهاز' : (media.index?.sourceLabel || 'ملفاتي'), name: localReader.name }}
-          onPageChange={(pg, total) => {
-            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
-              unit: 'chapter', number: localReader.num, page: pg, pages: total });
-          }}
-          onComplete={() => completeItem('manga', String(id), localReader.num).catch(() => {})}
-          onClose={() => { localReqRef.current++; localRevokeRef.current?.(); localRevokeRef.current = null; setLocalReader(null); }}
-          onNextChapter={localPos >= 0 && localPos < localEntries.length - 1 ? () => openIndexed(localEntries[localPos + 1]) : null}
-          onPrevChapter={localPos > 0 ? () => openIndexed(localEntries[localPos - 1]) : null}
-          onRetry={() => { const e = localEntries[localPos]; if (e) openIndexed(e); }}
-          nextLabel={localEntries[localPos + 1] ? `الفصل ${localEntries[localPos + 1].num}` : undefined}
-        />
-      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Delete, Eye, EyeOff } from 'lucide-react';
+import { Delete } from 'lucide-react';
 
 const PIN_KEY = 'zord_pin_hash';
 const ATTEMPTS_KEY = 'zord_pin_attempts';

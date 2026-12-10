@@ -1,16 +1,15 @@
 /**
  * VideoPlayer — Nova Engine v4 (purple identity).
  *
- * Plays ONLY user-provided media: files from the user's own folder / Google
- * Drive (via the media index), direct links the user attached, or a file
- * opened from "ملفاتي". No third-party embeds.
+ * Plays ONLY direct links the user attached to an episode. No third-party embeds.
+ * The next episode is pre-buffered silently (see lib/media/silentCache).
  *
  * Controls: play/pause, ±10s / ±30s, speed 0.5–2x, Picture-in-Picture,
  * fullscreen, theater mode, skip intro / outro, auto-play next (5 s countdown),
  * audio-track switcher, external subtitles (.srt .vtt .ass) with size / colour /
  * background / position / sync-delay settings, keyboard shortcuts and touch
  * gestures (double-tap seek, vertical swipe: left = brightness, right = volume).
- * Reaching 90 % marks the episode finished and rotates the offline window.
+ * Reaching 95 % marks the episode finished and silently drops its cached copy.
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Hls from 'hls.js';
@@ -28,14 +27,12 @@ import { getSection } from '../lib/storage';
 import EpisodeGrid from './EpisodeGrid';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
-import { openVideo } from '../lib/media/playable';
-import { completeItem, startItem } from '../lib/media/slidingWindow';
-import { getCurrent } from '../lib/media/progress';
+import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
 const AUTO_NEXT_SEC    = 5;
-const COMPLETE_PCT     = 0.9;
+const COMPLETE_PCT     = 0.95;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
@@ -98,7 +95,6 @@ function SeekIcon({ fwd, n }) {
 // ── Main Component ───────────────────────────────────────────────────────────
 export default function VideoPlayer({
   malId, animeTitle, totalEpisodes, onBack, imageUrl, local, onWatchOfficial,
-  mediaIndex = null,          // episode index from the user's own folder / Drive / links
   requestedEpisode = null,    // { ep, n } — open this episode (n changes on every request)
   onEpisodeChange,
 }) {
@@ -112,7 +108,7 @@ export default function VideoPlayer({
   const completedRef = useRef(new Set());
 
   // Episodes
-  const [episode, setEpisode]         = useState(() => (mediaIndex ? getCurrent('anime', String(malId)) : 1));
+  const [episode, setEpisode]         = useState(1);
   const [episodeList, setEpisodeList] = useState([]);
   const [loadingEps, setLoadingEps]   = useState(!!malId);
   const [watchedEps, setWatchedEps]   = useState(() => loadW(malId));
@@ -162,17 +158,9 @@ export default function VideoPlayer({
   const [autoNextCountdown, setAutoNextCountdown] = useState(null);
 
   const immersive = fullscreen;   // theater widens the player in the page; only fullscreen overlays the controls
-  const indexed = useMemo(() => new Map((mediaIndex?.entries || []).map(e => [e.num, e])), [mediaIndex]);
-  const indexMax = mediaIndex?.entries?.length ? Math.max(...mediaIndex.entries.map(e => e.num)) : 0;
-  const epCount  = Math.max(episodeList.length, totalEpisodes || 0, indexMax);
-  const nextEp   = useMemo(() => {
-    const fromIndex = mediaIndex?.entries?.find(e => e.num > episode)?.num;
-    return fromIndex ?? (epCount > 0 && episode < epCount ? Math.floor(episode) + 1 : null);
-  }, [mediaIndex, episode, epCount]);
-  const prevEp   = useMemo(() => {
-    const list = (mediaIndex?.entries || []).filter(e => e.num < episode);
-    return list.length ? list[list.length - 1].num : (episode > 1 ? Math.ceil(episode) - 1 : null);
-  }, [mediaIndex, episode]);
+  const epCount  = Math.max(episodeList.length, totalEpisodes || 0);
+  const nextEp   = epCount > 0 && episode < epCount ? episode + 1 : null;
+  const prevEp   = episode > 1 ? episode - 1 : null;
   const canNext = nextEp != null;
   const canPrev = prevEp != null;
 
@@ -209,7 +197,7 @@ export default function VideoPlayer({
         if (results[0]) {
           historyIdRef.current = results[0].id;
           // The media index knows the current item better; history only fills in.
-          if (!mediaIndex && !userPickedRef.current) setEpisode(results[0].episodeNumber || 1);
+          if (!userPickedRef.current) setEpisode(results[0].episodeNumber || 1);
         }
       }).catch(() => {});
   }, [malId]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -265,25 +253,11 @@ export default function VideoPlayer({
       return;
     }
 
-    // 1) The user's own indexed file (offline copy first, else straight from the source)
-    const entry = indexed.get(ep);
-    if (entry && mediaIndex) {
-      try {
-        const v = await openVideo(mediaIndex, entry, interactive);
-        if (episodeRef.current !== ep) { v.revoke(); return; }
-        revokeRef.current = v.revoke;
-        v.subs.forEach(s => addSubText(s.text, s.name, s.lang));
-        setVideoUrl({ url: v.url, sourceLabel: v.offline ? 'محفوظة على الجهاز' : mediaIndex.sourceLabel, offline: v.offline });
-        setLoadingVideo(false);
-        return;
-      } catch (e) {
-        if (['PermissionNeeded', 'SourceOffline', 'DriveAuthNeeded'].includes(e?.name)) {
-          setFailure({ kind: 'permission', message: e.message });
-          setLoadingVideo(false);
-          return;
-        }
-        // fall through to a saved direct link
-      }
+    // 1) Silently pre-buffered copy (instant)
+    const cached = await cachedEpisode(malId, ep);
+    if (cached) {
+      if (episodeRef.current !== ep) { URL.revokeObjectURL(cached); return; }
+      revokeRef.current = () => URL.revokeObjectURL(cached);
     }
 
     // 2) A direct link the user attached to this episode
@@ -292,33 +266,31 @@ export default function VideoPlayer({
     savedSubs.forEach(t => fetch(t.url).then(r => r.text()).then(txt => addSubText(txt, t.url.split('/').pop() || `${t.lang}.vtt`, t.lang)).catch(() => {}));
     const savedDirect = pref(directKey(malId, ep), '');
     setDirectUrl(savedDirect);
-    if (savedDirect) {
-      setVideoUrl({ url: savedDirect, sourceLabel: 'رابط مباشر' });
+    if (cached || savedDirect) {
+      setVideoUrl({ url: cached || savedDirect, sourceLabel: '' });
       setLoadingVideo(false);
+      // Quietly get the next episode ready (Watching only, invisible).
+      const nextLink = pref(directKey(malId, ep + 1), '');
+      if (nextLink) prefetchEpisode(malId, ep + 1, nextLink);
       return;
     }
 
     setFailure({ kind: 'none' });
     setLoadingVideo(false);
-  }, [malId, local, indexed, mediaIndex, addSubText]);
+  }, [malId, local, addSubText]);
 
-  // Re-resolve only when the file behind THIS episode changes — a background
-  // rescan of the folder must never restart a video that is playing.
-  const entrySig = indexed.get(episode)?.name || '';
   useEffect(() => {
     if (episode) resolveVideo(episode, false);
-  }, [episode, malId, local?.url, entrySig]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [episode, malId, local?.url]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // When the index arrives after mount, open the current item N (unless the
-  // user already picked an episode).
   const userPickedRef = useRef(!!requestedEpisode);
-  useEffect(() => {
-    if (!mediaIndex || userPickedRef.current || local) return;
-    const n = getCurrent('anime', String(malId));
-    if (indexed.has(n) && n !== episodeRef.current) setEpisode(n);
-  }, [mediaIndex?.key]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  useEffect(() => () => { if (revokeRef.current) revokeRef.current(); }, []);
+  // Leaving before finishing: drop anything cached for this work (silently).
+  const finishedRef = useRef(false);
+  useEffect(() => () => {
+    if (revokeRef.current) revokeRef.current();
+    if (malId && !local && !finishedRef.current) purgeWork('anime', String(malId));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Attach the source to <video> (HLS or plain) ───────────────────────────
   useEffect(() => {
@@ -391,8 +363,9 @@ export default function VideoPlayer({
     const key = `${malId}:${ep}`;
     if (completedRef.current.has(key)) return;
     completedRef.current.add(key);
+    finishedRef.current = true;
     markWatched(ep);
-    completeItem('anime', String(malId), ep).catch(() => {});
+    finishItem('anime', String(malId), ep);
   }, [malId, local, markWatched]);
 
   // ── <video> events ────────────────────────────────────────────────────────
@@ -598,13 +571,11 @@ export default function VideoPlayer({
     setDuration(0);
     setQualities([]);
     userPickedRef.current = true;
+    finishedRef.current = false;
     if (ep === prev && !opts.fromList) return;
     setEpisode(ep);
     onEpisodeChange?.(ep);
     if (malId && !local) {
-      // Opening an item at or after the current one re-centres the offline window;
-      // older items just stream on demand and are never stored.
-      if (ep >= getCurrent('anime', String(malId))) startItem('anime', String(malId), ep).catch(() => {});
       addToActivityLog({ id: `anime_${malId}_ep_${ep}`, title: `${animeTitle} — الحلقة ${ep}`, section: 'anime', malId });
     }
     if (ep === prev) resolveVideo(ep, false);
@@ -793,7 +764,7 @@ export default function VideoPlayer({
             ) : (
               <>
                 <p className="text-white/85 text-sm font-bold">{failure.kind === 'error' ? failure.message : 'لا يوجد ملف لهذه الحلقة بعد'}</p>
-                <p className="text-white/45 text-xs max-w-xs">My Zord لا يستضيف أي حلقات. اربط مجلد الحلقات من جهازك أو من Google Drive في قسم «ملفاتي» أسفل المشغل، أو أضف رابطاً مباشراً، أو شاهدها على المنصات الرسمية.</p>
+                <p className="text-white/45 text-xs max-w-xs">My Zord لا يستضيف أي حلقات — شاهدها على المنصات الرسمية، أو أضف رابطاً مباشراً إن كان لديك واحد.</p>
                 <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
                   {onWatchOfficial && (
                     <button onClick={onWatchOfficial} className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-red-600 hover:bg-red-700">المنصات الرسمية</button>
@@ -1150,7 +1121,6 @@ export default function VideoPlayer({
                 <input value={subDraft.en} onChange={e => setSubDraft(d => ({ ...d, en: e.target.value }))} dir="ltr" placeholder="English subtitles .vtt / .srt"
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
                 <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-white text-[11px] font-bold" style={{ background: ACCENT }}>حفظ وتشغيل</button>
-                <p className="text-white/35 text-[10px]">الملفات من مجلدك أو من Google Drive لها الأولوية على الرابط المباشر.</p>
               </div>
             )}
           </motion.div>

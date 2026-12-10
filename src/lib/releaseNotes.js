@@ -6,11 +6,31 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.4.0';
+export const APP_VERSION = '2.5.0';
 export const APP_RELEASE_DATE = '2026-12-10';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.5.0',
+    date: '2026-12-10',
+    status: 'published',
+    features: [
+      'شاشة تشغيل جديدة: دائرة تحميل من 1% إلى 100% مع ضوء يدور حولها.',
+      'قارئ مانجا بتصميم جديد: شريط الفصل العائم، شريط أدوات جانبي، قائمة فصول مع بحث، تحكم بالتكبير، شريط صفحات جانبي، وتمرير تلقائي.',
+      'الفصل التالي يُجهَّز في الخلفية فيُفتح فوراً، ويُحذف كل فصل تلقائياً بعد إنهائه.',
+    ],
+    improvements: [
+      'قائمة الفصول تعرض رقم الفصل وعنوانه فقط، وبلغة واحدة تختارها من القارئ أو الإعدادات (التلقائي = لغة التطبيق).',
+      'قائمة الفصول كاملة من الفصل الأول إلى الأخير؛ الفصول غير المتوفرة تفتح المنصات الرسمية.',
+      'نبذة الشخصيات تُترجم الآن إلى العربية.',
+    ],
+    fixes: [
+      'إصلاح الشاشة السوداء التي كانت تظهر عند التنقل السريع بين الصفحات.',
+      'جلب الفصول أصبح أكثر ثباتاً مع الأعمال الطويلة جداً.',
+    ],
+    other: [],
+  },
   {
     version: '2.4.0',
     date: '2026-12-10',

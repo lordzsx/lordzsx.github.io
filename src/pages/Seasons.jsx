@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Loader2, Star, Search, RefreshCw, X, ChevronRight, ChevronLeft, ChevronDown, CalendarDays,
+  Loader2, Search, RefreshCw, X, ChevronRight, ChevronLeft, ChevronDown, CalendarDays,
   AlertCircle,
 } from 'lucide-react';
 import { jikanGet } from '../lib/jikan';

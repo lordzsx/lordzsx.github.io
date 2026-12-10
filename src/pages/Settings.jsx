@@ -12,7 +12,8 @@ import { exportData, importData, saveData, clearUserData } from '../lib/storage'
 import { base44 } from '@/api/base44Client';
 import { canAccessAdmin } from '@/lib/auditLog';
 import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
-import OfflineStorageSettings from '@/components/media/OfflineStorageSettings';
+import { clearAll as clearOfflineCache } from '@/lib/media/offlineCache';
+import { CHAPTER_LANGS, chapterLangPref } from '@/lib/chapterLang';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 
@@ -96,7 +97,7 @@ function storageUsedKB() {
 /* global __APP_BUILD__ */
 const BUILD_ID = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const SECTIONS = [
-  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['offline', 'التخزين'], ['data', 'البيانات'],
+  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['data', 'البيانات'],
   ['security', 'الأمان'], ['account', 'الحساب'], ['about', 'حول التطبيق'],
 ];
 
@@ -203,6 +204,7 @@ export default function Settings() {
   const [mangaReadMode, setMangaReadMode] = useState(() => localStorage.getItem('zord_manga_mode') || 'vertical');
   const [mangaFlipDir, setMangaFlipDir] = useState(() => localStorage.getItem('zord_manga_flip') || 'rtl');
   const [dataSaver, setDataSaver] = useState(() => localStorage.getItem('zord_data_saver') === 'true');
+  const [chLangPref, setChLangPref] = useState(chapterLangPref);
   const [readerMode, setReaderMode] = useState(() => {
     const m = localStorage.getItem('zord_reader_mode') || 'vertical';
     if (m === 'paged') return localStorage.getItem('zord_reader_rtl') === 'false' ? 'ltr' : 'rtl';
@@ -234,6 +236,7 @@ export default function Settings() {
   };
 
   const handleClearCache = () => {
+    clearOfflineCache().catch(() => {});
     localStorage.removeItem('zord_activity_log');
     try {
       Object.keys(localStorage).filter(k => k.startsWith('zord_jikan_cache:')).forEach(k => localStorage.removeItem(k));
@@ -428,6 +431,9 @@ export default function Settings() {
         <SettingRow label="خلفية الترجمة" sub="صندوق داكن خلف النص">
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
         </SettingRow>
+        <SettingRow icon={<Languages size={15} className="text-blue-400" />} label="لغة الفصول" sub="التلقائي يتبع لغة التطبيق" stack>
+          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? 'تلقائي' : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); savePref('zord_ch_lang', v); }} />
+        </SettingRow>
         <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="طريقة قراءة المانجا" sub="يمكن تغييرها أيضاً من داخل القارئ" stack>
           <Segmented options={READER_MODES} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />
         </SettingRow>
@@ -440,11 +446,6 @@ export default function Settings() {
             ))}
           </div>
         </SettingRow>
-      </Section>
-
-      {/* ── Offline storage (sliding window) ── */}
-      <Section id="offline" title="التخزين دون اتصال" icon={HardDrive} delay={0.075}>
-        <OfflineStorageSettings />
       </Section>
 
       {/* ── Data ── */}

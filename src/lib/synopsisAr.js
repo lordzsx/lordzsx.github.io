@@ -11,7 +11,7 @@ export function cachedSynopsisAr(type, id) {
 }
 
 export function getSynopsisAr(type, id) {
-  const t = type === 'manga' ? 'manga' : 'anime';
+  const t = type === 'manga' ? 'manga' : type === 'character' ? 'character' : 'anime';
   const k = key(t, id);
   const hit = cachedSynopsisAr(t, id);
   if (hit) return Promise.resolve(hit);

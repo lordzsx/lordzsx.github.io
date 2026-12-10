@@ -1,10 +1,9 @@
+import { getSynopsisAr } from '../lib/synopsisAr';
 import { useState, useEffect } from 'react';
 import { jikanGet } from '../lib/jikan';
 import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { ArrowRight, Eye, EyeOff, Sword, User, Mic } from 'lucide-react';
-import { base44 } from '@/api/base44Client';
 
 const ROLE_MAP = { Main: 'بطل رئيسي', Supporting: 'شخصية مساندة', Villain: 'شرير' };
 
@@ -26,14 +25,15 @@ export default function CharacterDetail() {
       : jikanGet(`/characters/${id}/full`);
     load
       .then(json => {
-        const data = json?.data;
+        const data = json?.data && !Array.isArray(json.data) ? json.data : null;
         setChar(data);
         setLoading(false);
-        if (data?.about) {
+        if (data?.about && !String(id).startsWith('al-')) {
           setTranslating(true);
-          base44.integrations.Core.InvokeLLM({
-            prompt: `ترجم النص التالي من الإنجليزية إلى العربية الفصحى الواضحة. أعطني فقط الترجمة بدون أي مقدمات:\n\n${data.about.slice(0, 1500)}`,
-          }).then(res => { setArabicAbout(res); setTranslating(false); }).catch(() => setTranslating(false));
+          getSynopsisAr('character', id)
+            .then(res => { if (res) setArabicAbout(res); })
+            .catch(() => {})
+            .finally(() => setTranslating(false));
         }
       })
       .catch(() => setLoading(false));

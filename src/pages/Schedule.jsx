@@ -3,12 +3,9 @@ import WorkPoster from '@/components/media/WorkPoster';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Calendar, Clock, Star } from 'lucide-react';
+import { Calendar } from 'lucide-react';
 import { jikanGet } from '../lib/jikan';
 import { checkNewEpisodes } from '../lib/episodeChecker';
-import { getDisplayTitle } from '../lib/titleSystem';
-import { useLongPress } from '../hooks/useLongPress';
-import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
 
@@ -175,12 +172,11 @@ export default function Schedule() {
           <p className="text-muted-foreground text-sm">لا يوجد بث هذا اليوم</p>
         </div>
       ) : (
-        <AnimatePresence mode="wait">
+        <AnimatePresence initial={false}>
           <motion.div
             key={activeDay}
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
             transition={{ duration: 0.18 }}
             className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}
           >

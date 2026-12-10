@@ -1,5 +1,5 @@
 // Arabic story summaries for My Zord.
-// POST { type: 'anime'|'manga', malId: number } (signed-in users only).
+// POST { type: 'anime'|'manga'|'character', malId: number } (signed-in users only).
 // 1. Returns the shared cached translation if it exists.
 // 2. Otherwise fetches the summary itself from AniList (the client never
 //    supplies the text, so nobody can plant a fake summary), translates it with
@@ -44,7 +44,15 @@ function userFromJwt(auth: string | null): string | null {
   } catch { return null; }
 }
 
+async function characterText(malId: number): Promise<string | null> {
+  const r = await fetch(`https://api.jikan.moe/v4/characters/${malId}`, { headers: { Accept: "application/json" } });
+  if (!r.ok) return null;
+  const about = (await r.json())?.data?.about;
+  return about ? String(about).replace(/\n{3,}/g, "\n\n").trim().slice(0, 3500) : null;
+}
+
 async function sourceText(type: string, malId: number): Promise<string | null> {
+  if (type === "character") return characterText(malId);
   const q = `query($id:Int){ Media(idMal:$id, type:${type === "manga" ? "MANGA" : "ANIME"}){ description(asHtml:false) isAdult } }`;
   const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query: q, variables: { id: malId } }) });
   if (!r.ok) return null;
@@ -58,8 +66,9 @@ async function sourceText(type: string, malId: number): Promise<string | null> {
     .replace(/\n{3,}/g, "\n\n").trim().slice(0, 3500);
 }
 
-async function translate(text: string, key: string): Promise<string | null> {
-  const prompt = `ترجم ملخص قصة الأنمي/المانجا التالي إلى العربية الفصحى بأسلوب سلس وطبيعي.
+async function translate(text: string, key: string, type = "anime"): Promise<string | null> {
+  const what = type === "character" ? "نبذة شخصية الأنمي/المانجا" : "ملخص قصة الأنمي/المانجا";
+  const prompt = `ترجم ${what} التالي إلى العربية الفصحى بأسلوب سلس وطبيعي.
 - احتفظ بأسماء الشخصيات والأماكن كما هي مكتوبة بالحروف العربية (مثال: Luffy ← لوفي).
 - لا تضف أي مقدمة أو تعليق أو علامات تنسيق؛ أعد نص الترجمة فقط.
 
@@ -90,7 +99,7 @@ Deno.serve(async (req) => {
   if (!user) return json({ error: "auth_required" }, 401);
   let body: any;
   try { body = JSON.parse((await req.text()).slice(0, 2000)); } catch { return json({ error: "bad_json" }, 400); }
-  const type = body?.type === "manga" ? "manga" : body?.type === "anime" ? "anime" : null;
+  const type = ["anime", "manga", "character"].includes(body?.type) ? body.type : null;
   const malId = Number(body?.malId);
   if (!type || !Number.isInteger(malId) || malId <= 0 || malId > 10_000_000) return json({ error: "bad_request" }, 400);
 
@@ -103,7 +112,7 @@ Deno.serve(async (req) => {
   if (!key) return json({ error: "not_configured" }, 503);
   const src = await sourceText(type, malId);
   if (!src) return json({ error: "no_source" }, 404);
-  const ar = await translate(src, key);
+  const ar = await translate(src, key, type);
   if (!ar) return json({ error: "translate_failed" }, 502);
   await db("synopsis_ar", { method: "POST", headers: { Prefer: "resolution=ignore-duplicates" }, body: JSON.stringify({ media_type: type, mal_id: malId, text_ar: ar, source_len: src.length }) });
   return json({ text: ar, cached: false });
