@@ -1,5 +1,5 @@
 // Official My Zord announcements, sent to every official channel at once
-// (Discord "My Zord Notifier" + the Telegram official channel).
+// (Discord "My Zord Notifier" + the single Telegram "My Zord" channel).
 // POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[] }
 // Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -16,11 +16,11 @@ const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
 const db = (path: string, init: RequestInit = {}) =>
   fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.headers || {}) } });
 
-const KINDS: Record<string, { label: string; color: number }> = {
-  update:  { label: "تحديث جديد", color: 0xdc2626 },
-  news:    { label: "خبر", color: 0x7c3aed },
-  problem: { label: "تنبيه: مشكلة", color: 0xf59e0b },
-  fixed:   { label: "تم الإصلاح", color: 0x22c55e },
+const KINDS: Record<string, { label: string; color: number; icon: string; tag: string }> = {
+  update:  { label: "تحديث جديد", color: 0xdc2626, icon: "📢", tag: "تحديث" },
+  news:    { label: "خبر", color: 0x7c3aed, icon: "📰", tag: "خبر" },
+  problem: { label: "تنبيه: مشكلة", color: 0xf59e0b, icon: "⚠️", tag: "تنبيه" },
+  fixed:   { label: "تم الإصلاح", color: 0x22c55e, icon: "✅", tag: "إصلاح" },
 };
 
 async function secrets() {
@@ -30,8 +30,28 @@ async function secrets() {
   return {
     discord: Deno.env.get("DISCORD_NOTIFIER_WEBHOOK") || m.discord_notifier_webhook || "",
     tgToken: Deno.env.get("TELEGRAM_BOT_TOKEN") || m.telegram_bot_token || "",
-    tgChat: Deno.env.get("TELEGRAM_NOTIFIER_CHAT_ID") || m.telegram_notifier_chat_id || "",
+    // One Telegram channel for everything: "My Zord" (the former manga channel).
+    tgChat: Deno.env.get("TELEGRAM_CHAT_ID") || m.telegram_chat_id || m.telegram_manga_chat_id || "",
+    // Unofficial WhatsApp Channel (newsletter) gateway — e.g. Whapi.Cloud. Official/news
+    // announcements only — never per-episode/chapter releases.
+    waApiBase: Deno.env.get("WHATSAPP_API_BASE") || m.whatsapp_api_base || "https://gate.whapi.cloud",
+    waToken: Deno.env.get("WHATSAPP_API_TOKEN") || m.whatsapp_api_token || "",
+    waChannel: Deno.env.get("WHATSAPP_CHANNEL_ID") || m.whatsapp_channel_id || "",
   };
+}
+
+async function postWhatsAppChannel(apiBase: string, token: string, channelId: string, text: string) {
+  if (!token || !channelId) return false;
+  try {
+    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/text`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ to: channelId, body: text }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function callerIsAdmin(auth: string | null) {
@@ -46,7 +66,7 @@ async function callerIsAdmin(auth: string | null) {
   return pr.role === "admin" || (pr.admin_role && pr.admin_role !== "user") ? user : null;
 }
 
-const esc = (s: string) => s.replace(/[<>&]/g, "");
+const esc = (s: string) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -61,24 +81,28 @@ Deno.serve(async (req) => {
   if (!title) return json({ error: "title_required" }, 400);
 
   const s = await secrets();
-  const head = `${KINDS[kind].label} • ${title}`;
+  const K = KINDS[kind];
+  const head = `${K.label} • ${title}`;
   const text = lines.map((l: string) => `• ${l}`).join("\n");
 
-  let discord = false, telegram = false;
+  let discord = false, telegram = false, whatsapp = false;
   if (s.discord) {
     const r = await fetch(s.discord, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       username: "My Zord", avatar_url: `${SITE}/icon-512-v2.png`,
-      embeds: [{ title: head, url: SITE, color: KINDS[kind].color, description: text || undefined, thumbnail: { url: `${SITE}/icon-512-v2.png` }, footer: { text: "My Zord • القناة الرسمية" }, timestamp: new Date().toISOString() }],
+      embeds: [{ title: head, url: SITE, color: K.color, description: text || undefined, thumbnail: { url: `${SITE}/icon-512-v2.png` }, footer: { text: "My Zord • القناة الرسمية" }, timestamp: new Date().toISOString() }],
     }) });
     discord = r.ok;
   }
   if (s.tgToken && s.tgChat) {
     const r = await fetch(`https://api.telegram.org/bot${s.tgToken}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       chat_id: s.tgChat, parse_mode: "HTML", disable_web_page_preview: true,
-      text: `<b>${esc(head)}</b>${text ? `\n\n${esc(text)}` : ""}\n\n<a href="${SITE}">افتح My Zord</a>`,
+      text: `${K.icon} <b>${esc(K.label)}</b>\n\n<b>${esc(title)}</b>${text ? `\n\n${esc(text)}` : ""}\n\n<a href="${SITE}">افتح My Zord</a>\n\n#${K.tag} #MyZord`,
     }) });
     telegram = r.ok;
   }
-  await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
-  return json({ ok: discord || telegram, discord, telegram });
+  if (s.waToken && s.waChannel) {
+    whatsapp = await postWhatsAppChannel(s.waApiBase, s.waToken, s.waChannel, `${head}${text ? `\n\n${text}` : ""}\n\n${SITE}`);
+  }
+  await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
+  return json({ ok: discord || telegram || whatsapp, discord, telegram, whatsapp });
 });

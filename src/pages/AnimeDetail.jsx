@@ -28,6 +28,25 @@ import LibraryContextMenu from '../components/LibraryContextMenu';
 import { getBestImage } from '../lib/imageUtils';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
+import MediaSourcePanel from '../components/media/MediaSourcePanel';
+import { useMediaIndex } from '../lib/media/useMediaIndex';
+import { openChapter as openIndexedChapter } from '../lib/media/playable';
+import { completeItem, startItem } from '../lib/media/slidingWindow';
+import { getCurrent as getMediaCurrent } from '../lib/media/progress';
+
+// Release status in Arabic for both anime (Jikan "… Airing") and
+// manga / manhwa / manhua (Jikan "Publishing", "Finished", …).
+const STATUS_AR = {
+  'currently airing': 'مستمر', 'publishing': 'مستمر',
+  'finished airing': 'منتهي', 'finished': 'منتهي',
+  'not yet aired': 'قريباً', 'not yet published': 'قريباً', 'upcoming': 'قريباً',
+  'on hiatus': 'متوقف', 'hiatus': 'متوقف',
+  'discontinued': 'متخلى عنه', 'cancelled': 'متخلى عنه',
+};
+const statusAr = (s) => STATUS_AR[String(s || '').toLowerCase()] || s || null;
+const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
+const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : null);
+const DEMO_AR = { Shounen: 'شونين', Shoujo: 'شوجو', Seinen: 'سينين', Josei: 'جوسي', Kids: 'أطفال' };
 
 const GENRE_COLORS = [
   'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -96,6 +115,19 @@ export default function AnimeDetail() {
   const [readerLoading, setReaderLoading]   = useState(false);
   const [readerError, setReaderError]       = useState(null);
 
+  // ── The user's own files (folder / Google Drive / links) ───────────────────
+  const mediaType = isAnime ? 'anime' : 'manga';
+  const mediaTitles = item ? [getDisplayTitle(item), item.title, item.title_english, item.title_japanese, ...(item.title_synonyms || [])].filter(Boolean) : [];
+  // Only once the page shows THIS work (the component is reused when moving
+  // between works, so `item` can briefly still be the previous one).
+  const itemIsCurrent = !!item?.title && (item.mal_id == null || String(item.mal_id) === String(id));
+  const media = useMediaIndex(mediaType, id, mediaTitles, itemIsCurrent);
+  const [requestedEp, setRequestedEp] = useState(null);           // { ep, n } for the player
+  const [localReader, setLocalReader] = useState(null);           // { num, pages, loading, error, revoke }
+  const localRevokeRef = useRef(null);
+  const localReqRef = useRef(0);
+  useEffect(() => () => { localRevokeRef.current?.(); }, []);
+
   // ── Main data fetch ─────────────────────────────────────────────────────────
   useEffect(() => {
     if (!location.state?.autoTab) window.scrollTo(0, 0);
@@ -106,6 +138,13 @@ export default function AnimeDetail() {
     setSynopsisExpanded(false);
     setSelectedStatus(null);
     setIsFav(isFavorite(`mal_${id}`, type));
+    setNotifOn(isNotifEnabled(`mal_${id}`, type));
+    setShowOriginal(false);
+    setTranslating(false);
+    setReaderOpen(false);
+    setCurrentChapterIdx(0);
+    setRequestedEp(null);
+    setLocalReader(null);
     setRelations([]);
     setMdxId(null);
     setMdxChapters([]);
@@ -221,7 +260,38 @@ export default function AnimeDetail() {
 
   const retryChapter = useCallback(() => openChapter(currentChapterIdx), [openChapter, currentChapterIdx]);
 
-  // ── Library actions ─────────────────────────────────────────────────────────
+  // ── Open a file from the user's own index ──────────────────────────────────
+  const openIndexed = useCallback(async (entry) => {
+    if (!entry) return;
+    if (isAnime) {
+      setActiveTab('episodes');
+      setRequestedEp({ ep: entry.num, n: Date.now() });
+      setTimeout(() => document.getElementById('zord-player-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      return;
+    }
+    const index = media.index;
+    if (!index) return;
+    localRevokeRef.current?.();
+    localRevokeRef.current = null;
+    setLocalReader({ num: entry.num, name: entry.name, pages: [], loading: true, error: null });
+    // Opening the current item or a later one re-centres the offline window;
+    // older chapters are read on demand and never stored.
+    if (entry.num >= getMediaCurrent('manga', String(id))) startItem('manga', String(id), entry.num).catch(() => {});
+    const req = ++localReqRef.current;
+    try {
+      const ch = await openIndexedChapter(index, entry, true);
+      if (req !== localReqRef.current) { ch.revoke(); return; } // a newer chapter was opened meanwhile
+      localRevokeRef.current = ch.revoke;
+      setLocalReader(r => (r ? { ...r, pages: ch.pages, loading: false, offline: ch.offline } : r));
+    } catch (e) {
+      if (req !== localReqRef.current) return;
+      setLocalReader(r => (r ? { ...r, loading: false, error: e?.message || 'تعذّر فتح الفصل' } : r));
+    }
+  }, [isAnime, media.index, id]);
+
+  const localEntries = media.index?.entries || [];
+  const localPos = localReader ? localEntries.findIndex(e => e.num === localReader.num) : -1;
+
   const handleAddToList = (status) => {
     if (!item) return;
     const section = isAnime ? 'anime' : 'manga';
@@ -436,15 +506,18 @@ export default function AnimeDetail() {
                   const k = !isAnime ? mangaKind(item) : null;
                   return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item)}</span>;
                 })()}
-                {item.season && item.year && (
+                {isAnime && item.season && item.year && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
+                )}
+                {!isAnime && yearOf(item.published?.from) && (
+                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">{yearOf(item.published?.from)}</span>
                 )}
               </div>
 
               {/* Watch Now button */}
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={() => setActiveTab(isAnime ? 'episodes' : 'chapters')}
-                disabled={item.status === 'Not yet aired'}
+                disabled={notReleased(item.status)}
                 className="flex items-center justify-center gap-2 w-full py-2.5 rounded-xl bg-gradient-to-l from-red-600 to-red-700 hover:from-red-500 hover:to-red-600 text-white text-sm font-black transition-all disabled:opacity-40 disabled:cursor-not-allowed mb-3 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]"
               >
                 {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
@@ -570,9 +643,9 @@ export default function AnimeDetail() {
             <div>
               <p className="text-xs font-bold text-red-400 mb-3">المعلومات</p>
               <div className="grid grid-cols-2 gap-2">
-                {[
+                {(isAnime ? [
                   { icon: Film,          label: 'النوع',       value: typeLabelAr(item) },
-                  { icon: CheckCircle2,  label: 'الحالة',      value: item.status === 'Currently Airing' ? 'مستمر' : item.status === 'Finished Airing' ? 'منتهي' : item.status === 'Not yet aired' ? 'قريباً' : item.status === 'On Hiatus' ? 'منقطع' : item.status },
+                  { icon: CheckCircle2,  label: 'الحالة',      value: statusAr(item.status) },
                   { icon: CalendarDays,  label: 'الموسم',      value: item.season ? `${item.season} ${item.year || ''}` : null },
                   { icon: BookOpen,      label: 'المصدر',      value: item.source },
                   { icon: Clapperboard,  label: 'الاستوديو',   value: studios.join(', ') || null },
@@ -581,7 +654,20 @@ export default function AnimeDetail() {
                   { icon: ShieldHalf,    label: 'التصنيف',     value: item.rating },
                   { icon: Trophy,        label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
                   { icon: MessageCircle, label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
-                ].filter(r => r.value).map((row, i) => {
+                ] : [
+                  // Manga / manhwa / manhua have their own facts: author,
+                  // chapters, volumes, publication years and magazine.
+                  { icon: Film,          label: 'النوع',       value: typeLabelAr(item) },
+                  { icon: CheckCircle2,  label: 'الحالة',      value: statusAr(item.status) },
+                  { icon: CalendarDays,  label: 'سنوات النشر', value: (() => { const a = yearOf(item.published?.from), b = yearOf(item.published?.to); return a ? (b && b !== a ? `${a} – ${b}` : (item.publishing ? `${a} – الآن` : String(a))) : null; })() },
+                  { icon: Users,         label: 'المؤلف',      value: studios.join('، ') || null },
+                  { icon: Hash,          label: 'الفصول',      value: item.chapters ? String(item.chapters) : (item.publishing ? 'مستمر' : null) },
+                  { icon: BookOpen,      label: 'المجلدات',    value: item.volumes ? String(item.volumes) : null },
+                  { icon: Clapperboard,  label: 'المجلة',      value: (item.serializations || []).map(x => x.name).join('، ') || null },
+                  { icon: ShieldHalf,    label: 'الفئة',       value: (item.demographics || []).map(d => DEMO_AR[d.name] || d.name).join('، ') || null },
+                  { icon: Trophy,        label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
+                  { icon: MessageCircle, label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
+                ]).filter(r => r.value).map((row, i) => {
                   const Icon = row.icon;
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-xl bg-[#161616] border border-white/5 px-3 py-2.5 min-w-0">
@@ -605,8 +691,11 @@ export default function AnimeDetail() {
 
         {/* ── EPISODES (Anime) ── */}
         {activeTab === 'episodes' && isAnime && (
-          <div className="mb-8 rounded-3xl overflow-hidden shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
+          <>
+          <div id="zord-player-anchor" className="mb-5 rounded-3xl shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
             <VideoPlayer
+              mediaIndex={media.index}
+              requestedEpisode={requestedEp}
               malId={String(id)}
               animeTitle={item.title}
               imageUrl={getBestImage(item.images)}
@@ -619,11 +708,14 @@ export default function AnimeDetail() {
               }}
             />
           </div>
+          <MediaSourcePanel type="anime" malId={String(id)} media={media} onOpen={openIndexed} accent="#7c3aed" />
+          </>
         )}
 
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
+            <MediaSourcePanel type="manga" malId={String(id)} media={media} onOpen={openIndexed} accent="#DC143C" />
             {loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
@@ -756,6 +848,34 @@ export default function AnimeDetail() {
           onNextChapter={currentChapterIdx < readingList.length - 1 ? () => openChapter(currentChapterIdx + 1) : null}
           onPrevChapter={currentChapterIdx > 0 ? () => openChapter(currentChapterIdx - 1) : null}
           onRetry={retryChapter}
+          onComplete={() => {
+            const n = parseFloat(currentChapter?.chapter);
+            if (!Number.isNaN(n)) completeItem('manga', String(id), n).catch(() => {});
+          }}
+          nextLabel={readingList[currentChapterIdx + 1] ? `الفصل ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
+        />
+      )}
+
+      {/* Reader for the user's own files */}
+      {localReader && (
+        <MangaReader
+          pages={localReader.pages}
+          loading={localReader.loading}
+          error={localReader.error}
+          chapterTitle={`${getDisplayTitle(item)} • الفصل ${localReader.num}`}
+          totalChapters={localEntries.length}
+          currentChapter={localPos + 1}
+          attribution={{ source: localReader.offline ? 'محفوظ على الجهاز' : (media.index?.sourceLabel || 'ملفاتي'), name: localReader.name }}
+          onPageChange={(pg, total) => {
+            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
+              unit: 'chapter', number: localReader.num, page: pg, pages: total });
+          }}
+          onComplete={() => completeItem('manga', String(id), localReader.num).catch(() => {})}
+          onClose={() => { localReqRef.current++; localRevokeRef.current?.(); localRevokeRef.current = null; setLocalReader(null); }}
+          onNextChapter={localPos >= 0 && localPos < localEntries.length - 1 ? () => openIndexed(localEntries[localPos + 1]) : null}
+          onPrevChapter={localPos > 0 ? () => openIndexed(localEntries[localPos - 1]) : null}
+          onRetry={() => { const e = localEntries[localPos]; if (e) openIndexed(e); }}
+          nextLabel={localEntries[localPos + 1] ? `الفصل ${localEntries[localPos + 1].num}` : undefined}
         />
       )}
     </div>

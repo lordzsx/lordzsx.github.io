@@ -20,6 +20,7 @@ import UpdatePopup from './components/UpdatePopup';
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import { updateLibraryOnce } from './lib/libraryUpdater';
+import { initSlidingWindow } from './lib/media/slidingWindow';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
 import Home from './pages/Home';
@@ -43,6 +44,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
 const Profile = lazy(() => import('./pages/Profile'));
 const LatestReleases = lazy(() => import('./pages/LatestReleases'));
+const News = lazy(() => import('./pages/News'));
 const Library = lazy(() => import('./pages/Library'));
 const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
 const Admin = lazy(() => import('./pages/Admin'));
@@ -52,6 +54,9 @@ const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
+
+// Set once the logo intro has played on this device.
+const INTRO_SEEN_KEY = 'zord_intro_seen';
 
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
 
@@ -91,7 +96,7 @@ function StartPage() {
       if (sessionStorage.getItem('zord_start_done')) return;
       sessionStorage.setItem('zord_start_done', '1');
       const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
-      const map = { discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
+      const map = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
       if (pathname === '/' && map[start]) navigate(map[start], { replace: true });
     } catch { /* ignore */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
@@ -165,6 +170,8 @@ const AuthenticatedApp = () => {
           <Route path="/character/:id" element={<CharacterDetail />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/latest" element={<LatestReleases />} />
+          <Route path="/news" element={<News />} />
+          <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/admin" element={<Admin />} />
@@ -218,16 +225,24 @@ function App() {
         rememberAccount(me);
       } catch {}
       welcomeUid.current = uid;
-      // The logo intro plays on every launch (Settings can turn it off).
-      if (localStorage.getItem('zord_intro_off') === '1') return;
-      // …but only once per app launch: index.html marks the session so a page
-      // refresh (or the app's own redirects) never replays it.
-      if (window.__mzIntroSeen) return;
+      // The logo intro plays ONCE — the very first time the app is opened on
+      // this device. Never again after a restart or a refresh (Settings can
+      // still replay it on demand).
+      try {
+        // People who used the app before this change already saw the intro.
+        const seenBefore = localStorage.getItem('zord_intro_off') === '1'
+          || Object.keys(localStorage).some(k => k.startsWith('zord_welcome_watched_'));
+        if (seenBefore) localStorage.setItem(INTRO_SEEN_KEY, '1');
+      } catch { /* ignore */ }
+      if (localStorage.getItem(INTRO_SEEN_KEY) === '1') return;
       setTimeout(() => {
         // If the user already moved (e.g. opened a card from Seasons), the
         // intro stays out of the way instead of interrupting them.
         if (welcomeCancelledRef.current) return;
         if (startPathRef.current !== null && pathRef.current !== startPathRef.current) return;
+        // Marked as seen the moment it starts, so closing or refreshing the
+        // app halfway through never brings it back.
+        try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* ignore */ }
         setShowWelcome(true);
       }, 60);
     })();
@@ -270,6 +285,8 @@ function App() {
   useEffect(() => {
     const run = () => {
       prefetchCommon();
+      // Offline window for Watching/Reading works (current + next only)
+      try { initSlidingWindow(); } catch { /* storage unavailable */ }
       updateLibraryOnce().catch(() => {});
       // Preload the code of the most used pages one by one while the app is
       // idle, so tapping them later opens instantly instead of downloading.
@@ -277,7 +294,7 @@ function App() {
       if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
       const pages = [
         () => import('./pages/AnimeDetail.jsx'), () => import('./pages/Discover'),
-        () => import('./pages/LatestReleases'), () => import('./pages/Library'),
+        () => import('./pages/LatestReleases'), () => import('./pages/News'), () => import('./pages/Library'),
         () => import('./pages/Seasons'), () => import('./pages/Schedule'),
         () => import('./pages/Profile'), () => import('./pages/Settings'),
         () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
@@ -388,7 +405,6 @@ function App() {
     localStorage.setItem(`zord_welcome_watched_${welcomeUid.current}`, '1');
     setShowWelcome(false);
   };
-  const handleWelcomeSkip = () => setShowWelcome(false);
 
   return (
     <AuthProvider>
@@ -416,7 +432,7 @@ function App() {
 
         {/* First-run / new-account welcome video (after splash & PIN) */}
         {!showSplash && (!isPinEnabled() || pinUnlocked) && showWelcome && (
-          <WelcomeVideo onEnded={handleWelcomeEnded} onSkip={handleWelcomeSkip} />
+          <WelcomeVideo onEnded={handleWelcomeEnded} />
         )}
 
         {/* Update popup — shown once after a new confirmed version, before the main app */}

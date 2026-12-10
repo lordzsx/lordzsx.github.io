@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { BookOpen, Film, FileText, FolderOpen, Loader2, X, ShieldCheck } from 'lucide-react';
 import MangaReader from '../components/MangaReader';
 import VideoPlayer from '../components/VideoPlayer';
-import { subtitleFileToUrl, guessSubtitleLang } from '../lib/subtitles';
+import { guessSubtitleLang } from '../lib/subtitles';
 
 const IMG = /\.(jpe?g|png|webp|gif|avif|bmp)$/i;
 // natural sort: page2 < page10
@@ -61,9 +61,9 @@ export default function LocalFiles() {
   const addSubs = async (files) => {
     const out = [];
     for (const f of [...files]) {
-      if (!/\.(srt|vtt)$/i.test(f.name)) continue;
+      if (!/\.(srt|vtt|ass|ssa)$/i.test(f.name)) continue;
       const lang = await guessSubtitleLang(f);
-      out.push({ lang, label: lang === 'ar' ? 'العربية' : 'English', url: track(await subtitleFileToUrl(f)), name: f.name });
+      out.push({ lang, label: lang === 'ar' ? 'العربية' : 'English', text: await f.text(), name: f.name });
     }
     setPendingSubs(prev => [...prev.filter(p => !out.some(o => o.lang === p.lang)), ...out]);
   };
@@ -107,8 +107,8 @@ export default function LocalFiles() {
             </span>
           </div>
           <label className="flex items-center justify-center gap-2 h-10 rounded-xl bg-muted/30 border border-border/40 text-xs font-bold text-foreground cursor-pointer">
-            <FileText size={14} /> إضافة ترجمة (.srt / .vtt)
-            <input type="file" className="hidden" accept=".srt,.vtt" multiple onChange={e => { addSubs(e.target.files); e.target.value = ''; }} />
+            <FileText size={14} /> إضافة ترجمة (.srt / .vtt / .ass)
+            <input type="file" className="hidden" accept=".srt,.vtt,.ass,.ssa" multiple onChange={e => { addSubs(e.target.files); e.target.value = ''; }} />
           </label>
           {pendingSubs.length > 0 && (
             <div className="flex flex-wrap gap-1.5">

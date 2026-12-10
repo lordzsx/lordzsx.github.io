@@ -1,10 +1,10 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Compass } from 'lucide-react';
+import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper } from 'lucide-react';
 
-// RTL layout: right→left = الرئيسية | استكشف | الأحدث | المكتبة | الجدول | المواسم
+// RTL layout: right→left = الرئيسية | الأخبار | الأحدث | المكتبة | الجدول | المواسم
 const NAV = [
   { path: '/',        label: 'الرئيسية', icon: HomeIcon },
-  { path: '/discover',label: 'استكشف', icon: Compass },
+  { path: '/news',    label: 'الأخبار', icon: Newspaper },
   { path: '/latest',  label: 'الأحدث',  icon: Zap },
   { path: '/library', label: 'المكتبة', icon: BookOpen },
   { path: '/schedule',label: 'الجدول', icon: CalendarDays },

@@ -63,6 +63,7 @@ export const TITLE_LANGS = [
 
 export const START_PAGES = [
   { id: 'home',     label: 'الرئيسية' },
+  { id: 'news',     label: 'الأخبار' },
   { id: 'discover', label: 'استكشف' },
   { id: 'library',  label: 'المكتبة' },
   { id: 'latest',   label: 'الأحدث' },

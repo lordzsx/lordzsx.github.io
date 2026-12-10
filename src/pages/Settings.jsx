@@ -12,14 +12,20 @@ import { exportData, importData, saveData, clearUserData } from '../lib/storage'
 import { base44 } from '@/api/base44Client';
 import { canAccessAdmin } from '@/lib/auditLog';
 import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
+import OfflineStorageSettings from '@/components/media/OfflineStorageSettings';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 
 const PLAYER_QUALITY_OPTIONS = ['تلقائي', '1080p', '720p', '480p'];
 const MANGA_BG_OPTIONS = [
-  { label: 'أسود', value: '#000000' },
-  { label: 'رمادي داكن', value: '#1a1a1a' },
-  { label: 'أبيض', value: '#ffffff' },
+  { label: 'أسود AMOLED', value: '#000000' },
+  { label: 'رمادي داكن', value: '#1c1c1e' },
+  { label: 'فاتح', value: '#f2f2f2' },
+];
+const READER_MODES = [
+  { id: 'rtl', label: 'يمين ← يسار' },
+  { id: 'ltr', label: 'يسار → يمين' },
+  { id: 'vertical', label: 'ويبتون' },
 ];
 const SUBTITLE_SIZES = ['صغير', 'متوسط', 'كبير'];
 const SUBTITLE_COLORS = [
@@ -90,12 +96,11 @@ function storageUsedKB() {
 /* global __APP_BUILD__ */
 const BUILD_ID = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const SECTIONS = [
-  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['data', 'البيانات'],
+  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['offline', 'التخزين'], ['data', 'البيانات'],
   ['security', 'الأمان'], ['account', 'الحساب'], ['about', 'حول التطبيق'],
 ];
 
 export default function Settings() {
-  const [introOn, setIntroOn] = useState(() => localStorage.getItem('zord_intro_off') !== '1');
   const navigate = useNavigate();
   const [importStatus, setImportStatus] = useState(null);
 
@@ -189,7 +194,7 @@ export default function Settings() {
 
   // Player prefs
   const [playerQuality, setPlayerQuality] = useState(() => localStorage.getItem('zord_quality') || 'تلقائي');
-  const [autoPlay, setAutoPlay] = useState(() => localStorage.getItem('zord_autoplay') === 'true');
+  const [autoPlay, setAutoPlay] = useState(() => localStorage.getItem('zord_autoplay') !== 'false');
   const [subtitleSize, setSubtitleSize] = useState(() => localStorage.getItem('zord_sub_size') || 'متوسط');
   const [subtitleColor, setSubtitleColor] = useState(() => localStorage.getItem('zord_sub_color') || '#ffffff');
   const [subtitleBg, setSubtitleBg] = useState(() => localStorage.getItem('zord_sub_bg') !== 'false');
@@ -198,6 +203,11 @@ export default function Settings() {
   const [mangaReadMode, setMangaReadMode] = useState(() => localStorage.getItem('zord_manga_mode') || 'vertical');
   const [mangaFlipDir, setMangaFlipDir] = useState(() => localStorage.getItem('zord_manga_flip') || 'rtl');
   const [dataSaver, setDataSaver] = useState(() => localStorage.getItem('zord_data_saver') === 'true');
+  const [readerMode, setReaderMode] = useState(() => {
+    const m = localStorage.getItem('zord_reader_mode') || 'vertical';
+    if (m === 'paged') return localStorage.getItem('zord_reader_rtl') === 'false' ? 'ltr' : 'rtl';
+    return m;
+  });
   const [mangaBg, setMangaBg] = useState(() => localStorage.getItem('zord_manga_bg') || '#000000');
 
   const savePref = (key, val) => localStorage.setItem(key, String(val));
@@ -378,11 +388,8 @@ export default function Settings() {
             {START_PAGES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </SettingRow>
-        <SettingRow icon={<Video size={15} className="text-red-500" />} label="فيديو الافتتاحية" sub={introOn ? 'يُعرض بملء الشاشة عند كل تشغيل' : 'متوقف'}>
-          <div className="flex items-center gap-2">
-            <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">شاهد</button>
-            <ToggleSwitch value={introOn} onChange={v => { setIntroOn(v); localStorage.setItem('zord_intro_off', v ? '0' : '1'); }} />
-          </div>
+        <SettingRow icon={<Video size={15} className="text-red-500" />} label="فيديو الافتتاحية" sub="يُعرض مرة واحدة فقط عند أول تشغيل للتطبيق">
+          <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">شاهد</button>
         </SettingRow>
         <SettingRow icon={<HardDrive size={15} className="text-orange-400" />} label="توفير البيانات" sub="صور أصغر في البطاقات وصفحات المانجا">
           <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
@@ -421,6 +428,9 @@ export default function Settings() {
         <SettingRow label="خلفية الترجمة" sub="صندوق داكن خلف النص">
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
         </SettingRow>
+        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="طريقة قراءة المانجا" sub="يمكن تغييرها أيضاً من داخل القارئ" stack>
+          <Segmented options={READER_MODES} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />
+        </SettingRow>
         <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="خلفية قارئ المانجا" sub="لون المسافات بين الصفحات">
           <div className="flex gap-2">
             {MANGA_BG_OPTIONS.map(c => (
@@ -430,6 +440,11 @@ export default function Settings() {
             ))}
           </div>
         </SettingRow>
+      </Section>
+
+      {/* ── Offline storage (sliding window) ── */}
+      <Section id="offline" title="التخزين دون اتصال" icon={HardDrive} delay={0.075}>
+        <OfflineStorageSettings />
       </Section>
 
       {/* ── Data ── */}
