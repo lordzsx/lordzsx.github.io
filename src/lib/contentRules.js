@@ -29,3 +29,5 @@ export const ALWAYS_BLOCKED_GENRE_IDS = [28]; // Boys Love
 
 // 6) تصنيفات تظهر للحساب المستثنى فقط (في الفلتر والبطاقات والأحدث والمواسم)، وتبقى محجوبة عن غيره
 export const WHITELIST_VISIBLE_GENRE_IDS = [26]; // Girls Love
+[49]; // Erotica
+[12]; // Hentai
