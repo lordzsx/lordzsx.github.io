@@ -1,3 +1,4 @@
+import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
@@ -90,6 +91,8 @@ export default function Discover() {
   const [showFilters, setShowFilters] = useState(false);
   const loaderRef = useRef(null);
   const [moreFailed, setMoreFailed] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
 
   // Filters (all inside the sheet) — restored from session unless URL overrides
   const [filterYear, setFilterYear] = useState(_s.filterYear || '');
@@ -162,6 +165,7 @@ export default function Discover() {
     setCurrentPage(1);
     setHasMore(true);
     setMoreFailed(false);
+    setLoadError(false);
 
     jikanList(buildUrl(1), { signal: controller.signal })
       .then(({ items, hasNext }) => {
@@ -178,9 +182,10 @@ export default function Discover() {
       })
       .catch(err => {
         if (err.name === 'AbortError') return;
+        setLoadError(true);
         setLoading(false);
       });
-  }, [buildUrl]);
+  }, [buildUrl, retryTick]);
 
   // Load more pages for infinite scroll
   const loadMore = useCallback(async () => {
@@ -338,6 +343,8 @@ export default function Discover() {
             </div>
           ))}
         </div>
+      ) : loadError && items.length === 0 ? (
+        <div className="py-16 px-2"><ListError message="تعذّر الاتصال بالمصدر (قد يكون مشغولاً). حاول مرة أخرى." onRetry={() => setRetryTick(t => t + 1)} /></div>
       ) : items.length === 0 && !loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-muted/30 flex items-center justify-center mb-3"><Search size={22} className="text-muted-foreground" /></div>
