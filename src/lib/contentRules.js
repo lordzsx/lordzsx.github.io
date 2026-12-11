@@ -11,3 +11,9 @@ export const BLOCKED_GENRE_IDS = [
 
 // 2) بريد لا يُطبَّق عليه أي حجب
 export const WHITELIST_EMAIL = 'kh.m.ezzi2023@gmail.com';
+
+// 5) محجوب دائماً، حتى عن الحساب المستثنى أعلاه
+export const ALWAYS_BLOCKED_GENRE_IDS = [28]; // Boys Love
+
+// 6) تصنيفات تظهر للحساب المستثنى فقط (في الفلتر والبطاقات والأحدث والمواسم)، وتبقى محجوبة عن غيره
+export const WHITELIST_VISIBLE_GENRE_IDS = [26]; // Girls Love

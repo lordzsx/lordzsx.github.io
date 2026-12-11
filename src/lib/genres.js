@@ -47,3 +47,6 @@ export const presentGenreIds = (items = []) => {
   for (const it of items) for (const g of GENRES) if (!out.has(g.id) && itemHasGenre(it, g)) out.add(g.id);
   return out;
 };
+
+/** Shown in the filter only for the whitelisted account. */
+export const WHITELIST_ONLY_GENRES = [{ group: 'genre', id: 26, en: 'Girls Love', ar: 'حب الفتيات' }];

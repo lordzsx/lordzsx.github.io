@@ -5,7 +5,7 @@
  * Whitelist: kh.m.ezzi2023@gmail.com (bypass all restrictions)
  */
 
-import { BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules';
+import { ALWAYS_BLOCKED_GENRE_IDS, WHITELIST_VISIBLE_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules';
 
 const BLOCKED_GENRE_IDS = new Set(GENRE_LIST);
 const BLOCKED_RATINGS = new Set(RATING_LIST);
@@ -24,8 +24,17 @@ export function isWhitelisted() {
  * Returns true if the item should be BLOCKED (filtered out)
  * Only blocks if the prohibited category is the PRIMARY classification
  */
+/** Genre ids to exclude from API requests for the current account. */
+export function adultGenreIds() {
+  const all = [...new Set([...GENRE_LIST, ...ALWAYS_BLOCKED_GENRE_IDS])];
+  return isWhitelisted() ? all.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id)) : all;
+}
+
 export function isBlocked(item) {
-  if (isWhitelisted()) return false;
+  if (isWhitelisted()) {
+    const gs = [...(item?.genres || []), ...(item?.explicit_genres || [])];
+    return gs.some(g => ALWAYS_BLOCKED_GENRE_IDS.includes(g.mal_id));
+  }
   if (!item) return true;
 
   // Check rating — hard block on Rx
@@ -60,7 +69,6 @@ export function isBlocked(item) {
  * Filter an array of Jikan API items
  */
 export function filterItems(items = []) {
-  if (isWhitelisted()) return items;
   return items.filter(item => !isBlocked(item));
 }
 

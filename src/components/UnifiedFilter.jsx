@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal, Search, X, Wand2 } from 'lucide-react';
-import { GENRES, GENRE_GROUPS, genreById } from '@/lib/genres';
+import { GENRES, GENRE_GROUPS, genreById, WHITELIST_ONLY_GENRES } from '@/lib/genres';
+import { isWhitelisted } from '@/lib/contentFilter';
 
 /**
  * The ONE filter used everywhere in My Zord (Discover, Library, Anime, Manga, Favorites…).
@@ -88,7 +89,8 @@ export default function UnifiedFilter({
 
   const genreList = useMemo(() => {
     const q = gq.trim().toLowerCase();
-    return GENRES.filter(g => (!availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
+    const base = isWhitelisted() ? [...GENRES, ...WHITELIST_ONLY_GENRES] : GENRES;
+    return base.filter(g => (!availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
       && (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q)));
   }, [gq, gGroup, availableGenres, value.genres, value.exclude]);
 

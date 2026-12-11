@@ -1,8 +1,7 @@
-import { BLOCKED_GENRE_IDS } from '../lib/contentRules';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
-import { filterItems } from '../lib/contentFilter';
+import { filterItems, adultGenreIds } from '../lib/contentFilter';
 import { jikanList } from '../lib/jikan';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
@@ -58,7 +57,6 @@ const SORT_OPTIONS = [
 ];
 
 // Adult categories (Hentai / Erotica / BL / GL) are always excluded
-const ADULT_GENRE_IDS = BLOCKED_GENRE_IDS;
 
 const currentYear = new Date().getFullYear();
 
@@ -71,6 +69,7 @@ function saveDiscoverState(s) {
 }
 
 export default function Discover() {
+  const ADULT_GENRE_IDS = adultGenreIds();
   useScrollRestoration('discover');
 
   // قراءة معاملات URL (genreId و type و q)
