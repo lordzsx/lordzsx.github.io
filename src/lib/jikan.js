@@ -28,6 +28,7 @@ function readCache(path) {
     if (!raw) return null;
     const entry = JSON.parse(raw);
     if (!entry || typeof entry !== 'object') return null;
+    if (Array.isArray(entry.data) && entry.data.length === 0) return null; // never serve a cached empty list
     return entry; // { data, pagination, ts }
   } catch { return null; }
 }
@@ -52,6 +53,7 @@ function pruneOldest(fraction) {
 }
 
 function writeCache(path, json) {
+  if (Array.isArray(json?.data) && json.data.length === 0) return; // don't cache empty lists
   try {
     if (typeof localStorage === 'undefined') return;
     const payload = JSON.stringify({ data: json.data, pagination: json.pagination, ts: Date.now() });
