@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { memo, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
@@ -72,7 +72,7 @@ function partOrder(a, b) {
  * The newest part is the folder cover; tapping opens the full parts list
  * in a sheet so the grid keeps its even rows.
  */
-export default function FranchiseFolder({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
+function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
   const [open, setOpen] = useState(false);
 
   // Cover = the newest released part (official release date when known,
@@ -90,11 +90,14 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
     .replace(/\s*:\s*.+/, '')
     .trim() || cover.title;
 
-  // Parts grouped by type, chronological inside each type.
-  const buckets = {};
-  group.forEach(p => { const b = typeBucket(p.type, p.section); (buckets[b] = buckets[b] || []).push(p); });
-  BUCKET_ORDER.forEach(b => { if (buckets[b]) buckets[b].sort(partOrder); });
-  const sections = BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: BUCKET_LABEL[b], items: buckets[b] }));
+  // Parts grouped by type, chronological inside each type (only computed while the sheet is open).
+  const sections = useMemo(() => {
+    if (!open) return [];
+    const buckets = {};
+    group.forEach(p => { const b = typeBucket(p.type, p.section); (buckets[b] = buckets[b] || []).push(p); });
+    BUCKET_ORDER.forEach(b => { if (buckets[b]) buckets[b].sort(partOrder); });
+    return BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: BUCKET_LABEL[b], items: buckets[b] }));
+  }, [open, group]);
 
   const handlePartClick = (item) => {
     setOpen(false);
@@ -103,33 +106,20 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
 
   return (
     <>
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        whileHover={{ y: -4, transition: { duration: 0.2 } }}
+      <div
         onClick={() => setOpen(true)}
         className="group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border border-border/50 hover:border-neon/20 transition-all duration-300 cursor-pointer select-none"
       >
         {/* Cover — newest part + stack hint for the older ones */}
         <div className="aspect-[3/4] relative overflow-hidden bg-muted/20">
-          {partsCount >= 3 && (
-            <div className="absolute inset-0 opacity-40" style={{ transform: 'translate(-7px, 7px)' }}>
-              {coverImg && <img src={coverImg} alt="" className="w-full h-full object-cover" />}
-            </div>
-          )}
-          {partsCount >= 2 && (
-            <div className="absolute inset-0 opacity-65" style={{ transform: 'translate(-3.5px, 3.5px)' }}>
-              {coverImg && <img src={coverImg} alt="" className="w-full h-full object-cover" />}
-            </div>
-          )}
+          {partsCount >= 2 && <div className="absolute inset-0 bg-black/30" style={{ boxShadow: 'inset -6px 6px 0 rgba(255,255,255,0.08)' }} />}
           <div className="absolute inset-0 overflow-hidden">
             {coverImg ? (
               <img
                 src={coverImg}
                 alt={cover.title}
                 className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                loading="lazy"
+                loading="lazy" decoding="async"
               />
             ) : (
               <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-deep-sea/20 to-charcoal">
@@ -156,7 +146,7 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
           <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{seriesName}</h3>
           <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{partsCount} أجزاء · مجلد</span>
         </div>
-      </motion.div>
+      </div>
 
       {/* All parts of the folder */}
       <AnimatePresence>
@@ -225,3 +215,4 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
     </>
   );
 }
+export default memo(FranchiseFolderImpl);

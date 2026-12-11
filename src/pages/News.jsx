@@ -70,9 +70,9 @@ function NewsCard({ a, index }) {
           <Newspaper size={34} style={{ color }} className="opacity-70" />
         </div>
       )}
-      <div className="px-5 pt-4 pb-4">
-        <h2 className="text-[16.5px] font-bold text-white leading-[1.65]" dir="auto">{a.headline}</h2>
-        <p className="mt-3 text-[11.5px] text-white/45">{timeAgo(a.published_at)}</p>
+      <div className="px-4 pt-3 pb-3">
+        <h2 className="text-[13.5px] font-bold text-white leading-[1.7]" dir="auto">{a.headline}</h2>
+        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at)}</p>
       </div>
     </motion.button>
   );

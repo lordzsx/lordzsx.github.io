@@ -8,8 +8,8 @@ const Profile = lazy(() => import('./Profile'));
 const Dashboard = lazy(() => import('./Dashboard'));
 
 const TABS = [
-  { path: '/profile', label: 'ملفي', Icon: UserCircle, C: Profile },
-  { path: '/dashboard', label: 'إحصائياتي', Icon: BarChart3, C: Dashboard },
+  { path: '/profile', label: 'الملف الشخصي', Icon: UserCircle, C: Profile },
+  { path: '/dashboard', label: 'الإحصائيات', Icon: BarChart3, C: Dashboard },
 ];
 
 /** Profile and statistics in one page with a tab bar. */

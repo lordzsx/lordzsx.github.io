@@ -40,3 +40,10 @@ export const itemHasGenre = (item, g) => {
   const s = String(item?.genre || '').toLowerCase();
   return !!s && (s.includes(g.en.toLowerCase()) || s.includes(g.ar));
 };
+
+/** Genre ids that actually occur in the given library items (only these are offered in the filter). */
+export const presentGenreIds = (items = []) => {
+  const out = new Set();
+  for (const it of items) for (const g of GENRES) if (!out.has(g.id) && itemHasGenre(it, g)) out.add(g.id);
+  return out;
+};

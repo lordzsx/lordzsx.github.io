@@ -9,7 +9,7 @@ import { readAccounts } from '@/lib/accountsStore';
 import AccountSheet from '@/components/accounts/AccountSheet';
 
 const DRAWER_ITEMS = [
-  { path: '/profile', icon: UserCircle, label: 'ملفي', sub: 'ملفك الشخصي وإحصائياتك' },
+  { path: '/profile', icon: UserCircle, label: 'الملف الشخصي', sub: 'حسابك وأعمالك المفضلة والإحصائيات' },
   { path: '/settings', icon: SettingsIcon, label: 'الإعدادات', sub: 'المظهر واللغة والإشعارات والحساب' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop', sub: 'آخر الإصدارات مرتبة' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },

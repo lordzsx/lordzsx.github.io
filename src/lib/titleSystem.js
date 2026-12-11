@@ -27,6 +27,9 @@ function titleLang() {
 if (typeof window !== 'undefined') window.addEventListener('zord_appearance', () => { _titleLang = null; });
 
 export function getDisplayTitle(item = {}) {
+  // Non-Japanese comics (manhwa / manhua) always show their English name
+  const kind = String(item.type || '').toLowerCase();
+  if (kind === 'manhwa' || kind === 'manhua') { const en = (item.title_english || '').trim(); if (en) return en; }
   const pref = titleLang();
   if (pref === 'english') { const en = (item.title_english || '').trim(); if (en) return en; }
   // MAL's `title` is the curated primary name — the official / most-famous one.

@@ -129,6 +129,11 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       const inLib = (e) => getSection(e.type).some(i => String(i.malId) === e.malId);
       const rest = l.filter(e => !(e.type === type && e.malId === String(malId)));
       if (!rest.length) { onClose(); return; }
+      if (rest.every(inLib)) {
+        const k = franchiseKey(l);
+        for (const e of l) { const ex = getSection(e.type).find(i => String(i.malId) === e.malId); if (ex && ex.franchiseId !== k) updateItem(e.type, ex.id, { franchiseId: k }); }
+        onClose(); return;
+      }
       setList(l);
       setSel(new Set(rest.filter(e => !inLib(e)).map(e => `${e.type}:${e.malId}`)));
     }).catch(() => onClose());

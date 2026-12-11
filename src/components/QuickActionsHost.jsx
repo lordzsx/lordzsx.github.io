@@ -1,3 +1,4 @@
+import { askFranchise } from '@/lib/franchiseSync';
 import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -99,6 +100,7 @@ export default function QuickActionsHost() {
         title_japanese: rawItem.title_japanese || '',
         synonyms: (rawItem.title_synonyms || []).join(','),
       });
+      askFranchise(section, norm.malId, status);
     }
     setTick(t => t + 1);
   };

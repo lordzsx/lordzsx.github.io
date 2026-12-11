@@ -1,3 +1,4 @@
+import { askFranchise } from '@/lib/franchiseSync';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Eye, CheckCircle, Clock, Pause, Trash2, Heart, X } from 'lucide-react';
@@ -79,6 +80,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
       updateItem(section, existing.id, { status: value });
     } else {
       addItem(section, { title, score: score || null, imageUrl, status: value, notes: '', malId: String(malId), type: section === 'anime' ? 'TV' : 'Manga', genre: '' });
+      askFranchise(section, malId, value);
     }
     setOpen(false);
   };

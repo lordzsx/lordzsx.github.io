@@ -262,10 +262,18 @@ export default function AnimeDetail() {
       const cur = byNum.get(k);
       if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
     }
-    // Only chapters that can actually be read inside the app are listed.
-    const known = [...byNum.values()].filter(c => c.pages && !c.externalUrl);
+    // Complete list from chapter 1 to the latest known chapter. Chapters that
+    // cannot be read yet stay in the list (dimmed), without any status text.
+    const known = [...byNum.values()];
+    const maxNum = Math.max(0, Number(item?.chapters) || 0, latestCh || 0, ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
+    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
+    if (maxNum <= 5000) {
+      for (let n = 1; n <= maxNum; n++) {
+        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
+      }
+    }
     return known.sort((a, b) => (a.num - b.num));
-  }, [mdxChapters, chLang]);
+  }, [mdxChapters, chLang, item?.chapters, latestCh]);
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -294,7 +302,7 @@ export default function AnimeDetail() {
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
-      setReaderError('هذا الفصل قيد التجهيز حالياً');
+      setReaderError('هذا الفصل غير متاح للقراءة حالياً');
       return;
     }
     setCurrentChapterIdx(idx);
@@ -324,7 +332,7 @@ export default function AnimeDetail() {
       const saver = localStorage.getItem('zord_data_saver') === 'true';
       const pages = await getChapterPages(chapter.id, saver);
       if (req !== readerReqRef.current) return;
-      if (!pages.length) throw new Error('هذا الفصل قيد التجهيز حالياً');
+      if (!pages.length) throw new Error('هذا الفصل غير متاح للقراءة حالياً');
       setStartPage(toPage(pages.length));
       setReaderPages(pages);
     } catch (err) {
@@ -336,6 +344,24 @@ export default function AnimeDetail() {
   }, [readingList, id, item]);
 
   // Closing the reader before the chapter is finished drops this work's cache.
+  // One primary button: read/watch now, or continue where the user stopped
+  const contAll = getContinueFor(isAnime ? 'anime' : 'manga', String(id));
+  const hasProgress = marks.size > 0 || !!contAll;
+  const pendingCont = useRef(false);
+  useEffect(() => {
+    if (!pendingCont.current || isAnime || !readingList.length) return;
+    pendingCont.current = false;
+    const c = getContinueFor('manga', String(id));
+    const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1;
+    openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0);
+  }, [readingList]); // eslint-disable-line react-hooks/exhaustive-deps
+  const onPrimary = () => {
+    if (isAnime) { setActiveTab('episodes'); return; }
+    setActiveTab('chapters');
+    if (readingList.length) { pendingCont.current = true; setTimeout(() => { pendingCont.current = false; const c = getContinueFor('manga', String(id)); const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1; openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0); }, 0); }
+    else pendingCont.current = true;
+  };
+
   const closeReader = useCallback(() => {
     readerReqRef.current++;
     readerRevokeRef.current?.();
@@ -563,9 +589,9 @@ export default function AnimeDetail() {
                 {getDisplayTitle(item)}
                 {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">تم النسخ</span>}
               </h1>
-              {(item.title_english && item.title_english !== item.title) && (
+              {(item.title_english && item.title_english !== getDisplayTitle(item)) && (
                 <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2.5">
-                  {item.title_english && item.title_english !== item.title && (
+                  {item.title_english && item.title_english !== getDisplayTitle(item) && (
                     <span className="text-[11px] text-white/40">{item.title_english}</span>
                   )}
                 </div>
@@ -597,11 +623,19 @@ export default function AnimeDetail() {
           <div className="space-y-2">
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }}
-                onClick={() => setActiveTab(isAnime ? 'episodes' : 'chapters')}
+                onClick={onPrimary}
                 disabled={notReleased(item.status)}
-                className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white text-sm font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
-                {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
-                {marks.size > 0 ? (isAnime ? 'أكمل المشاهدة' : 'أكمل القراءة') : (isAnime ? 'شاهد الآن' : 'اقرأ الآن')}
+                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
+                <span className="flex items-center gap-2 text-sm">
+                  {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
+                  {hasProgress ? (isAnime ? 'تابع المشاهدة' : 'تابع القراءة') : (isAnime ? 'شاهد الآن' : 'اقرأ الآن')}
+                  {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? 'الحلقة' : 'الفصل'} {contAll.number}</span>}
+                </span>
+                {contAll?.pages > 0 && (
+                  <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir="rtl">
+                    <span className="block h-full rounded-full bg-white" style={{ width: `${Math.min(100, Math.round(((contAll.page || 0) + 1) / contAll.pages * 100))}%` }} />
+                  </span>
+                )}
               </motion.button>
               <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label="المفضلة"
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
@@ -806,28 +840,12 @@ export default function AnimeDetail() {
               </div>
             ) : (() => {
               const cont = getContinueFor('manga', String(id));
-              const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && String(c.chapter) === String(cont.number))) : -1;
               const q = chSearch.trim().toLowerCase();
               const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
               const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
               const visible = filtered.slice(0, chShown);
               return (
                 <div className="space-y-3">
-                  {contIdx >= 0 && (
-                    <button onClick={() => openChapter(contIdx, cont.page || 0)}
-                      className="w-full px-4 pt-3 pb-3 rounded-2xl bg-gradient-to-l from-red-600 to-red-700 text-white text-right">
-                      <span className="flex items-center justify-between gap-3">
-                        <span className="text-sm font-black">تابع القراءة</span>
-                        <span className="text-xs font-bold text-white/85">الفصل {cont.number} • صفحة {(cont.page || 0) + 1}{cont.pages ? ` من ${cont.pages}` : ''}</span>
-                      </span>
-                      {cont.pages > 0 && (
-                        <span className="block mt-2.5 h-1.5 rounded-full bg-black/30 overflow-hidden" dir="rtl">
-                          <span className="block h-full rounded-full bg-white" style={{ width: `${Math.min(100, Math.round(((cont.page || 0) + 1) / cont.pages * 100))}%` }} />
-                        </span>
-                      )}
-                    </button>
-                  )}
-
                   {/* One bar: search + order + start */}
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
@@ -852,7 +870,7 @@ export default function AnimeDetail() {
                       const read = ch.chapter != null && marks.has(String(ch.chapter));
                       const otherLang = ch.lang && ch.lang !== chLang && !ext;
                       return (
-                        <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'}`}>
+                        <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'} ${ext ? 'opacity-45' : ''}`}>
                           <button onClick={() => openChapter(idx)} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>

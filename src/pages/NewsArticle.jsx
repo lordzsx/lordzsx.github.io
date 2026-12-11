@@ -1,7 +1,26 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Share2, Newspaper, Loader2 } from 'lucide-react';
+import NewsWorkCard from '@/components/NewsWorkCard';
 import { articleKey, timeAgo, CAT_COLOR, NEWS_CACHE_KEY } from './News';
+
+/** Quick-facts block for news not tied to an anime/manga in the app (games, films, industry…). */
+function NewsFacts({ a, paragraphs, color }) {
+  const points = paragraphs.join(' ').split(/(?<=[.!؟?])\s+/).map(x => x.trim()).filter(x => x.length > 25).slice(0, 4);
+  if (points.length < 2) return null;
+  return (
+    <section className="mt-8 rounded-3xl bg-[#13161b] border border-white/[0.08] p-4">
+      <p className="text-[10px] font-bold mb-3" style={{ color }}>أهم النقاط{a.category ? ` • ${a.category}` : ''}</p>
+      <ul className="space-y-2.5">
+        {points.map((p, i) => (
+          <li key={i} className="flex gap-2.5 text-[12.5px] leading-[1.8] text-white/80" dir="auto">
+            <span className="mt-2 w-1.5 h-1.5 rounded-full flex-shrink-0" style={{ background: color }} />{p}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
 /** One news article inside the app (title, source, time, image, story, source link). */
 export default function NewsArticle() {
@@ -53,7 +72,7 @@ export default function NewsArticle() {
 
       {state === 'ok' && a && (
         <article className="max-w-2xl mx-auto px-5">
-          <h1 className="text-center text-[22px] font-bold text-white leading-[1.7] mt-4" dir="auto">{a.headline}</h1>
+          <h1 className="text-center text-[18px] font-bold text-white leading-[1.7] mt-4" dir="auto">{a.headline}</h1>
 
           <div className="flex items-center gap-3 mt-6">
             <span className="w-12 h-12 rounded-full flex items-center justify-center text-white font-black text-lg flex-shrink-0" style={{ background: `${color}33`, color }}>
@@ -70,19 +89,11 @@ export default function NewsArticle() {
           )}
 
           <div className="mt-6 space-y-4">
-            {paragraphs.map((p, i) => <p key={i} className="text-[15px] leading-[2] text-white/85 text-justify" dir="auto">{p}</p>)}
+            {paragraphs.map((p, i) => <p key={i} className="text-[13.5px] leading-[1.95] text-white/85 text-justify" dir="auto">{p}</p>)}
           </div>
 
-          {a.work?.malId && (
-            <button onClick={() => navigate(`/discover/${a.work.type}/${a.work.malId}`)}
-              className="mt-8 w-full flex items-center justify-between gap-3 rounded-2xl bg-[#13161b] border border-white/[0.08] px-4 h-14 active:scale-[0.99] transition-transform">
-              <span className="min-w-0 text-right">
-                <span className="block text-[10px] text-white/45">{a.work.type === 'anime' ? 'الأنمي في التطبيق' : 'المانجا في التطبيق'}</span>
-                <span className="block text-sm font-black text-emerald-400 truncate" dir="auto">{a.work.title}</span>
-              </span>
-              <ArrowRight size={18} className="text-white/50 rotate-180 flex-shrink-0" />
-            </button>
-          )}
+          {a.work?.malId && <NewsWorkCard work={a.work} />}
+          {!a.work?.malId && <NewsFacts a={a} paragraphs={paragraphs} color={color} />}
           {a.source_url && (
             <p className="mt-8 text-sm text-white/60">المصدر: <a href={a.source_url} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-4">{a.source_name || 'رابط الخبر'}</a></p>
           )}

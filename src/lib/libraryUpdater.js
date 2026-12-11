@@ -18,7 +18,7 @@ import { getSection, updateItem, addNotification } from './storage';
 import { dispatch } from './notificationService';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
-const STALE_MS = 6 * 60 * 60 * 1000;        // 6 hours
+const STALE_MS = 60 * 60 * 1000;            // 1 hour
 const RUN_THROTTLE = 30 * 60 * 1000;        // min 30 min between full runs
 const RUN_KEY = 'zord_libup_last_run';
 const SENT_KEY = 'zord_libup_sent';
@@ -73,9 +73,13 @@ function fireNotif(item, section, number, label) {
   dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, true).catch(() => {});
 }
 
+let ranThisLaunch = false;
 export async function updateLibraryOnce() {
   const now = Date.now();
-  if (now - parseInt(localStorage.getItem(RUN_KEY) || '0') < RUN_THROTTLE) return;
+  // The first run after the app is opened always goes through (full close → reopen refreshes);
+  // later calls in the same session are throttled.
+  if (ranThisLaunch && now - parseInt(localStorage.getItem(RUN_KEY) || '0') < RUN_THROTTLE) return;
+  ranThisLaunch = true;
   localStorage.setItem(RUN_KEY, String(now));
 
   const sent = loadSent();
@@ -83,7 +87,7 @@ export async function updateLibraryOnce() {
 
   // Pace the refresh: a bounded number of stale items per run so opening the
   // app never floods the network (the rest refresh on later opens).
-  const MAX_PER_RUN = 12;
+  const MAX_PER_RUN = 30;
   let processed = 0;
 
   for (const section of ['anime', 'manga']) {

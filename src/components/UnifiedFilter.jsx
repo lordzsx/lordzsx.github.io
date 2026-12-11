@@ -78,6 +78,7 @@ export default function UnifiedFilter({
   open, onClose, value, onChange, defaultSort = '',
   facets = ['sort', 'type', 'status', 'year', 'season', 'rating', 'score', 'genres'],
   options = {}, multiType = false, allowExclude = false, presets = null, resultCount = null,
+  availableGenres = null,
 }) {
   const [gq, setGq] = useState('');
   const [gGroup, setGGroup] = useState('all');
@@ -87,8 +88,9 @@ export default function UnifiedFilter({
 
   const genreList = useMemo(() => {
     const q = gq.trim().toLowerCase();
-    return GENRES.filter(g => (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q)));
-  }, [gq, gGroup]);
+    return GENRES.filter(g => (!availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
+      && (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q)));
+  }, [gq, gGroup, availableGenres, value.genres, value.exclude]);
 
   const toggleType = (v) => set({ types: multiType ? (value.types.includes(v) ? value.types.filter(x => x !== v) : [...value.types, v]) : (value.types[0] === v ? [] : [v]) });
   const tapGenre = (id) => {
@@ -161,13 +163,13 @@ export default function UnifiedFilter({
                 </Group>
               )}
               {has('genres') && (
-                <Group title={`التصنيفات والوسوم (${GENRES.length})`}>
+                <Group title={`التصنيفات والوسوم (${availableGenres ? availableGenres.size : GENRES.length})`}>
                   <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-muted/20 border border-border/30 mb-3">
                     <Search size={14} className="text-muted-foreground" />
                     <input value={gq} onChange={e => setGq(e.target.value)} placeholder="ابحث عن تصنيف أو وسم…" className="flex-1 bg-transparent outline-none text-sm text-foreground" />
                   </div>
                   <div className="flex gap-2 mb-3 overflow-x-auto scrollbar-hide">
-                    {[{ key: 'all', label: 'الكل' }, ...GENRE_GROUPS].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.label}</button>)}
+                    {[{ key: 'all', label: 'الكل' }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && availableGenres.has(x.id)))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.label}</button>)}
                   </div>
                   {allowExclude && <p className="text-[10px] text-muted-foreground mb-2">اضغط للإظهار فقط • ✕ للإخفاء</p>}
                   <div className="flex flex-wrap gap-2">

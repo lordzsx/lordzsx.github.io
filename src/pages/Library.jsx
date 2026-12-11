@@ -8,6 +8,7 @@ import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { libraryMatches } from '../lib/libraryFilter';
+import { presentGenreIds } from '../lib/genres';
 import { getFavorites } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { motion } from 'framer-motion';
@@ -179,6 +180,8 @@ export default function Library() {
   const allItems = section === 'anime' ? animeItems : mangaItems;
 
   const favorites = getFavorites();
+  // Only the genres/tags that exist in the current section (anime and manga are separate)
+  const libGenres = presentGenreIds(allItems);
 
   const statusCounts = {};
   statuses.forEach(label => { statusCounts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length; });
@@ -435,6 +438,7 @@ export default function Library() {
         facets={['sort', 'type', 'year', 'score', 'genres']} multiType allowExclude
         options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }}
         resultCount={filtered.length}
+        availableGenres={libGenres}
       />
 
     </div>

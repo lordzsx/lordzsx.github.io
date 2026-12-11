@@ -2,6 +2,8 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Trophy, Layers, Star, Tv, BookOpen, TrendingUp } from 'lucide-react';
 import { getSection } from '@/lib/storage';
+import { calcXP, getRankInfo } from '@/lib/ranks';
+import RankProgress from '@/components/profile/RankProgress';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import {
   PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend,
@@ -125,6 +127,8 @@ export default function Dashboard() {
     { icon: Star,   label: 'متوسط التقييم',  value: stats.avgScore, sub: `${stats.favorites} مفضلة`, color: ANIME_COLOR },
   ];
 
+  const rankXP = calcXP(getSection('anime'), getSection('manga'));
+  const rankInfo = getRankInfo(rankXP);
   const empty = stats.totalAnime === 0 && stats.totalManga === 0;
 
   return (
@@ -133,9 +137,22 @@ export default function Dashboard() {
 
         {/* العنوان */}
         <div className="px-1">
-          <h1 className="text-lg font-black text-white">لوحة الإحصائيات</h1>
+          <h1 className="text-lg font-black text-white">إحصائياتي</h1>
           <p className="text-[10.5px] text-muted-foreground mt-0.5">نظرة شاملة على تقدمك في الأنمي والمانجا</p>
         </div>
+
+        {/* المستوى والرتبة (منقول من الملف الشخصي) */}
+        <RankProgress
+          rank={rankInfo.rank}
+          rankIdx={rankInfo.rankIdx}
+          levelLabel={rankInfo.levelLabel}
+          pct={rankInfo.pct}
+          nextRank={rankInfo.nextRank}
+          xpInRank={rankInfo.xpInRank}
+          xpForNext={rankInfo.xpForNext}
+          totalXP={rankXP}
+          completedWorks={stats.completedWorks}
+        />
 
         {/* ساعات المشاهدة */}
         <motion.div

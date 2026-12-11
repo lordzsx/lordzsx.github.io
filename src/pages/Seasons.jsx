@@ -508,6 +508,8 @@ function SeasonCard({ item, index, onClick }) {
       onClick={onClick}
       onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id, item); }}
       onLongPress={() => openQuickActions(item, 'anime')}
+      selectItem={item}
+      selectSection="anime"
     />
   );
 }

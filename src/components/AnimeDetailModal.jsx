@@ -1,3 +1,4 @@
+import { askFranchise } from '@/lib/franchiseSync';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye } from 'lucide-react';
@@ -50,6 +51,7 @@ export default function AnimeDetailModal({ item, onClose }) {
       airingStatus: item.status || null,
     };
     addItem(section, newItem);
+    askFranchise(section, item.mal_id, status);
     setAdded(status);
   };
 

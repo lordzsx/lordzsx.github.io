@@ -6,6 +6,7 @@ import { getSection, getFavorites, toggleFavorite, bulkUpdateItems, useLibraryVe
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
+import { presentGenreIds } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { libraryMatches } from '../lib/libraryFilter';
 import LibraryContextMenu from '../components/LibraryContextMenu';
@@ -44,6 +45,7 @@ export default function Anime() {
 
   const allItems = useMemo(() => getSection('anime'), [refresh]);
   const favorites = useMemo(() => getFavorites(), [refresh]);
+  const availableGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
 
   const filtered = useMemo(() => {
     let items = allItems;
@@ -158,7 +160,7 @@ export default function Anime() {
         onApply={handleBulkApply}
         onCancel={handleCancelSelection}
       />
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} facets={['year', 'score', 'genres']} allowExclude resultCount={filtered.length} />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} facets={['year', 'score', 'genres']} allowExclude resultCount={filtered.length} availableGenres={availableGenres} />
     </div>
   );
 }

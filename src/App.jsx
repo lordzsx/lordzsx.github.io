@@ -21,6 +21,8 @@ import UpdatePopup from './components/UpdatePopup';
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import MultiSelectBar from './components/MultiSelectBar';
+import FranchiseAskHost from './components/work/FranchiseAskHost';
+import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
@@ -312,6 +314,7 @@ function App() {
       // Silent next-chapter/episode cache cleanup (works that left Watching/Reading)
       try { initSilentCache(); } catch { /* storage unavailable */ }
       updateLibraryOnce().catch(() => {});
+      setTimeout(() => { runFranchiseBackfill().catch(() => {}); }, 6000);
       checkNewsForLibrary();
       // Preload the code of the most used pages one by one while the app is
       // idle, so tapping them later opens instantly instead of downloading.
@@ -445,6 +448,7 @@ function App() {
             <AuthenticatedApp />
             <QuickActionsHost />
             <MultiSelectBar />
+            <FranchiseAskHost />
           </div>
         </Router>
 

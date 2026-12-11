@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Clock, Play, Tv, BookOpen, Sparkles, Trash2 } from 'lucide-react';
+import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
 
 const MAX_LOG = 30;
 
@@ -169,23 +169,6 @@ export default function ActivityLog() {
             </motion.div>
           ))}
         </div>
-      )}
-
-      {/* Random pick FAB */}
-      {log.length > 0 && (
-        <motion.button
-          whileTap={{ scale: 0.9 }}
-          onClick={() => {
-            const planItems = log.filter(i => i.status === 'خطة للمشاهدة' || i.status === 'خطة للقراءة');
-            const pool = planItems.length > 0 ? planItems : log;
-            const random = pool[Math.floor(Math.random() * pool.length)];
-            if (random) handleOpen(random);
-          }}
-          className="fixed bottom-24 left-4 w-14 h-14 rounded-full flex items-center justify-center shadow-2xl z-40"
-          style={{ background: 'radial-gradient(circle, #DC143C, #8B0000)', boxShadow: '0 0 20px rgba(220,20,60,0.4)' }}
-        >
-          <Sparkles size={22} className="text-white" />
-        </motion.button>
       )}
     </div>
   );
