@@ -49,4 +49,4 @@ export const presentGenreIds = (items = []) => {
 };
 
 /** Shown in the filter only for the whitelisted account. */
-export const WHITELIST_ONLY_GENRES = [{ group: 'genre', id: 26, en: 'Girls Love', ar: 'حب الفتيات' }];
+export const WHITELIST_ONLY_GENRES = [];
