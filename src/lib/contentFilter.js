@@ -5,29 +5,10 @@
  * Whitelist: kh.m.ezzi2023@gmail.com (bypass all restrictions)
  */
 
-const WHITELIST_EMAIL = 'kh.m.ezzi2023@gmail.com';
+import { BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules';
 
-// Blocked genre IDs — ONLY primary explicit/adult classifications
-// Ecchi (9) and Harem (35) are intentionally NOT in this list
-const BLOCKED_GENRE_IDS = new Set([
-  12,  // Hentai
-  49,  // Erotica
-  28,  // Yaoi / Boys Love
-  26,  // Yuri / Girls Love
-]);
-
-// Only block these keywords when they are primary descriptors
-// Removed: ecchi, harem, music — these are allowed
-const BLOCKED_KEYWORDS = [
-  'hentai', 'erotica', 'xxx', 'porn', 'nude', 'explicit',
-  'r18', 'r-18', '+18', '18+',
-];
-
-// Blocked rating strings from Jikan (only hard adult ratings)
-const BLOCKED_RATINGS = new Set([
-  'Rx - Hentai',
-  'Rx',
-]);
+const BLOCKED_GENRE_IDS = new Set(GENRE_LIST);
+const BLOCKED_RATINGS = new Set(RATING_LIST);
 
 let _currentUserEmail = null;
 

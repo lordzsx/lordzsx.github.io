@@ -1,3 +1,4 @@
+import { BLOCKED_GENRE_IDS } from '../lib/contentRules';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
@@ -57,7 +58,7 @@ const SORT_OPTIONS = [
 ];
 
 // Adult categories (Hentai / Erotica / BL / GL) are always excluded
-const ADULT_GENRE_IDS = [12, 26, 28, 49];
+const ADULT_GENRE_IDS = BLOCKED_GENRE_IDS;
 
 const currentYear = new Date().getFullYear();
 
