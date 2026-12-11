@@ -2,14 +2,15 @@ import { useState, useEffect } from 'react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut } from 'lucide-react';
+import { X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut, Settings as SettingsIcon } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
 import AccountSheet from '@/components/accounts/AccountSheet';
 
 const DRAWER_ITEMS = [
-  { path: '/profile', icon: UserCircle, label: 'حسابي', sub: 'الملف الشخصي والإحصائيات والإعدادات' },
+  { path: '/profile', icon: UserCircle, label: 'ملفي', sub: 'ملفك الشخصي وإحصائياتك' },
+  { path: '/settings', icon: SettingsIcon, label: 'الإعدادات', sub: 'المظهر واللغة والإشعارات والحساب' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop', sub: 'آخر الإصدارات مرتبة' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
   { path: '/about', icon: Info, label: 'عن التطبيق والمساعدة', sub: 'الأسئلة الشائعة والسياسات والتواصل' },

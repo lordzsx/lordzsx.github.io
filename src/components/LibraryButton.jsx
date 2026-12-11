@@ -1,6 +1,7 @@
-import { useState, useRef, useEffect } from 'react';
-import { BookMarked, ChevronDown, Eye, CheckCircle, Clock, Pause, Trash2, X } from 'lucide-react';
+import { useState, useRef } from 'react';
+import { BookMarked, ChevronDown, Eye, CheckCircle, Clock, Pause, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { createPortal } from 'react-dom';
 
 const ANIME_STATUS_LIST = [
   { value: 'يشاهد حالياً',    icon: Eye,         color: 'text-green-400' },
@@ -33,15 +34,6 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
-  useEffect(() => {
-    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    document.addEventListener('touchstart', close);
-    return () => {
-      document.removeEventListener('mousedown', close);
-      document.removeEventListener('touchstart', close);
-    };
-  }, []);
 
   const statusColor = selectedStatus ? STATUS_COLOR[selectedStatus] : null;
 
@@ -58,44 +50,43 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
         <ChevronDown size={12} className={`flex-shrink-0 ms-auto text-muted-foreground/50 transition-transform ${open ? 'rotate-180' : ''}`} />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0, y: -4, scale: 0.97 }}
-            animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: -4, scale: 0.97 }}
-            transition={{ duration: 0.12 }}
-            className="absolute top-full mt-2 right-0 z-50 w-52 rounded-2xl bg-[#1c1c1c] border border-border/30 overflow-hidden shadow-2xl"
-          >
-            {STATUS_LIST.map(({ value, icon: Icon, color }) => {
-              const isActive = selectedStatus === value;
-              return (
-                <button
-                  key={value}
-                  onClick={() => { onSelect(value); setOpen(false); }}
-                  className={`flex items-center gap-3 w-full px-4 py-3 transition-all hover:bg-white/5 ${isActive ? 'bg-white/5' : ''}`}
-                >
-                  <Icon size={13} className={isActive ? color : 'text-muted-foreground/50'} />
-                  <span className={`text-xs font-bold flex-1 text-right ${isActive ? color : 'text-white/70'}`}>{value}</span>
-                  {isActive && <span className={`text-[10px] font-black ${color}`}>✓</span>}
-                </button>
-              );
-            })}
-            {selectedStatus && (
-              <>
-                <div className="h-px bg-border/20 mx-3 my-0.5" />
-                <button
-                  onClick={() => { onRemove?.(); setOpen(false); }}
-                  className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-500/5 transition-all"
-                >
-                  <X size={13} className="text-red-400/70" />
-                  <span className="text-xs font-bold text-red-400/80">إزالة من المكتبة</span>
-                </button>
-              </>
-            )}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {createPortal(
+        <AnimatePresence>
+          {open && (
+            <div className="fixed inset-0 z-[300]" dir="rtl">
+              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
+              <motion.div
+                initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
+                className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-[#1a1a1a] border-t border-white/10 pb-[max(env(safe-area-inset-bottom),12px)] pt-2"
+              >
+                <div className="mx-auto w-10 h-1 rounded-full bg-white/20 mb-2" />
+                <p className="px-5 py-2 text-[11px] font-bold text-white/45">حالة العمل</p>
+                {STATUS_LIST.map(({ value, icon: Icon, color }) => {
+                  const isActive = selectedStatus === value;
+                  return (
+                    <button key={value} onClick={() => { onSelect(value); setOpen(false); }}
+                      className={`flex items-center gap-3 w-full px-5 h-12 transition-colors active:bg-white/10 ${isActive ? 'bg-white/5' : ''}`}>
+                      <Icon size={16} className={isActive ? color : 'text-white/40'} />
+                      <span className={`text-sm font-bold flex-1 text-right ${isActive ? color : 'text-white/80'}`}>{value}</span>
+                      {isActive && <span className={`text-xs font-black ${color}`}>✓</span>}
+                    </button>
+                  );
+                })}
+                {selectedStatus && (
+                  <>
+                    <div className="h-px bg-white/10 mx-5 my-1" />
+                    <button onClick={() => { onRemove?.(); setOpen(false); }} className="flex items-center gap-3 w-full px-5 h-12 active:bg-red-500/10">
+                      <Trash2 size={16} className="text-red-400" />
+                      <span className="text-sm font-bold text-red-400">إزالة من المكتبة</span>
+                    </button>
+                  </>
+                )}
+              </motion.div>
+            </div>
+          )}
+        </AnimatePresence>,
+        document.body,
+      )}
     </div>
   );
 }

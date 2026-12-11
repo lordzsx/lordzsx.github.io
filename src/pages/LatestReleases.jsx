@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '@/components/UnifiedFilter';
 import { motion } from 'framer-motion';
 import { Play, Sparkles, Users, Tv, BookOpen } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
@@ -30,6 +31,9 @@ const DESCRIPTIONS = {
   },
 };
 
+const ANIME_TYPE_OPTS = [{ value: 'tv', label: 'مسلسل' }, { value: 'movie', label: 'فلم' }, { value: 'ova', label: 'اوفا' }, { value: 'ona', label: 'اونا' }, { value: 'special', label: 'خاصة' }];
+const MANGA_TYPE_OPTS = [{ value: 'manga', label: 'مانجا' }, { value: 'manhwa', label: 'مانهوا' }, { value: 'manhua', label: 'مانها' }, { value: 'lightnovel', label: 'رواية خفيفة' }, { value: 'one-shot', label: 'ون شوت' }];
+
 export default function LatestReleases() {
   const [saved] = useState(() => loadLatestState() || {});
   const pickTab = () => (['episodes', 'new', 'following'].includes(saved.tab) ? saved.tab : 'episodes');
@@ -48,6 +52,11 @@ export default function LatestReleases() {
 
   const type = tab === 'episodes' ? epsType : tab === 'new' ? newType : followType;
   const setType = tab === 'episodes' ? setEpsType : tab === 'new' ? setNewType : setFollowType;
+  const [filters, setFilters] = useState({});
+  const [filterOpen, setFilterOpen] = useState(false);
+  const fkey = `${tab}:${type}`;
+  const fv = filters[fkey] || EMPTY_FILTER;
+  const setFv = (v) => setFilters((f) => ({ ...f, [fkey]: v }));
   const activeTab = TABS.find((t) => t.key === tab) || TABS[0];
 
   const changeTab = (key) => {
@@ -113,10 +122,13 @@ export default function LatestReleases() {
             })}
           </div>
 
-          <span className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground/70">
-            <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: activeTab.accent }} />
-            تحديث تلقائي
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="flex items-center gap-1.5 text-[11px] font-bold text-muted-foreground/70">
+              <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: activeTab.accent }} />
+              تلقائي
+            </span>
+            <FilterTrigger value={fv} onOpen={() => setFilterOpen(true)} className="h-9" />
+          </div>
         </div>
 
         <p className="page-x pb-2.5 text-[11px] text-muted-foreground/70 leading-snug">
@@ -125,10 +137,14 @@ export default function LatestReleases() {
       </div>
 
       <div className="page-x py-4">
-        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} />}
-        {tab === 'new' && <NewWorksPage mediaType={newType} />}
-        {tab === 'following' && <FollowingPage mediaType={followType} />}
+        <FilterChips value={fv} onChange={setFv} options={{ type: type === 'anime' ? ANIME_TYPE_OPTS : MANGA_TYPE_OPTS }} />
+        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} />}
+        {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} />}
+        {tab === 'following' && <FollowingPage mediaType={followType} filter={fv} />}
       </div>
+
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv} facets={['type', 'year', 'score', 'genres']}
+        multiType allowExclude options={{ type: type === 'anime' ? ANIME_TYPE_OPTS : MANGA_TYPE_OPTS }} />
     </div>
   );
 }

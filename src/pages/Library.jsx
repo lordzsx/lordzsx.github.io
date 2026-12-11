@@ -1,15 +1,16 @@
 import { useState, useEffect, useRef } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
-import { Tv, BookOpen, Search, X, Loader2, SlidersHorizontal, CheckCircle } from 'lucide-react';
+import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
 import { getSection, toggleFavorite, deleteItem, updateItem, setNotifEnabled, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
-import LibraryAdvancedFilter from '../components/LibraryAdvancedFilter';
+import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
+import { libraryMatches } from '../lib/libraryFilter';
 import { getFavorites } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
@@ -141,7 +142,10 @@ export default function Library() {
     return (s && ['type', 'recent', 'oldest', 'az', 'za', 'rating', 'popularity'].includes(s)) ? s : 'type';
   });
   const [typeFilter, setTypeFilter] = useState(Array.isArray(savedLib.typeFilter) ? savedLib.typeFilter : []);
-  const [genreFilter, setGenreFilter] = useState(Array.isArray(savedLib.genreFilter) ? savedLib.genreFilter : []);
+  const [genreFilter, setGenreFilter] = useState(Array.isArray(savedLib.genreFilter) ? savedLib.genreFilter.filter(Number.isInteger) : []);
+  const [excludeFilter, setExcludeFilter] = useState([]);
+  const [minScore, setMinScore] = useState('');
+  const [yearFilter, setYearFilter] = useState('');
   const [advOpen, setAdvOpen] = useState(false);
 
   useEffect(() => { localStorage.setItem('zord_lib_sort', sortBy); }, [sortBy]);
@@ -150,12 +154,10 @@ export default function Library() {
   // Smart sticky header + floating selection FAB
   const lastScrollY = useRef(0);
   const [headerVisible, setHeaderVisible] = useState(true);
-  const [showSelectFab, setShowSelectFab] = useState(false);
 
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY;
-      setShowSelectFab(y > 240);
       if (y < 80) setHeaderVisible(true);
       else if (y > lastScrollY.current + 5) setHeaderVisible(false);
       else if (y < lastScrollY.current - 5) setHeaderVisible(true);
@@ -182,22 +184,19 @@ export default function Library() {
   statuses.forEach(label => { statusCounts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length; });
 
   const availableTypes = Array.from(new Set(allItems.map(i => i.type).filter(Boolean)));
-  const availableGenres = Array.from(new Set(
-    allItems.flatMap(i => (i.genre || '').split(',').map(s => s.trim()).filter(Boolean))
-  ));
 
   const firstSectionChange = useRef(true);
   useEffect(() => {
     if (firstSectionChange.current) { firstSectionChange.current = false; return; }
-    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]);
+    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter('');
   }, [section]);
 
   const filtered = allItems.filter(item => {
     const matchStatus = statusMatch(activeTab, item, favorites);
     const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
     const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
-    const matchGenre = genreFilter.length === 0 || (item.genre && genreFilter.some(g => item.genre.includes(g)));
-    return matchStatus && matchSearch && matchType && matchGenre;
+    const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter });
+    return matchStatus && matchSearch && matchType && matchExtra;
   });
 
   const sortedFiltered = (() => {
@@ -218,7 +217,8 @@ export default function Library() {
   })();
   const grouped = groupByFranchise(sortedFiltered);
 
-  const activeFilterCount = typeFilter.length + genreFilter.length + (sortBy !== 'type' ? 1 : 0);
+  const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter };
+  const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); };
 
   const handleSelect = (id) => {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
@@ -260,9 +260,6 @@ export default function Library() {
     setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
   };
 
-  const toggleType = (t) => setTypeFilter(prev => prev.includes(t) ? prev.filter(x => x !== t) : [...prev, t]);
-  const toggleGenre = (g) => setGenreFilter(prev => prev.includes(g) ? prev.filter(x => x !== g) : [...prev, g]);
-  const resetAdv = () => { setTypeFilter([]); setGenreFilter([]); setSortBy('type'); };
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
@@ -315,21 +312,10 @@ export default function Library() {
               </button>
             )}
           </div>
-          <button
-            onClick={() => setAdvOpen(true)}
-            className={`flex items-center gap-1.5 px-3 rounded-xl text-xs font-bold border transition-all flex-shrink-0 ${
-              activeFilterCount > 0
-                ? 'border-neon/40 text-neon bg-neon/10'
-                : 'border-border/30 text-muted-foreground bg-[#1a1a1a]'
-            }`}
-          >
-            <SlidersHorizontal size={14} />
-            <span>فلترة</span>
-            {activeFilterCount > 0 && (
-              <span className="w-4 h-4 rounded-full bg-neon text-black text-[9px] flex items-center justify-center font-black">{activeFilterCount}</span>
-            )}
-          </button>
+          <FilterTrigger value={lf} onOpen={() => setAdvOpen(true)} defaultSort="type" className="h-auto" />
         </div>
+
+        <FilterChips value={lf} onChange={setLf} defaultSort="type" options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }} />
 
         {/* Sticky status bar with live counts */}
         <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
@@ -444,39 +430,13 @@ export default function Library() {
         onCancel={() => { setSelectionMode(false); setSelectedIds([]); }}
       />
 
-      {/* Advanced filter sheet */}
-      <LibraryAdvancedFilter
-        open={advOpen}
-        onClose={() => setAdvOpen(false)}
-        onReset={resetAdv}
-        sortOptions={SORTS}
-        sort={sortBy}
-        setSort={setSortBy}
-        types={availableTypes}
-        typeFilter={typeFilter}
-        toggleType={toggleType}
-        genres={availableGenres}
-        genreFilter={genreFilter}
-        toggleGenre={toggleGenre}
+      <UnifiedFilter
+        open={advOpen} onClose={() => setAdvOpen(false)} value={lf} onChange={setLf} defaultSort="type"
+        facets={['sort', 'type', 'year', 'score', 'genres']} multiType allowExclude
+        options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }}
+        resultCount={filtered.length}
       />
 
-      {/* Floating selection toggle — appears only when scrolled past the header */}
-      <AnimatePresence>
-        {showSelectFab && !selectionMode && (
-          <motion.button
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
-            transition={{ type: 'spring', damping: 22, stiffness: 300 }}
-            onClick={() => { setSelectionMode(true); setSelectedIds([]); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-            className="lg:hidden fixed bottom-24 left-4 z-40 flex items-center gap-2 px-4 py-3 rounded-2xl border border-crimson/40 text-crimson active:scale-95"
-            style={{ background: 'rgba(220,20,60,0.12)', backdropFilter: 'blur(20px)' }}
-          >
-            <CheckCircle size={16} />
-            <span className="text-xs font-bold">تحديد</span>
-          </motion.button>
-        )}
-      </AnimatePresence>
     </div>
   );
 }

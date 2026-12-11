@@ -29,7 +29,6 @@ if (typeof window !== 'undefined') window.addEventListener('zord_appearance', ()
 export function getDisplayTitle(item = {}) {
   const pref = titleLang();
   if (pref === 'english') { const en = (item.title_english || '').trim(); if (en) return en; }
-  if (pref === 'native') { const jp = (item.title_japanese || '').trim(); if (jp) return jp; }
   // MAL's `title` is the curated primary name — the official / most-famous one.
   // For Japanese works this is Romaji or English (whichever MAL ranks primary);
   // for Korean manhwa / Chinese manhua it is already the English name.
@@ -38,7 +37,7 @@ export function getDisplayTitle(item = {}) {
   if (main) return main;
   const en = (item.title_english || '').trim();
   if (en) return en;
-  return (item.title_japanese || '').trim() || '';
+  return (item.title_romaji || '').trim() || (item.title_japanese || '').trim() || '';
 }
 
 // All known names for a work — used for search matching.

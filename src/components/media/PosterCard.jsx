@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
+import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
 import { DUR, EASE, staggerChild } from '@/lib/motion';
 
 /**
@@ -25,17 +26,27 @@ export default function PosterCard({
   onClick,
   onToggle,
   onLongPress,
+  selectItem,
+  selectSection,
   onPointerDown,
   onImageError,
   overlayTitle = false,
   className = '',
 }) {
-  const lp = useLongPress(onLongPress || (() => {}));
+  const ms = useMultiSelect();
+  const globalOn = ms.active && !!selectItem;
+  const isSel = selected || (globalOn && ms.has(selectItem, selectSection));
+  const lp = useLongPress(
+    () => { if (!ms.active) onLongPress?.(); },
+    450,
+    selectItem && !selectionMode ? () => { if (!ms.active) startMultiSelect(selectItem, selectSection); } : null,
+  );
   const enter = staggerChild(index);
   const label = title || '?';
 
   const handleClick = () => {
     if (selectionMode) onToggle?.();
+    else if (globalOn) ms.toggle(selectItem, selectSection);
     else onClick?.();
   };
 
@@ -59,7 +70,7 @@ export default function PosterCard({
         className="block w-full text-right"
       >
         <div className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
-          selected ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
+          isSel ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
         }`}>
           {image ? (
             <img
@@ -94,9 +105,9 @@ export default function PosterCard({
             </span>
           )}
 
-          {selectionMode && (
-            <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2 ${selected ? 'border-neon bg-neon' : 'border-white/60 bg-black/40'}`}>
-              {selected && <CheckCircle2 size={12} className="text-black" fill="currentColor" />}
+          {(selectionMode || globalOn) && (
+            <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2 ${isSel ? 'border-neon bg-neon' : 'border-white/60 bg-black/40'}`}>
+              {isSel && <CheckCircle2 size={12} className="text-black" fill="currentColor" />}
             </div>
           )}
 

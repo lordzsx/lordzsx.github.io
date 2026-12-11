@@ -58,7 +58,7 @@ export default function WelcomeVideo({ onEnded }) {
       safetyTimer = setTimeout(finish, 30000);
     })();
     return () => { if (safetyTimer) clearTimeout(safetyTimer); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   return (

@@ -41,7 +41,7 @@ export default function SplashScreen({ ready = false, onDone }) {
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);  
 
   const offset = C * (1 - pct / 100);
   const stage = pct < 30 ? 'تجهيز الواجهة' : pct < 65 ? 'مزامنة مكتبتك' : pct < 100 ? 'تحميل آخر الإصدارات' : 'جاهز';

@@ -62,6 +62,8 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       onPointerDown={() => { if (malId) prefetchDetail(section, malId); }}
       onClick={open}
       onLongPress={() => openQuickActions(item, section)}
+      selectItem={item}
+      selectSection={section}
     />
   );
 }

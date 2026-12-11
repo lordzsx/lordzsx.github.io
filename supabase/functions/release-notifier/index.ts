@@ -4,7 +4,7 @@
 //  - New manga / manhwa / manhua chapters (MangaDex, English, linked to MAL)
 //                                                  -> Discord manga channel + Telegram "My Zord"
 //  - New articles from the Zord News feed (data/news.json)
-//                                                  -> Telegram "My Zord"
+//                                                  -> Telegram + Discord + WhatsApp (anime/manga news only, with image)
 //  - {"action":"announce", ...}                    -> Discord notifier + Telegram "My Zord" + WhatsApp channel
 //  - {"action":"dry"}                              -> report what would be sent, send nothing
 //
@@ -32,7 +32,7 @@ const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SE
 const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
 const WINDOW_SEC = 40 * 60;
 const MAX_MANGA_POSTS = 15;
-const MAX_NEWS_POSTS = 5;
+const MAX_NEWS_POSTS = 8;
 const FETCH_TIMEOUT_MS = 10000;
 const COLORS = { anime: 0x8b5cf6, manga: 0xdc2626, manhwa: 0x2563eb, manhua: 0xd97706, notify: 0xdc2626 };
 const KIND_AR: Record<string, string> = { anime: "أنمي", manga: "مانجا", manhwa: "مانهوا", manhua: "مانها", news: "خبر" };
@@ -193,7 +193,7 @@ function tgCaption(kind: string, title: string, line: string, link: string, link
 async function newsToPost(dry: boolean) {
   const r = await fetch(`${SITE}/data/news.json?v=${Date.now()}`, { signal: withTimeout() });
   if (!r.ok) throw new Error(`news ${r.status}`);
-  const articles: any[] = ((await r.json())?.articles || []).filter((a: any) => a?.source_url && a?.headline);
+  const articles: any[] = ((await r.json())?.articles || []).filter((a: any) => a?.source_url && a?.headline && a?.image_url && (a.category === "أنمي" || a.category === "مانغا"));
   if (!articles.length) return [];
   const urls = articles.map((a) => a.source_url);
   const { data: seen, error } = await SB.from("news_posts").select("url").in("url", urls);
@@ -331,8 +331,10 @@ Deno.serve(async (req) => {
     if (error) continue;
     const summary = String(a.summary || "").slice(0, 600);
     const cat = a.category ? ` • ${a.category}` : "";
-    const caption = `📰 <b>خبر${esc(cat)}</b>\n\n<b>${esc(a.headline)}</b>\n\n${esc(summary)}\n\n<a href="${SITE}/news">كل الأخبار في My Zord</a> • <a href="${esc(a.source_url)}">${esc(a.source_name || "المصدر")}</a>\n\n#خبر #MyZord`;
-    const ok = await postTelegram(tg.token, tg.chat, a.image_url || undefined, caption);
+    const caption = `📰 <b>خبر${esc(cat)}</b>\n\n<b>${esc(a.headline)}</b>\n\n${esc(summary)}\n\n${a.work?.malId ? `<a href="${SITE}/discover/${a.work.type}/${a.work.malId}">${esc(a.work.title)}</a> • ` : ""}<a href="${esc(a.source_url)}">${esc(a.source_name || "المصدر")}</a>\n\n#خبر #MyZord`;
+    const ok = await postTelegram(tg.token, tg.chat, a.image_url, caption);
+    if (ok) { try { await postDiscord(hooks.notify, { title: a.headline, url: a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url, color: COLORS.notify, description: summary, image: { url: a.image_url }, footer: { text: `My Zord • ${a.category}` } }); } catch { /* ignore */ } }
+    if (ok) { try { await postWhatsApp(await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"), await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"), `📰 *${a.headline}*\n\n${summary}\n\n${a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url}`, (await secret("WHATSAPP_API_BASE", "whatsapp_api_base")) || undefined); } catch { /* ignore */ } }
     await SB.from("news_posts").update({ posted: ok, posted_at: new Date().toISOString() }).eq("url", a.source_url);
     if (ok) report.news.sent++;
     await new Promise((r) => setTimeout(r, 400));

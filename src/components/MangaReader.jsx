@@ -145,7 +145,7 @@ export default function MangaReader({
     let alive = true;
     findNonStory(rawPages).then((r) => { if (alive) setTrim({ key: rawKey, ...r }); }).catch(() => {});
     return () => { alive = false; };
-  }, [rawKey, skipNon]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [rawKey, skipNon]);  
   const cut = skipNon && trim.key === rawKey ? trim : { head: 0, tail: 0 };
   const pages = useMemo(() => (cut.head || cut.tail ? rawPages.slice(cut.head, rawPages.length - cut.tail) : rawPages), [rawPages, cut.head, cut.tail]);
   const [mode, setModeState] = useState(initialMode);                                  // 'rtl' | 'ltr' | 'vertical'
@@ -206,7 +206,7 @@ export default function MangaReader({
       if (start > 0) pageRefs.current[start]?.scrollIntoView({ block: 'start' });
       else scrollRef.current?.scrollTo?.(0, 0);
     });
-  }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pages]);  
 
   // ── Ambient music: series mood (genres) + brightness/contrast of the page in view ──
   const [music, setMusic] = useState(false);
@@ -232,7 +232,7 @@ export default function MangaReader({
     onPageChange?.(page, pages.length);
     const lastVisible = paged ? (spreads[spreadIdx] || []).includes(pages.length - 1) : page >= pages.length - 1;
     if (lastVisible && !completedRef.current) { completedRef.current = true; onComplete?.(page); }
-  }, [page, pages.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [page, pages.length]);  
 
   // Keep the next 3 pages decoded in memory (and the previous one)
   const preloaded = useRef(new Map());
@@ -272,7 +272,12 @@ export default function MangaReader({
   useEffect(() => {
     const on = () => setIsFull(document.fullscreenElement === rootRef.current);
     document.addEventListener('fullscreenchange', on);
-    return () => { document.removeEventListener('fullscreenchange', on); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ } };
+    // Start full screen automatically (needs a user gesture, so retry on the first tap)
+    const enter = () => { try { if (!document.fullscreenElement) rootRef.current?.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* not allowed */ } };
+    enter();
+    const first = () => { enter(); };
+    document.addEventListener('pointerup', first, { once: true });
+    return () => { document.removeEventListener('pointerup', first); document.removeEventListener('fullscreenchange', on); try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ } };
   }, []);
   const toggleFull = () => {
     try {
@@ -361,7 +366,7 @@ export default function MangaReader({
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter]);  
 
   // ── Zoom: pinch, Ctrl+wheel, buttons, double-tap; drag to pan when zoomed ─
   const pointers = useRef(new Map());
@@ -506,8 +511,8 @@ export default function MangaReader({
 
   // ── Thin page rail along the right edge (tap a segment to jump) ──────────
   const pageRail = pages.length > 1 && (
-    <div className={`absolute z-20 left-0 top-0 bottom-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
-      style={{ paddingTop: 'calc(var(--safe-top, 0px) + 8px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
+    <div className={`absolute z-20 left-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
+      style={{ top: '50%', transform: 'translateY(-50%)', height: `min(82%, ${Math.max(18, pages.length * 15)}px)` }}
       onClick={(e) => e.stopPropagation()}>
       {pages.map((_, i) => {
         const on = visiblePages.includes(i);

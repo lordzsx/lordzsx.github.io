@@ -25,7 +25,7 @@ export default function NewsArticle() {
         setState(found ? 'ok' : 'missing');
       })
       .catch(() => setState('missing'));
-  }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [key]);  
 
   const share = async () => {
     const url = window.location.href;
@@ -73,6 +73,16 @@ export default function NewsArticle() {
             {paragraphs.map((p, i) => <p key={i} className="text-[15px] leading-[2] text-white/85 text-justify" dir="auto">{p}</p>)}
           </div>
 
+          {a.work?.malId && (
+            <button onClick={() => navigate(`/discover/${a.work.type}/${a.work.malId}`)}
+              className="mt-8 w-full flex items-center justify-between gap-3 rounded-2xl bg-[#13161b] border border-white/[0.08] px-4 h-14 active:scale-[0.99] transition-transform">
+              <span className="min-w-0 text-right">
+                <span className="block text-[10px] text-white/45">{a.work.type === 'anime' ? 'الأنمي في التطبيق' : 'المانجا في التطبيق'}</span>
+                <span className="block text-sm font-black text-emerald-400 truncate" dir="auto">{a.work.title}</span>
+              </span>
+              <ArrowRight size={18} className="text-white/50 rotate-180 flex-shrink-0" />
+            </button>
+          )}
           {a.source_url && (
             <p className="mt-8 text-sm text-white/60">المصدر: <a href={a.source_url} target="_blank" rel="noopener noreferrer" className="text-emerald-400 underline underline-offset-4">{a.source_name || 'رابط الخبر'}</a></p>
           )}

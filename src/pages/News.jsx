@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Newspaper, RefreshCw, Search, X } from 'lucide-react';
+import { Newspaper } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
@@ -89,8 +89,7 @@ export default function News() {
   const [cat, setCat] = useState(() => {
     try { const c = sessionStorage.getItem(CAT_KEY); return CATEGORIES.includes(c) ? c : 'الكل'; } catch { return 'الكل'; }
   });
-  const [q, setQ] = useState('');
-  const [showSearch, setShowSearch] = useState(false);
+  const q = '';
   const [shown, setShown] = useState(12);
   const sentinel = useRef(null);
 
@@ -112,12 +111,12 @@ export default function News() {
     }
   };
 
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   useEffect(() => { load(); }, []);
   useEffect(() => { try { sessionStorage.setItem(CAT_KEY, cat); } catch { /* ignore */ } }, [cat]);
 
   const articles = useMemo(() => {
-    const all = [...(data?.articles || [])].sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+    const all = (data?.articles || []).filter(a => a.image_url).sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
     const needle = q.trim().toLowerCase();
     return all.filter((a) => {
       if (cat !== 'الكل' && a.category !== cat) return false;
@@ -136,49 +135,14 @@ export default function News() {
   });
 
   const counts = useMemo(() => {
-    const c = { 'الكل': data?.articles?.length || 0 };
-    (data?.articles || []).forEach((a) => { c[a.category] = (c[a.category] || 0) + 1; });
+    const c = { 'الكل': (data?.articles || []).filter(a => a.image_url).length };
+    (data?.articles || []).filter(a => a.image_url).forEach((a) => { c[a.category] = (c[a.category] || 0) + 1; });
     return c;
   }, [data]);
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x flex items-center justify-between gap-3 pt-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-8 h-8 rounded-xl bg-primary/15 text-primary flex items-center justify-center flex-shrink-0">
-              <Newspaper size={16} />
-            </span>
-            <div className="min-w-0">
-              <h1 className="text-base font-black text-white leading-tight">الأخبار</h1>
-              <p className="text-[10px] text-muted-foreground truncate">
-                {data?.last_updated ? `آخر تحديث ${timeAgo(data.last_updated)} • تُحدَّث كل 3 ساعات` : 'أخبار الأنمي والمانغا بالعربية'}
-              </p>
-            </div>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <button onClick={() => setShowSearch((v) => !v)} aria-label="بحث"
-              className={`w-9 h-9 rounded-xl flex items-center justify-center border transition-colors ${showSearch ? 'bg-primary/15 border-primary/40 text-primary' : 'bg-[#141414] border-white/[0.07] text-muted-foreground'}`}>
-              <Search size={15} />
-            </button>
-            <button onClick={() => load(true)} aria-label="تحديث"
-              className="w-9 h-9 rounded-xl flex items-center justify-center border bg-[#141414] border-white/[0.07] text-muted-foreground active:scale-95">
-              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
-            </button>
-          </div>
-        </div>
-
-        {showSearch && (
-          <div className="page-x pt-2.5">
-            <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-[#141414] border border-white/[0.07]">
-              <Search size={14} className="text-muted-foreground flex-shrink-0" />
-              <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="ابحث في الأخبار…"
-                className="flex-1 min-w-0 bg-transparent outline-none text-sm text-white placeholder:text-muted-foreground/60" />
-              {q && <button onClick={() => setQ('')} aria-label="مسح"><X size={14} className="text-muted-foreground" /></button>}
-            </div>
-          </div>
-        )}
-
         <div className="page-x flex gap-1.5 py-2.5 overflow-x-auto scrollbar-hide">
           {CATEGORIES.filter(c => c === 'الكل' || counts[c]).map((c) => {
             const active = cat === c;

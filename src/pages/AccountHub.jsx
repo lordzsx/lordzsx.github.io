@@ -1,20 +1,18 @@
 import { lazy, Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { UserCircle, BarChart3, Settings as SettingsIcon } from 'lucide-react';
+import { UserCircle, BarChart3 } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 
 const Profile = lazy(() => import('./Profile'));
 const Dashboard = lazy(() => import('./Dashboard'));
-const Settings = lazy(() => import('./Settings'));
 
 const TABS = [
-  { path: '/profile', label: 'الملف الشخصي', Icon: UserCircle, C: Profile },
-  { path: '/dashboard', label: 'الإحصائيات', Icon: BarChart3, C: Dashboard },
-  { path: '/settings', label: 'الإعدادات', Icon: SettingsIcon, C: Settings },
+  { path: '/profile', label: 'ملفي', Icon: UserCircle, C: Profile },
+  { path: '/dashboard', label: 'إحصائياتي', Icon: BarChart3, C: Dashboard },
 ];
 
-/** Profile, statistics and settings in one page with a tab bar. */
+/** Profile and statistics in one page with a tab bar. */
 export default function AccountHub() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -23,7 +21,7 @@ export default function AccountHub() {
   return (
     <div dir="rtl">
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x grid grid-cols-3 gap-1.5 py-2.5">
+        <div className="page-x grid grid-cols-2 gap-1.5 py-2.5">
           {TABS.map(({ path, label, Icon }) => {
             const on = active.path === path;
             return (

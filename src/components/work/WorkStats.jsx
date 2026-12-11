@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Heart, Loader2 } from 'lucide-react';
-import { jikanGet } from '@/lib/jikan';
-import { getWorkBundle } from '@/lib/anilistWork';
+import { supabase } from '@/api/base44Client';
 
 const fmtK = (n) => (n >= 1000 ? `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}K` : String(n));
 const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 
-/** Statistics tab: MyAnimeList rating distribution + user lists, AniList as fallback. */
+/** Statistics tab: ratings and lists of this app's own users. */
 export default function WorkStats({ type, malId, item }) {
   const isAnime = type === 'anime';
   const [data, setData] = useState(null);
@@ -16,35 +15,24 @@ export default function WorkStats({ type, malId, item }) {
     let on = true;
     setState('loading');
     (async () => {
-      // 1) MyAnimeList statistics (1–10 scale, like the rest of the app)
+      // Statistics of this app's own users (aggregated on the server, no personal data)
       try {
-        const j = await jikanGet(`/${type}/${malId}/statistics`);
-        const s = j?.data;
-        if (s && Array.isArray(s.scores) && s.scores.length) {
-          const scores = Array.from({ length: 10 }, (_, k) => s.scores.find(x => x.score === k + 1)?.votes || 0);
-          const lists = isAnime
-            ? [['plan', s.plan_to_watch], ['completed', s.completed], ['current', s.watching], ['paused', s.on_hold], ['dropped', s.dropped]]
-            : [['plan', s.plan_to_read], ['completed', s.completed], ['current', s.reading], ['paused', s.on_hold], ['dropped', s.dropped]];
-          if (on) { setData({ scores, lists, favorites: item?.favorites ?? null, source: 'MyAnimeList' }); setState('ok'); }
-          return;
-        }
-      } catch { /* fall back */ }
-      // 2) AniList (scores on a 10–100 scale → buckets 1–10)
-      try {
-        const b = await getWorkBundle(type, malId);
-        const sd = b?.stats?.scoreDistribution || [];
-        const scores = Array.from({ length: 10 }, (_, k) => sd.find(x => x.score === (k + 1) * 10)?.amount || 0);
-        const st = Object.fromEntries((b?.stats?.statusDistribution || []).map(x => [x.status, x.amount]));
-        const lists = [['plan', st.PLANNING || 0], ['completed', st.COMPLETED || 0], ['current', st.CURRENT || 0], ['paused', st.PAUSED || 0], ['dropped', st.DROPPED || 0]];
-        if (on) { setData({ scores, lists, favorites: b?.favourites ?? item?.favorites ?? null, source: 'AniList' }); setState(scores.some(Boolean) || lists.some(l => l[1]) ? 'ok' : 'empty'); }
+        const { data: r, error } = await supabase.rpc('work_stats', { p_section: type, p_mal_id: String(malId) });
+        if (error) throw error;
+        const st = r?.status || {};
+        const sum = (...k) => k.reduce((a, x) => a + (st[x] || 0), 0);
+        const lists = [['plan', sum('مشاهدة لاحقاً', 'قراءة لاحقاً')], ['completed', sum('مكتمل')], ['current', sum('يشاهد حالياً', 'يقرأ حالياً')], ['paused', sum('معلّق')], ['dropped', sum('متروك')]];
+        const scores = Array.from({ length: 10 }, (_, k) => Number(r?.scores?.[k]) || 0);
+        if (on) { setData({ scores, lists, favorites: null, source: 'مستخدمي My Zord' }); setState('ok'); }
       } catch { if (on) setState('error'); }
     })();
     return () => { on = false; };
-  }, [type, malId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [type, malId]);  
 
   if (state === 'loading') return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-white/40" /></div>;
-  if (state !== 'ok' || !data) return <p className="text-center text-sm text-white/50 py-16">لا تتوفر إحصائيات لهذا العمل حالياً</p>;
+  if (state !== 'ok' || !data) return <p className="text-center text-sm text-white/50 py-16">تعذّر تحميل الإحصائيات</p>;
 
+  const nothing = !data.scores.some(Boolean) && !data.lists.some(l => l[1]);
   const total = data.scores.reduce((a, b) => a + b, 0);
   const avg = total ? data.scores.reduce((a, v, k) => a + v * (k + 1), 0) / total : 0;
   const max = Math.max(1, ...data.scores);
@@ -58,6 +46,7 @@ export default function WorkStats({ type, malId, item }) {
   };
   const avgPos = avg ? ((avg - 1) / 9) * 100 : 0;
 
+  if (nothing) return <p className="text-center text-sm text-white/50 py-16 leading-7">لا يوجد بعد مستخدمون أضافوا هذا العمل أو قيّموه في My Zord.<br />كن أول من يفعل!</p>;
   return (
     <div className="space-y-4" dir="rtl">
       {/* Rating distribution */}
@@ -115,7 +104,7 @@ export default function WorkStats({ type, malId, item }) {
           )}
         </section>
       )}
-      <p className="text-center text-[10px] text-white/30">البيانات من {data.source}</p>
+      <p className="text-center text-[10px] text-white/30">إحصائيات {data.source}</p>
     </div>
   );
 }

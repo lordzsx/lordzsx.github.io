@@ -36,8 +36,15 @@ export default function QuickActionsHost() {
       setOpen(true);
       setWarning('');
     };
+    const closer = () => setOpen(false);
     window.addEventListener('zord-quick-actions', handler);
-    return () => window.removeEventListener('zord-quick-actions', handler);
+    window.addEventListener('zord-multiselect-start', closer);
+    window.addEventListener('zord-multiselect-close', closer);
+    return () => {
+      window.removeEventListener('zord-quick-actions', handler);
+      window.removeEventListener('zord-multiselect-start', closer);
+      window.removeEventListener('zord-multiselect-close', closer);
+    };
   }, []);
 
   if (!payload) return null;

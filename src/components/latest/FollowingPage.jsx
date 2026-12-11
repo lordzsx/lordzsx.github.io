@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Play, BookMarked } from 'lucide-react';
 import LiveGrid from './LiveGrid';
+import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { getSection } from '@/lib/storage';
 import { recentAiredEpisodes } from '@/lib/anilist';
@@ -17,7 +18,7 @@ const WATCHING = {
  * own library that are being watched / read right now. Works with a fresh
  * release come first (new cards land top-right in RTL), the rest follow.
  */
-export default function FollowingPage({ mediaType }) {
+export default function FollowingPage({ mediaType, filter }) {
   const navigate = useNavigate();
   const isAnime = mediaType === 'anime';
 
@@ -79,6 +80,7 @@ export default function FollowingPage({ mediaType }) {
   return (
     <LiveGrid
       key={`following-${mediaType}`}
+      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

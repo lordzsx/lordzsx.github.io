@@ -133,7 +133,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       setSel(new Set(rest.filter(e => !inLib(e)).map(e => `${e.type}:${e.malId}`)));
     }).catch(() => onClose());
     return () => { on = false; };
-  }, [type, malId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [type, malId]);  
 
   if (!list) return null;
   const key = franchiseKey(list);

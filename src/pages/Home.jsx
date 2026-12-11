@@ -59,7 +59,7 @@ function FeaturedHero({ items }) {
     const cached = cachedSynopsisAr('anime', id);
     if (cached) { setArSyn(m => ({ ...m, [id]: cached })); return; }
     getSynopsisAr('anime', id).then(t => { if (t) setArSyn(m => ({ ...m, [id]: t })); }).catch(() => {});
-  }, [idx, items]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [idx, items]);  
   if (!items.length) return <div className="h-[56vh] min-h-[340px] rounded-b-3xl shimmer" />;
 
   const it = items[idx];

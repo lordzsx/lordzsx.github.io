@@ -56,6 +56,7 @@ export default function LiveGrid({
   emptyTitle = 'لا توجد نتائج',
   emptyHint,
   emptyAction,
+  clientFilter,
 }) {
   const cached = cacheKey ? readFeed(cacheKey)?.data : null;
   const [items, setItems] = useState(() => (Array.isArray(cached) ? cached : []));
@@ -167,6 +168,8 @@ export default function LiveGrid({
     };
   }, [loadFirst, refreshMs]);
 
+  const shown = clientFilter ? items.filter(clientFilter) : items;
+
   // Nothing to show yet
   if (items.length === 0) {
     if (loading) {
@@ -217,8 +220,11 @@ export default function LiveGrid({
       )}
 
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
-        {items.map((item, i) => renderCard(item, i))}
+        {shown.map((item, i) => renderCard(item, i))}
       </div>
+      {clientFilter && shown.length === 0 && (
+        <p className="text-center text-xs text-muted-foreground py-8">{hasMore ? 'جارٍ البحث عن أعمال تطابق الفلتر…' : 'لا توجد أعمال تطابق الفلتر'}</p>
+      )}
 
       <div ref={loaderRef} className="mt-3 min-h-[48px] flex items-center justify-center">
         {loadingMore ? (

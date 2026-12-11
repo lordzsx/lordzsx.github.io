@@ -205,7 +205,7 @@ export default function VideoPlayer({
           if (!userPickedRef.current) setEpisode(results[0].episodeNumber || 1);
         }
       }).catch(() => {});
-  }, [malId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [malId]);  
 
   // Library "مكتمل" → every episode counts as watched
   useEffect(() => {
@@ -224,7 +224,7 @@ export default function VideoPlayer({
   // Outside request (tap in the files list)
   useEffect(() => {
     if (requestedEpisode?.ep != null) changeEpisode(requestedEpisode.ep, { fromList: true });
-  }, [requestedEpisode?.n]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [requestedEpisode?.n]);  
 
   // ── Subtitles from text ───────────────────────────────────────────────────
   const addSubText = useCallback((text, name, langHint) => {
@@ -287,7 +287,7 @@ export default function VideoPlayer({
 
   useEffect(() => {
     if (episode) resolveVideo(episode, false);
-  }, [episode, malId, local?.url]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [episode, malId, local?.url]);  
 
   const userPickedRef = useRef(!!requestedEpisode);
 
@@ -296,7 +296,7 @@ export default function VideoPlayer({
   useEffect(() => () => {
     if (revokeRef.current) revokeRef.current();
     if (malId && !local && !finishedRef.current) purgeWork('anime', String(malId));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []);  
 
   // ── Attach the source to <video> (HLS or plain) ───────────────────────────
   useEffect(() => {
@@ -352,7 +352,7 @@ export default function VideoPlayer({
       video.removeEventListener('loadedmetadata', onMeta);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
     };
-  }, [videoUrl]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [videoUrl]);  
 
   // ── Completion (≥ 90 %): mark watched + rotate the offline window ─────────
   const markWatched = useCallback((ep) => {
@@ -434,7 +434,7 @@ export default function VideoPlayer({
     if (autoNextCountdown <= 0) { setAutoNextCountdown(null); if (nextEp != null) changeEpisode(nextEp); return; }
     const t = setTimeout(() => setAutoNextCountdown(c => (c == null ? null : c - 1)), 1000);
     return () => clearTimeout(t);
-  }, [autoNextCountdown]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [autoNextCountdown]);  
 
   // ── HUD auto-hide ─────────────────────────────────────────────────────────
   const touchUi = useCallback(() => {
@@ -609,7 +609,7 @@ export default function VideoPlayer({
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [togglePlay, seek, setVol, toggleMute, theater, touchUi]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [togglePlay, seek, setVol, toggleMute, theater, touchUi]);  
 
   useEffect(() => {
     if (!gestureHud) return;

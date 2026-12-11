@@ -1,0 +1,32 @@
+// Newly announced works (sequels, adaptations, new manga/manhwa) straight from AniList,
+// shaped like Jikan items so the same cards render them.
+import { GENRES } from './genres';
+
+const Q = `query($t:MediaType,$p:Int){ Page(page:$p, perPage:18){ pageInfo{ hasNextPage } media(type:$t, status:NOT_YET_RELEASED, sort:ID_DESC, isAdult:false){
+  idMal id format countryOfOrigin genres averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } } } }`;
+
+const FORMAT = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MANGA: 'Manga', ONE_SHOT: 'One-shot', NOVEL: 'Light Novel' };
+
+export async function announcedWorks(type, page = 1) {
+  const r = await fetch('https://graphql.anilist.co', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: Q, variables: { t: type === 'manga' ? 'MANGA' : 'ANIME', p: page } }),
+  });
+  if (!r.ok) throw new Error(`AniList ${r.status}`);
+  const d = (await r.json())?.data?.Page;
+  const items = (d?.media || []).filter(m => m.idMal).map(m => {
+    const sd = m.startDate || {};
+    const from = sd.year ? `${sd.year}-${String(sd.month || 1).padStart(2, '0')}-${String(sd.day || 1).padStart(2, '0')}T00:00:00+00:00` : null;
+    let t = FORMAT[m.format] || '';
+    if (type === 'manga') t = m.countryOfOrigin === 'KR' ? 'Manhwa' : (m.countryOfOrigin === 'CN' || m.countryOfOrigin === 'TW') ? 'Manhua' : t;
+    return {
+      mal_id: m.idMal, title: m.title.romaji, title_english: m.title.english, type: t,
+      status: 'Not yet aired', year: sd.year || null, score: m.averageScore ? m.averageScore / 10 : null,
+      images: { jpg: { large_image_url: m.coverImage?.extraLarge || m.coverImage?.large, image_url: m.coverImage?.large } },
+      aired: { from }, published: { from },
+      genres: (m.genres || []).map(n => GENRES.find(g => g.en === n)).filter(Boolean).map(g => ({ mal_id: g.id, name: g.en })),
+      _announced: true,
+    };
+  });
+  return { items, hasNext: !!d?.pageInfo?.hasNextPage };
+}

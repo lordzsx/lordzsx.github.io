@@ -107,6 +107,8 @@ class UpdateNewsTests(unittest.TestCase):
             patch.object(update_news, "SOURCES", (source,)),
             patch.object(update_news, "load_existing", return_value=existing_data),
             patch.object(update_news, "fetch_source", return_value=([], True)),
+            patch.object(update_news, "build_announcements", return_value=[]),
+            patch.object(update_news, "enrich", side_effect=lambda a, budget=0: a),
             patch.object(update_news, "write_data") as write_data,
         ):
             result = update_news.main()

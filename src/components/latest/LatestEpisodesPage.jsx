@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { Play, BookMarked } from 'lucide-react';
 import LiveGrid from './LiveGrid';
+import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters } from '@/lib/mangadex';
@@ -10,7 +11,7 @@ import { recentMangaChapters } from '@/lib/mangadex';
  * Exactly one card per work, newest release first; a work that releases again
  * jumps back to the front with its updated number.
  */
-export default function LatestEpisodesPage({ mediaType }) {
+export default function LatestEpisodesPage({ mediaType, filter }) {
   const isAnime = mediaType === 'anime';
 
   const fetchFn = useCallback(
@@ -37,6 +38,7 @@ export default function LatestEpisodesPage({ mediaType }) {
   return (
     <LiveGrid
       key={`eps-${mediaType}`}
+      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
       cacheKey={`latest:eps:${mediaType}`}
       fetchFn={fetchFn}
       refreshMs={60000}

@@ -36,6 +36,8 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       index={index}
       onPointerDown={() => { if (item.mal_id) prefetchDetail(type, item.mal_id, item); }}
       onLongPress={() => openQuickActions(item, type)}
+      selectItem={item}
+      selectSection={type}
       onClick={onClick || (() => item.mal_id && navigate(`/discover/${type}/${item.mal_id}`))}
     />
   );

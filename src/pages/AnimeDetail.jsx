@@ -232,7 +232,7 @@ export default function AnimeDetail() {
     latestChapterNumber({ malId: id, titles: [item.title_english, item.title, ...(item.title_synonyms || [])], year, anilistCount: bundle?.chapters || item.chapters || 0 })
       .then(n => { if (on) setLatestCh(n); }).catch(() => {});
     return () => { on = false; };
-  }, [isAnime, id, item?.title, bundle?.chapters]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isAnime, id, item?.title, bundle?.chapters]);  
 
   // ── MangaDex chapters (Arabic + English) ───────────────────────────────────
   const loadChapters = useCallback((work) => {
@@ -262,19 +262,10 @@ export default function AnimeDetail() {
       const cur = byNum.get(k);
       if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
     }
-    // Complete, gap-free list from chapter 1 to the true latest chapter
-    // (AniList / MangaUpdates / MangaDex — whichever is highest). Chapters with
-    // no readable pages yet open the reader with a "being prepared" screen.
-    const known = [...byNum.values()];
-    const maxNum = Math.max(0, Number(item?.chapters) || 0, latestCh || 0, ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
-    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
-    if (maxNum <= 5000) {
-      for (let n = 1; n <= maxNum; n++) {
-        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
-      }
-    }
+    // Only chapters that can actually be read inside the app are listed.
+    const known = [...byNum.values()].filter(c => c.pages && !c.externalUrl);
     return known.sort((a, b) => (a.num - b.num));
-  }, [mdxChapters, chLang, item?.chapters, latestCh]);
+  }, [mdxChapters, chLang]);
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -285,7 +276,7 @@ export default function AnimeDetail() {
     reopenNumRef.current = null;
     const i = readingList.findIndex(c => c.num === r.num);
     if (i >= 0) openChapter(i, r.frac);
-  }, [readingList]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [readingList]);  
 
   const changeChapterLang = useCallback((lang) => {
     try { localStorage.setItem('zord_ch_lang', lang); } catch { /* ignore */ }
@@ -351,7 +342,22 @@ export default function AnimeDetail() {
     readerRevokeRef.current = null;
     if (!readerFinishedRef.current) purgeWork('manga', id);
     setReaderOpen(false); setReaderPages([]); setReaderError(null);
+    try { localStorage.removeItem('zord_reader_resume'); } catch { /* ignore */ }
   }, [id]);
+
+  // If the system reloads the app while reading (leaving and coming back), reopen
+  // the same chapter on the same page instead of dropping the reader.
+  const resumedRef = useRef(false);
+  useEffect(() => {
+    if (resumedRef.current || readerOpen || !readingList.length || type !== 'manga') return;
+    try {
+      const r = JSON.parse(localStorage.getItem('zord_reader_resume') || 'null');
+      if (!r || String(r.id) !== String(id) || Date.now() - r.t > 30 * 60 * 1000) return;
+      const i = readingList.findIndex(c => String(c.num) === String(r.num));
+      resumedRef.current = true;
+      if (i >= 0) openChapter(i, r.page || 0);
+    } catch { /* ignore */ }
+  }, [readingList]);  
   const readerOpenRef = useRef(false);
   readerOpenRef.current = readerOpen;
   useEffect(() => () => {
@@ -557,13 +563,10 @@ export default function AnimeDetail() {
                 {getDisplayTitle(item)}
                 {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">تم النسخ</span>}
               </h1>
-              {((item.title_english && item.title_english !== item.title) || item.title_japanese) && (
+              {(item.title_english && item.title_english !== item.title) && (
                 <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2.5">
                   {item.title_english && item.title_english !== item.title && (
                     <span className="text-[11px] text-white/40">{item.title_english}</span>
-                  )}
-                  {item.title_japanese && (
-                    <span className="text-[11px] text-white/25" dir="ltr">{item.title_japanese}</span>
                   )}
                 </div>
               )}
@@ -598,7 +601,7 @@ export default function AnimeDetail() {
                 disabled={notReleased(item.status)}
                 className="flex-1 flex items-center justify-center gap-2 h-11 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white text-sm font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
                 {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
-                {isAnime ? 'شاهد الآن' : 'اقرأ الآن'}
+                {marks.size > 0 ? (isAnime ? 'أكمل المشاهدة' : 'أكمل القراءة') : (isAnime ? 'شاهد الآن' : 'اقرأ الآن')}
               </motion.button>
               <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label="المفضلة"
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
@@ -853,8 +856,6 @@ export default function AnimeDetail() {
                           <button onClick={() => openChapter(idx)} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
-                            {otherLang && <span className="flex-shrink-0 text-[9px] font-black px-1.5 py-0.5 rounded bg-white/10 text-white/70">{ch.lang === 'ar' ? 'AR' : 'EN'}</span>}
-                            {ext && <span className="flex-shrink-0 text-[9.5px] font-bold text-amber-300/80">قيد التجهيز</span>}
                           </button>
                           {ch.chapter != null && (
                             <button onClick={() => toggleMark('manga', id, ch.chapter)} aria-label={read ? 'مقروء' : 'غير مقروء'} title={read ? 'مقروء' : 'غير مقروء'}
@@ -910,6 +911,7 @@ export default function AnimeDetail() {
           onPageChange={(pg, total) => {
             readerPosRef.current = { page: pg, total };
             if (!currentChapter) return;
+            try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
           }}

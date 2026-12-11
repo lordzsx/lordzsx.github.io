@@ -20,7 +20,10 @@ import WelcomeVideo from './components/WelcomeVideo';
 import UpdatePopup from './components/UpdatePopup';
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
+import MultiSelectBar from './components/MultiSelectBar';
 import { updateLibraryOnce } from './lib/libraryUpdater';
+const Settings = lazy(() => import('./pages/Settings'));
+import { checkNewsForLibrary } from './lib/newsNotifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
@@ -164,7 +167,7 @@ const AuthenticatedApp = () => {
           <Route path="/seasons/years" element={<SeasonYearPicker />} />
           <Route path="/chrono" element={<ChronoDrop />} />
           <Route path="/local" element={<Navigate to="/" replace />} />
-          <Route path="/settings" element={<AccountHub />} />
+          <Route path="/settings" element={<Settings />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
           <Route path="/profile" element={<AccountHub />} />
           <Route path="/latest" element={<LatestReleases />} />
@@ -309,6 +312,7 @@ function App() {
       // Silent next-chapter/episode cache cleanup (works that left Watching/Reading)
       try { initSilentCache(); } catch { /* storage unavailable */ }
       updateLibraryOnce().catch(() => {});
+      checkNewsForLibrary();
       // Preload the code of the most used pages one by one while the app is
       // idle, so tapping them later opens instantly instead of downloading.
       const conn = navigator.connection;
@@ -440,6 +444,7 @@ function App() {
           <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />
+            <MultiSelectBar />
           </div>
         </Router>
 

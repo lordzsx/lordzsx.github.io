@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { Heart, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
+import { startMultiSelect } from '../lib/multiSelect';
 import { getDisplayStatus } from '../lib/smartStatus';
 
 export default function SelectableItemCard({
@@ -18,7 +19,11 @@ export default function SelectableItemCard({
     item.score >= 5 ? 'text-orange-400' : 'text-crimson';
 
   // Long-press → page-provided handler (multi-select) or unified quick actions; short tap → open / select
-  const lp = useLongPress(() => (onLongPress ? onLongPress(item) : openQuickActions(item, section)));
+  const lp = useLongPress(
+    () => { if (!selectionMode) openQuickActions(item, section); },
+    450,
+    () => { if (selectionMode) return; if (onLongPress) { window.dispatchEvent(new CustomEvent('zord-multiselect-close')); onLongPress(item); } else startMultiSelect(item, section); },
+  );
 
   const handleClick = (e) => {
     if (selectionMode) onSelect?.(item.id, false);

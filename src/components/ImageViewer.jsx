@@ -14,7 +14,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
   const [saving, setSaving] = useState('idle'); // idle | busy | done | error
   const touch = useRef(null);
 
-  useEffect(() => { if (open) { setI(Math.min(startIndex, Math.max(0, list.length - 1))); setSaving('idle'); } }, [open, startIndex]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (open) { setI(Math.min(startIndex, Math.max(0, list.length - 1))); setSaving('idle'); } }, [open, startIndex]);  
   useEffect(() => {
     if (!open) return;
     const h = (e) => {

@@ -2,6 +2,8 @@ import { useCallback } from 'react';
 import LiveGrid from './LiveGrid';
 import ReleaseCard from './ReleaseCard';
 import { jikanList } from '@/lib/jikan';
+import { announcedWorks } from '@/lib/announced';
+import { matchesFilter } from '@/lib/filterMatch';
 
 const isUpcoming = (item) => {
   const status = String(item.status || '');
@@ -25,16 +27,17 @@ const capFeed = (p) => Promise.race([
  * Upcoming titles (nearest first) lead the list, then the newest ids.
  * One card per work; scrolling keeps loading until both feeds are exhausted.
  */
-export default function NewWorksPage({ mediaType }) {
+export default function NewWorksPage({ mediaType, filter }) {
   const fetchFn = useCallback(async (page) => {
     const isAnime = mediaType === 'anime';
     const upcomingPath = isAnime
       ? `/seasons/upcoming?limit=18&page=${page}`
       : `/manga?status=upcoming&order_by=popularity&sort=desc&limit=18&page=${page}`;
 
-    const [up, fresh] = await Promise.allSettled([
+    const [up, fresh, ann] = await Promise.allSettled([
       capFeed(jikanList(upcomingPath)),
       capFeed(jikanList(`/${mediaType}?order_by=mal_id&sort=desc&limit=18&page=${page}`)),
+      capFeed(announcedWorks(mediaType, page)),
     ]);
 
     const upRes = up.status === 'fulfilled' ? up.value : null;
@@ -42,11 +45,14 @@ export default function NewWorksPage({ mediaType }) {
 
     // Both feeds failed (or timed out) → let the grid show its error + retry
     // instead of a false "no new works".
-    if (!upRes && !freshRes) {
+    const annRes = ann.status === 'fulfilled' ? ann.value : null;
+    if (!upRes && !freshRes && !annRes) {
       throw (up.reason || fresh.reason || new Error('تعذّر تحميل الأعمال الجديدة'));
     }
 
+    // Fresh announcements (new sequels / adaptations) lead, then upcoming, then newest ids
     const items = [
+      ...(annRes?.items || []),
       ...(upRes?.items || []),
       ...(freshRes?.items || []),
     ];
@@ -60,7 +66,7 @@ export default function NewWorksPage({ mediaType }) {
       merged.push(it);
     });
 
-    return { items: merged, hasNext: !!(upRes?.hasNext || freshRes?.hasNext) };
+    return { items: merged, hasNext: !!(upRes?.hasNext || freshRes?.hasNext || annRes?.hasNext) };
   }, [mediaType]);
 
   const renderCard = (item, i) => {
@@ -84,7 +90,8 @@ export default function NewWorksPage({ mediaType }) {
   return (
     <LiveGrid
       key={`new-${mediaType}`}
-      cacheKey={`latest:new3:${mediaType}`}
+      cacheKey={`latest:new4:${mediaType}`}
+      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
       fetchFn={fetchFn}
       refreshMs={180000}
       renderCard={renderCard}

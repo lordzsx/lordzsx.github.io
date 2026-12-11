@@ -60,6 +60,8 @@ export default function HomeRow({
               onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid, it); }}
               onClick={() => open(it)}
               onToggle={() => onToggle?.(it, typeOf(it))}
+              selectItem={onStartSelect ? undefined : it}
+              selectSection={typeOf(it)}
               onLongPress={() => {
                 if (onStartSelect) return onStartSelect(it, typeOf(it));
                 openQuickActions(it, typeOf(it));

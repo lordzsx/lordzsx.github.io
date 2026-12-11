@@ -54,7 +54,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "news.json"
 
 MAX_ARTICLES = 200         # how many articles to keep in data/news.json
-DEFAULT_PER_SOURCE = 7     # newest items to read from each feed
+DEFAULT_PER_SOURCE = 15    # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b").strip()
@@ -85,6 +85,21 @@ SOURCES = (
         "name": "Anime Corner",
         "url": "https://animecorner.me/feed/",
     },
+    {
+        "id": "ousa",
+        "name": "Otaku USA",
+        "url": "https://otakuusamagazine.com/feed/",
+    },
+    {
+        "id": "ah",
+        "name": "Anime Herald",
+        "url": "https://www.animeherald.com/feed/",
+    },
+    {
+        "id": "crn",
+        "name": "Crunchyroll News (RSS)",
+        "url": "https://www.crunchyroll.com/news/rss",
+    },
 )
 
 USER_AGENT = (
@@ -105,12 +120,13 @@ SYSTEM_PROMPT = """أنت محرر أخبار محترف لموقع عربي م�
 4) التصنيف: اختر category واحدة فقط من: "أنمي" أو "مانغا" أو "أفلام" أو "ألعاب".
    (أنمي = مسلسلات/مواسم/استوديوهات، مانغا = مانغا/مانهوا/فصول،
     أفلام = أفلام سينمائية، ألعاب = ألعاب فيديو أو موبايل).
-5) لا تختلق معلومات أو أرقاماً أو تواريخ غير موجودة في النص الأصلي، ولا تكتب روابط.
-6) رتّب النتائج من الأحدث إلى الأقدم حسب published_at.
-7) إذا لم يتبقَّ أي خبر صالح، أعد: {"articles": []}
+5) work_title: إن كان الخبر عن عمل أنمي/مانغا/مانهوا محدد فاكتب اسمه الرسمي بالروماجي أو الإنجليزي فقط (بحروف لاتينية، لا كورية ولا يابانية ولا صينية)، وإلا اتركه فارغاً. work_type: "anime" أو "manga" أو فارغ.
+6) لا تختلق معلومات أو أرقاماً أو تواريخ غير موجودة في النص الأصلي، ولا تكتب روابط.
+7) رتّب النتائج من الأحدث إلى الأقدم حسب published_at.
+8) إذا لم يتبقَّ أي خبر صالح، أعد: {"articles": []}
 
 أعد JSON صالحاً فقط بهذا الشكل، دون أي شرح أو علامات code fence:
-{"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","category":"أنمي"}]}
+{"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","category":"أنمي","work_title":"Sousou no Frieren","work_type":"anime"}]}
 """
 
 AI_RESPONSE_SCHEMA = {
@@ -125,6 +141,8 @@ AI_RESPONSE_SCHEMA = {
                     "headline": {"type": "STRING"},
                     "summary": {"type": "STRING"},
                     "category": {"type": "STRING", "enum": list(CATEGORIES)},
+                    "work_title": {"type": "STRING"},
+                    "work_type": {"type": "STRING"},
                 },
                 "required": ["primary_id", "headline", "summary", "category"],
             },
@@ -572,6 +590,8 @@ def normalize_articles(
                 "source_url": primary["source_url"],
                 "image_url": primary["image_url"] or "",
                 "published_at": primary["published_at"],
+                "_work_title": clean_text(item.get("work_title")),
+                "_work_type": str(item.get("work_type") or "").strip().lower(),
             }
         )
         used_urls.add(key)
@@ -607,12 +627,164 @@ def merge_with_history(
                 "source_url": url,
                 "image_url": str(article.get("image_url") or ""),
                 "published_at": str(article.get("published_at") or ""),
+                **({"work": article["work"]} if isinstance(article.get("work"), dict) else {}),
             }
         )
 
+    # Every article must come with a picture
+    merged = [a for a in merged if a.get("image_url")]
     merged.sort(key=lambda article: str(article.get("published_at") or ""), reverse=True)
     return merged[:MAX_ARTICLES]
 
+
+
+# --------------------------------------------------------------------------- #
+# Work linking, mandatory images, announcements (AniList)
+# --------------------------------------------------------------------------- #
+
+ANILIST = "https://graphql.anilist.co"
+
+
+def anilist(query: str, variables: dict[str, Any]) -> dict[str, Any] | None:
+    try:
+        r = requests.post(
+            ANILIST,
+            json={"query": query, "variables": variables},
+            headers={"User-Agent": USER_AGENT},
+            timeout=REQUEST_TIMEOUT,
+        )
+        if r.ok:
+            return (r.json() or {}).get("data")
+    except Exception as exc:  # noqa: BLE001
+        log(f"[warn] anilist: {exc}")
+    return None
+
+
+def norm_title(t: str) -> str:
+    return re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).strip()
+
+
+def resolve_work(title: str, kind: str) -> dict[str, Any] | None:
+    """Find the work on AniList; accept it only when the names really match."""
+    if len(title) < 3:
+        return None
+    types = ["ANIME", "MANGA"] if kind not in ("anime", "manga") else [kind.upper()]
+    best = None
+    for t in types:
+        data = anilist(
+            """query($q:String,$t:MediaType){ Page(perPage:5){ media(search:$q,type:$t,isAdult:false){
+              idMal type title{romaji english} synonyms coverImage{extraLarge} bannerImage } } }""",
+            {"q": title, "t": t},
+        )
+        want = norm_title(title)
+        for m in (data or {}).get("Page", {}).get("media", []) or []:
+            if not m.get("idMal"):
+                continue
+            names = [m["title"].get("romaji"), m["title"].get("english"), *(m.get("synonyms") or [])]
+            if any(norm_title(n) and (norm_title(n) == want or want in norm_title(n) or norm_title(n) in want) for n in names):
+                best = m
+                break
+        if best:
+            break
+    if not best:
+        return None
+    return {
+        "malId": str(best["idMal"]),
+        "type": best["type"].lower(),
+        "title": best["title"].get("english") or best["title"].get("romaji"),
+        "cover": (best.get("coverImage") or {}).get("extraLarge") or "",
+    }
+
+
+def page_image(url: str) -> str:
+    """og:image of the article page (used when the feed gave no picture)."""
+    try:
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+        if r.ok:
+            m = re.search(r'<meta[^>]+(?:property|name)=["\']og:image["\'][^>]+content=["\']([^"\']+)', r.text, re.I) or re.search(
+                r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', r.text, re.I
+            )
+            if m and m.group(1).startswith("http"):
+                return html_lib.unescape(m.group(1))
+    except Exception:  # noqa: BLE001
+        pass
+    return ""
+
+
+def enrich(articles: list[dict[str, Any]], budget: int = 60) -> list[dict[str, Any]]:
+    """Attach the in-app work link and guarantee a picture; drop articles without one."""
+    out = []
+    for a in articles:
+        hint = a.pop("_work_title", "")
+        kind = a.pop("_work_type", "")
+        if budget > 0 and a.get("category") in ("أنمي", "مانغا") and not isinstance(a.get("work"), dict) and hint:
+            budget -= 1
+            w = resolve_work(hint, kind)
+            if w:
+                a["work"] = {k: w[k] for k in ("malId", "type", "title")}
+                if not a.get("image_url") and w.get("cover"):
+                    a["image_url"] = w["cover"]
+        if not a.get("image_url") and budget > 0:
+            budget -= 1
+            a["image_url"] = page_image(a.get("source_url", ""))
+        if a.get("image_url"):
+            out.append(a)
+        else:
+            log(f"[skip] no image: {a.get('headline')!r}")
+    return out
+
+
+def build_announcements(blocked: set[str], limit: int = 12) -> list[dict[str, Any]]:
+    """New anime / sequels / manga adaptations announced on AniList (not yet released)."""
+    q = """query($t:MediaType){ Page(perPage:30){ media(type:$t,status:NOT_YET_RELEASED,sort:ID_DESC,isAdult:false){
+      id idMal type format title{romaji english} coverImage{extraLarge} startDate{year month}
+      studios(isMain:true){nodes{name}} relations{edges{relationType node{type format title{romaji english}}}} } } }"""
+    now = saudi_now_iso()
+    out: list[dict[str, Any]] = []
+    for t in ("ANIME", "MANGA"):
+        data = anilist(q, {"t": t}) or {}
+        for m in (data.get("Page") or {}).get("media") or []:
+            if not m.get("idMal") or not (m.get("coverImage") or {}).get("extraLarge"):
+                continue
+            url = f"https://anilist.co/{t.lower()}/{m['id']}"
+            if url_key(url) in blocked:
+                continue
+            title = m["title"].get("english") or m["title"].get("romaji")
+            edges = (m.get("relations") or {}).get("edges") or []
+            prequel = next((e["node"] for e in edges if e["relationType"] == "PREQUEL"), None)
+            source = next((e["node"] for e in edges if e["relationType"] == "ADAPTATION"), None)
+            studio = ((m.get("studios") or {}).get("nodes") or [{}])[0].get("name")
+            when = ""
+            sd = m.get("startDate") or {}
+            if sd.get("year"):
+                when = f" الموعد المتوقع: {sd['year']}" + (f"/{sd['month']}" if sd.get("month") else "") + "."
+            if t == "ANIME":
+                if prequel:
+                    pt = prequel["title"].get("english") or prequel["title"].get("romaji")
+                    head = f"الإعلان عن جزء جديد: {title}"
+                    body = f"أُعلن رسمياً عن جزء جديد من سلسلة {pt} بعنوان {title}.{when}"
+                elif source:
+                    st = source["title"].get("english") or source["title"].get("romaji")
+                    head = f"الإعلان عن اقتباس أنمي: {title}"
+                    body = f"أُعلن رسمياً عن تحويل {st} إلى أنمي بعنوان {title}.{when}"
+                else:
+                    head = f"أنمي جديد معلن عنه: {title}"
+                    body = f"أُضيف أنمي جديد إلى قائمة الأعمال القادمة: {title}.{when}"
+                if studio:
+                    body += f" الاستوديو: {studio}."
+                cat = "أنمي"
+            else:
+                head = f"مانغا جديدة معلن عنها: {title}"
+                body = f"أُضيف عمل جديد إلى قائمة المانغا والمانهوا القادمة: {title}.{when}"
+                cat = "مانغا"
+            out.append({
+                "headline": head, "summary": body, "category": cat, "source_name": "AniList",
+                "source_url": url, "image_url": m["coverImage"]["extraLarge"], "published_at": now,
+                "work": {"malId": str(m["idMal"]), "type": t.lower(), "title": title},
+            })
+            if len(out) >= limit:
+                return out
+    return out
 
 # --------------------------------------------------------------------------- #
 # Main
@@ -645,6 +817,11 @@ def main() -> int:
         if a.get("headline")
     ]
 
+    announcements = [] if args.dry_run else build_announcements(set(blocked_urls))
+    log(f"[info] {len(announcements)} new announcement(s) from AniList")
+    # Older stored articles get their picture / work link filled in over time
+    existing_articles = enrich([dict(a) for a in existing_articles], budget=25) if not args.dry_run else existing_articles
+
     raw_items: list[dict[str, str]] = []
     successful_sources = 0
     for source in SOURCES:
@@ -670,7 +847,7 @@ def main() -> int:
 
     if not fresh:
         write_data(
-            existing_articles,
+            (merge_with_history(announcements, existing_articles) if announcements else existing_articles),
             dry_run=args.dry_run,
             last_updated=existing_data.get("last_updated"),
         )
@@ -706,13 +883,14 @@ def main() -> int:
 
     if not new_articles:
         write_data(
-            existing_articles,
+            (merge_with_history(announcements, existing_articles) if announcements else existing_articles),
             dry_run=args.dry_run,
             last_updated=existing_data.get("last_updated"),
         )
         log("[done] AI produced no publishable articles")
         return 0
 
+    new_articles = enrich(new_articles) + announcements
     final_articles = merge_with_history(new_articles, existing_articles)
     write_data(final_articles, dry_run=args.dry_run)
 

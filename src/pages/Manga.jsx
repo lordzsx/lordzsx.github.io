@@ -5,7 +5,8 @@ import { getSection, getFavorites, toggleFavorite, bulkUpdateItems, useLibraryVe
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
-import LibraryFilters from '../components/LibraryFilters';
+import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
+import { libraryMatches } from '../lib/libraryFilter';
 import LibraryContextMenu from '../components/LibraryContextMenu';
 import { Search } from 'lucide-react';
 
@@ -35,7 +36,8 @@ export default function Manga() {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('الكل');
   const [search, setSearch] = useState('');
-  const [filters, setFilters] = useState({ genre: '', score: '', year: '' });
+  const [filters, setFilters] = useState(EMPTY_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [refresh, setRefresh] = useState(0);
@@ -47,12 +49,7 @@ export default function Manga() {
     let items = allItems;
     if (activeTab !== 'الكل') items = items.filter(i => i.status === activeTab);
     if (search.trim()) items = items.filter(i => i.title?.toLowerCase().includes(search.toLowerCase()));
-    if (filters.genre) items = items.filter(i => i.genre?.includes(filters.genre));
-    if (filters.score) {
-      const min = parseFloat(filters.score.replace('+', ''));
-      items = items.filter(i => i.score && parseFloat(i.score) >= min);
-    }
-    if (filters.year) items = items.filter(i => String(i.year || '').includes(filters.year));
+    items = items.filter(i => libraryMatches(i, filters));
     return items;
   }, [allItems, activeTab, search, filters, refresh]);
 
@@ -85,12 +82,14 @@ export default function Manga() {
             className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/40"
           />
         </div>
-        <LibraryFilters filters={filters} onChange={setFilters} />
+        <FilterTrigger value={filters} onOpen={() => setFilterOpen(true)} />
         <span className="text-xs font-bold flex-shrink-0"
           style={filtered.length > 0 ? { color: 'rgb(var(--neon-rgb))', textShadow: '0 0 8px rgb(var(--neon-rgb))' } : { color: 'hsl(var(--muted-foreground))' }}>
           {filtered.length}
         </span>
       </div>
+
+      <FilterChips value={filters} onChange={setFilters} />
 
       {/* Status tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 scrollbar-none">
@@ -159,6 +158,7 @@ export default function Manga() {
         onApply={handleBulkApply}
         onCancel={handleCancelSelection}
       />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} facets={['year', 'score', 'genres']} allowExclude resultCount={filtered.length} />
     </div>
   );
 }

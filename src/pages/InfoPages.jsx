@@ -116,8 +116,9 @@ const PAGES = {
   '/help': {
     icon: CircleHelp,
     eyebrow: 'إجابات سريعة',
-    title: 'المساعدة والأسئلة الشائعة',
-    description: 'إرشادات مختصرة حول الحساب والمكتبة والقراءة والمشاهدة والإشعارات.',
+    title: 'الأسئلة الشائعة',
+    faq: true,
+    description: 'اضغط على السؤال لعرض إجابته. كل سؤال مستقل عن الآخر.',
     sections: [
       {
         title: 'كيف أحفظ أعمالي؟',
@@ -148,6 +149,28 @@ const PAGES = {
         paragraphs: [
           'يمكنك تغيير تفضيلات التنبيه من إعدادات الإشعارات في التطبيق، كما يمكنك منع الإشعارات أو إيقافها من إعدادات المتصفح أو الجهاز.',
         ],
+      },
+      {
+        title: 'لماذا لا تظهر بعض الفصول أو لا توجد فصول عربية؟',
+        paragraphs: [
+          'يعرض My Zord الفصول القابلة للقراءة فقط، وهي التي تتيحها MangaDex. الترجمة العربية متوفرة لعدد محدود من الأعمال لأن الفصول تُرفع من فِرق الترجمة المتطوعة؛ والأعمال المرخّصة رسمياً مثل بعض السلاسل الشهيرة قد تُسحب فصولها من المصدر فلا يمكن عرضها.',
+        ],
+      },
+      {
+        title: 'كيف أغيّر لغة الفصول؟',
+        paragraphs: ['من الإعدادات ← القراءة. اللغة تُطبّق على القارئ وعلى قوائم الفصول في كل الأعمال.'],
+      },
+      {
+        title: 'كيف أحدد عدة أعمال دفعة واحدة؟',
+        paragraphs: ['اضغط مطولاً على أي عمل، ثم استمر بالضغط ثانية إضافية ليبدأ وضع التحديد المتعدد، وبعدها المس بقية الأعمال لتحديدها وغيّر حالتها أو احذفها معاً.'],
+      },
+      {
+        title: 'من أين تأتي الأخبار؟',
+        paragraphs: ['تُجمع من مصادر أخبار الأنمي والمانجا الرسمية والموثوقة وتُلخَّص بالعربية، وتُحدَّث كل ثلاث ساعات. يظهر مع كل خبر رابط العمل داخل التطبيق ورابط المصدر الأصلي.'],
+      },
+      {
+        title: 'هل تصلني إشعارات عن أعمالي؟',
+        paragraphs: ['نعم: الحلقات والفصول الجديدة، وأخبار الأعمال الموجودة في مكتبتك أو المرتبطة بها. فعّل الإشعارات من الإعدادات ← الإشعارات.'],
       },
       {
         title: 'كيف أتواصل مع فريق التطبيق؟',
@@ -195,12 +218,12 @@ const PAGE_LINKS = [
   { href: '#about', label: 'عن التطبيق', icon: Info },
   { href: '#terms', label: 'شروط الاستخدام', icon: FileText },
   { href: '#privacy', label: 'الخصوصية', icon: ShieldCheck },
-  { href: '#help', label: 'المساعدة', icon: CircleHelp },
+  { href: '#help', label: 'الأسئلة الشائعة', icon: CircleHelp },
   { href: '#sources', label: 'المصادر والحقوق', icon: BookOpen },
   { href: '#contact', label: 'تواصل معنا', icon: Mail },
 ];
 
-const CONTACT_EMAIL = 'kh.m.ezzi2023@gmail.com';
+const CONTACT_EMAIL = 'myzord.team@gmail.com';
 
 export default function InfoPages() {
   const { hash } = useLocation();
@@ -306,7 +329,19 @@ export default function InfoPages() {
                   </div>
                 )}
                 <div className="mt-4 space-y-4">
-                  {page.sections.map((section) => (
+                  {page.faq ? page.sections.map((section) => (
+                    <details key={section.title} className="group rounded-xl border border-border/40 bg-muted/10 open:border-primary/30">
+                      <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3 text-xs font-black text-foreground">
+                        <span>{section.title}</span>
+                        <span className="text-primary transition-transform group-open:rotate-45 text-base leading-none">+</span>
+                      </summary>
+                      <div className="px-4 pb-4">
+                        {section.paragraphs?.map((paragraph) => (
+                          <p key={paragraph} className="text-xs leading-7 text-muted-foreground">{paragraph}</p>
+                        ))}
+                      </div>
+                    </details>
+                  )) : page.sections.map((section) => (
                     <div key={section.title} className="border-t border-border/30 pt-4 first:border-0 first:pt-0">
                       <h3 className="text-xs font-black text-foreground">{section.title}</h3>
                       {section.paragraphs?.map((paragraph) => (

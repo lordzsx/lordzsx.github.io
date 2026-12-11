@@ -207,7 +207,7 @@ export default function Seasons() {
     if (mounted.current) return;
     mounted.current = true;
     if (!seasonsState.views[vkOf(view)]?.items?.length) fetchView(view);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, []);
 
   // Infinite scroll (all cards of the selected season stay reachable)
@@ -221,7 +221,7 @@ export default function Seasons() {
     }, { rootMargin: '500px' });
     obs.observe(el);
     return () => obs.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [hasMore, loadingMore, loading, page, view, searchQuery]);
 
   const [sortBy, setSortBy] = useState(() => sessionStorage.getItem('zord_seasons_sort') || 'popularity');
