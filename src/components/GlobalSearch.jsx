@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
-import { filterItems } from '../lib/contentFilter';
+import { filterItems, isWhitelisted, adultGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -71,9 +71,11 @@ export default function GlobalSearch({ open, onClose }) {
         // MyAnimeList + AniList together: AniList matches every official name
         // (English, Romaji, Japanese, alternative names), so any of them finds the work.
         const safe = (p) => p.then(j => j, () => null);
+        // Whitelisted account: no blanket sfw flag (it hides Girls Love); still exclude the other blocked genres
+        const safeQ = isWhitelisted() ? `&genres_exclude=${adultGenreIds().join(',')}` : '&sfw=true';
         const [animeJson, mangaJson, alA, alM] = await Promise.all([
-          safe(jikanGet(`/anime?q=${encodeURIComponent(v)}&limit=8&sfw=true`)),
-          safe(jikanGet(`/manga?q=${encodeURIComponent(v)}&limit=8&sfw=true`)),
+          safe(jikanGet(`/anime?q=${encodeURIComponent(v)}&limit=8${safeQ}`)),
+          safe(jikanGet(`/manga?q=${encodeURIComponent(v)}&limit=8${safeQ}`)),
           safe(searchAllNames(v, 'anime')),
           safe(searchAllNames(v, 'manga')),
         ]);
