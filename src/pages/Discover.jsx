@@ -1,3 +1,4 @@
+import { searchAllNames } from '../lib/anilistWork';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -180,8 +181,16 @@ export default function Discover() {
         setCurrentPage(2);
         setLoading(false);
       })
-      .catch(err => {
+      .catch(async err => {
         if (err.name === 'AbortError') return;
+        // Jikan is down: a text search can still be served by AniList
+        if (search) {
+          try {
+            const alt = filterItems(await searchAllNames(search, type));
+            if (!controller.signal.aborted && alt.length) { setItems(alt); setHasMore(false); setLoading(false); return; }
+          } catch { /* fall through to the error state */ }
+        }
+        if (controller.signal.aborted) return;
         setLoadError(true);
         setLoading(false);
       });
