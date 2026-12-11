@@ -1,7 +1,61 @@
 {
-  "last_updated": "2026-12-10T12:18:07+03:00",
-  "last_checked": "2026-12-10T12:18:07+03:00",
+  "last_updated": "2026-12-11T08:37:37+03:00",
+  "last_checked": "2026-12-11T08:37:37+03:00",
   "articles": [
+    {
+      "headline": "الإعلان رسمياً عن تطوير جزء جديد كلياً من سلسلة ألعاب المحاماة الشهيرة Ace Attorney",
+      "summary": "كشفت شركة كابكوم عن العمل على جزء جديد من سلسلة الألعاب الشهيرة تحت عنوان مبدئي Ace Attorney: Next Chapter. سيشرف مبتكر السلسلة شو تاكومي على الإخراج وكتابة القصة بالكامل لهذا الإصدار المنتظر.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/new-ace-attorney-game-officially-in-development",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/cb16fe77e3/wright-new-game.jpg",
+      "published_at": "2026-12-11T04:17:00+00:00"
+    },
+    {
+      "headline": "استوديو FromSoftware يكشف عن لعبة الآكشن Armored Core: Prisoner’s Vigil",
+      "summary": "أعلن استوديو FromSoftware رسمياً عن لعبة الآكشن الجديدة Armored Core: Prisoner’s Vigil القادمة في عام 2027. ستتوفر اللعبة على أجهزة بلايستيشن 5 وإكس بوكس سيريس والحاسب الشخصي مع دعم اللعب المشترك.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/fromsoftware-reveals-armored-core-prisoners-vigil-for-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/273dfbf9e9/armored-core-prisoners-vigil.jpg",
+      "published_at": "2026-12-11T03:33:00+00:00"
+    },
+    {
+      "headline": "الكشف عن تفاصيل أنمي الرومانسية Sumida Penguin Renai Hakusho لعام 2027",
+      "summary": "تم الإعلان رسمياً عن إنتاج مسلسل أنمي تلفزيوني بعنوان Sumida Penguin Renai Hakusho مستوحى من العلاقات الحقيقية لبطريق ماجلان في حوض سمك سوميدا. يبدأ عرض العمل على قناة TOKYO MX في شهر أبريل من عام 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/sumida-penguin-renai-hakusho-anime-announced-for-april-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/3b98dd6629/sumida_penguin_renai_hakusho_header.jpg",
+      "published_at": "2026-12-11T03:19:00+00:00"
+    },
+    {
+      "headline": "الإعلان عن أنمي مختارات ريزدنت إيفل من استوديوهات ضخمة",
+      "summary": "تم الإعلان عن سلسلة أنمي مختارات جديدة بعنوان Resident Evil Fragments من إنتاج تسع حلقات ستتوفر منها الحلقات الثلاث الأولى مع نسخة الذكرى السنوية للعبة Resident Evil Requiem. يشمل المشروع مشاركة استوديوهات بارزة مثل MAPPA وWit Studio وOrange.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-10/resident-evil-fragments-animated-anthology-series-announced-featuring-episodes-by-mappa-wit-studio-/.244676",
+      "image_url": "",
+      "published_at": "2026-12-11T03:16:11+00:00"
+    },
+    {
+      "headline": "أنمي الخيال The Alchemist يحدد موعد عرضه الأول في 2027",
+      "summary": "كشف الموقع الرسمي لأنمي المغامرات الخيالي The Fake Alchemist عن ملصق رئيسي جديد وموعد عرضه المقرر في عام 2027. يتولى استوديو Passione إنتاج العمل الذي يتابع مغامرات الشخصيتين الرئيسيتين في عالم قاس.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/the-fake-alchemist-anime-2027-release-date-main-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/3442e845b3/the-fake-alchemist.jpg",
+      "published_at": "2026-12-11T03:01:00+00:00"
+    },
+    {
+      "headline": "نتفليكس تكشف عن عرض فيلم الأنمي الأصلي GROTESQQQUE من استوديو CloverWorks",
+      "summary": "أعلن استوديو CloverWorks والمخرج أتسوشي نيشيغوري عن فيلم الأنمي الأصلي GROTESQQQUE القادم من إنتاجهم. ستتولى منصة نتفليكس عرض الفيلم حصرياً حول العالم بتاريخ 25 ديسمبر 2026.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/grotesqqque-original-anime-movie-by-cloverworks-reveals-netflix-trailer-december-25-worldwide-release/",
+      "image_url": "",
+      "published_at": "2026-12-10T16:39:55+00:00"
+    },
     {
       "headline": "كينشي يونيزو يرسم شخصية ماوماو بنفسه لغلاف أغنية فيلم The Apothecary Diaries",
       "summary": "قام المغني والملحن كينشي يونيزو برسم شخصية ماوماو بنفسه لتزيين غلاف الأغنية الرئيسية التي يكتبها ويؤديها لفيلم الأنمي المرتقب The Apothecary Diaries: The Late Lady’s Treasure. وتأتي هذه الرسمة الخاصة تزامناً مع الاستعدادات لاطلاق الفيلم سينمائياً.",
