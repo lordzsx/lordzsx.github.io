@@ -1,7 +1,257 @@
 {
-  "last_updated": "2026-12-11T08:37:37+03:00",
-  "last_checked": "2026-12-11T11:31:55+03:00",
+  "last_updated": "2026-12-12T02:07:37+03:00",
+  "last_checked": "2026-12-12T02:07:37+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
+      "summary": "أُعلن رسمياً عن تحويل A Reincarnated Witch Spells Doom إلى أنمي بعنوان Tensei Majo wa Horobi wo Tsugeru. الاستوديو: Atelier Peuplier.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220876",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220876-mCg4KLavD4zN.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65693",
+        "type": "anime",
+        "title": "Tensei Majo wa Horobi wo Tsugeru"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Yami Shibai 18",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Yami Shibai 17 بعنوان Yami Shibai 18. الموعد المتوقع: 2027/1. الاستوديو: ILCA.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220875",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220875-Ip8ELtWlhtkT.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65692",
+        "type": "anime",
+        "title": "Yami Shibai 18"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Black Night Parade",
+      "summary": "أُعلن رسمياً عن تحويل Black Night Parade إلى أنمي بعنوان Black Night Parade. الموعد المتوقع: 2027. الاستوديو: LIDENFILMS.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220874",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220874-SIA17hhKkvJp.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65694",
+        "type": "anime",
+        "title": "Black Night Parade"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Esper Mami (2027)",
+      "summary": "أُعلن رسمياً عن تحويل Esper Mami إلى أنمي بعنوان Esper Mami (2027). الموعد المتوقع: 2027. الاستوديو: MADHOUSE.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220559",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220559-1kBYUPG0uDhm.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65614",
+        "type": "anime",
+        "title": "Esper Mami (2027)"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Koudo ni Hattatsu Shita Igaku wa Mahou to Kubetsu ga Tsukanai",
+      "summary": "أُعلن رسمياً عن تحويل THE ISEKAI DOCTOR: Any sufficiently advanced medical science is indistinguishable from magic. إلى أنمي بعنوان Koudo ni Hattatsu Shita Igaku wa Mahou to Kubetsu ga Tsukanai. الموعد المتوقع: 2027/7. الاستوديو: domerica.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220558",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220558-j1SrlolWqhQD.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65613",
+        "type": "anime",
+        "title": "Koudo ni Hattatsu Shita Igaku wa Mahou to Kubetsu ga Tsukanai"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Make It An Eternity",
+      "summary": "أُعلن رسمياً عن تحويل Make It An Eternity إلى أنمي بعنوان Make It An Eternity. الموعد المتوقع: 2027.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220470",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220470-jeBtrJY1BjRO.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65602",
+        "type": "anime",
+        "title": "Make It An Eternity"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Koe ga Dasenai Shoujo wa \"Kanojo ga Yasashi Sugiru\" to Omotteiru",
+      "summary": "أُعلن رسمياً عن تحويل Koe ga Dasenai Shoujo wa \"Kanojo ga Yasashi Sugiru\" to Omotteiru إلى أنمي بعنوان Koe ga Dasenai Shoujo wa \"Kanojo ga Yasashi Sugiru\" to Omotteiru. الموعد المتوقع: 2027.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220469",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220469-AqZHLSykkUWu.png",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65600",
+        "type": "anime",
+        "title": "Koe ga Dasenai Shoujo wa \"Kanojo ga Yasashi Sugiru\" to Omotteiru"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Shiguang Dailiren III Part Two",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Link Click Season 3 بعنوان Shiguang Dailiren III Part Two. الموعد المتوقع: 2027. الاستوديو: CMC Media.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220426",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220426-P3wXCS5g8WXR.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65516",
+        "type": "anime",
+        "title": "Shiguang Dailiren III Part Two"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Mob-gao Reijou: Otomege Sekai no Akuyaku Reijou ni Tensei Shita noni Doushite Kou Natta",
+      "summary": "أُعلن رسمياً عن تحويل Mob-gao Reijou: Otomege Sekai no Akuyaku Reijou ni Tensei Shita noni Doushite Kou Natta إلى أنمي بعنوان Mob-gao Reijou: Otomege Sekai no Akuyaku Reijou ni Tensei Shita noni Doushite Kou Natta. الموعد المتوقع: 2027/1. الاستوديو: Imagica Infos.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220422",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220422-82UpI3c4CIPS.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65584",
+        "type": "anime",
+        "title": "Mob-gao Reijou: Otomege Sekai no Akuyaku Reijou ni Tensei Shita noni Doushite Kou Natta"
+      }
+    },
+    {
+      "headline": "أنمي جديد معلن عنه: Umineko no Naku Koro Ni (Shinsaku Animation)",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Umineko no Naku Koro Ni (Shinsaku Animation).",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220419",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220419-CaT8VJedXUKj.png",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65585",
+        "type": "anime",
+        "title": "Umineko no Naku Koro Ni (Shinsaku Animation)"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Isekai Kuimetsu no Same",
+      "summary": "أُعلن رسمياً عن تحويل Killer Shark in Another World إلى أنمي بعنوان Isekai Kuimetsu no Same. الاستوديو: Studio Lings.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220311",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220311-2YLDUrXWjKYi.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65560",
+        "type": "anime",
+        "title": "Isekai Kuimetsu no Same"
+      }
+    },
+    {
+      "headline": "أنمي جديد معلن عنه: FUNtasic Precure!",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: FUNtasic Precure!. الموعد المتوقع: 2027. الاستوديو: Toei Animation.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220286",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220286-7WsyFqfkLOz6.jpg",
+      "published_at": "2026-12-12T02:06:49+03:00",
+      "work": {
+        "malId": "65548",
+        "type": "anime",
+        "title": "FUNtasic Precure!"
+      }
+    },
+    {
+      "headline": "الكشف عن لعبة الآر بي جي الجديدة Lost Order من مطوري فاينل فانتسي",
+      "summary": "أعلنت شركة Cygames خلال حفل جوائز الألعاب عن مشروع لعبة تبادل الأدوار الجديد Lost Order، والذي يجمع المطورين البارزين ياسومي ماتسونو وأكيهيكو يوشيدا المعروفين بعملهما على ألعاب Final Fantasy الشهيرة. يأتي المشروع كإعادة إحياء لعنوان سابق بدأت الشركة العمل عليه منذ منتصف العقد الماضي.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/interviews/2026/12/11/yasumi-matsuno-akihiko-yoshida-lost-order-interview",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/4a60526b0b/lost-order.png",
+      "published_at": "2026-12-11T21:30:00+00:00"
+    },
+    {
+      "headline": "تحديد موعد العرض الأول لفيلم أنمي Madoka Magica الجديد في أمريكا",
+      "summary": "أُعلن رسمياً عن استضافة مدينة لوس أنجلوس للعرض الأول لفيلم الأنمي المرتقب Madoka Magica -Walpurgisnacht: Rising- في التاسع من يناير المقبل. ومن المقرر بعد ذلك طرح الفيلم في دور العرض السينمائية في أمريكا الشمالية خلال الفترة الممتدة بين 16 و19 يناير.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-11/madoka-magica-walpurgisnacht-rising-anime-film-screens-u.s-premiere-at-los-angeles-on-january-9/.244705",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJC/cms/news.10/242607/walpurgisnach-eng-kv2.jpg",
+      "published_at": "2026-12-11T20:00:00+00:00"
+    },
+    {
+      "headline": "أنمي Arcanadea يكشف عن انضمام شخصيات جديدة وشارات الأغاني",
+      "summary": "أعلن الموقع الرسمي للأنمي المقتبس من سلسلة مجسمات Arcanadea عن انضمام مؤدي الأصوات يوكو هيكاسا وريوتارو أوكيايو وتوموكازو سوجيتا إلى طاقم العمل. كما تم الكشف عن أداء الفنان Sou لأغنية البداية وفرقة SILENT SIREN لشارة النهاية، مع تأكيد بدء البث في 9 يناير.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75044831?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797006663-298dce39cfa16b4f7c550c63fe800e15.jpeg",
+      "published_at": "2026-12-11T16:34:00+00:00",
+      "work": {
+        "malId": "60549",
+        "type": "anime",
+        "title": "ARCANADEA"
+      }
+    },
+    {
+      "headline": "بانداي نامكو تعلن رسمياً عن ريميك لعبة Tales of the Abyss",
+      "summary": "كشفت شركة بانداي نامكو إنترتينمنت عن تطوير Tales of the Abyss Reprise، وهي نسخة ريميك كاملة من لعبة الأكشن والآر بي جي الكلاسيكية الصادرة عام 2005. واستعرض المقطع الدعائي الأول التحسينات البصرية الملحوظة تمهيداً لإصدارها في عام 2027.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/tales-of-the-abyss-remake-announced-for-2027-reveals-first-trailer/",
+      "image_url": "https://static.animecorner.me/2026/12/1796999875-c5cbbb5bc74675f56644396c9886ee89-1024x576.png",
+      "published_at": "2026-12-11T14:38:45+00:00"
+    },
+    {
+      "headline": "استوديو فورتيش يكشف عن فيلم قصير مقتبس من لعبة VALORANT",
+      "summary": "أعلنت شركة ريوت غيمز عن فيلم الرسوم المتحركة القصير OPERATION NIGHTFALL المستوحى من لعبة التصويب الشهيرة VALORANT. يتولى إنتاج العمل استوديو Fortiche الفرنسي، المعروف بإبداعه في صناعة مسلسل الرسوم المتحركة الناجح Arcane.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/valorant-gets-animated-short-film-operation-nightfall-by-arcane-studio-fortiche-reveals-trailer/",
+      "image_url": "https://static.animecorner.me/2026/12/1796998111-608ba19d9c247dda974b7aeea58d696a-1024x576.png",
+      "published_at": "2026-12-11T14:28:17+00:00"
+    },
+    {
+      "headline": "فيلم الأنمي Witch on the Holy Night يكشف عن طاقم الدبلجة الإنجليزية",
+      "summary": "كشفت شركتا كرانشي رول وسوني بيكتشرز عن العرض الترويجي للدبلجة الإنجليزية لفيلم الأنمي Witch on the Holy Night مع إعلان قائمة طاقم الأصوات. وسينطلق عرض الفيلم في صالات السينما بالولايات المتحدة وكندا في 29 يناير 2027 باللغتين اليابانية والإنجليزية.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/witch-on-the-holy-night-anime-movie-english-dub-cast-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/f7d648fed1/witch-on-the-holy-night.png",
+      "published_at": "2026-12-11T14:00:00+00:00"
+    },
+    {
+      "headline": "الموسم الثاني لأنمي I Got a Cheat Skill يحدد موعد عرضه في يناير",
+      "summary": "أصدر الموقع الرسمي للموسم الثاني من أنمي الفانتازيا I Got a Cheat Skill in Another World مقطعاً دعائياً جديداً يعلن فيه انطلاق العرض في 12 يناير. كما كشف المقطع عن شارتي البداية والنهاية الجديدتين للعمل من غناء ليو إييري والمغنية ريم.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/i-got-a-cheat-skill-in-another-world-season-2-anime-premiere-date-theme-songs-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/850x478/904783a373/i_got_a_cheat_skill_in_another_world_episode13_header.jpg",
+      "published_at": "2026-12-11T13:05:00+00:00",
+      "work": {
+        "malId": "56906",
+        "type": "anime",
+        "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too (Special) - The Legendary Dragon—Awakens"
+      }
+    },
+    {
+      "headline": "عرض ترويجي جديد للعبة Kingdom Hearts IV يستعرض عوالم متنوعة",
+      "summary": "أزاحت شركة سكوير إينكس بالتعاون مع ديزني الستار عن مقطع دعائي جديد للعبة المنتظرة Kingdom Hearts IV. وأظهر المقطع مشاهد جديدة تدمج بين عوالم سينمائية مثل Haunted Mansion وZootopia إلى جانب ظهور شخصية فنسنت فالنتاين من سلسلة فاينل فانتسي.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/kingdom-hearts-iv-reveals-new-trailer-featuring-haunted-mansion-zootopia-and-final-fantasys-vincent-valentine/",
+      "image_url": "https://static.animecorner.me/2026/12/1796992553-1ae8deff5c7f91852de256c2c4265a76.png",
+      "published_at": "2026-12-11T12:39:45+00:00"
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Maydare Tensei Monogatari",
       "summary": "أُعلن رسمياً عن تحويل Maydare Tensei Monogatari: Kono Sekai de Ichiban Warui Majo إلى أنمي بعنوان Maydare Tensei Monogatari.",
@@ -171,6 +421,99 @@
       }
     },
     {
+      "headline": "الإعلان عن تعاون ضخم بين فانتسي 7 ريميك ولعبة Honkai: Star Rail",
+      "summary": "أعلنت شركة HoYoverse عن تعاون مرتقب يجمع بين لعبة المغامرات الفضائية Honkai: Star Rail وسلسلة Final Fantasy VII Remake الشهيرة. ومن المنتظر أن يقدم هذا الحدث المشترك محتوى خاصاً وشخصيات مميزة داخل اللعبة لإمتاع جماهير السلسلتين.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/honkai-star-rail-x-final-fantasy-vii-remake-series-collaboration-announced/",
+      "image_url": "https://static.animecorner.me/2026/12/1796986479-3fdae4d24bfb1f8934ec9caa06acf883.png",
+      "published_at": "2026-12-11T10:56:58+00:00"
+    },
+    {
+      "headline": "أنمي Gacha Girls Corps يستعرض شارة النهاية وموعد العرض القادم",
+      "summary": "أطلق القائمون على أنمي الفانتازيا Gacha Girls Corps المقطع الترويجي الثاني الذي يكشف عن أغنية النهاية المؤداة بواسطة طاقم ممثلات الأصوات الرئيسيات. وأكدت كرانشي رول عرض المسلسل عبر منصتها بالتزامن مع بثه التلفزيوني المقرر في 7 يناير.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/gacha-girls-corps-anime-ending-theme-song-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/110087a3ab/gacha-girls-corps.jpg",
+      "published_at": "2026-12-11T10:06:00+00:00",
+      "work": {
+        "malId": "61756",
+        "type": "anime",
+        "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero"
+      }
+    },
+    {
+      "headline": "أنمي Ore to Yuu-nii يستعرض العرض الترويجي وموعد العرض الرسمي",
+      "summary": "كشف القائمون على الأنمي التلفزيوني Ore to Yuu-nii! عن الملصق الترويجي الرئيسي ومقطع دعائي يستعرض شارة البداية من أداء ماسايوشي أويشي بالتعاون مع رينو. ومن المقرر أن يبدأ عرض العمل على الشاشات اليابانية في العاشر من يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75043911?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796981991-5ba7ac96c53af8ce9cb46147660d747c.jpeg",
+      "published_at": "2026-12-11T09:41:49+00:00",
+      "work": {
+        "malId": "61282",
+        "type": "anime",
+        "title": "Ore to Yuu-nii!"
+      }
+    },
+    {
+      "headline": "مانغا الكوميديا Black Night Parade تحصل على اقتباس أنمي لعام 2027",
+      "summary": "أعلنت شركة Good Smile Company عن تحويل مانغا الكوميديا Black Night Parade للكاتبة هيكارو ناكامورا إلى مسلسل أنمي تلفزيوني سيعرض في 2027. ونشر المشروع أول ملصق ومقطع تشويقي مع الكشف عن تولي كازوكي أورا ويويتشي ناكامورا أدوار البطولة.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75043889?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796980749-28da98f957da811f6882f53e8001750a.jpeg",
+      "published_at": "2026-12-11T09:20:14+00:00",
+      "work": {
+        "malId": "102565",
+        "type": "manga",
+        "title": "Black Night Parade"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن تحويل مانغا A Reincarnated Witch Spells Doom إلى أنمي",
+      "summary": "كشفت كادوكاوا عن مشروع اقتباس أنمي تلفزيوني مأخوذ عن مانغا Tensei Majo wa Horobi wo Tsugeru والمقرر عرضه خلال عام 2027. وترافق الإعلان مع تدشين الموقع الرسمي ونشر أول ملصق ترويجي، بالإضافة إلى الكشف عن طاقم الإنتاج الرئيسي بقيادة المخرج ميتشيهيرو ساتو.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75043506?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796966918-b16ae4c2cf6983ead559012d4140b7a6.jpeg",
+      "published_at": "2026-12-11T09:00:03+00:00",
+      "work": {
+        "malId": "120521",
+        "type": "manga",
+        "title": "A Reincarnated Witch Spells Doom"
+      }
+    },
+    {
+      "headline": "الإعلان عن الموسم الثامن عشر ولعبة حاسوب لسلسلة أنمي الرعب Yamishibai",
+      "summary": "أعلنت قناة تي في طوكيو عن إنتاج الموسم الثامن عشر من سلسلة الرعب القصيرة Yamishibai تحت موضوع \"التعليم\"، حيث ينطلق عرضه في 10 يناير. وسيرافق الموسم الجديد إطلاق لعبة فيديو مجانية فرعية عبر منصة ستيم في اليابان.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75043839?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796978387-10e766d20e35d8d63de8d4113164cd46.jpeg",
+      "published_at": "2026-12-11T08:41:56+00:00",
+      "work": {
+        "malId": "19383",
+        "type": "anime",
+        "title": "Theatre of Darkness: Yamishibai"
+      }
+    },
+    {
+      "headline": "أنمي Shugo Chara يحتفل بمرور 20 عاماً بمقطع فيديو خاص",
+      "summary": "أطلق الموقع الرسمي لسلسلة الشوجو Shugo Chara مقطع فيديو تذكارياً بمناسبة الذكرى السنوية العشرين لانطلاق السلسلة المقتبسة من أعمال الثنائي PEACH-PIT. ويستعرض الفيديو لقطات بارزة من الأنمي التلفزيوني على أنغام أغنية البداية الكلاسيكية للموسم الأول.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/shugo-chara-anime-20th-anniversary-special-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/45ae88593e/shugo-chara-anime-20th-anniversary-video.jpg",
+      "published_at": "2026-12-11T04:42:00+00:00",
+      "work": {
+        "malId": "2923",
+        "type": "anime",
+        "title": "Shugo Chara!"
+      }
+    },
+    {
       "headline": "الإعلان رسمياً عن تطوير جزء جديد كلياً من سلسلة ألعاب المحاماة الشهيرة Ace Attorney",
       "summary": "كشفت شركة كابكوم عن العمل على جزء جديد من سلسلة الألعاب الشهيرة تحت عنوان مبدئي Ace Attorney: Next Chapter. سيشرف مبتكر السلسلة شو تاكومي على الإخراج وكتابة القصة بالكامل لهذا الإصدار المنتظر.",
       "category": "ألعاب",
@@ -178,6 +521,15 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/11/new-ace-attorney-game-officially-in-development",
       "image_url": "https://a.storyblok.com/f/178900/960x540/cb16fe77e3/wright-new-game.jpg",
       "published_at": "2026-12-11T04:17:00+00:00"
+    },
+    {
+      "headline": "كابكوم تكشف رسمياً عن ريميك لعبة Resident Evil Code: Veronica",
+      "summary": "استعرضت شركة كابكوم خلال حفل جوائز الألعاب المقطع الترويجي الأول لنسخة الريميك الكاملة من لعبة الرعب الكلاسيكية Resident Evil - Code: Veronica. وتضمن العرض مشاهد سينمائية ومقتطفات من أسلوب اللعب، مع تأكيد موعد الإصدار في خريف 2027.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/resident-evil-veronica-game-awards-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x537/b93a371e96/re-veronica.jpg",
+      "published_at": "2026-12-11T03:49:00+00:00"
     },
     {
       "headline": "استوديو FromSoftware يكشف عن لعبة الآكشن Armored Core: Prisoner’s Vigil",
@@ -223,6 +575,24 @@
       "source_url": "https://animecorner.me/grotesqqque-original-anime-movie-by-cloverworks-reveals-netflix-trailer-december-25-worldwide-release/",
       "image_url": "https://static.animecorner.me/2026/12/1796920712-4526d83f25ffbc4e1508a0fed7c967ae.png",
       "published_at": "2026-12-10T16:39:55+00:00"
+    },
+    {
+      "headline": "أنمي Futsutsuka na Akujo dewa Gozaimasu ga يكشف تفاصيل قسمه الثاني",
+      "summary": "أعلن الموقع الرسمي لأنمي الرومانسية الخيالية Futsutsuka na Akujo dewa Gozaimasu ga عن تفاصيل القسم الثاني، ناشراً العرض الترويجي الرئيسي وشارة البداية الجديدة. كما شهد الإعلان انضمام شخصيات جديدة للأحداث المقتبسة من سلسلة الروايات الخفيفة للكاتبة ساتسوكي ناكامورا.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75040837?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796899349-78c7eda9cc1927978b662c3992deeac9.jpeg",
+      "published_at": "2026-12-10T10:47:17+00:00"
+    },
+    {
+      "headline": "أنمي الطبخ Nabe ni Tama wo Ukenagara يحدد موعد عرضه في يناير",
+      "summary": "كشف طاقم عمل الأنمي المقتبس من مانغا Nabe ni Tama wo Ukenagara عن الملصق الترويجي الرئيسي والمقطع الدعائي مع تفاصيل شارات الأغاني والممثلين الإضافيين. وسينطلق عرض العمل على شاشة Nippon TV بدءاً من السادس من يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75040710?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796895193-6cf8568e076c4c77b7bb5a00a0049172.jpeg",
+      "published_at": "2026-12-10T09:33:54+00:00"
     },
     {
       "headline": "كينشي يونيزو يرسم شخصية ماوماو بنفسه لغلاف أغنية فيلم The Apothecary Diaries",
@@ -475,6 +845,20 @@
       "source_url": "https://myanimelist.net/news/75037109?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796802778-ba21e37e9fb54ed4b635a2baec393add.jpeg",
       "published_at": "2026-12-09T07:54:09+00:00"
+    },
+    {
+      "headline": "أنمي الفانتازيا Cheat Fuyo يكشف عن ممثلي أصوات جدد",
+      "summary": "أعلن الحساب الرسمي لأنمي الفانتازيا المعروف اختصاراً باسم Cheat Fuyo عن انضمام مجموعة جديدة من ممثلي الأصوات لتجسيد شخصيات القصة الإضافية. وتستند القصة إلى سلسلة الروايات الخفيفة التي تتناول حياة ساحر الدعم بعد طرده من فريقه.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75037045?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796800209-38670e1c2632c452c886f65bed254537.jpeg",
+      "published_at": "2026-12-09T07:10:41+00:00",
+      "work": {
+        "malId": "63431",
+        "type": "anime",
+        "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
+      }
     },
     {
       "headline": "فرقة SPYAIR تطلق ملخصاً كرتونياً لألبومها الموسيقي الخاص بأغاني الأنمي",
