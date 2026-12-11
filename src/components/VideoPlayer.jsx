@@ -17,7 +17,7 @@ import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Settings, Monitor, Play, Pause, RotateCcw,
-  Volume2, VolumeX, Maximize, Minimize, RefreshCw, AlertCircle,
+  Volume2, VolumeX, Maximize, Minimize, AlertCircle,
   ChevronLeft, ChevronRight, List, X, Sparkles, PictureInPicture2,
   RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
   FolderOpen, CloudOff, Repeat,
@@ -41,7 +41,10 @@ const ACCENT = '#7c3aed';
 // ── Local storage helpers ────────────────────────────────────────────────────
 const wKey  = id => `zord_watched_${id}`;
 const loadW = id => { try { return JSON.parse(localStorage.getItem(wKey(id)) || '[]'); } catch { return []; } };
-const saveW = (id, arr) => { try { localStorage.setItem(wKey(id), JSON.stringify(arr)); } catch { /* full */ } };
+const saveW = (id, arr) => {
+  try { localStorage.setItem(wKey(id), JSON.stringify(arr)); } catch { /* full */ }
+  try { window.dispatchEvent(new CustomEvent('zord_marks_changed', { detail: { type: 'anime', malId: String(id) } })); } catch { /* ignore */ }
+};
 
 const pKey  = (id, ep) => `zord_pos_${id}_${ep}`;
 const loadP = (id, ep) => { try { return parseFloat(localStorage.getItem(pKey(id, ep)) || '0'); } catch { return 0; } };
@@ -95,7 +98,8 @@ function SeekIcon({ fwd, n }) {
 // ── Main Component ───────────────────────────────────────────────────────────
 export default function VideoPlayer({
   malId, animeTitle, totalEpisodes, onBack, imageUrl, local, onWatchOfficial,
-  requestedEpisode = null,    // { ep, n } — open this episode (n changes on every request)
+  requestedEpisode = null,
+  trailer = null,            // { id, site } — official trailer (YouTube)    // { ep, n } — open this episode (n changes on every request)
   onEpisodeChange,
 }) {
   const videoRef     = useRef(null);
@@ -117,6 +121,7 @@ export default function VideoPlayer({
   const [videoUrl, setVideoUrl]         = useState(null);   // { url, sourceLabel, offline? }
   const [loadingVideo, setLoadingVideo] = useState(true);
   const [failure, setFailure]           = useState(null);   // null | { kind: 'none' | 'permission' | 'error', message }
+  const [showTrailer, setShowTrailer]   = useState(false);
 
   // Playback
   const [playing, setPlaying]         = useState(false);
@@ -235,6 +240,7 @@ export default function VideoPlayer({
   const resolveVideo = useCallback(async (ep, interactive = false) => {
     setLoadingVideo(true);
     setFailure(null);
+    setShowTrailer(false);
     setVideoUrl(null);
     setPlaying(false);
     setHlsSubs([]);
@@ -763,17 +769,12 @@ export default function VideoPlayer({
               </>
             ) : (
               <>
-                <p className="text-white/85 text-sm font-bold">{failure.kind === 'error' ? failure.message : 'لا يوجد ملف لهذه الحلقة بعد'}</p>
-                <p className="text-white/45 text-xs max-w-xs">My Zord لا يستضيف أي حلقات — شاهدها على المنصات الرسمية، أو أضف رابطاً مباشراً إن كان لديك واحد.</p>
-                <div className="flex flex-wrap items-center justify-center gap-2 mt-1">
-                  {onWatchOfficial && (
-                    <button onClick={onWatchOfficial} className="px-4 py-2 rounded-xl text-white text-xs font-bold bg-red-600 hover:bg-red-700">المنصات الرسمية</button>
-                  )}
-                  <button onClick={() => resolveVideo(episode, false)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
-                    <RefreshCw size={12} /> إعادة المحاولة
+                <p className="text-white/90 text-sm font-black">{failure.kind === 'error' ? failure.message : 'هذه الحلقة قيد التجهيز حالياً'}</p>
+                {trailer?.site === 'youtube' && trailer?.id && (
+                  <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                    <Play size={13} fill="currentColor" /> شاهد الإعلان الرسمي
                   </button>
-                  {!local && <button onClick={() => { setSettingsTab('source'); setPanel('settings'); }} className="px-4 py-2 rounded-xl bg-white/10 text-white text-xs font-bold">إضافة رابط</button>}
-                </div>
+                )}
               </>
             )}
           </div>
@@ -795,6 +796,14 @@ export default function VideoPlayer({
           <div className="absolute inset-0 z-[5] touch-none"
             onPointerDown={onSurfaceDown} onPointerMove={onSurfaceMove} onPointerUp={onSurfaceUp}
             onPointerCancel={() => { gesture.current = null; }} />
+        )}
+
+        {showTrailer && trailer?.id && (
+          <div className="absolute inset-0 z-20 bg-black">
+            <iframe title="الإعلان الرسمي" src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+              className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+            <button onClick={() => setShowTrailer(false)} aria-label="إغلاق" className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><X size={15} /></button>
+          </div>
         )}
 
         {/* Custom subtitles */}

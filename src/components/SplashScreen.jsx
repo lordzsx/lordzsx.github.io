@@ -7,7 +7,7 @@ import { motion } from 'framer-motion';
  * it eases towards ~90% while the app boots and only completes once the app
  * reports it is ready (or after a safety cap), then calls onDone.
  */
-const SIZE = 168;
+const SIZE = 196;
 const STROKE = 6;
 const R = (SIZE - STROKE) / 2 - 6;
 const C = 2 * Math.PI * R;
@@ -44,32 +44,65 @@ export default function SplashScreen({ ready = false, onDone }) {
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const offset = C * (1 - pct / 100);
+  const stage = pct < 30 ? 'تجهيز الواجهة' : pct < 65 ? 'مزامنة مكتبتك' : pct < 100 ? 'تحميل آخر الإصدارات' : 'جاهز';
+  const TICKS = 60;
 
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.4, ease: 'easeInOut' } }}
-      style={{ position: 'fixed', inset: 0, zIndex: 9999, background: '#000', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 22 }}
+      exit={{ opacity: 0, scale: 1.04, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] } }}
+      style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'radial-gradient(ellipse at 50% 42%, #1a0508 0%, #050505 55%, #000 100%)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 26, overflow: 'hidden' }}
       role="progressbar" aria-valuemin={1} aria-valuemax={100} aria-valuenow={pct} aria-label="جاري التحميل"
     >
       <style>{`
         @keyframes zord-orbit { to { transform: rotate(360deg); } }
-        @keyframes zord-breathe { 0%,100% { opacity: .55 } 50% { opacity: 1 } }
+        @keyframes zord-orbit-rev { to { transform: rotate(-360deg); } }
+        @keyframes zord-breathe { 0%,100% { opacity: .5; transform: scale(.96) } 50% { opacity: 1; transform: scale(1.04) } }
+        @keyframes zord-rise { 0% { transform: translateY(0); opacity: 0 } 15% { opacity: .7 } 100% { transform: translateY(-46vh); opacity: 0 } }
+        @keyframes zord-fade { from { opacity: 0; transform: translateY(4px) } to { opacity: 1; transform: none } }
       `}</style>
+
+      {/* drifting embers */}
+      {Array.from({ length: 14 }).map((_, i) => (
+        <span key={i} style={{
+          position: 'absolute', bottom: -10, left: `${(i * 71) % 100}%`, width: 2 + (i % 3), height: 2 + (i % 3), borderRadius: '50%',
+          background: i % 2 ? '#ff7a1a' : '#dc143c', boxShadow: '0 0 8px 2px rgba(255,90,40,.5)',
+          animation: `zord-rise ${5 + (i % 5)}s linear ${(i * 0.37) % 4}s infinite`,
+        }} />
+      ))}
+
       <div style={{ position: 'relative', width: SIZE, height: SIZE }}>
         {/* soft glow behind the ring */}
-        <div style={{ position: 'absolute', inset: 14, borderRadius: '50%', background: 'radial-gradient(circle, rgba(220,20,60,0.18), transparent 70%)', animation: 'zord-breathe 2.2s ease-in-out infinite' }} />
+        <div style={{ position: 'absolute', inset: 6, borderRadius: '50%', background: 'radial-gradient(circle, rgba(220,20,60,0.28), transparent 68%)', animation: 'zord-breathe 2.4s ease-in-out infinite' }} />
+
+        {/* outer tick dial — ticks light up with the progress */}
+        <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ position: 'absolute', inset: 0 }}>
+          {Array.from({ length: TICKS }).map((_, i) => {
+            const a = (i / TICKS) * Math.PI * 2 - Math.PI / 2;
+            const r1 = SIZE / 2 - 1, r2 = SIZE / 2 - (i % 5 === 0 ? 7 : 4);
+            const lit = i / TICKS < pct / 100;
+            return <line key={i} x1={SIZE / 2 + r1 * Math.cos(a)} y1={SIZE / 2 + r1 * Math.sin(a)} x2={SIZE / 2 + r2 * Math.cos(a)} y2={SIZE / 2 + r2 * Math.sin(a)}
+              stroke={lit ? '#ff6a3d' : 'rgba(255,255,255,0.10)'} strokeWidth={i % 5 === 0 ? 1.6 : 1} strokeLinecap="round" />;
+          })}
+        </svg>
+
+        {/* progress ring */}
         <svg width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} style={{ position: 'absolute', inset: 0, transform: 'rotate(-90deg)' }}>
           <defs>
             <linearGradient id="zord-ring" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0%" stopColor="#ff7a1a" />
+              <stop offset="0%" stopColor="#ffb347" />
+              <stop offset="50%" stopColor="#ff5a28" />
               <stop offset="100%" stopColor="#dc143c" />
             </linearGradient>
           </defs>
-          <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth={STROKE} />
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="rgba(255,255,255,0.07)" strokeWidth={STROKE} />
           <circle cx={SIZE / 2} cy={SIZE / 2} r={R} fill="none" stroke="url(#zord-ring)" strokeWidth={STROKE} strokeLinecap="round"
-            strokeDasharray={C} strokeDashoffset={offset} style={{ filter: 'drop-shadow(0 0 6px rgba(255,90,40,0.7))' }} />
+            strokeDasharray={C} strokeDashoffset={offset} style={{ filter: 'drop-shadow(0 0 7px rgba(255,90,40,0.75))' }} />
         </svg>
+
+        {/* inner dashed ring turning the other way */}
+        <div style={{ position: 'absolute', inset: STROKE + 22, borderRadius: '50%', border: '1px dashed rgba(255,255,255,0.12)', animation: 'zord-orbit-rev 9s linear infinite' }} />
+
         {/* the light that travels around the ring */}
         <div style={{ position: 'absolute', inset: 0, animation: 'zord-orbit 1.4s linear infinite' }}>
           <div style={{
@@ -84,12 +117,23 @@ export default function SplashScreen({ ready = false, onDone }) {
             mask: `radial-gradient(farthest-side, transparent calc(100% - ${STROKE + 2}px), #000 calc(100% - ${STROKE + 1}px))`,
           }} />
         </div>
-        <div dir="ltr" style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 900, fontSize: 34, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', fontFamily: 'Cairo, system-ui, sans-serif' }}>
-          {pct}<span style={{ fontSize: 18, marginTop: 8, marginLeft: 2, color: 'rgba(255,255,255,0.6)' }}>%</span>
+
+        {/* logo + percent in the middle */}
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 4 }}>
+          <img src="/my-zord-logo-160.jpg" alt="" width={46} height={46} style={{ borderRadius: 14, boxShadow: '0 0 0 1px rgba(255,255,255,.08), 0 6px 24px rgba(220,20,60,.35)' }} />
+          <div dir="ltr" style={{ color: '#fff', fontWeight: 900, fontSize: 28, lineHeight: 1.1, fontVariantNumeric: 'tabular-nums', letterSpacing: '-0.02em', fontFamily: 'Cairo, system-ui, sans-serif' }}>
+            {pct}<span style={{ fontSize: 14, marginLeft: 2, color: 'rgba(255,255,255,0.55)' }}>%</span>
+          </div>
         </div>
       </div>
-      <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 13, fontWeight: 800, letterSpacing: '0.35em', fontFamily: 'system-ui, sans-serif' }}>
-        MY <span style={{ color: '#dc143c' }}>ZORD</span>
+
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+        <div style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, fontWeight: 900, letterSpacing: '0.38em', fontFamily: 'system-ui, sans-serif' }}>
+          MY <span style={{ color: '#ff3b4f' }}>ZORD</span>
+        </div>
+        <div key={stage} dir="rtl" style={{ color: 'rgba(255,255,255,0.45)', fontSize: 11.5, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif', animation: 'zord-fade .35s ease-out' }}>
+          {stage}{pct < 100 ? '…' : ''}
+        </div>
       </div>
     </motion.div>
   );

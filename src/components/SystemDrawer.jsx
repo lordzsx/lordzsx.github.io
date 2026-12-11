@@ -2,20 +2,17 @@ import { useState, useEffect } from 'react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, Settings, ChevronLeft, Flame, UserCircle, Shield, BarChart3, Users, Info, Mail, CircleHelp, LogOut } from 'lucide-react';
+import { X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
 import AccountSheet from '@/components/accounts/AccountSheet';
 
 const DRAWER_ITEMS = [
-  { path: '/dashboard', icon: BarChart3, label: 'الإحصائيات', sub: 'ساعات المشاهدة والتقدم' },
+  { path: '/profile', icon: UserCircle, label: 'حسابي', sub: 'الملف الشخصي والإحصائيات والإعدادات' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop', sub: 'آخر الإصدارات مرتبة' },
   { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
-  { path: '/settings', icon: Settings, label: 'الإعدادات', sub: 'التفضيلات والخصوصية' },
-  { path: '/about#about', activeHash: '#about', icon: Info, label: 'عن التطبيق', sub: 'ما هو My Zord ولمن' },
-  { path: '/about#help', activeHash: '#help', icon: CircleHelp, label: 'المساعدة والسياسات', sub: 'الأسئلة الشائعة والخصوصية والشروط' },
-  { path: '/contact', icon: Mail, label: 'تواصل معنا', sub: 'اقتراحات ومشاكل' },
+  { path: '/about', icon: Info, label: 'عن التطبيق والمساعدة', sub: 'الأسئلة الشائعة والسياسات والتواصل' },
 ];
 
 export default function SystemDrawer({ open, onClose }) {

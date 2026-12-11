@@ -90,6 +90,7 @@ export async function checkNewEpisodes() {
         icon: NOTIF_ICON,
         badge: NOTIF_BADGE,
         tag: `ep_${malId}_${dateStr}`,
+        workImage: imageUrl || undefined,
         data: { path },
       }).catch(() => {});
     }

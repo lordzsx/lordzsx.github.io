@@ -12,11 +12,14 @@
  * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
 import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { analyzePage, findNonStory, croppedPage, genreMood, sceneMood } from '../lib/readerSmart';
+import { Ambient } from '../lib/ambientAudio';
+import { isEco } from '../lib/ecoMode';
 import { useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Music,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -41,10 +44,17 @@ const SCROLL_SPEEDS = [{ v: 40, l: 'بطيء' }, { v: 80, l: 'متوسط' }, { v
 const IMG_RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
 const canRelay = (src) => /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//.test(src || '');
 
-function PageImg({ src, alt, style, className, eager, light }) {
+function PageImg({ src, alt, style, className, eager, light, crop }) {
   const [cur, setCur] = useState(src);
   const [state, setState] = useState('loading'); // loading | ok | failed
   useEffect(() => { setCur(src); setState('loading'); }, [src]);
+  // Blank top/bottom margins removed in the background; the cropped copy swaps in when ready
+  useEffect(() => {
+    if (!crop) return undefined;
+    let alive = true;
+    croppedPage(src).then((u) => { if (alive && u) setCur(u); });
+    return () => { alive = false; };
+  }, [src, crop]);
   return (
     <div className="relative" style={state === 'ok' ? undefined : { minHeight: '55vh', minWidth: '40vw' }}>
       <img src={cur} alt={alt} className={className} style={style} loading={eager ? 'eager' : 'lazy'} decoding="async" draggable={false}
@@ -102,7 +112,8 @@ function Modal({ title, onClose, children }) {
 }
 
 export default function MangaReader({
-  pages = [],
+  pages: rawPages = [],
+  genres = [],
   loading = false,
   error = null,
   chapterNumber = '',
@@ -123,6 +134,20 @@ export default function MangaReader({
   nextLabel,                 // e.g. "الفصل 12"
 }) {
   const navigate = useNavigate();
+  const [skipNon, setSkipNonState] = useState(() => pref('zord_reader_skipnon', 'true') === 'true');
+  const [cropOn, setCropState] = useState(() => pref('zord_reader_crop', 'true') === 'true');
+  const [trim, setTrim] = useState({ key: '', head: 0, tail: 0 });   // pages dropped at the start / end
+  const setSkipNon = (v) => { setSkipNonState(v); setPref('zord_reader_skipnon', String(v)); };
+  const setCrop = (v) => { setCropState(v); setPref('zord_reader_crop', String(v)); };
+  const rawKey = rawPages.length ? `${rawPages.length}|${rawPages[0]}|${rawPages[rawPages.length - 1]}` : '';
+  useEffect(() => {
+    if (!skipNon || !rawKey || isEco()) return undefined;
+    let alive = true;
+    findNonStory(rawPages).then((r) => { if (alive) setTrim({ key: rawKey, ...r }); }).catch(() => {});
+    return () => { alive = false; };
+  }, [rawKey, skipNon]); // eslint-disable-line react-hooks/exhaustive-deps
+  const cut = skipNon && trim.key === rawKey ? trim : { head: 0, tail: 0 };
+  const pages = useMemo(() => (cut.head || cut.tail ? rawPages.slice(cut.head, rawPages.length - cut.tail) : rawPages), [rawPages, cut.head, cut.tail]);
   const [mode, setModeState] = useState(initialMode);                                  // 'rtl' | 'ltr' | 'vertical'
   const [spread, setSpreadState] = useState(() => pref('zord_reader_spread', 'single')); // 'single' | 'double'
   const [fit, setFitState] = useState(() => pref('zord_reader_fit', 'width'));          // 'width' | 'height' | 'original'
@@ -175,13 +200,31 @@ export default function MangaReader({
     setAuto(false);
     setZoom({ s: 1, x: 0, y: 0 });
     if (!pages.length) return;
-    const start = Math.min(Math.max(initialPage || 0, 0), pages.length - 1);
+    const start = Math.min(Math.max((initialPage || 0) - (initialPage > 0 ? cut.head : 0), 0), pages.length - 1);
     setPage(start);
     if (!paged) requestAnimationFrame(() => {
       if (start > 0) pageRefs.current[start]?.scrollIntoView({ block: 'start' });
       else scrollRef.current?.scrollTo?.(0, 0);
     });
   }, [pages]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // ── Ambient music: series mood (genres) + brightness/contrast of the page in view ──
+  const [music, setMusic] = useState(false);
+  const [musicVol, setMusicVol] = useState(() => Number(pref('zord_reader_musicvol', '0.35')));
+  const ambient = useRef(null);
+  const baseMood = useMemo(() => genreMood(genres), [genres]);
+  const toggleMusic = async () => {
+    if (music) { ambient.current?.stop(); ambient.current = null; setMusic(false); return; }
+    try { ambient.current = new Ambient(); ambient.current.vol = musicVol; await ambient.current.start(baseMood); setMusic(true); } catch { ambient.current = null; }
+  };
+  useEffect(() => {
+    if (!music || !pages[page]) return undefined;
+    let alive = true;
+    analyzePage(pages[page]).then((st) => { if (alive) ambient.current?.setMood(sceneMood(baseMood, st)); });
+    return () => { alive = false; };
+  }, [music, page, pages, baseMood]);
+  useEffect(() => () => { ambient.current?.stop(); }, []);
+  useEffect(() => { if (!music) return; const stop = () => { ambient.current?.stop(); ambient.current = null; setMusic(false); }; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stop(); }, { once: true }); }, [music]);
 
   // Progress + completion (last page reached)
   useEffect(() => {
@@ -328,19 +371,19 @@ export default function MangaReader({
   const tapStart = useRef(null);
   const clampZoom = (z) => ({ ...z, s: Math.max(1, Math.min(4, z.s)) });
 
-  const [stripW, setStripW] = useState(() => Number(pref('zord_reader_strip', '800')));
-  const STRIP_MAX = 1800, STRIP_MIN = 320;
-  const changeStrip = (f) => setStripW(w => { const v = Math.max(STRIP_MIN, Math.min(STRIP_MAX, Math.round(w * f))); setPref('zord_reader_strip', v); return v; });
+  // Webtoon zoom = strip width as a share of the screen (fit = min(screen, 800px)).
+  const [vz, setVz] = useState(() => { const v = Number(pref('zord_reader_vzoom', '1')); return v >= 0.4 && v <= 3 ? v : 1; });
+  const stripPinch = useRef(null);
+  const changeStrip = (f) => setVz(z => { const v = Math.max(0.4, Math.min(3, Math.round(z * f * 100) / 100)); setPref('zord_reader_vzoom', v); return v; });
 
   const zoomBy = (f) => {
     if (paged) setZoom(z => clampZoom({ ...z, s: z.s * f, ...(z.s * f <= 1 ? { x: 0, y: 0 } : {}) }));
     else changeStrip(f);
   };
-  const vw = typeof window !== 'undefined' ? window.innerWidth : 1000;
-  const zoomPct = paged ? Math.round(zoom.s * 100) : Math.round((Math.min(stripW, vw) / vw) * 100);
+  const zoomPct = Math.round((paged ? zoom.s : vz) * 100);
   const cycleFit = () => {
     if (paged) setFit(fit === 'width' ? 'height' : fit === 'height' ? 'original' : 'width');
-    else setStripW(w => { const v = w >= vw ? 800 : STRIP_MAX; setPref('zord_reader_strip', v); return v; });
+    else { setVz(1); setPref('zord_reader_vzoom', 1); }
   };
 
   const onDown = (e) => {
@@ -413,11 +456,12 @@ export default function MangaReader({
   const visiblePages = paged ? (spreads[spreadIdx] || []) : [page];
   const pageLabel = paged && visiblePages.length > 1 ? `${visiblePages[0] + 1}-${visiblePages[1] + 1}` : `${page + 1}`;
   const showTools = ui || !!panel;
+  const preparing = !!error && /قيد التجهيز/.test(String(error));
   const toolsFade = showTools ? 'opacity-100' : 'opacity-0 pointer-events-none';
 
   // ── Floating chapter pill (‹ الفصل 80 / 82 ›) ────────────────────────────
   const pill = (
-    <div className={`absolute z-30 left-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
+    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir="rtl">
       <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label="الفصل السابق"
         className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
@@ -433,13 +477,14 @@ export default function MangaReader({
 
   // ── Vertical tool rail ───────────────────────────────────────────────────
   const rail = (
-    <div className={`absolute z-30 left-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
+    <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
       <RailBtn icon={Home} label="الرئيسية" onClick={() => { onClose?.(); navigate('/'); }} />
       <RailBtn icon={BookOpen} label="صفحة العمل" onClick={onClose} />
       {chapters?.length ? <RailBtn icon={List} label="قائمة الفصول" onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
+      <RailBtn icon={Music} label="موسيقى هادئة" onClick={toggleMusic} active={music} />
       <RailBtn icon={Settings} label="الإعدادات" onClick={() => setPanel('settings')} active={panel === 'settings'} />
       <RailBtn icon={HelpCircle} label="المساعدة" onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
@@ -447,21 +492,21 @@ export default function MangaReader({
 
   // ── Zoom control (bottom corner) ─────────────────────────────────────────
   const zoomCtl = pages.length > 0 && (
-    <div className={`absolute z-30 left-3 flex items-center h-10 rounded-xl ${glass} transition-opacity ${toolsFade}`}
+    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl ${glass} transition-opacity ${toolsFade}`}
       style={{ bottom: 'calc(var(--safe-bottom, 0px) + 12px)' }} dir="ltr" onClick={(e) => e.stopPropagation()}>
       <button onClick={cycleFit} aria-label="ملاءمة" title={paged ? (fit === 'width' ? 'ملاءمة العرض' : fit === 'height' ? 'ملاءمة الارتفاع' : 'الحجم الأصلي') : 'عرض كامل'}
         className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white border-r border-white/[0.07]">
         {paged && fit === 'height' ? <MoveVertical size={16} /> : paged && fit === 'original' ? <Expand size={15} /> : <MoveHorizontal size={16} />}
       </button>
-      <button onClick={() => zoomBy(0.89)} aria-label="تصغير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
+      <button onClick={() => zoomBy(0.8)} aria-label="تصغير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
       <span className="w-12 text-center text-[11.5px] font-bold text-white/85 tabular-nums">{zoomPct}%</span>
-      <button onClick={() => zoomBy(1.12)} aria-label="تكبير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
+      <button onClick={() => zoomBy(1.25)} aria-label="تكبير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
     </div>
   );
 
   // ── Thin page rail along the right edge (tap a segment to jump) ──────────
   const pageRail = pages.length > 1 && (
-    <div className={`absolute z-20 right-0 top-0 bottom-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
+    <div className={`absolute z-20 left-0 top-0 bottom-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
       style={{ paddingTop: 'calc(var(--safe-top, 0px) + 8px)', paddingBottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}
       onClick={(e) => e.stopPropagation()}>
       {pages.map((_, i) => {
@@ -469,7 +514,7 @@ export default function MangaReader({
         const done = i < page;
         return (
           <button key={i} onClick={() => jumpTo(i)} aria-label={`الصفحة ${i + 1}`} title={`${i + 1}`}
-            className="flex-1 min-h-[3px] w-full flex items-center justify-end pr-0.5 group">
+            className="flex-1 min-h-[3px] w-full flex items-center justify-start pl-0.5 group">
             <span className="block h-[calc(100%-2px)] rounded-full transition-all group-hover:w-2.5"
               style={{ width: on ? 8 : 4, background: on ? ACCENT : done ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)' }} />
           </button>
@@ -480,7 +525,7 @@ export default function MangaReader({
 
   // Page counter (small, bottom centre)
   const counter = pages.length > 0 && (
-    <div className={`absolute z-20 right-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade}`}
+    <div className={`absolute z-20 left-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade}`}
       style={{ bottom: 'calc(var(--safe-bottom, 0px) + 18px)' }} dir="ltr">
       {pageLabel} / {pages.length}
     </div>
@@ -550,6 +595,18 @@ export default function MangaReader({
         <div>
           <p className="text-white/55 text-[11px] font-bold mb-1.5">طريقة القراءة</p>
           <Seg value={mode} onChange={setMode} options={[['rtl', 'يمين ← يسار', BookOpen], ['ltr', 'يسار → يمين', BookOpen], ['vertical', 'ويبتون', Rows3]]} />
+        </div>
+        <label className="flex items-center justify-between gap-3 text-[12px] font-bold text-white/85">
+          تخطي صفحات المقدمات والنهايات تلقائياً
+          <input type="checkbox" checked={skipNon} onChange={(e) => setSkipNon(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
+        </label>
+        <label className="flex items-center justify-between gap-3 text-[12px] font-bold text-white/85">
+          قص الهوامش الفارغة تلقائياً
+          <input type="checkbox" checked={cropOn} onChange={(e) => setCrop(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
+        </label>
+        <div>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">الموسيقى الهادئة: {Math.round(musicVol * 100)}%</p>
+          <input type="range" min={0} max={1} step={0.05} value={musicVol} onChange={(e) => { const v = Number(e.target.value); setMusicVol(v); setPref('zord_reader_musicvol', v); ambient.current?.setVolume(v); }} className="w-full" style={{ accentColor: ACCENT }} />
         </div>
         {paged ? (
           <>
@@ -640,24 +697,41 @@ export default function MangaReader({
   } else if (error || !pages.length) {
     body = (
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 px-6 text-center">
-        <AlertCircle size={34} className="text-orange-400" />
-        <p className={`text-sm font-bold ${light ? 'text-black/80' : 'text-white/80'}`}>{error || 'لا توجد صفحات في هذا الفصل'}</p>
+        {preparing
+          ? <span className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: `${ACCENT}22` }}><Hourglass size={28} style={{ color: ACCENT }} /></span>
+          : <AlertCircle size={34} className="text-orange-400" />}
+        <p className={`text-base font-black ${light ? 'text-black/85' : 'text-white/90'}`}>{error || 'لا توجد صفحات في هذا الفصل'}</p>
+        {preparing && <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>سيظهر هنا تلقائياً فور توفره. يمكنك متابعة الفصل التالي.</p>}
         <div className="flex gap-2">
-          {onRetry && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
+          {onRetry && !preparing && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
           {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
         </div>
       </div>
     );
   } else if (!paged) {
     body = (
-      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overscroll-contain" onClick={() => setUi(v => !v)} onWheel={onStripWheel}
-        onTouchStart={() => { if (auto) setAuto(false); }}>
-        <div className="mx-auto" style={{ maxWidth: `${stripW}px`, filter }}>
+      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain" onClick={() => setUi(v => !v)} onWheel={onStripWheel}
+        onTouchStart={(e) => {
+          if (auto) setAuto(false);
+          if (e.touches.length === 2) {
+            const [a, b] = e.touches;
+            stripPinch.current = { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), z: vz };
+          }
+        }}
+        onTouchMove={(e) => {
+          if (e.touches.length !== 2 || !stripPinch.current) return;
+          const [a, b] = e.touches;
+          const d = Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY);
+          const v = Math.max(0.4, Math.min(3, Math.round(stripPinch.current.z * (d / stripPinch.current.d) * 100) / 100));
+          setVz(v);
+        }}
+        onTouchEnd={() => { if (stripPinch.current) { setPref('zord_reader_vzoom', vz); stripPinch.current = null; } }}>
+        <div className="mx-auto" style={{ width: `calc(min(100vw, 800px) * ${vz})`, maxWidth: vz > 1 ? 'none' : '100%', filter }}>
           {pages.map((src, idx) => (
             <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full"
               style={{ marginBottom: idx < pages.length - 1 ? gap : 0, minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
               {Math.abs(idx - page) <= 6
-                ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} />
+                ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged} />
                 : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{idx + 1}</div>}
             </div>
           ))}

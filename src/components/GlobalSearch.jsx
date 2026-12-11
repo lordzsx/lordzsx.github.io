@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
 import { filterItems } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
+import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
 
 const GENRES_LIST = [
@@ -67,13 +68,31 @@ export default function GlobalSearch({ open, onClose }) {
       try {
         // Anime/Manga via the unified client (retry + AniList fallback) so search
         // keeps working during Jikan outages. Supports partial + alt-title matching.
-        const [animeJson, mangaJson] = await Promise.all([
-          jikanGet(`/anime?q=${encodeURIComponent(v)}&limit=6&sfw=true`),
-          jikanGet(`/manga?q=${encodeURIComponent(v)}&limit=6&sfw=true`),
+        // MyAnimeList + AniList together: AniList matches every official name
+        // (English, Romaji, Japanese, alternative names), so any of them finds the work.
+        const safe = (p) => p.then(j => j, () => null);
+        const [animeJson, mangaJson, alA, alM] = await Promise.all([
+          safe(jikanGet(`/anime?q=${encodeURIComponent(v)}&limit=8&sfw=true`)),
+          safe(jikanGet(`/manga?q=${encodeURIComponent(v)}&limit=8&sfw=true`)),
+          safe(searchAllNames(v, 'anime')),
+          safe(searchAllNames(v, 'manga')),
         ]);
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
-        setAnimeResults(filterItems(animeJson.data || []).slice(0, 6));
-        setMangaResults(filterItems(mangaJson.data || []).slice(0, 6));
+        if (!animeJson && !mangaJson && !alA && !alM) throw new Error('offline');
+        const merge = (a, b) => {
+          const seen = new Set();
+          const out = [];
+          // AniList first when it found an exact/alternative-name match the MAL search missed
+          for (const it of [...(b || []), ...(a || [])]) {
+            const k = String(it.mal_id);
+            if (!it.mal_id || seen.has(k)) continue;
+            seen.add(k);
+            out.push(it);
+          }
+          return out;
+        };
+        setAnimeResults(filterItems(merge(animeJson?.data, alA)).slice(0, 8));
+        setMangaResults(filterItems(merge(mangaJson?.data, alM)).slice(0, 8));
         setLoading(false);
         // Characters load only after anime+manga are on screen, through the
         // same client (cache + retries + AniList fallback).

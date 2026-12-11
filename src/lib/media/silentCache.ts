@@ -11,6 +11,7 @@
  *    simply streamed normally next time.
  */
 import { getSection } from '../storage';
+import { isEco } from '../ecoMode';
 import { getChapterPages as mdxPages } from '../mangadex';
 import { getChapterPages as cachedPagesFor, getManifest, getVideoUrl, isCached, itemKey, putChapter, putVideo, removeItem, removeWork } from './offlineCache';
 
@@ -25,7 +26,7 @@ export function isActive(type: 'anime' | 'manga', malId: string | number): boole
 const dataSaver = () => { try { return localStorage.getItem('zord_data_saver') === 'true'; } catch { return false; } };
 const slowNetwork = () => {
   const c = (navigator as any).connection;
-  return !!c && (c.saveData || /2g/.test(c.effectiveType || ''));
+  return isEco() || (!!c && (c.saveData || /2g/.test(c.effectiveType || '')));
 };
 
 // One background job per work; a newer request for the same work cancels the old one.

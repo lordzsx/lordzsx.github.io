@@ -8,6 +8,7 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useAppearance } from '@/lib/appearance';
 import SplashScreen from './components/SplashScreen';
+import { initEcoMode } from './lib/ecoMode';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 import { onForegroundMessage } from '@/lib/firebase';
@@ -34,21 +35,19 @@ const DiscoverSectionPage = lazy(() => import('./pages/DiscoverSectionPage'));
 const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
 const Favorites = lazy(() => import('./pages/Favorites'));
 const Schedule = lazy(() => import('./pages/Schedule'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const ActivityLog = lazy(() => import('./pages/ActivityLog'));
 const Seasons = lazy(() => import('./pages/Seasons'));
 const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
 const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
-const Settings = lazy(() => import('./pages/Settings'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
-const Profile = lazy(() => import('./pages/Profile'));
+const AccountHub = lazy(() => import('./pages/AccountHub'));
 const LatestReleases = lazy(() => import('./pages/LatestReleases'));
 const News = lazy(() => import('./pages/News'));
+const NewsArticle = lazy(() => import('./pages/NewsArticle'));
 const Library = lazy(() => import('./pages/Library'));
 const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
 const Admin = lazy(() => import('./pages/Admin'));
 const About = lazy(() => import('./pages/About'));
-const Contact = lazy(() => import('./pages/Contact'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -155,7 +154,7 @@ const AuthenticatedApp = () => {
           <Route path="/manga" element={<Manga />} />
           <Route path="/manga/:id" element={<LegacyDetailRedirect type="manga" autoTab="chapters" />} />
           <Route path="/favorites" element={<Favorites />} />
-          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/dashboard" element={<AccountHub />} />
           <Route path="/discover" element={<Discover />} />
           <Route path="/discover/section/:mode" element={<DiscoverSectionPage />} />
           <Route path="/discover/:type/:id" element={<AnimeDetail />} />
@@ -165,17 +164,18 @@ const AuthenticatedApp = () => {
           <Route path="/seasons/years" element={<SeasonYearPicker />} />
           <Route path="/chrono" element={<ChronoDrop />} />
           <Route path="/local" element={<Navigate to="/" replace />} />
-          <Route path="/settings" element={<Settings />} />
+          <Route path="/settings" element={<AccountHub />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
-          <Route path="/profile" element={<Profile />} />
+          <Route path="/profile" element={<AccountHub />} />
           <Route path="/latest" element={<LatestReleases />} />
           <Route path="/news" element={<News />} />
+          <Route path="/news/:key" element={<NewsArticle />} />
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
-          <Route path="/contact" element={<Contact />} />
+          <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
           <Route path="/terms" element={<Navigate to="/about#terms" replace />} />
           <Route path="/privacy" element={<Navigate to="/about#privacy" replace />} />
           <Route path="/help" element={<Navigate to="/about#help" replace />} />
@@ -188,8 +188,30 @@ const AuthenticatedApp = () => {
 };
 
 
+// If the system reloaded the app shortly after it went to the background (Android
+// frees WebView memory), come back silently: no launch ring, same page state.
+const QUICK_RESUME = (() => {
+  try {
+    const t = Number(localStorage.getItem('zord_hidden_at') || 0);
+    return t > 0 && Date.now() - t < 30 * 60 * 1000;
+  } catch { return false; }
+})();
+if (typeof window !== 'undefined') {
+  const mark = () => { try { localStorage.setItem('zord_hidden_at', String(Date.now())); } catch { /* storage full */ } };
+  const clear = () => { try { localStorage.removeItem('zord_hidden_at'); } catch { /* ignore */ } };
+  document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? mark() : clear()));
+  window.addEventListener('pagehide', mark);
+  // A visible, running app is not "resuming" — forget the mark once we are up.
+  if (document.visibilityState === 'visible') setTimeout(clear, 1500);
+  if (QUICK_RESUME) {
+    document.documentElement.classList.add('quick-resume');
+    setTimeout(() => document.documentElement.classList.remove('quick-resume'), 1200);
+  }
+}
+
 function App() {
-  const [showSplash, setShowSplash] = useState(true);
+  useEffect(() => { initEcoMode(); }, []);
+  const [showSplash, setShowSplash] = useState(!QUICK_RESUME);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');
   const startPathRef = useRef(null);        // route the app opened on
@@ -295,7 +317,7 @@ function App() {
         () => import('./pages/AnimeDetail.jsx'), () => import('./pages/Discover'),
         () => import('./pages/LatestReleases'), () => import('./pages/News'), () => import('./pages/Library'),
         () => import('./pages/Seasons'), () => import('./pages/Schedule'),
-        () => import('./pages/Profile'), () => import('./pages/Settings'),
+        () => import('./pages/AccountHub'), () => import('./pages/Profile'), () => import('./pages/Settings'),
         () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
       ];
       pages.reduce((p, load) => p.then(() => new Promise((r) => setTimeout(r, 120))).then(() => load().catch(() => {})), Promise.resolve());
@@ -312,6 +334,7 @@ function App() {
   // saved scroll positions) so a reload starts fresh, while in-app navigation
   // back-and-forth preserves them.
   useEffect(() => {
+    if (QUICK_RESUME) return; // keep the page exactly as it was
     try {
       sessionStorage.removeItem('zord_discover_state');
       Object.keys(sessionStorage).forEach(k => { if (k.startsWith('zord_scroll_') || k.startsWith('zord_pagestate_')) sessionStorage.removeItem(k); });

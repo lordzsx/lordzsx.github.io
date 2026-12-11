@@ -1,0 +1,224 @@
+/**
+ * anilistWork.js — everything My Zord needs about ONE work from AniList, in
+ * one GraphQL call, cached on the device:
+ *   - latest official cover (extraLarge) + banner
+ *   - true chapter / episode counts (and next airing episode)
+ *   - official episode titles + thumbnails (streamingEpisodes)
+ *   - official trailer (YouTube)
+ *   - score + status distribution (for the Statistics tab)
+ *   - relations (for the whole-series / franchise view)
+ * Plus: franchise walk (anime ⇄ manga ⇄ movies), batched latest covers for
+ * cards, and title search across English / Romaji / native / synonyms.
+ */
+
+const URL = 'https://graphql.anilist.co';
+const TTL = 6 * 60 * 60 * 1000;       // 6 h — counts and covers stay fresh
+const mem = new Map();
+
+async function gql(query, variables, signal) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const r = await fetch(URL, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ query, variables }),
+    });
+    if (r.status === 429) { await new Promise(res => setTimeout(res, 1500 * (attempt + 1))); continue; }
+    if (!r.ok) throw new Error(`AniList ${r.status}`);
+    const j = await r.json();
+    if (j.errors && !j.data) throw new Error(j.errors[0]?.message || 'AniList');
+    return j.data;
+  }
+  throw new Error('AniList busy');
+}
+
+function readCache(key) {
+  if (mem.has(key)) return mem.get(key);
+  try {
+    const v = JSON.parse(localStorage.getItem(key) || 'null');
+    if (v && Date.now() - v.at < TTL) { mem.set(key, v); return v; }
+  } catch { /* ignore */ }
+  return null;
+}
+function writeCache(key, data) {
+  const v = { at: Date.now(), data };
+  mem.set(key, v);
+  try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full: memory only */ }
+}
+
+const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){
+  id idMal type format status episodes chapters volumes countryOfOrigin isAdult
+  title{ romaji english native } synonyms
+  coverImage{ extraLarge large color } bannerImage
+  averageScore meanScore popularity favourites
+  nextAiringEpisode{ episode airingAt }
+  trailer{ id site thumbnail }
+  streamingEpisodes{ title thumbnail }
+  stats{ scoreDistribution{ score amount } statusDistribution{ status amount } }
+  relations{ edges{ relationType node{ id idMal type format status title{ romaji english } coverImage{ large } startDate{ year } episodes chapters isAdult } } }
+} }`;
+
+/** One work's AniList bundle (cached 6 h). type: 'anime' | 'manga'. */
+export async function getWorkBundle(type, malId, { fresh = false } = {}) {
+  const key = `zord_al_work_${type}_${malId}`;
+  if (!fresh) {
+    const c = readCache(key);
+    if (c) return c.data;
+  }
+  const d = await gql(WORK_Q, { id: Number(malId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
+  const m = d?.Media || null;
+  if (m) writeCache(key, m);
+  return m;
+}
+
+/** Number of episodes that have actually aired (for the episode list). */
+export function airedEpisodes(bundle, fallbackTotal = 0) {
+  if (!bundle) return fallbackTotal || 0;
+  if (bundle.nextAiringEpisode?.episode) return bundle.nextAiringEpisode.episode - 1;
+  if (bundle.status === 'NOT_YET_RELEASED') return 0;
+  return bundle.episodes || fallbackTotal || 0;
+}
+
+/** Official episode titles from AniList: "Episode 3 - Title" → { 3: { title, thumb } }. */
+export function episodeTitles(bundle) {
+  const out = {};
+  for (const e of bundle?.streamingEpisodes || []) {
+    const m = String(e.title || '').match(/Episode\s+(\d+)\s*[-–:]\s*(.+)$/i);
+    if (m) out[Number(m[1])] = { title: m[2].trim(), thumb: e.thumbnail || null };
+  }
+  return out;
+}
+
+const FRANCHISE_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'ADAPTATION', 'SOURCE', 'SPIN_OFF', 'ALTERNATIVE', 'SUMMARY', 'COMPILATION', 'CONTAINS']);
+const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
+  id idMal type format status isAdult title{ romaji english } coverImage{ large extraLarge } startDate{ year }
+  relations{ edges{ relationType node{ id } } }
+} } }`;
+
+/**
+ * Every part of a work's franchise — anime seasons, movies, OVAs, the manga,
+ * light novels — walking AniList relations (max 60 entries). Returns entries
+ * with { malId, type: 'anime'|'manga', format, title, cover, year }.
+ */
+export async function getFranchise(type, malId) {
+  const key = `zord_al_fr_${type}_${malId}`;
+  const c = readCache(key);
+  if (c) return c.data;
+  const root = await getWorkBundle(type, malId);
+  if (!root) return [];
+  const seen = new Map();
+  seen.set(root.id, root);
+  let frontier = (root.relations?.edges || []).filter(e => FRANCHISE_REL.has(e.relationType)).map(e => e.node.id);
+  for (let depth = 0; depth < 5 && frontier.length && seen.size < 60; depth++) {
+    const ids = [...new Set(frontier)].filter(id => !seen.has(id)).slice(0, 50);
+    if (!ids.length) break;
+    const d = await gql(REL_Q, { ids });
+    frontier = [];
+    for (const m of d?.Page?.media || []) {
+      if (seen.has(m.id)) continue;
+      seen.set(m.id, m);
+      for (const e of m.relations?.edges || []) if (FRANCHISE_REL.has(e.relationType) && !seen.has(e.node.id)) frontier.push(e.node.id);
+    }
+  }
+  const out = [...seen.values()]
+    .filter(m => m.idMal && !m.isAdult && m.format !== 'MUSIC')
+    .map(m => ({
+      malId: String(m.idMal),
+      type: m.type === 'MANGA' ? 'manga' : 'anime',
+      format: m.format,
+      status: m.status,
+      title: m.title?.english || m.title?.romaji || '',
+      cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
+      year: m.startDate?.year || null,
+      root: m.id === root.id,
+    }))
+    .sort((a, b) => (a.type === b.type ? 0 : a.type === 'anime' ? -1 : 1) || (a.year || 9999) - (b.year || 9999));
+  writeCache(key, out);
+  return out;
+}
+
+/** A stable id for the whole franchise (smallest AniList-linked MAL id per type pair). */
+export function franchiseKey(entries) {
+  if (!entries?.length) return null;
+  return entries.map(e => `${e.type}:${e.malId}`).sort()[0];
+}
+
+// ── Latest official covers for cards, batched (≤50 ids per request) ─────────
+const coverWaiters = new Map();   // key "type:mal" → [resolve]
+let coverTimer = null;
+const COVER_KEY = 'zord_al_covers';
+let coverStore = null;
+function covers() {
+  if (!coverStore) { try { coverStore = JSON.parse(localStorage.getItem(COVER_KEY) || '{}'); } catch { coverStore = {}; } }
+  return coverStore;
+}
+function saveCovers() {
+  try {
+    const entries = Object.entries(coverStore || {});
+    if (entries.length > 1500) coverStore = Object.fromEntries(entries.slice(-1200));
+    localStorage.setItem(COVER_KEY, JSON.stringify(coverStore));
+  } catch { /* full */ }
+}
+const COVERS_Q = `query($ids:[Int],$type:MediaType){ Page(perPage:50){ media(idMal_in:$ids, type:$type){ idMal coverImage{ extraLarge large } } } }`;
+
+async function flushCovers() {
+  coverTimer = null;
+  const pending = [...coverWaiters.entries()];
+  coverWaiters.clear();
+  for (const t of ['anime', 'manga']) {
+    const group = pending.filter(([k]) => k.startsWith(`${t}:`));
+    for (let i = 0; i < group.length; i += 50) {
+      const chunk = group.slice(i, i + 50);
+      const ids = chunk.map(([k]) => Number(k.split(':')[1]));
+      let found = {};
+      try {
+        const d = await gql(COVERS_Q, { ids, type: t === 'manga' ? 'MANGA' : 'ANIME' });
+        for (const m of d?.Page?.media || []) found[m.idMal] = m.coverImage?.extraLarge || m.coverImage?.large || null;
+      } catch { found = null; }
+      for (const [k, resolvers] of chunk) {
+        const url = found ? (found[Number(k.split(':')[1])] || '') : null;
+        if (url !== null) covers()[k] = { u: url, at: Date.now() };
+        resolvers.forEach(r => r(url || null));
+      }
+    }
+  }
+  saveCovers();
+}
+
+/** Latest official cover for a card (or null to keep the original image). */
+export function latestCover(type, malId) {
+  if (!malId) return Promise.resolve(null);
+  const k = `${type === 'manga' ? 'manga' : 'anime'}:${malId}`;
+  const hit = covers()[k];
+  if (hit && Date.now() - hit.at < 3 * 24 * 3600 * 1000) return Promise.resolve(hit.u || null);
+  return new Promise((resolve) => {
+    if (!coverWaiters.has(k)) coverWaiters.set(k, []);
+    coverWaiters.get(k).push(resolve);
+    if (!coverTimer) coverTimer = setTimeout(flushCovers, 250);
+  });
+}
+export function cachedCover(type, malId) {
+  const hit = covers()[`${type === 'manga' ? 'manga' : 'anime'}:${malId}`];
+  return hit?.u || null;
+}
+
+// ── Search across every official name ────────────────────────────────────
+const SEARCH_Q = `query($q:String,$type:MediaType){ Page(perPage:8){ media(search:$q, type:$type, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
+  idMal type format status title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
+} } }`;
+
+/** AniList search (matches English, Romaji, Japanese and synonyms), shaped like Jikan items. */
+export async function searchAllNames(q, type) {
+  const d = await gql(SEARCH_Q, { q, type: type === 'manga' ? 'MANGA' : 'ANIME' });
+  return (d?.Page?.media || []).filter(m => m.idMal).map(m => ({
+    mal_id: m.idMal,
+    title: m.title?.romaji || m.title?.english,
+    title_english: m.title?.english || null,
+    title_japanese: m.title?.native || null,
+    title_synonyms: m.synonyms || [],
+    type: m.format === 'TV' ? 'TV' : m.format ? m.format.charAt(0) + m.format.slice(1).toLowerCase().replace('_', ' ') : null,
+    score: m.averageScore ? +(m.averageScore / 10).toFixed(2) : null,
+    year: m.startDate?.year || null,
+    episodes: m.episodes, chapters: m.chapters,
+    images: { jpg: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large }, webp: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large } },
+  }));
+}

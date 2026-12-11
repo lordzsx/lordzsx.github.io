@@ -66,13 +66,14 @@ export function buildNotificationPayload(type, { malId, title, mediaType }) {
 }
 
 // ─── Show local notification (web fallback via ServiceWorker) ────────────────
-export async function showLocalNotification({ title, body, tag, data }) {
+export async function showLocalNotification({ title, body, tag, data, image }) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   await showNotificationSW(title, {
     body,
     tag,
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
+    workImage: image || data?.image || undefined,
     data,
   });
 }
@@ -118,6 +119,7 @@ export function handleIncomingFCMMessage(payload) {
     showLocalNotification({
       title: notification.title || '',
       body: notification.body || '',
+      image: notification.image || data?.image,
       tag: `fcm_${Date.now()}`,
       data: data || {},
     });

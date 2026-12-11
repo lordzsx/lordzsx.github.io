@@ -71,6 +71,7 @@ export async function addLibraryItem(section, item) {
     synonyms: Array.isArray(item.synonyms) ? item.synonyms.join(',') : (item.synonyms || null),
     airing_status: item.airingStatus || null,
     release_date: item.releaseDate || null,
+    franchise_id: item.franchiseId || null,
   };
   const created = await base44.entities.UserLibrary.create(payload);
   // Invalidate cache
@@ -112,6 +113,7 @@ function dbItemToLocal(item) {
     synonyms: item.synonyms || '',
     airingStatus: item.airing_status || null,
     releaseDate: item.release_date || null,
+    franchiseId: item.franchise_id || item.franchiseId || null,
     createdAt: item.created_date,
   };
 }

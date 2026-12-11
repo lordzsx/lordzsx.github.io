@@ -316,3 +316,11 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 @keyframes zord-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .page-enter { animation: zord-page-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
+.quick-resume .page-enter { animation: none; }
+
+/* Eco-performance mode (battery < 20% or thermal pressure): lighter visuals */
+.eco *, .eco *::before, .eco *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.eco [class*="blur-"], .eco [class*="blur-"]::before { filter: none !important; }
+.eco [class*="animate-"]:not(.animate-spin) { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
+.eco .page-enter { animation: none; }
+.eco [class*="shadow-"] { box-shadow: none !important; }

@@ -5,7 +5,7 @@
 //                                                  -> Discord manga channel + Telegram "My Zord"
 //  - New articles from the Zord News feed (data/news.json)
 //                                                  -> Telegram "My Zord"
-//  - {"action":"announce", ...}                    -> Discord notifier channel + Telegram "My Zord"
+//  - {"action":"announce", ...}                    -> Discord notifier + Telegram "My Zord" + WhatsApp channel
 //  - {"action":"dry"}                              -> report what would be sent, send nothing
 //
 // Telegram: there is ONE channel now ("My Zord", formerly the manga channel).
@@ -211,6 +211,20 @@ async function newsToPost(dry: boolean) {
     .sort((a, b) => String(a.published_at || "").localeCompare(String(b.published_at || ""))); // oldest first
 }
 
+async function postWhatsApp(token: string, channelId: string, text: string, apiBase = "https://gate.whapi.cloud") {
+  if (!token || !channelId) return false;
+  try {
+    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/text`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ to: channelId, body: text }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const cron = await secret("CRON_SECRET", "cron_secret");
@@ -238,7 +252,13 @@ Deno.serve(async (req) => {
     const text = lines.map((l: string) => `• ${l}`).join("\n").slice(0, 3800);
     const d = await postDiscord(hooks.notify, { title, url: SITE, color: COLORS.notify, description: text, thumbnail: { url: `${SITE}/icon-512.png` }, footer: { text: "My Zord • التحديثات" }, timestamp: new Date().toISOString() });
     const t = await postTelegram(tg.token, tg.chat, undefined, `📢 <b>تحديث</b>\n\n<b>${esc(title)}</b>\n\n${esc(text)}\n\n${SITE}\n\n#تحديث #MyZord`);
-    return json({ ok: d || t, discord: d, telegram: t });
+    const wa = await postWhatsApp(
+      await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"),
+      await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"),
+      `📢 *تحديث My Zord*\n\n*${title}*\n\n${text}\n\n${SITE}`,
+      (await secret("WHATSAPP_API_BASE", "whatsapp_api_base")) || undefined,
+    );
+    return json({ ok: d || t || wa, discord: d, telegram: t, whatsapp: wa });
   }
 
   const dry = body.action === "dry";

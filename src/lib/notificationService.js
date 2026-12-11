@@ -59,14 +59,18 @@ export async function showNotificationSW(title, options = {}) {
   if (!('serviceWorker' in navigator)) return;
   try {
     const reg = await navigator.serviceWorker.ready;
-    await reg.showNotification(title, options);
+    // Two pictures: the app icon (small, top) + the work's cover (large).
+    const { workImage, ...rest } = options;
+    const opts = { icon: NOTIF_ICON, badge: NOTIF_BADGE, ...rest };
+    if (workImage) opts.image = workImage;
+    await reg.showNotification(title, opts);
   } catch {
     // SW not available — silently skip
   }
 }
 
 // ─── Push Notification (Web Push / PWA) ─────────────────────────────────────
-async function sendPush({ title, number, type, malId }) {
+async function sendPush({ title, number, type, malId, imageUrl }) {
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
   const label = type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`;
@@ -75,7 +79,8 @@ async function sendPush({ title, number, type, malId }) {
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
-    data: { url: `/discover/${type}/${malId}` },
+    workImage: imageUrl || undefined,
+    data: { url: `/discover/${type}/${malId}`, path: `/discover/${type}/${malId}` },
   });
 }
 

@@ -69,11 +69,13 @@ const TYPE_RANK = {
 const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;
 
 
-// Group parts of one franchise — keyed by section so anime and manga never merge.
+// Group parts of one franchise. Works added through the "whole series" popup
+// share a franchiseId, so the anime, its movies and the manga sit in ONE card;
+// older items fall back to the title-based key (per section).
 function groupByFranchise(items) {
   const groups = {};
   items.forEach(item => {
-    const key = `${item.section || 'anime'}|${normalizeTitle(item.title)}`;
+    const key = item.franchiseId ? `fr|${item.franchiseId}` : `${item.section || 'anime'}|${normalizeTitle(item.title)}`;
     if (!groups[key]) groups[key] = [];
     groups[key].push(item);
   });
@@ -405,8 +407,8 @@ export default function Library() {
                     selectionMode={selectionMode}
                     selectedIds={selectedIds}
                     onSelect={handleSelect}
-                    onClick={(item) => item.malId && navigate(`/discover/${groupSection}/${item.malId}`)}
-                    onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, groupSection); setRefresh(r => r + 1); }}
+                    onClick={(item) => item.malId && navigate(`/discover/${item.section || groupSection}/${item.malId}`)}
+                    onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section || groupSection); setRefresh(r => r + 1); }}
                     onLongPress={(item) => { setSelectionMode(true); handleSelect(item.id); }}
                   />
                 );

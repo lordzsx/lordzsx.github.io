@@ -33,16 +33,17 @@ function computeSeriesStatus(parts, section) {
 }
 
 // Part ordering buckets: TV → Movie → Special → OVA → ONA.
-function typeBucket(t) {
+function typeBucket(t, sec) {
   const s = String(t || '').toLowerCase();
+  if (sec === 'manga') return /novel|رواية/.test(s) ? 'novel' : 'manga';
   if (s.includes('movie') || s.includes('فلم')) return 'movie';
   if (s.includes('special') || s.includes('خاصة')) return 'special';
   if (s.includes('ova') || s.includes('أوفا')) return 'ova';
   if (s.includes('ona') || s.includes('أونا')) return 'ona';
   return 'tv';
 }
-const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona'];
-const BUCKET_LABEL = { tv: 'مسلسل', movie: 'فلم', special: 'خاصة', ova: 'أوفا', ona: 'أونا' };
+const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona', 'manga', 'novel'];
+const BUCKET_LABEL = { tv: 'مسلسل', movie: 'فلم', special: 'خاصة', ova: 'أوفا', ona: 'أونا', manga: 'مانجا', novel: 'رواية' };
 
 function ts(v) { const t = new Date(v?.createdAt || v?.id || 0).getTime(); return isNaN(t) ? 0 : t; }
 
@@ -91,7 +92,7 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
 
   // Parts grouped by type, chronological inside each type.
   const buckets = {};
-  group.forEach(p => { const b = typeBucket(p.type); (buckets[b] = buckets[b] || []).push(p); });
+  group.forEach(p => { const b = typeBucket(p.type, p.section); (buckets[b] = buckets[b] || []).push(p); });
   BUCKET_ORDER.forEach(b => { if (buckets[b]) buckets[b].sort(partOrder); });
   const sections = BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: BUCKET_LABEL[b], items: buckets[b] }));
 
@@ -203,8 +204,8 @@ export default function FranchiseFolder({ group, section, selectionMode, selecte
                           key={item.id}
                           item={item}
                           index={i}
-                          section={section}
-                          isFav={!!favorites?.some(f => f.originalId === `mal_${item.malId}` && f.type === section)}
+                          section={item.section || section}
+                          isFav={!!favorites?.some(f => f.originalId === `mal_${item.malId}` && f.type === (item.section || section))}
                           selectionMode={selectionMode}
                           selected={selectedIds?.includes(item.id)}
                           onSelect={onSelect}

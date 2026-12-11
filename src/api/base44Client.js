@@ -19,7 +19,7 @@ const SPECIAL = { WatchHistory: { currentTime: 'current_time_seconds' } };
 const TABLES = {
   UserLibrary: {
     table: 'user_library',
-    columns: ['id', 'user_id', 'section', 'mal_id', 'title', 'image_url', 'status', 'previous_status', 'score', 'genre', 'type', 'episodes', 'chapters', 'volumes', 'notes', 'anilist_id', 'progress', 'release_status', 'format', 'country', 'title_english', 'title_japanese', 'synonyms', 'airing_status', 'release_date', 'created_date', 'updated_date'],
+    columns: ['id', 'user_id', 'section', 'mal_id', 'title', 'image_url', 'status', 'previous_status', 'score', 'genre', 'type', 'episodes', 'chapters', 'volumes', 'notes', 'anilist_id', 'progress', 'release_status', 'format', 'country', 'title_english', 'title_japanese', 'synonyms', 'airing_status', 'release_date', 'franchise_id', 'created_date', 'updated_date'],
   },
   UserFavorite: { table: 'user_favorites', columns: ['id', 'user_id', 'original_id', 'title', 'image_url', 'score', 'type', 'anilist_id', 'created_date', 'updated_date'] },
   WatchHistory: { table: 'watch_history', columns: ['id', 'user_id', 'mal_id', 'anime_title', 'episode_number', 'current_time_seconds', 'total_episodes', 'created_date', 'updated_date'] },

@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Newspaper, RefreshCw, Search, ExternalLink, X, Clock3 } from 'lucide-react';
+import { Newspaper, RefreshCw, Search, X } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
@@ -40,57 +41,45 @@ function readCache() {
   try { return JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null'); } catch { return null; }
 }
 
+export function articleKey(a) {
+  // short stable id from the article URL
+  let h = 5381;
+  const str = String(a?.source_url || a?.headline || '');
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
 function NewsCard({ a, index }) {
-  const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
   const [imgOk, setImgOk] = useState(!!a.image_url);
   const color = CAT_COLOR[a.category] || '#8B5CF6';
-  const long = (a.summary || '').length > 160;
   return (
-    <motion.article
+    <motion.button
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.03 }}
-      className="rounded-2xl overflow-hidden bg-[#111] border border-white/[0.06]"
+      onClick={() => navigate(`/news/${articleKey(a)}`)}
+      className="block w-full text-right rounded-2xl overflow-hidden bg-[#13161b] border border-white/[0.05] active:scale-[0.99] transition-transform"
     >
       {imgOk ? (
-        <div className="relative w-full bg-black" style={{ aspectRatio: '16/9' }}>
-          <img src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"
-            onError={() => setImgOk(false)} className="absolute inset-0 w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#111] via-transparent to-transparent" />
+        <div className="relative w-full bg-black" style={{ aspectRatio: '2/1' }}>
+          <img src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="absolute inset-0 w-full h-full object-cover" />
         </div>
       ) : (
-        <div className="h-1.5 w-full" style={{ background: `linear-gradient(90deg, ${color}, transparent)` }} />
+        <div className="relative w-full flex items-center justify-center" style={{ aspectRatio: '3/1', background: `linear-gradient(135deg, ${color}33, #13161b)` }}>
+          <Newspaper size={34} style={{ color }} className="opacity-70" />
+        </div>
       )}
-      <div className="p-4">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="text-[10px] font-black px-2 py-0.5 rounded-full" style={{ background: `${color}22`, color, border: `1px solid ${color}55` }}>
-            {a.category || 'أنمي'}
-          </span>
-          <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-            <Clock3 size={10} /> {timeAgo(a.published_at)}
-          </span>
-        </div>
-        <h2 className="text-[15px] font-black text-white leading-snug mb-2" dir="auto">{a.headline}</h2>
-        {a.summary && (
-          <p className={`text-[13px] leading-6 text-white/70 ${open ? '' : 'line-clamp-3'}`} dir="auto">{a.summary}</p>
-        )}
-        <div className="flex items-center justify-between gap-3 mt-3">
-          {long ? (
-            <button onClick={() => setOpen((v) => !v)} className="text-[11px] font-bold text-primary">
-              {open ? 'عرض أقل' : 'اقرأ المزيد'}
-            </button>
-          ) : <span />}
-          {a.source_url && (
-            <a href={a.source_url} target="_blank" rel="noopener noreferrer"
-              className="flex items-center gap-1 text-[11px] font-bold text-muted-foreground hover:text-white transition-colors">
-              {a.source_name || 'المصدر'} <ExternalLink size={11} />
-            </a>
-          )}
-        </div>
+      <div className="px-5 pt-4 pb-4">
+        <h2 className="text-[16.5px] font-bold text-white leading-[1.65]" dir="auto">{a.headline}</h2>
+        <p className="mt-3 text-[11.5px] text-white/45">{timeAgo(a.published_at)}</p>
       </div>
-    </motion.article>
+    </motion.button>
   );
 }
+
+export const NEWS_CACHE_KEY = CACHE_KEY;
+export { timeAgo, CAT_COLOR };
 
 export default function News() {
   const cached = readCache();
@@ -102,6 +91,8 @@ export default function News() {
   });
   const [q, setQ] = useState('');
   const [showSearch, setShowSearch] = useState(false);
+  const [shown, setShown] = useState(12);
+  const sentinel = useRef(null);
 
   useScrollRestoration('news');
 
@@ -134,6 +125,15 @@ export default function News() {
       return `${a.headline} ${a.summary} ${a.source_name}`.toLowerCase().includes(needle);
     });
   }, [data, cat, q]);
+
+  useEffect(() => { setShown(12); }, [cat, q]);
+  useEffect(() => {
+    const el = sentinel.current;
+    if (!el) return;
+    const ob = new IntersectionObserver((es) => { if (es[0].isIntersecting) setShown(n => n + 12); }, { rootMargin: '800px' });
+    ob.observe(el);
+    return () => ob.disconnect();
+  });
 
   const counts = useMemo(() => {
     const c = { 'الكل': data?.articles?.length || 0 };
@@ -180,7 +180,7 @@ export default function News() {
         )}
 
         <div className="page-x flex gap-1.5 py-2.5 overflow-x-auto scrollbar-hide">
-          {CATEGORIES.map((c) => {
+          {CATEGORIES.filter(c => c === 'الكل' || counts[c]).map((c) => {
             const active = cat === c;
             const color = CAT_COLOR[c] || 'rgb(var(--neon-rgb))';
             return (
@@ -224,10 +224,11 @@ export default function News() {
             <p className="text-sm text-muted-foreground">{q ? 'لا توجد أخبار تطابق بحثك' : 'لا توجد أخبار في هذا التصنيف حالياً'}</p>
           </div>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {articles.map((a, i) => <NewsCard key={a.source_url || i} a={a} index={i} />)}
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {articles.slice(0, shown).map((a, i) => <NewsCard key={a.source_url || i} a={a} index={i % 12} />)}
           </div>
         )}
+        <div ref={sentinel} className="h-6" />
       </div>
     </div>
   );

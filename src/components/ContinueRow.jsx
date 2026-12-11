@@ -39,11 +39,16 @@ export default function ContinueRow() {
                   <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
                     {it.unit === 'episode' ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
                     {it.unit === 'episode' ? `الحلقة ${it.number}` : `الفصل ${it.number}`}
-                    {it.lang && <span className="mr-auto text-[9px] px-1 rounded bg-white/20">{it.lang.toUpperCase()}</span>}
                   </span>
-                  <div className="absolute bottom-0 inset-x-0 h-1 bg-white/20"><div className="h-full bg-neon" style={{ width: `${pct}%` }} /></div>
                 </div>
                 <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
+                {/* progress of the episode / chapter */}
+                <span className="mt-1.5 flex items-center gap-2">
+                  <span className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct)}%`, background: it.unit === 'episode' ? '#7c3aed' : '#DC143C' }} />
+                  </span>
+                  <span className="text-[10px] font-bold text-white/55 tabular-nums">{Math.round(pct)}%</span>
+                </span>
               </button>
               <button onClick={() => removeContinue(it.key || `${it.type}:${it.malId}`)} aria-label="إزالة"
                 className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">

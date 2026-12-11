@@ -3,6 +3,7 @@ import { useState, useEffect } from 'react';
 import { jikanGet } from '../lib/jikan';
 import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
+import ImageViewer from '@/components/ImageViewer';
 import { ArrowRight, Eye, EyeOff, Sword, User, Mic } from 'lucide-react';
 
 const ROLE_MAP = { Main: 'بطل رئيسي', Supporting: 'شخصية مساندة', Villain: 'شرير' };
@@ -15,6 +16,17 @@ export default function CharacterDetail() {
   const [showSpoiler, setShowSpoiler] = useState(false);
   const [arabicAbout, setArabicAbout] = useState(null);
   const [translating, setTranslating] = useState(false);
+  const [pics, setPics] = useState([]);
+  const [viewer, setViewer] = useState(false);
+
+  // Every official picture of the character, largest size available
+  useEffect(() => {
+    setPics([]);
+    if (String(id).startsWith('al-')) return;
+    jikanGet(`/characters/${id}/pictures`)
+      .then(j => setPics((j?.data || []).map(p => p.jpg?.large_image_url || p.jpg?.image_url || p.webp?.large_image_url).filter(Boolean)))
+      .catch(() => {});
+  }, [id]);
 
   useEffect(() => {
     window.scrollTo(0, 0);
@@ -66,8 +78,11 @@ export default function CharacterDetail() {
   // Parse about for abilities/stats keywords
   const aboutText = arabicAbout || char.about || '';
 
+  const gallery = [...new Set([...(pics.length ? [...pics].reverse() : []), char.images?.jpg?.image_url].filter(Boolean))];
+
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir="rtl">
+      <ImageViewer images={gallery} imageUrl={image} title={nameEn} open={viewer} onClose={() => setViewer(false)} />
       {/* Back */}
       <button
         onClick={() => navigate(-1)}
@@ -98,9 +113,11 @@ export default function CharacterDetail() {
           </div>
           {/* Poster */}
           {image && (
-            <div className="w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-red-500 shadow-2xl shadow-red-900/50">
+            <button onClick={() => setViewer(true)} aria-label="عرض الصور"
+              className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-red-500 shadow-2xl shadow-red-900/50 active:scale-95 transition-transform">
               <img src={image} alt={nameEn} className="w-full h-full object-cover" />
-            </div>
+              {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{pics.length} صور</span>}
+            </button>
           )}
         </div>
       </div>

@@ -70,7 +70,7 @@ function fireNotif(item, section, number, label) {
     path: `/discover/${section}/${item.malId}`,
   });
   // Discord + Telegram channels on new episode/chapter detection
-  dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, false).catch(() => {});
+  dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, true).catch(() => {});
 }
 
 export async function updateLibraryOnce() {

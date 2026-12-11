@@ -1,7 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
+import CommunityLinks from '@/components/community/CommunityLinks';
 import { useEffect } from 'react';
-import {
-  ArrowLeft, Archive, BookOpen, CheckCircle2, CircleHelp, ExternalLink, FileText,
+import { Archive, BookOpen, CheckCircle2, CircleHelp, ExternalLink, FileText,
   Info, Mail, ShieldCheck, Sparkles,
 } from 'lucide-react';
 import { APP_RELEASE_DATE, APP_VERSION } from '@/lib/releaseNotes';
@@ -197,8 +197,10 @@ const PAGE_LINKS = [
   { href: '#privacy', label: 'الخصوصية', icon: ShieldCheck },
   { href: '#help', label: 'المساعدة', icon: CircleHelp },
   { href: '#sources', label: 'المصادر والحقوق', icon: BookOpen },
-  { href: '/contact', label: 'تواصل معنا', icon: Mail, external: true },
+  { href: '#contact', label: 'تواصل معنا', icon: Mail },
 ];
+
+const CONTACT_EMAIL = 'kh.m.ezzi2023@gmail.com';
 
 export default function InfoPages() {
   const { hash } = useLocation();
@@ -236,20 +238,18 @@ export default function InfoPages() {
           </div>
         </header>
 
-        <nav aria-label="أقسام معلومات التطبيق" className="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-2">
+        <nav aria-label="أقسام معلومات التطبيق" className="sticky top-header-safe z-20 -mx-5 px-5 py-2.5 mt-2 flex gap-2 overflow-x-auto scrollbar-hide bg-background/90 backdrop-blur">
           {PAGE_LINKS.map(({ href, label, icon: LinkIcon, external }) => {
-            const className = "flex items-center gap-2 rounded-xl border border-border/40 bg-card px-3 py-3 text-[11px] font-bold text-muted-foreground hover:text-foreground hover:border-primary/40 transition-colors";
+            const className = "flex-shrink-0 flex items-center gap-1.5 rounded-full border border-border/40 bg-card px-3.5 h-9 text-[11px] font-bold text-white/75 hover:text-white hover:border-primary/40 transition-colors";
             return external ? (
               <Link key={href} to={href} className={className}>
                 <LinkIcon size={14} className="shrink-0 text-primary" />
-                <span className="flex-1">{label}</span>
-                <ArrowLeft size={12} className="shrink-0 opacity-50" />
+                <span>{label}</span>
               </Link>
             ) : (
               <a key={href} href={href} className={className}>
                 <LinkIcon size={14} className="shrink-0 text-primary" />
-                <span className="flex-1">{label}</span>
-                <ArrowLeft size={12} className="shrink-0 opacity-50" />
+                <span>{label}</span>
               </a>
             );
           })}
@@ -342,12 +342,24 @@ export default function InfoPages() {
           })}
         </div>
 
-        <section className="mt-3 rounded-2xl border border-border/40 bg-card p-5">
-          <h2 className="text-sm font-black text-foreground">لديك سؤال أو ملاحظة؟</h2>
-          <p className="mt-2 text-xs leading-6 text-muted-foreground">تواصل معنا للاقتراحات أو للإبلاغ عن مشكلة في التطبيق أو في مصدر بيانات.</p>
-          <Link to="/contact" className="mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-black text-primary-foreground">
-            <Mail size={14} /> صفحة التواصل <ArrowLeft size={13} />
-          </Link>
+        <section id="contact" className="scroll-mt-24 mt-3 rounded-2xl border border-primary/25 bg-card p-5">
+          <div className="flex items-start gap-3">
+            <Mail size={16} className="mt-0.5 shrink-0 text-primary" />
+            <div>
+              <h2 className="text-base font-black text-foreground">تواصل معنا</h2>
+              <p className="mt-1 text-[11px] leading-6 text-muted-foreground">للاقتراحات أو الإبلاغ عن مشكلة في التطبيق أو في بيانات عمل. لا ترسل كلمة مرورك أو أي معلومات حساسة.</p>
+            </div>
+          </div>
+          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent('My Zord — رسالة من المستخدم')}`}
+            className="mt-4 flex items-center gap-3 rounded-xl border border-border/40 bg-muted/15 p-4 active:scale-[0.99] transition-transform">
+            <span className="w-10 h-10 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0"><Mail size={17} className="text-primary" /></span>
+            <span className="min-w-0 flex-1">
+              <span className="block text-[11px] font-bold text-muted-foreground">البريد الإلكتروني</span>
+              <span className="block text-sm font-black text-foreground truncate" dir="ltr" style={{ textAlign: 'right' }}>{CONTACT_EMAIL}</span>
+            </span>
+          </a>
+          <p className="mt-3 text-[11px] leading-6 text-muted-foreground">مدة الرد عادةً ٢٤ إلى ٤٨ ساعة. اذكر اسم العمل أو رابط صفحته عند الإبلاغ عن مشكلة.</p>
+          <div className="mt-4"><CommunityLinks /></div>
         </section>
       </div>
     </div>

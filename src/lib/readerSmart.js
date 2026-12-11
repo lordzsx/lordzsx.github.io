@@ -1,0 +1,125 @@
+// Client-side page heuristics for the reader: story/non-story detection,
+// blank-margin trimming and luminance/contrast sampling. Everything runs on a
+// tiny offscreen canvas, in memory, and results are cached per image URL.
+import { isEco } from './ecoMode';
+
+const RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
+const cache = new Map();   // src -> Promise<stats|null>
+const blobUrls = new Map(); // src -> Promise<{url,...}|null>
+
+async function loadBitmap(src) {
+  const tryFetch = async (u) => {
+    const r = await fetch(u, { mode: 'cors' });
+    if (!r.ok) throw new Error(String(r.status));
+    return createImageBitmap(await r.blob());
+  };
+  try { return await tryFetch(src); }
+  catch {
+    if (/mangadex\.network|uploads\.mangadex\.org/.test(src)) { try { return await tryFetch(RELAY + encodeURIComponent(src)); } catch { /* fall through */ } }
+    return null;
+  }
+}
+
+/** Light analysis of one page: size, brightness, contrast, blank margins, ink density. */
+export function analyzePage(src) {
+  if (cache.has(src)) return cache.get(src);
+  const p = (async () => {
+    const bmp = await loadBitmap(src);
+    if (!bmp) return null;
+    const W = 48, H = Math.max(24, Math.min(480, Math.round(48 * bmp.height / bmp.width)));
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
+    const ctx = cv.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, W, H);
+    const w0 = bmp.width, h0 = bmp.height;
+    bmp.close?.();
+    const d = ctx.getImageData(0, 0, W, H).data;
+    const rowMean = new Float32Array(H), rowStd = new Float32Array(H);
+    let sum = 0, sum2 = 0, edge = 0;
+    for (let y = 0; y < H; y++) {
+      let s = 0, s2 = 0;
+      for (let x = 0; x < W; x++) {
+        const i = (y * W + x) * 4;
+        const l = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+        s += l; s2 += l * l;
+        if (x > 0) { const j = i - 4; const lp = 0.299 * d[j] + 0.587 * d[j + 1] + 0.114 * d[j + 2]; if (Math.abs(l - lp) > 40) edge++; }
+      }
+      rowMean[y] = s / W; rowStd[y] = Math.sqrt(Math.max(0, s2 / W - (s / W) ** 2));
+      sum += s; sum2 += s2;
+    }
+    const n = W * H, mean = sum / n, std = Math.sqrt(Math.max(0, sum2 / n - mean * mean));
+    const blank = (y) => rowStd[y] < 6 && (rowMean[y] > 235 || rowMean[y] < 20);
+    let top = 0; while (top < H && blank(top)) top++;
+    let bot = 0; while (bot < H - top && blank(H - 1 - bot)) bot++;
+    let blankRows = 0; for (let y = 0; y < H; y++) if (rowStd[y] < 6) blankRows++;
+    return { w: w0, h: h0, aspect: w0 / h0, lum: mean / 255, contrast: std / 128, top: top / H, bottom: bot / H, blankFrac: blankRows / H, ink: edge / n };
+  })().catch(() => null);
+  cache.set(src, p);
+  return p;
+}
+
+/**
+ * Decide which of the first 2 / last 2 pages are not story pages (credits,
+ * banners, ads, blank pages). Conservative: never removes more than 2 at each
+ * end, never removes everything, and only drops a page when the evidence is clear.
+ */
+export async function findNonStory(pages) {
+  const n = pages.length;
+  if (n < 6) return { head: 0, tail: 0 };
+  const mid = await analyzePage(pages[Math.floor(n / 2)]);
+  const ref = mid?.aspect;
+  const isNon = (s) => {
+    if (!s) return false;
+    if (s.blankFrac > 0.88) return true;                                    // blank / solid-colour banner
+    const odd = ref && Math.abs(s.aspect - ref) / ref > 0.3;                 // different size from story pages
+    if (odd && s.ink < 0.08) return true;                                    // ...and few panel edges
+    if (s.ink < 0.015 && s.blankFrac > 0.6) return true;                     // mostly flat
+    return false;
+  };
+  const edge = await Promise.all([0, 1, n - 2, n - 1].map((i) => analyzePage(pages[i])));
+  let head = 0; if (isNon(edge[0])) { head = 1; if (isNon(edge[1])) head = 2; }
+  let tail = 0; if (isNon(edge[3])) { tail = 1; if (isNon(edge[2])) tail = 2; }
+  if (n - head - tail < 3) return { head: 0, tail: 0 };
+  return { head, tail };
+}
+
+/** Cropped copy of a page with empty top/bottom margins removed (null if nothing worth trimming). */
+export function croppedPage(src) {
+  if (blobUrls.has(src)) return blobUrls.get(src);
+  const p = (async () => {
+    if (isEco()) return null;
+    const st = await analyzePage(src);
+    if (!st || st.top + st.bottom < 0.04 || st.top + st.bottom > 0.6) return null;
+    const bmp = await loadBitmap(src);
+    if (!bmp) return null;
+    const pad = 0.004;
+    const y0 = Math.max(0, Math.floor((st.top - pad) * bmp.height));
+    const y1 = Math.min(bmp.height, Math.ceil((1 - st.bottom + pad) * bmp.height));
+    const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(bmp.width, y1 - y0) : Object.assign(document.createElement('canvas'), { width: bmp.width, height: y1 - y0 });
+    cv.getContext('2d').drawImage(bmp, 0, y0, bmp.width, y1 - y0, 0, 0, bmp.width, y1 - y0);
+    bmp.close?.();
+    const blob = cv.convertToBlob ? await cv.convertToBlob({ type: 'image/jpeg', quality: 0.9 }) : await new Promise((r) => cv.toBlob(r, 'image/jpeg', 0.9));
+    return blob ? URL.createObjectURL(blob) : null;
+  })().catch(() => null);
+  blobUrls.set(src, p);
+  return p;
+}
+
+// ── Mood ────────────────────────────────────────────────────────────────────
+const GENRE_MOOD = {
+  Action: 'intense', Adventure: 'intense', Horror: 'tense', Mystery: 'tense', Thriller: 'tense', Psychological: 'tense',
+  Drama: 'sad', Tragedy: 'sad', Romance: 'warm', 'Slice of Life': 'calm', Comedy: 'calm', Fantasy: 'calm', 'Sci-Fi': 'calm',
+};
+export function genreMood(genres = []) {
+  const names = genres.map((g) => (typeof g === 'string' ? g : g?.name)).filter(Boolean);
+  const votes = {};
+  names.forEach((g) => { const m = GENRE_MOOD[g]; if (m) votes[m] = (votes[m] || 0) + 1; });
+  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'calm';
+}
+/** Combine the series mood with how dark / contrasty the page in view is. */
+export function sceneMood(base, st) {
+  if (!st) return base;
+  if (st.lum < 0.35 && st.contrast > 0.55) return base === 'sad' ? 'sad' : 'tense';   // dark and harsh
+  if (st.lum < 0.35) return base === 'warm' ? 'warm' : 'sad';
+  if (st.lum > 0.72 && st.contrast < 0.5) return base === 'intense' ? 'warm' : 'calm';  // bright and soft
+  return base;
+}
