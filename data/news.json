@@ -1,7 +1,72 @@
 {
-  "last_updated": "2026-12-12T02:07:37+03:00",
-  "last_checked": "2026-12-12T02:07:37+03:00",
+  "last_updated": "2026-12-12T17:19:54+03:00",
+  "last_checked": "2026-12-12T17:19:54+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Crayon Shin-chan: Kikikaikai! Ora no Youkai Vacation بعنوان Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World. الموعد المتوقع: 2027. الاستوديو: Shin-Ei Animation.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220953",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220953-U9xvlve7YG68.jpg",
+      "published_at": "2026-12-12T17:17:31+03:00",
+      "work": {
+        "malId": "65703",
+        "type": "anime",
+        "title": "Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: 25-ji, Akasaka de",
+      "summary": "أُعلن رسمياً عن تحويل At 25:00 in Akasaka إلى أنمي بعنوان 25-ji, Akasaka de. الموعد المتوقع: 2027.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220269",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220269-HkwvRSQRNxGl.png",
+      "published_at": "2026-12-12T17:17:31+03:00",
+      "work": {
+        "malId": "65551",
+        "type": "anime",
+        "title": "25-ji, Akasaka de"
+      }
+    },
+    {
+      "headline": "أنمي جديد معلن عنه: The Platinum Tower",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: The Platinum Tower. الاستوديو: L² Studio.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220268",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220268-5OAhFdJvgBrD.jpg",
+      "published_at": "2026-12-12T17:17:31+03:00",
+      "work": {
+        "malId": "65524",
+        "type": "anime",
+        "title": "The Platinum Tower"
+      }
+    },
+    {
+      "headline": "الكشف عن موعد انطلاق الموسم الثاني لأنمي The Cat and the Dragon وطاقم العمل",
+      "summary": "أعلن الموقع الرسمي لأنمي The Cat and the Dragon عن موعد عرض الموسم الثاني في التاسع من يناير المقبل. كما شهد الإعلان الترويجي الجديد الكشف عن انضمام أسماء جديدة لطاقم الدبلجة وشارة الشارة الختامية للعمل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75047797?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797072660-c90ec44acd196c1e59d7697865dfd3c8.jpeg",
+      "published_at": "2026-12-12T10:53:35+00:00",
+      "work": {
+        "malId": "61048",
+        "type": "anime",
+        "title": "The Cat and the Dragon"
+      }
+    },
+    {
+      "headline": "الإعلان عن سلسلة أنمي مختارات جديدة بعنوان Resident Evil: Fragments",
+      "summary": "أعلنت شركة كابكوم خلال حفل جوائز الألعاب عن سلسلة أنمي مختارات جديدة تحمل اسم Resident Evil: Fragments والمقرر عرضها في عام 2027. ستشارك عدة استوديوهات بارزة في إنتاج الحلقات المتنوعة للعمل المنتظر.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75046665?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797042957-231cc6e264c6fca3e96e231fb7cc56b5.jpeg",
+      "published_at": "2026-12-12T02:38:07+00:00"
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
       "summary": "أُعلن رسمياً عن تحويل A Reincarnated Witch Spells Doom إلى أنمي بعنوان Tensei Majo wa Horobi wo Tsugeru. الاستوديو: Atelier Peuplier.",
