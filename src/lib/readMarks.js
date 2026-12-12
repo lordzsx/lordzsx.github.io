@@ -22,6 +22,15 @@ export function toggleMark(type, malId, num) {
   const s = getMarks(type, malId);
   setMark(type, malId, num, !s.has(String(num)));
 }
+/** Add several marks in one write (used by the «مكتمل» auto-fill). */
+export function markMany(type, malId, nums = []) {
+  const s = getMarks(type, malId);
+  const before = s.size;
+  nums.forEach(n => { if (n != null && n !== '') s.add(String(n)); });
+  if (s.size !== before) save(type, malId, s);
+  return s.size - before;
+}
+
 /** Mark everything up to and including `num` (e.g. "read up to here"). */
 export function markUpTo(type, malId, nums, num) {
   const s = getMarks(type, malId);

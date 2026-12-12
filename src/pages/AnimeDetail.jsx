@@ -9,6 +9,7 @@ import { saveContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import WhereToWatch from '../components/WhereToWatch';
+import OfficialWatch from '../components/OfficialWatch';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
 import { getPreview } from '../lib/prefetch';
@@ -133,6 +134,7 @@ export default function AnimeDetail() {
   const readerReqRef = useRef(0);
   const readerRevokeRef = useRef(null);
   const readerFinishedRef = useRef(false);
+  const readerChainRef = useRef(0);      // last chapter appended to the reader
   const readerPosRef = useRef({ page: 0, total: 0 });
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
@@ -312,6 +314,7 @@ export default function AnimeDetail() {
     setReaderError(null);
     setReaderPages([]);
     readerFinishedRef.current = false;
+    readerChainRef.current = idx;
     const req = ++readerReqRef.current;
     readerRevokeRef.current?.();
     readerRevokeRef.current = null;
@@ -342,6 +345,35 @@ export default function AnimeDetail() {
       setReaderLoading(false);
     }
   }, [readingList, id, item]);
+
+  // One reader, many chapters: the reader asks for the next chapter as the
+  // reader reaches the bottom and appends its pages instead of switching, so
+  // reading runs on without pressing anything. Returns null when the series has
+  // no readable chapter left.
+  const loadNextChapterForReader = useCallback(async () => {
+    let idx = readerChainRef.current + 1;
+    // Skip chapters that are only numbered (no pages available) so a numbering
+    // hole never stops the scroll.
+    while (idx < readingList.length) {
+      const c = readingList[idx];
+      if (c && !c.gap && !c.externalUrl && c.pages) break;
+      idx++;
+    }
+    const ch = readingList[idx];
+    if (!ch) return null;
+    readerChainRef.current = idx;
+    try {
+      const cached = await cachedChapter(id, ch.num);
+      if (cached?.pages?.length) return { number: String(ch.chapter ?? ch.num), pages: cached.pages };
+      const saver = localStorage.getItem('zord_data_saver') === 'true';
+      const pages = await getChapterPages(ch.id, saver);
+      if (!pages.length) { readerChainRef.current = idx - 1; return undefined; }
+      return { number: String(ch.chapter ?? ch.num), pages };
+    } catch {
+      readerChainRef.current = idx - 1;
+      return undefined;
+    }
+  }, [readingList, id]);
 
   // Closing the reader before the chapter is finished drops this work's cache.
   // One primary button: read/watch now, or continue where the user stopped
@@ -736,7 +768,7 @@ export default function AnimeDetail() {
             </div>
 
             <div id="where-to-watch">
-              <WhereToWatch malId={id} isAnime={isAnime} />
+              <WhereToWatch malId={id} isAnime={isAnime} title={getDisplayTitle(item)} />
             </div>
 
             {/* 2. Information */}
@@ -810,6 +842,7 @@ export default function AnimeDetail() {
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
                 onPlay={(n) => { setRequestedEp({ ep: n, n: Date.now() }); setCurEp(n); document.getElementById('zord-player-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+              <OfficialWatch malId={String(id)} title={getDisplayTitle(item)} episodeCount={aired || item.episodes || null} />
             </div>
           );
         })()}
@@ -945,6 +978,7 @@ export default function AnimeDetail() {
             }
           }}
           nextLabel={readingList[currentChapterIdx + 1] ? `الفصل ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
+          loadNextChapter={loadNextChapterForReader}
         />
       )}
 

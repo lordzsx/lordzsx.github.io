@@ -9,6 +9,7 @@ import { AnimatePresence, MotionConfig } from 'framer-motion';
 import { useAppearance } from '@/lib/appearance';
 import SplashScreen from './components/SplashScreen';
 import { initEcoMode } from './lib/ecoMode';
+import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
 import { onForegroundMessage } from '@/lib/firebase';
@@ -215,7 +216,7 @@ if (typeof window !== 'undefined') {
 }
 
 function App() {
-  useEffect(() => { initEcoMode(); }, []);
+  useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
   const [showSplash, setShowSplash] = useState(!QUICK_RESUME);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');

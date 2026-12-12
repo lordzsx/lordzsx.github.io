@@ -28,4 +28,4 @@ export const WHITELIST_EMAIL = 'kh.m.ezzi2023@gmail.com';
 export const ALWAYS_BLOCKED_GENRE_IDS = [28, 26]; // Boys Love + Girls Love
 
 // 6) تصنيفات تظهر للحساب المستثنى فقط (فارغة حالياً)
-export const WHITELIST_VISIBLE_GENRE_IDS = [];
+export const WHITELIST_VISIBLE_GENRE_IDS = [12, 49]; // Erotica + Hentai for the whitelisted account only

@@ -15,6 +15,10 @@ import { useEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { analyzePage, findNonStory, croppedPage, genreMood, sceneMood } from '../lib/readerSmart';
 import { Ambient } from '../lib/ambientAudio';
 import { isEco } from '../lib/ecoMode';
+import {
+  getPageTranslation, cachedPageTranslation, translateChapterPages,
+  translationErrorMessage, isTranslatablePage,
+} from '../lib/mangaTranslate';
 import { useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
@@ -68,6 +72,55 @@ function PageImg({ src, alt, style, className, eager, light, crop }) {
           {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className={`w-7 h-7 rounded-full border-2 animate-spin ${light ? 'border-black/15 border-t-black/60' : 'border-white/15 border-t-white/70'}`} />}
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * BubbleLayer — the translated text placed exactly over each bubble, drawn like
+ * the page's own lettering: no black panels, no boxes. The bubble's fill picks
+ * the ink colour, the type fits the bubble (container queries), and the halo is
+ * soft instead of a background, so it reads over any art.
+ */
+function BubbleLayer({ bubbles, lang, onOpen, mode = 'clean' }) {
+  if (!bubbles?.length) return null;
+  return (
+    <div className="absolute inset-0 z-[2] pointer-events-none">
+      {bubbles.map((b, i) => {
+        const [ymin, xmin, ymax, xmax] = (b.box || []).map(Number);
+        if (![ymin, xmin, ymax, xmax].every(Number.isFinite)) return null;
+        const top = Math.max(0, Math.min(100, ymin / 10));
+        const left = Math.max(0, Math.min(100, xmin / 10));
+        const width = Math.max(3, Math.min(100 - left, (xmax - xmin) / 10));
+        const height = Math.max(3, Math.min(100 - top, (ymax - ymin) / 10));
+        const dark = b.style === 'dark';
+        const chars = String(b.text || '').length;
+        const scale = Math.max(3.6, Math.min(13, 96 / Math.sqrt(chars * 1.7 + 8)));
+        const ink = dark ? 'text-white' : 'text-[#0d0d0d]';
+        const halo = dark
+          ? '0 0 3px rgba(0,0,0,.95), 0 1px 2px rgba(0,0,0,.9)'
+          : '0 0 3px rgba(255,255,255,.95), 0 1px 1px rgba(255,255,255,.85)';
+        const plate = mode === 'plate' ? (dark ? 'bg-black/62' : 'bg-white/80') : 'bg-transparent';
+        return (
+          <button key={`${i}-${String(b.text || '').slice(0, 12)}`}
+            onClick={(e) => { e.stopPropagation(); onOpen?.(b); }}
+            className={`absolute pointer-events-auto overflow-hidden rounded-[0.35em] transition-opacity hover:opacity-90 ${plate}`}
+            style={{ top: `${top}%`, left: `${left}%`, width: `${width}%`, height: `${height}%`, containerType: 'inline-size' }}
+            dir={lang === 'ar' ? 'rtl' : 'ltr'}
+            title={b.text}>
+            <span className={`w-full h-full flex items-center justify-center text-center font-bold ${ink}`}
+              style={{
+                fontSize: `clamp(5px, ${scale.toFixed(2)}cqw, 19px)`,
+                lineHeight: 1.08,
+                padding: mode === 'plate' ? '0.15em 0.25em' : 0,
+                textShadow: mode === 'plate' ? (dark ? '0 1px 2px rgba(0,0,0,.6)' : 'none') : halo,
+                textWrap: 'balance',
+              }}>
+              {b.text}
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -132,6 +185,7 @@ export default function MangaReader({
   onRetry,
   onComplete,                // called once when the last page is reached
   nextLabel,                 // e.g. "الفصل 12"
+  loadNextChapter,           // async () => ({ number, pages }) | null  — continuous scroll
 }) {
   const navigate = useNavigate();
   const [skipNon, setSkipNonState] = useState(() => pref('zord_reader_skipnon', 'true') === 'true');
@@ -165,6 +219,26 @@ export default function MangaReader({
   const [isFull, setIsFull] = useState(false);
   const [chQuery, setChQuery] = useState('');
   const [chDesc, setChDesc] = useState(true);
+  // Chapters appended by the continuous scroll — reading never stops at a
+  // chapter break while the next one exists.
+  const [chain, setChain] = useState([]);
+  const [chainEnd, setChainEnd] = useState(false);
+  const [chainTick, setChainTick] = useState(0);
+  const chainBusy = useRef(false);
+  const chainFails = useRef(0);
+  const chainSentinel = useRef(null);
+  // Smart translation: the page's own bubbles, rewritten in the chosen language.
+  const [trOn, setTrOn] = useState(() => pref('zord_tr_on', 'false') === 'true');
+  const [trLang, setTrLang] = useState(() => (pref('zord_tr_lang', 'ar') === 'en' ? 'en' : 'ar'));
+  const [trBox, setTrBox] = useState(() => (pref('zord_tr_box', 'clean') === 'plate' ? 'plate' : 'clean'));
+  const [trMap, setTrMap] = useState({});
+  const [trBusy, setTrBusy] = useState({});
+  const [trErr, setTrErr] = useState(null);
+  const [trSheet, setTrSheet] = useState(null);
+  const [trBulk, setTrBulk] = useState(null);
+  const trMapRef = useRef({});
+  const trLangRef = useRef(trLang);
+  const trReq = useRef(new Set());
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
   const pageRefs = useRef([]);
@@ -207,6 +281,25 @@ export default function MangaReader({
       else scrollRef.current?.scrollTo?.(0, 0);
     });
   }, [pages]);  
+
+  // A new chapter starts a new chain (the previous one's appended pages go away).
+  useEffect(() => {
+    setChain([]);
+    setChainEnd(false);
+    chainBusy.current = false;
+    chainFails.current = 0;
+    setChainTick(0);
+    pageRefs.current.length = pages.length;
+  }, [currentChapter, chapterNumber, pages.length]);
+
+  // Vertical rows: this chapter's pages, then every chapter pulled in below it.
+  const rows = useMemo(() => {
+    const out = pages.map((src, i) => ({ src, group: 0, idx: i, number: '' }));
+    chain.forEach((g, gi) => {
+      g.pages.forEach((src, i) => out.push({ src, group: gi + 1, idx: i, number: g.number }));
+    });
+    return out;
+  }, [pages, chain]);
 
   // ── Ambient music: series mood (genres) + brightness/contrast of the page in view ──
   const [music, setMusic] = useState(false);
@@ -259,6 +352,35 @@ export default function MangaReader({
     pageRefs.current.forEach(el => el && ob.observe(el));
     return () => ob.disconnect();
   }, [paged, pages]);
+
+  // Continuous scroll: when the bottom of what is loaded gets close, pull the
+  // next chapter in and append it — no button, no chapter break. Stops only
+  // when the series has no readable chapter left.
+  useEffect(() => {
+    if (paged || !loadNextChapter || chainEnd) return undefined;
+    const el = chainSentinel.current;
+    if (!el) return undefined;
+    const ob = new IntersectionObserver((entries) => {
+      if (!entries.some(e => e.isIntersecting) || chainBusy.current) return;
+      chainBusy.current = true;
+      Promise.resolve(loadNextChapter())
+        .then((res) => {
+          if (res === null) { setChainEnd(true); chainFails.current = 0; return; }
+          if (res?.pages?.length) { setChain(c => [...c, res]); chainFails.current = 0; return; }
+          chainFails.current += 1;
+          if (chainFails.current >= 3) setChainEnd(true);
+          else setTimeout(() => setChainTick(t => t + 1), 1500);
+        })
+        .catch(() => {
+          chainFails.current += 1;
+          if (chainFails.current >= 3) setChainEnd(true);
+          else setTimeout(() => setChainTick(t => t + 1), 1500);
+        })
+        .finally(() => { chainBusy.current = false; });
+    }, { root: scrollRef.current, rootMargin: '1600px 0px', threshold: 0 });
+    ob.observe(el);
+    return () => ob.disconnect();
+  }, [paged, loadNextChapter, chainEnd, chain.length, pages.length, chainTick]);
 
   // Hide the app's bottom bar while reading
   useEffect(() => {
@@ -460,6 +582,70 @@ export default function MangaReader({
 
   const visiblePages = paged ? (spreads[spreadIdx] || []) : [page];
   const pageLabel = paged && visiblePages.length > 1 ? `${visiblePages[0] + 1}-${visiblePages[1] + 1}` : `${page + 1}`;
+
+  // ── Smart translation ─────────────────────────────────────────────────────
+  // Each page is translated once (server + device + shared cache) and drawn
+  // straight over the original lettering, in the reader's own design.
+  const trFor = (src) => (src ? trMap[`${src}|${trLang}`] : null);
+  const trLoading = (src) => !!(src && trBusy[`${src}|${trLang}`]);
+  useEffect(() => { trMapRef.current = trMap; }, [trMap]);
+  useEffect(() => { trLangRef.current = trLang; }, [trLang]);
+
+  const requestTr = useCallback(async (src) => {
+    if (!src || !isTranslatablePage(src)) return;
+    const lang = trLangRef.current;
+    const k = `${src}|${lang}`;
+    if (trMapRef.current[k] || trReq.current.has(k)) return;
+    trReq.current.add(k);
+    setTrBusy(b => ({ ...b, [k]: true }));
+    const res = await getPageTranslation(src, lang);
+    trReq.current.delete(k);
+    setTrBusy(b => { const n = { ...b }; delete n[k]; return n; });
+    if (res?.bubbles) setTrMap(m => ({ ...m, [k]: res.bubbles }));
+    else if (res?.error && res.error !== 'unsupported') setTrErr(translationErrorMessage(res.error));
+  }, []);
+
+  const setTr = (on) => {
+    setTrOn(on);
+    setPref('zord_tr_on', String(on));
+    if (on) setTrErr(null);
+  };
+  const changeTrLang = (lang) => { setTrLang(lang); setPref('zord_tr_lang', lang); setTrErr(null); };
+  const setTrLook = (v) => { setTrBox(v); setPref('zord_tr_box', v); };
+
+  useEffect(() => {
+    if (!trOn || !pages.length) return;
+    visiblePages.forEach((i) => {
+      const src = pages[i];
+      if (!src || !isTranslatablePage(src)) return;
+      const k = `${src}|${trLang}`;
+      const dev = cachedPageTranslation(src, trLang);
+      if (dev) {
+        if (!trReq.current.has(k)) {
+          trReq.current.add(k);
+          setTrMap(m => (m[k] ? m : { ...m, [k]: dev }));
+        }
+        return;
+      }
+      requestTr(src);
+    });
+  }, [trOn, trLang, page, paged, pages.length, pages[visiblePages[0]], pages[visiblePages[1]], requestTr]);
+
+  const translateChapter = async () => {
+    if (!pages.length || trBulk) return;
+    setTrErr(null);
+    setTrBulk({ done: 0, total: pages.length });
+    await translateChapterPages(pages, trLang, (done, total) => setTrBulk({ done, total }));
+    const next = { ...trMapRef.current };
+    pages.forEach((src) => {
+      const b = cachedPageTranslation(src, trLang);
+      if (b) next[`${src}|${trLang}`] = b;
+    });
+    trMapRef.current = next;
+    setTrMap(next);
+    setTrBulk(null);
+  };
+
   const showTools = ui || !!panel;
   const preparing = !!error && /قيد التجهيز/.test(String(error));
   const toolsFade = showTools ? 'opacity-100' : 'opacity-0 pointer-events-none';
@@ -490,6 +676,7 @@ export default function MangaReader({
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
       <RailBtn icon={Music} label="موسيقى هادئة" onClick={toggleMusic} active={music} />
+      <RailBtn icon={Languages} label={trOn ? 'إخفاء الترجمة' : 'ترجمة ذكية'} onClick={() => setTr(!trOn)} active={trOn} />
       <RailBtn icon={Settings} label="الإعدادات" onClick={() => setPanel('settings')} active={panel === 'settings'} />
       <RailBtn icon={HelpCircle} label="المساعدة" onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
@@ -637,6 +824,44 @@ export default function MangaReader({
             <p className="text-white/35 text-[10px] mt-1">التلقائي = لغة التطبيق. إن لم يتوفر فصل بلغتك يُعرض باللغة الأخرى.</p>
           </div>
         )}
+        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-white/80 text-[11.5px] font-bold flex items-center gap-1"><Languages size={12} /> الترجمة الذكية</p>
+            <button onClick={() => setTr(!trOn)}
+              className={`h-6 px-2.5 rounded-full text-[10px] font-bold ${trOn ? 'text-white' : 'bg-white/10 text-white/60'}`}
+              style={trOn ? { background: ACCENT } : undefined}>
+              {trOn ? 'مفعّلة' : 'مغلقة'}
+            </button>
+          </div>
+          <div className="flex gap-1.5 mb-1.5">
+            {[['ar', 'العربية'], ['en', 'English']].map(([k, l]) => (
+              <button key={k} onClick={() => changeTrLang(k)}
+                className={`flex-1 h-8 rounded-lg text-[10.5px] font-bold border ${trLang === k ? 'text-white' : 'border-white/10 bg-white/[0.04] text-white/55'}`}
+                style={trLang === k ? { borderColor: ACCENT, background: `${ACCENT}33` } : undefined}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <div className="flex gap-1.5">
+            {[['clean', 'نص فقط'], ['plate', 'لوحة خفيفة']].map(([k, l]) => (
+              <button key={k} onClick={() => setTrLook(k)}
+                className={`flex-1 h-7 rounded-lg text-[10px] font-bold border ${trBox === k ? 'text-white' : 'border-white/10 bg-white/[0.04] text-white/50'}`}
+                style={trBox === k ? { borderColor: ACCENT, background: `${ACCENT}33` } : undefined}>
+                {l}
+              </button>
+            ))}
+          </div>
+          <button onClick={translateChapter} disabled={!!trBulk || !pages.length}
+            className="w-full h-8 mt-2 rounded-lg bg-white/[0.07] text-white text-[10.5px] font-bold flex items-center justify-center gap-1.5 disabled:opacity-40">
+            {trBulk
+              ? <><Loader2 size={12} className="animate-spin" /> ترجمة الفصل {trBulk.done}/{trBulk.total}</>
+              : <>ترجمة كل الفصل</>}
+          </button>
+          {trErr && <p className="text-orange-300/85 text-[10px] leading-relaxed mt-1.5">{trErr}</p>}
+          <p className="text-white/35 text-[9.5px] leading-relaxed mt-1">
+            النص يُرسم فوق الفقاعات نفسها كما لو كان من رسم الصفحة — بدون صناديق سوداء. اضغط أي فقاعة لقراءتها كاملة.
+          </p>
+        </div>
         <div>
           <p className="text-white/55 text-[11px] font-bold mb-1.5">سرعة التمرير التلقائي</p>
           <Seg value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, s.l])} />
@@ -660,6 +885,15 @@ export default function MangaReader({
           </div>
         </div>
       </div>
+    </Modal>
+  );
+
+  const trSheetModal = trSheet && (
+    <Modal title={trLang === 'ar' ? 'الترجمة العربية' : 'English translation'} onClose={() => setTrSheet(null)}>
+      <p className="text-white text-[13px] leading-relaxed mb-3" dir={trLang === 'ar' ? 'rtl' : 'ltr'}>{trSheet.text}</p>
+      {trSheet.original && trSheet.original !== trSheet.text && (
+        <p className="text-white/45 text-[11px] leading-relaxed whitespace-pre-wrap" dir="auto">{trSheet.original}</p>
+      )}
     </Modal>
   );
 
@@ -688,6 +922,7 @@ export default function MangaReader({
       {counter}
       {chapterPanel}
       {settingsPanel}
+      {trSheetModal}
       {helpPanel}
     </>
   );
@@ -732,16 +967,39 @@ export default function MangaReader({
         }}
         onTouchEnd={() => { if (stripPinch.current) { setPref('zord_reader_vzoom', vz); stripPinch.current = null; } }}>
         <div className="mx-auto" style={{ width: `calc(min(100vw, 800px) * ${vz})`, maxWidth: vz > 1 ? 'none' : '100%', filter }}>
-          {pages.map((src, idx) => (
-            <div key={src} data-idx={idx} ref={el => { pageRefs.current[idx] = el; }} className="w-full"
-              style={{ marginBottom: idx < pages.length - 1 ? gap : 0, minHeight: Math.abs(idx - page) > 6 ? '60vh' : undefined }}>
-              {Math.abs(idx - page) <= 6
-                ? <PageImg src={src} alt={`صفحة ${idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged} />
-                : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{idx + 1}</div>}
+          {rows.map((r, idx) => (
+            <div key={`${r.group}-${r.idx}-${r.src}`}
+              data-idx={r.group === 0 ? r.idx : undefined}
+              ref={r.group === 0 ? (el => { pageRefs.current[r.idx] = el; }) : undefined}
+              className="w-full"
+              style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: r.group > 0 ? undefined : (Math.abs(r.idx - page) > 6 ? '60vh' : undefined) }}>
+              {r.group > 0 && r.idx === 0 && (
+                <div className={`flex items-center gap-2 py-4 px-5 text-[11px] font-black ${light ? 'text-black/55' : 'text-white/65'}`} dir="rtl">
+                  <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
+                  الفصل {r.number}
+                  <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
+                </div>
+              )}
+              {r.group > 0 || Math.abs(r.idx - page) <= 6
+                ? (
+                  <div className="relative">
+                    <PageImg src={r.src} alt={`صفحة ${r.idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged} />
+                    {trOn && trFor(r.src) && <BubbleLayer bubbles={trFor(r.src)} lang={trLang} onOpen={setTrSheet} mode={trBox} />}
+                    {trOn && !trFor(r.src) && trLoading(r.src) && (
+                      <span className={`absolute top-2 left-2 w-5 h-5 rounded-full border-2 border-t-transparent animate-spin ${light ? 'border-black/20' : 'border-white/25'}`} />
+                    )}
+                  </div>
+                )
+                : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{r.idx + 1}</div>}
             </div>
           ))}
         </div>
-        {endCard}
+        {!loadNextChapter || chainEnd ? endCard : (
+          <div className={`flex items-center justify-center gap-2 py-9 text-[11px] font-bold ${light ? 'text-black/45' : 'text-white/45'}`}>
+            <Loader2 size={14} className="animate-spin" /> جارٍ تحضير الفصل التالي…
+          </div>
+        )}
+        <div ref={chainSentinel} className="w-full h-1" aria-hidden="true" />
       </div>
     );
   } else if (atEnd) {
@@ -754,7 +1012,10 @@ export default function MangaReader({
         <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
           {visiblePages.map(i => (
-            <PageImg key={pages[i]} src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none" style={fitStyle(visiblePages.length)} eager light={light} />
+            <div key={pages[i]} className="relative" style={fitStyle(visiblePages.length)}>
+              <PageImg src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none w-full h-full object-contain" eager light={light} />
+              {trOn && trFor(pages[i]) && <BubbleLayer bubbles={trFor(pages[i])} lang={trLang} onOpen={setTrSheet} mode={trBox} />}
+            </div>
           ))}
         </div>
       </div>

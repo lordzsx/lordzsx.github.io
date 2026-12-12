@@ -1,12 +1,17 @@
-import { useEffect, useState } from 'react';
-import { ExternalLink, Tv } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
+import { ExternalLink, Tv, Compass } from 'lucide-react';
+import { otherSourcesFor } from '../lib/sources';
+import SourceBrowser from './SourceBrowser';
 
-// Official streaming / reading platforms for a work (from AniList, by MAL id).
+// Official streaming / reading platforms for a work (from AniList, by MAL id)
+// plus the public sites, opened for this exact work inside SourceBrowser.
 const cache = new Map();
 
-export default function WhereToWatch({ malId, isAnime }) {
+export default function WhereToWatch({ malId, isAnime, title = '' }) {
   const key = `${isAnime ? 'a' : 'm'}${malId}`;
   const [links, setLinks] = useState(() => cache.get(key) || null);
+  const [sheet, setSheet] = useState(null); // { key, list }
+  const others = useMemo(() => otherSourcesFor(isAnime ? 'anime' : 'manga'), [isAnime]);
 
   useEffect(() => {
     if (!malId || cache.has(key)) return;
@@ -48,6 +53,33 @@ export default function WhereToWatch({ malId, isAnime }) {
             </a>
           ))}
         </div>
+      )}
+
+      {others.length > 0 && (
+        <div className="pt-3 mt-3 border-t border-white/[0.07]">
+          <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70 mb-2">
+            <Compass size={12} /> مواقع أخرى
+            <span className="text-[9.5px] font-medium text-white/35">تُفتح داخل التطبيق لهذا العمل تحديداً</span>
+          </p>
+          <div className="flex flex-wrap gap-1.5">
+            {others.map(s => (
+              <button key={s.key} onClick={() => setSheet({ key: s.key, list: others })}
+                className="h-7 px-2.5 rounded-full text-[10.5px] font-bold border border-white/10 bg-white/[0.04] text-white/75 hover:border-primary/50 hover:text-primary active:scale-95 transition-all">
+                {s.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {sheet && (
+        <SourceBrowser
+          open
+          sources={sheet.list}
+          initialKey={sheet.key}
+          title={title}
+          onClose={() => setSheet(null)}
+        />
       )}
     </div>
   );
