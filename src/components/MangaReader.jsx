@@ -301,6 +301,15 @@ export default function MangaReader({
   // Dark plate behind translated words: user option only, off by default.
   const [plate, setPlateState] = useState(() => pref('zord_tr_plate', 'off') === 'on');
   const setPlate = (v) => { setPlateState(v); setPref('zord_tr_plate', v ? 'on' : 'off'); };
+  // One button switches the whole page between the translation and the
+  // original lettering. Translation is the default.
+  const [trView, setTrViewState] = useState(() => (pref('zord_tr_view', 'tr') === 'orig' ? 'orig' : 'tr'));
+  const showTr = trView === 'tr';
+  const toggleTrView = () => {
+    const v = showTr ? 'orig' : 'tr';
+    setTrViewState(v);
+    setPref('zord_tr_view', v);
+  };
   const trMapRef = useRef({});
   const trReq = useRef(new Set());
   const rootRef = useRef(null);
@@ -712,7 +721,7 @@ export default function MangaReader({
   // exactly where the original lettering sits — same bubble, same ink, same
   // weight — in the opposite of the chapter's own language (AR ⇄ EN).
   const trLangOf = (src) => pageTargets.get(src) || 'ar';
-  const trFor = (src) => (src ? trMap[`${src}|${trLangOf(src)}`] : null);
+  const trFor = (src) => (showTr && src ? trMap[`${src}|${trLangOf(src)}`] : null);
   const trLoading = (src) => !!(src && trBusy[`${src}|${trLangOf(src)}`]);
   useEffect(() => { trMapRef.current = trMap; }, [trMap]);
 
@@ -739,7 +748,7 @@ export default function MangaReader({
   }, [paged, visiblePages, pages, rows, viewRow]);
 
   useEffect(() => {
-    if (!pages.length) return;
+    if (!pages.length || !showTr) return;
     wantedPages.forEach((src) => {
       if (!src || !isTranslatablePage(src)) return;
       const lang = pageTargets.get(src) || 'ar';
@@ -753,7 +762,7 @@ export default function MangaReader({
       }
       requestTr(src);
     });
-  }, [wantedPages, pageTargets, pages.length, requestTr]);
+  }, [wantedPages, pageTargets, pages.length, requestTr, showTr]);
 
   const showTools = ui || !!panel;
   const preparing = !!error && /قيد التجهيز/.test(String(error));
@@ -780,6 +789,7 @@ export default function MangaReader({
   );
 
   // ── Vertical tool rail ───────────────────────────────────────────────────
+  const canTranslate = pages.some(isTranslatablePage);
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
@@ -789,6 +799,9 @@ export default function MangaReader({
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
       <RailBtn icon={Music} label="موسيقى هادئة" onClick={toggleMusic} active={music} />
+      {canTranslate && (
+        <RailBtn icon={Languages} label={showTr ? 'عرض النص الأصلي' : 'عرض الترجمة'} onClick={toggleTrView} active={showTr} />
+      )}
       <RailBtn icon={Settings} label="الإعدادات" onClick={() => setPanel('settings')} active={panel === 'settings'} />
       <RailBtn icon={HelpCircle} label="المساعدة" onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
@@ -942,7 +955,7 @@ export default function MangaReader({
             <span className="h-5 px-2 rounded-full text-[9.5px] font-bold flex items-center text-white" style={{ background: ACCENT }}>مفعّلة</span>
           </div>
           <p className="text-white/45 text-[10px] leading-relaxed mt-1.5">
-            كل صفحة تُعرض بلغة الفصل المعاكسة: الإنجليزي بالعربية والعربي بالإنجليزية. النص يُرسم داخل الفقاعة نفسها بنفس حجمها ولونها، وبدون أي صناديق سوداء. اضغط أي فقاعة لقراءتها كاملة.
+            كل صفحة تُعرض بلغة الفصل المعاكسة: الإنجليزي بالعربية والعربي بالإنجليزية. النص يُرسم داخل الفقاعة نفسها بنفس حجمها ولونها، وبدون أي صناديق سوداء. زر الترجمة في الشريط الجانبي (تحت الموسيقى) يبدّل بين الترجمة والنص الأصلي.
           </p>
           <label className="mt-2.5 flex items-center justify-between gap-3 text-[11px] font-bold text-white/80">
             لوحة داكنة خلف النص
@@ -1088,7 +1101,7 @@ export default function MangaReader({
                   <div className="relative">
                     <PageImg src={r.src} alt={`صفحة ${r.idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged && !trFor(r.src)} />
                     {trFor(r.src) && <TranslatedLayer src={r.src} bubbles={trFor(r.src)} lang={trLangOf(r.src)} plate={plate} onOpen={(b) => setTrSheet({ ...b, lang: trLangOf(r.src) })} />}
-                    {!trFor(r.src) && trLoading(r.src) && (
+                    {showTr && !trFor(r.src) && trLoading(r.src) && (
                       <span className={`absolute top-2 left-2 w-5 h-5 rounded-full border-2 border-t-transparent animate-spin ${light ? 'border-black/20' : 'border-white/25'}`} />
                     )}
                   </div>
