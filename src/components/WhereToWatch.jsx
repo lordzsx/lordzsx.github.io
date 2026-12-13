@@ -32,13 +32,18 @@ export default function WhereToWatch({ malId, isAnime, title = '' }) {
     return () => { alive = false; };
   }, [key, malId, isAnime]);
 
-  if (!links) return null;
+  if (!links && !others.length) return null;
   return (
     <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
       <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
         <Tv size={13} /> {isAnime ? 'أين تشاهده رسمياً' : 'أين تقرأه رسمياً'}
       </p>
-      {links.length === 0 ? (
+      {links === null ? (
+        <div className="flex gap-2">
+          <span className="h-9 w-24 rounded-xl bg-white/[0.05] animate-pulse" />
+          <span className="h-9 w-20 rounded-xl bg-white/[0.05] animate-pulse" />
+        </div>
+      ) : links.length === 0 ? (
         <p className="text-xs text-muted-foreground">لا توجد منصات رسمية مسجّلة لهذا العمل بعد.</p>
       ) : (
         <div className="flex flex-wrap gap-2">

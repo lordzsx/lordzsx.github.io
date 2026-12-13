@@ -32,6 +32,9 @@ export const GENRES = [
   ['theme', 70, 'Performing Arts', 'فنون أدائية'], ['theme', 75, 'Showbiz', 'عالم الفن'],
   ['demo', 27, 'Shounen', 'شونين'], ['demo', 25, 'Shoujo', 'شوجو'], ['demo', 42, 'Seinen', 'سينين'],
   ['demo', 43, 'Josei', 'جوسي'], ['demo', 15, 'Kids', 'أطفال'],
+  // Adult categories — kept out of the normal list, offered only to the
+  // whitelisted account (see WHITELIST_ONLY_GENRES below).
+  ['genre', 12, 'Hentai', 'هنتاي'], ['genre', 49, 'Erotica', 'إيروتيكا'],
 ].map(([group, id, en, ar]) => ({ group, id, en, ar }));
 
 export const genreById = (id) => GENRES.find(g => g.id === id);
@@ -49,4 +52,4 @@ export const presentGenreIds = (items = []) => {
 };
 
 /** Shown in the filter only for the whitelisted account. */
-export const WHITELIST_ONLY_GENRES = [];
+export const WHITELIST_ONLY_GENRES = [12, 49]; // Hentai + Erotica

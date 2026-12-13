@@ -16,6 +16,8 @@
  * relations/recommendations sub-endpoints — these need Jikan-specific ids.
  */
 
+import { isWhitelisted } from './contentFilter';
+
 const ANILIST_URL = 'https://graphql.anilist.co';
 
 const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
@@ -122,6 +124,7 @@ const MAL_TO_AL = {
   1:['g','Action'],2:['g','Adventure'],4:['g','Comedy'],8:['g','Drama'],10:['g','Fantasy'],14:['g','Horror'],
   7:['g','Mystery'],22:['g','Romance'],24:['g','Sci-Fi'],36:['g','Slice of Life'],30:['g','Sports'],
   37:['g','Supernatural'],41:['g','Thriller'],9:['g','Ecchi'],18:['g','Mecha'],19:['g','Music'],
+  12:['g','Hentai'],
   40:['g','Psychological'],66:['g','Mahou Shoujo'],
   27:['t','Shounen'],42:['t','Seinen'],25:['t','Shoujo'],43:['t','Josei'],15:['t','Kids'],
   62:['t','Isekai'],72:['t','Reincarnation'],23:['t','School'],17:['t','Martial Arts'],38:['t','Military'],
@@ -145,7 +148,7 @@ async function listPath(base, params){
   const type = isAnime ? 'ANIME' : 'MANGA';
   const page = parseInt(params.get('page') || '1');
   const perPage = Math.min(parseInt(params.get('limit') || '24'), 50);
-  const args = [`type: ${type}`, `isAdult: false`];
+  const args = [`type: ${type}`, ...(isWhitelisted() ? [] : ['isAdult: false'])];
   if (params.get('genres')) {
     const ids = params.get('genres').split(',').map(Number);
     const g = [], t = [];
@@ -364,7 +367,7 @@ export async function recentAiredEpisodes(perPage = 24, page = 1) {
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
   const isManga = opts.type === 'manga';
   const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
-  const args = [`type: ${type}`, 'isAdult: false'];
+  const args = [`type: ${type}`, ...(isWhitelisted() ? [] : ['isAdult: false'])];
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');

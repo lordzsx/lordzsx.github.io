@@ -25,6 +25,14 @@ const GENRES_LIST = [
   { id: 62, name: 'ايسيكاي' }, { id: 63, name: 'جريمة' },
 ].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
 
+// Hentai + Erotica: normal genres for the whitelisted account only.
+const ADULT_GENRES = [
+  { id: 12, name: 'هنتاي' }, { id: 49, name: 'إيروتيكا' },
+];
+const visibleGenres = () => (isWhitelisted()
+  ? [...GENRES_LIST, ...ADULT_GENRES].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+  : GENRES_LIST);
+
 export default function GlobalSearch({ open, onClose }) {
   const navigate = useNavigate();
   const [query, setQuery] = useState('');
@@ -284,7 +292,7 @@ export default function GlobalSearch({ open, onClose }) {
                 <div className="px-4 pt-4">
                   <p className="text-[11px] text-muted-foreground font-bold mb-3">التصنيفات</p>
                   <div className="grid grid-cols-3 gap-2">
-                    {GENRES_LIST.map(g => (
+                    {visibleGenres().map(g => (
                       <button
                         key={g.id}
                         onClick={() => goTo(`/discover?type=anime&genreId=${g.id}`)}

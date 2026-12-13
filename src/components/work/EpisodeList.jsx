@@ -74,28 +74,28 @@ export default function EpisodeList({ malId, aired, titles = {}, current, onPlay
         </button>
       </div>
       <p className="text-[11px] text-white/45 mb-2 px-1">شاهدت {watchedCount} من {aired}</p>
-      <div className="grid grid-cols-1 gap-1.5">
+      <div className="grid grid-cols-3 gap-2">
         {list.slice(0, shown).map(n => {
           const t = titles[n]?.title || jikanTitles[n] || '';
           const thumb = titles[n]?.thumb;
           const seen = marks.has(String(n));
           const cur = n === current;
           return (
-            <div key={n} className={`flex items-center gap-3 p-2 rounded-xl bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
-              <button onClick={() => onPlay(n)} className="flex-1 min-w-0 flex items-center gap-3 text-right">
-                <span className="relative w-24 aspect-video rounded-lg overflow-hidden bg-[#22252b] flex-shrink-0 flex items-center justify-center">
-                  {thumb ? <img src={thumb} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="text-white/30 text-lg font-black tabular-nums">{n}</span>}
+            <div key={n} className={`relative rounded-xl overflow-hidden bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
+              <button onClick={() => onPlay(n)} className="block w-full text-right">
+                <span className="relative block w-full aspect-video overflow-hidden bg-[#22252b]">
+                  {thumb ? <img src={thumb} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-white/30 text-lg font-black tabular-nums">{n}</span>}
                   {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={22} className="text-white" /></span>}
                   {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                 </span>
-                <span className="min-w-0">
-                  <span className={`block text-[13px] font-black tabular-nums ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
-                  {t && <span className="block text-[11.5px] text-white/55 truncate" dir="auto">{t}</span>}
+                <span className="block px-2 py-1.5">
+                  <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
+                  {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
                 </span>
               </button>
               <button onClick={() => toggleMark('anime', malId, n)} aria-label={seen ? 'تمت المشاهدة' : 'لم تُشاهد'} title={seen ? 'تمت المشاهدة' : 'لم تُشاهد'}
-                className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${seen ? 'bg-emerald-500 text-black' : 'border border-white/20 text-transparent hover:border-white/40'}`}>
-                <Check size={15} strokeWidth={3} />
+                className={`absolute top-1 left-1 w-6 h-6 rounded-full flex items-center justify-center transition-colors ${seen ? 'bg-emerald-500 text-black' : 'bg-black/45 border border-white/25 text-transparent hover:border-white/50'}`}>
+                <Check size={12} strokeWidth={3} />
               </button>
             </div>
           );

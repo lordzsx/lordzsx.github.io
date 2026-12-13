@@ -86,13 +86,17 @@ export default function UnifiedFilter({
   const has = (f) => facets.includes(f);
   const set = (patch) => onChange({ ...value, ...patch });
   const sorts = options.sort || DEFAULT_SORTS;
+  // Hentai + Erotica are normal genres only for the whitelisted account.
+  const allowAdult = isWhitelisted();
 
   const genreList = useMemo(() => {
     const q = gq.trim().toLowerCase();
-    const base = isWhitelisted() ? [...GENRES, ...WHITELIST_ONLY_GENRES] : GENRES;
-    return base.filter(g => (!availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
-      && (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q)));
-  }, [gq, gGroup, availableGenres, value.genres, value.exclude]);
+    return GENRES
+      .filter((g) => allowAdult || !WHITELIST_ONLY_GENRES.includes(g.id))
+      .filter((g) => (allowAdult && WHITELIST_ONLY_GENRES.includes(g.id))
+        || !availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
+      .filter((g) => (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q)));
+  }, [gq, gGroup, availableGenres, value.genres, value.exclude, allowAdult]);
 
   const toggleType = (v) => set({ types: multiType ? (value.types.includes(v) ? value.types.filter(x => x !== v) : [...value.types, v]) : (value.types[0] === v ? [] : [v]) });
   const tapGenre = (id) => {
@@ -165,13 +169,13 @@ export default function UnifiedFilter({
                 </Group>
               )}
               {has('genres') && (
-                <Group title={`التصنيفات والوسوم (${availableGenres ? availableGenres.size : GENRES.length})`}>
+                <Group title={`التصنيفات والوسوم (${availableGenres && !allowAdult ? availableGenres.size : GENRES.filter((g) => allowAdult || !WHITELIST_ONLY_GENRES.includes(g.id)).length})`}>
                   <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-muted/20 border border-border/30 mb-3">
                     <Search size={14} className="text-muted-foreground" />
                     <input value={gq} onChange={e => setGq(e.target.value)} placeholder="ابحث عن تصنيف أو وسم…" className="flex-1 bg-transparent outline-none text-sm text-foreground" />
                   </div>
                   <div className="flex gap-2 mb-3 overflow-x-auto scrollbar-hide">
-                    {[{ key: 'all', label: 'الكل' }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && availableGenres.has(x.id)))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.label}</button>)}
+                    {[{ key: 'all', label: 'الكل' }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && (availableGenres.has(x.id) || (allowAdult && WHITELIST_ONLY_GENRES.includes(x.id)))))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.label}</button>)}
                   </div>
                   {allowExclude && <p className="text-[10px] text-muted-foreground mb-2">اضغط للإظهار فقط • ✕ للإخفاء</p>}
                   <div className="flex flex-wrap gap-2">

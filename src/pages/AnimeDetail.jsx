@@ -136,6 +136,10 @@ export default function AnimeDetail() {
   const readerFinishedRef = useRef(false);
   const readerChainRef = useRef(0);      // last chapter appended to the reader
   const readerPosRef = useRef({ page: 0, total: 0 });
+  // The chapter that is actually on screen (follows the continuous scroll) and
+  // the language of the chapter that was opened.
+  const [readerActive, setReaderActive] = useState(null);
+  const [readerLang, setReaderLang] = useState('en');
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -301,6 +305,8 @@ export default function AnimeDetail() {
     // reader and show the "being prepared" screen — never leave the app.
     if (chapter.gap || chapter.externalUrl || !chapter.pages) {
       setCurrentChapterIdx(idx);
+      setReaderActive(idx);
+      setReaderLang(chapter.lang || chLang);
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
@@ -308,6 +314,8 @@ export default function AnimeDetail() {
       return;
     }
     setCurrentChapterIdx(idx);
+    setReaderActive(idx);
+    setReaderLang(chapter.lang || chLang);
     setStartPage(page);
     setReaderOpen(true);
     setReaderLoading(true);
@@ -362,18 +370,19 @@ export default function AnimeDetail() {
     const ch = readingList[idx];
     if (!ch) return null;
     readerChainRef.current = idx;
+    const meta = { number: String(ch.chapter ?? ch.num), lang: ch.lang || chLang, listIndex: idx };
     try {
       const cached = await cachedChapter(id, ch.num);
-      if (cached?.pages?.length) return { number: String(ch.chapter ?? ch.num), pages: cached.pages };
+      if (cached?.pages?.length) return { ...meta, pages: cached.pages };
       const saver = localStorage.getItem('zord_data_saver') === 'true';
       const pages = await getChapterPages(ch.id, saver);
       if (!pages.length) { readerChainRef.current = idx - 1; return undefined; }
-      return { number: String(ch.chapter ?? ch.num), pages };
+      return { ...meta, pages };
     } catch {
       readerChainRef.current = idx - 1;
       return undefined;
     }
-  }, [readingList, id]);
+  }, [readingList, id, chLang]);
 
   // Closing the reader before the chapter is finished drops this work's cache.
   // One primary button: read/watch now, or continue where the user stopped
@@ -947,10 +956,25 @@ export default function AnimeDetail() {
           chapterTitle={chapterTitle}
           totalChapters={readingList.length}
           currentChapter={currentChapterIdx + 1}
+          activeChapterIndex={(readerActive ?? currentChapterIdx) + 1}
           chapterNumber={currentChapter?.chapter ?? ''}
           lastChapterNumber={readingList[readingList.length - 1]?.chapter ?? ''}
           chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? 'خاص', title: c.title, external: !!(c.externalUrl || !c.pages) }))}
           onSelectChapter={(i) => openChapter(i)}
+          chapterLangCode={readerLang}
+          onChapterChange={(i) => {
+            if (i == null || i === (readerActive ?? currentChapterIdx)) return;
+            const prev = readingList[readerActive ?? currentChapterIdx];
+            const next = readingList[i];
+            setReaderActive(i);
+            setCurrentChapterIdx(i);
+            if (prev?.chapter != null) setMark('manga', id, prev.chapter, true);
+            if (next) {
+              try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
+              saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
+                unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1 });
+            }
+          }}
           chapterLang={chapterLangPref()}
           onChapterLangChange={(lang) => {
             const pos = readerPosRef.current;
@@ -962,6 +986,7 @@ export default function AnimeDetail() {
           onPageChange={(pg, total) => {
             readerPosRef.current = { page: pg, total };
             if (!currentChapter) return;
+            if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
             try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
