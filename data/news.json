@@ -1,7 +1,81 @@
 {
-  "last_updated": "2026-12-12T17:19:54+03:00",
-  "last_checked": "2026-12-12T17:19:54+03:00",
+  "last_updated": "2026-12-13T08:54:12+03:00",
+  "last_checked": "2026-12-13T08:54:12+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Futsuu no Keionbu",
+      "summary": "أُعلن رسمياً عن تحويل Girl meets Rock! إلى أنمي بعنوان Futsuu no Keionbu. الموعد المتوقع: 2027/7. الاستوديو: A-1 Pictures.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220957",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220957-Des2cUWhZ0Am.png",
+      "published_at": "2026-12-13T08:53:14+03:00",
+      "work": {
+        "malId": "65712",
+        "type": "anime",
+        "title": "Futsuu no Keionbu"
+      }
+    },
+    {
+      "headline": "الكشف عن موعد عرض أنمي Tales of Matsurika ومقطع جديد",
+      "summary": "كشف طاقم إنتاج أنمي Tales of Matsurika: The Girl Who Never Forgets عن ملصق ترويجي جديد ومقطع دعائي يحدد موعد انطلاق العرض في الخامس من يناير. يستعرض المقطع الترويجي لمحات مشوقة من أحداث الأنمي الفانتازي القادم في مطلع العام الجديد.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/tales-of-matsurika-anime-reveals-new-visual-trailer-january-5-premiere/",
+      "image_url": "https://static.animecorner.me/2026/12/1797140399-333ace0722f6ca876f88d21734b6b704.png",
+      "published_at": "2026-12-13T05:43:48+00:00"
+    },
+    {
+      "headline": "عالم المحقق كونان يصل إلى يونيفرسال ستوديوز اليابان عام 2027",
+      "summary": "أعلنت مدينة ملاهي يونيفرسال ستوديوز اليابان عن استضافة تجربة ترفيهية تفاعلية جديدة مستوحاة من سلسلة المحقق كونان في عام 2027. وستتيح هذه الفعالية للزوار حل ثلاثة ألغاز تحقيق غامضة داخل المنتزه في أجواء تحاكي عالم الأنمي الشهير.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-12/experience-the-world-of-detective-conan-at-universal-studios-japan-in-2027/.244719",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx235-MyYT7K3chBdO.jpg",
+      "published_at": "2026-12-13T04:59:00+00:00",
+      "work": {
+        "malId": "235",
+        "type": "anime",
+        "title": "Detective Conan"
+      }
+    },
+    {
+      "headline": "دار تايتان مانغا تعيد ترجمة وطباعة The Five Star Stories",
+      "summary": "أعلنت دار النشر تايتان مانغا عن إلغاء طبعتها السابقة لمانغا The Five Star Stories واستبدالها بنسخة جديدة كلياً معاد ترجمتها في خريف العام القادم. وجاء هذا القرار استجابة لملاحظات القراء والمخاوف التي أثيرت حول جودة الترجمة السابقة للعمل الكلاسيكي.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-12/titan-manga-replaces-its-initial-five-star-stories-run-with-retranslated-edition-next-fall/.244726",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31659-QaZ462h8o6M3.jpg",
+      "published_at": "2026-12-13T01:20:00+00:00",
+      "work": {
+        "malId": "1659",
+        "type": "manga",
+        "title": "The Five Star Stories"
+      }
+    },
+    {
+      "headline": "عرض قصة جديد للمحتوى الإضافي من لعبة Digimon Story",
+      "summary": "شاركت شركة بانداي نامكو عرضاً ترويجياً جديداً يركز على قصة المحتوى الإضافي القادم بعنوان A Hero’s Eternal Legacy للعبة Digimon Story Time Stranger. من المقرر أن يقدم التوسع الجديد محتوى قصصياً إضافياً للاعبين عند إطلاقه خلال عام 2027.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/digimon-story-time-stranger-a-heros-eternal-legacy-story-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x547/734f04563c/digimon-story-time-stranger-hero-legacy-dlc.jpg",
+      "published_at": "2026-12-12T17:46:00+00:00"
+    },
+    {
+      "headline": "الكشف عن طاقم الشخصيات المساعدة لأنمي فرسان مملكة مارونييه السبعة",
+      "summary": "كشف الحساب الرسمي للأنمي المتلفز Marronnier Oukoku no Shichinin no Kishi عن انضمام مؤدي أصوات إضافيين لطاقم الشخصيات المساعدة. يأتي هذا الإعلان بينما يواصل الأنمي المقتبس من مانغا ناو إيواموتو عرضه المستمر عبر شاشة NHK التعليمية.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75048919?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797097203-78da810f46c7a8ec3bd34e30a0e7c963.jpeg",
+      "published_at": "2026-12-12T17:41:11+00:00",
+      "work": {
+        "malId": "64326",
+        "type": "anime",
+        "title": "The Seven Knights of the Marronnier Kingdom"
+      }
+    },
     {
       "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Crayon Shin-chan: Kikikaikai! Ora no Youkai Vacation بعنوان Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World. الموعد المتوقع: 2027. الاستوديو: Shin-Ei Animation.",
@@ -45,6 +119,20 @@
       }
     },
     {
+      "headline": "الإعلان رسمياً عن اقتباس مانغا Girl Meets Rock لأنمي متلفز",
+      "summary": "أعلنت شركة أنيبلكس عن تحويل مانغا الموسيقى والويب الشهيرة Girl Meets Rock! إلى مسلسل أنمي متلفز سيبدأ عرضه في يوليو 2027. وسيتولى استوديو A-1 Pictures بالتعاون مع استوديو Psyde Kick إنتاج العمل تحت إدارة المخرج تاكايوكي كيكوتشي.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75047425?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797056655-398c1420a5f0a55834389af0b006f21e.jpeg",
+      "published_at": "2026-12-12T15:00:02+00:00",
+      "work": {
+        "malId": "65712",
+        "type": "anime",
+        "title": "Futsuu no Keionbu"
+      }
+    },
+    {
       "headline": "الكشف عن موعد انطلاق الموسم الثاني لأنمي The Cat and the Dragon وطاقم العمل",
       "summary": "أعلن الموقع الرسمي لأنمي The Cat and the Dragon عن موعد عرض الموسم الثاني في التاسع من يناير المقبل. كما شهد الإعلان الترويجي الجديد الكشف عن انضمام أسماء جديدة لطاقم الدبلجة وشارة الشارة الختامية للعمل.",
       "category": "أنمي",
@@ -57,6 +145,52 @@
         "type": "anime",
         "title": "The Cat and the Dragon"
       }
+    },
+    {
+      "headline": "الموسم الثاني لأنمي The Unwanted Undead Adventurer ينطلق في أبريل",
+      "summary": "أعلن الموقع الرسمي لأنمي The Unwanted Undead Adventurer عن تحديد شهر أبريل من عام 2027 موعداً رسمياً لانطلاق الموسم الثاني. كما رافق الإعلان كشف النقاب عن ملصق تشويقي جديد ومقطع يستعرض ملخصاً لأبرز محطات الموسم الأول من المغامرة.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/the-unwanted-undead-adventurer-season-2-anime-april-2027-release-date-teaser-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/bbd2c911d0/the-unwanted-undead-adventurer-season-1-recap-trailer.jpg",
+      "published_at": "2026-12-12T09:31:00+00:00",
+      "work": {
+        "malId": "51648",
+        "type": "anime",
+        "title": "The Unwanted Undead Adventurer"
+      }
+    },
+    {
+      "headline": "مجلة كونو مانغا غا سوغوي تكشف قوائم أفضل أعمال 2027",
+      "summary": "كشفت مجلة Kono Manga ga Sugoi السنوية عن قوائم أفضل أعمال المانغا لعام 2027 بحسب استطلاعات جمهور القراء في اليابان. وتصدرت مانغا 999-goushitsu قائمة الأعمال المفضلة لدى فئة الذكور تلتها مجموعة من العناوين البارزة في الساحة الأدبية.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75047616?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797065152-4e93c24ce1b97b09fcab6e337596f703.jpeg",
+      "published_at": "2026-12-12T08:48:30+00:00"
+    },
+    {
+      "headline": "إطلاق العرض الترويجي الرئيسي للموسم الثاني من أنمي YAIBA",
+      "summary": "كشف الموقع الرسمي للأنمي المعاد إنتاجه YAIBA: Samurai Legend عن العرض الدعائي الرئيسي للموسم الثاني مستعرضاً معارك حماسية لأرك كاغويا. ويبدأ عرض السلسلة في التاسع من يناير، مع تأكيد تعاون فرقة HoneyWorks مع أوسادا بيكورا في شارة النهاية.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/yaiba-samurai-legend-season-2-anime-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/0f94e9009e/yaiba-samurai-legend-season-2.jpg",
+      "published_at": "2026-12-12T07:00:00+00:00",
+      "work": {
+        "malId": "58812",
+        "type": "anime",
+        "title": "YAIBA: Samurai Legend"
+      }
+    },
+    {
+      "headline": "شخصيات سلسلة Final Fantasy VII تصل رسمياً إلى لعبة فورتنايت",
+      "summary": "أعلنت شركة إيبك غيمز عن تعاون جديد يجمع بين لعبة فورتنايت وعالم Final Fantasy VII Remake ابتداءً من شهر يناير المقبل. وسيشهد التحديث هبوط الشخصية الأسطورية سيفيروث ذو الجناح الواحد ليشارك في مواجهات جزيرة الباتل رويال الشهيرة.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-11/final-fantasy-vii-remake-joins-fortnite-in-january/.244693",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG0/youtube/2rB675svEGA.jpg",
+      "published_at": "2026-12-12T04:59:00+00:00"
     },
     {
       "headline": "الإعلان عن سلسلة أنمي مختارات جديدة بعنوان Resident Evil: Fragments",
@@ -236,6 +370,29 @@
       }
     },
     {
+      "headline": "مانغا تسلق الجبال Encouragement of Climb تحتفل بذكراها الـ15",
+      "summary": "أطلقت شركة النشر إيرث ستار إنترتينمنت مقطع فيديو تذكارياً بمناسبة حلول الذكرى السنوية الخامسة عشرة لبدء نشر مانغا Encouragement of Climb للمؤلف شيرو. يأتي هذا الاحتفاء بعد النجاح الكبير الذي حققه العمل وتجاوز مبيعاته حاجز المليون نسخة مطبوعة.",
+      "category": "مانغا",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/encouragement-of-climb-manga-15th-anniversary-commemorative-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/056bae546c/encouragement-of-climb-manga-15th-anniversary-video.png",
+      "published_at": "2026-12-12T01:26:00+00:00",
+      "work": {
+        "malId": "41049",
+        "type": "manga",
+        "title": "Yama no Susume"
+      }
+    },
+    {
+      "headline": "الكشف عن أول تشويقة للعبة Persona 6 بحفل The Game Awards",
+      "summary": "كشفت شركة أتلس خلال فعاليات حفل جوائز الألعاب The Game Awards عن أول استعراض تشويقي لشخصيات الجزء المرتقب Persona 6 بمناسبة الذكرى الثلاثين للسلسلة. واستعرض المقطع الترويجي اللمحات الفنية والموسيقية الأولى التي ستميز هذا الإصدار الجديد من السلسلة المحبوبة.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/persona-6-reveals-first-character-teaser-and-music-during-30th-anniversary-performance-at-the-game-awards/",
+      "image_url": "https://static.animecorner.me/2026/12/1797033490-7bb2d32c4282c7c205c1f03904374f72.png",
+      "published_at": "2026-12-11T23:58:23+00:00"
+    },
+    {
       "headline": "الكشف عن لعبة الآر بي جي الجديدة Lost Order من مطوري فاينل فانتسي",
       "summary": "أعلنت شركة Cygames خلال حفل جوائز الألعاب عن مشروع لعبة تبادل الأدوار الجديد Lost Order، والذي يجمع المطورين البارزين ياسومي ماتسونو وأكيهيكو يوشيدا المعروفين بعملهما على ألعاب Final Fantasy الشهيرة. يأتي المشروع كإعادة إحياء لعنوان سابق بدأت الشركة العمل عليه منذ منتصف العقد الماضي.",
       "category": "ألعاب",
@@ -293,6 +450,15 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/11/witch-on-the-holy-night-anime-movie-english-dub-cast-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/f7d648fed1/witch-on-the-holy-night.png",
       "published_at": "2026-12-11T14:00:00+00:00"
+    },
+    {
+      "headline": "تحديد موعد إطلاق التحديث 4.8 للعبة Honkai Star Rail",
+      "summary": "أعلنت شركة هويوفيرس رسمياً عن إطلاق النسخة 4.8 من لعبة Honkai: Star Rail في الثالث والعشرين من شهر ديسمبر الجاري. سيقدم التحديث الجديد للاعبين تجارب ومغامرات إضافية تدور حول عالم السينما إلى جانب فعاليات ومكافآت جديدة كلياً داخل اللعبة.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/honkai-star-rail-version-4-8-traveler-from-the-film-reel-launches-on-december-23/",
+      "image_url": "https://static.animecorner.me/2026/12/1796995077-81754d1df175843702b34f77ff879097-1024x576.jpg",
+      "published_at": "2026-12-11T13:26:12+00:00"
     },
     {
       "headline": "الموسم الثاني لأنمي I Got a Cheat Skill يحدد موعد عرضه في يناير",
@@ -714,6 +880,15 @@
       "published_at": "2026-12-10T04:03:00+00:00"
     },
     {
+      "headline": "الإعلان رسمياً عن تحويل رواية Maydare Tensei Monogatari إلى أنمي",
+      "summary": "أعلنت شركة كادوكاوا عن بدء إنتاج اقتباس أنمي متلفز مأخوذ عن سلسلة الروايات الخفيفة Maydare Tensei Monogatari للمؤلفة ميدوري يوما. ونشرت الشركة رسماً احتفالياً خاصاً من الرسام إيسورا أماتشي بمناسبة هذا الإعلان الذي لاقى تفاعلاً إيجابياً من محبي الرواية.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75040162?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796875126-ab514073c8accb1b8aaf6798464b784d.jpeg",
+      "published_at": "2026-12-10T04:00:39+00:00"
+    },
+    {
       "headline": "رسامة مانغا The Apothecary Diaries تطلق رسمة خاصة احتفالاً بالفيلم",
       "summary": "شاركت رسامة المانغا نيكوكوراجي رسمة دافعة خاصة لدعم فيلم الأنمي The Apothecary Diaries: The Late Lady’s Treasure. وتأتي هذه الرسمة الترويجية للاحتفال بقرب انطلاق عرض الفيلم في الصالات السينمائية.",
       "category": "أفلام",
@@ -784,6 +959,20 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-09/strategic-lovers-manga-ends-with-13th-volume/.244635",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH5/cms/news.7/207927/strategic-lovers.jpg",
       "published_at": "2026-12-09T23:30:00+00:00"
+    },
+    {
+      "headline": "مانغا Ogami Tsumiki to Kinichijou تحصل على أنمي في 2027",
+      "summary": "أعلنت شركة أنيبلكس رسمياً عن حصول مانغا الكوميديا والخوارق Ogami Tsumiki to Kinichijou على مسلسل أنمي متلفز قادم في عام 2027. كما كشف الموقع الرسمي عن أول ملصق ترويجي ومقطع تشويقي بالإضافة إلى الإعلان عن مؤدي الأصوات الرئيسيين للعمل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75039391?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796858422-9527b356cca4092897d1346ef176c883.jpeg",
+      "published_at": "2026-12-09T23:23:36+00:00",
+      "work": {
+        "malId": "65680",
+        "type": "anime",
+        "title": "Ogami Tsumiki to Kinichijou."
+      }
     },
     {
       "headline": "الإعلان رسمياً عن إنتاج أنمي مقتبس من مانغا Yancha Gal no Anjou-san",
