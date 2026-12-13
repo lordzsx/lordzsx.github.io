@@ -1,7 +1,109 @@
 {
-  "last_updated": "2026-12-13T08:54:12+03:00",
-  "last_checked": "2026-12-13T08:54:12+03:00",
+  "last_updated": "2026-12-14T00:10:26+03:00",
+  "last_checked": "2026-12-14T00:10:26+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن ضيوف البث الخاص لمشروع TYPE-MOON ليلة رأس السنة 2026",
+      "summary": "كشف القائمون على مشروع TYPE-MOON عن قائمة الضيوف الرسمية للبث التلفزيوني السنوي ليلة رأس السنة في 31 ديسمبر. سيناقش البرنامج مستجدات أبرز أعمال السلسلة المرتقبة بما في ذلك Witch on the Holy Night وFate/strange Fake بمشاركة نخبة من مؤدي الأصوات.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/type-moon-project-new-years-eve-special-2026-guests",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/2efbe36e11/type-moon-2026-hero.png",
+      "published_at": "2026-12-13T20:08:00+00:00",
+      "work": {
+        "malId": "55830",
+        "type": "anime",
+        "title": "Fate/strange Fake"
+      }
+    },
+    {
+      "headline": "تحديد موعد عرض أنمي Zeikin de Katta Hon والكشف عن طاقم العمل",
+      "summary": "أعلن القائمون على اقتباس أنمي Zeikin de Katta Hon عن موعد انطلاق العرض في أبريل 2027، إلى جانب نشر أول مقطع ترويجي تشويقي وملصق دعائي. يقتبس العمل مانغا الحياة اليومية المكتبية للمؤلف زوينو والرسام كي كيياما، وتم الكشف أيضاً عن أسماء طاقم العمل وثلاثة من مؤدي الشخصيات الرئيسية.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/zeikin-de-katta-hon-anime-april-2027-premiere-teaser-trailer-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/05356026c2/zeikin_de_katta_hon_kiichi_ishidaira_header.jpg",
+      "published_at": "2026-12-13T17:45:00+00:00",
+      "work": {
+        "malId": "63573",
+        "type": "anime",
+        "title": "Zeikin de Katta Hon"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن تحويل مانغا Ultimate Exorcist Kiyoshi لأنمي متلفز",
+      "summary": "أعلنت شركة توهو أنيميشن رسمياً عن إنتاج أنمي متلفز مقتبس من مانغا Ultimate Exorcist Kiyoshi لمؤلفها شويتشي أوسوي المنشورة في مجلة شونين جمب. تروي السلسلة قصة أقوى طارد للأرواح الشريرة الذي يعاني من فوبيا قتال الشياطين، ومن المقرر إطلاق العرض التشويقي الأول في 19 ديسمبر.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/ultimate-exorcist-kiyoshi-tv-anime-announced",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/90ac6c6737/ultimate-exorcist-anime.jpg",
+      "published_at": "2026-12-13T15:56:00+00:00"
+    },
+    {
+      "headline": "أنمي The World's Finest Assassin يطلق مقطعاً قتالياً لشخصية تارت",
+      "summary": "أطلق الحساب الرسمي للموسم الثاني من أنمي The World's Finest Assassin مقطعاً دعائياً جديداً يركز على المهارات القتالية لمساعدة بطل القصة تارت. يمهد هذا العرض لانطلاق الموسم الجديد في يناير القادم ليستكمل مسار الإثارة والاغتيالات في العالم الخيالي.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2-anime-tarte-battle-edition-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1278x718/a187608c6f/the_worlds_finest_assassin_gets_reincarnated_in_another_world_as_an_aristocrat_season2_tarte_header.jpg",
+      "published_at": "2026-12-13T13:07:00+00:00",
+      "work": {
+        "malId": "47790",
+        "type": "anime",
+        "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
+      }
+    },
+    {
+      "headline": "انضمام ممثلين صوتيين جدد للموسم الثاني من أنمي Ramen Akaneko",
+      "summary": "أعلن الموقع الرسمي لأنمي Ramen Akaneko عن انضمام شو هايامي وشيوري إيزاوا إلى طاقم التمثيل الصوتي في الموسم الثاني لتأدية شخصيتي أوشيميتسومارو وتيترا. ومن المقرر أن يبدأ عرض العمل الكوميدي الذي يدور حول قطط تدير مطعم رامن على الشاشات اليابانية في 10 يناير.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/ramen-akaneko-season-2-anime-adds-two-new-cast-members",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/0c54b6068f/ramen-cast.jpg",
+      "published_at": "2026-12-13T12:57:00+00:00",
+      "work": {
+        "malId": "57325",
+        "type": "anime",
+        "title": "Ramen Akaneko"
+      }
+    },
+    {
+      "headline": "روايات Yaebuki Kikan لكاتب 86 تحصل على اقتباس مانغا",
+      "summary": "أُعلن رسمياً عن حصول سلسلة الروايات الخفيفة Yaebuki Kikan للكاتب أسانو أسانو، مؤلف العمل الشهير 86، على اقتباس مانغا رسمي. سيتولى الفنان موناغا إيوازو مهمة رسم الفصول التي ستنطلق رسمياً في 25 ديسمبر الجاري.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-13/asato-asato-yaebuki-kikan-novels-get-manga-adaptation/.244739",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI5/cms/news.10/244739/senmanjo.webp",
+      "published_at": "2026-12-13T11:15:00+00:00"
+    },
+    {
+      "headline": "مانغا A Girl & Her Guard Dog تستأنف نشرها في يناير المقبل",
+      "summary": "أعلنت مجلة النشر عن عودة مانغا الرومانسية A Girl & Her Guard Dog بفصول جديدة بدءاً من 13 يناير القادم بعد فترة توقف دامت منذ ديسمبر 2023. وتدور القصة حول فتاة مراهقة تعيش تحت وصاية حارسها الشخصي المخلص بعد وفاة والديها من عائلة الياكوزا.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-13/a-girl-and-her-guard-dog-manga-resumes-on-january-13/.244736",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106315-meaCqUVF8nGm.png",
+      "published_at": "2026-12-13T09:15:00+00:00",
+      "work": {
+        "malId": "119440",
+        "type": "manga",
+        "title": "A Girl & Her Guard Dog"
+      }
+    },
+    {
+      "headline": "الكشف عن موعد انطلاق أنمي Isshiki-san Wants to Know About Love",
+      "summary": "كشف الموقع الرسمي لأنمي الكوميديا الرومانسية Isshiki-san Wants to Know About Love عن تحديد موعد بدء البث في 7 يناير 2027 عبر الشاشات اليابانية. كما تضمن الإعلان طرح ملصق شتوي جديد، وتأكيد تولي المغنية أساكا أداء أغنية شارة النهاية.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/isshiki-san-wants-to-know-about-love-anime-january-7-2027-release-date-christmas-visual-ending-theme-song",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/8da6cafc7d/isshiki-san-wants-to-know-about-love.jpg",
+      "published_at": "2026-12-13T09:05:00+00:00",
+      "work": {
+        "malId": "62808",
+        "type": "anime",
+        "title": "Isshiki-san wa Koi wo Shiritai."
+      }
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Futsuu no Keionbu",
       "summary": "أُعلن رسمياً عن تحويل Girl meets Rock! إلى أنمي بعنوان Futsuu no Keionbu. الموعد المتوقع: 2027/7. الاستوديو: A-1 Pictures.",
@@ -52,6 +154,15 @@
         "type": "manga",
         "title": "The Five Star Stories"
       }
+    },
+    {
+      "headline": "مشروع Witch on the Holy Night السينمائي يأتي على جزأين",
+      "summary": "كشف استوديو يوفوتيبل عن العرض الترويجي الرسمي وطاقم الدبلجة الإنجليزية لفيلم Witch on the Holy Night، مؤكداً تقديم الاقتباس على هيئة فيلمين سينمائيين. وسينطلق عرض الجزء الأول في صالات السينما الأمريكية الشمالية بتاريخ 29 يناير 2027.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/witch-on-the-holy-night-reveals-english-dub-cast-and-trailer-confirmed-as-two-part-movie-series/",
+      "image_url": "https://static.animecorner.me/2026/12/1797100068-426a02f569f71241b10ffcac971f002d-1024x576.png",
+      "published_at": "2026-12-12T18:32:48+00:00"
     },
     {
       "headline": "عرض قصة جديد للمحتوى الإضافي من لعبة Digimon Story",
