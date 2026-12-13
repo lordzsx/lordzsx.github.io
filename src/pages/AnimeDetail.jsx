@@ -140,6 +140,11 @@ export default function AnimeDetail() {
   // the language of the chapter that was opened.
   const [readerActive, setReaderActive] = useState(null);
   const [readerLang, setReaderLang] = useState('en');
+  // A poster URL that 404s must show a placeholder, not a black rectangle.
+  const [posterBroken, setPosterBroken] = useState(false);
+
+  const posterSrc = bundle?.coverImage?.extraLarge || getBestImage(item?.images);
+  useEffect(() => { setPosterBroken(false); }, [posterSrc, id]);
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
   useEffect(() => {
@@ -610,8 +615,8 @@ export default function AnimeDetail() {
               className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
             >
-              {image
-                ? <img src={image} alt={item.title} className="w-full h-full object-cover" />
+              {image && !posterBroken
+                ? <img src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
                 : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
               }
               <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
