@@ -57,7 +57,10 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(req)
         .then((res) => {
-          if (res && res.ok) {
+          // GitHub Pages answers deep links with 404.html but the body is the
+          // same app shell, so cache it by content type, not by status.
+          const ct = res?.headers?.get('content-type') || '';
+          if (res && /text\/html/i.test(ct)) {
             const copy = res.clone();
             // Refresh the shell, then (once per SW lifetime) drop assets the
             // new build no longer references. This is what keeps a deploy from
