@@ -11,6 +11,7 @@ import WorkPoster from '../components/media/WorkPoster';
 import { genreById } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
 import { MANGA_TYPE_FILTERS } from '../lib/workKind';
+import { expandSearchTerm } from '../lib/searchAliases';
 
 const TYPES = [
   { value: 'anime', label: 'أنمي' },
@@ -111,6 +112,7 @@ export default function Discover() {
   }, [type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterGenres, blockedGenres, sortBy]);
 
   const hasActiveFilters = filterYear || filterSeason || filterStatus || filterAnimeType || filterRating || filterGenres.length > 0 || blockedGenres.length !== ADULT_GENRE_IDS.length;
+  const aliasHint = search.trim() ? expandSearchTerm(search.trim()) : '';
 
   // The unified filter works on one value object; these map it onto the page state
   const fv = {
@@ -127,7 +129,9 @@ export default function Discover() {
 
   const buildUrl = useCallback((p) => {
     if (search) {
-      const params = new URLSearchParams({ q: search, page: p, limit: 24 });
+      // Acronyms / Arabic community names / near-typos search as the real title.
+      const term = expandSearchTerm(search) || search;
+      const params = new URLSearchParams({ q: term, page: p, limit: 24 });
       return `/${type}?${params}`;
     }
     if (type === 'anime' && filterYear && filterSeason) {
@@ -143,7 +147,7 @@ export default function Discover() {
       popularity: { order_by: 'popularity', sort: 'desc' },
     };
     const { order_by: orderBy, sort: sortDir } = SORT_MAP[sortBy] || SORT_MAP.popularity;
-    const params = new URLSearchParams({ page: p, limit: 24, order_by: orderBy, sort: sortDir });
+    const params = new URLSearchParams({ page: p, limit: 50, order_by: orderBy, sort: sortDir });
     if (filterStatus) params.set('status', filterStatus);
     if (filterAnimeType) params.set('type', filterAnimeType);
     if (filterRating) params.set('rating', filterRating);
@@ -335,6 +339,11 @@ export default function Discover() {
             )}
           </div>
         </form>
+        {aliasHint && aliasHint.toLowerCase() !== search.toLowerCase() && (
+          <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
+            <span className="text-neon font-bold">بحث ذكي:</span> <span dir="auto">{aliasHint}</span>
+          </p>
+        )}
       </div>
 
       <div className="flex mb-3"><FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort="popularity" summary={filterSummary} className="w-full justify-center h-12 text-sm" /></div>

@@ -84,7 +84,8 @@ export default function EpisodeList({ malId, aired, titles = {}, current, onPlay
             <div key={n} className={`relative rounded-xl overflow-hidden bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
               <button onClick={() => onPlay(n)} className="block w-full text-right">
                 <span className="relative block w-full aspect-video overflow-hidden bg-[#22252b]">
-                  {thumb ? <img src={thumb} alt="" loading="lazy" className="w-full h-full object-cover" /> : <span className="absolute inset-0 flex items-center justify-center text-white/30 text-lg font-black tabular-nums">{n}</span>}
+                  <span className="absolute inset-0 flex items-center justify-center text-white/30 text-lg font-black tabular-nums">{n}</span>
+                  {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                   {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={22} className="text-white" /></span>}
                   {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                 </span>

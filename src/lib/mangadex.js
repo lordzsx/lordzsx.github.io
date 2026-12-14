@@ -151,6 +151,18 @@ export async function findMangaDexForMal(malId, titles = []) {
 }
 
 /**
+ * A non-Arabic/non-English language that MangaDex actually has for this work.
+ * Used when a title has no readable ar/en upload (licensed titles often do):
+ * the reader can still show real pages, translated in-art into Arabic.
+ */
+const EXTRA_LANGS = ['pt-br', 'es-la', 'es', 'fr', 'ru', 'id', 'it', 'de', 'tr', 'vi', 'pl', 'uk', 'zh', 'zh-hk', 'ja', 'ko'];
+export function pickExtraLang(match) {
+  const have = new Set(match?.attributes?.availableTranslatedLanguages || []);
+  for (const l of EXTRA_LANGS) if (have.has(l)) return l;
+  return null;
+}
+
+/**
  * Every Arabic and English chapter of a manga, newest first, normalised:
  * { id, chapter, num, title, lang, group, publishAt, pages, externalUrl }.
  * One entry per (chapter number, language) — the most recent upload wins.

@@ -22,6 +22,8 @@ export const OTHER_SOURCES = {
     { key: 'animepulse', name: 'Anime Pulse', lang: 'en', url: (t) => `https://animepulse.com/search?q=${q(t)}` },
   ],
   manga: [
+    { key: 'prochan', name: 'ProChan', lang: 'ar', url: (t) => `https://prochan.net/search?q=${q(t)}` },
+    { key: 'elftoon', name: 'Elftoon', lang: 'ar', url: (t) => `https://elftoon.com/series?q=${q(t)}` },
     { key: 'comix', name: 'Comix', lang: 'en', url: (t) => `https://comix.to/search?q=${q(t)}` },
     { key: 'mgeko', name: 'Mgeko', lang: 'en', url: (t) => `https://www.mgeko.cc/search/?q=${q(t)}` },
     { key: 'comix-ar', name: 'Comix عربي', lang: 'ar', url: (t) => `https://comix.to/ar/search?q=${q(t)}` },

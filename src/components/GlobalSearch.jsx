@@ -6,6 +6,7 @@ import { filterItems, isWhitelisted, adultGenreIds } from '../lib/contentFilter'
 import { jikanGet } from '../lib/jikan';
 import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { expandSearchTerm } from '../lib/searchAliases';
 
 const GENRES_LIST = [
   { id: 1, name: 'اكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
@@ -67,6 +68,9 @@ export default function GlobalSearch({ open, onClose }) {
     setQuery(val);
     clearTimeout(debounceRef.current);
     const v = val.trim();
+    // Acronyms, Arabic community names and near-typos ("op", "ون بيس",
+    // "jujutsu kaisn") resolve to the real title before the request.
+    const q = expandSearchTerm(v) || v;
     // Every search owns an id: only the newest one may apply its results.
     const reqId = ++reqIdRef.current;
     if (!v) { setAnimeResults([]); setMangaResults([]); setCharResults([]); setLoading(false); setError(false); return; }
@@ -82,10 +86,10 @@ export default function GlobalSearch({ open, onClose }) {
         // Whitelisted account: no blanket sfw flag (it hides Girls Love); still exclude the other blocked genres
         const safeQ = isWhitelisted() ? `&genres_exclude=${adultGenreIds().join(',')}` : '&sfw=true';
         const [animeJson, mangaJson, alA, alM] = await Promise.all([
-          safe(jikanGet(`/anime?q=${encodeURIComponent(v)}&limit=8${safeQ}`)),
-          safe(jikanGet(`/manga?q=${encodeURIComponent(v)}&limit=8${safeQ}`)),
-          safe(searchAllNames(v, 'anime')),
-          safe(searchAllNames(v, 'manga')),
+          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=8${safeQ}`)),
+          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=8${safeQ}`)),
+          safe(searchAllNames(q, 'anime')),
+          safe(searchAllNames(q, 'manga')),
         ]);
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
         if (!animeJson && !mangaJson && !alA && !alM) throw new Error('offline');
@@ -107,7 +111,7 @@ export default function GlobalSearch({ open, onClose }) {
         // Characters load only after anime+manga are on screen, through the
         // same client (cache + retries + AniList fallback).
         try {
-          const charJson = await jikanGet(`/characters?q=${encodeURIComponent(v)}&limit=4`);
+          const charJson = await jikanGet(`/characters?q=${encodeURIComponent(q)}&limit=4`);
           if (reqIdRef.current !== reqId) return;
           setCharResults(charJson?.data || []);
         } catch {
@@ -150,6 +154,7 @@ export default function GlobalSearch({ open, onClose }) {
   }, [onClose, navigate]);
 
   const hasResults = animeResults.length > 0 || mangaResults.length > 0 || charResults.length > 0;
+  const alias = query.trim() ? expandSearchTerm(query.trim()) : '';
 
   return (
     <AnimatePresence>
@@ -217,6 +222,12 @@ export default function GlobalSearch({ open, onClose }) {
             <div className="overflow-y-auto flex-1 pb-6" dir="rtl">
               {query ? (
                 <div className="px-4 pt-4 space-y-5">
+                  {alias && alias.toLowerCase() !== query.trim().toLowerCase() && (
+                    <div className="flex items-center gap-1.5 -mt-1 text-[11px] text-muted-foreground">
+                      <span className="text-primary font-bold">بحث ذكي:</span>
+                      <span dir="auto">{alias}</span>
+                    </div>
+                  )}
                   {/* Anime */}
                   {animeResults.length > 0 && (
                     <section>

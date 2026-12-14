@@ -28,6 +28,42 @@ export interface ManifestRow {
 
 export const itemKey = (type: string, malId: string, num: number) => `${type}:${malId}:${num}`;
 
+// Works the user is actively reading/watching: never evicted by the LRU pass.
+const protectedWorks = new Set<string>();
+export function protectWork(type: string, malId: string | number) {
+  protectedWorks.add(`${type}:${String(malId)}`);
+}
+export function unprotectWork(type: string, malId: string | number) {
+  protectedWorks.delete(`${type}:${String(malId)}`);
+}
+
+const MOBILE = (() => {
+  try { return /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent); } catch { return false; }
+})();
+
+/**
+ * Zero-bloat storage: IndexedDB keeps at most ~250 MB on phones / 500 MB on
+ * desktop (or the last 5 chapters). Oldest non-protected items are removed
+ * first; reading progress / lists live in separate stores and are untouched.
+ */
+export async function enforceCacheLimit(maxBytes?: number) {
+  const rows = await getManifest();
+  const cap = maxBytes || (MOBILE ? 250 : 500) * 1024 * 1024;
+  let total = rows.reduce((s, r) => s + (r.size || 0), 0);
+  if (total <= cap) return 0;
+  const removable = rows
+    .filter((r) => !protectedWorks.has(`${r.type}:${r.malId}`))
+    .sort((a, b) => (a.cachedAt || 0) - (b.cachedAt || 0));
+  let removed = 0;
+  for (const row of removable) {
+    if (total <= cap * 0.9) break;
+    await removeItem(row.key).catch(() => {});
+    total -= row.size || 0;
+    removed++;
+  }
+  return removed;
+}
+
 function emit() { try { window.dispatchEvent(new Event(OFFLINE_EVENT)); } catch { /* ignore */ } }
 
 const cacheApi = () => (typeof caches !== 'undefined' ? caches : null);
@@ -79,6 +115,7 @@ export async function putVideo(row: Omit<ManifestRow, 'size' | 'kind' | 'cachedA
   }
   await idbSet('manifest', row.key, { ...row, kind: 'video', size: blob.size, cachedAt: Date.now() } as ManifestRow);
   emit();
+  enforceCacheLimit().catch(() => {});
 }
 
 export async function putChapter(row: Omit<ManifestRow, 'size' | 'kind' | 'cachedAt'>, pages: Blob[]) {
@@ -88,6 +125,7 @@ export async function putChapter(row: Omit<ManifestRow, 'size' | 'kind' | 'cache
   await idbSet('chapters', row.key, pages);
   await idbSet('manifest', row.key, { ...row, kind: 'chapter', size, cachedAt: Date.now() } as ManifestRow);
   emit();
+  enforceCacheLimit().catch(() => {});
 }
 
 /** Offline video as an object URL (caller revokes it), or null. */

@@ -215,9 +215,20 @@ if (typeof window !== 'undefined') {
   }
 }
 
+// Splash is for a true cold start only. A reload/tab-restore in a session that
+// already booted must never show the ring again.
+const SESSION_ACTIVE_KEY = 'myzord_session_active';
+const COLD_START = (() => {
+  try { return sessionStorage.getItem(SESSION_ACTIVE_KEY) !== '1'; } catch { return true; }
+})();
+
 function App() {
   useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
-  const [showSplash, setShowSplash] = useState(!QUICK_RESUME);
+  const [showSplash, setShowSplash] = useState(() => !QUICK_RESUME && COLD_START);
+  const finishSplash = useCallback(() => {
+    try { sessionStorage.setItem(SESSION_ACTIVE_KEY, '1'); } catch { /* ignore */ }
+    setShowSplash(false);
+  }, []);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');
   const startPathRef = useRef(null);        // route the app opened on
@@ -342,7 +353,7 @@ function App() {
   // saved scroll positions) so a reload starts fresh, while in-app navigation
   // back-and-forth preserves them.
   useEffect(() => {
-    if (QUICK_RESUME) return; // keep the page exactly as it was
+    if (QUICK_RESUME || !COLD_START) return; // keep the page exactly as it was
     try {
       sessionStorage.removeItem('zord_discover_state');
       Object.keys(sessionStorage).forEach(k => { if (k.startsWith('zord_scroll_') || k.startsWith('zord_pagestate_')) sessionStorage.removeItem(k); });
@@ -455,7 +466,7 @@ function App() {
 
         {/* Splash on top */}
         <AnimatePresence>
-          {showSplash && <SplashScreen key="splash" ready={bootReady} onDone={() => setShowSplash(false)} />}
+          {showSplash && <SplashScreen key="splash" ready={bootReady} onDone={finishSplash} />}
         </AnimatePresence>
 
         {/* PIN lock after splash */}

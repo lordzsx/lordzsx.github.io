@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
@@ -43,6 +44,9 @@ export default function PosterCard({
   );
   const enter = staggerChild(index);
   const label = title || '?';
+  // A cover whose URL is dead must show the initial, never an empty dark box.
+  const [broken, setBroken] = useState(false);
+  useEffect(() => { setBroken(false); }, [image]);
 
   const handleClick = () => {
     if (selectionMode) onToggle?.();
@@ -72,14 +76,14 @@ export default function PosterCard({
         <div className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
           isSel ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
         }`}>
-          {image ? (
+          {image && !broken ? (
             <img
               src={image}
               alt=""
               loading="lazy"
               decoding="async"
               draggable={false}
-              onError={onImageError}
+              onError={(e) => { setBroken(true); onImageError?.(e); }}
               className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
             />
           ) : (

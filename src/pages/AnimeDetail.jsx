@@ -4,7 +4,7 @@ import LibraryButton from '../components/LibraryButton';
 import MangaReader from '../components/MangaReader';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages } from '../lib/mangadex';
+import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang } from '../lib/mangadex';
 import { saveContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
@@ -20,13 +20,14 @@ import {
   Info, Film, Users, RefreshCw,
   BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
   PlayCircle, CheckCircle2, CalendarDays, Clapperboard,
-  Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
+  Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag, ExternalLink
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { otherSourcesFor } from '../lib/sources';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
 import { Search, ArrowUpDown } from 'lucide-react';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
@@ -140,6 +141,8 @@ export default function AnimeDetail() {
   // the language of the chapter that was opened.
   const [readerActive, setReaderActive] = useState(null);
   const [readerLang, setReaderLang] = useState('en');
+  // Official page for a chapter that only exists as an external link.
+  const [readerExternal, setReaderExternal] = useState(null);
   // A poster URL that 404s must show a placeholder, not a black rectangle.
   const [posterBroken, setPosterBroken] = useState(false);
 
@@ -176,8 +179,15 @@ export default function AnimeDetail() {
     const preview = getPreview(type, id);
     if (preview) { setItem(preview); setLoading(false); }
 
+    // A detail page must never sit on the black skeleton forever: if neither
+    // Jikan nor the AniList backup answers, show the retry screen instead.
+    let settled = false;
+    const watchdog = setTimeout(() => { if (!settled) setLoading(false); }, 18000);
+
     jikanGet(endpoint)
       .then(json => {
+        settled = true;
+        clearTimeout(watchdog);
         const data = json.data;
         setItem(data);
         setLoading(false);
@@ -217,7 +227,9 @@ export default function AnimeDetail() {
         // ── MangaDex lookup for manga ──────────────────────────────────────────
         if (!isAnime && data?.title) loadChapters(data);
       })
-      .catch(() => { setLoading(false); });
+      .catch(() => { settled = true; clearTimeout(watchdog); setLoading(false); });
+
+    return () => { settled = true; clearTimeout(watchdog); };
 
   }, [id, type, isAnime, retryKey]);
 
@@ -254,7 +266,19 @@ export default function AnimeDetail() {
       .then(match => {
         if (!match) throw new Error('لم يُعثر على هذا العمل في MangaDex');
         setMdxId(match.id);
-        return getMangaDexChaptersAll(match.id, ['ar', 'en']);
+        return getMangaDexChaptersAll(match.id, ['ar', 'en']).then(async (chapters) => {
+          const readable = chapters.some(c => c.pages > 0 && !c.externalUrl);
+          if (readable) return chapters;
+          // Licensed titles often have no ar/en upload with pages, only official
+          // links. Use any language MangaDex does have: the reader translates it
+          // into Arabic inside the artwork, so the work stays readable.
+          const lang = pickExtraLang(match);
+          if (!lang) return chapters;
+          try {
+            const extra = await getMangaDexChaptersAll(match.id, [lang]);
+            return extra.some(c => c.pages > 0 && !c.externalUrl) ? [...chapters, ...extra] : chapters;
+          } catch { return chapters; }
+        });
       })
       .then(chapters => setMdxChapters(chapters))
       .catch(err => setChaptersError(err.message || 'فشل تحميل الفصول'))
@@ -266,7 +290,9 @@ export default function AnimeDetail() {
   // to the last without gaps caused by a missing translation.
   const readingList = useMemo(() => {
     const other = chLang === 'ar' ? 'en' : 'ar';
-    const rank = (c) => (c.pages ? 0 : 2) + (c.lang === chLang ? 0 : c.lang === other ? 1 : 3);
+    // Readability dominates: a chapter you can actually open beats an
+    // official-link-only entry in the preferred language.
+    const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === chLang ? 0 : c.lang === other ? 1 : 3);
     const byNum = new Map();
     for (const c of mdxChapters) {
       const k = c.chapter ?? `x-${c.id}`;
@@ -312,15 +338,19 @@ export default function AnimeDetail() {
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       setReaderLang(chapter.lang || chLang);
+      setReaderExternal(chapter.externalUrl || null);
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
-      setReaderError('هذا الفصل غير متاح للقراءة حالياً');
+      setReaderError(chapter.externalUrl
+        ? 'هذا الفصل رسمي فقط ويُقرأ على منصة الناشر'
+        : 'هذا الفصل غير متاح للقراءة حالياً');
       return;
     }
     setCurrentChapterIdx(idx);
     setReaderActive(idx);
     setReaderLang(chapter.lang || chLang);
+    setReaderExternal(null);
     setStartPage(page);
     setReaderOpen(true);
     setReaderLoading(true);
@@ -509,31 +539,31 @@ export default function AnimeDetail() {
   if (loading) return (
     <div className="min-h-dvh pb-28 lg:pb-10">
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-muted/10 animate-pulse" />
+        <div className="absolute inset-0 bg-white/[0.03] animate-pulse" />
         <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-5" dir="rtl">
           <div className="flex gap-4 items-start mb-4">
-            <div className="w-[140px] flex-shrink-0 rounded-2xl bg-muted/25 animate-pulse" style={{ aspectRatio: '2/3' }} />
+            <div className="w-[140px] flex-shrink-0 rounded-2xl bg-white/[0.09] animate-pulse" style={{ aspectRatio: '2/3' }} />
             <div className="flex-1 min-w-0 pt-1 space-y-2.5">
-              <div className="h-5 w-3/4 rounded bg-muted/25 animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-muted/20 animate-pulse" />
-              <div className="h-6 w-24 rounded-full bg-muted/20 animate-pulse" />
-              <div className="h-9 w-full rounded-xl bg-muted/25 animate-pulse" />
+              <div className="h-5 w-3/4 rounded bg-white/[0.09] animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-white/[0.07] animate-pulse" />
+              <div className="h-6 w-24 rounded-full bg-white/[0.07] animate-pulse" />
+              <div className="h-9 w-full rounded-xl bg-white/[0.09] animate-pulse" />
               <div className="flex gap-2">
-                <div className="h-9 flex-1 rounded-xl bg-muted/20 animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-muted/20 animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-muted/20 animate-pulse" />
+                <div className="h-9 flex-1 rounded-xl bg-white/[0.07] animate-pulse" />
+                <div className="h-9 w-11 rounded-xl bg-white/[0.07] animate-pulse" />
+                <div className="h-9 w-11 rounded-xl bg-white/[0.07] animate-pulse" />
               </div>
             </div>
           </div>
         </div>
       </div>
       <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir="rtl">
-        <div className="h-12 rounded-2xl bg-muted/15 animate-pulse mb-5" />
+        <div className="h-12 rounded-2xl bg-white/[0.05] animate-pulse mb-5" />
         <div className="space-y-2">
-          <div className="h-3 w-24 rounded bg-muted/20 animate-pulse" />
-          <div className="h-3 w-full rounded bg-muted/15 animate-pulse" />
-          <div className="h-3 w-11/12 rounded bg-muted/15 animate-pulse" />
-          <div className="h-3 w-10/12 rounded bg-muted/15 animate-pulse" />
+          <div className="h-3 w-24 rounded bg-white/[0.07] animate-pulse" />
+          <div className="h-3 w-full rounded bg-white/[0.05] animate-pulse" />
+          <div className="h-3 w-11/12 rounded bg-white/[0.05] animate-pulse" />
+          <div className="h-3 w-10/12 rounded bg-white/[0.05] animate-pulse" />
         </div>
       </div>
     </div>
@@ -891,8 +921,35 @@ export default function AnimeDetail() {
               const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
               const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
               const visible = filtered.slice(0, chShown);
+              const anyReadable = readingList.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
               return (
                 <div className="space-y-3">
+                  {/* The four reading sites, scoped to this exact work. MangaDex
+                      remains the in-app reader; these open the source itself. */}
+                  <div className="rounded-2xl bg-card border border-border/40 p-3">
+                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70 mb-2">
+                      <ExternalLink size={12} /> اقرأ من المصادر
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
+                      {otherSourcesFor('manga')
+                        .filter(s => ['prochan', 'elftoon', 'comix', 'mgeko'].includes(s.key))
+                        .map(s => (
+                          <a key={s.key} href={s.url(getDisplayTitle(item))} target="_blank" rel="noopener noreferrer"
+                            className="flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold border border-white/10 bg-white/[0.04] text-white/80 hover:border-primary/50 hover:text-primary active:scale-95 transition-all">
+                            {s.name}
+                            <span className="text-[9px] font-medium text-white/35">{s.lang === 'ar' ? 'عربي' : 'EN'}</span>
+                          </a>
+                        ))}
+                    </div>
+                  </div>
+                  {!anyReadable && (
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/10 border border-orange-500/25">
+                      <AlertCircle size={15} className="text-orange-300 flex-shrink-0 mt-0.5" />
+                      <p className="text-[11.5px] leading-relaxed text-orange-100/90">
+                        هذا العمل منشور رسمياً فقط، فلا توجد فصول للقراءة داخل التطبيق. اضغط أي فصل لعرض رابط الناشر الرسمي.
+                      </p>
+                    </div>
+                  )}
                   {/* One bar: search + order + start */}
                   <div className="flex items-center gap-1.5">
                     <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
@@ -905,7 +962,7 @@ export default function AnimeDetail() {
                       className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
                       <ArrowUpDown size={13} /> {chNewestFirst ? 'الأحدث' : 'الأقدم'}
                     </button>
-                    <button onClick={() => openChapter(0)}
+                    <button onClick={() => openChapter(Math.max(0, readingList.findIndex(c => c.pages > 0 && !c.externalUrl && !c.gap)))}
                       className="h-10 px-3 rounded-xl bg-primary/15 border border-primary/30 text-primary text-[11px] font-black flex-shrink-0">من الأول</button>
                   </div>
 
@@ -915,12 +972,14 @@ export default function AnimeDetail() {
                       const ext = ch.gap || ch.externalUrl || !ch.pages;
                       const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
                       const read = ch.chapter != null && marks.has(String(ch.chapter));
-                      const otherLang = ch.lang && ch.lang !== chLang && !ext;
                       return (
                         <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'} ${ext ? 'opacity-45' : ''}`}>
                           <button onClick={() => openChapter(idx)} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
+                            {ch.lang && !['ar', 'en'].includes(ch.lang) && !ext && (
+                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[9px] font-bold uppercase bg-white/10 text-white/70">{ch.lang}</span>
+                            )}
                           </button>
                           {ch.chapter != null && (
                             <button onClick={() => toggleMark('manga', id, ch.chapter)} aria-label={read ? 'مقروء' : 'غير مقروء'} title={read ? 'مقروء' : 'غير مقروء'}
@@ -957,6 +1016,7 @@ export default function AnimeDetail() {
           genres={item.genres}
           loading={readerLoading}
           error={readerError}
+          externalUrl={readerExternal}
           workTitle={getDisplayTitle(item)}
           chapterTitle={chapterTitle}
           totalChapters={readingList.length}

@@ -16,8 +16,25 @@ export function setCurrentUserEmail(email) {
   _currentUserEmail = email;
 }
 
+// While auth is still resolving (first paint, or a page opened from a link),
+// fall back to the email already persisted with the stored Supabase session so
+// the whitelisted account sees its genres immediately.
+function storedEmail() {
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (!k || !/^sb-.*-auth-token$/.test(k)) continue;
+      const v = JSON.parse(localStorage.getItem(k) || 'null');
+      const email = v?.user?.email || v?.currentSession?.user?.email;
+      if (email) return email;
+    }
+  } catch { /* ignore */ }
+  return null;
+}
+
 export function isWhitelisted() {
-  return _currentUserEmail === WHITELIST_EMAIL;
+  if (_currentUserEmail) return _currentUserEmail === WHITELIST_EMAIL;
+  return storedEmail() === WHITELIST_EMAIL;
 }
 
 /**

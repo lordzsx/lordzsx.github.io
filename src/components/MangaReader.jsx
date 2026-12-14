@@ -219,6 +219,7 @@ export default function MangaReader({
   genres = [],
   loading = false,
   error = null,
+  externalUrl = null,        // official page for a chapter that only exists as a link
   chapterNumber = '',
   lastChapterNumber = '',
   currentChapter,            // 1-based position in the reading list
@@ -725,6 +726,17 @@ export default function MangaReader({
   const trLoading = (src) => !!(src && trBusy[`${src}|${trLangOf(src)}`]);
   useEffect(() => { trMapRef.current = trMap; }, [trMap]);
 
+  // App switch: stop firing translation requests while the tab is in the
+  // background (the OS may freeze the WebView and leave the queue hanging).
+  // Coming back simply re-runs the window below, so nothing is lost.
+  const [awake, setAwake] = useState(() => (typeof document === 'undefined' ? true : document.visibilityState !== 'hidden'));
+  useEffect(() => {
+    const onVis = () => setAwake(document.visibilityState !== 'hidden');
+    document.addEventListener('visibilitychange', onVis);
+    window.addEventListener('pageshow', onVis);
+    return () => { document.removeEventListener('visibilitychange', onVis); window.removeEventListener('pageshow', onVis); };
+  }, []);
+
   const requestTr = useCallback((src) => {
     if (!src || !isTranslatablePage(src)) return;
     const lang = pageTargets.get(src) || 'ar';
@@ -748,7 +760,7 @@ export default function MangaReader({
   }, [paged, visiblePages, pages, rows, viewRow]);
 
   useEffect(() => {
-    if (!pages.length || !showTr) return;
+    if (!pages.length || !showTr || !awake) return;
     wantedPages.forEach((src) => {
       if (!src || !isTranslatablePage(src)) return;
       const lang = pageTargets.get(src) || 'ar';
@@ -762,7 +774,7 @@ export default function MangaReader({
       }
       requestTr(src);
     });
-  }, [wantedPages, pageTargets, pages.length, requestTr, showTr]);
+  }, [wantedPages, pageTargets, pages.length, requestTr, showTr, awake]);
 
   const showTools = ui || !!panel;
   const preparing = !!error && /قيد التجهيز/.test(String(error));
@@ -1055,8 +1067,17 @@ export default function MangaReader({
           : <AlertCircle size={34} className="text-orange-400" />}
         <p className={`text-base font-black ${light ? 'text-black/85' : 'text-white/90'}`}>{error || 'لا توجد صفحات في هذا الفصل'}</p>
         {preparing && <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>سيظهر هنا تلقائياً فور توفره. يمكنك متابعة الفصل التالي.</p>}
-        <div className="flex gap-2">
-          {onRetry && !preparing && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
+        {externalUrl && !preparing && (
+          <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>هذا الفصل منشور رسمياً، والناشر لا يسمح بقراءته داخل التطبيق.</p>
+        )}
+        <div className="flex flex-wrap items-center justify-center gap-2">
+          {externalUrl && (
+            <a href={externalUrl} target="_blank" rel="noopener noreferrer"
+              className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}>
+              <ExternalLink size={13} /> اقرأ على المنصة الرسمية
+            </a>
+          )}
+          {onRetry && !preparing && !externalUrl && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
           {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
         </div>
       </div>

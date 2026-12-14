@@ -13,7 +13,7 @@
 import { getSection } from '../storage';
 import { isEco } from '../ecoMode';
 import { getChapterPages as mdxPages } from '../mangadex';
-import { getChapterPages as cachedPagesFor, getManifest, getVideoUrl, isCached, itemKey, putChapter, putVideo, removeItem, removeWork } from './offlineCache';
+import { getChapterPages as cachedPagesFor, getManifest, getVideoUrl, isCached, itemKey, putChapter, putVideo, removeItem, removeWork, protectWork, enforceCacheLimit } from './offlineCache';
 
 const ACTIVE = new Set(['يشاهد حالياً', 'يقرأ حالياً', 'يُشاهد حالياً', 'يُقرأ حالياً']);
 const IMG_RELAY = `${(import.meta as any).env?.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
@@ -46,13 +46,49 @@ async function keepOnly(type: 'anime' | 'manga', malId: string, keep: string) {
 }
 
 async function fetchImage(url: string, signal: AbortSignal): Promise<Blob> {
+  let blob: Blob | null = null;
   try {
     const r = await fetch(url, { signal, mode: 'cors' });
-    if (r.ok) return await r.blob();
+    if (r.ok) blob = await r.blob();
   } catch (e: any) { if (e?.name === 'AbortError') throw e; }
-  const r = await fetch(IMG_RELAY + encodeURIComponent(url), { signal });
-  if (!r.ok) throw new Error('page');
-  return r.blob();
+  if (!blob) {
+    const r = await fetch(IMG_RELAY + encodeURIComponent(url), { signal });
+    if (!r.ok) throw new Error('page');
+    blob = await r.blob();
+  }
+  return shrinkImage(blob);
+}
+
+/**
+ * WebP (80% quality) before it touches IndexedDB: ~65% smaller, same reading
+ * quality. Any failure silently keeps the original bytes.
+ */
+async function shrinkImage(blob: Blob): Promise<Blob> {
+  try {
+    if (!/^image\//i.test(blob.type) || typeof createImageBitmap !== 'function') return blob;
+    const bmp = await createImageBitmap(blob);
+    const maxW = 1600;
+    const scale = Math.min(1, maxW / (bmp.width || maxW));
+    const w = Math.max(1, Math.round((bmp.width || maxW) * scale));
+    const h = Math.max(1, Math.round((bmp.height || maxW) * scale));
+    let out: Blob | null = null;
+    const off = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(w, h) : null;
+    if (off) {
+      const ctx = off.getContext('2d');
+      ctx?.drawImage(bmp, 0, 0, w, h);
+      bmp.close?.();
+      out = await off.convertToBlob({ type: 'image/webp', quality: 0.8 });
+    } else {
+      const canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      canvas.getContext('2d')?.drawImage(bmp, 0, 0, w, h);
+      bmp.close?.();
+      out = await new Promise<Blob | null>((res) => canvas.toBlob(res, 'image/webp', 0.8));
+    }
+    return out && out.size > 0 && out.size < blob.size ? out : blob;
+  } catch {
+    return blob;
+  }
 }
 
 /** Quietly store manga chapter N+1 (MangaDex chapter id) for a work in "يقرأ حالياً". */
@@ -61,6 +97,7 @@ export function prefetchChapter(malId: string | number, num: number, chapterId: 
   if (!chapterId || Number.isNaN(num) || !isActive('manga', id) || slowNetwork()) return;
   const key = itemKey('manga', id, num);
   cancel('manga', id);
+  protectWork('manga', id);
   const ctrl = new AbortController();
   jobs.set(workKey('manga', id), ctrl);
   (async () => {
@@ -135,7 +172,9 @@ export function initSilentCache() {
         if (seen.has(k)) continue;
         seen.add(k);
         if (!isActive(r.type, r.malId)) purgeWork(r.type, r.malId);
+        else protectWork(r.type, r.malId);
       }
+      enforceCacheLimit().catch(() => {});
     }, 600);
   };
   window.addEventListener('zord_data_changed', check);

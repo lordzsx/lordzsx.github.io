@@ -56,14 +56,19 @@ function normalizeMedia(m){
   const big = img.extraLarge || img.large || img.medium;
   const med = img.large || img.medium || big;
   const isManga = m.type === 'MANGA';
+  // Korean manhwa / Chinese manhua must always present their English name.
+  const asianComic = isManga && ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
   return {
     // MAL id only — an AniList id is NOT a MAL id and would open a different work.
     mal_id: m.idMal || null,
     _anilist_id: m.id,
+    _country: m.countryOfOrigin || null,
     url: m.idMal ? `https://myanimelist.net/${isManga ? 'manga' : 'anime'}/${m.idMal}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${m.id}`,
-    title: m.title?.romaji || m.title?.english || m.title?.native || 'Untitled',
+    title: (asianComic && m.title?.english) || m.title?.romaji || m.title?.english || m.title?.native || 'Untitled',
     title_english: m.title?.english || null,
+    title_romaji: m.title?.romaji || null,
     title_japanese: m.title?.native || null,
+    title_synonyms: Array.isArray(m.synonyms) ? m.synonyms : [],
     images: {
       jpg: { large_image_url: big, image_url: med, small_image_url: img.medium || big },
       webp: { large_image_url: big, image_url: med, small_image_url: img.medium || big },
@@ -196,12 +201,12 @@ async function seasonsPath(base, params){
   const seg = parts[2];
   let args;
   if (seg === 'upcoming') {
-    args = ['type: ANIME', 'isAdult: false', 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
+    args = ['type: ANIME', ...(isWhitelisted() ? [] : ['isAdult: false']), 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
   } else {
     // parts = ['', 'seasons', '{year}', '{season}'] — season is parts[3], year is parts[2]
     const season = parts[3];
     const year = parts[2];
-    args = ['type: ANIME', 'isAdult: false', `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
+    args = ['type: ANIME', ...(isWhitelisted() ? [] : ['isAdult: false']), `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
   }
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
@@ -237,7 +242,7 @@ async function schedulesPath(params){
   const d = await gql(q);
   const seen = new Map();
   for (const s of (d.Page.airingSchedules || [])) {
-    if (!s.media || s.media.status !== 'RELEASING' || s.media.isAdult) continue;
+    if (!s.media || s.media.status !== 'RELEASING' || (!isWhitelisted() && s.media.isAdult)) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item || !item.mal_id) continue;
@@ -309,7 +314,7 @@ function recentItemsFrom(all) {
   const seen = new Set();
   const items = [];
   for (const s of ordered) {
-    if (!s.media || s.media.isAdult || !s.media.idMal) continue; // need a MAL id
+    if (!s.media || (!isWhitelisted() && s.media.isAdult) || !s.media.idMal) continue; // need a MAL id
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item) continue;
@@ -389,7 +394,8 @@ export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
 // ─── Upcoming works (not yet released) — used by the Latest page ────────────
 export async function upcomingWorks(mediaType = 'anime', page = 1, perPage = 24) {
   const type = mediaType === 'manga' ? 'MANGA' : 'ANIME';
-  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, isAdult: false, status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
+  const adultArg = isWhitelisted() ? '' : 'isAdult: false, ';
+  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, ${adultArg}status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
   const items = (d.Page.media || []).map(normalizeMedia).filter(it => it && it.mal_id);
   return { items, hasNext: !!(d.Page.pageInfo && d.Page.pageInfo.hasNextPage) };
@@ -421,7 +427,7 @@ async function subPath(base){
     const d = await gql(q);
     const groups = {};
     (d?.Media?.relations?.edges || []).forEach(e => {
-      if (!e.node?.idMal || e.node.isAdult) return;
+      if (!e.node?.idMal || (!isWhitelisted() && e.node.isAdult)) return;
       const rel = REL_MAP[e.relationType] || 'Other';
       (groups[rel] = groups[rel] || []).push({ mal_id: e.node.idMal, type: e.node.type === 'ANIME' ? 'anime' : 'manga', name: e.node.title?.english || e.node.title?.romaji || '' });
     });
@@ -440,7 +446,7 @@ export async function anilistCharacter(alId){
   const d = await gql(q);
   const c = d?.Character;
   if (!c) return null;
-  const edges = (c.media?.edges || []).filter(e => e.node && !e.node.isAdult && e.node.idMal);
+  const edges = (c.media?.edges || []).filter(e => e.node && (isWhitelisted() || !e.node.isAdult) && e.node.idMal);
   const role = (r) => (r === 'MAIN' ? 'Main' : 'Supporting');
   const entry = (e) => { const n = normalizeMedia(e.node); return { role: role(e.characterRole), [e.node.type === 'ANIME' ? 'anime' : 'manga']: { mal_id: n.mal_id, title: n.title, images: n.images } }; };
   const va = edges.flatMap(e => e.voiceActors || [])[0];
