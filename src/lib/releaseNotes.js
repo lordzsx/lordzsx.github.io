@@ -6,12 +6,28 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.8.4';
+export const APP_VERSION = '2.8.5';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'المحتوى الإضافي مخفي من المكتبة والملف الشخصي، ويظهر فقط عند تفعيل المود';
+export const SPLASH_NOTE = 'إخفاء تلقائي للمحتوى المقيّد من المكتبة والملف الشخصي، وأداء أسرع مع آلاف الأعمال';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.8.5',
+    date: '2026-12-14',
+    status: 'published',
+    features: [
+      'المحتوى المقيّد يختفي تلقائياً من بطاقات المكتبة وأرقامها ومن الملف الشخصي في الوضع العادي، ويعود عند تفعيل المود.',
+      'فحص تلقائي في الخلفية للأعمال القديمة التي نُقص تصنيفها، حتى لا يبقى عمل +18 ظاهراً بسبب بيانات ناقصة.',
+    ],
+    improvements: [
+      'المكتبة تتعامل مع 5000 عمل بسلاسة: عدّادات التبويبات تُحسب بمرور واحد بدل تكرار البحث في المفضلة لكل عمل.',
+      'إخفاء تصنيفات Boys Love وGirls Love وAdult وMature وSmut من المكتبة والملف الشخصي أيضاً.',
+    ],
+    fixes: [
+      'إصلاح ظهور أعمال +18 في المكتبة أو الملف الشخصي عند إيقاف المود.',
+    ],
+  },
   {
     version: '2.8.4',
     date: '2026-12-14',

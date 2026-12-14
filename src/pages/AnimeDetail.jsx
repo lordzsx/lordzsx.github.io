@@ -497,7 +497,7 @@ export default function AnimeDetail() {
         type: item.type || (isAnime ? 'تلفاز' : 'مانجا'),
         score: item.score || null,
         imageUrl: image,
-        genre: item.genres?.map(g => g.name).join(', ') || '',
+        genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
         rating: item.rating || null,
         isAdult: isAdultWork(item),
         status, notes: '',

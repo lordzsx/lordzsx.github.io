@@ -108,6 +108,10 @@ const ALWAYS_BLOCKED_GENRE_NAMES = new Set([
   'boys love', 'girls love', "boys' love", "girls' love", 'shounen ai', 'shoujo ai',
 ]);
 
+// Exact genre/tag names that mean +18. They must not be substrings: AniList
+// tags such as «Primarily Adult Cast» are normal anime, not adult content.
+const ADULT_GENRE_NAMES = new Set(['adult', 'mature', 'smut', 'nsfw', 'hentai', 'erotica']);
+
 function normalizeText(value) {
   return String(value ?? '')
     .toLowerCase()
@@ -168,6 +172,7 @@ function isBlockedGenreValue(value) {
   const id = genreId(value);
   if (id != null && BLOCKED_GENRE_IDS.has(id)) return true;
   if (isAlwaysBlockedGenre(value)) return true;
+  if (ADULT_GENRE_NAMES.has(genreName(value))) return true;
   return hasBlockedText(value);
 }
 
@@ -186,8 +191,9 @@ export function isAdultWork(item) {
   const genres = itemGenres(item);
   if (genres.some((value) => {
     const id = genreId(value);
-    return id === 12 || id === 49;
+    return id === 12 || id === 49 || ADULT_GENRE_NAMES.has(genreName(value));
   })) return true;
+  if ((item.tags || []).some((value) => ADULT_GENRE_NAMES.has(genreName(value)))) return true;
 
   return hasBlockedText([
     ...genres,
@@ -197,13 +203,28 @@ export function isAdultWork(item) {
   ]);
 }
 
+/** Adult or always-blocked (BL/GL) — used to remember ids even while unlocked. */
+export function isRestrictedWork(item) {
+  if (!item) return false;
+  if (isAdultWork(item)) return true;
+  return itemGenres(item).some(isAlwaysBlockedGenre)
+    || (item.tags || []).some(isAlwaysBlockedGenre);
+}
+
 function itemGenres(item) {
-  return [
+  const list = [
     ...(item?.genres || []),
     ...(item?.explicit_genres || []),
     ...(item?.themes || []),
     ...(item?.demographics || []),
   ];
+  // Library rows store genres as one comma-separated string. Splitting it here
+  // makes BL/GL and adult genre names detectable on saved rows too, not just
+  // on fresh API results.
+  const raw = item?.genre;
+  if (typeof raw === 'string') list.push(...raw.split(',').map((s) => s.trim()).filter(Boolean));
+  else if (raw) list.push(raw);
+  return list;
 }
 
 const BLOCKED_IDS_KEY = 'zord_blocked_ids';
@@ -243,7 +264,7 @@ function rememberBlockedId(item) {
   // Adult works must be remembered even while the session unlock is active:
   // otherwise a row added from a poster without genre metadata would reappear
   // in the library/profile after the unlock ends.
-  if (canViewAdult() && !isAdultWork(item)) return;
+  if (canViewAdult() && !isRestrictedWork(item)) return;
   const id = itemId(item);
   if (!id) return;
   const section = sectionOf(item);
@@ -254,6 +275,10 @@ function rememberBlockedId(item) {
   }
   if (!changed) return;
   try { localStorage.setItem(BLOCKED_IDS_KEY, JSON.stringify(ids)); } catch { /* ignore */ }
+}
+
+export function markRestrictedId(item) {
+  rememberBlockedId(item);
 }
 
 function isBlockedId(item) {
@@ -296,7 +321,7 @@ function isBlockedInternal(item) {
 
 export function isBlocked(item) {
   const blocked = isBlockedInternal(item);
-  if (blocked || isAdultWork(item)) rememberBlockedId(item);
+  if (blocked || isRestrictedWork(item)) rememberBlockedId(item);
   return blocked;
 }
 
@@ -327,8 +352,11 @@ export function cleanStorageData(data) {
  * labels must be checked as well as MAL genre ids.
  */
 function isBlockedStorageItemInternal(item) {
-  if (canViewAdult()) return false;
   if (!item) return true;
+  // BL/GL stay blocked even while the +18 unlock is active.
+  if (itemGenres(item).some(isAlwaysBlockedGenre)) return true;
+  if ((item.tags || []).some(isAlwaysBlockedGenre)) return true;
+  if (canViewAdult()) return false;
   if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
   if (isBlockedId(item)) return true;
 

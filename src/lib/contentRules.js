@@ -15,8 +15,9 @@ export const BLOCKED_GENRE_IDS = [
 // كلمات تُحجب إذا ظهرت في اسم التصنيف أو عنوان العمل
 export const BLOCKED_KEYWORDS = [
   'hentai', 'erotica', 'xxx', 'porn', 'pornographic', 'nude', 'explicit',
-  'r18', 'r-18', '+18', '18+', 'adult content', 'adult video',
-  'هنتاي', 'إيروتيكا', 'ايروتيكا', 'إباحي', 'اباحي', 'للبالغين',
+  'r18', 'r-18', 'r18+', 'r-18+', '+18', '18+', 'adult content', 'adult video',
+  'boys love', 'girls love', "boys' love", "girls' love", 'shounen ai', 'shoujo ai',
+  'هنتاي', 'إيروتيكا', 'ايروتيكا', 'إباحي', 'اباحي', 'للبالغين', 'بالغين',
 ];
 
 // تقييمات عمرية محجوبة

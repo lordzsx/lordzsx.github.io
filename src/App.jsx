@@ -28,6 +28,7 @@ import { updateLibraryOnce } from './lib/libraryUpdater';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { subscribeAdult, getAdultVersion } from './lib/contentFilter';
+import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
@@ -353,6 +354,16 @@ function App() {
       if (window.cancelIdleCallback) window.cancelIdleCallback(id);
       else clearTimeout(id);
     };
+  }, []);
+
+  // Older quick-added rows can be missing their genre. Classify them in the
+  // background so adult rows disappear from Library/Profile without blocking
+  // the first render.
+  useEffect(() => {
+    const cancel = scheduleLibraryClassification(1500);
+    const rerun = () => classifyMissingLibraryRows().catch(() => {});
+    window.addEventListener('zord_data_changed', rerun);
+    return () => { cancel(); window.removeEventListener('zord_data_changed', rerun); };
   }, []);
 
   // On a full app load, reset cross-navigation session state (Discover filters +

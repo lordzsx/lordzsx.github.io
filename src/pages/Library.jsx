@@ -26,9 +26,9 @@ const PLAN = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
 const LIB_PAGE_SIZE = 60;
 
 // One matcher drives both the per-tab counts and the grid, for every view.
-function statusMatch(label, item, favorites) {
+function statusMatch(label, item, favoriteKeys) {
   if (label === 'الكل') return true;
-  if (label === 'المفضلة') return favorites.some(f => f.originalId === `mal_${item.malId}` && f.type === item.section);
+  if (label === 'المفضلة') return favoriteKeys.has(`${item.section}:${item.malId}`);
   if (label === 'الإشعارات') return getWorkNotifState(item).eligible;
   if (label === 'قريباً') return isComingSoon(item);
   if (label === 'يشاهد/يقرأ') return WATCHING.includes(item.status);
@@ -195,17 +195,26 @@ export default function Library() {
   const allItems = section === 'anime' ? animeItems : mangaItems;
 
   const favorites = useMemo(() => getFavorites(), [libVersion]);
+  const favoriteKeys = useMemo(
+    () => new Set(favorites.map(f => `${f.type}:${String(f.originalId || '').replace(/^mal_/, '')}`)),
+    [favorites],
+  );
   // Only the genres/tags that exist in the current section (anime and manga are separate)
   const libGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
 
   const statusCounts = useMemo(() => {
     const counts = {};
     const statusesForSection = section === 'anime' ? ANIME_STATUSES : MANGA_STATUSES;
-    statusesForSection.forEach(label => {
-      counts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length;
-    });
+    statusesForSection.forEach(label => { counts[label] = 0; });
+    // One pass over the library instead of one filter per tab. This keeps the
+    // 5,000-item case responsive (the old favorites.some() was O(n × tabs × favs)).
+    for (const item of allItems) {
+      for (const label of statusesForSection) {
+        if (statusMatch(label, item, favoriteKeys)) counts[label] += 1;
+      }
+    }
     return counts;
-  }, [allItems, favorites, section]);
+  }, [allItems, favoriteKeys, section]);
 
   const availableTypes = useMemo(
     () => Array.from(new Set(allItems.map(i => i.type).filter(Boolean))),
@@ -219,12 +228,12 @@ export default function Library() {
   }, [section]);
 
   const filtered = useMemo(() => allItems.filter(item => {
-    const matchStatus = statusMatch(activeTab, item, favorites);
+    const matchStatus = statusMatch(activeTab, item, favoriteKeys);
     const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
     const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
     const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter });
     return matchStatus && matchSearch && matchType && matchExtra;
-  }), [allItems, activeTab, favorites, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter]);
+  }), [allItems, activeTab, favoriteKeys, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter]);
 
   const sortedFiltered = useMemo(() => {
     const a = [...filtered];
