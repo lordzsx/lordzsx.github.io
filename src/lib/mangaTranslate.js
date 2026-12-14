@@ -15,6 +15,7 @@ import { supabase } from '@/api/base44Client';
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
 const ENDPOINT = `${URL}/functions/v1/translate-page`;
+const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev';
 const PREFIX = 'zord_tr_';
 const MAX_DEVICE_ENTRIES = 400;
 
