@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
 import { base44, supabase } from '@/api/base44Client';
-import { setCurrentUserEmail } from '@/lib/contentFilter';
+import { setCurrentUserEmail, clearAdultUnlock } from '@/lib/contentFilter';
 import { initUserStore } from '@/lib/userStore';
 import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
@@ -31,6 +31,7 @@ export const AuthProvider = ({ children }) => {
     } catch {
       setUser(null);
       setIsAuthenticated(false);
+      setCurrentUserEmail(null);
       setAuthError({ type: 'auth_required', message: 'Authentication required' });
     } finally {
       setIsLoadingAuth(false);
@@ -40,6 +41,7 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkUserAuth();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === 'SIGNED_OUT') clearAdultUnlock();
       if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') checkUserAuth();
       if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
         base44.auth.me().then((me) => rememberAccount(me)).catch(() => {});
@@ -51,6 +53,7 @@ export const AuthProvider = ({ children }) => {
   const logout = (shouldRedirect = true) => {
     setUser(null);
     setIsAuthenticated(false);
+    clearAdultUnlock();
     disableCloudStorage();
     clearUserData();
     base44.auth.logout(shouldRedirect ? '/login' : undefined);

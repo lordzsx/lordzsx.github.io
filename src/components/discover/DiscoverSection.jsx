@@ -6,6 +6,7 @@ import WorkPoster from '@/components/media/WorkPoster';
 import SectionHeader from '@/components/media/SectionHeader';
 import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
 import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates';
+import { filterItems } from '@/lib/contentFilter';
 
 const TTL = 5 * 60 * 1000;
 const TYPE_AR = { TV: 'مسلسل', TV_SHORT: 'قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة' };
@@ -42,16 +43,17 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
   }, [cacheKey, mode, type, optsKey, reload]);
 
   const retry = () => { setError(false); setLoading(true); setReload(n => n + 1); };
+  const visible = filterItems(items);
 
   const body = () => {
-    if (items.length === 0 && loading) return <RowSkeleton />;
-    if (items.length === 0 && error) return <ListError onRetry={retry} />;
-    if (items.length === 0) {
+    if (visible.length === 0 && loading) return <RowSkeleton />;
+    if (visible.length === 0 && error) return <ListError onRetry={retry} />;
+    if (visible.length === 0) {
       return <ListEmpty message="لا توجد أعمال في هذا القسم" actionLabel="استكشف" onAction={() => navigate('/discover')} />;
     }
     return (
       <HScrollRow>
-        {items.map((it, i) => (
+        {visible.map((it, i) => (
           <div key={`${it.mal_id || it._anilist_id || i}`} className={ROW_ITEM}>
             <WorkPoster item={it} section={navType} index={i} />
           </div>

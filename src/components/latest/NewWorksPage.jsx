@@ -4,6 +4,7 @@ import ReleaseCard from './ReleaseCard';
 import { jikanList } from '@/lib/jikan';
 import { announcedWorks } from '@/lib/announced';
 import { matchesFilter } from '@/lib/filterMatch';
+import { filterItems } from '@/lib/contentFilter';
 
 const isUpcoming = (item) => {
   const status = String(item.status || '');
@@ -51,11 +52,11 @@ export default function NewWorksPage({ mediaType, filter }) {
     }
 
     // Fresh announcements (new sequels / adaptations) lead, then upcoming, then newest ids
-    const items = [
+    const items = filterItems([
       ...(annRes?.items || []),
       ...(upRes?.items || []),
       ...(freshRes?.items || []),
-    ];
+    ]);
 
     const seen = new Set();
     const merged = [];

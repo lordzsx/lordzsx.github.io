@@ -2,18 +2,75 @@
  * Global Content Filter
  * Blocks: Hentai, explicit NSFW (+18/Rx), Boys Love (primary), Girls Love (primary)
  * Allowed: Ecchi, Harem, and all non-explicitly-adult genres
- * Whitelist: kh.m.ezzi2023@gmail.com (bypass all restrictions)
+ * Authorized account: kh.m.ezzi2023@gmail.com
+ *
+ * Hentai/Erotica stay hidden even for the authorized account until it performs
+ * the unlock gesture. The unlock lives in sessionStorage, so it disappears as
+ * soon as the app/tab is closed.
  */
 
 import { ALWAYS_BLOCKED_GENRE_IDS, WHITELIST_VISIBLE_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules';
 
 const BLOCKED_GENRE_IDS = new Set(GENRE_LIST);
 const BLOCKED_RATINGS = new Set(RATING_LIST);
+const ADULT_UNLOCK_KEY = 'zord_adult_unlocked';
+const ADULT_EVENT = 'zord_adult_changed';
 
 let _currentUserEmail = null;
+let _adultVersion = 0;
+const _adultListeners = new Set();
 
 export function setCurrentUserEmail(email) {
-  _currentUserEmail = email;
+  const prev = _currentUserEmail;
+  _currentUserEmail = email || null;
+  if (prev !== _currentUserEmail && (prev || !_currentUserEmail)) clearAdultUnlock();
+}
+
+/** True only after the authorized account performed the unlock gesture in this session. */
+export function isAdultUnlocked() {
+  try { return sessionStorage.getItem(ADULT_UNLOCK_KEY) === '1'; } catch { return false; }
+}
+
+/** Adult works are visible only to the authorized account, and only after the gesture. */
+export function canViewAdult() {
+  return isWhitelisted() && isAdultUnlocked();
+}
+
+function notifyAdult() {
+  _adultVersion += 1;
+  _adultListeners.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
+  try {
+    window.dispatchEvent(new Event(ADULT_EVENT));
+    window.dispatchEvent(new Event('zord_data_changed'));
+  } catch { /* ignore */ }
+}
+
+export function getAdultVersion() {
+  return _adultVersion;
+}
+
+export function subscribeAdult(listener) {
+  _adultListeners.add(listener);
+  return () => _adultListeners.delete(listener);
+}
+
+export function setAdultUnlocked(on) {
+  if (!isWhitelisted()) return null;
+  try {
+    if (on) sessionStorage.setItem(ADULT_UNLOCK_KEY, '1');
+    else sessionStorage.removeItem(ADULT_UNLOCK_KEY);
+  } catch { return null; }
+  notifyAdult();
+  return !!on;
+}
+
+export function toggleAdultUnlocked() {
+  return setAdultUnlocked(!isAdultUnlocked());
+}
+
+export function clearAdultUnlock() {
+  try { sessionStorage.removeItem(ADULT_UNLOCK_KEY); } catch { /* ignore */ }
+  notifyAdult();
 }
 
 // While auth is still resolving (first paint, or a page opened from a link),
@@ -44,11 +101,11 @@ export function isWhitelisted() {
 /** Genre ids to exclude from API requests for the current account. */
 export function adultGenreIds() {
   const all = [...new Set([...GENRE_LIST, ...ALWAYS_BLOCKED_GENRE_IDS])];
-  return isWhitelisted() ? all.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id)) : all;
+  return canViewAdult() ? all.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id)) : all;
 }
 
 export function isBlocked(item) {
-  if (isWhitelisted()) {
+  if (canViewAdult()) {
     const gs = [...(item?.genres || []), ...(item?.explicit_genres || [])];
     return gs.some(g => ALWAYS_BLOCKED_GENRE_IDS.includes(g.mal_id));
   }
@@ -93,7 +150,7 @@ export function filterItems(items = []) {
  * Clean blocked items from local storage data object
  */
 export function cleanStorageData(data) {
-  if (isWhitelisted()) return data;
+  if (canViewAdult()) return data;
   const clean = { ...data };
   for (const section of ['anime', 'manga', 'favorites', 'characters']) {
     if (clean[section]) {
@@ -106,8 +163,8 @@ export function cleanStorageData(data) {
 /**
  * Check a stored library item (our own schema) — only block true adult content
  */
-function isBlockedStorageItem(item) {
-  if (isWhitelisted()) return false;
+export function isBlockedStorageItem(item) {
+  if (canViewAdult()) return false;
   const combined = ((item.title || '') + ' ' + (item.genre || '')).toLowerCase();
   return BLOCKED_KEYWORDS.some(kw => combined.includes(kw));
 }
@@ -116,7 +173,7 @@ function isBlockedStorageItem(item) {
  * Check blocked genres from genre name string
  */
 export function hasBlockedGenre(genreString = '') {
-  if (isWhitelisted()) return false;
+  if (canViewAdult()) return false;
   const lower = genreString.toLowerCase();
   return BLOCKED_KEYWORDS.some(kw => lower.includes(kw));
 }

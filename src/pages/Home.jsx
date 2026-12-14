@@ -13,6 +13,7 @@ import ContinueRow from '@/components/ContinueRow';
 import BulkActionBar from '@/components/BulkActionBar';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
+import { filterItems } from '@/lib/contentFilter';
 
 const STATUS_AR = { TV: 'مسلسل', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', TV_SHORT: 'مسلسل قصير' };
 const formatMeta = (it) => {
@@ -181,9 +182,9 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     const cached = readFeed('home:hero');
-    if (cached?.data?.length) setHeroItems(cached.data);
+    if (cached?.data?.length) setHeroItems(filterItems(cached.data));
     discoverFeed('trending', 1, 6).then(r => {
-      const list = r.items.filter(it => getBestImage(it.images)).slice(0, 5);
+      const list = filterItems(r.items).filter(it => getBestImage(it.images)).slice(0, 5);
       writeFeed('home:hero', list);
       if (alive) setHeroItems(list);
     }).catch(() => {});
@@ -194,11 +195,11 @@ export default function Home() {
   useEffect(() => {
     let alive = true;
     const cached = readFeed('home:eps');
-    if (cached?.data?.length) { setNewEps(cached.data); setEpsLoading(false); }
+    if (cached?.data?.length) { setNewEps(filterItems(cached.data)); setEpsLoading(false); }
     setEpsError(false);
     recentAiredEpisodes(18, 1).then(r => {
       writeFeed('home:eps', r.items);
-      if (alive) { setNewEps(r.items); setEpsLoading(false); setEpsError(false); }
+      if (alive) { setNewEps(filterItems(r.items)); setEpsLoading(false); setEpsError(false); }
     }).catch(() => { if (alive) { setEpsLoading(false); setEpsError(true); } });
     return () => { alive = false; };
   }, [epsTick]);

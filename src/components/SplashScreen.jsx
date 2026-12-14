@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import logo from '@/assets/my-zord-ring-transparent.webp';
-import { APP_VERSION } from '../lib/releaseNotes';
+import { APP_VERSION, SPLASH_NOTE } from '../lib/releaseNotes';
 
 /**
  * Launch screen: the My Zord ring logo on black, with a live percentage
@@ -119,6 +119,13 @@ export default function SplashScreen({ ready = false, onDone }) {
           animation: 'zord-stage-in .35s ease-out',
         }}>
           {stage}{pct < 100 ? '…' : ''}
+        </div>
+
+        <div dir="rtl" style={{
+          marginTop: 10, textAlign: 'center', color: 'rgba(255,255,255,.38)',
+          fontSize: 10.5, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
+        }}>
+          جديد: {SPLASH_NOTE}
         </div>
       </div>
 

@@ -11,7 +11,7 @@ import SplashScreen from './components/SplashScreen';
 import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
-import { useState, useEffect, useRef, lazy, Suspense, useCallback } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense, useCallback, useSyncExternalStore } from 'react';
 import { onForegroundMessage } from '@/lib/firebase';
 import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
@@ -27,6 +27,7 @@ import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
+import { subscribeAdult, getAdultVersion } from './lib/contentFilter';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
@@ -121,6 +122,9 @@ function LegacyDetailRedirect({ type, autoTab }) {
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
+  // Remount the routed page when +18 visibility changes, so every list
+  // refetches/filters immediately instead of keeping stale cards.
+  const adultVersion = useSyncExternalStore(subscribeAdult, getAdultVersion);
   if (AUTH_PATHS.includes(pathname)) return <AuthPages />;
 
   // Show loading spinner while checking app public settings or auth
@@ -152,7 +156,7 @@ const AuthenticatedApp = () => {
         </div>
       }
     >
-      <Routes>
+      <Routes key={adultVersion}>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/anime" element={<Anime />} />

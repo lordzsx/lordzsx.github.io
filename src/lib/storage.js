@@ -9,7 +9,7 @@ import React from 'react';
  * for legacy callers via optimistic local cache updates.
  */
 
-import { cleanStorageData } from './contentFilter';
+import { isBlockedStorageItem } from './contentFilter';
 import {
   getLibrarySection, addLibraryItem, updateLibraryItem, deleteLibraryItem,
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
@@ -33,7 +33,7 @@ function getDefaultData() {
 function loadLocalData() {
   const raw = localStorage.getItem(STORAGE_KEY);
   if (!raw) return getDefaultData();
-  try { return cleanStorageData(JSON.parse(raw)); } catch { return getDefaultData(); }
+  try { return JSON.parse(raw); } catch { return getDefaultData(); }
 }
 
 export function saveData(data) {
@@ -58,7 +58,7 @@ export function useLibraryVersion() {
 export function getSection(section) {
   // Return from local cache (populated async by cloud sync)
   const data = loadLocalData();
-  return data[section] || [];
+  return (data[section] || []).filter(item => !isBlockedStorageItem(item));
 }
 
 // ─── Async cloud sync — call on page load to hydrate local cache ──────────────
@@ -160,7 +160,7 @@ export function deleteItem(section, id) {
 // ─── Favorites ────────────────────────────────────────────────────────────────
 
 export function getFavorites() {
-  return loadLocalData().favorites || [];
+  return (loadLocalData().favorites || []).filter(item => !isBlockedStorageItem(item));
 }
 
 export function toggleFavorite(item, type) {

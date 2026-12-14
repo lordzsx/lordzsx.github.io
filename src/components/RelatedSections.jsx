@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Loader2 } from 'lucide-react';
 import LibraryContextMenu from './LibraryContextMenu';
+import { filterItems } from '@/lib/contentFilter';
 
 const TARGET = 8;
 
@@ -38,7 +39,7 @@ async function enrichWithImages(entries, type) {
       results.push(entry);
     }
   }
-  return results;
+  return filterItems(results);
 }
 
 function ContentCard({ item, type, onClick }) {
@@ -223,7 +224,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
       }
 
       if (prevMalId.current !== currentMalId) return;
-      setRecommendations([...deduped, ...fallback].slice(0, TARGET));
+      setRecommendations(filterItems([...deduped, ...fallback]).slice(0, TARGET));
       setLoadingRec(false);
     });
   }, [malId, type]);

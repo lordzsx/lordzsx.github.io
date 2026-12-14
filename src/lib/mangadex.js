@@ -3,6 +3,8 @@
  * Provides: title search, chapter list, page URLs
  */
 
+import { canViewAdult } from './contentFilter';
+
 const BASE = 'https://api.mangadex.org';
 const TIMEOUT_MS = 8000;
 
@@ -135,7 +137,7 @@ export async function findMangaDexForMal(malId, titles = []) {
     if (tried.has(key)) continue;
     tried.add(key);
     const url = `${BASE}/manga?title=${encodeURIComponent(t)}&limit=10&order[relevance]=desc`
-      + `&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
+      + `&contentRating[]=safe&contentRating[]=suggestive${canViewAdult() ? '&contentRating[]=erotica' : ''}`;
     let json;
     try { json = await mdFetchJson(url); } catch { continue; }
     const list = json.data || [];
@@ -173,7 +175,7 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   const lq = langs.map(l => `translatedLanguage[]=${l}`).join('&');
   for (let page = 0; page < 30; page++) {
     const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
-      + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive&contentRating[]=erotica`;
+      + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive${canViewAdult() ? '&contentRating[]=erotica' : ''}`;
     let json = null;
     for (let attempt = 0; attempt < 3 && !json; attempt++) {
       try { json = await mdFetchJson(url); } catch (e) {

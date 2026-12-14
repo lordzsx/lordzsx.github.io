@@ -6,6 +6,7 @@ import { Loader2, ArrowRight } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
 import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+import { filterItems } from '@/lib/contentFilter';
 
 const TITLES = {
   trending: '🔥 الرائج الآن',
@@ -57,7 +58,7 @@ export default function DiscoverSectionPage() {
     setHasMore(true);
     discoverFeed(mode, 1, 24, buildOpts())
       .then(r => {
-        const uni = r.items.filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
+        const uni = filterItems(r.items).filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
         setItems(uni);
         setHasMore(r.hasNext);
         setPage(2);
@@ -72,7 +73,7 @@ export default function DiscoverSectionPage() {
     setLoadingMore(true);
     try {
       const r = await discoverFeed(mode, page, 24, buildOpts());
-      const uni = r.items.filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
+      const uni = filterItems(r.items).filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
       setItems(prev => [...prev, ...uni]);
       setHasMore(r.hasNext);
       setPage(p => p + 1);

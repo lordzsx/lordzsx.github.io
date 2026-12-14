@@ -15,6 +15,7 @@ import { prefetchDetail } from '@/lib/prefetch';
 import { typeLabelAr } from '@/lib/workKind';
 import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { filterItems } from '@/lib/contentFilter';
 
 const SEASONS = ['winter', 'spring', 'summer', 'fall'];
 const SEASON_LABELS = { spring: 'ربيع', summer: 'صيف', fall: 'خريف', winter: 'شتاء' };
@@ -226,7 +227,7 @@ export default function Seasons() {
 
   const [sortBy, setSortBy] = useState(() => sessionStorage.getItem('zord_seasons_sort') || 'popularity');
   const displayed = useMemo(() => {
-    const list = searchQuery.trim() ? items.filter(it => titleMatches(searchQuery, it)) : items;
+    const list = filterItems(searchQuery.trim() ? items.filter(it => titleMatches(searchQuery, it)) : items);
     if (sortBy === 'popularity') return list; // the API already returns popularity order
     const arr = [...list];
     if (sortBy === 'score') arr.sort((a, b) => (b.score || 0) - (a.score || 0));

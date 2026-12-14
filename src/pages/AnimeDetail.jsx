@@ -25,6 +25,7 @@ import {
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
+import { isBlocked } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { otherSourcesFor } from '../lib/sources';
@@ -84,6 +85,7 @@ export default function AnimeDetail() {
   useScrollPreservation(`detail_${type}_${id}`);
 
   const [item, setItem]                     = useState(null);
+  const [blocked, setBlocked]               = useState(false);
   const [characters, setCharacters]         = useState([]);
   const [loading, setLoading]               = useState(true);
   const [selectedStatus, setSelectedStatus] = useState(null);
@@ -174,10 +176,11 @@ export default function AnimeDetail() {
     const endpoint = isAnime
       ? `/anime/${id}`
       : `/manga/${id}`;
+    setBlocked(false);
 
     // Paint instantly from the tapped card, then replace with the full record.
     const preview = getPreview(type, id);
-    if (preview) { setItem(preview); setLoading(false); }
+    if (preview && !isBlocked(preview)) { setItem(preview); setLoading(false); }
 
     // A detail page must never sit on the black skeleton forever: if neither
     // Jikan nor the AniList backup answers, show the retry screen instead.
@@ -189,6 +192,12 @@ export default function AnimeDetail() {
         settled = true;
         clearTimeout(watchdog);
         const data = json.data;
+        if (isBlocked(data)) {
+          setBlocked(true);
+          setItem(null);
+          setLoading(false);
+          return;
+        }
         setItem(data);
         setLoading(false);
         // every opened work goes to the activity log (سجل النشاط)
@@ -566,6 +575,13 @@ export default function AnimeDetail() {
           <div className="h-3 w-10/12 rounded bg-white/[0.05] animate-pulse" />
         </div>
       </div>
+    </div>
+  );
+
+  if (blocked) return (
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir="rtl">
+      <p className="text-muted-foreground">هذا العمل مخفي حسب إعدادات المحتوى.</p>
+      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">رجوع</button>
     </div>
   );
 

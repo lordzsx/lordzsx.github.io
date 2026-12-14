@@ -11,6 +11,8 @@
  * cards, and title search across English / Romaji / native / synonyms.
  */
 
+import { canViewAdult } from './contentFilter';
+
 const URL = 'https://graphql.anilist.co';
 const TTL = 6 * 60 * 60 * 1000;       // 6 h — counts and covers stay fresh
 const mem = new Map();
@@ -120,7 +122,7 @@ export async function getFranchise(type, malId) {
     }
   }
   const out = [...seen.values()]
-    .filter(m => m.idMal && !m.isAdult && m.format !== 'MUSIC')
+    .filter(m => m.idMal && (canViewAdult() || !m.isAdult) && m.format !== 'MUSIC')
     .map(m => ({
       malId: String(m.idMal),
       type: m.type === 'MANGA' ? 'manga' : 'anime',
@@ -205,10 +207,11 @@ export function cachedCover(type, malId) {
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
   idMal type format status countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
+const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');
 
 /** AniList search (matches English, Romaji, Japanese and synonyms), shaped like Jikan items. */
 export async function searchAllNames(q, type, perPage = 20, page = 1) {
-  const d = await gql(SEARCH_Q, {
+  const d = await gql(canViewAdult() ? SEARCH_Q_ADULT : SEARCH_Q, {
     q,
     type: type === 'manga' ? 'MANGA' : 'ANIME',
     page: Math.max(1, page),

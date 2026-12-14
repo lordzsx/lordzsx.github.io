@@ -1,9 +1,11 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Menu, Search } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import GlobalSearch from './GlobalSearch';
 import NotificationsBell from './NotificationsBell';
 import NovaPanel from './NovaPanel';
+import { useToast } from '@/components/ui/use-toast';
+import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -16,6 +18,34 @@ export default function ZordHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
+  const { toast } = useToast();
+  const adultPress = useRef(null);
+  const adultFired = useRef(false);
+
+  const startAdultGesture = () => {
+    if (!isWhitelisted()) return;
+    adultFired.current = false;
+    clearTimeout(adultPress.current);
+    adultPress.current = setTimeout(() => {
+      adultFired.current = true;
+      const on = toggleAdultUnlocked();
+      if (on === null) return;
+      toast({
+        title: on ? 'تم تفعيل محتوى +18' : 'تم إخفاء محتوى +18',
+        description: on
+          ? 'يظهر الآن لهذه الجلسة فقط، وسيختفي بعد إغلاق التطبيق.'
+          : 'أصبح محتوى +18 مخفياً مرة أخرى.',
+      });
+    }, 1200);
+  };
+  const cancelAdultGesture = () => clearTimeout(adultPress.current);
+  const onLogoClick = (e) => {
+    if (adultFired.current) {
+      e.preventDefault();
+      adultFired.current = false;
+    }
+  };
+
   useEffect(() => {
     const open = () => setNovaOpen(true);
     window.addEventListener('zord_open_nova', open);
@@ -62,7 +92,19 @@ export default function ZordHeader() {
         }}
       >
         {/* Logo — always far left */}
-        <a href="/" className="flex items-center gap-2 select-none" style={{ textDecoration: 'none' }} draggable={false}>
+        <a
+          href="/"
+          className="flex items-center gap-2 select-none"
+          style={{ textDecoration: 'none' }}
+          draggable={false}
+          title={isWhitelisted() && !isAdultUnlocked() ? 'اضغط مطولاً لتفعيل محتوى +18' : undefined}
+          onPointerDown={startAdultGesture}
+          onPointerUp={cancelAdultGesture}
+          onPointerLeave={cancelAdultGesture}
+          onPointerCancel={cancelAdultGesture}
+          onClick={onLogoClick}
+          onContextMenu={(e) => e.preventDefault()}
+        >
           <img src="/my-zord-logo-160.jpg" alt="My Zord" width={38} height={38} draggable={false}
             style={{ borderRadius: 11, boxShadow: '0 0 14px rgba(220,20,60,0.45)', border: '1px solid rgba(220,20,60,0.35)' }} />
           <span className="font-black select-none" style={{ fontSize: 19, letterSpacing: 0.5, lineHeight: 1 }}>

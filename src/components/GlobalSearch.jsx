@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
-import { filterItems, isWhitelisted, adultGenreIds } from '../lib/contentFilter';
+import { filterItems, canViewAdult, adultGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -34,7 +34,7 @@ const GENRES_LIST = [
 const ADULT_GENRES = [
   { id: 12, name: 'هنتاي' }, { id: 49, name: 'إيروتيكا' },
 ];
-const visibleGenres = () => (isWhitelisted()
+const visibleGenres = () => (canViewAdult()
   ? [...GENRES_LIST, ...ADULT_GENRES].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
   : GENRES_LIST);
 
@@ -88,8 +88,8 @@ export default function GlobalSearch({ open, onClose }) {
         // MyAnimeList + AniList together: AniList matches every official name
         // (English, Romaji, Japanese, alternative names), so any of them finds the work.
         const safe = (p) => p.then(j => j, () => null);
-        // Whitelisted account: no blanket sfw flag (it hides Girls Love); still exclude the other blocked genres
-        const safeQ = isWhitelisted() ? `&genres_exclude=${adultGenreIds().join(',')}` : '&sfw=true';
+        // Adult genres stay excluded until the authorized account unlocks them.
+        const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
         const [animeJson, mangaJson, alA, alM] = await Promise.all([
           safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),
           safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),

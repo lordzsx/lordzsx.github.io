@@ -16,7 +16,7 @@
  * relations/recommendations sub-endpoints — these need Jikan-specific ids.
  */
 
-import { isWhitelisted } from './contentFilter';
+import { canViewAdult } from './contentFilter';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 
@@ -98,24 +98,84 @@ function normalizeMedia(m){
   };
 }
 
-async function gql(query){
-  // Never let a stalled AniList response hang a feed forever.
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9000);
-  try {
-    const res = await fetch(ANILIST_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ query }),
-      signal: ctrl.signal,
-    });
-    if (!res.ok) throw new Error(`AniList HTTP ${res.status}`);
-    const json = await res.json();
-    if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
-    return json.data;
-  } finally {
-    clearTimeout(timer);
+// AniList rejects bursts with 429 responses that have no CORS headers, which
+// surfaces in the browser as a network error. Keep a few queries live at most,
+// space their starts, and retry transient failures so one busy Home render
+// cannot blank several rows at once.
+const MAX_CONCURRENT = 3;
+const START_GAP_MS = 150;
+const MAX_RETRIES = 2;
+let activeQueries = 0;
+let lastQueryStart = 0;
+let pumpTimer = null;
+const queryQueue = [];
+
+function pumpQueue() {
+  if (pumpTimer || activeQueries >= MAX_CONCURRENT || !queryQueue.length) return;
+  const wait = Math.max(0, lastQueryStart + START_GAP_MS - Date.now());
+  if (wait > 0) {
+    pumpTimer = setTimeout(() => { pumpTimer = null; pumpQueue(); }, wait);
+    return;
   }
+  const run = queryQueue.shift();
+  run();
+}
+
+function scheduleQuery(task) {
+  return new Promise((resolve, reject) => {
+    queryQueue.push(() => {
+      activeQueries++;
+      lastQueryStart = Date.now();
+      task().then(resolve, reject).finally(() => {
+        activeQueries--;
+        pumpQueue();
+      });
+      pumpQueue();
+    });
+    pumpQueue();
+  });
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const isTransient = (err) =>
+  err?.name === 'TypeError' || err?.name === 'AbortError' ||
+  /failed to fetch|networkerror|load failed/i.test(String(err?.message || ''));
+
+async function gql(query){
+  return scheduleQuery(async () => {
+    for (let attempt = 0; ; attempt++) {
+      // Never let a stalled AniList response hang a feed forever.
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      try {
+        const res = await fetch(ANILIST_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ query }),
+          signal: ctrl.signal,
+        });
+        if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
+          const retryAfter = Number(res.headers.get('retry-after')) || 0;
+          await sleep(retryAfter ? Math.min(retryAfter * 1000, 5000) : 900 * (attempt + 1));
+          continue;
+        }
+        if (!res.ok) throw new Error(`AniList HTTP ${res.status}`);
+        const json = await res.json();
+        if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
+        return json.data;
+      } catch (err) {
+        const limit = err?.name === 'AbortError' ? 1 : MAX_RETRIES;
+        if ((isTransient(err) || /HTTP 5\d\d/.test(String(err?.message))) && attempt < limit) {
+          await sleep(900 * (attempt + 1));
+          continue;
+        }
+        throw err;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+  });
 }
 
 function pageInfo(p){
@@ -153,7 +213,7 @@ async function listPath(base, params){
   const type = isAnime ? 'ANIME' : 'MANGA';
   const page = parseInt(params.get('page') || '1');
   const perPage = Math.min(parseInt(params.get('limit') || '24'), 50);
-  const args = [`type: ${type}`, ...(isWhitelisted() ? [] : ['isAdult: false'])];
+  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false'])];
   if (params.get('genres')) {
     const ids = params.get('genres').split(',').map(Number);
     const g = [], t = [];
@@ -201,12 +261,12 @@ async function seasonsPath(base, params){
   const seg = parts[2];
   let args;
   if (seg === 'upcoming') {
-    args = ['type: ANIME', ...(isWhitelisted() ? [] : ['isAdult: false']), 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
+    args = ['type: ANIME', ...(canViewAdult() ? [] : ['isAdult: false']), 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
   } else {
     // parts = ['', 'seasons', '{year}', '{season}'] — season is parts[3], year is parts[2]
     const season = parts[3];
     const year = parts[2];
-    args = ['type: ANIME', ...(isWhitelisted() ? [] : ['isAdult: false']), `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
+    args = ['type: ANIME', ...(canViewAdult() ? [] : ['isAdult: false']), `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
   }
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
@@ -242,7 +302,7 @@ async function schedulesPath(params){
   const d = await gql(q);
   const seen = new Map();
   for (const s of (d.Page.airingSchedules || [])) {
-    if (!s.media || s.media.status !== 'RELEASING' || (!isWhitelisted() && s.media.isAdult)) continue;
+    if (!s.media || s.media.status !== 'RELEASING' || (!canViewAdult() && s.media.isAdult)) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item || !item.mal_id) continue;
@@ -314,7 +374,7 @@ function recentItemsFrom(all) {
   const seen = new Set();
   const items = [];
   for (const s of ordered) {
-    if (!s.media || (!isWhitelisted() && s.media.isAdult) || !s.media.idMal) continue; // need a MAL id
+    if (!s.media || (!canViewAdult() && s.media.isAdult) || !s.media.idMal) continue; // need a MAL id
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item) continue;
@@ -372,7 +432,7 @@ export async function recentAiredEpisodes(perPage = 24, page = 1) {
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
   const isManga = opts.type === 'manga';
   const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
-  const args = [`type: ${type}`, ...(isWhitelisted() ? [] : ['isAdult: false'])];
+  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false'])];
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');
@@ -394,7 +454,7 @@ export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
 // ─── Upcoming works (not yet released) — used by the Latest page ────────────
 export async function upcomingWorks(mediaType = 'anime', page = 1, perPage = 24) {
   const type = mediaType === 'manga' ? 'MANGA' : 'ANIME';
-  const adultArg = isWhitelisted() ? '' : 'isAdult: false, ';
+  const adultArg = canViewAdult() ? '' : 'isAdult: false, ';
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, ${adultArg}status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
   const items = (d.Page.media || []).map(normalizeMedia).filter(it => it && it.mal_id);
@@ -427,7 +487,7 @@ async function subPath(base){
     const d = await gql(q);
     const groups = {};
     (d?.Media?.relations?.edges || []).forEach(e => {
-      if (!e.node?.idMal || (!isWhitelisted() && e.node.isAdult)) return;
+      if (!e.node?.idMal || (!canViewAdult() && e.node.isAdult)) return;
       const rel = REL_MAP[e.relationType] || 'Other';
       (groups[rel] = groups[rel] || []).push({ mal_id: e.node.idMal, type: e.node.type === 'ANIME' ? 'anime' : 'manga', name: e.node.title?.english || e.node.title?.romaji || '' });
     });
@@ -446,7 +506,7 @@ export async function anilistCharacter(alId){
   const d = await gql(q);
   const c = d?.Character;
   if (!c) return null;
-  const edges = (c.media?.edges || []).filter(e => e.node && (isWhitelisted() || !e.node.isAdult) && e.node.idMal);
+  const edges = (c.media?.edges || []).filter(e => e.node && (canViewAdult() || !e.node.isAdult) && e.node.idMal);
   const role = (r) => (r === 'MAIN' ? 'Main' : 'Supporting');
   const entry = (e) => { const n = normalizeMedia(e.node); return { role: role(e.characterRole), [e.node.type === 'ANIME' ? 'anime' : 'manga']: { mal_id: n.mal_id, title: n.title, images: n.images } }; };
   const va = edges.flatMap(e => e.voiceActors || [])[0];

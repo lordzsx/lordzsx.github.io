@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
+import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
 import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
@@ -582,6 +583,11 @@ export default function Settings() {
             </div>
           ))}
         </div>
+        {isWhitelisted() && (
+          <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3 mb-3 text-[11px] leading-relaxed text-amber-200/90">
+            للحساب المصرّح: اضغط مطولاً على شعار My Zord أعلى التطبيق لمدة ثانية لتفعيل محتوى +18 لهذه الجلسة فقط. سيختفي بعد إغلاق التطبيق.
+          </div>
+        )}
         {latest && (
           <details className="rounded-2xl border border-border/40 bg-muted/15 p-3 mb-2">
             <summary className="text-xs font-black text-foreground cursor-pointer">ما الجديد في {latest.version}</summary>

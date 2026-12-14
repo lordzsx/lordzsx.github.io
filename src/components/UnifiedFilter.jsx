@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal, Search, X, Wand2 } from 'lucide-react';
 import { GENRES, GENRE_GROUPS, genreById, WHITELIST_ONLY_GENRES } from '@/lib/genres';
-import { isWhitelisted } from '@/lib/contentFilter';
+import { canViewAdult } from '@/lib/contentFilter';
 
 /**
  * The ONE filter used everywhere in My Zord (Discover, Library, Anime, Manga, Favorites…).
@@ -86,8 +86,8 @@ export default function UnifiedFilter({
   const has = (f) => facets.includes(f);
   const set = (patch) => onChange({ ...value, ...patch });
   const sorts = options.sort || DEFAULT_SORTS;
-  // Hentai + Erotica are normal genres only for the whitelisted account.
-  const allowAdult = isWhitelisted();
+  // Hentai + Erotica appear only after the authorized account unlocks them.
+  const allowAdult = canViewAdult();
 
   const genreList = useMemo(() => {
     const q = gq.trim().toLowerCase();

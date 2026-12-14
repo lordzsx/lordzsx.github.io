@@ -4,7 +4,8 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
-import { filterItems, adultGenreIds } from '../lib/contentFilter';
+import { filterItems, adultGenreIds, canViewAdult } from '../lib/contentFilter';
+import { WHITELIST_VISIBLE_GENRE_IDS } from '../lib/contentRules';
 import { jikanList } from '../lib/jikan';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
@@ -119,8 +120,15 @@ export default function Discover() {
   const [filterStatus, setFilterStatus] = useState(_s.filterStatus || '');
   const [filterAnimeType, setFilterAnimeType] = useState(_s.filterAnimeType || '');
   const [filterRating, setFilterRating] = useState(_s.filterRating || '');
-  const [filterGenres, setFilterGenres] = useState(urlGenreId ? [urlGenreId] : (_s.filterGenres || []));
-  const [blockedGenres, setBlockedGenres] = useState(urlGenreId ? ADULT_GENRE_IDS.filter(id => id !== urlGenreId) : (_s.blockedGenres || [...ADULT_GENRE_IDS]));
+  const [filterGenres, setFilterGenres] = useState(() => {
+    const base = urlGenreId ? [urlGenreId] : (_s.filterGenres || []);
+    return canViewAdult() ? base : base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
+  });
+  const [blockedGenres, setBlockedGenres] = useState(() => {
+    const base = urlGenreId ? ADULT_GENRE_IDS.filter(id => id !== urlGenreId) : (_s.blockedGenres || [...ADULT_GENRE_IDS]);
+    if (!canViewAdult()) return [...new Set([...ADULT_GENRE_IDS, ...base])];
+    return base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
+  });
   const [sortBy, setSortBy] = useState(_s.sortBy || 'popularity');
 
   // Persist the active filter set across in-app navigation (cleared on full reload)

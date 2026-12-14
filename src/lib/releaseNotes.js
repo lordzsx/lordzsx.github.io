@@ -6,11 +6,27 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.8.1';
+export const APP_VERSION = '2.8.2';
 export const APP_RELEASE_DATE = '2026-12-14';
+export const SPLASH_NOTE = 'تحميل أكثر ثباتاً وتحكم أفضل في المحتوى';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.8.2',
+    date: '2026-12-14',
+    status: 'published',
+    features: [
+      'محتوى +18 (هنتاي/إيروتيكا) مخفي افتراضياً عن الجميع، ويظهر فقط للحساب المصرّح بعد ضغطة مطوّلة على شعار My Zord، ويبقى لهذه الجلسة فقط ثم يختفي بعد إغلاق التطبيق.',
+    ],
+    improvements: [
+      'تحميل أكثر ثباتاً: إعادة المحاولة تلقائياً عند ضغط AniList وتنظيم الطلبات لمنع ظهور «تعذّر تحميل البيانات».',
+      'إخفاء أعمال +18 من البحث والاستكشاف والمواسم والجدول والمكتبة والبطاقات حتى يتم تفعيلها.',
+    ],
+    fixes: [
+      'إصلاح أخطاء التحميل المتقطعة في الرئيسية والأقسام عند تزامن عدة طلبات.',
+    ],
+  },
   {
     version: '2.8.1',
     date: '2026-12-14',

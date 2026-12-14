@@ -5,6 +5,7 @@ import { getBestImage } from '@/lib/imageUtils';
 import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
 import { mangaKind, typeLabelAr } from '@/lib/workKind';
+import { isBlocked } from '@/lib/contentFilter';
 
 const ANIME_TYPE_AR = { TV: 'مسلسل', Movie: 'فلم', OVA: 'OVA', ONA: 'ONA', Special: 'خاصة', Music: 'موسيقى', 'TV Special': 'خاصة' };
 
@@ -20,6 +21,7 @@ export function workMeta(item, section) {
  */
 export default function WorkPoster({ item, section = 'anime', index = 0, meta, topRight, bottomRight, isNew, newLabel, overlayTitle, onClick }) {
   const navigate = useNavigate();
+  if (!item || isBlocked(item)) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
   const kind = type === 'manga' ? mangaKind(item) : null;
   return (

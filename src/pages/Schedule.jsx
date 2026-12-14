@@ -8,6 +8,7 @@ import { jikanGet } from '../lib/jikan';
 import { checkNewEpisodes } from '../lib/episodeChecker';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
+import { filterItems } from '@/lib/contentFilter';
 
 const DAYS = [
   { key: 'sunday',    label: 'الأحد',    short: 'أحد' },
@@ -115,7 +116,7 @@ export default function Schedule() {
         if (!json.pagination?.has_next_page) break;
         await new Promise(r => setTimeout(r, 300));
       }
-      setItems(all);
+      setItems(filterItems(all));
       setLoading(false);
     };
     fetchAll().catch(() => setLoading(false));
