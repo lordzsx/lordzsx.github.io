@@ -1,7 +1,76 @@
 {
-  "last_updated": "2026-12-14T00:10:26+03:00",
-  "last_checked": "2026-12-14T00:10:26+03:00",
+  "last_updated": "2026-12-14T16:25:28+03:00",
+  "last_checked": "2026-12-14T16:25:28+03:00",
   "articles": [
+    {
+      "headline": "تحديد موعد عرض أنمي Houkago Kitaku Biyori وطاقم العمل",
+      "summary": "أعلن الموقع الرسمي للأنمي المتلفز Houkago Kitaku Biyori عن موعد انطلاق عرضه في أبريل 2027 عبر شاشات التلفزيون الياباني. كما كشف القائمون على المشروع عن العرض الترويجي التشويقي والملصق الدعائي الجديد بالإضافة إلى قائمة طاقم العمل ومؤدي الأصوات للشخصيات الرئيسية.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75055299?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797247493-36bfc4cc6c83af2c60110b24772ce32e.jpeg",
+      "published_at": "2026-12-14T11:26:40+00:00",
+      "work": {
+        "malId": "61199",
+        "type": "anime",
+        "title": "Houkago Kitaku Biyori"
+      }
+    },
+    {
+      "headline": "الموسم الثاني لأنمي The World's Finest Assassin يكشف موعد عرضه",
+      "summary": "كشف الموقع الرسمي للموسم الثاني من أنمي The World's Finest Assassin عن ملصق دعائي ومقطع ترويجي جديد يعلن رسمياً بدء البث في 13 يناير 2027. كما كشف العرض الجديد عن تفاصيل الشارات الموسيقية للموسم المرتقب.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2-anime-january-13-2027-release-date-trailer-visual-theme-songs",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/44c2cc2692/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2.jpg",
+      "published_at": "2026-12-14T09:59:00+00:00",
+      "work": {
+        "malId": "47790",
+        "type": "anime",
+        "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
+      }
+    },
+    {
+      "headline": "الكشف عن مؤدي أصوات إضافيين لأنمي Zatsuyou Fuyo Jutsushi",
+      "summary": "أعلن الموقع الرسمي لأنمي الفانتازيا Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made عن انضمام اثنين من مؤدي الأصوات إلى طاقم العمل للشخصيات المساندة. ومن المقرر أن يبدأ عرض المسلسل التلفزيوني رسمياً في 4 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75055087?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797239635-5f0efad969e62e0c8e9c2bc35da1528f.jpeg",
+      "published_at": "2026-12-14T09:15:14+00:00"
+    },
+    {
+      "headline": "الإعلان رسمياً عن تحويل مانغا Yancha Gal no Anjou-san لأنمي",
+      "summary": "أعلن غلاف العدد الأحدث من مجلة يونغ كينغ عن حصول مانغا الكوميديا الرومانسية Yancha Gal no Anjou-san للمؤلف يويتشي كاتو على اقتباس أنمي متلفز يجري إنتاجه حالياً. تدور أحداث العمل حول مواقف يومية طريفة تجمع طالباً هادئاً مع زميلته المشاكسة في المدرسة.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/anjo-the-mischievous-gal-anime-adaptation-announced",
+      "image_url": "https://a.storyblok.com/f/178900/960x663/bef7bc4c5d/anjo-the-mischievous-gal-manga-panel.jpg",
+      "published_at": "2026-12-14T07:24:00+00:00",
+      "work": {
+        "malId": "111357",
+        "type": "manga",
+        "title": "Anjo the Mischievous Gal"
+      }
+    },
+    {
+      "headline": "فرقة الروك اليابانية BRADIO تعلن تعليق نشاطاتها بنهاية عام 2027",
+      "summary": "أعلنت فرقة الفانك روك اليابانية BRADIO المشهورة بأغاني شارات الأنمي عن دخولها في فترة توقف مفتوحة عن النشاط الفني بنهاية عام 2027. وأوضح الأعضاء الثلاثة في بيان مشترك أن هذا القرار جاء بعد مناقشات مطولة ومستفيضة مع إدارة أعمالهم.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75054200?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797218749-d7d17b6e9b09897034c219bd4ca79c6b.jpeg",
+      "published_at": "2026-12-14T03:25:59+00:00"
+    },
+    {
+      "headline": "طرح فيديو غنائي خاص لأنمي Please Excuse My Younger Brothers",
+      "summary": "أطلقت فرقة الروك اليابانية MEminor مقطع فيديو كليب بالتعاون مع أنمي Please Excuse My Younger Brothers لأغنية Mabataki التي تمثل شارة النهاية للنصف الثاني من المسلسل. يتضمن المقطع مشاهد معبرة ومليئة بالمشاعر بالتزامن مع اقتراب القصة من ذروة أحداثها.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/please-excuse-my-younger-brothers-cour-2-anime-ending-song-collab-music-video-meminor",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/1a80ba0696/meminor-mabataki-collab-mv.png",
+      "published_at": "2026-12-14T00:33:00+00:00"
+    },
     {
       "headline": "الإعلان عن ضيوف البث الخاص لمشروع TYPE-MOON ليلة رأس السنة 2026",
       "summary": "كشف القائمون على مشروع TYPE-MOON عن قائمة الضيوف الرسمية للبث التلفزيوني السنوي ليلة رأس السنة في 31 ديسمبر. سيناقش البرنامج مستجدات أبرز أعمال السلسلة المرتقبة بما في ذلك Witch on the Holy Night وFate/strange Fake بمشاركة نخبة من مؤدي الأصوات.",
