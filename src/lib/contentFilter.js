@@ -171,6 +171,32 @@ function isBlockedGenreValue(value) {
   return hasBlockedText(value);
 }
 
+/**
+ * True for +18 works independently of the current unlock state. Used to tag
+ * library rows and remember their ids, so they stay hidden after the session
+ * unlock ends even when the saved row has no genre metadata.
+ */
+export function isAdultWork(item) {
+  if (!item) return false;
+  if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
+
+  const rating = item.rating ?? item.contentRating ?? item.content_rating ?? item.attributes?.contentRating;
+  if (hasBlockedRating(rating)) return true;
+
+  const genres = itemGenres(item);
+  if (genres.some((value) => {
+    const id = genreId(value);
+    return id === 12 || id === 49;
+  })) return true;
+
+  return hasBlockedText([
+    ...genres,
+    item.genre,
+    item.tags,
+    item.title, item.title_english, item.title_romaji, item.title_japanese,
+  ]);
+}
+
 function itemGenres(item) {
   return [
     ...(item?.genres || []),
@@ -214,7 +240,10 @@ function itemId(item) {
 // Remember the identity of a restricted work so title-only rows (favorites,
 // notifications, continue entries) stay hidden even when they carry no genre.
 function rememberBlockedId(item) {
-  if (canViewAdult()) return;
+  // Adult works must be remembered even while the session unlock is active:
+  // otherwise a row added from a poster without genre metadata would reappear
+  // in the library/profile after the unlock ends.
+  if (canViewAdult() && !isAdultWork(item)) return;
   const id = itemId(item);
   if (!id) return;
   const section = sectionOf(item);
@@ -267,7 +296,7 @@ function isBlockedInternal(item) {
 
 export function isBlocked(item) {
   const blocked = isBlockedInternal(item);
-  if (blocked) rememberBlockedId(item);
+  if (blocked || isAdultWork(item)) rememberBlockedId(item);
   return blocked;
 }
 

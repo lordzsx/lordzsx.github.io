@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Heart, Trash2, ArrowLeft, Info } from 'lucide-react';
 import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites } from '../lib/storage';
+import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
@@ -11,13 +12,28 @@ import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStat
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
 
+function genreText(rawItem) {
+  const list = [
+    rawItem.genre,
+    ...(rawItem.genres || []),
+    ...(rawItem.explicit_genres || []),
+    ...(rawItem.themes || []),
+  ].filter(Boolean);
+  return [...new Set(list.map(g => typeof g === 'string' ? g : (g.name || g.title || '')).filter(Boolean))].join(', ');
+}
+
 function normalizeItem(rawItem, section) {
   const malId = rawItem.malId ? String(rawItem.malId) : String(rawItem.mal_id || '');
   const title = rawItem.title ? getDisplayTitle(rawItem) : (rawItem.title || '');
   const imageUrl = rawItem.imageUrl || getBestImage(rawItem.images);
   const score = rawItem.score ?? null;
   const airingStatus = rawItem.airingStatus || rawItem.status || null;
-  return { malId, title, imageUrl, score, airingStatus, type: rawItem.type, genre: rawItem.genre };
+  const genre = genreText(rawItem);
+  const rating = rawItem.rating || rawItem.contentRating || rawItem.content_rating || null;
+  return {
+    malId, title, imageUrl, score, airingStatus, type: rawItem.type, genre, rating,
+    isAdult: rawItem.isAdult === true || rawItem.adult === true || rawItem.nsfw === true || isAdultWork({ ...rawItem, genre, rating }),
+  };
 }
 
 export default function QuickActionsHost() {
@@ -71,7 +87,10 @@ export default function QuickActionsHost() {
   const closeFromBackdrop = () => { if (Date.now() - openedAt.current > 600) setOpen(false); };
 
   const doFavorite = () => {
-    toggleFavorite({ id: favId, title: norm.title, imageUrl: norm.imageUrl, score: norm.score }, section);
+    toggleFavorite({
+      id: favId, title: norm.title, imageUrl: norm.imageUrl, score: norm.score,
+      genre: norm.genre, rating: norm.rating, isAdult: norm.isAdult,
+    }, section);
     setTick(t => t + 1);
   };
 
@@ -89,6 +108,8 @@ export default function QuickActionsHost() {
         score: norm.score,
         imageUrl: norm.imageUrl,
         genre: norm.genre || '',
+        rating: norm.rating,
+        isAdult: norm.isAdult,
         status,
         notes: '',
         episodes: rawItem.episodes || null,

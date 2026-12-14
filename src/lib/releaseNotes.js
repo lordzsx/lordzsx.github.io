@@ -6,12 +6,27 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.8.3';
+export const APP_VERSION = '2.8.4';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'بحث بكل النتائج، وشارات مكتبة على البطاقات، وإخفاء أوسع للمحتوى المقيّد';
+export const SPLASH_NOTE = 'المحتوى الإضافي مخفي من المكتبة والملف الشخصي، ويظهر فقط عند تفعيل المود';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.8.4',
+    date: '2026-12-14',
+    status: 'published',
+    features: [
+      'المحتوى الإضافي مخفي تماماً من المكتبة والملف الشخصي، ويظهر فقط بعد تفعيل المود من ضغطة الشعار المطوّلة.',
+    ],
+    improvements: [
+      'أعمال +18 المضافة من البطاقات تحمل الآن بيانات التصنيف، فتبقى مخفية بعد انتهاء جلسة التفعيل حتى لو أُضيفت بدون تصنيف ظاهر.',
+      'تُحفظ هوية الأعمال المقيّدة أثناء التصفح حتى لا تعود للظهور في المكتبة أو الملف الشخصي بعد إخفاء المود.',
+    ],
+    fixes: [
+      'إصلاح ظهور بعض أعمال +18 في المكتبة والملف الشخصي بعد إغلاق جلسة التفعيل.',
+    ],
+  },
   {
     version: '2.8.3',
     date: '2026-12-14',

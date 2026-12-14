@@ -25,7 +25,7 @@ import {
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
-import { isBlocked } from '../lib/contentFilter';
+import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { otherSourcesFor } from '../lib/sources';
@@ -498,6 +498,8 @@ export default function AnimeDetail() {
         score: item.score || null,
         imageUrl: image,
         genre: item.genres?.map(g => g.name).join(', ') || '',
+        rating: item.rating || null,
+        isAdult: isAdultWork(item),
         status, notes: '',
         episodes: item.episodes || null,
         chapters: item.chapters || null,
@@ -518,7 +520,15 @@ export default function AnimeDetail() {
 
   const handleFav = () => {
     if (!item) return;
-    toggleFavorite({ id: `mal_${id}`, title: item.title, genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images), score: item.score }, type);
+    toggleFavorite({
+      id: `mal_${id}`,
+      title: item.title,
+      genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
+      rating: item.rating || null,
+      isAdult: isAdultWork(item),
+      imageUrl: getBestImage(item.images),
+      score: item.score,
+    }, type);
     setIsFav(isFavorite(`mal_${id}`, type)); // read back the real saved state
   };
 
