@@ -163,7 +163,7 @@ export default function Discover() {
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
       jikanList(path, { signal, allowFallback: false, allowCache: false, timeoutMs: 3500, maxAttempts: 1 }),
-      searchAllNames(term, type, 24, page),
+      searchAllNames(term, type, 50, page),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
