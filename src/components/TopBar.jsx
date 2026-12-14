@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react';
 import { getNotifications, markAllRead } from '../lib/storage';
+import { isBlockedNotification } from '../lib/contentFilter';
 import { Search, Download, Upload, X, Bell } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
@@ -20,7 +21,7 @@ export default function TopBar() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchVal, setSearchVal] = useState('');
   const [notifOpen, setNotifOpen] = useState(false);
-  const [notifications, setNotifications] = useState(() => getNotifications());
+  const [notifications, setNotifications] = useState(() => getNotifications().filter(n => !isBlockedNotification(n)));
   const fileRef = useRef(null);
   const pageTitle = PAGE_TITLES[location.pathname] || '';
   const unreadCount = notifications.filter(n => !n.read).length;

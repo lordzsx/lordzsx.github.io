@@ -63,6 +63,7 @@ function normalizeMedia(m){
     mal_id: m.idMal || null,
     _anilist_id: m.id,
     _country: m.countryOfOrigin || null,
+    isAdult: !!m.isAdult,
     url: m.idMal ? `https://myanimelist.net/${isManga ? 'manga' : 'anime'}/${m.idMal}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${m.id}`,
     title: (asianComic && m.title?.english) || m.title?.romaji || m.title?.english || m.title?.native || 'Untitled',
     title_english: m.title?.english || null,

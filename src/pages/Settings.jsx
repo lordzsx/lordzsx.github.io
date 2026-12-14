@@ -585,7 +585,7 @@ export default function Settings() {
         </div>
         {isWhitelisted() && (
           <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3 mb-3 text-[11px] leading-relaxed text-amber-200/90">
-            للحساب المصرّح: اضغط مطولاً على شعار My Zord أعلى التطبيق لمدة ثانية لتفعيل محتوى +18 لهذه الجلسة فقط. سيختفي بعد إغلاق التطبيق.
+            للحساب المصرّح: اضغط مطولاً على شعار My Zord أعلى التطبيق لمدة ثانية لتفعيل المحتوى الإضافي لهذه الجلسة فقط. سيختفي بعد إغلاق التطبيق.
           </div>
         )}
         {latest && (

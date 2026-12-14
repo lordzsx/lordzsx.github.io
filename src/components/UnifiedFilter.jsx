@@ -52,6 +52,7 @@ export function FilterTrigger({ value, onOpen, defaultSort = '', summary, classN
 
 export function FilterChips({ value, onChange, options = {}, defaultSort = '' }) {
   const set = (patch) => onChange({ ...value, ...patch });
+  const adultAllowed = canViewAdult();
   const all = [];
   if (value.sort && value.sort !== defaultSort) all.push([`ترتيب: ${(options.sort || DEFAULT_SORTS).find(s => s.value === value.sort)?.label || value.sort}`, () => set({ sort: defaultSort })]);
   value.types.forEach(t => all.push([(options.type || []).find(o => o.value === t)?.label || t, () => set({ types: value.types.filter(x => x !== t) })]));
@@ -60,8 +61,14 @@ export function FilterChips({ value, onChange, options = {}, defaultSort = '' })
   if (value.season) all.push([SEASONS.find(s => s.value === value.season)?.label, () => set({ season: '' })]);
   if (value.rating) all.push([RATINGS.find(r => r.value === value.rating)?.label, () => set({ rating: '' })]);
   if (value.minScore) all.push([`★ ${value.minScore}+`, () => set({ minScore: '' })]);
-  value.genres.forEach(id => all.push([genreById(id)?.ar, () => set({ genres: value.genres.filter(x => x !== id) })]));
-  value.exclude.forEach(id => all.push([`بدون ${genreById(id)?.ar}`, () => set({ exclude: value.exclude.filter(x => x !== id) })]));
+  value.genres.forEach(id => {
+    if (!adultAllowed && WHITELIST_ONLY_GENRES.includes(id)) return;
+    all.push([genreById(id)?.ar, () => set({ genres: value.genres.filter(x => x !== id) })]);
+  });
+  value.exclude.forEach(id => {
+    if (!adultAllowed && WHITELIST_ONLY_GENRES.includes(id)) return;
+    all.push([`بدون ${genreById(id)?.ar}`, () => set({ exclude: value.exclude.filter(x => x !== id) })]);
+  });
   if (!all.length) return null;
   return (
     <div className="flex flex-wrap items-center gap-1.5 mb-3" data-testid="filter-chips">

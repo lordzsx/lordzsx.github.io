@@ -31,10 +31,11 @@ export default function ZordHeader() {
       const on = toggleAdultUnlocked();
       if (on === null) return;
       toast({
-        title: on ? 'تم تفعيل محتوى +18' : 'تم إخفاء محتوى +18',
+        duration: 3000,
+        title: on ? 'تم تفعيل المحتوى الإضافي' : 'تم إخفاء المحتوى الإضافي',
         description: on
           ? 'يظهر الآن لهذه الجلسة فقط، وسيختفي بعد إغلاق التطبيق.'
-          : 'أصبح محتوى +18 مخفياً مرة أخرى.',
+          : 'أصبح المحتوى الإضافي مخفياً مرة أخرى.',
       });
     }, 1200);
   };
@@ -97,7 +98,7 @@ export default function ZordHeader() {
           className="flex items-center gap-2 select-none"
           style={{ textDecoration: 'none' }}
           draggable={false}
-          title={isWhitelisted() && !isAdultUnlocked() ? 'اضغط مطولاً لتفعيل محتوى +18' : undefined}
+          title={isWhitelisted() && !isAdultUnlocked() ? 'اضغط مطولاً لتفعيل المحتوى الإضافي' : undefined}
           onPointerDown={startAdultGesture}
           onPointerUp={cancelAdultGesture}
           onPointerLeave={cancelAdultGesture}

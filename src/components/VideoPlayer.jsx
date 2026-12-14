@@ -97,7 +97,7 @@ function SeekIcon({ fwd, n }) {
 
 // ── Main Component ───────────────────────────────────────────────────────────
 export default function VideoPlayer({
-  malId, animeTitle, totalEpisodes, onBack, imageUrl, local, onWatchOfficial,
+  malId, animeTitle, totalEpisodes, onBack, imageUrl, local, onWatchOfficial, genre = '',
   requestedEpisode = null,
   trailer = null,            // { id, site } — official trailer (YouTube)    // { ep, n } — open this episode (n changes on every request)
   onEpisodeChange,
@@ -420,13 +420,13 @@ export default function VideoPlayer({
       if (!video || !malId || video.paused) return;
       const t = video.currentTime;
       saveP(malId, episode, t);
-      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0) });
+      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, genre, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0) });
       const data = { malId, animeTitle, episodeNumber: episode, currentTime: Math.floor(t), totalEpisodes: epCount || null };
       if (historyIdRef.current) base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
       else base44.entities.WatchHistory.create(data).then(c => { historyIdRef.current = c.id; }).catch(() => {});
     }, SAVE_INTERVAL_MS);
     return () => clearInterval(saveTimerRef.current);
-  }, [episode, malId, animeTitle, epCount, local, imageUrl]);
+  }, [episode, malId, animeTitle, epCount, local, imageUrl, genre]);
 
   // ── Auto-next countdown ───────────────────────────────────────────────────
   useEffect(() => {

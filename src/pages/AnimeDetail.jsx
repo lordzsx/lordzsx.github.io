@@ -518,7 +518,7 @@ export default function AnimeDetail() {
 
   const handleFav = () => {
     if (!item) return;
-    toggleFavorite({ id: `mal_${id}`, title: item.title, imageUrl: getBestImage(item.images), score: item.score }, type);
+    toggleFavorite({ id: `mal_${id}`, title: item.title, genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images), score: item.score }, type);
     setIsFav(isFavorite(`mal_${id}`, type)); // read back the real saved state
   };
 
@@ -891,6 +891,7 @@ export default function AnimeDetail() {
                 <VideoPlayer
                   malId={String(id)}
                   animeTitle={item.title}
+                  genre={item.genres?.map(g => g.name).join(', ') || item.genre || ''}
                   imageUrl={image}
                   totalEpisodes={aired || item.episodes || null}
                   episodeDuration={item.duration ? parseInt(item.duration) || 24 : 24}
@@ -1052,7 +1053,7 @@ export default function AnimeDetail() {
             if (prev?.chapter != null) setMark('manga', id, prev.chapter, true);
             if (next) {
               try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
-              saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
+              saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
                 unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1 });
             }
           }}
@@ -1069,7 +1070,7 @@ export default function AnimeDetail() {
             if (!currentChapter) return;
             if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
             try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
-            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), imageUrl: getBestImage(item.images),
+            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
           }}
           onClose={closeReader}

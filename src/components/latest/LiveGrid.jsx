@@ -59,15 +59,18 @@ export default function LiveGrid({
   clientFilter,
 }) {
   const cached = cacheKey ? readFeed(cacheKey)?.data : null;
-  const [items, setItems] = useState(() => (Array.isArray(cached) ? cached : []));
-  const [loading, setLoading] = useState(!(Array.isArray(cached) && cached.length));
+  // The cache may have been written while the whitelisted session was unlocked.
+  // Re-filter it on every read so closing the app hides those cards immediately.
+  const safeCached = Array.isArray(cached) ? filterItems(cached) : [];
+  const [items, setItems] = useState(() => safeCached);
+  const [loading, setLoading] = useState(!safeCached.length);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
   const [refreshError, setRefreshError] = useState(false);
 
   const pageRef = useRef(1);
-  const seenRef = useRef(new Set((Array.isArray(cached) ? cached : []).map(keyOf)));
+  const seenRef = useRef(new Set(safeCached.map(keyOf)));
   const busyRef = useRef(false);
   const fetchRef = useRef(fetchFn);
   fetchRef.current = fetchFn;

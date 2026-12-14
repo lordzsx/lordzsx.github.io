@@ -1,9 +1,13 @@
 import { useNavigate } from 'react-router-dom';
 import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass } from 'lucide-react';
 import { getFavorites } from '@/lib/storage';
+import { isBlockedStorageItem } from '@/lib/contentFilter';
 
 function readActivity() {
-  try { return JSON.parse(localStorage.getItem('zord_activity_log') || '[]'); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem('zord_activity_log') || '[]')
+      .filter(item => !isBlockedStorageItem(item));
+  } catch { return []; }
 }
 
 function timeAgo(ts) {

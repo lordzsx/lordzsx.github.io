@@ -9,7 +9,7 @@ import React from 'react';
  * for legacy callers via optimistic local cache updates.
  */
 
-import { isBlockedStorageItem } from './contentFilter';
+import { isBlockedStorageItem, isBlockedNotification } from './contentFilter';
 import {
   getLibrarySection, addLibraryItem, updateLibraryItem, deleteLibraryItem,
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
@@ -20,6 +20,15 @@ import {
 const STORAGE_KEY = 'myzord_data';
 
 let _useCloud = false; // true when user is authenticated
+// Parsing the whole library on every getSection() call is costly for large
+// libraries. Keep the parsed object until this tab writes or another tab does.
+let _localCache = null;
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', (e) => {
+    if (!e.key || e.key === STORAGE_KEY) _localCache = null;
+  });
+}
 
 export function enableCloudStorage() { _useCloud = true; }
 export function disableCloudStorage() { _useCloud = false; }
@@ -31,12 +40,15 @@ function getDefaultData() {
 }
 
 function loadLocalData() {
+  if (_localCache) return _localCache;
   const raw = localStorage.getItem(STORAGE_KEY);
-  if (!raw) return getDefaultData();
-  try { return JSON.parse(raw); } catch { return getDefaultData(); }
+  if (!raw) { _localCache = getDefaultData(); return _localCache; }
+  try { _localCache = JSON.parse(raw); } catch { _localCache = getDefaultData(); }
+  return _localCache;
 }
 
 export function saveData(data) {
+  _localCache = data;
   localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   // let open pages (Library, Anime, Manga, Favorites) re-render with fresh data
   try { window.dispatchEvent(new Event('zord_data_changed')); } catch { /* ignore */ }
@@ -55,8 +67,32 @@ export function useLibraryVersion() {
 
 // ─── Section read — returns cached or local data synchronously ───────────────
 
+function favoriteId(item) {
+  return String(item?.originalId ?? item?.malId ?? item?.mal_id ?? item?.id ?? '').replace(/^mal_/, '');
+}
+
+// Favorites keep only a title, so cross-check the matching library row: an
+// adult row is already hidden there, and its favorite must disappear with it.
+function visibleFavorites() {
+  const data = loadLocalData();
+  const blocked = new Set();
+  for (const section of ['anime', 'manga']) {
+    for (const item of data[section] || []) {
+      if (!isBlockedStorageItem(item)) continue;
+      const id = String(item?.malId ?? item?.mal_id ?? item?.id ?? '').replace(/^mal_/, '');
+      if (id) blocked.add(`${section}:${id}`);
+    }
+  }
+  return (data.favorites || []).filter(item => {
+    if (isBlockedStorageItem(item)) return false;
+    const section = item?.type === 'manga' ? 'manga' : 'anime';
+    return !blocked.has(`${section}:${favoriteId(item)}`);
+  });
+}
+
 export function getSection(section) {
   // Return from local cache (populated async by cloud sync)
+  if (section === 'favorites') return visibleFavorites();
   const data = loadLocalData();
   return (data[section] || []).filter(item => !isBlockedStorageItem(item));
 }
@@ -160,7 +196,7 @@ export function deleteItem(section, id) {
 // ─── Favorites ────────────────────────────────────────────────────────────────
 
 export function getFavorites() {
-  return (loadLocalData().favorites || []).filter(item => !isBlockedStorageItem(item));
+  return visibleFavorites();
 }
 
 export function toggleFavorite(item, type) {
@@ -265,10 +301,14 @@ export function importData(file) {
 
 export function getNotifications() {
   const raw = localStorage.getItem('myzord_notifications');
-  return raw ? JSON.parse(raw) : [];
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw).filter(n => !isBlockedNotification(n));
+  } catch { return []; }
 }
 
 export function addNotification(notif) {
+  if (isBlockedNotification(notif)) return;
   const notifications = getNotifications();
   notifications.unshift({ ...notif, id: Date.now().toString(), read: false, createdAt: new Date().toISOString() });
   localStorage.setItem('myzord_notifications', JSON.stringify(notifications.slice(0, 50)));

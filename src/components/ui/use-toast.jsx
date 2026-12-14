@@ -2,7 +2,8 @@
 import { useState, useEffect } from "react";
 
 const TOAST_LIMIT = 20;
-const TOAST_REMOVE_DELAY = 1000000;
+const TOAST_REMOVE_DELAY = 300;
+const TOAST_DEFAULT_DURATION = 5000;
 
 const actionTypes = {
   ADD_TOAST: "ADD_TOAST",
@@ -134,9 +135,12 @@ function toast({ ...props }) {
     },
   });
 
+  const duration = Number(props.duration) || TOAST_DEFAULT_DURATION;
+  const timer = setTimeout(dismiss, duration);
+
   return {
     id,
-    dismiss,
+    dismiss: () => { clearTimeout(timer); dismiss(); },
     update,
   };
 }

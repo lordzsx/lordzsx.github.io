@@ -152,6 +152,27 @@ export default function Discover() {
 
   const abortControllerRef = useRef(null);
 
+  // Text search must not depend on one provider's title matching. Jikan and
+  // AniList are queried together and merged, so alternative names and the
+  // long tail of matches are not silently dropped.
+  const fetchSearchPage = useCallback(async (page, signal) => {
+    const term = expandSearchTerm(search) || search;
+    const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
+    const [jikan, anilist] = await Promise.allSettled([
+      jikanList(path, { signal }),
+      searchAllNames(term, type, 24, page),
+    ]);
+    if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
+    const j = jikan.status === 'fulfilled' ? jikan.value : null;
+    const a = anilist.status === 'fulfilled' ? anilist.value : null;
+    if (!j && !a) throw (jikan.reason || anilist.reason || new Error('search failed'));
+    return {
+      items: filterItems([...(a || []), ...(j?.items || [])]),
+      hasNext: !!(j?.hasNext || (a && a.length >= 24)),
+      total: j?.total ?? null,
+    };
+  }, [search, type]);
+
   const buildUrl = useCallback((p) => {
     if (search) {
       // Acronyms / Arabic community names / near-typos search as the real title.
@@ -198,7 +219,7 @@ export default function Discover() {
     setMoreFailed(false);
     setLoadError(false);
 
-    jikanList(buildUrl(1), { signal: controller.signal })
+    (search ? fetchSearchPage(1, controller.signal) : jikanList(buildUrl(1), { signal: controller.signal }))
       .then(({ items, hasNext, total }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
@@ -212,33 +233,22 @@ export default function Discover() {
         setCurrentPage(2);
         setLoading(false);
       })
-      .catch(async err => {
-        if (err.name === 'AbortError') return;
-        // Jikan is down: a text search can still be served by AniList
-        if (search) {
-          try {
-            const alt = filterItems(await searchAllNames(search, type, 24, 1));
-            if (!controller.signal.aborted && alt.length) {
-              setItems(alt);
-              setHasMore(alt.length >= 24);
-              setCurrentPage(2);
-              setLoading(false);
-              return;
-            }
-          } catch { /* fall through to the error state */ }
-        }
-        if (controller.signal.aborted) return;
+      .catch(err => {
+        if (err?.name === 'AbortError' || controller.signal.aborted) return;
         setLoadError(true);
         setLoading(false);
       });
-  }, [buildUrl, retryTick]);
+  }, [buildUrl, fetchSearchPage, retryTick, search]);
 
   // Load more pages for infinite scroll
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore || moreFailed) return;
     setLoadingMore(true);
     try {
-      const { items, hasNext, total } = await jikanList(buildUrl(currentPage), { signal: abortControllerRef.current?.signal });
+      const signal = abortControllerRef.current?.signal;
+      const { items, hasNext, total } = await (search
+        ? fetchSearchPage(currentPage, signal)
+        : jikanList(buildUrl(currentPage), { signal }));
       const newItems = filterItems(items).filter(item => {
         if (seenIdsRef.current.has(item.mal_id)) return false;
         seenIdsRef.current.add(item.mal_id);
@@ -250,30 +260,12 @@ export default function Discover() {
       setCurrentPage(p => p + 1);
     } catch (err) {
       if (err?.name === 'AbortError') return;
-      // Jikan is down mid-scroll: keep a text search paginating on AniList.
-      if (search) {
-        try {
-          const alt = filterItems(await searchAllNames(search, type, 24, currentPage));
-          const newItems = alt.filter(item => {
-            if (seenIdsRef.current.has(item.mal_id)) return false;
-            seenIdsRef.current.add(item.mal_id);
-            return true;
-          });
-          if (newItems.length) {
-            setItems(prev => [...prev, ...newItems]);
-            setHasMore(alt.length >= 24);
-            setCurrentPage(p => p + 1);
-            return;
-          }
-          if (!alt.length) { setHasMore(false); return; }
-        } catch { /* fall through */ }
-      }
       // stop auto-retrying in a loop; the retry button takes over
       setMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
-  }, [buildUrl, currentPage, hasMore, loadingMore, moreFailed, search, type]);
+  }, [buildUrl, currentPage, fetchSearchPage, hasMore, loadingMore, moreFailed, search]);
 
   // Intersection observer for infinite scroll
   useEffect(() => {

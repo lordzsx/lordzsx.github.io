@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Bell, Trash2, CheckCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getNotifications, markAllRead, deleteNotification, clearAllNotifications } from '../lib/storage';
+import { isBlockedNotification } from '../lib/contentFilter';
 
 // Relative time in Arabic (compact)
 function timeAgo(iso) {
@@ -25,7 +26,7 @@ export default function NotificationsBell() {
   const [items, setItems] = useState([]);
   const ref = useRef(null);
 
-  const refresh = () => setItems(getNotifications());
+  const refresh = () => setItems(getNotifications().filter(n => !isBlockedNotification(n)));
   useEffect(() => { if (open) refresh(); }, [open]);
 
   useEffect(() => {

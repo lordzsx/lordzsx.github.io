@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Share2, Newspaper, Loader2 } from 'lucide-react';
 import NewsWorkCard from '@/components/NewsWorkCard';
+import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { articleKey, timeAgo, CAT_COLOR, NEWS_CACHE_KEY } from './News';
 
 /** Quick-facts block for news not tied to an anime/manga in the app (games, films, industry…). */
@@ -27,7 +28,10 @@ export default function NewsArticle() {
   const { key } = useParams();
   const navigate = useNavigate();
   const [a, setA] = useState(() => {
-    try { return (JSON.parse(sessionStorage.getItem(NEWS_CACHE_KEY) || 'null')?.articles || []).find(x => articleKey(x) === key) || null; } catch { return null; }
+    try {
+      const found = (JSON.parse(sessionStorage.getItem(NEWS_CACHE_KEY) || 'null')?.articles || []).find(x => articleKey(x) === key);
+      return found && !isBlockedStorageItem({ title: found.headline, genre: found.summary }) ? found : null;
+    } catch { return null; }
   });
   const [state, setState] = useState(a ? 'ok' : 'loading');
   const [imgOk, setImgOk] = useState(true);
@@ -40,8 +44,9 @@ export default function NewsArticle() {
       .then(j => {
         try { sessionStorage.setItem(NEWS_CACHE_KEY, JSON.stringify(j)); } catch { /* full */ }
         const found = (j?.articles || []).find(x => articleKey(x) === key);
-        setA(found || null);
-        setState(found ? 'ok' : 'missing');
+        const visible = found && !isBlockedStorageItem({ title: found.headline, genre: found.summary }) ? found : null;
+        setA(visible);
+        setState(visible ? 'ok' : 'missing');
       })
       .catch(() => setState('missing'));
   }, [key]);  

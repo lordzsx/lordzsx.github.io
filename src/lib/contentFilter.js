@@ -104,50 +104,182 @@ export function adultGenreIds() {
   return canViewAdult() ? all.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id)) : all;
 }
 
-export function isBlocked(item) {
-  if (canViewAdult()) {
-    const gs = [...(item?.genres || []), ...(item?.explicit_genres || [])];
-    return gs.some(g => ALWAYS_BLOCKED_GENRE_IDS.includes(g.mal_id));
+const ALWAYS_BLOCKED_GENRE_NAMES = new Set([
+  'boys love', 'girls love', "boys' love", "girls' love", 'shounen ai', 'shoujo ai',
+]);
+
+function normalizeText(value) {
+  return String(value ?? '')
+    .toLowerCase()
+    .replace(/[أإآ]/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function textOf(value) {
+  if (value == null) return '';
+  if (typeof value === 'string' || typeof value === 'number') return String(value);
+  if (Array.isArray(value)) return value.map(textOf).join(' ');
+  if (typeof value === 'object') {
+    return [value.name, value.title, value.genre, value.label, value.mal_id, value.id]
+      .map(textOf).join(' ');
   }
+  return '';
+}
+
+/** True when text contains a blocked adult/NSFW term. */
+export function hasBlockedText(value) {
+  const text = normalizeText(textOf(value));
+  if (!text) return false;
+  return BLOCKED_KEYWORDS.some((kw) => text.includes(normalizeText(kw)));
+}
+
+function hasBlockedRating(value) {
+  const rating = normalizeText(value);
+  if (!rating) return false;
+  if (RATING_LIST.some((r) => rating === normalizeText(r))) return true;
+  return /(?:^|\b)(rx|hentai|erotica|erotic|pornographic|porn|explicit)(?:\b|$)/.test(rating);
+}
+
+function genreId(value) {
+  if (value == null) return null;
+  if (typeof value === 'number') return value;
+  if (typeof value === 'string') return /^\d+$/.test(value) ? Number(value) : null;
+  const raw = value.mal_id ?? value.id;
+  return raw == null || raw === '' ? null : Number(raw);
+}
+
+function genreName(value) {
+  if (value == null) return '';
+  if (typeof value === 'string') return normalizeText(value);
+  return normalizeText(value.name || value.title || value.label || '');
+}
+
+function isAlwaysBlockedGenre(value) {
+  const id = genreId(value);
+  if (id != null && ALWAYS_BLOCKED_GENRE_IDS.includes(id)) return true;
+  return ALWAYS_BLOCKED_GENRE_NAMES.has(genreName(value));
+}
+
+function isBlockedGenreValue(value) {
+  if (value == null) return false;
+  const id = genreId(value);
+  if (id != null && BLOCKED_GENRE_IDS.has(id)) return true;
+  if (isAlwaysBlockedGenre(value)) return true;
+  return hasBlockedText(value);
+}
+
+function itemGenres(item) {
+  return [
+    ...(item?.genres || []),
+    ...(item?.explicit_genres || []),
+    ...(item?.themes || []),
+    ...(item?.demographics || []),
+  ];
+}
+
+const BLOCKED_IDS_KEY = 'zord_blocked_ids';
+let _blockedIds = null;
+
+function readBlockedIds() {
+  if (_blockedIds) return _blockedIds;
+  try {
+    const parsed = JSON.parse(localStorage.getItem(BLOCKED_IDS_KEY) || 'null');
+    _blockedIds = {
+      anime: Array.isArray(parsed?.anime) ? parsed.anime.map(String) : [],
+      manga: Array.isArray(parsed?.manga) ? parsed.manga.map(String) : [],
+    };
+  } catch {
+    _blockedIds = { anime: [], manga: [] };
+  }
+  return _blockedIds;
+}
+
+function sectionOf(item) {
+  const section = String(item?.section || '').toLowerCase();
+  if (section === 'manga' || section === 'manhwa' || section === 'manhua') return 'manga';
+  if (section === 'anime') return 'anime';
+  const type = String(item?.type || '').toLowerCase();
+  if (['manga', 'manhwa', 'manhua', 'novel', 'light novel', 'one-shot', 'doujinshi'].includes(type)) return 'manga';
+  if (['tv', 'movie', 'ova', 'ona', 'special', 'tv short', 'music', 'anime'].includes(type)) return 'anime';
+  return null;
+}
+
+function itemId(item) {
+  return String(item?.mal_id ?? item?.malId ?? item?.originalId ?? item?.id ?? '').replace(/^mal_/, '');
+}
+
+// Remember the identity of a restricted work so title-only rows (favorites,
+// notifications, continue entries) stay hidden even when they carry no genre.
+function rememberBlockedId(item) {
+  if (canViewAdult()) return;
+  const id = itemId(item);
+  if (!id) return;
+  const section = sectionOf(item);
+  const ids = readBlockedIds();
+  let changed = false;
+  for (const bucket of section ? [section] : ['anime', 'manga']) {
+    if (!ids[bucket].includes(id)) { ids[bucket].push(id); changed = true; }
+  }
+  if (!changed) return;
+  try { localStorage.setItem(BLOCKED_IDS_KEY, JSON.stringify(ids)); } catch { /* ignore */ }
+}
+
+function isBlockedId(item) {
+  const id = itemId(item);
+  if (!id) return false;
+  const ids = readBlockedIds();
+  const section = sectionOf(item);
+  if (section) return ids[section].includes(id);
+  return ids.anime.includes(id) || ids.manga.includes(id);
+}
+
+function isBlockedInternal(item) {
   if (!item) return true;
 
-  // Check rating — hard block on Rx
-  if (item.rating && BLOCKED_RATINGS.has(item.rating)) return true;
-
-  // Check explicit_genres array (Jikan marks these separately for a reason)
-  if (item.explicit_genres?.some(g => BLOCKED_GENRE_IDS.has(g.mal_id))) return true;
-
-  // Check primary genres only
-  const genres = [
-    ...(item.genres || []),
-    ...(item.explicit_genres || []),
-  ];
-
-  for (const g of genres) {
-    if (BLOCKED_GENRE_IDS.has(g.mal_id)) return true;
-    const gname = (g.name || '').toLowerCase();
-    if (BLOCKED_KEYWORDS.some(kw => gname.includes(kw))) return true;
+  const genres = itemGenres(item);
+  if (canViewAdult()) {
+    return genres.some(isAlwaysBlockedGenre) || (item.tags || []).some(isAlwaysBlockedGenre);
   }
 
-  // Check title for hard keywords only
-  const title = ((item.title || '') + ' ' + (item.title_english || '')).toLowerCase();
-  if (BLOCKED_KEYWORDS.some(kw => title.includes(kw))) return true;
+  if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
+  if (isBlockedId(item)) return true;
 
-  // Block Music type (not relevant to anime/manga library)
+  const rating = item.rating ?? item.contentRating ?? item.content_rating ?? item.attributes?.contentRating;
+  if (hasBlockedRating(rating)) return true;
+
+  if (genres.some(isBlockedGenreValue)) return true;
+  if ((item.tags || []).some(isBlockedGenreValue)) return true;
+
+  const titles = [
+    item.title, item.title_english, item.title_romaji, item.title_japanese,
+    ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : []),
+  ];
+  if (hasBlockedText(titles)) return true;
+
+  // Music entries are irrelevant to an anime/manga library.
   if (item.type === 'Music') return true;
 
   return false;
 }
 
+export function isBlocked(item) {
+  const blocked = isBlockedInternal(item);
+  if (blocked) rememberBlockedId(item);
+  return blocked;
+}
+
 /**
- * Filter an array of Jikan API items
+ * Filter an array of Jikan/AniList/MangaDex items.
  */
 export function filterItems(items = []) {
   return items.filter(item => !isBlocked(item));
 }
 
 /**
- * Clean blocked items from local storage data object
+ * Clean blocked items from local storage data object.
  */
 export function cleanStorageData(data) {
   if (canViewAdult()) return data;
@@ -161,19 +293,48 @@ export function cleanStorageData(data) {
 }
 
 /**
- * Check a stored library item (our own schema) — only block true adult content
+ * Check a stored library item (our own schema).
+ * Library rows keep genres as one comma-separated string, so names and Arabic
+ * labels must be checked as well as MAL genre ids.
  */
-export function isBlockedStorageItem(item) {
+function isBlockedStorageItemInternal(item) {
   if (canViewAdult()) return false;
-  const combined = ((item.title || '') + ' ' + (item.genre || '')).toLowerCase();
-  return BLOCKED_KEYWORDS.some(kw => combined.includes(kw));
+  if (!item) return true;
+  if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
+  if (isBlockedId(item)) return true;
+
+  const rating = item.rating ?? item.contentRating ?? item.content_rating ?? item.attributes?.contentRating;
+  if (hasBlockedRating(rating)) return true;
+  if (itemGenres(item).some(isBlockedGenreValue)) return true;
+  if ((item.tags || []).some(isBlockedGenreValue)) return true;
+
+  return hasBlockedText([
+    item.title, item.title_english, item.genre, item.genres,
+    item.tags, item.rating, item.contentRating, item.content_rating,
+  ]);
 }
 
-/**
- * Check blocked genres from genre name string
- */
+export function isBlockedStorageItem(item) {
+  const blocked = isBlockedStorageItemInternal(item);
+  if (blocked) rememberBlockedId(item);
+  return blocked;
+}
+
+/** Notifications and activity rows can carry a title or a message. */
+export function isBlockedNotification(notification) {
+  if (canViewAdult()) return false;
+  if (!notification) return true;
+  return isBlockedStorageItem({
+    title: notification.title,
+    type: notification.type,
+    section: notification.section,
+    genre: [notification.message, notification.genre].filter(Boolean).join(' '),
+    isAdult: notification.isAdult,
+  });
+}
+
+/** Check blocked genres from a genre name string. */
 export function hasBlockedGenre(genreString = '') {
   if (canViewAdult()) return false;
-  const lower = genreString.toLowerCase();
-  return BLOCKED_KEYWORDS.some(kw => lower.includes(kw));
+  return hasBlockedText(genreString);
 }

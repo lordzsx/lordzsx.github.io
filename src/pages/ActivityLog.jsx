@@ -2,16 +2,19 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
+import { isBlockedStorageItem } from '@/lib/contentFilter';
 
 const MAX_LOG = 30;
 
 function getLog() {
   try {
-    return JSON.parse(localStorage.getItem('zord_activity_log') || '[]');
+    const log = JSON.parse(localStorage.getItem('zord_activity_log') || '[]');
+    return log.filter(item => !isBlockedStorageItem(item));
   } catch { return []; }
 }
 
 export function addToActivityLog(item) {
+  if (isBlockedStorageItem(item)) return;
   try {
     let log = getLog();
     log = log.filter(i => i.id !== item.id);

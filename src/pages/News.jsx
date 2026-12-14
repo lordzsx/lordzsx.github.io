@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Newspaper } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+import { isBlockedStorageItem } from '@/lib/contentFilter';
 
 /**
  * News — anime / manga / movies / games news in Arabic.
@@ -115,15 +116,18 @@ export default function News() {
   useEffect(() => { load(); }, []);
   useEffect(() => { try { sessionStorage.setItem(CAT_KEY, cat); } catch { /* ignore */ } }, [cat]);
 
+  const visibleArticles = useMemo(() => (data?.articles || [])
+    .filter(a => a.image_url && !isBlockedStorageItem({ title: a.headline, genre: a.summary })), [data]);
+
   const articles = useMemo(() => {
-    const all = (data?.articles || []).filter(a => a.image_url).sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+    const all = visibleArticles.slice().sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
     const needle = q.trim().toLowerCase();
     return all.filter((a) => {
       if (cat !== 'الكل' && a.category !== cat) return false;
       if (!needle) return true;
       return `${a.headline} ${a.summary} ${a.source_name}`.toLowerCase().includes(needle);
     });
-  }, [data, cat, q]);
+  }, [visibleArticles, cat, q]);
 
   useEffect(() => { setShown(12); }, [cat, q]);
   useEffect(() => {
@@ -135,10 +139,10 @@ export default function News() {
   });
 
   const counts = useMemo(() => {
-    const c = { 'الكل': (data?.articles || []).filter(a => a.image_url).length };
-    (data?.articles || []).filter(a => a.image_url).forEach((a) => { c[a.category] = (c[a.category] || 0) + 1; });
+    const c = { 'الكل': visibleArticles.length };
+    visibleArticles.forEach((a) => { c[a.category] = (c[a.category] || 0) + 1; });
     return c;
-  }, [data]);
+  }, [visibleArticles]);
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">

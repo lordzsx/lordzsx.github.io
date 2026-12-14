@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
@@ -23,6 +23,7 @@ const ALL_STATUSES = ['الكل', 'يشاهد/يقرأ', 'مكتمل', 'لاحق
 
 const WATCHING = ['يشاهد حالياً', 'يقرأ حالياً'];
 const PLAN = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
+const LIB_PAGE_SIZE = 60;
 
 // One matcher drives both the per-tab counts and the grid, for every view.
 function statusMatch(label, item, favorites) {
@@ -128,7 +129,7 @@ function useSmartSearch(section, searchQuery) {
 }
 
 export default function Library() {
-  useLibraryVersion(); // re-render when cloud sync refreshes the cache
+  const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   useScrollRestoration('library');
   const [savedLib] = useState(() => loadPageState('library') || {});
@@ -148,9 +149,17 @@ export default function Library() {
   const [minScore, setMinScore] = useState('');
   const [yearFilter, setYearFilter] = useState('');
   const [advOpen, setAdvOpen] = useState(false);
+  const [visibleCount, setVisibleCount] = useState(LIB_PAGE_SIZE);
+  const loadMoreRef = useRef(null);
 
   useEffect(() => { localStorage.setItem('zord_lib_sort', sortBy); }, [sortBy]);
   useEffect(() => { savePageState('library', { section, activeStatus, search, typeFilter, genreFilter }); }, [section, activeStatus, search, typeFilter, genreFilter]);
+
+  // Every new view starts from the first batch, so a filter never mounts
+  // thousands of cards at once.
+  useEffect(() => {
+    setVisibleCount(LIB_PAGE_SIZE);
+  }, [section, activeStatus, search, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, sortBy]);
 
   // Smart sticky header + floating selection FAB
   const lastScrollY = useRef(0);
@@ -175,18 +184,33 @@ export default function Library() {
   const activeTab = statuses.includes(activeStatus) ? activeStatus : 'الكل';
 
   // Every item carries its real section so nothing merges anime with manga.
-  const animeItems = getSection('anime').map(i => ({ ...i, section: 'anime' }));
-  const mangaItems = getSection('manga').map(i => ({ ...i, section: 'manga' }));
+  const animeItems = useMemo(
+    () => getSection('anime').map(i => ({ ...i, section: 'anime' })),
+    [libVersion],
+  );
+  const mangaItems = useMemo(
+    () => getSection('manga').map(i => ({ ...i, section: 'manga' })),
+    [libVersion],
+  );
   const allItems = section === 'anime' ? animeItems : mangaItems;
 
-  const favorites = getFavorites();
+  const favorites = useMemo(() => getFavorites(), [libVersion]);
   // Only the genres/tags that exist in the current section (anime and manga are separate)
-  const libGenres = presentGenreIds(allItems);
+  const libGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
 
-  const statusCounts = {};
-  statuses.forEach(label => { statusCounts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length; });
+  const statusCounts = useMemo(() => {
+    const counts = {};
+    const statusesForSection = section === 'anime' ? ANIME_STATUSES : MANGA_STATUSES;
+    statusesForSection.forEach(label => {
+      counts[label] = allItems.filter(i => statusMatch(label, i, favorites)).length;
+    });
+    return counts;
+  }, [allItems, favorites, section]);
 
-  const availableTypes = Array.from(new Set(allItems.map(i => i.type).filter(Boolean)));
+  const availableTypes = useMemo(
+    () => Array.from(new Set(allItems.map(i => i.type).filter(Boolean))),
+    [allItems],
+  );
 
   const firstSectionChange = useRef(true);
   useEffect(() => {
@@ -194,15 +218,15 @@ export default function Library() {
     setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter('');
   }, [section]);
 
-  const filtered = allItems.filter(item => {
+  const filtered = useMemo(() => allItems.filter(item => {
     const matchStatus = statusMatch(activeTab, item, favorites);
     const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
     const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
     const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter });
     return matchStatus && matchSearch && matchType && matchExtra;
-  });
+  }), [allItems, activeTab, favorites, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter]);
 
-  const sortedFiltered = (() => {
+  const sortedFiltered = useMemo(() => {
     const a = [...filtered];
     const addedAt = (it) => { const t = new Date(it.createdAt || it.id || 0).getTime(); return isNaN(t) ? 0 : t; };
     const name = (it) => getDisplayTitle(it) || it.title || '';
@@ -217,8 +241,22 @@ export default function Library() {
       default:           a.sort((x, y) => addedAt(y) - addedAt(x));
     }
     return a;
-  })();
-  const grouped = groupByFranchise(sortedFiltered);
+  }, [filtered, sortBy]);
+  const grouped = useMemo(() => groupByFranchise(sortedFiltered), [sortedFiltered]);
+  const visibleGroups = grouped.slice(0, visibleCount);
+
+  // Load the next batch just before the user reaches the end of the grid.
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || visibleCount >= grouped.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      if (entries[0].isIntersecting) {
+        setVisibleCount(count => Math.min(count + LIB_PAGE_SIZE, grouped.length));
+      }
+    }, { rootMargin: '600px' });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [visibleCount, grouped.length]);
 
   const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter };
   const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); };
@@ -384,7 +422,7 @@ export default function Library() {
              standalone work, so every row keeps the same level top and bottom and
              a newly added work fills the next cell from the right. */
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
-            {grouped.map((group, gi) => {
+            {visibleGroups.map((group, gi) => {
               const groupSection = group[0].section || 'anime';
               if (group.length > 1) {
                 return (
@@ -419,6 +457,16 @@ export default function Library() {
                 />
               );
             })}
+          </div>
+        )}
+        {filtered.length > 0 && visibleCount < grouped.length && (
+          <div ref={loadMoreRef} className="flex justify-center pt-5">
+            <button
+              onClick={() => setVisibleCount(count => Math.min(count + LIB_PAGE_SIZE, grouped.length))}
+              className="px-5 py-2.5 rounded-xl text-xs font-black text-white border border-border/40 bg-muted/20 active:scale-95 transition-transform"
+            >
+              عرض المزيد ({grouped.length - visibleCount})
+            </button>
           </div>
         )}
       </div>

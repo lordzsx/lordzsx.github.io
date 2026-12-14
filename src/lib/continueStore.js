@@ -1,15 +1,20 @@
 // "Continue watching / reading" — saved only on this device (localStorage).
 // One entry per work: { key, type, malId, title, imageUrl, unit, number, page, pages, time, duration, chapterId, at }
+import { isBlockedStorageItem } from './contentFilter';
+
 const KEY = 'zord_continue';
 const MAX = 40;
 const EVENT = 'zord_continue_changed';
 
 export function getContinue() {
-  try { return JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { return []; }
+  try {
+    return JSON.parse(localStorage.getItem(KEY) || '[]')
+      .filter(entry => !isBlockedStorageItem(entry));
+  } catch { return []; }
 }
 
 export function saveContinue(entry) {
-  if (!entry?.type || !entry?.malId) return;
+  if (!entry?.type || !entry?.malId || isBlockedStorageItem(entry)) return;
   const key = `${entry.type}:${entry.malId}`;
   const list = getContinue().filter(e => e.key !== key);
   list.unshift({ ...entry, key, at: Date.now() });
