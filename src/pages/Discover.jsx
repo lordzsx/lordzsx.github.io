@@ -159,7 +159,10 @@ export default function Discover() {
     const term = expandSearchTerm(search) || search;
     const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
     const [jikan, anilist] = await Promise.allSettled([
-      jikanList(path, { signal }),
+      // Text search must paginate from Jikan itself. Letting the AniList
+      // fallback answer page 2 used to end the search after 26 works even
+      // though Jikan had thousands of matches.
+      jikanList(path, { signal, allowFallback: false, allowCache: false, timeoutMs: 3500, maxAttempts: 1 }),
       searchAllNames(term, type, 24, page),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
@@ -168,8 +171,11 @@ export default function Discover() {
     if (!j && !a) throw (jikan.reason || anilist.reason || new Error('search failed'));
     return {
       items: filterItems([...(a || []), ...(j?.items || [])]),
-      hasNext: !!(j?.hasNext || (a && a.length >= 24)),
+      // When Jikan fails, keep the page open for retry instead of declaring
+      // the end based on AniList's much smaller result set.
+      hasNext: j ? j.hasNext : false,
       total: j?.total ?? null,
+      jikanUnavailable: !j,
     };
   }, [search, type]);
 
@@ -220,7 +226,7 @@ export default function Discover() {
     setLoadError(false);
 
     (search ? fetchSearchPage(1, controller.signal) : jikanList(buildUrl(1), { signal: controller.signal }))
-      .then(({ items, hasNext, total }) => {
+      .then(({ items, hasNext, total, jikanUnavailable }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
           if (seenIdsRef.current.has(item.mal_id)) return false;
@@ -230,7 +236,8 @@ export default function Discover() {
         setItems(newItems);
         setHasMore(hasNext);
         setTotalResults(total ?? null);
-        setCurrentPage(2);
+        setCurrentPage(jikanUnavailable ? 1 : 2);
+        setMoreFailed(!!jikanUnavailable);
         setLoading(false);
       })
       .catch(err => {
@@ -241,22 +248,28 @@ export default function Discover() {
   }, [buildUrl, fetchSearchPage, retryTick, search]);
 
   // Load more pages for infinite scroll
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore || moreFailed) return;
+  const loadMore = useCallback(async (force = false) => {
+    if (loadingMore || (!force && (!hasMore || moreFailed))) return;
     setLoadingMore(true);
     try {
       const signal = abortControllerRef.current?.signal;
-      const { items, hasNext, total } = await (search
+      const result = await (search
         ? fetchSearchPage(currentPage, signal)
         : jikanList(buildUrl(currentPage), { signal }));
+      const { items, hasNext, total, jikanUnavailable } = result;
       const newItems = filterItems(items).filter(item => {
         if (seenIdsRef.current.has(item.mal_id)) return false;
         seenIdsRef.current.add(item.mal_id);
         return true;
       });
-      setItems(prev => [...prev, ...newItems]);
+      if (newItems.length) setItems(prev => [...prev, ...newItems]);
+      if (total != null) setTotalResults(prev => (prev == null ? total : Math.max(prev, total)));
+      if (jikanUnavailable) {
+        // Keep currentPage so the retry asks for the same page from Jikan.
+        setMoreFailed(true);
+        return;
+      }
       setHasMore(hasNext);
-      if (total != null) setTotalResults(total);
       setCurrentPage(p => p + 1);
     } catch (err) {
       if (err?.name === 'AbortError') return;
@@ -437,9 +450,9 @@ export default function Discover() {
           <div ref={loaderRef} className="h-16 flex items-center justify-center">
             {loadingMore && <Loader2 size={20} className="text-neon animate-spin" />}
             {moreFailed && !loadingMore && (
-              <button onClick={() => setMoreFailed(false)} className="text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">إعادة المحاولة</button>
+              <button onClick={() => loadMore(true)} className="text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">إعادة المحاولة</button>
             )}
-            {!hasMore && items.length > 0 && (
+            {!hasMore && !moreFailed && items.length > 0 && (
               <p className="text-xs text-muted-foreground">وصلت إلى نهاية النتائج</p>
             )}
           </div>

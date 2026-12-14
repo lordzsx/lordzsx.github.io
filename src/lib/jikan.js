@@ -111,11 +111,11 @@ const abortError = () => {
 };
 
 /** Jikan only: retries transient failures; 429 gives up at once. */
-async function fetchJikan(path, signal) {
+async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs = ATTEMPT_TIMEOUT } = {}) {
   let lastErr;
-  for (let attempt = 0; attempt < MAX_ATTEMPTS; attempt++) {
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (signal?.aborted) throw abortError();
-    const link = linkSignals(signal, ATTEMPT_TIMEOUT);
+    const link = linkSignals(signal, timeoutMs);
     let retryAfterMs = 0;
     let stop = false;
     try {
@@ -142,7 +142,7 @@ async function fetchJikan(path, signal) {
       link.done();
     }
     if (stop) break;
-    if (attempt < MAX_ATTEMPTS - 1) {
+    if (attempt < maxAttempts - 1) {
       await new Promise(r => setTimeout(r, retryAfterMs || BASE_DELAY * Math.pow(2, attempt)));
     }
   }
@@ -153,7 +153,7 @@ async function fetchJikan(path, signal) {
  * Live fetch: Jikan first; AniList backup races in after hedgeDelay() or as
  * soon as Jikan fails. First good answer wins and is cached.
  */
-function fetchLive(path, { signal } = {}) {
+function fetchLive(path, { signal, allowFallback = true, timeoutMs, maxAttempts } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let jikanErr = null;
@@ -171,7 +171,7 @@ function fetchLive(path, { signal } = {}) {
       if (jikanDone && jikanErr && fbState === 'failed') finish(reject, jikanErr);
     };
     const startFallback = () => {
-      if (fbState !== 'idle' || settled) return;
+      if (!allowFallback || fbState !== 'idle' || settled) return;
       fbState = 'running';
       anilistFallback(path)
         .then(fb => {
@@ -189,7 +189,7 @@ function fetchLive(path, { signal } = {}) {
     const delay = hedgeDelay();
     if (delay === 0) startFallback(); else hedgeTimer = setTimeout(startFallback, delay);
     const t0 = Date.now();
-    fetchJikan(path, signal)
+    fetchJikan(path, signal, { timeoutMs, maxAttempts })
       .then(json => {
         jikanDone = true;
         noteJikanOk(Date.now() - t0);
@@ -201,7 +201,8 @@ function fetchLive(path, { signal } = {}) {
         if (err?.name === 'AbortError') { finish(reject, err); return; }
         noteJikanFail();
         jikanErr = err;
-        if (fbState === 'idle') startFallback();
+        if (!allowFallback) finish(reject, err);
+        else if (fbState === 'idle') startFallback();
         else maybeFail();
       });
   });
@@ -254,7 +255,7 @@ const isDetailPath = (path) => /^\/(anime|manga)\/\d+$/.test(path);
  * Cached data (fresh or stale) is returned instantly; a stale cache triggers
  * a silent background refresh. With no cache, it fetches live.
  */
-export async function jikanGet(path, { signal, allowCache = true, priority } = {}) {
+export async function jikanGet(path, { signal, allowCache = true, allowFallback = true, priority, timeoutMs, maxAttempts } = {}) {
   if (allowCache) {
     const cached = readCache(path);
     if (cached) {
@@ -268,7 +269,7 @@ export async function jikanGet(path, { signal, allowCache = true, priority } = {
   // reject another caller's request.)
   if (!signal && inflight.has(path)) return inflight.get(path);
   const high = priority ?? isDetailPath(path);
-  const p = schedule(() => fetchLive(path, { signal }), high, signal);
+  const p = schedule(() => fetchLive(path, { signal, allowFallback, timeoutMs, maxAttempts }), high, signal);
   if (signal) return p;
   const shared = p.finally(() => inflight.delete(path));
   inflight.set(path, shared);

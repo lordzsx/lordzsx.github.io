@@ -9,8 +9,10 @@ import { getDisplayTitle } from '../lib/titleSystem';
 import { expandSearchTerm } from '../lib/searchAliases';
 import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
 import LibraryMark from './media/LibraryMark';
+import LibraryLegend from './media/LibraryLegend';
 
-const QUICK_LIMIT = 20;
+const JIKAN_LIMIT = 25; // Jikan's max per page
+const QUICK_LIMIT = 50;  // AniList can return 50 per page
 
 const GENRES_LIST = [
   { id: 1, name: 'اكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
@@ -91,8 +93,8 @@ export default function GlobalSearch({ open, onClose }) {
         // Adult genres stay excluded until the authorized account unlocks them.
         const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
         const [animeJson, mangaJson, alA, alM] = await Promise.all([
-          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),
-          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),
+          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=${JIKAN_LIMIT}${safeQ}`)),
+          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=${JIKAN_LIMIT}${safeQ}`)),
           safe(searchAllNames(q, 'anime', QUICK_LIMIT)),
           safe(searchAllNames(q, 'manga', QUICK_LIMIT)),
         ]);
@@ -110,8 +112,8 @@ export default function GlobalSearch({ open, onClose }) {
           }
           return out;
         };
-        setAnimeResults(filterItems(merge(animeJson?.data, alA)).slice(0, QUICK_LIMIT));
-        setMangaResults(filterItems(merge(mangaJson?.data, alM)).slice(0, QUICK_LIMIT));
+        setAnimeResults(filterItems(merge(animeJson?.data, alA)));
+        setMangaResults(filterItems(merge(mangaJson?.data, alM)));
         setLoading(false);
         // Characters load only after anime+manga are on screen, through the
         // same client (cache + retries + AniList fallback).
@@ -227,6 +229,7 @@ export default function GlobalSearch({ open, onClose }) {
             <div className="overflow-y-auto flex-1 pb-6" dir="rtl">
               {query ? (
                 <div className="px-4 pt-4 space-y-5">
+                  <LibraryLegend className="-mt-1" />
                   {alias && alias.toLowerCase() !== query.trim().toLowerCase() && (
                     <div className="flex items-center gap-1.5 -mt-1 text-[11px] text-muted-foreground">
                       <span className="text-primary font-bold">بحث ذكي:</span>
