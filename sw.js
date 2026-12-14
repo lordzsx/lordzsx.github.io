@@ -18,6 +18,7 @@ self.addEventListener('install', (event) => {
 });
 
 // Keep only the assets the live index.html points at.
+let pruneScheduled = false;
 async function pruneStaleAssets() {
   try {
     const cache = await caches.open(SHELL);
@@ -58,7 +59,13 @@ self.addEventListener('fetch', (event) => {
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
-            caches.open(SHELL).then((c) => c.put('/', copy)).catch(() => undefined);
+            // Refresh the shell, then (once per SW lifetime) drop assets the
+            // new build no longer references. This is what keeps a deploy from
+            // leaving old bundles behind on the device.
+            caches.open(SHELL)
+              .then((c) => c.put('/', copy))
+              .then(() => (pruneScheduled ? undefined : (pruneScheduled = true, pruneStaleAssets())))
+              .catch(() => undefined);
           }
           return res;
         })
