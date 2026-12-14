@@ -209,34 +209,50 @@ const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(
 } } }`;
 const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');
 
-/** AniList search (matches English, Romaji, Japanese and synonyms), shaped like Jikan items. */
-export async function searchAllNames(q, type, perPage = 20, page = 1) {
+function mapSearchMedia(m) {
+  const isManga = m.type === 'MANGA';
+  const asian = isManga && ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
+  return {
+    mal_id: m.idMal,
+    _country: m.countryOfOrigin || null,
+    // English first for Korean manhwa / Chinese manhua, otherwise the primary name.
+    title: (asian && m.title?.english) || m.title?.romaji || m.title?.english,
+    title_english: m.title?.english || null,
+    title_romaji: m.title?.romaji || null,
+    title_japanese: m.title?.native || null,
+    title_synonyms: m.synonyms || [],
+    type: isManga && m.format === 'MANGA' && m.countryOfOrigin === 'KR' ? 'Manhwa'
+      : isManga && m.format === 'MANGA' && ['CN', 'TW'].includes(m.countryOfOrigin) ? 'Manhua'
+      : m.format === 'TV' ? 'TV'
+      : m.format ? m.format.charAt(0) + m.format.slice(1).toLowerCase().replace('_', ' ') : null,
+    score: m.averageScore ? +(m.averageScore / 10).toFixed(2) : null,
+    year: m.startDate?.year || null,
+    episodes: m.episodes, chapters: m.chapters,
+    images: { jpg: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large }, webp: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large } },
+  };
+}
+
+async function searchAllNamesRaw(q, type, perPage, page) {
   const d = await gql(canViewAdult() ? SEARCH_Q_ADULT : SEARCH_Q, {
     q,
     type: type === 'manga' ? 'MANGA' : 'ANIME',
     page: Math.max(1, page),
     perPage: Math.min(Math.max(1, perPage), 50),
   });
-  return (d?.Page?.media || []).filter(m => m.idMal).map(m => {
-    const isManga = m.type === 'MANGA';
-    const asian = isManga && ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
-    return {
-      mal_id: m.idMal,
-      _country: m.countryOfOrigin || null,
-      // English first for Korean manhwa / Chinese manhua, otherwise the primary name.
-      title: (asian && m.title?.english) || m.title?.romaji || m.title?.english,
-      title_english: m.title?.english || null,
-      title_romaji: m.title?.romaji || null,
-      title_japanese: m.title?.native || null,
-      title_synonyms: m.synonyms || [],
-      type: isManga && m.format === 'MANGA' && m.countryOfOrigin === 'KR' ? 'Manhwa'
-        : isManga && m.format === 'MANGA' && ['CN', 'TW'].includes(m.countryOfOrigin) ? 'Manhua'
-        : m.format === 'TV' ? 'TV'
-        : m.format ? m.format.charAt(0) + m.format.slice(1).toLowerCase().replace('_', ' ') : null,
-      score: m.averageScore ? +(m.averageScore / 10).toFixed(2) : null,
-      year: m.startDate?.year || null,
-      episodes: m.episodes, chapters: m.chapters,
-      images: { jpg: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large }, webp: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large } },
-    };
-  });
+  const media = (d?.Page?.media || []).filter(m => m.idMal);
+  return {
+    items: media.map(mapSearchMedia),
+    hasNext: !!d?.Page?.pageInfo?.hasNextPage,
+    total: d?.Page?.pageInfo?.total ?? null,
+  };
+}
+
+/** AniList search (matches English, Romaji, Japanese and synonyms), shaped like Jikan items. */
+export async function searchAllNames(q, type, perPage = 20, page = 1) {
+  return (await searchAllNamesRaw(q, type, perPage, page)).items;
+}
+
+/** Same search with pagination metadata, so a provider outage cannot end the result list early. */
+export async function searchAllNamesPage(q, type, perPage = 20, page = 1) {
+  return searchAllNamesRaw(q, type, perPage, page);
 }

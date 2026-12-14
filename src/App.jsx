@@ -77,8 +77,19 @@ function AuthPages() {
   const { pathname } = useLocation();
   if (isLoadingAuth) return <Spinner />;
   // already signed in: login/register send you home (reset-password still works)
-  const adding = new URLSearchParams(window.location.search).get('add') === '1';
-  if (isAuthenticated && pathname !== '/reset-password' && !adding) { window.location.replace('/'); return null; }
+  const params = new URLSearchParams(window.location.search);
+  const adding = params.get('add') === '1';
+  if (isAuthenticated && pathname !== '/reset-password' && !adding) {
+    // Keep the destination the login form was opened for instead of always
+    // dropping the user on home (and never bounce back to /login).
+    let dest = '/';
+    try {
+      const u = new URL(params.get('from_url') || '/', window.location.origin);
+      if (u.origin === window.location.origin && !u.pathname.startsWith('/login')) dest = u.pathname + u.search + u.hash;
+    } catch { /* keep home */ }
+    window.location.replace(dest);
+    return null;
+  }
   return (
     <Suspense fallback={<Spinner />}>
       <Routes>

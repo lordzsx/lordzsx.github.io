@@ -6,8 +6,34 @@ import { createClient } from '@supabase/supabase-js';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
+// Keep the auth session even when localStorage is unavailable/full (private
+// mode, quota reached after a large library). sessionStorage still survives a
+// reload, which is enough to stop the login → reload → login loop.
+const authStorage = {
+  getItem(key) {
+    try {
+      const fallback = sessionStorage.getItem(key);
+      if (fallback !== null) return fallback;
+    } catch { /* storage blocked */ }
+    try { return localStorage.getItem(key); } catch { return null; }
+  },
+  setItem(key, value) {
+    try {
+      localStorage.setItem(key, value);
+      try { sessionStorage.removeItem(key); } catch { /* ignore */ }
+    } catch (error) {
+      try { sessionStorage.setItem(key, value); }
+      catch { throw error; } // both stores blocked: let login report it instead of looping
+    }
+  },
+  removeItem(key) {
+    try { localStorage.removeItem(key); } catch { /* ignore */ }
+    try { sessionStorage.removeItem(key); } catch { /* ignore */ }
+  },
+};
+
 export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storage: authStorage },
 });
 
 // ── field mapping ────────────────────────────────────────────────────────────
@@ -139,7 +165,11 @@ const auth = {
     const { data } = await supabase.auth.getSession();
     const user = data.session?.user;
     if (!user) throw authError('Authentication required');
-    const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+    let profile = null;
+    try {
+      const { data } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle();
+      profile = data;
+    } catch { /* the auth session is enough even if the profile read fails */ }
     const merged = {
       id: user.id,
       email: user.email,

@@ -1,4 +1,4 @@
-import React, { createContext, useState, useContext, useEffect, useCallback } from 'react';
+import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { base44, supabase } from '@/api/base44Client';
 import { setCurrentUserEmail, clearAdultUnlock } from '@/lib/contentFilter';
 import { initUserStore } from '@/lib/userStore';
@@ -12,11 +12,12 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState(null);
+  const authSeq = useRef(0);
 
   const checkUserAuth = useCallback(async () => {
-    try {
-      setIsLoadingAuth(true);
-      const currentUser = await base44.auth.me();
+    const seq = ++authSeq.current;
+    const applyUser = (currentUser) => {
+      if (seq !== authSeq.current) return;
       setUser(currentUser);
       setIsAuthenticated(true);
       setAuthError(null);
@@ -28,13 +29,39 @@ export const AuthProvider = ({ children }) => {
         syncSectionFromCloud('manga'),
         syncFavoritesFromCloud(),
       ]).catch(() => {});
+    };
+    try {
+      setIsLoadingAuth(true);
+      const me = await base44.auth.me();
+      if (seq !== authSeq.current) return;
+      applyUser(me);
     } catch {
-      setUser(null);
-      setIsAuthenticated(false);
-      setCurrentUserEmail(null);
-      setAuthError({ type: 'auth_required', message: 'Authentication required' });
+      // A transient profile/network failure must not send a signed-in user
+      // back to /login in a loop. If Supabase still has the session, use it.
+      let session = null;
+      try {
+        const { data } = await supabase.auth.getSession();
+        session = data?.session || null;
+      } catch { /* no readable session */ }
+      if (seq !== authSeq.current) return;
+      if (session?.user) {
+        const u = session.user;
+        applyUser({
+          id: u.id,
+          email: u.email,
+          full_name: u.user_metadata?.full_name || '',
+          profile_image: null,
+          role: u.user_metadata?.role || 'user',
+          created_date: u.created_at,
+        });
+      } else {
+        setUser(null);
+        setIsAuthenticated(false);
+        setCurrentUserEmail(null);
+        setAuthError({ type: 'auth_required', message: 'Authentication required' });
+      }
     } finally {
-      setIsLoadingAuth(false);
+      if (seq === authSeq.current) setIsLoadingAuth(false);
     }
   }, []);
 
@@ -42,9 +69,14 @@ export const AuthProvider = ({ children }) => {
     checkUserAuth();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       if (event === 'SIGNED_OUT') clearAdultUnlock();
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') checkUserAuth();
+      // Supabase holds its auth lock while dispatching this callback. Calling
+      // getSession()/me() synchronously from here can deadlock sign-in on some
+      // browsers, so let the event finish before touching the auth client.
+      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+        setTimeout(() => checkUserAuth(), 0);
+      }
       if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {
-        base44.auth.me().then((me) => rememberAccount(me)).catch(() => {});
+        setTimeout(() => { base44.auth.me().then((me) => rememberAccount(me)).catch(() => {}); }, 0);
       }
     });
     return () => sub.subscription.unsubscribe();

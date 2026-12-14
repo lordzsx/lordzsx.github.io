@@ -24,6 +24,11 @@ export default function Login() {
     setLoading(true);
     try {
       await base44.auth.loginViaEmailPassword(email, password);
+      // Supabase persists the session before resolving, but verify it before
+      // leaving the form so a storage/network hiccup cannot look like success.
+      if (!(await base44.auth.isAuthenticated())) {
+        throw new Error("تعذّر بدء الجلسة. أعد المحاولة.");
+      }
       // Only same-site paths: "//evil.com" or "/\\evil.com" must not leave the app.
       const raw = new URLSearchParams(window.location.search).get("from_url");
       let dest = "/";
@@ -31,9 +36,14 @@ export default function Login() {
         const u = new URL(raw || "/", window.location.origin);
         if (u.origin === window.location.origin && !u.pathname.startsWith("/login")) dest = u.pathname + u.search + u.hash;
       } catch { /* keep "/" */ }
-      window.location.href = dest;
+      window.location.replace(dest);
     } catch (err) {
-      setError(err.message || "البريد أو كلمة المرور غير صحيحة");
+      const message = err?.message || "البريد أو كلمة المرور غير صحيحة";
+      setError(/failed to fetch|networkerror|network request/i.test(message)
+        ? "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة."
+        : /quota|storage|localstorage|sessionstorage/i.test(message)
+          ? "تعذّر حفظ جلسة الدخول. امسح مساحة من تخزين المتصفح أو اسمح بالتخزين ثم أعد المحاولة."
+          : message);
     } finally {
       setLoading(false);
     }

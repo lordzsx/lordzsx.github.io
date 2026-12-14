@@ -838,7 +838,7 @@ export default function AnimeDetail() {
             </div>
 
             <div id="where-to-watch">
-              <WhereToWatch malId={id} isAnime={isAnime} title={getDisplayTitle(item)} />
+              <WhereToWatch malId={id} isAnime={isAnime} title={getDisplayTitle(item)} target={isAnime ? curEp : (currentChapter?.chapter ?? null)} />
             </div>
 
             {/* 2. Information */}

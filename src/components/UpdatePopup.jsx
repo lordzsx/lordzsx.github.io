@@ -6,13 +6,14 @@ import { getPendingUpdate, markVersionSeen } from '../lib/releaseNotes';
 export default function UpdatePopup() {
   const [open, setOpen] = useState(() => !!getPendingUpdate());
   const [update, setUpdate] = useState(() => getPendingUpdate());
+  const onAuthPage = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname);
 
   const close = () => {
     if (update) markVersionSeen(update.version);
     setOpen(false);
   };
 
-  if (!open || !update) return null;
+  if (!open || !update || onAuthPage) return null;
 
   return (
     <AnimatePresence>

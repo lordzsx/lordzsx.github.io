@@ -1,33 +1,64 @@
 /**
- * sources — "where else can I find this".
+ * sources — public sites used by the automatic reader/player.
  *
- * Two groups:
- *  - OFFICIAL_*: licensed platforms (Shahid, Crunchyroll, Manga Plus, Webtoon…).
- *    These come from AniList's own external links and are shown first.
- *  - OTHER_SOURCES: the public sites people actually use. The app never hosts,
- *    proxies or scrapes them: tapping one opens SourceBrowser, which loads that
- *    site's search for *this* work inside the app when the site allows framing,
- *    and otherwise offers one tap to open it in a tab.
+ * Each source is opened for one exact work and one exact chapter/episode.
+ * The resolver reads the source page and renders the media in My Zord's own
+ * player/reader; a gated site that builds its player after a protected request
+ * falls back to a focused player frame instead of the whole site.
  */
 
 const q = (t) => encodeURIComponent(String(t || '').trim());
 
-/** Public sites, by kind. Each url() receives the work title. */
+/**
+ * `searchPageOpts` / `workPageOpts` are passed to the reader relay. Sites that
+ * build their catalogue after JavaScript need a fresh render and a selector to
+ * wait for; otherwise the relay returns the empty application shell.
+ */
 export const OTHER_SOURCES = {
   anime: [
-    { key: 'anime4up', name: 'Anime4up', lang: 'ar', url: (t) => `https://anime4up.com/?s=${q(t)}` },
-    { key: 'aniwit', name: 'Ani-Wit', lang: 'ar', url: (t) => `https://aniwit.tv/search?keyword=${q(t)}` },
-    { key: 'prochan', name: 'ProChan', lang: 'ar', url: (t) => `https://prochan.net/search?q=${q(t)}` },
-    { key: 'goanime', name: 'Go Anime', lang: 'en', url: (t) => `https://goanime.to/search?keyword=${q(t)}` },
-    { key: 'animepulse', name: 'Anime Pulse', lang: 'en', url: (t) => `https://animepulse.com/search?q=${q(t)}` },
+    {
+      key: 'witanime', name: 'WitAnime', lang: 'ar', priority: 1,
+      base: 'https://witanime.site',
+      url: (t) => `https://witanime.site/search?q=${q(t)}`,
+      searchPageOpts: { timeout: 30000 },
+      workPageOpts: { timeout: 30000 },
+      focusOffset: 430,
+    },
+    {
+      key: 'anime4up', name: 'Anime4up', lang: 'ar', priority: 2,
+      base: 'https://4n.sy462wn.shop',
+      url: (t) => `https://4n.sy462wn.shop/?s=${q(t)}`,
+      searchPageOpts: { timeout: 30000 },
+      workPageOpts: { timeout: 30000 },
+      focusOffset: 470,
+    },
   ],
   manga: [
-    { key: 'prochan', name: 'ProChan', lang: 'ar', url: (t) => `https://prochan.net/search?q=${q(t)}` },
-    { key: 'elftoon', name: 'Elftoon', lang: 'ar', url: (t) => `https://elftoon.com/series?q=${q(t)}` },
-    { key: 'comix', name: 'Comix', lang: 'en', url: (t) => `https://comix.to/search?q=${q(t)}` },
-    { key: 'mgeko', name: 'Mgeko', lang: 'en', url: (t) => `https://www.mgeko.cc/search/?q=${q(t)}` },
-    { key: 'comix-ar', name: 'Comix عربي', lang: 'ar', url: (t) => `https://comix.to/ar/search?q=${q(t)}` },
-    { key: 'mgeko-ar', name: 'Mgeko عربي', lang: 'ar', url: (t) => `https://www.mgeko.cc/ar/search/?q=${q(t)}` },
+    {
+      key: 'elftoon', name: 'Elftoon', lang: 'en', priority: 1,
+      base: 'https://elftoon.net',
+      url: (t) => `https://elftoon.net/search?q=${q(t)}`,
+      searchApi: (t) => `https://elftoon.net/api/ai/search?q=${q(t)}&nsfw=exclude`,
+      chaptersApi: (work) => `https://elftoon.net/api/ai/series/${work.slug}/chapters`,
+    },
+    {
+      key: 'mgeko', name: 'Mgeko', lang: 'en', priority: 2,
+      base: 'https://www.mgeko.cc',
+      url: (t) => `https://www.mgeko.cc/search/?search=${q(t)}`,
+      searchPageOpts: { timeout: 30000 },
+      workPageOpts: { timeout: 30000 },
+    },
+    {
+      key: 'comix', name: 'Comix', lang: 'en', priority: 3,
+      base: 'https://comix.li',
+      url: (t) => `https://comix.li/browse?q=${q(t)}`,
+      searchPageOpts: { html: false, fresh: true, engine: 'browser', timeout: 35000 },
+      workPageOpts: { fresh: true, timeout: 30000 },
+      chapterPageOpts: { html: false, fresh: true, engine: 'browser', timeout: 35000 },
+      searchMode: 'markdown',
+      readerMode: 'markdown',
+      focusOffset: 120,
+    },
   ],
 };
 

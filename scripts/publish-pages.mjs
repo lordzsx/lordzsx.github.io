@@ -30,6 +30,14 @@ await copyFile(distIndex, path.join(dist, '404.html'))
 await copyFile(path.join(root, 'firebase-messaging-sw.js'), path.join(dist, 'firebase-messaging-sw.js'))
 await copyFile(path.join(root, 'sw.js'), path.join(dist, 'sw.js'))
 await copyFile(path.join(root, 'manifest.json'), path.join(dist, 'manifest.json'))
+for (const file of [
+  'my-zord-logo.jpg', 'my-zord-logo-160.jpg',
+  'favicon-v2.png', 'apple-touch-icon-v3.png',
+  'icon-192-v3.png', 'icon-512-v3.png',
+  'icon-maskable-192-v3.png', 'icon-maskable-512-v3.png',
+]) {
+  await copyFile(path.join(root, file), path.join(dist, file)).catch(() => {})
+}
 await writeFile(path.join(dist, '.nojekyll'), '')
 await copyFile(distIndex, path.join(root, 'index.html'))
 await copyFile(distIndex, path.join(root, '404.html'))

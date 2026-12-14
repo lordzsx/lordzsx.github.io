@@ -105,7 +105,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           <div style={{ flex: 1, height: 2, background: 'linear-gradient(270deg, rgba(255,20,45,0) 0%, rgba(255,20,45,.18) 45%, #ff2b3d 100%)', boxShadow: '0 0 12px rgba(255,35,55,.85)' }} />
         </div>
 
-        <div style={{
+        <div dir="ltr" style={{
           marginTop: 12, textAlign: 'center', color: 'rgba(255,255,255,.58)',
           fontSize: 13, fontWeight: 800, letterSpacing: '0.42em',
           fontFamily: 'system-ui, sans-serif', animation: 'zord-loading-glow 1.8s ease-in-out infinite',

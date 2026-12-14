@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ExternalLink, Tv, Compass } from 'lucide-react';
+import { ExternalLink, Tv, Sparkles, Play, BookOpen } from 'lucide-react';
 import { otherSourcesFor } from '../lib/sources';
-import SourceBrowser from './SourceBrowser';
+import SmartSource from './SmartSource';
 
 // Official streaming / reading platforms for a work (from AniList, by MAL id)
-// plus the public sites, opened for this exact work inside SourceBrowser.
+// plus one automatic button that picks the best public source for the exact
+// chapter or episode and opens only its player/reader inside My Zord.
 const cache = new Map();
 
-export default function WhereToWatch({ malId, isAnime, title = '' }) {
+export default function WhereToWatch({ malId, isAnime, title = '', target = null }) {
   const key = `${isAnime ? 'a' : 'm'}${malId}`;
   const [links, setLinks] = useState(() => cache.get(key) || null);
-  const [sheet, setSheet] = useState(null); // { key, list }
+  const [smartOpen, setSmartOpen] = useState(false);
   const others = useMemo(() => otherSourcesFor(isAnime ? 'anime' : 'manga'), [isAnime]);
 
   useEffect(() => {
@@ -33,10 +34,34 @@ export default function WhereToWatch({ malId, isAnime, title = '' }) {
   }, [key, malId, isAnime]);
 
   if (!links && !others.length) return null;
+  const unit = isAnime ? 'الحلقة' : 'الفصل';
   return (
     <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
       <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
-        <Tv size={13} /> {isAnime ? 'أين تشاهده رسمياً' : 'أين تقرأه رسمياً'}
+        <Tv size={13} /> {isAnime ? 'شاهد الآن' : 'اقرأ الآن'}
+      </p>
+
+      {others.length > 0 && (
+        <button onClick={() => setSmartOpen(true)}
+          className="w-full rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3 text-right text-white active:scale-[0.99] transition-transform"
+          style={{ background: 'linear-gradient(135deg, #DC143C, #8f0c25)' }}>
+          <span className="flex items-center gap-2.5 min-w-0">
+            <span className="w-9 h-9 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0">
+              {isAnime ? <Play size={16} /> : <BookOpen size={16} />}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-sm font-black">{isAnime ? 'شاهد الحلقة تلقائياً' : 'اقرأ الفصل تلقائياً'}</span>
+              <span className="block text-[10px] text-white/70 mt-0.5">
+                {target != null && String(target).trim() !== '' ? `${unit} ${target} • ` : ''}نختار أفضل مصدر متاح
+              </span>
+            </span>
+          </span>
+          <Sparkles size={15} className="text-white/80 flex-shrink-0" />
+        </button>
+      )}
+
+      <p className="flex items-center gap-1.5 text-[10.5px] font-bold text-white/50 mb-2">
+        <Tv size={11} /> {isAnime ? 'منصات رسمية' : 'منصات رسمية'}
       </p>
       {links === null ? (
         <div className="flex gap-2">
@@ -60,30 +85,15 @@ export default function WhereToWatch({ malId, isAnime, title = '' }) {
         </div>
       )}
 
-      {others.length > 0 && (
-        <div className="pt-3 mt-3 border-t border-white/[0.07]">
-          <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70 mb-2">
-            <Compass size={12} /> مواقع أخرى
-            <span className="text-[9.5px] font-medium text-white/35">تُفتح داخل التطبيق لهذا العمل تحديداً</span>
-          </p>
-          <div className="flex flex-wrap gap-1.5">
-            {others.map(s => (
-              <button key={s.key} onClick={() => setSheet({ key: s.key, list: others })}
-                className="h-7 px-2.5 rounded-full text-[10.5px] font-bold border border-white/10 bg-white/[0.04] text-white/75 hover:border-primary/50 hover:text-primary active:scale-95 transition-all">
-                {s.name}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {sheet && (
-        <SourceBrowser
+      {smartOpen && (
+        <SmartSource
           open
-          sources={sheet.list}
-          initialKey={sheet.key}
+          auto
+          sources={others}
+          target={target}
+          kind={isAnime ? 'anime' : 'manga'}
           title={title}
-          onClose={() => setSheet(null)}
+          onClose={() => setSmartOpen(false)}
         />
       )}
     </div>

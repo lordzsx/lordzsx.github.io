@@ -1,4 +1,5 @@
-import { searchAllNames } from '../lib/anilistWork';
+import { searchAllNamesPage } from '../lib/anilistWork';
+import { searchKitsuPage } from '../lib/kitsu';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -158,23 +159,25 @@ export default function Discover() {
   const fetchSearchPage = useCallback(async (page, signal) => {
     const term = expandSearchTerm(search) || search;
     const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
-    const [jikan, anilist] = await Promise.allSettled([
+    const [jikan, anilist, kitsu] = await Promise.allSettled([
       // Text search must paginate from Jikan itself. Letting the AniList
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
       jikanList(path, { signal, allowFallback: false, allowCache: false, timeoutMs: 3500, maxAttempts: 1 }),
-      searchAllNames(term, type, 50, page),
+      searchAllNamesPage(term, type, 50, page),
+      searchKitsuPage(term, type, page, 20, signal),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
     const a = anilist.status === 'fulfilled' ? anilist.value : null;
-    if (!j && !a) throw (jikan.reason || anilist.reason || new Error('search failed'));
+    const k = kitsu.status === 'fulfilled' ? kitsu.value : null;
+    if (!j && !a && !k) throw (jikan.reason || anilist.reason || kitsu.reason || new Error('search failed'));
     return {
-      items: filterItems([...(a || []), ...(j?.items || [])]),
-      // When Jikan fails, keep the page open for retry instead of declaring
-      // the end based on AniList's much smaller result set.
-      hasNext: j ? j.hasNext : false,
-      total: j?.total ?? null,
+      items: filterItems([...(k?.items || []), ...(a?.items || []), ...(j?.items || [])]),
+      // If Jikan fails or ends, the other providers' page info keeps the
+      // long tail reachable instead of ending at the first small batch.
+      hasNext: !!(j?.hasNext || a?.hasNext || k?.hasNext),
+      total: j?.total ?? k?.total ?? a?.total ?? null,
       jikanUnavailable: !j,
     };
   }, [search, type]);
@@ -236,8 +239,9 @@ export default function Discover() {
         setItems(newItems);
         setHasMore(hasNext);
         setTotalResults(total ?? null);
-        setCurrentPage(jikanUnavailable ? 1 : 2);
-        setMoreFailed(!!jikanUnavailable);
+        setCurrentPage(2);
+        // Jikan being down must not freeze the other providers' pagination.
+        setMoreFailed(!!jikanUnavailable && !hasNext);
         setLoading(false);
       })
       .catch(err => {
@@ -264,7 +268,7 @@ export default function Discover() {
       });
       if (newItems.length) setItems(prev => [...prev, ...newItems]);
       if (total != null) setTotalResults(prev => (prev == null ? total : Math.max(prev, total)));
-      if (jikanUnavailable) {
+      if (jikanUnavailable && !hasNext) {
         // Keep currentPage so the retry asks for the same page from Jikan.
         setMoreFailed(true);
         return;

@@ -1,0 +1,385 @@
+/**
+ * smartSource — pull the *work* out of a third-party page, not the whole site.
+ *
+ * The reader service (r.jina.ai) returns the page after it has run in a real
+ * browser and makes it available to us with CORS. From that document we keep
+ * only what the app can play or read:
+ *   - video files / HLS playlists,
+ *   - an embeddable player URL,
+ *   - or the chapter's page images.
+ *
+ * No HTML from the remote site is injected into the app: only URLs are read
+ * and rendered by our own player / reader. Search pages are resolved to the
+ * matching work page, then to its chapter or episode list, so a source opens
+ * as a native screen instead of a full website inside a frame.
+ */
+
+const READER = 'https://r.jina.ai/';
+const pageCache = new Map();
+
+const VIDEO_HOSTS = [
+  /(^|\.)youtube(-nocookie)?\.com$/, /(^|\.)youtu\.be$/, /(^|\.)dailymotion\.com$/,
+  /(^|\.)vimeo\.com$/, /(^|\.)ok\.ru$/, /(^|\.)vk\.com$/, /(^|\.)streamable\.com$/,
+  /(^|\.)sendvid\.com$/, /(^|\.)uqload\.(com|to|co)$/, /(^|\.)voe\.sx$/,
+  /(^|\.)mp4upload\.com$/, /(^|\.)streamtape\.com$/, /(^|\.)filemoon\.(sx|to)$/,
+  /(^|\.)dood\.(so|to|ws)$/, /(^|\.)vidmoly\.(to|me)$/, /(^|\.)megamax\.me$/,
+  /(^|\.)dsvplay\.com$/, /(^|\.)streamruby\.com$/, /(^|\.)gofile\.io$/,
+  /(^|\.)mediafire\.com$/, /(^|\.)drive\.google\.com$/,
+];
+
+const BAD_IMAGE = /(logo|favicon|sprite|avatar|emoji|reaction|comment|credit|loading|spinner|banner|button|icon|pixel|tracking|advert|\/ads?\/|doubleclick|googlesyndication|adservice|pubadx|analytics)/i;
+const PAGE_IMAGE = /(?:page|صفحة|página|pagina)\s*[#:]?\s*\d+|\/chapter[-/]|\/page[-/]|\/\d{1,4}\.(?:jpe?g|png|webp|gif)(?:\?|$)/i;
+const CHAPTER_HINT = /(chapter|episode|chapitre|cap[ií]tulo|الحلقة|حلقة|الفصل|فصل|مانجا|مانهوا|read|watch)/i;
+
+const cacheGet = (key) => {
+  const hit = pageCache.get(key);
+  if (!hit) return null;
+  if (Date.now() - hit.at > 10 * 60 * 1000) { pageCache.delete(key); return null; }
+  return hit.promise;
+};
+
+/** Fetch a page through the reader service. `html` keeps the real markup. */
+export function smartPage(url, { html = true, fresh = false, waitFor = '', timeout = 30000, engine = '' } = {}) {
+  const key = `${html ? 'h' : 'm'}:${fresh ? 'f' : 'c'}:${engine}:${waitFor}:${url}`;
+  if (!fresh) {
+    const hit = cacheGet(key);
+    if (hit) return hit;
+  }
+  const promise = (async () => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), Math.max(15000, Number(timeout) || 30000));
+    try {
+      const res = await fetch(READER + url, {
+        signal: ctrl.signal,
+        headers: {
+          ...(html ? { 'x-respond-with': 'html' } : { 'x-respond-with': 'markdown' }),
+          ...(fresh ? { 'x-no-cache': 'true' } : {}),
+          ...(waitFor ? { 'x-wait-for-selector': waitFor } : {}),
+          ...(engine ? { 'x-engine': engine } : {}),
+          ...(timeout ? { 'x-timeout': String(Math.ceil(timeout / 1000)) } : {}),
+        },
+      });
+      if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
+      return await res.text();
+    } catch (e) {
+      if (e?.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بالمصدر. حاول مرة أخرى.');
+      throw e;
+    } finally {
+      clearTimeout(timer);
+    }
+  })();
+  pageCache.set(key, { at: Date.now(), promise });
+  promise.catch(() => pageCache.delete(key));
+  return promise;
+}
+
+export function htmlDoc(html) {
+  return new DOMParser().parseFromString(html, 'text/html');
+}
+
+export function absolute(href, base) {
+  try { return new URL(href, base).href; } catch { return ''; }
+}
+
+const stripDiacritics = (s) => String(s || '')
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[\u064B-\u065F\u0670]/g, '')
+  .toLowerCase();
+
+const words = (s) => stripDiacritics(s)
+  .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
+  .split(' ')
+  .filter((w) => w.length > 1 && !['the', 'and', 'of', 'a', 'an', 'no', 'part', 'movie', 'season'].includes(w));
+
+export function titleScore(wanted, candidate) {
+  const a = words(wanted);
+  const b = words(candidate);
+  if (!a.length || !b.length) return 0;
+  const setB = new Set(b);
+  let hit = 0;
+  for (const w of a) if (setB.has(w)) hit += 1;
+  const overlap = hit / Math.max(a.length, 1);
+  const precision = hit / Math.max(b.length, 1);
+  const exact = stripDiacritics(candidate).trim() === stripDiacritics(wanted).trim()
+    ? 0.4
+    : stripDiacritics(candidate).includes(stripDiacritics(wanted)) ? 0.2 : 0;
+  return Math.min(1, overlap * 0.55 + precision * 0.3 + exact);
+}
+
+const textOf = (el) => (el?.textContent || '').replace(/\s+/g, ' ').trim();
+
+const imageIn = (el, base) => {
+  for (const img of el?.querySelectorAll?.('img') || []) {
+    const srcset = img.getAttribute('srcset') || '';
+    const candidates = [
+      img.getAttribute('data-src'), img.getAttribute('data-lazy-src'),
+      img.getAttribute('data-original'), img.getAttribute('src'),
+      srcset.split(',')[0]?.trim().split(/\s+/)[0],
+    ];
+    for (const src of candidates) {
+      const abs = absolute(src, base);
+      if (/^https?:\/\//i.test(abs) && !/logo|avatar|icon|banner|loading|placeholder|spacer|blank/i.test(abs)) return abs;
+    }
+  }
+  return '';
+};
+
+/** A domain-move / portal page usually links to the real site. */
+export function findSiteEntry(html, base) {
+  const doc = htmlDoc(html);
+  const current = (() => { try { return new URL(base).hostname.replace(/^www\./, ''); } catch { return ''; } })();
+  for (const a of doc.querySelectorAll('a[href]')) {
+    const href = absolute(a.getAttribute('href'), base);
+    if (!/^https?:\/\//i.test(href)) continue;
+    const text = textOf(a) || a.getAttribute('aria-label') || '';
+    if (!/الدخول|دخول|enter|visit|go to|الموقع الرسمي|open site/i.test(text)) continue;
+    if (/(facebook|twitter|x\.com|telegram|discord|youtube|instagram|tiktok)/i.test(href)) continue;
+    try {
+      const host = new URL(href).hostname.replace(/^www\./, '');
+      if (host !== current) return href;
+    } catch { /* ignore */ }
+  }
+  // Domain-move pages sometimes only show the new domain as plain text.
+  if (/domain.?move/i.test(`${textOf(doc.querySelector('title'))} ${base}`)) {
+    for (const a of doc.querySelectorAll('a[href]')) {
+      const href = absolute(a.getAttribute('href'), base);
+      if (!/^https?:\/\//i.test(href) || /(facebook|twitter|x\.com|telegram|discord|youtube|instagram|tiktok|\/api\/|\.(png|jpe?g|webp|css|js))/i.test(href)) continue;
+      try {
+        const host = new URL(href).hostname.replace(/^www\./, '');
+        if (host !== current) return href;
+      } catch { /* ignore */ }
+    }
+  }
+  return '';
+}
+
+/** Build a GET search URL from the site's own search form. */
+export function findSearchFormUrl(html, base, term) {
+  const doc = htmlDoc(html);
+  for (const form of doc.querySelectorAll('form')) {
+    const action = absolute(form.getAttribute('action') || base, base);
+    if (!/^https?:\/\//i.test(action)) continue;
+    const input = [...form.querySelectorAll('input')].find((i) => {
+      const name = (i.getAttribute('name') || '').toLowerCase();
+      return /^(q|s|search|query|keyword|k)$/.test(name);
+    });
+    if (!input) continue;
+    try {
+      const u = new URL(action);
+      u.searchParams.set(input.getAttribute('name'), term);
+      return u.href;
+    } catch { /* ignore */ }
+  }
+  return '';
+}
+
+export function findWorkLinks(html, base, title) {
+  const doc = htmlDoc(html);
+  const out = new Map();
+  doc.querySelectorAll('a[href]').forEach((a) => {
+    const href = absolute(a.getAttribute('href'), base);
+    if (!/^https?:\/\//i.test(href)) return;
+    const text = textOf(a)
+      || a.getAttribute('aria-label')
+      || a.getAttribute('title')
+      || a.querySelector('img')?.getAttribute('alt')
+      || '';
+    if (text.length < 2 || text.length > 280) return;
+    if (/(login|sign.?in|register|privacy|terms|contact|facebook|twitter|telegram|discord|donate|premium)/i.test(href)) return;
+    const label = (a.getAttribute('title') || text.split(/\b(?:Author|Chapters?)\b/i)[0] || text).trim().slice(0, 120);
+    const score = titleScore(title, label);
+    if (score < 0.34) return;
+    const prev = out.get(href);
+    if (!prev || score > prev.score) {
+      out.set(href, { url: href, title: label, score, image: imageIn(a.closest('article, li, div') || a, base) });
+    }
+  });
+  return [...out.values()].sort((a, b) => b.score - a.score).slice(0, 12);
+}
+
+const numberFrom = (text, href) => {
+  const m = `${text} ${href}`.match(/(?:chapter|episode|chapitre|cap[ií]tulo|الحلقة|حلقة|الفصل|فصل)?\s*(\d+(?:[.,]\d+)?)/i);
+  return m ? Number(String(m[1]).replace(',', '.')) : null;
+};
+
+/** Next pagination page for long episode lists (…/page/2/). */
+export function findNextPage(html, base) {
+  const doc = htmlDoc(html);
+  const current = Number((base.match(/\/page\/(\d+)\/?/) || [])[1] || 0);
+  const pages = new Map();
+  doc.querySelectorAll('a[href]').forEach((a) => {
+    const href = absolute(a.getAttribute('href'), base);
+    const m = href.match(/\/page\/(\d+)\/?/);
+    if (m) pages.set(Number(m[1]), href);
+  });
+  const next = [...pages.keys()].filter((n) => n > current).sort((a, b) => a - b)[0];
+  return next ? pages.get(next) : '';
+}
+
+/** A "load all chapters" link, when the work page only renders a first page. */
+export function findAllChaptersUrl(html, base) {
+  const doc = htmlDoc(html);
+  for (const a of doc.querySelectorAll('a[href]')) {
+    const href = absolute(a.getAttribute('href'), base);
+    const text = textOf(a);
+    if (!/^https?:\/\//i.test(href)) continue;
+    if (/all-chapters|load.?all|chapter.?list|ep_order=asc|order=asc|sort=asc/i.test(href) || /load all|all chapters|كل الفصول|من الحلقة|oldest|first episode/i.test(text)) return href;
+  }
+  return '';
+}
+
+/** Chapter / episode links on a work page, newest first. */
+export function findChapters(html, base, kind = 'manga') {
+  const doc = htmlDoc(html);
+  const out = new Map();
+  doc.querySelectorAll('a[href]').forEach((a) => {
+    const href = absolute(a.getAttribute('href'), base);
+    if (!/^https?:\/\//i.test(href)) return;
+    const text = textOf(a);
+    if (!text && !CHAPTER_HINT.test(href)) return;
+    if (!CHAPTER_HINT.test(`${text} ${href}`)) return;
+    if (/(privacy|terms|login|register|donate|discord|telegram|facebook|twitter|\/cmt\/guidelines|all-chapters|#chapter$|#)$/i.test(href)) return;
+    if (/ep_order|[?&](?:order|sort|page)=/i.test(href)) return;
+    if (/^(chapters?|chapter list|all chapters|load all|click here|read our|guidelines|comments?)$/i.test(text)) return;
+    if (href === base || href === `${base}/`) return;
+    const number = numberFrom(text, href);
+    const prev = out.get(href);
+    if (!prev) {
+      const label = text
+        .replace(/\s+\d+\s+(?:years?|months?|weeks?|days?|hours?|minutes?)(?:,\s*\d+\s+(?:years?|months?|weeks?|days?|hours?|minutes?))?\s*(?:ago)?\s*$/i, '')
+        .replace(/-eng-li\s*$/i, '')
+        .trim();
+      out.set(href, {
+        url: href,
+        label: (label || (number != null ? `${kind === 'manga' ? 'فصل' : 'حلقة'} ${number}` : 'فتح')).slice(0, 90),
+        number,
+      });
+    }
+  });
+  const list = [...out.values()];
+  const byNumber = new Map();
+  const rank = (item) => {
+    const url = String(item.url || '');
+    let value = 0;
+    if (!/side[-_ ]?story|special|extra|omake/i.test(url)) value += 1;
+    if (/(?:chapter|episode|watch)[-_/]?\d+(?:[-_/]|$)/i.test(url)) value += 2;
+    return value;
+  };
+  for (const item of list.filter((x) => x.number != null)) {
+    const previous = byNumber.get(item.number);
+    if (!previous || rank(item) > rank(previous)) byNumber.set(item.number, item);
+  }
+  const numbered = [...byNumber.values()].sort((a, b) => b.number - a.number);
+  const rest = list.filter((x) => x.number == null);
+  return [...numbered, ...rest].slice(0, 400);
+}
+
+const attr = (el, names) => {
+  for (const n of names) {
+    const v = el.getAttribute?.(n);
+    if (v) return v;
+  }
+  return '';
+};
+
+/** Direct video / HLS URL, if the page exposes one. */
+function videoUrl(doc, html, base) {
+  const direct = [];
+  doc.querySelectorAll('video[src], video source[src], meta[property="og:video"], meta[property="og:video:url"], meta[name="twitter:player:stream"]').forEach((el) => {
+    direct.push(el.getAttribute('src') || el.getAttribute('content') || '');
+  });
+  doc.querySelectorAll('script[type="application/ld+json"]').forEach((el) => {
+    try {
+      const walk = (v) => {
+        if (!v || typeof v !== 'object') return;
+        if (typeof v.contentUrl === 'string') direct.push(v.contentUrl);
+        Object.values(v).forEach(walk);
+      };
+      walk(JSON.parse(el.textContent || '{}'));
+    } catch { /* ignore */ }
+  });
+  const raw = html.replace(/\\\//g, '/');
+  for (const m of raw.matchAll(/https?:\/\/[^\s"'<>]+?\.(?:m3u8|mp4)(?:\?[^\s"'<>]*)?/gi)) direct.push(m[0]);
+  return direct.map((u) => absolute(u, base)).find((u) => /^https?:\/\//i.test(u) && /\.(m3u8|mp4)(\?|$)/i.test(u)) || '';
+}
+
+/** An embeddable player URL (the only part we need), never the whole site. */
+function embedUrl(doc, base) {
+  for (const f of doc.querySelectorAll('iframe[src], embed[src]')) {
+    const src = absolute(f.getAttribute('src') || '', base);
+    if (!/^https?:\/\//i.test(src)) continue;
+    if (/(doubleclick|googlesyndication|adservice|pubadx|facebook\.com\/plugins|disqus|recaptcha)/i.test(src)) continue;
+    try {
+      const host = new URL(src).hostname;
+      if (VIDEO_HOSTS.some((r) => r.test(host))) return src;
+    } catch { /* ignore */ }
+  }
+  return '';
+}
+
+/** Chapter page images, in document order. */
+function pageImages(doc, base, html = '') {
+  const seen = new Set();
+  const pages = [];
+  doc.querySelectorAll('link[rel="preload"][as="image"], link[rel="preload"]').forEach((link) => {
+    const raw = link.getAttribute('href') || '';
+    const src = absolute(raw, base);
+    if (!/^https?:\/\//i.test(src) || seen.has(src)) return;
+    if (/logo|avatar|icon|banner|cover|loading|placeholder|spacer|blank/i.test(src)) return;
+    if (!/\/uploads\/|\/chapters?\/|\/chapter[-\/]|\/page[-\/]|\/\d{1,4}\.(?:jpe?g|png|webp|gif)(?:\?|$)/i.test(src)) return;
+    seen.add(src);
+    pages.push(src);
+  });
+  const rawHtml = String(html || '').replace(/\\\//g, '/');
+  for (const match of rawHtml.matchAll(/(?:https?:\/\/[^"'\\\s<>]+)?\/uploads\/series\/[^"'\\\s<>]+\/p-[a-z0-9-]+\.(?:webp|jpe?g|png)/gi)) {
+    const src = absolute(match[0], base);
+    if (!seen.has(src)) { seen.add(src); pages.push(src); }
+  }
+  doc.querySelectorAll('img').forEach((img) => {
+    const raw = attr(img, ['src', 'data-src', 'data-lazy-src', 'data-original', 'data-url']);
+    const src = absolute(raw, base);
+    if (!/^https?:\/\//i.test(src) || seen.has(src)) return;
+    const alt = `${img.getAttribute('alt') || ''} ${img.getAttribute('title') || ''}`;
+    if (BAD_IMAGE.test(src) || BAD_IMAGE.test(alt)) return;
+    const likely = PAGE_IMAGE.test(alt) || PAGE_IMAGE.test(src);
+    if (!likely) return;
+    seen.add(src);
+    pages.push(src);
+  });
+  return pages;
+}
+
+export function markdownImages(markdown) {
+  const seen = new Set();
+  const out = [];
+  for (const match of String(markdown || '').matchAll(/!\[[^\]]*\]\((https?:\/\/[^)\s]+)\)/g)) {
+    const src = match[1];
+    if (!seen.has(src)) { seen.add(src); out.push(src); }
+  }
+  return out;
+}
+
+/** What can we render from this page? */
+export function extractMedia(html, base, kind = 'manga') {
+  const doc = htmlDoc(html);
+  const video = videoUrl(doc, html, base);
+  const embed = embedUrl(doc, base);
+  const pages = pageImages(doc, base, html);
+  if (kind === 'anime') {
+    if (video) return { kind: 'video', url: video };
+    if (embed) return { kind: 'embed', url: embed };
+    if (pages.length) return { kind: 'pages', pages };
+  } else {
+    if (pages.length) return { kind: 'pages', pages };
+    if (video) return { kind: 'video', url: video };
+    if (embed) return { kind: 'embed', url: embed };
+  }
+  return { kind: 'none' };
+}
+
+export function mediaError(kind) {
+  return kind === 'anime'
+    ? 'لم أجد مشغلاً قابلاً للتشغيل في هذه الصفحة. جرّب رابط حلقة آخر أو افتح الموقع.'
+    : 'لم أجد صفحات الفصل في هذه الصفحة. جرّب رابط فصل آخر أو افتح الموقع.';
+}
