@@ -77,6 +77,68 @@ function pruneDevice() {
   } catch { /* ignore */ }
 }
 
+async function fetchAsDataUrl(src) {
+  // MangaDex pages have no CORS; the bridge can relay them.
+  const tries = [src, `${BRIDGE}/proxy?url=${encodeURIComponent(src)}`];
+  for (const u of tries) {
+    try {
+      const r = await fetch(u);
+      if (!r.ok) continue;
+      const blob = await r.blob();
+      if (!/^image\//i.test(blob.type || '')) continue;
+      const dataUrl = await new Promise((resolve, reject) => {
+        const fr = new FileReader();
+        fr.onload = () => resolve(String(fr.result || ''));
+        fr.onerror = () => reject(new Error('read'));
+        fr.readAsDataURL(blob);
+      });
+      const m = String(dataUrl).match(/^data:([^;]+);base64,(.+)$/);
+      if (m) return { mimeType: m[1], imageBase64: m[2] };
+    } catch { /* try next */ }
+  }
+  return null;
+}
+
+function normalizeBridgeBubbles(payload) {
+  const raw = Array.isArray(payload) ? payload
+    : Array.isArray(payload?.bubbles) ? payload.bubbles
+    : Array.isArray(payload?.data) ? payload.data
+    : [];
+  return raw.map((b) => {
+    const box = b?.box || b?.bbox;
+    if (!Array.isArray(box) || box.length < 4) return null;
+    const nums = box.map(Number);
+    if (nums.some((n) => !Number.isFinite(n))) return null;
+    // Accept [ymin,xmin,ymax,xmax] (0-1 or 0-1000) and [x,y,w,h].
+    let ymin, xmin, ymax, xmax;
+    const looksYxyx = (nums[2] > nums[0] && nums[3] > nums[1] && Math.max(...nums) <= 1005);
+    if (looksYxyx) { [ymin, xmin, ymax, xmax] = nums; }
+    else { xmin = nums[0]; ymin = nums[1]; xmax = nums[0] + nums[2]; ymax = nums[1] + nums[3]; }
+    const scale = Math.max(ymin, xmin, ymax, xmax) > 1.5 ? 1000 : 1;
+    const ar = String(b?.ar || b?.text || b?.translation || '').trim();
+    if (!ar) return null;
+    return { box: [ymin / scale, xmin / scale, ymax / scale, xmax / scale], ar };
+  }).filter(Boolean);
+}
+
+async function translateViaBridge(url, target) {
+  const img = await fetchAsDataUrl(url);
+  if (!img) return null;
+  try {
+    const r = await fetch(`${BRIDGE}/translate`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ imageBase64: img.imageBase64, mimeType: img.mimeType, lang: target, target }),
+    });
+    if (!r.ok) return null;
+    const data = await r.json().catch(() => null);
+    const bubbles = normalizeBridgeBubbles(data);
+    return bubbles.length ? bubbles : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Translate one page.
  * @returns {Promise<{bubbles?: Array, error?: 'unsupported'|'auth'|'rate'|'unavailable'|'failed'}>}
@@ -93,31 +155,44 @@ export async function getPageTranslation(url, lang = 'ar') {
 
   const p = (async () => {
     if (!URL || !ANON) return { error: 'unavailable' };
-    if (Date.now() < unavailableUntil) return { error: 'unavailable' };
-    try {
-      const sess = await supabase.auth.getSession();
-      const token = sess?.data?.session?.access_token;
-      if (!token) return { error: 'auth' };
+    let primaryError = 'unavailable';
+    if (Date.now() >= unavailableUntil) {
+      try {
+        const sess = await supabase.auth.getSession();
+        const token = sess?.data?.session?.access_token;
+        if (!token) {
+          primaryError = 'auth';
+        } else {
+          const r = await fetch(ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${token}` },
+            body: JSON.stringify({ url, lang: target }),
+          });
 
-      const r = await fetch(ENDPOINT, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', apikey: ANON, Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ url, lang: target }),
-      });
-
-      if (r.status === 404) { unavailableUntil = Date.now() + 300_000; return { error: 'unavailable' }; }
-      if (r.status === 401) return { error: 'auth' };
-      if (r.status === 429) return { error: 'rate' };
-      if (!r.ok) return { error: 'failed' };
-
-      const data = await r.json();
-      const bubbles = Array.isArray(data?.bubbles) ? data.bubbles : [];
-      // An empty result is a valid answer (page with no dialogue).
-      saveDevice(url, target, bubbles);
-      return { bubbles };
-    } catch {
-      return { error: 'failed' };
+          if (r.status === 404) { unavailableUntil = Date.now() + 300_000; primaryError = 'unavailable'; }
+          else if (r.status === 401) primaryError = 'auth';
+          else if (r.status === 429) primaryError = 'rate';
+          else if (!r.ok) primaryError = 'failed';
+          else {
+            const data = await r.json();
+            const bubbles = Array.isArray(data?.bubbles) ? data.bubbles : [];
+            // An empty result is a valid answer (page with no dialogue).
+            saveDevice(url, target, bubbles);
+            return { bubbles };
+          }
+        }
+      } catch {
+        primaryError = 'failed';
+      }
     }
+
+    // Fallback: the public bridge can translate when the edge function is down/missing.
+    const bridged = await translateViaBridge(url, target);
+    if (bridged) {
+      saveDevice(url, target, bridged);
+      return { bubbles: bridged };
+    }
+    return { error: primaryError };
   })().finally(() => inflight.delete(k));
 
   inflight.set(k, p);
