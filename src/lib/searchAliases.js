@@ -40,7 +40,6 @@ export const ACRONYMS = {
   oshi: 'Oshi no Ko',
   csm: 'Chainsaw Man',
   aotf: 'Attack on Titan',
-  solo: 'Solo Leveling',
   gim: 'The Gamer',
   gosu: 'Gosu',
   tcf: 'Trash of the Count’s Family',
@@ -133,15 +132,17 @@ export function expandSearchTerm(query = '') {
   const direct = ACRONYMS[key] || ACRONYMS[keyCompact];
   if (direct) return direct;
 
-  // Typo tolerance on the acronyms only (never hijack a real partial title).
-  if (keyCompact.length <= 8) {
+  // Typo tolerance only for short acronyms (e.g. "jjj" → "jjk"). It must
+  // never rewrite a real word: "one", "the" and "my" are title fragments,
+  // not misspelled acronyms, and hijacking them hid most search results.
+  if (keyCompact.length >= 3 && keyCompact.length <= 5) {
     let best = '';
-    let bestD = 3;
+    let bestD = 2;
     for (const [k, v] of Object.entries(ACRONYMS)) {
       const kc = compact(k);
-      if (!kc || kc.length > 8) continue;
-      const d = distance(keyCompact, kc, 2);
-      if (d < bestD) { bestD = d; best = v; }
+      if (kc.length < 3 || kc.length > 5) continue;
+      const d = distance(keyCompact, kc, 1);
+      if (d === 1 && d < bestD) { bestD = d; best = v; }
     }
     if (best) return best;
   }

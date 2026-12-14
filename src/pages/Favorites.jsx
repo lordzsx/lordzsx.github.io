@@ -76,6 +76,8 @@ function FavCard({ item, i, onRemove, onClick }) {
         topRight={<Heart size={10} className="text-red-400" fill="currentColor" />}
         index={i}
         onClick={onClick}
+        libraryId={String(item.originalId || '').replace(/^mal_/, '')}
+        librarySection={type}
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
       <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label="إزالة من المفضلة"

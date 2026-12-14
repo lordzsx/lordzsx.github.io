@@ -64,6 +64,8 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       onLongPress={() => openQuickActions(item, section)}
       selectItem={item}
       selectSection={section}
+      libraryId={malId}
+      librarySection={section}
     />
   );
 }

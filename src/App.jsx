@@ -194,9 +194,18 @@ const AuthenticatedApp = () => {
 };
 
 
+// Splash is for a true cold start only. A reload/tab-restore in a session that
+// already booted must never show the ring again.
+const SESSION_ACTIVE_KEY = 'myzord_session_active';
+const COLD_START = (() => {
+  try { return sessionStorage.getItem(SESSION_ACTIVE_KEY) !== '1'; } catch { return true; }
+})();
+
 // If the system reloaded the app shortly after it went to the background (Android
 // frees WebView memory), come back silently: no launch ring, same page state.
+// A real cold start is never a resume, even if the app was closed recently.
 const QUICK_RESUME = (() => {
+  if (COLD_START) return false;
   try {
     const t = Number(localStorage.getItem('zord_hidden_at') || 0);
     return t > 0 && Date.now() - t < 30 * 60 * 1000;
@@ -215,16 +224,9 @@ if (typeof window !== 'undefined') {
   }
 }
 
-// Splash is for a true cold start only. A reload/tab-restore in a session that
-// already booted must never show the ring again.
-const SESSION_ACTIVE_KEY = 'myzord_session_active';
-const COLD_START = (() => {
-  try { return sessionStorage.getItem(SESSION_ACTIVE_KEY) !== '1'; } catch { return true; }
-})();
-
 function App() {
   useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
-  const [showSplash, setShowSplash] = useState(() => !QUICK_RESUME && COLD_START);
+  const [showSplash, setShowSplash] = useState(COLD_START);
   const finishSplash = useCallback(() => {
     try { sessionStorage.setItem(SESSION_ACTIVE_KEY, '1'); } catch { /* ignore */ }
     setShowSplash(false);

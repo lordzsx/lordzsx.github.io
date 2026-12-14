@@ -510,6 +510,8 @@ function SeasonCard({ item, index, onClick }) {
       onLongPress={() => openQuickActions(item, 'anime')}
       selectItem={item}
       selectSection="anime"
+      libraryId={item.mal_id}
+      librarySection="anime"
     />
   );
 }

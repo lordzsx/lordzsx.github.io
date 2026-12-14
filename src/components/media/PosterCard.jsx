@@ -4,6 +4,8 @@ import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
 import { DUR, EASE, staggerChild } from '@/lib/motion';
+import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
+import LibraryMark from './LibraryMark';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -32,9 +34,13 @@ export default function PosterCard({
   onPointerDown,
   onImageError,
   overlayTitle = false,
+  libraryId = null,
+  librarySection = 'anime',
   className = '',
 }) {
   const ms = useMultiSelect();
+  const libIndex = useLibraryIndex();
+  const markEntry = libraryId ? libIndex.get(libraryKey(librarySection, libraryId)) : null;
   const globalOn = ms.active && !!selectItem;
   const isSel = selected || (globalOn && ms.has(selectItem, selectSection));
   const lp = useLongPress(
@@ -73,9 +79,12 @@ export default function PosterCard({
         onContextMenu={(e) => e.preventDefault()}
         className="block w-full text-right"
       >
-        <div className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
-          isSel ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
-        }`}>
+        <div
+          className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
+            isSel ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
+          }`}
+          style={markEntry && !isSel ? { borderColor: `${markEntry.color}99`, boxShadow: `0 0 0 1px ${markEntry.color}55, 0 0 14px ${markEntry.color}22` } : undefined}
+        >
           {image && !broken ? (
             <img
               src={image}
@@ -93,6 +102,12 @@ export default function PosterCard({
           )}
 
           <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent ${overlayTitle ? 'h-2/3' : 'h-1/3'}`} />
+
+          {markEntry ? (
+            <div className={`absolute ${(selectionMode || globalOn) ? 'top-7' : 'top-1.5'} left-1.5 z-[2]`}>
+              <LibraryMark entry={markEntry} />
+            </div>
+          ) : null}
 
           {topRight ? (
             <div className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/65 backdrop-blur-sm text-white">

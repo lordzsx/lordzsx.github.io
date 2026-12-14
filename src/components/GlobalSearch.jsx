@@ -7,6 +7,10 @@ import { jikanGet } from '../lib/jikan';
 import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { expandSearchTerm } from '../lib/searchAliases';
+import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
+import LibraryMark from './media/LibraryMark';
+
+const QUICK_LIMIT = 20;
 
 const GENRES_LIST = [
   { id: 1, name: 'اكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
@@ -36,6 +40,7 @@ const visibleGenres = () => (isWhitelisted()
 
 export default function GlobalSearch({ open, onClose }) {
   const navigate = useNavigate();
+  const libIndex = useLibraryIndex();
   const [query, setQuery] = useState('');
   const [animeResults, setAnimeResults] = useState([]);
   const [mangaResults, setMangaResults] = useState([]);
@@ -86,10 +91,10 @@ export default function GlobalSearch({ open, onClose }) {
         // Whitelisted account: no blanket sfw flag (it hides Girls Love); still exclude the other blocked genres
         const safeQ = isWhitelisted() ? `&genres_exclude=${adultGenreIds().join(',')}` : '&sfw=true';
         const [animeJson, mangaJson, alA, alM] = await Promise.all([
-          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=8${safeQ}`)),
-          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=8${safeQ}`)),
-          safe(searchAllNames(q, 'anime')),
-          safe(searchAllNames(q, 'manga')),
+          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),
+          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=${QUICK_LIMIT}${safeQ}`)),
+          safe(searchAllNames(q, 'anime', QUICK_LIMIT)),
+          safe(searchAllNames(q, 'manga', QUICK_LIMIT)),
         ]);
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
         if (!animeJson && !mangaJson && !alA && !alM) throw new Error('offline');
@@ -105,8 +110,8 @@ export default function GlobalSearch({ open, onClose }) {
           }
           return out;
         };
-        setAnimeResults(filterItems(merge(animeJson?.data, alA)).slice(0, 8));
-        setMangaResults(filterItems(merge(mangaJson?.data, alM)).slice(0, 8));
+        setAnimeResults(filterItems(merge(animeJson?.data, alA)).slice(0, QUICK_LIMIT));
+        setMangaResults(filterItems(merge(mangaJson?.data, alM)).slice(0, QUICK_LIMIT));
         setLoading(false);
         // Characters load only after anime+manga are on screen, through the
         // same client (cache + retries + AniList fallback).
@@ -237,9 +242,16 @@ export default function GlobalSearch({ open, onClose }) {
                       </div>
                       <div className="space-y-1">
                         {animeResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="anime" onGo={goTo} />
+                          <ResultRow key={item.mal_id} item={item} type="anime" onGo={goTo}
+                            entry={libIndex.get(libraryKey('anime', item.mal_id))} />
                         ))}
                       </div>
+                      <button
+                        onClick={() => goTo(`/discover?type=anime&q=${encodeURIComponent(query.trim())}`)}
+                        className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-primary border border-primary/20 bg-primary/5 active:scale-[0.99]"
+                      >
+                        عرض كل نتائج الأنمي ←
+                      </button>
                     </section>
                   )}
 
@@ -252,9 +264,16 @@ export default function GlobalSearch({ open, onClose }) {
                       </div>
                       <div className="space-y-1">
                         {mangaResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="manga" onGo={goTo} />
+                          <ResultRow key={item.mal_id} item={item} type="manga" onGo={goTo}
+                            entry={libIndex.get(libraryKey('manga', item.mal_id))} />
                         ))}
                       </div>
+                      <button
+                        onClick={() => goTo(`/discover?type=manga&q=${encodeURIComponent(query.trim())}`)}
+                        className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-blue-400 border border-blue-400/20 bg-blue-400/5 active:scale-[0.99]"
+                      >
+                        عرض كل نتائج المانجا ←
+                      </button>
                     </section>
                   )}
 
@@ -289,15 +308,8 @@ export default function GlobalSearch({ open, onClose }) {
                     <p className="text-center text-sm text-muted-foreground py-6">لا توجد نتائج</p>
                   )}
 
-                  {/* Submit hint */}
-                  {query.trim() && (
-                    <button
-                      onClick={() => goTo(`/discover?q=${encodeURIComponent(query.trim())}`)}
-                      className="w-full py-3 rounded-2xl border border-primary/20 bg-primary/5 text-primary text-sm font-bold text-center touch-manipulation"
-                    >
-                      عرض كل نتائج "{query}" ←
-                    </button>
-                  )}
+                  {/* The per-section "view all" buttons above open the full
+                      paginated search; no duplicate global button here. */}
                 </div>
               ) : (
                 <div className="px-4 pt-4">
@@ -323,7 +335,7 @@ export default function GlobalSearch({ open, onClose }) {
   );
 }
 
-function ResultRow({ item, type, onGo }) {
+function ResultRow({ item, type, onGo, entry }) {
   const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || item.images?.jpg?.image_url;
   const typeLabel = type === 'manga'
     ? (item.type === 'Manhwa' ? 'مانهوا' : item.type === 'Manhua' ? 'مانها' : 'مانجا')
@@ -338,7 +350,10 @@ function ResultRow({ item, type, onGo }) {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-foreground line-clamp-1">{getDisplayTitle(item)}</p>
-        <p className="text-[10px] text-muted-foreground">{typeLabel}{item.score ? ` • ★ ${item.score}` : ''}</p>
+        <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
+          <span>{typeLabel}{item.score ? ` • ★ ${item.score}` : ''}</span>
+          {entry && <LibraryMark entry={entry} />}
+        </p>
       </div>
     </button>
   );

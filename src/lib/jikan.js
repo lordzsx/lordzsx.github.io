@@ -283,5 +283,6 @@ export async function jikanList(path, opts = {}) {
   return {
     items: json.data || [],
     hasNext: json.pagination?.has_next_page ?? false,
+    total: json.pagination?.items?.total ?? null,
   };
 }

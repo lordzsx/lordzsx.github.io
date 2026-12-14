@@ -62,6 +62,8 @@ export default function HomeRow({
               onToggle={() => onToggle?.(it, typeOf(it))}
               selectItem={onStartSelect ? undefined : it}
               selectSection={typeOf(it)}
+              libraryId={mid}
+              librarySection={typeOf(it)}
               onLongPress={() => {
                 if (onStartSelect) return onStartSelect(it, typeOf(it));
                 openQuickActions(it, typeOf(it));

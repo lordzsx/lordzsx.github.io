@@ -6,11 +6,41 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.7.1';
-export const APP_RELEASE_DATE = '2026-12-11';
+export const APP_VERSION = '2.8.1';
+export const APP_RELEASE_DATE = '2026-12-14';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.8.1',
+    date: '2026-12-14',
+    status: 'published',
+    features: [],
+    improvements: [
+      'شاشة التشغيل تظهر عند كل فتح كامل للتطبيق، ولا تظهر عند العودة لصفحة مفتوحة بالفعل أو عند إعادة تحميلها.',
+    ],
+    fixes: [],
+  },
+  {
+    version: '2.8.0',
+    date: '2026-12-14',
+    status: 'published',
+    features: [
+      'شاشة تشغيل جديدة بشعار My Zord الحلقي والنسبة المئوية الحية بين خطّين أحمرين، مع «LOADING...» أسفلها.',
+      'علامة صغيرة ملوّنة على كل بطاقة عمل موجود في مكتبتك توضح القائمة: أشاهد/أقرأ (أخضر)، مكتمل (أحمر)، لاحقاً (أزرق)، معلّق (برتقالي)، متروك (رمادي).',
+      'البحث السريع يعرض حتى 20 نتيجة لكل قسم مع زر «عرض كل نتائج الأنمي» و«عرض كل نتائج المانجا» للوصول إلى القائمة الكاملة.',
+      'صفحة الاستكشاف تعرض العدد الكلي للنتائج أثناء التمرير، وتكمل تحميل الصفحات حتى النهاية.',
+    ],
+    improvements: [
+      'التبديل بين الأنمي والمانجا في الاستكشاف يحافظ على كلمة البحث بدل مسحها.',
+      'شرح سريع لألوان علامة المكتبة داخل صفحة الاستكشاف.',
+      'البحث بالكلمات القصيرة مثل one أو the أو my لم يعد يُحوَّل إلى عنوان آخر، لذلك تظهر كل النتائج المطابقة.',
+    ],
+    fixes: [
+      'إصلاح عدم ظهور كل نتائج البحث بسبب تحويل الكلمات القصيرة إلى أسماء بديلة.',
+      'إصلاح توقف نتائج البحث عند أول 8 عناصر في نافذة البحث السريع.',
+    ],
+  },
   {
     version: '2.7.1',
     date: '2026-12-11',

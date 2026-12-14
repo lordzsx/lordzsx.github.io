@@ -38,6 +38,8 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       onLongPress={() => openQuickActions(item, type)}
       selectItem={item}
       selectSection={type}
+      libraryId={item.mal_id || item.malId}
+      librarySection={type}
       onClick={onClick || (() => item.mal_id && navigate(`/discover/${type}/${item.mal_id}`))}
     />
   );

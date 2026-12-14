@@ -1,6 +1,7 @@
 import { searchAllNames } from '../lib/anilistWork';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useLocation } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
 import { filterItems, adultGenreIds } from '../lib/contentFilter';
@@ -8,6 +9,7 @@ import { jikanList } from '../lib/jikan';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
 import WorkPoster from '../components/media/WorkPoster';
+import LibraryLegend from '../components/media/LibraryLegend';
 import { genreById } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
 import { MANGA_TYPE_FILTERS } from '../lib/workKind';
@@ -88,6 +90,7 @@ export default function Discover() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
+  const [totalResults, setTotalResults] = useState(null);
   const [search, setSearch] = useState(urlQ || _s.search || '');
   const [searchInput, setSearchInput] = useState(urlQ || _s.search || '');
   const [showFilters, setShowFilters] = useState(false);
@@ -95,6 +98,20 @@ export default function Discover() {
   const [moreFailed, setMoreFailed] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
+  const location = useLocation();
+  const lastUrlRef = useRef('');
+
+  // The global search's "view all" navigates to /discover?type=…&q=… while
+  // Discover may already be mounted, so pull the query/type from the URL.
+  useEffect(() => {
+    if (location.search === lastUrlRef.current) return;
+    lastUrlRef.current = location.search;
+    const params = new URLSearchParams(location.search);
+    const q = params.get('q') || '';
+    const nextType = params.get('type');
+    if (nextType && nextType !== type) setType(nextType);
+    if (q) { setSearch(q); setSearchInput(q); }
+  }, [location.search, type]);
 
   // Filters (all inside the sheet) — restored from session unless URL overrides
   const [filterYear, setFilterYear] = useState(_s.filterYear || '');
@@ -147,7 +164,7 @@ export default function Discover() {
       popularity: { order_by: 'popularity', sort: 'desc' },
     };
     const { order_by: orderBy, sort: sortDir } = SORT_MAP[sortBy] || SORT_MAP.popularity;
-    const params = new URLSearchParams({ page: p, limit: 50, order_by: orderBy, sort: sortDir });
+    const params = new URLSearchParams({ page: p, limit: 25, order_by: orderBy, sort: sortDir });
     if (filterStatus) params.set('status', filterStatus);
     if (filterAnimeType) params.set('type', filterAnimeType);
     if (filterRating) params.set('rating', filterRating);
@@ -169,11 +186,12 @@ export default function Discover() {
     setItems([]);
     setCurrentPage(1);
     setHasMore(true);
+    setTotalResults(null);
     setMoreFailed(false);
     setLoadError(false);
 
     jikanList(buildUrl(1), { signal: controller.signal })
-      .then(({ items, hasNext }) => {
+      .then(({ items, hasNext, total }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
           if (seenIdsRef.current.has(item.mal_id)) return false;
@@ -182,6 +200,7 @@ export default function Discover() {
         });
         setItems(newItems);
         setHasMore(hasNext);
+        setTotalResults(total ?? null);
         setCurrentPage(2);
         setLoading(false);
       })
@@ -190,8 +209,14 @@ export default function Discover() {
         // Jikan is down: a text search can still be served by AniList
         if (search) {
           try {
-            const alt = filterItems(await searchAllNames(search, type));
-            if (!controller.signal.aborted && alt.length) { setItems(alt); setHasMore(false); setLoading(false); return; }
+            const alt = filterItems(await searchAllNames(search, type, 24, 1));
+            if (!controller.signal.aborted && alt.length) {
+              setItems(alt);
+              setHasMore(alt.length >= 24);
+              setCurrentPage(2);
+              setLoading(false);
+              return;
+            }
           } catch { /* fall through to the error state */ }
         }
         if (controller.signal.aborted) return;
@@ -205,7 +230,7 @@ export default function Discover() {
     if (loadingMore || !hasMore || moreFailed) return;
     setLoadingMore(true);
     try {
-      const { items, hasNext } = await jikanList(buildUrl(currentPage), { signal: abortControllerRef.current?.signal });
+      const { items, hasNext, total } = await jikanList(buildUrl(currentPage), { signal: abortControllerRef.current?.signal });
       const newItems = filterItems(items).filter(item => {
         if (seenIdsRef.current.has(item.mal_id)) return false;
         seenIdsRef.current.add(item.mal_id);
@@ -213,14 +238,34 @@ export default function Discover() {
       });
       setItems(prev => [...prev, ...newItems]);
       setHasMore(hasNext);
+      if (total != null) setTotalResults(total);
       setCurrentPage(p => p + 1);
     } catch (err) {
+      if (err?.name === 'AbortError') return;
+      // Jikan is down mid-scroll: keep a text search paginating on AniList.
+      if (search) {
+        try {
+          const alt = filterItems(await searchAllNames(search, type, 24, currentPage));
+          const newItems = alt.filter(item => {
+            if (seenIdsRef.current.has(item.mal_id)) return false;
+            seenIdsRef.current.add(item.mal_id);
+            return true;
+          });
+          if (newItems.length) {
+            setItems(prev => [...prev, ...newItems]);
+            setHasMore(alt.length >= 24);
+            setCurrentPage(p => p + 1);
+            return;
+          }
+          if (!alt.length) { setHasMore(false); return; }
+        } catch { /* fall through */ }
+      }
       // stop auto-retrying in a loop; the retry button takes over
-      if (err?.name !== 'AbortError') setMoreFailed(true);
+      setMoreFailed(true);
     } finally {
       setLoadingMore(false);
     }
-  }, [buildUrl, currentPage, hasMore, loadingMore, moreFailed]);
+  }, [buildUrl, currentPage, hasMore, loadingMore, moreFailed, search, type]);
 
   // Intersection observer for infinite scroll
   useEffect(() => {
@@ -309,7 +354,7 @@ export default function Discover() {
             {TYPES.map(t => (
               <button
                 key={t.value}
-                onClick={() => { if (t.value === type) return; setType(t.value); setSearch(''); setSearchInput(''); resetFilters(); }}
+                onClick={() => { if (t.value === type) return; setType(t.value); resetFilters(); }}
                 className={`px-4 h-8 rounded-xl text-xs font-black transition-all ${
                   type === t.value ? 'bg-neon text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
@@ -344,6 +389,7 @@ export default function Discover() {
             <span className="text-neon font-bold">بحث ذكي:</span> <span dir="auto">{aliasHint}</span>
           </p>
         )}
+        <LibraryLegend className="mt-2 px-1" />
       </div>
 
       <div className="flex mb-3"><FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort="popularity" summary={filterSummary} className="w-full justify-center h-12 text-sm" /></div>
@@ -378,7 +424,9 @@ export default function Discover() {
             <p className="text-xs font-bold text-muted-foreground">
               {search ? <>نتائج «<span className="text-foreground" dir="auto">{search}</span>»</> : (type === 'anime' ? 'كل الأنمي' : 'كل المانجا')}
             </p>
-            <p className="text-[11px] text-muted-foreground/70">{items.length} عمل معروض</p>
+            <p className="text-[11px] text-muted-foreground/70">
+              {items.length}{totalResults != null && totalResults > items.length ? ` من ${totalResults}` : ''} عمل معروض
+            </p>
           </div>
           <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
             {items.map((item, i) => (
