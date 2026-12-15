@@ -267,19 +267,36 @@ async function searchWorksWithRetry(source, title) {
   return [];
 }
 
+function titleCandidates(title, titles = []) {
+  return [...new Set([title, ...titles].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 5);
+}
+
+async function searchAnyTitle(source, candidates) {
+  let lastError;
+  for (const candidate of candidates) {
+    try {
+      const works = await searchWorksWithRetry(source, candidate);
+      if (works.length) return works;
+    } catch (error) { lastError = error; }
+  }
+  if (lastError) throw lastError;
+  return [];
+}
+
 /**
  * Return the real chapter/episode lists from every source that has this work.
  * Used by the detail page so the visible catalogue comes from the source sites,
  * not only from AniList/Jikan counts or MangaDex.
  */
-export async function findSourceChapters({ sources = [], title, kind = 'manga', onStatus } = {}) {
+export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus } = {}) {
   const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
   if (!ordered.length) return [];
+  const candidates = titleCandidates(title, titles);
 
   const groups = await Promise.all(ordered.map(async (source) => {
     try {
       onStatus?.(`أبحث عن ${kind === 'anime' ? 'حلقات' : 'فصول'} ${source.name}…`);
-      const works = await searchWorksWithRetry(source, title);
+      const works = await searchAnyTitle(source, candidates);
       const work = works[0];
       if (!work || work.score < 0.42) return null;
       const chapters = await chaptersFor(source, work, kind, null, onStatus);
@@ -298,27 +315,28 @@ export async function findSourceChapters({ sources = [], title, kind = 'manga', 
  * Search all sources, then try their best matching work in priority order.
  * @returns {Promise<{source, work, chapter, media, chapters}|null>}
  */
-export async function resolveAutoSource({ sources = [], title, kind = 'manga', target, onStatus } = {}) {
+export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus } = {}) {
   const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
   if (!ordered.length) return null;
+  const candidates = titleCandidates(title, titles);
 
   onStatus?.('أبحث عن العمل في المصادر…');
   const found = [];
   for (const source of ordered) {
     try {
       onStatus?.(`أبحث في ${source.name}…`);
-      const works = await searchWorksWithRetry(source, title);
+      const works = await searchAnyTitle(source, candidates);
       if (works.length) found.push({ source, works });
     } catch { /* this source is unavailable; keep searching the rest */ }
   }
 
-  const candidates = found
+  const ranked = found
     .sort((a, b) => {
       const score = (b.works[0]?.score || 0) - (a.works[0]?.score || 0);
       return score || (a.source.priority || 99) - (b.source.priority || 99);
     });
 
-  for (const candidate of candidates) {
+  for (const candidate of ranked) {
     const { source } = candidate;
     const work = candidate.works[0];
     if (!work || work.score < 0.42) continue;

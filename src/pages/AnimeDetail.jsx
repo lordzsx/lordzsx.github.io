@@ -269,6 +269,11 @@ export default function AnimeDetail() {
     return () => { on = false; window.removeEventListener(MARKS_EVENT, onMarks); };
   }, [type, id]);
 
+  const sourceTitles = useMemo(() => [...new Set([
+    item?.title, item?.title_english, item?.title_romaji,
+    ...(item?.title_synonyms || []), getDisplayTitle(item), item?.title_japanese,
+  ].filter(Boolean))], [item]);
+
   useEffect(() => {
     if (isAnime || !item?.title) return;
     let on = true;
@@ -326,6 +331,7 @@ export default function AnimeDetail() {
     findSourceChapters({
       sources: otherSourcesFor(isAnime ? 'anime' : 'manga'),
       title: getDisplayTitle(item),
+      titles: sourceTitles,
       kind: isAnime ? 'anime' : 'manga',
       onStatus: (message) => { if (on) setSourceStatus(message); },
     })
@@ -337,7 +343,7 @@ export default function AnimeDetail() {
       .catch(() => { if (on) setSourceGroups([]); })
       .finally(() => { if (on) { setSourceLoading(false); setSourceStatus(''); } });
     return () => { on = false; };
-  }, [activeTab, isAnime, id, item?.title, sourceRetryKey]);
+  }, [activeTab, isAnime, id, item?.title, sourceTitles, sourceRetryKey]);
 
   // One entry per chapter number, oldest → newest: the chosen language when it
   // exists, otherwise the other one, so the list runs from the first chapter
@@ -382,23 +388,73 @@ export default function AnimeDetail() {
     setChLang(chapterLang());
   }, []);
 
+  const openSourceChapter = useCallback((group, chapter) => {
+    setSourceOpen({
+      source: group.source,
+      sources: [group.source],
+      target: chapter.number,
+      chapterUrl: chapter.url,
+    });
+  }, []);
+
+  // MangaDex often has a chapter row with no pages (DMCA / missing upload).
+  // In that case, read the same numbered chapter from the public sources
+  // instead of showing a dead-end error in the reader.
+  const openSourceFallback = useCallback((chapter) => {
+    const num = chapter?.num ?? chapter?.chapter;
+    const wanted = Number(num);
+    const match = Number.isFinite(wanted)
+      ? sourceGroups
+        .flatMap((group) => (group.chapters || [])
+          .filter((item) => Number(item.number) === wanted)
+          .map((item) => ({ group, chapter: item })))
+        .find(Boolean)
+      : null;
+
+    setReaderOpen(false);
+    setReaderPages([]);
+    setReaderError(null);
+    if (match) {
+      openSourceChapter(match.group, match.chapter);
+      return true;
+    }
+    if (Number.isFinite(wanted)) {
+      setSourceOpen({
+        sources: otherSourcesFor('manga'),
+        target: wanted,
+        chapterUrl: '',
+      });
+      return true;
+    }
+    return false;
+  }, [sourceGroups, openSourceChapter]);
+
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const openChapter = useCallback(async (idx, page = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
-    // No readable pages yet (gap or official-only link): stay inside the
-    // reader and show the "being prepared" screen — never leave the app.
-    if (chapter.gap || chapter.externalUrl || !chapter.pages) {
+    if (chapter.externalUrl) {
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       setReaderLang(chapter.lang || chLang);
-      setReaderExternal(chapter.externalUrl || null);
+      setReaderExternal(chapter.externalUrl);
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
-      setReaderError(chapter.externalUrl
-        ? 'هذا الفصل رسمي فقط ويُقرأ على منصة الناشر'
-        : 'هذا الفصل غير متاح للقراءة حالياً');
+      setReaderError('هذا الفصل رسمي فقط ويُقرأ على منصة الناشر');
+      return;
+    }
+    // No readable MangaDex pages: use the source catalogue for this number.
+    if (chapter.gap || !chapter.pages) {
+      setCurrentChapterIdx(idx);
+      setReaderActive(idx);
+      if (openSourceFallback(chapter)) return;
+      setReaderLang(chapter.lang || chLang);
+      setReaderExternal(null);
+      setReaderOpen(true);
+      setReaderLoading(false);
+      setReaderPages([]);
+      setReaderError('هذا الفصل غير متاح للقراءة حالياً');
       return;
     }
     setCurrentChapterIdx(idx);
@@ -432,16 +488,20 @@ export default function AnimeDetail() {
       const saver = localStorage.getItem('zord_data_saver') === 'true';
       const pages = await getChapterPages(chapter.id, saver);
       if (req !== readerReqRef.current) return;
-      if (!pages.length) throw new Error('هذا الفصل غير متاح للقراءة حالياً');
+      if (!pages.length) {
+        if (openSourceFallback(chapter)) return;
+        throw new Error('هذا الفصل غير متاح للقراءة حالياً');
+      }
       setStartPage(toPage(pages.length));
       setReaderPages(pages);
     } catch (err) {
       if (req !== readerReqRef.current) return;
+      if (openSourceFallback(chapter)) return;
       setReaderError(err.message || 'فشل تحميل صفحات الفصل');
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList, id, item]);
+  }, [readingList, id, item, openSourceFallback]);
 
   // One reader, many chapters: the reader asks for the next chapter as the
   // reader reaches the bottom and appends its pages instead of switching, so
@@ -491,10 +551,6 @@ export default function AnimeDetail() {
     if (readingList.length) { pendingCont.current = true; setTimeout(() => { pendingCont.current = false; const c = getContinueFor('manga', String(id)); const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1; openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0); }, 0); }
     else pendingCont.current = true;
   };
-
-  const openSourceChapter = useCallback((group, chapter) => {
-    setSourceOpen({ source: group.source, target: chapter.number, chapterUrl: chapter.url });
-  }, []);
 
   const closeReader = useCallback(() => {
     readerReqRef.current++;
@@ -1097,11 +1153,12 @@ export default function AnimeDetail() {
           open
           auto
           source={sourceOpen.source}
-          sources={[sourceOpen.source]}
+          sources={sourceOpen.sources || (sourceOpen.source ? [sourceOpen.source] : [])}
           target={sourceOpen.target}
           chapterUrl={sourceOpen.chapterUrl}
           kind={isAnime ? 'anime' : 'manga'}
           title={getDisplayTitle(item)}
+          titles={sourceTitles}
           onClose={() => setSourceOpen(null)}
         />
       )}

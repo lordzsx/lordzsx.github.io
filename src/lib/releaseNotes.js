@@ -6,12 +6,30 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.1';
+export const APP_VERSION = '2.9.2';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'حلقة تحميل تدور بلا توقف + فصول وحلقات المصادر داخل صفحة العمل';
+export const SPLASH_NOTE = 'الفصول الناقصة تُفتح من المصادر + حلقة تحميل تدور بلا توقف';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.2',
+    date: '2026-12-14',
+    status: 'published',
+    summary: 'الفصول الناقصة في MangaDex تُفتح تلقائياً من المصادر بدل ظهور شاشة الخطأ.',
+    features: [
+      'عندما لا توجد صفحات لفصل في MangaDex، يفتح My Zord الفصل نفسه من قائمة المصادر المتاحة تلقائياً.',
+      'البحث في المصادر يستخدم أسماء العمل البديلة، فيجد الأعمال التي تعرف باسم مختلف على كل موقع.',
+    ],
+    improvements: [
+      'فتح الفصل من المصادر لا يتطلب الرجوع للصفحة الرئيسية أو البحث اليدوي.',
+      'الانتقال للفصل التالي من القارئ يواصل العمل حتى لو كان الفصل التالي غير متوفر في MangaDex.',
+    ],
+    fixes: [
+      'إصلاح شاشة «هذا الفصل غير متاح للقراءة حالياً» عند فتح فصل موجود في قائمة الفصول لكن بلا صفحات MangaDex.',
+      'الفصل 97 وما شابهه من الفصول الناقصة أصبح يُقرأ من المصدر بدل التوقف عند الخطأ.',
+    ],
+  },
   {
     version: '2.9.1',
     date: '2026-12-14',

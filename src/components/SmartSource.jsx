@@ -177,7 +177,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', kind = 'manga', title = '', onClose, onFallback }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', kind = 'manga', title = '', titles = [], onClose, onFallback }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
   const [autoStatus, setAutoStatus] = useState('');
@@ -381,6 +381,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       const result = await resolveAutoSource({
         sources: sourceList,
         title,
+        titles,
         kind,
         target,
         onStatus: (message) => { if (alive.current) setAutoStatus(message); },
@@ -405,7 +406,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     } finally {
       if (alive.current) setAutoLoading(false);
     }
-  }, [sourceList, title, kind, target]);
+  }, [sourceList, title, titles, kind, target]);
 
   useEffect(() => {
     alive.current = true;
