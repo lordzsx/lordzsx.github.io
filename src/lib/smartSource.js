@@ -25,6 +25,7 @@ const VIDEO_HOSTS = [
   /(^|\.)dood\.(so|to|ws)$/, /(^|\.)vidmoly\.(to|me)$/, /(^|\.)megamax\.me$/,
   /(^|\.)dsvplay\.com$/, /(^|\.)streamruby\.com$/, /(^|\.)gofile\.io$/,
   /(^|\.)mediafire\.com$/, /(^|\.)drive\.google\.com$/,
+  /(^|\.)gogoanime\.[a-z.]+$/, /(^|\.)anitaku\.[a-z.]+$/,
 ];
 
 const BAD_IMAGE = /(logo|favicon|sprite|avatar|emoji|reaction|comment|credit|loading|spinner|banner|button|icon|pixel|tracking|advert|\/ads?\/|doubleclick|googlesyndication|adservice|pubadx|analytics)/i;
@@ -186,7 +187,10 @@ export function findWorkLinks(html, base, title) {
       || a.querySelector('img')?.getAttribute('alt')
       || '';
     if (text.length < 2 || text.length > 280) return;
-    if (/(login|sign.?in|register|privacy|terms|contact|facebook|twitter|telegram|discord|donate|premium)/i.test(href)) return;
+    let pathname = '';
+    try { pathname = new URL(href).pathname; } catch { return; }
+    if (/(^|\/)(login|signin|sign-in|register|privacy|terms|contact|donate|premium)(\/|$)/i.test(pathname)) return;
+    if (/(facebook|twitter|telegram|discord|donate|premium)/i.test(href)) return;
     const label = (a.getAttribute('title') || text.split(/\b(?:Author|Chapters?)\b/i)[0] || text).trim().slice(0, 120);
     const score = titleScore(title, label);
     if (score < 0.34) return;
@@ -272,7 +276,7 @@ export function findChapters(html, base, kind = 'manga') {
   }
   const numbered = [...byNumber.values()].sort((a, b) => b.number - a.number);
   const rest = list.filter((x) => x.number == null);
-  return [...numbered, ...rest].slice(0, 400);
+  return [...numbered, ...rest].slice(0, 1200);
 }
 
 const attr = (el, names) => {

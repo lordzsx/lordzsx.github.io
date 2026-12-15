@@ -575,7 +575,7 @@ export default function Settings() {
             ['الإصدار', APP_VERSION],
             ['تاريخ الإصدار', APP_RELEASE_DATE],
             ['رقم البناء', String(BUILD_ID).slice(-6)],
-            ['مصادر البيانات', 'MyAnimeList • AniList • MangaDex'],
+            ['مصادر البيانات', 'Jikan • AniList • Kitsu'],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-muted/25 border border-border/30 px-3 py-2">
               <p className="text-muted-foreground">{k}</p>
@@ -591,6 +591,7 @@ export default function Settings() {
         {latest && (
           <details className="rounded-2xl border border-border/40 bg-muted/15 p-3 mb-2">
             <summary className="text-xs font-black text-foreground cursor-pointer">ما الجديد في {latest.version}</summary>
+            {latest.summary && <p className="mt-2 text-[11px] font-bold text-foreground/80 leading-relaxed">{latest.summary}</p>}
             <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground list-disc pr-4">
               {[...(latest.features || []), ...(latest.improvements || []), ...(latest.fixes || [])].slice(0, 12).map((l, i) => <li key={i}>{l}</li>)}
             </ul>

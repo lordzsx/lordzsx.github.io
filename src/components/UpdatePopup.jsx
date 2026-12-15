@@ -55,6 +55,11 @@ export default function UpdatePopup() {
 
           {/* Body */}
           <div className="p-5 space-y-4 max-h-[55vh] overflow-y-auto">
+            {update.summary && (
+              <p className="rounded-xl bg-primary/10 border border-primary/20 px-3 py-2.5 text-[11px] font-bold text-foreground/85 leading-relaxed">
+                {update.summary}
+              </p>
+            )}
             {update.features?.length > 0 && (
               <Section icon={<Sparkles size={14} />} color="text-primary" title="ميزات جديدة" items={update.features} />
             )}

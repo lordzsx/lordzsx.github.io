@@ -159,11 +159,19 @@ export default function Discover() {
   const fetchSearchPage = useCallback(async (page, signal) => {
     const term = expandSearchTerm(search) || search;
     const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
+    const jikanOpts = { signal, allowFallback: false, timeoutMs: 5000, maxAttempts: 2 };
+    const jikanPage = () => jikanList(path, jikanOpts).catch(async (err) => {
+      // Jikan's 429 is a short rate-limit, not an empty result page. Wait a
+      // beat and retry once so the rest of the search list stays reachable.
+      if (signal?.aborted || !/429/.test(err?.message || '')) throw err;
+      await new Promise(r => setTimeout(r, 1200));
+      return jikanList(path, jikanOpts);
+    });
     const [jikan, anilist, kitsu] = await Promise.allSettled([
       // Text search must paginate from Jikan itself. Letting the AniList
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
-      jikanList(path, { signal, allowFallback: false, allowCache: false, timeoutMs: 3500, maxAttempts: 1 }),
+      jikanPage(),
       searchAllNamesPage(term, type, 50, page),
       searchKitsuPage(term, type, page, 20, signal),
     ]);
@@ -273,6 +281,7 @@ export default function Discover() {
         setMoreFailed(true);
         return;
       }
+      setMoreFailed(false);
       setHasMore(hasNext);
       setCurrentPage(p => p + 1);
     } catch (err) {

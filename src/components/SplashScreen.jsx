@@ -41,6 +41,9 @@ export default function SplashScreen({ ready = false, onDone }) {
   }, []);
 
   const stage = pct < 30 ? 'تجهيز الواجهة' : pct < 65 ? 'مزامنة مكتبتك' : pct < 100 ? 'تحميل البيانات' : 'جاهز';
+  const ringAngle = (pct / 100) * Math.PI * 2 - Math.PI / 2;
+  const ringHeadX = 374 + 250 * Math.cos(ringAngle);
+  const ringHeadY = 311 + 220 * Math.sin(ringAngle);
 
   return (
     <motion.div
@@ -62,6 +65,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           from { opacity: 0; transform: scale(.94); }
           to { opacity: 1; transform: scale(1); }
         }
+        @keyframes zord-ring-dash { to { stroke-dashoffset: -100; } }
         @keyframes zord-loading-glow {
           0%, 100% { opacity: .55; }
           50% { opacity: 1; }
@@ -70,11 +74,19 @@ export default function SplashScreen({ ready = false, onDone }) {
           from { opacity: 0; transform: translateY(4px); }
           to { opacity: 1; transform: none; }
         }
+        @media (max-height: 620px) and (orientation: landscape) {
+          .zord-logo-wrap { width: min(52vh, 300px) !important; }
+          .zord-loading-wrap { width: min(84vw, 400px) !important; }
+          .zord-pct { font-size: 34px !important; }
+          .zord-loading-text { margin-top: 6px !important; font-size: 11px !important; }
+          .zord-stage { margin-top: 4px !important; font-size: 10px !important; }
+          .zord-note { margin-top: 4px !important; font-size: 9px !important; }
+        }
       `}</style>
 
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 42%, rgba(120,0,18,.22) 0%, #050505 52%, #000 100%)' }} />
 
-      <div style={{ position: 'relative', width: 'min(94vw, 440px)', animation: 'zord-splash-in .5s ease-out both' }}>
+      <div className="zord-logo-wrap" style={{ position: 'relative', width: 'min(94vw, 440px)', animation: 'zord-splash-in .5s ease-out both' }}>
         <img
           src={logo}
           alt="My Zord"
@@ -86,12 +98,57 @@ export default function SplashScreen({ ready = false, onDone }) {
             animation: 'zord-logo-breathe 2.8s ease-in-out infinite',
           }}
         />
+        <svg
+          viewBox="0 0 760 571"
+          aria-hidden="true"
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible', pointerEvents: 'none', mixBlendMode: 'screen' }}
+        >
+          <defs>
+            <filter id="zord-ring-glow" x="-60%" y="-60%" width="220%" height="220%">
+              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feMerge>
+                <feMergeNode in="blur" />
+                <feMergeNode in="SourceGraphic" />
+              </feMerge>
+            </filter>
+            <filter id="zord-head-glow" x="-250%" y="-250%" width="600%" height="600%">
+              <feGaussianBlur stdDeviation="7" />
+            </filter>
+          </defs>
+          <ellipse
+            cx="374" cy="311" rx="250" ry="220" fill="none"
+            stroke="rgba(255,55,75,.55)" strokeWidth="4" strokeLinecap="round"
+            pathLength="100" strokeDasharray="7 9"
+            style={{ animation: 'zord-ring-dash 4.8s linear infinite' }}
+          />
+          <ellipse
+            cx="374" cy="311" rx="250" ry="220" fill="none"
+            stroke="#ff3048" strokeWidth="5" strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray={`${Math.max(0.5, pct)} 100`}
+            transform="rotate(-90 374 311)"
+            filter="url(#zord-ring-glow)"
+            style={{ transition: 'stroke-dasharray .18s linear' }}
+          />
+          <ellipse
+            cx="374" cy="311" rx="250" ry="220" fill="none"
+            stroke="rgba(255,255,255,.62)" strokeWidth="1.8" strokeLinecap="round"
+            pathLength="100"
+            strokeDasharray={`${Math.max(0.5, pct)} 100`}
+            transform="rotate(-90 374 311)"
+            style={{ transition: 'stroke-dasharray .18s linear' }}
+          />
+          <circle cx={ringHeadX} cy={ringHeadY} r="28" fill="#ff1f38" opacity=".42" filter="url(#zord-head-glow)" />
+          <circle cx={ringHeadX} cy={ringHeadY} r="8" fill="#fff" filter="url(#zord-ring-glow)" />
+          <circle cx={ringHeadX} cy={ringHeadY} r="3.5" fill="#fff" />
+        </svg>
       </div>
 
-      <div style={{ position: 'relative', width: 'min(84vw, 400px)', marginTop: 2 }}>
+      <div className="zord-loading-wrap" style={{ position: 'relative', width: 'min(84vw, 400px)', marginTop: 2 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ flex: 1, height: 2, background: 'linear-gradient(90deg, rgba(255,20,45,0) 0%, rgba(255,20,45,.18) 45%, #ff2b3d 100%)', boxShadow: '0 0 12px rgba(255,35,55,.85)' }} />
           <div
+            className="zord-pct"
             dir="ltr"
             style={{
               color: '#fff', fontWeight: 900, fontSize: 46, lineHeight: 1,
@@ -105,7 +162,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           <div style={{ flex: 1, height: 2, background: 'linear-gradient(270deg, rgba(255,20,45,0) 0%, rgba(255,20,45,.18) 45%, #ff2b3d 100%)', boxShadow: '0 0 12px rgba(255,35,55,.85)' }} />
         </div>
 
-        <div dir="ltr" style={{
+        <div className="zord-loading-text" dir="ltr" style={{
           marginTop: 12, textAlign: 'center', color: 'rgba(255,255,255,.58)',
           fontSize: 13, fontWeight: 800, letterSpacing: '0.42em',
           fontFamily: 'system-ui, sans-serif', animation: 'zord-loading-glow 1.8s ease-in-out infinite',
@@ -113,7 +170,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           LOADING...
         </div>
 
-        <div key={stage} dir="rtl" style={{
+        <div className="zord-stage" key={stage} dir="rtl" style={{
           marginTop: 8, textAlign: 'center', color: 'rgba(255,255,255,.30)',
           fontSize: 11, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
           animation: 'zord-stage-in .35s ease-out',
@@ -121,7 +178,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           {stage}{pct < 100 ? '…' : ''}
         </div>
 
-        <div dir="rtl" style={{
+        <div className="zord-note" dir="rtl" style={{
           marginTop: 10, textAlign: 'center', color: 'rgba(255,255,255,.38)',
           fontSize: 10.5, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
         }}>

@@ -12,6 +12,7 @@ import {
   smartPage, findWorkLinks, findSiteEntry, findSearchFormUrl, findChapters,
   findAllChaptersUrl, findNextPage, extractMedia, markdownImages, titleScore,
 } from './smartSource';
+import { isBlocked } from './contentFilter';
 
 const cleanNumber = (value) => {
   const n = Number(String(value ?? '').replace(',', '.').trim());
@@ -19,45 +20,81 @@ const cleanNumber = (value) => {
 };
 
 async function fetchJson(url, timeout = 25000) {
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), timeout);
+  const read = async (target, headers) => {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeout);
+    try {
+      const res = await fetch(target, { signal: ctrl.signal, headers });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      try { return JSON.parse(text); } catch { /* reader may wrap JSON in <pre> */ }
+      const m = text.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
+      if (m) return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
+      throw new Error('استجابة غير صالحة');
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
   try {
-    const res = await fetch(url, {
-      signal: ctrl.signal,
-      headers: { Accept: 'application/json' },
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const text = await res.text();
-    try { return JSON.parse(text); } catch { /* reader may wrap JSON in <pre> */ }
-    const m = text.match(/<pre[^>]*>([\s\S]*?)<\/pre>/i);
-    if (m) return JSON.parse(m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>'));
-    throw new Error('استجابة غير صالحة');
-  } finally {
-    clearTimeout(timer);
+    return await read(url, { Accept: 'application/json' });
+  } catch (directError) {
+    try {
+      return await read(`https://r.jina.ai/${url}`, { 'x-respond-with': 'text' });
+    } catch {
+      throw directError;
+    }
   }
 }
 
 function rankWorks(works, title) {
+  const wantedSlug = String(title || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
+  const slugOf = (url) => {
+    try {
+      const last = new URL(url).pathname.split('/').filter(Boolean).pop() || '';
+      return decodeURIComponent(last).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
+    } catch { return ''; }
+  };
   return works
-    .map((work) => ({
-      ...work,
-      score: Number.isFinite(work.score) ? work.score : titleScore(title, work.title || ''),
-    }))
-    .filter((work) => work.url)
-    .sort((a, b) => b.score - a.score);
+    .map((work) => {
+      const slug = slugOf(work.url);
+      const exactSlug = wantedSlug && (slug === wantedSlug || slug === `${wantedSlug}-dub` || slug === `${wantedSlug}-sub`);
+      const extraWords = Math.max(0, slug.split('-').length - wantedSlug.split('-').length);
+      return {
+        ...work,
+        score: Number.isFinite(work.score) ? work.score : titleScore(title, work.title || ''),
+        scoreAdjust: (exactSlug ? 0.08 : 0) - Math.min(0.05, extraWords * 0.008),
+      };
+    })
+    .filter((work) => work.url && !isBlocked(work))
+    .sort((a, b) => (b.score + b.scoreAdjust) - (a.score + a.scoreAdjust));
+}
+
+function keepWorkUrl(source, url) {
+  if (!source.workPattern) return true;
+  try { return source.workPattern.test(new URL(url).pathname); } catch { return false; }
+}
+
+function markdownChapters(markdown, base, kind) {
+  const anchors = [...String(markdown || '').matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)]
+    .filter((m) => /chapter|episode|watch/i.test(`${m[1]} ${m[2]}`))
+    .map((m) => `<a href="${m[2].replace(/"/g, '&quot;')}">${m[1].replace(/</g, '&lt;')}</a>`)
+    .join('');
+  return findChapters(`<html><body>${anchors}</body></html>`, base, kind);
 }
 
 async function searchWorks(source, title) {
   if (source.searchApi) {
     const data = await fetchJson(source.searchApi(title));
-    const works = (data?.results || []).map((item) => ({
-      url: item.url,
-      title: item.title || '',
-      image: item.cover_image || '',
+    const items = data?.results || data?.data || [];
+    const works = items.map((item) => ({
+      url: item.url || (item.slug && item.id ? `${source.base}/ar/${item.slug}-${item.id}` : ''),
+      title: item.title || item.name || '',
+      image: item.cover_image || item.thumbnail || '',
       slug: item.slug,
-      score: titleScore(title, item.title || '') + (item.match === 'title' ? 0.08 : 0),
+      score: titleScore(title, item.title || item.name || '') + (item.match === 'title' ? 0.08 : 0),
       sourceId: item.slug,
-    }));
+    })).filter((item) => item.url);
     return rankWorks(works, title);
   }
 
@@ -68,11 +105,11 @@ async function searchWorks(source, title) {
     const seen = new Set();
     works = [...String(html).matchAll(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g)]
       .map((m) => ({ url: m[2], title: m[1].replace(/\s+/g, ' ').trim() }))
-      .filter((w) => /\/title\//i.test(w.url) && !seen.has(w.url) && seen.add(w.url))
+      .filter((w) => w.url && !seen.has(w.url) && seen.add(w.url) && keepWorkUrl(source, w.url))
       .map((w) => ({ ...w, score: titleScore(title, w.title) }))
-      .filter((w) => w.score >= 0.34);
+      .filter((w) => w.score >= 0.34 && keepWorkUrl(source, w.url));
   } else {
-    works = findWorkLinks(html, source.url(title), title);
+    works = findWorkLinks(html, source.url(title), title).filter((w) => keepWorkUrl(source, w.url));
   }
 
   if (!works.length) {
@@ -95,15 +132,41 @@ async function searchWorks(source, title) {
   return rankWorks(works, title);
 }
 
+function mergeChapters(...groups) {
+  const byUrl = new Map();
+  const byNumber = new Map();
+  for (const chapter of groups.flat()) {
+    if (!chapter?.url) continue;
+    if (chapter.number != null) {
+      const current = byNumber.get(chapter.number);
+      if (!current || chapter.url.length < current.url.length) byNumber.set(chapter.number, chapter);
+    } else {
+      byUrl.set(chapter.url, chapter);
+    }
+  }
+  return [...byNumber.values(), ...byUrl.values()].sort((a, b) => (b.number ?? -1) - (a.number ?? -1));
+}
+
 async function chaptersFor(source, work, kind, target, onStatus) {
-  if (source.key === 'comix') {
-    const html = await smartPage(work.url, { timeout: 30000 });
-    const latest = Number((html.match(/"latestChapter"\s*:\s*([0-9.]+)/) || [])[1] || 0);
-    const wanted = cleanNumber(target) ?? latest;
-    const top = Math.max(latest, wanted, 1);
-    const chapters = [];
-    for (let n = Math.min(top, 400); n >= 1; n -= 1) {
-      chapters.push({ url: `${work.url.replace(/\/$/, '')}/${n}-chapter-${n}`, label: `فصل ${n}`, number: n });
+  if (source.workMode === 'markdown') {
+    let chapters = markdownChapters(await smartPage(work.url, source.workPageOpts || {}), work.url, kind);
+    const wanted = cleanNumber(target);
+
+    if (wanted != null && !chapters.some((c) => c.number === wanted) && source.workPageParam) {
+      const latest = Math.max(0, ...chapters.map((c) => c.number).filter((n) => Number.isFinite(n)));
+      const perPage = source.chaptersPerPage || 20;
+      const firstGuess = Math.max(2, Math.ceil((latest - wanted) / perPage) + 1);
+      const lastPage = Math.min(source.maxWorkPages || 200, firstGuess + 6);
+      for (let page = Math.max(2, firstGuess - 2); page <= lastPage; page += 1) {
+        if (page > (source.maxWorkPages || 200)) break;
+        onStatus?.(`جاري تحميل الفصول (صفحة ${page})…`);
+        const pageUrl = new URL(work.url);
+        pageUrl.searchParams.set(source.workPageParam, String(page));
+        const next = markdownChapters(await smartPage(pageUrl.toString(), source.workPageOpts || {}), work.url, kind);
+        if (!next.length) break;
+        chapters = mergeChapters(chapters, next);
+        if (chapters.some((c) => c.number === wanted)) break;
+      }
     }
     return chapters;
   }
@@ -170,7 +233,31 @@ async function mediaFor(source, chapter) {
   }
   const media = extractMedia(html, chapter.url, 'manga');
   if (media.kind !== 'none') return { ...media, pageUrl: chapter.url };
+  if (source.key === 'prochan') {
+    // The reader occasionally returns the site shell; one fresh pass usually
+    // exposes the chapter images before falling back to the original page.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    const retryHtml = await smartPage(chapter.url, { ...opts, fresh: true });
+    const retryPages = markdownImages(retryHtml);
+    if (retryPages.length) return { kind: 'pages', pages: retryPages, pageUrl: chapter.url };
+  }
+  if (source.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
   return { kind: 'focus', url: chapter.url, pageUrl: chapter.url, focusOffset: source.focusOffset || 0 };
+}
+
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+async function searchWorksWithRetry(source, title) {
+  let lastError;
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    try {
+      const works = await searchWorks(source, title);
+      if (works.length) return works;
+    } catch (error) { lastError = error; }
+    if (attempt === 0) await sleep(600);
+  }
+  if (lastError) throw lastError;
+  return [];
 }
 
 /**
@@ -182,32 +269,39 @@ export async function resolveAutoSource({ sources = [], title, kind = 'manga', t
   if (!ordered.length) return null;
 
   onStatus?.('أبحث عن العمل في المصادر…');
-  const searches = await Promise.allSettled(
-    ordered.map(async (source) => ({ source, works: await searchWorks(source, title) })),
-  );
+  const found = [];
+  for (const source of ordered) {
+    try {
+      onStatus?.(`أبحث في ${source.name}…`);
+      const works = await searchWorksWithRetry(source, title);
+      if (works.length) found.push({ source, works });
+    } catch { /* this source is unavailable; keep searching the rest */ }
+  }
 
-  const candidates = searches
-    .filter((result) => result.status === 'fulfilled' && result.value.works.length)
-    .map((result) => result.value)
+  const candidates = found
     .sort((a, b) => {
-      const priority = (a.source.priority || 99) - (b.source.priority || 99);
-      return priority || (b.works[0]?.score || 0) - (a.works[0]?.score || 0);
+      const score = (b.works[0]?.score || 0) - (a.works[0]?.score || 0);
+      return score || (a.source.priority || 99) - (b.source.priority || 99);
     });
 
   for (const candidate of candidates) {
     const { source } = candidate;
     const work = candidate.works[0];
     if (!work || work.score < 0.42) continue;
-    try {
-      onStatus?.('أطابق الفصل المطلوب…');
-      const chapters = await chaptersFor(source, work, kind, target, onStatus);
-      const chapter = chooseChapter(chapters, target);
-      if (!chapter) continue;
-      onStatus?.('أجهّز المشغل أو القارئ…');
-      const media = await mediaFor(source, chapter);
-      if (!media || media.kind === 'none') continue;
-      return { source, work, chapter, media, chapters };
-    } catch { /* this source is not usable; try the next */ }
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        onStatus?.('أطابق الفصل المطلوب…');
+        const chapters = await chaptersFor(source, work, kind, target, onStatus);
+        const chapter = chooseChapter(chapters, target);
+        if (!chapter) break;
+        onStatus?.('أجهّز المشغل أو القارئ…');
+        const media = await mediaFor(source, chapter);
+        if (!media || media.kind === 'none') break;
+        return { source, work, chapter, media, chapters };
+      } catch {
+        if (attempt === 0) await sleep(800);
+      }
+    }
   }
   return null;
 }

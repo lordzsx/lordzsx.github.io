@@ -12,6 +12,7 @@ import {
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage } from '../lib/smartSource';
+import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
 import MangaReader from './MangaReader';
 
@@ -109,10 +110,29 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   );
 }
 
+function SmartExternal({ media, onClose, onBack, title, sourceName }) {
+  return (
+    <StageShell title={title} subtitle="المصدر يمنع التشغيل داخل التطبيق" onClose={onClose} onBack={onBack} currentUrl={media.pageUrl || media.url} extra={<OpenSource url={media.url} />}>
+      <div className="flex-1 flex items-center justify-center bg-black px-6">
+        <div className="max-w-sm text-center">
+          <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
+          <p className="text-sm font-bold text-white">هذا المصدر يمنع فتح الحلقة داخل التطبيق.</p>
+          <p className="text-[11px] text-white/40 mt-2 leading-relaxed">افتحه في المتصفح، ثم ارجع إلى My Zord. بقية المصادر تعمل داخل التطبيق.</p>
+          <a href={media.url} target="_blank" rel="noreferrer"
+            className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-black text-white"
+            style={{ background: ACCENT }}>
+            <ExternalLink size={14} /> فتح في {sourceName || 'المصدر'}
+          </a>
+        </div>
+      </div>
+    </StageShell>
+  );
+}
+
 // A few sites build their player after a POST we cannot replay cross-origin.
 // Their episode page is still embeddable, so a focus viewport shifts the frame
 // until only the player area is visible; the arrows fine-tune the crop.
-const FOCUS_HOST = /(^|\.)(anime4up\.(com|bond)|[a-z0-9-]+\.sy462wn\.shop)$/i;
+const FOCUS_HOST = /(^|\.)(anime4up\.(com|bond)|animee4up\.(com|bond)|9anime\.[a-z.]+|[a-z0-9-]+\.sy462wn\.shop)$/i;
 
 function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
@@ -143,6 +163,20 @@ const canFocus = (url) => {
   try { return FOCUS_HOST.test(new URL(url).hostname); } catch { return false; }
 };
 
+// Prefer the source site's own player over My Zord's <video> player. A page
+// that yielded a direct video is still the episode page; when that page is one
+// of the sites whose player we can crop reliably, use it instead of the native
+// player. External-only sources get the explicit open-in-browser panel.
+function sourcePlayerMedia(media, source) {
+  if (!media || media.kind !== 'video') return media;
+  const pageUrl = media.pageUrl || '';
+  if (!pageUrl || pageUrl === media.url) return media;
+  if (canFocus(pageUrl)) {
+    return { kind: 'focus', url: pageUrl, pageUrl, focusOffset: source?.focusOffset || 0 };
+  }
+  return { kind: 'external', url: pageUrl, pageUrl };
+}
+
 export default function SmartSource({ open, source, sources = [], auto = false, target, kind = 'manga', title = '', onClose, onFallback }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
@@ -168,6 +202,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const searchUrl = useMemo(() => (activeSource ? activeSource.url(title) : ''), [activeSource, title]);
   const sourceList = useMemo(() => (sources.length ? sources : (source ? [source] : [])), [sources, source]);
   const sourceKey = sourceList.map((item) => item.key).join(',');
+  const shownMedia = useMemo(() => sourcePlayerMedia(media, activeSource), [media, activeSource]);
 
   const run = useCallback(async (fn) => {
     const id = ++runId.current;
@@ -230,9 +265,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return list;
     });
     if (!found) return;
-    setWorks(found);
+    const visible = found.filter((work) => !isBlocked(work));
+    if (!visible.length) throw new Error('لا توجد نتائج متاحة لهذا البحث.');
+    setWorks(visible);
     setStep('works');
-    if (found.length === 1 && found[0].score >= 0.8) openWork(found[0]);
+    if (visible.length === 1 && visible[0].score >= 0.8) openWork(visible[0]);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, activeSource, title]);
 
@@ -287,6 +324,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       const html = await smartPage(chapter.url);
       const found = extractMedia(html, chapter.url, kind);
       if (found.kind === 'none') {
+        if (activeSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
         if (kind === 'anime' && canFocus(chapter.url)) return { kind: 'focus', url: chapter.url, pageUrl: chapter.url };
         throw new Error(mediaError(kind));
       }
@@ -299,7 +337,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (result.kind === 'pages') {
       setReader({ pages: result.pages, chapter, index });
     }
-  }, [kind, run]);
+  }, [activeSource, kind, run]);
 
   const loadManual = useCallback(async () => {
     const url = manual.trim();
@@ -310,6 +348,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (found.kind === 'none') {
         const list = findChapters(html, url, kind);
         if (list.length) return { chapters: list, url };
+        if (activeSource?.external) return { media: { kind: 'external', url, pageUrl: url }, url };
         if (kind === 'anime' && canFocus(url)) return { media: { kind: 'focus', url, pageUrl: url }, url };
         throw new Error(mediaError(kind));
       }
@@ -326,7 +365,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       setStep('media');
       if (result.media.kind === 'pages') setReader({ pages: result.media.pages, chapter: { url: result.url, label: title }, index: -1 });
     }
-  }, [kind, manual, run, title]);
+  }, [activeSource, kind, manual, run, title]);
 
   const resolveAuto = useCallback(async () => {
     if (!sourceList.length) return;
@@ -422,13 +461,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const subtitle = autoLoading ? autoStatus : loading ? 'جارٍ تجهيز الجزء المطلوب فقط…'
     : step === 'works' ? 'نتائج البحث في المصدر'
       : step === 'chapters' ? `${chapters.length} ${isManga ? 'فصل' : 'حلقة'}`
-        : step === 'media' ? (media?.kind === 'pages' ? 'قارئ My Zord' : 'مشغل My Zord')
+        : step === 'media' ? (shownMedia?.kind === 'pages' ? 'قارئ My Zord' : shownMedia?.kind === 'external' ? 'المصدر الأصلي' : shownMedia?.kind === 'focus' ? 'مشغل المصدر' : 'مشغل My Zord')
           : 'نعرض المشغل أو القارئ فقط';
 
-  if (step === 'media' && media) {
-    if (media.kind === 'pages') {
+  if (step === 'media' && shownMedia) {
+    if (shownMedia.kind === 'pages') {
       return (
-        <MangaReader pages={media.pages} genres={[]} chapterNumber={chapters[chapterIndex]?.number ?? ''}
+        <MangaReader pages={shownMedia.pages} genres={[]} chapterNumber={chapters[chapterIndex]?.number ?? ''}
           currentChapter={chapterIndex + 1} chapters={chapters.map((c, i) => ({ key: i, number: c.number ?? '', title: c.label }))}
           onSelectChapter={(i) => loadChapter(chapters[i], i)}
           onNextChapter={chapterIndex + 1 < chapters.length ? () => loadChapter(chapters[chapterIndex + 1], chapterIndex + 1) : undefined}
@@ -437,13 +476,16 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
           attribution={null} />
       );
     }
-    if (media.kind === 'embed') {
-      return <SmartEmbed media={media} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+    if (shownMedia.kind === 'embed') {
+      return <SmartEmbed media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
     }
-    if (media.kind === 'focus') {
-      return <SmartFocus media={media} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
+    if (shownMedia.kind === 'focus') {
+      return <SmartFocus media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
     }
-    return <SmartVideo media={media} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+    if (shownMedia.kind === 'external') {
+      return <SmartExternal media={shownMedia} title={title || activeSource?.name || ''} sourceName={activeSource?.name} onBack={back} onClose={onClose} />;
+    }
+    return <SmartVideo media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
   }
 
   const filtered = chapters.filter((c) => !chQuery || `${c.label} ${c.number ?? ''}`.toLowerCase().includes(chQuery.toLowerCase()));
