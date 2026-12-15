@@ -49,7 +49,7 @@ export const OTHER_SOURCES = {
   ],
   manga: [
     {
-      key: 'prochan', name: 'ProChan', lang: 'ar', priority: 1,
+      key: 'prochan', name: 'ProChan', lang: 'ar', priority: 2,
       base: 'https://procomic.net',
       url: (t) => `https://procomic.pro/ar/series?q=${q(t)}`,
       searchApi: (t) => `https://procomic.pro/api/public/series/search?status=approved&limit=18&page=1&search=${q(t)}&sort=latest`,
@@ -62,18 +62,20 @@ export const OTHER_SOURCES = {
       external: true,
     },
     {
-      key: 'elftoon', name: 'Elftoon', lang: 'en', priority: 2,
+      key: 'elftoon', name: 'Elftoon', lang: 'en', priority: 3,
       base: 'https://elftoon.net',
       url: (t) => `https://elftoon.net/search?q=${q(t)}`,
       searchApi: (t) => `https://elftoon.net/api/ai/search?q=${q(t)}&nsfw=exclude`,
       chaptersApi: (work) => `https://elftoon.net/api/ai/series/${work.slug}/chapters`,
     },
     {
-      key: 'mgeko', name: 'Mgeko', lang: 'en', priority: 3,
+      key: 'mgeko', name: 'Mgeko', lang: 'en', priority: 1,
       base: 'https://www.mgeko.cc',
-      url: (t) => `https://www.mgeko.cc/search/?search=${q(t)}`,
-      searchPageOpts: { timeout: 30000 },
-      workPageOpts: { timeout: 30000 },
+      // The site's live search is /autocomplete; /search only renders the shell.
+      url: (t) => `https://www.mgeko.cc/autocomplete?term=${q(t)}`,
+      searchPageOpts: { timeout: 20000 },
+      workPageOpts: { timeout: 20000 },
+      workPattern: /^\/manga\/[^/]+\/?$/i,
     },
     {
       key: 'comix', name: 'Comix', lang: 'en', priority: 4,

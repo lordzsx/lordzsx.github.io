@@ -271,8 +271,10 @@ export default function AnimeDetail() {
 
   const sourceTitles = useMemo(() => [...new Set([
     item?.title, item?.title_english, item?.title_romaji,
-    ...(Array.isArray(item?.title_synonyms) ? item.title_synonyms : []), getDisplayTitle(item || {}), item?.title_japanese,
-  ].filter(Boolean))], [item]);
+    ...(Array.isArray(item?.title_synonyms) ? item.title_synonyms : []),
+    ...(Array.isArray(bundle?.synonyms) ? bundle.synonyms : []),
+    getDisplayTitle(item || {}), item?.title_japanese,
+  ].filter(Boolean))], [item, bundle]);
 
   useEffect(() => {
     if (isAnime || !item?.title) return;
@@ -334,10 +336,20 @@ export default function AnimeDetail() {
       titles: sourceTitles,
       kind: isAnime ? 'anime' : 'manga',
       onStatus: (message) => { if (on) setSourceStatus(message); },
+      onGroup: (group) => {
+        if (!on) return;
+        setSourceGroups((prev) => {
+          const next = [...prev.filter((g) => g.source.key !== group.source.key), group]
+            .sort((a, b) => (a.source.priority || 99) - (b.source.priority || 99));
+          return next;
+        });
+        setSourceLoading(false);
+        setSourceStatus('');
+      },
     })
       .then((groups) => {
         if (!on) return;
-        sourceCatalogCache.set(key, { at: Date.now(), groups });
+        if (groups.length) sourceCatalogCache.set(key, { at: Date.now(), groups });
         setSourceGroups(groups);
       })
       .catch(() => { if (on) setSourceGroups([]); })

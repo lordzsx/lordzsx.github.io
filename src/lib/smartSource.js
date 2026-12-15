@@ -15,6 +15,9 @@
  */
 
 const READER = 'https://r.jina.ai/';
+// Cloudflare relay already used for chapter images; it also gives us fast,
+// CORS-enabled HTML for sites that block browser requests.
+const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
 const pageCache = new Map();
 
 const VIDEO_HOSTS = [
@@ -48,23 +51,33 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
   }
   const promise = (async () => {
     const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), Math.max(15000, Number(timeout) || 30000));
+    const timer = setTimeout(() => ctrl.abort(), Math.max(8000, Number(timeout) || 30000));
     try {
-      const res = await fetch(READER + url, {
-        signal: ctrl.signal,
-        headers: {
-          ...(html ? { 'x-respond-with': 'html' } : { 'x-respond-with': 'markdown' }),
-          ...(fresh ? { 'x-no-cache': 'true' } : {}),
-          ...(waitFor ? { 'x-wait-for-selector': waitFor } : {}),
-          ...(engine ? { 'x-engine': engine } : {}),
-          ...(timeout ? { 'x-timeout': String(Math.ceil(timeout / 1000)) } : {}),
-        },
-      });
-      if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
-      return await res.text();
-    } catch (e) {
-      if (e?.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بالمصدر. حاول مرة أخرى.');
-      throw e;
+      const directHeaders = {
+        ...(html ? { 'x-respond-with': 'html' } : { 'x-respond-with': 'markdown' }),
+        ...(fresh ? { 'x-no-cache': 'true' } : {}),
+        ...(waitFor ? { 'x-wait-for-selector': waitFor } : {}),
+        ...(engine ? { 'x-engine': engine } : {}),
+        ...(timeout ? { 'x-timeout': String(Math.ceil(timeout / 1000)) } : {}),
+      };
+      const attempts = [
+        { url, headers: directHeaders },
+        { url: `${BRIDGE}${encodeURIComponent(url)}`, headers: { Accept: html ? 'text/html' : 'text/plain' } },
+        { url: READER + url, headers: directHeaders },
+      ];
+      let lastError;
+      for (const attempt of attempts) {
+        try {
+          const res = await fetch(attempt.url, { signal: ctrl.signal, headers: attempt.headers });
+          if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
+          return await res.text();
+        } catch (e) {
+          lastError = e;
+          if (e?.name === 'AbortError') break;
+        }
+      }
+      if (lastError?.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بالمصدر. حاول مرة أخرى.');
+      throw lastError || new Error('تعذّر فتح الصفحة.');
     } finally {
       clearTimeout(timer);
     }
@@ -91,15 +104,19 @@ const stripDiacritics = (s) => String(s || '')
 const words = (s) => stripDiacritics(s)
   .replace(/[^a-z0-9\u0600-\u06FF]+/g, ' ')
   .split(' ')
-  .filter((w) => w.length > 1 && !['the', 'and', 'of', 'a', 'an', 'no', 'part', 'movie', 'season'].includes(w));
+  .filter((w) => w.length > 1 && !['the', 'and', 'of', 'a', 'an', 'no', 'one', 'part', 'movie', 'season'].includes(w));
 
 export function titleScore(wanted, candidate) {
   const a = words(wanted);
   const b = words(candidate);
   if (!a.length || !b.length) return 0;
-  const setB = new Set(b);
+  if (a.join(' ') === b.join(' ')) return 1;
   let hit = 0;
-  for (const w of a) if (setB.has(w)) hit += 1;
+  for (const w of a) {
+    // Match stems/prefixes too: "Blink" should find "Blinker", and "Academy"
+    // should still find "Academies".
+    if (b.some((word) => word === w || word.startsWith(w) || w.startsWith(word))) hit += 1;
+  }
   const overlap = hit / Math.max(a.length, 1);
   const precision = hit / Math.max(b.length, 1);
   const exact = stripDiacritics(candidate).trim() === stripDiacritics(wanted).trim()

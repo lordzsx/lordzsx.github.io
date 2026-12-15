@@ -6,12 +6,32 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.3';
+export const APP_VERSION = '2.9.4';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'فتح بطاقات الأعمال يعمل من جديد + الفصول الناقصة تُفتح من المصادر';
+export const SPLASH_NOTE = 'فصول المصادر تظهر أسرع، والقارئ يفتح أول مصدر يعمل فعلاً';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.4',
+    date: '2026-12-14',
+    status: 'published',
+    summary: 'فصول المصادر تظهر بسرعة، وفتح الفصل يتوقف عند أول مصدر يعمل.',
+    features: [
+      'قائمة الفصول من Mgeko وProChan وElftoon وComix تُجلب عبر وسيط سريع يدعم CORS، فتظهر حتى عندما يمنع الموقع طلبات المتصفح المباشرة.',
+      'البحث في Mgeko يستخدم صيغة البحث الحقيقية ويجرّب أقصر اسم مميز، فيجد العمل بدل الاعتماد على اسم واحد.',
+      'فتح الفصل تلقائياً يجرب كل المصادر بالتوازي ويتوقف عند أول مصدر يملك العمل والفصل وصفحات قابلة للقراءة.',
+    ],
+    improvements: [
+      'قائمة المصادر تظهر أول مجموعة فصول خلال ثانية أو ثانيتين بدل انتظار كل المصادر.',
+      'ترتيب نتائج المصادر يستخدم كل الأسماء البديلة والجذور، فلا يُختار عمل مشابه بدل العمل المطلوب.',
+      'فصول Mgeko تُقرأ كصور داخل قارئ My Zord، بما فيها الفصول القديمة والجديدة.',
+    ],
+    fixes: [
+      'إصلاح عدم ظهور فصول المصادر عندما تمنع المواقع طلبات fetch المباشرة.',
+      'إصلاح اختيار عمل مشابه في Mgeko بسبب اسم بحث طويل أو اختلاف صيغة الكلمة.',
+    ],
+  },
   {
     version: '2.9.3',
     date: '2026-12-14',

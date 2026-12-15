@@ -14,12 +14,14 @@ import {
 } from './smartSource';
 import { isBlocked } from './contentFilter';
 
+const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
+
 const cleanNumber = (value) => {
   const n = Number(String(value ?? '').replace(',', '.').trim());
   return Number.isFinite(n) ? n : null;
 };
 
-async function fetchJson(url, timeout = 25000) {
+async function fetchJson(url, timeout = 12000) {
   const read = async (target, headers) => {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeout);
@@ -40,30 +42,43 @@ async function fetchJson(url, timeout = 25000) {
     return await read(url, { Accept: 'application/json' });
   } catch (directError) {
     try {
-      return await read(`https://r.jina.ai/${url}`, { 'x-respond-with': 'text' });
+      return await read(`${BRIDGE}${encodeURIComponent(url)}`, { Accept: 'application/json' });
     } catch {
-      throw directError;
+      try {
+        return await read(`https://r.jina.ai/${url}`, { 'x-respond-with': 'text' });
+      } catch {
+        throw directError;
+      }
     }
   }
 }
 
-function rankWorks(works, title) {
-  const wantedSlug = String(title || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
+function rankWorks(works, titles) {
+  const wanted = (Array.isArray(titles) ? titles : [titles]).filter(Boolean);
+  const slugify = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
+  const wantedSlugs = wanted.map(slugify).filter(Boolean);
   const slugOf = (url) => {
     try {
       const last = new URL(url).pathname.split('/').filter(Boolean).pop() || '';
-      return decodeURIComponent(last).toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
+      return slugify(decodeURIComponent(last));
     } catch { return ''; }
   };
   return works
     .map((work) => {
       const slug = slugOf(work.url);
-      const exactSlug = wantedSlug && (slug === wantedSlug || slug === `${wantedSlug}-dub` || slug === `${wantedSlug}-sub`);
-      const extraWords = Math.max(0, slug.split('-').length - wantedSlug.split('-').length);
+      let score = 0;
+      for (const title of wanted) score = Math.max(score, titleScore(title, work.title || ''));
+      if (Number.isFinite(work.score)) score = Math.max(score, work.score);
+      const exactSlug = wantedSlugs.some((wantedSlug) => slug === wantedSlug || slug === `${wantedSlug}-dub` || slug === `${wantedSlug}-sub`);
+      const bestWords = Math.max(0, ...wantedSlugs.map((wantedSlug) => slug.split('-').length - wantedSlug.split('-').length));
+      // A numbered parenthetical is usually a side story/one-shot, not the
+      // main work the user asked for.
+      const sideStory = /\(\s*(?:0*\d+|side|special|extra|omake)\s*\)/i.test(work.title || '')
+        && !wanted.some((title) => /\(\s*0*\d+\s*\)/.test(title));
       return {
         ...work,
-        score: Number.isFinite(work.score) ? work.score : titleScore(title, work.title || ''),
-        scoreAdjust: (exactSlug ? 0.08 : 0) - Math.min(0.05, extraWords * 0.008),
+        score,
+        scoreAdjust: (exactSlug ? 0.08 : 0) - Math.min(0.05, bestWords * 0.008) - (sideStory ? 0.2 : 0),
       };
     })
     .filter((work) => work.url && !isBlocked(work))
@@ -83,7 +98,7 @@ function markdownChapters(markdown, base, kind) {
   return findChapters(`<html><body>${anchors}</body></html>`, base, kind);
 }
 
-async function searchWorks(source, title) {
+async function searchWorks(source, title, wantedTitles = [title]) {
   if (source.searchApi) {
     const data = await fetchJson(source.searchApi(title));
     const items = data?.results || data?.data || [];
@@ -95,7 +110,7 @@ async function searchWorks(source, title) {
       score: titleScore(title, item.title || item.name || '') + (item.match === 'title' ? 0.08 : 0),
       sourceId: item.slug,
     })).filter((item) => item.url);
-    return rankWorks(works, title);
+    return rankWorks(works, wantedTitles);
   }
 
   const searchOpts = source.searchPageOpts || {};
@@ -129,7 +144,7 @@ async function searchWorks(source, title) {
     }
   }
 
-  return rankWorks(works, title);
+  return rankWorks(works, wantedTitles);
 }
 
 function mergeChapters(...groups) {
@@ -254,31 +269,62 @@ async function mediaFor(source, chapter) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function searchWorksWithRetry(source, title) {
+async function searchWorksWithRetry(source, title, wantedTitles = [title]) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const works = await searchWorks(source, title);
-      if (works.length) return works;
+      const works = await searchWorks(source, title, wantedTitles);
+      return works;
     } catch (error) { lastError = error; }
-    if (attempt === 0) await sleep(600);
+    if (attempt === 0) await sleep(500);
   }
   if (lastError) throw lastError;
   return [];
 }
 
 function titleCandidates(title, titles = []) {
-  return [...new Set([title, ...titles].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 5);
+  return [...new Set([title, ...titles].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 8);
+}
+
+/** Search engines such as Mgeko only autocomplete a short prefix. */
+function candidatesFor(source, candidates) {
+  if (source.key !== 'mgeko') return candidates;
+  const base = candidates.slice(0, 3);
+  const queryWords = (title) => String(title)
+    .replace(/[’']s\b/gi, '')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter((word) => word.length > 1)
+    .slice(0, 6);
+  const wordLists = base.map(queryWords);
+  // Try the full title first, then a two-word prefix, then the distinctive
+  // first word ("Blink" for "Blink Master of the Magic Academy").
+  const out = [...base];
+  for (const words of wordLists) if (words.length > 2) out.push(words.slice(0, 2).join(' '));
+  for (const words of wordLists) if (words[0]) out.push(words[0]);
+  for (const words of wordLists) if (words.length > 3) out.push(words.slice(0, 3).join(' '));
+  return [...new Set(out)].slice(0, 12);
 }
 
 async function searchAnyTitle(source, candidates) {
   let lastError;
-  for (const candidate of candidates) {
+  let best = [];
+  let bestScore = 0;
+  const matchScore = (work) => (work?.score || 0) + (work?.scoreAdjust || 0);
+  for (const candidate of candidatesFor(source, candidates)) {
     try {
-      const works = await searchWorksWithRetry(source, candidate);
-      if (works.length) return works;
+      const works = await searchWorksWithRetry(source, candidate, candidates);
+      if (works.length && matchScore(works[0]) > bestScore) {
+        best = works;
+        bestScore = matchScore(works[0]);
+        // A strong match is enough; keep the short query fallback for sites
+        // such as Mgeko where the full autocomplete string finds nothing.
+        if (bestScore >= 0.84) break;
+      }
     } catch (error) { lastError = error; }
   }
+  if (best.length) return best;
   if (lastError) throw lastError;
   return [];
 }
@@ -288,7 +334,7 @@ async function searchAnyTitle(source, candidates) {
  * Used by the detail page so the visible catalogue comes from the source sites,
  * not only from AniList/Jikan counts or MangaDex.
  */
-export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus } = {}) {
+export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup } = {}) {
   const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
   if (!ordered.length) return [];
   const candidates = titleCandidates(title, titles);
@@ -298,9 +344,12 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
       onStatus?.(`أبحث عن ${kind === 'anime' ? 'حلقات' : 'فصول'} ${source.name}…`);
       const works = await searchAnyTitle(source, candidates);
       const work = works[0];
-      if (!work || work.score < 0.42) return null;
+      if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return null;
       const chapters = await chaptersFor(source, work, kind, null, onStatus);
-      return chapters.length ? { source, work, chapters } : null;
+      if (!chapters.length) return null;
+      const group = { source, work, chapters };
+      onGroup?.(group);
+      return group;
     } catch {
       return null;
     }
@@ -320,40 +369,35 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
   if (!ordered.length) return null;
   const candidates = titleCandidates(title, titles);
 
-  onStatus?.('أبحث عن العمل في المصادر…');
-  const found = [];
-  for (const source of ordered) {
-    try {
-      onStatus?.(`أبحث في ${source.name}…`);
-      const works = await searchAnyTitle(source, candidates);
-      if (works.length) found.push({ source, works });
-    } catch { /* this source is unavailable; keep searching the rest */ }
-  }
+  onStatus?.('أبحث عن العمل والفصل في المصادر…');
+  return new Promise((resolve) => {
+    let pending = ordered.length;
+    let settled = false;
+    const finish = (result) => {
+      if (settled) return;
+      settled = true;
+      resolve(result);
+    };
 
-  const ranked = found
-    .sort((a, b) => {
-      const score = (b.works[0]?.score || 0) - (a.works[0]?.score || 0);
-      return score || (a.source.priority || 99) - (b.source.priority || 99);
-    });
-
-  for (const candidate of ranked) {
-    const { source } = candidate;
-    const work = candidate.works[0];
-    if (!work || work.score < 0.42) continue;
-    for (let attempt = 0; attempt < 2; attempt += 1) {
-      try {
-        onStatus?.('أطابق الفصل المطلوب…');
-        const chapters = await chaptersFor(source, work, kind, target, onStatus);
-        const chapter = chooseChapter(chapters, target);
-        if (!chapter) break;
-        onStatus?.('أجهّز المشغل أو القارئ…');
-        const media = await mediaFor(source, chapter);
-        if (!media || media.kind === 'none') break;
-        return { source, work, chapter, media, chapters };
-      } catch {
-        if (attempt === 0) await sleep(800);
-      }
+    for (const source of ordered) {
+      (async () => {
+        try {
+          const works = await searchAnyTitle(source, candidates);
+          const work = works[0];
+          if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return;
+          const chapters = await chaptersFor(source, work, kind, target, onStatus);
+          const chapter = chooseChapter(chapters, target);
+          if (!chapter) return;
+          const media = await mediaFor(source, chapter);
+          if (!media || media.kind === 'none') return;
+          finish({ source, work, chapter, media, chapters });
+        } catch {
+          /* this source is unavailable; the other sources keep working */
+        } finally {
+          pending -= 1;
+          if (pending === 0) finish(null);
+        }
+      })();
     }
-  }
-  return null;
+  });
 }
