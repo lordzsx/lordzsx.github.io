@@ -268,6 +268,12 @@ export default function MangaReader({
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'
+  // Reading stays clean: tools fade away by themselves, and come back on tap.
+  useEffect(() => {
+    if (!ui || panel) return undefined;
+    const t = setTimeout(() => setUi(false), 3200);
+    return () => clearTimeout(t);
+  }, [ui, panel, page, mode]);
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const [auto, setAuto] = useState(false);
   const [isFull, setIsFull] = useState(false);
@@ -835,7 +841,7 @@ export default function MangaReader({
 
   // ── Thin page rail along the right edge (tap a segment to jump) ──────────
   const pageRail = pages.length > 1 && (
-    <div className={`absolute z-20 left-0 w-3.5 flex flex-col transition-opacity ${toolsFade}`}
+    <div className={`absolute z-20 left-0 w-3.5 hidden sm:flex flex-col transition-opacity ${toolsFade}`}
       style={{ top: '50%', transform: 'translateY(-50%)', height: `min(82%, ${Math.max(18, pages.length * 15)}px)` }}
       onClick={(e) => e.stopPropagation()}>
       {pages.map((_, i) => {

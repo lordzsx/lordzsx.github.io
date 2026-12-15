@@ -177,14 +177,14 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', kind = 'manga', title = '', titles = [], onClose, onFallback }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], onClose, onFallback }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
   const [autoStatus, setAutoStatus] = useState('');
   const [autoLoading, setAutoLoading] = useState(false);
   const [autoError, setAutoError] = useState('');
   const [works, setWorks] = useState([]);
-  const [chapters, setChapters] = useState([]);
+  const [chapters, setChapters] = useState(initialChapters);
   const [moreUrl, setMoreUrl] = useState('');
   const [chapterIndex, setChapterIndex] = useState(-1);
   const [media, setMedia] = useState(null);
@@ -332,13 +332,14 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return { ...found, pageUrl: chapter.url };
     });
     if (!result) return;
-    setChapterIndex(index);
+    const listIndex = index >= 0 ? index : chapters.findIndex((item) => item.url === chapter.url);
+    setChapterIndex(listIndex);
     setMedia(result);
     setStep('media');
     if (result.kind === 'pages') {
-      setReader({ pages: result.pages, chapter, index });
+      setReader({ pages: result.pages, chapter, index: listIndex });
     }
-  }, [activeSource, kind, run]);
+  }, [activeSource, chapters, kind, run]);
 
   const loadManual = useCallback(async () => {
     const url = manual.trim();
@@ -411,7 +412,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   useEffect(() => {
     alive.current = true;
     if (!open || !sourceList.length) return undefined;
-    setStep('search'); setWorks([]); setChapters([]); setMoreUrl(''); setChapterIndex(-1);
+    setStep('search'); setWorks([]); setChapters(initialChapters); setMoreUrl(''); setChapterIndex(-1);
     setMedia(null); setReader(null); setError(''); setManual(''); setShowManual(false);
     setAutoError(''); setAutoStatus('');
     if (auto) {

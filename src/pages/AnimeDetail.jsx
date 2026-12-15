@@ -406,6 +406,7 @@ export default function AnimeDetail() {
       sources: [group.source],
       target: chapter.number,
       chapterUrl: chapter.url,
+      chapters: [...(group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)),
     });
   }, []);
 
@@ -1168,6 +1169,7 @@ export default function AnimeDetail() {
           sources={sourceOpen.sources || (sourceOpen.source ? [sourceOpen.source] : [])}
           target={sourceOpen.target}
           chapterUrl={sourceOpen.chapterUrl}
+          chapters={sourceOpen.chapters || []}
           kind={isAnime ? 'anime' : 'manga'}
           title={getDisplayTitle(item)}
           titles={sourceTitles}

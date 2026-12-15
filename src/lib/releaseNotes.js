@@ -6,12 +6,32 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.4';
+export const APP_VERSION = '2.9.5';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'فصول المصادر تظهر أسرع، والقارئ يفتح أول مصدر يعمل فعلاً';
+export const SPLASH_NOTE = 'تحميل أسرع وأنعم، وقارئ ومشغل أنظف، وفصول المصادر كاملة';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.5',
+    date: '2026-12-14',
+    status: 'published',
+    summary: 'تحميل أسرع وأنعم، وواجهة مشغل وقارئ أنظف، وفصول مصادر مكتملة بدون تكرار.',
+    features: [
+      'شاشة التحميل تكتمل خلال 0.65–2.6 ثانية، مع تحديث ناعم للنسبة واحترام إعداد تقليل الحركة.',
+      'أدوات القارئ تختفي تلقائياً بعد 3.2 ثانية وتعود بلمسة، وشريط الصفحات الجانبي مخفي على الهاتف.',
+      'قائمة فصول المصدر تنتقل إلى القارئ، فيعمل الفصل السابق والتالي داخل القارئ نفسه.',
+    ],
+    improvements: [
+      'تقليل عناصر الواجهة غير الضرورية في المشغل على الهاتف وإخفاء زر Nova هناك.',
+      'تقليل مهل المصادر غير المتاحة حتى لا تنتظر قائمة الفصول طويلاً.',
+      'إزالة روابط الفصول الوهمية والتكرار من قائمة المصادر، وعرض العدد الحقيقي للفصول.',
+    ],
+    fixes: [
+      'إصلاح عدم تطابق عدد الفصول المعروض مع عدد الفصول القابل للفتح في Mgeko.',
+      'إصلاح انتقال القارئ للفصل التالي عند فتح فصل من قائمة المصادر.',
+    ],
+  },
   {
     version: '2.9.4',
     date: '2026-12-14',

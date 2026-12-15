@@ -8,12 +8,13 @@ import { APP_VERSION, SPLASH_NOTE } from '../lib/releaseNotes';
  * between the two neon rules and LOADING... underneath — the same layout as
  * the supplied brand artwork, but driven by real boot progress.
  */
-const MIN_MS = 1100;     // never flash by too fast
-const MAX_MS = 4500;     // never hold the user longer than this
+const MIN_MS = 650;      // never flash by too fast
+const MAX_MS = 2600;     // never hold the user longer than this
 
 export default function SplashScreen({ ready = false, onDone }) {
   const [pct, setPct] = useState(1);
   const pctRef = useRef(1);
+  const shownRef = useRef(1);
   const readyRef = useRef(ready);
   readyRef.current = ready;
   const doneRef = useRef(false);
@@ -24,14 +25,15 @@ export default function SplashScreen({ ready = false, onDone }) {
     const tick = (now) => {
       const el = now - t0;
       const canFinish = (readyRef.current && el >= MIN_MS) || el >= MAX_MS;
-      // ease towards 90 while booting, then run to 100 once ready
-      const target = canFinish ? 100 : Math.min(90, 1 + 89 * (1 - Math.exp(-el / 1400)));
-      const next = Math.min(100, pctRef.current + Math.max(0.35, (target - pctRef.current) * (canFinish ? 0.22 : 0.08)));
+      // ease towards 92 while booting, then finish smoothly once ready
+      const target = canFinish ? 100 : Math.min(92, 1 + 91 * (1 - Math.exp(-el / 650)));
+      const next = Math.min(100, pctRef.current + Math.max(0.8, (target - pctRef.current) * (canFinish ? 0.18 : 0.14)));
       pctRef.current = next > target ? Math.max(pctRef.current, target) : next;
-      setPct(Math.max(1, Math.floor(pctRef.current)));
+      const display = Math.max(1, Math.floor(pctRef.current));
+      if (display !== shownRef.current) { shownRef.current = display; setPct(display); }
       if (pctRef.current >= 99.5 && canFinish) {
-        setPct(100);
-        if (!doneRef.current) { doneRef.current = true; setTimeout(() => onDone?.(), 180); }
+        if (shownRef.current !== 100) { shownRef.current = 100; setPct(100); }
+        if (!doneRef.current) { doneRef.current = true; setTimeout(() => onDone?.(), 120); }
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -48,7 +50,7 @@ export default function SplashScreen({ ready = false, onDone }) {
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, scale: 1.03, transition: { duration: 0.42, ease: [0.22, 1, 0.36, 1] } }}
+      exit={{ opacity: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
       style={{
         position: 'fixed', inset: 0, zIndex: 9999, background: '#000',
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -58,8 +60,8 @@ export default function SplashScreen({ ready = false, onDone }) {
     >
       <style>{`
         @keyframes zord-logo-breathe {
-          0%, 100% { filter: drop-shadow(0 0 16px rgba(255,20,45,.20)) brightness(.97); }
-          50% { filter: drop-shadow(0 0 38px rgba(255,20,45,.46)) brightness(1.06); }
+          0%, 100% { filter: drop-shadow(0 0 10px rgba(255,20,45,.18)) brightness(.98); }
+          50% { filter: drop-shadow(0 0 22px rgba(255,20,45,.34)) brightness(1.04); }
         }
         @keyframes zord-splash-in {
           from { opacity: 0; transform: scale(.94); }
@@ -74,6 +76,10 @@ export default function SplashScreen({ ready = false, onDone }) {
         @keyframes zord-stage-in {
           from { opacity: 0; transform: translateY(4px); }
           to { opacity: 1; transform: none; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+          .zord-logo-wrap, .zord-logo-wrap img, .zord-logo-wrap svg g,
+          .zord-loading-text, .zord-stage { animation: none !important; }
         }
         @media (max-height: 620px) and (orientation: landscape) {
           .zord-logo-wrap { width: min(52vh, 300px) !important; }
@@ -96,7 +102,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           draggable={false}
           style={{
             display: 'block', width: '100%', height: 'auto', userSelect: 'none',
-            animation: 'zord-logo-breathe 2.8s ease-in-out infinite',
+            animation: 'zord-logo-breathe 3.4s ease-in-out infinite', willChange: 'filter',
           }}
         />
         <svg
@@ -106,22 +112,22 @@ export default function SplashScreen({ ready = false, onDone }) {
         >
           <defs>
             <filter id="zord-ring-glow" x="-60%" y="-60%" width="220%" height="220%">
-              <feGaussianBlur stdDeviation="4" result="blur" />
+              <feGaussianBlur stdDeviation="3" result="blur" />
               <feMerge>
                 <feMergeNode in="blur" />
                 <feMergeNode in="SourceGraphic" />
               </feMerge>
             </filter>
             <filter id="zord-head-glow" x="-250%" y="-250%" width="600%" height="600%">
-              <feGaussianBlur stdDeviation="7" />
+              <feGaussianBlur stdDeviation="5" />
             </filter>
           </defs>
-          <g style={{ transformOrigin: '374px 311px', animation: 'zord-ring-orbit 3.8s linear infinite', willChange: 'transform' }}>
+          <g style={{ transformOrigin: '374px 311px', animation: 'zord-ring-orbit 4.6s linear infinite', willChange: 'transform' }}>
             <ellipse
               cx="374" cy="311" rx="250" ry="220" fill="none"
               stroke="rgba(255,55,75,.55)" strokeWidth="4" strokeLinecap="round"
               pathLength="100" strokeDasharray="7 9"
-              style={{ animation: 'zord-ring-dash 4.8s linear infinite' }}
+              style={{ animation: 'zord-ring-dash 5.6s linear infinite' }}
             />
             <ellipse
               cx="374" cy="311" rx="250" ry="220" fill="none"
@@ -175,7 +181,7 @@ export default function SplashScreen({ ready = false, onDone }) {
         <div className="zord-loading-text" dir="ltr" style={{
           marginTop: 12, textAlign: 'center', color: 'rgba(255,255,255,.58)',
           fontSize: 13, fontWeight: 800, letterSpacing: '0.42em',
-          fontFamily: 'system-ui, sans-serif', animation: 'zord-loading-glow 1.8s ease-in-out infinite',
+          fontFamily: 'system-ui, sans-serif', animation: 'zord-loading-glow 2.2s ease-in-out infinite',
         }}>
           LOADING...
         </div>

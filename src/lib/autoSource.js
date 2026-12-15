@@ -147,6 +147,22 @@ async function searchWorks(source, title, wantedTitles = [title]) {
   return rankWorks(works, wantedTitles);
 }
 
+function uniqueChapters(list) {
+  const out = [];
+  const seen = new Set();
+  for (const chapter of list || []) {
+    const raw = chapter?.number;
+    if (raw === null || raw === undefined || raw === '') continue;
+    const n = Number(raw);
+    if (!Number.isFinite(n)) continue;
+    const key = String(n);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    out.push(chapter);
+  }
+  return out;
+}
+
 function mergeChapters(...groups) {
   const byUrl = new Map();
   const byNumber = new Map();
@@ -345,7 +361,7 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
       const works = await searchAnyTitle(source, candidates);
       const work = works[0];
       if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return null;
-      const chapters = await chaptersFor(source, work, kind, null, onStatus);
+      const chapters = uniqueChapters(await chaptersFor(source, work, kind, null, onStatus));
       if (!chapters.length) return null;
       const group = { source, work, chapters };
       onGroup?.(group);
@@ -385,7 +401,7 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
           const works = await searchAnyTitle(source, candidates);
           const work = works[0];
           if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return;
-          const chapters = await chaptersFor(source, work, kind, target, onStatus);
+          const chapters = uniqueChapters(await chaptersFor(source, work, kind, target, onStatus));
           const chapter = chooseChapter(chapters, target);
           if (!chapter) return;
           const media = await mediaFor(source, chapter);

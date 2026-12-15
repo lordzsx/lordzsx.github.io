@@ -731,7 +731,7 @@ export default function VideoPlayer({
           </p>
         </div>
         {!local && (
-          <button onClick={openNova} className="flex items-center gap-2 h-9 pl-1 pr-3 rounded-full text-white text-xs font-bold flex-shrink-0 hover:bg-white/5">
+          <button onClick={openNova} className="hidden sm:flex items-center gap-2 h-9 pl-1 pr-3 rounded-full text-white text-xs font-bold flex-shrink-0 hover:bg-white/5">
             <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: ACCENT }}><Sparkles size={13} /></span>
             <span className="hidden sm:inline">Nova</span>
           </button>
