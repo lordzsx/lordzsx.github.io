@@ -1,7 +1,191 @@
 {
-  "last_updated": "2026-12-14T16:25:28+03:00",
-  "last_checked": "2026-12-14T16:25:28+03:00",
+  "last_updated": "2026-12-15T14:55:33+03:00",
+  "last_checked": "2026-12-15T14:55:33+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Haru no Arashi to Monster",
+      "summary": "أُعلن رسمياً عن تحويل Spring Storm and Monster إلى أنمي بعنوان Haru no Arashi to Monster. الموعد المتوقع: 2027. الاستوديو: Seven Arcs.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221027",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221027-UhCc86BnAOro.png",
+      "published_at": "2026-12-15T14:54:33+03:00",
+      "work": {
+        "malId": "65758",
+        "type": "anime",
+        "title": "Haru no Arashi to Monster"
+      }
+    },
+    {
+      "headline": "الإعلان عن أول لعبة هواتف لفرنشايز قاتل الشياطين",
+      "summary": "كشفت شركة أنيبليكس رسمياً عن لعبة الهواتف الذكية الأولى لسلسلة Demon Slayer: Kimetsu no Yaiba والتي تحمل عنوان Kengeki. من المقرر إطلاق اللعبة في ربيع عام 2027، وقد تم الكشف عن عرض ترويجي يستعرض أسلوب اللعب.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/demon-slayer-announces-first-mobile-game-for-spring-2027-reveals-trailer-and-gameplay/",
+      "image_url": "https://static.animecorner.me/2026/12/1797333685-a284c401241a5efa117a95d1c701fe63-1024x576.png",
+      "published_at": "2026-12-15T11:35:28+00:00"
+    },
+    {
+      "headline": "الكشف عن تفاصيل أنمي Juuheisou-gata Joshikousei وموعد العرض",
+      "summary": "أعلن الموقع الرسمي لاقتباس أنمي Juuheisou-gata Joshikousei عن طاقم التمثيل الصوتي وفريق العمل، بالإضافة إلى أغنية البداية والملصق الترويجي. ومن المقرر انطلاق عرض المسلسل المتلفز في أبريل 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75058237?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797333262-6543b85bd772d6a25a517cb9a5cc7cd2.jpeg",
+      "published_at": "2026-12-15T11:18:18+00:00",
+      "work": {
+        "malId": "64354",
+        "type": "anime",
+        "title": "Juuheisou-gata Joshikousei"
+      }
+    },
+    {
+      "headline": "الإعلان عن أنمي جديد لسلسلة ديجيمون بعنوان Digimon Ao no Akashi",
+      "summary": "أطلق استوديو توي أنيميشن الموقع الرسمي لأنمي متلفز جديد ضمن فرنشايز ديجيمون بعنوان Digimon Ao no Akashi. وكشف الموقع عن طاقم العمل والمؤدين الصوتيين ومقطع ترويجي، مع تحديد موعد العرض في 4 أبريل 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75058168?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797329949-48ff3cb16562de8b3094fdc71b687def.jpeg",
+      "published_at": "2026-12-15T10:20:08+00:00",
+      "work": {
+        "malId": "64731",
+        "type": "anime",
+        "title": "Digimon Crest Azul"
+      }
+    },
+    {
+      "headline": "إطلاق العرض التشويقي الأول لأنمي Necromancer Isekai",
+      "summary": "كشف الموقع الرسمي لأنمي Necromancer Isekai: How I Went from Abandoned Villager to the Emperor's Favorite عن فيديو تشويقي يقدم نظرة أولى على العمل الخيالي المنتظر، والمقرر عرضه خلال عام 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/15/necromancer-isekai-how-i-went-from-abandoned-villager-to-the-emperors-favorite-anime-teaser-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/6c32b12fbf/necromancer-isekai-how-i-went-from-abandoned-villager-to-the-emperors-favorite.jpg",
+      "published_at": "2026-12-15T06:21:00+00:00"
+    },
+    {
+      "headline": "الساحر مستر ماريك يشارك كضيف صوتي في أنمي A Returner's Magic",
+      "summary": "يعود الساحر الياباني الشهير مستر ماريك كضيف أداء صوتي في الحلقة الحادية عشرة من الموسم الثاني لأنمي A Returner's Magic Should Be Special. وتُعرض الحلقة في اليابان في 16 ديسمبر.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/15/a-returners-magic-should-be-special-season-2-anime-japanese-magician-mr-maric",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/6d46712fa8/mr-maric-a-returner-magic-header.jpg",
+      "published_at": "2026-12-15T04:15:00+00:00",
+      "work": {
+        "malId": "54852",
+        "type": "anime",
+        "title": "A Returner's Magic Should Be Special"
+      }
+    },
+    {
+      "headline": "الإعلان عن تطوير لعبة فيديو مقتبسة من مانغا Yajin",
+      "summary": "ألمح المانغاكا أورو أوكابي إلى تطوير لعبة فيديو جديدة مبنية على مانغا Yajin، مشيراً إلى أن اللعبة ستستكمل أحداث القصة ومن المقرر إصدارها في عام 2028.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-14/uru-okabe-teases-yajin-game-based-on-manga/.244748",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gN4/cms/news.7/214016/yajin.jpg.png.jpg",
+      "published_at": "2026-12-15T03:00:00+00:00"
+    },
+    {
+      "headline": "إطلاق مجسمات لشخصيات قاتل الشياطين بزي مطاعم ماكدونالدز",
+      "summary": "أُعلن عن تعاون جديد يجمع سلسلة Demon Slayer مع مطاعم ماكدونالدز عبر إطلاق مجسمات تظهر الشخصيات الرئيسية الثلاث في زي موظفي المطعم الشهير.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-14/demon-slayer-trio-serve-your-orders-as-figures-in-mcdonald-uniforms/.244776",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
+      "published_at": "2026-12-15T02:00:00+00:00",
+      "work": {
+        "malId": "38000",
+        "type": "anime",
+        "title": "Demon Slayer: Kimetsu no Yaiba"
+      }
+    },
+    {
+      "headline": "شبكة AMC تطلب إنتاج موسمين لأنمي مستوحى من The Walking Dead",
+      "summary": "أعلنت شبكة AMC رسمياً عن إنتاج مسلسل أنمي مكون من موسمين مقتبس من فرنشايز The Walking Dead. تدور أحداث الأنمي في طوكيو خلال تفشي جائحة الزومبي، ويجري إنتاجه حالياً داخل اليابان.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/the-walking-dead-gets-anime-series-set-in-tokyo-two-seasons-ordered-by-amc/",
+      "image_url": "https://static.animecorner.me/2026/12/1797298770-e8855d9fecf47adf9cdf616418489aef-1024x576.png",
+      "published_at": "2026-12-15T01:41:28+00:00"
+    },
+    {
+      "headline": "فيلم The Apothecary Diaries ينطلق في المركز الثاني بالبوكس أوفيس الياباني",
+      "summary": "حقق الفيلم السينمائي الجديد لسلسلة The Apothecary Diaries: The Late Lady's Treasure انطلاقة قوية بحلوله في المرتبة الثانية بشباك التذاكر الياباني في عطلة نهاية الأسبوع الأولى لعرضه.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/15/the-apothecary-diaries-the-late-ladys-treasure-number-2-debut-japan-box-office",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/79f30f9ad4/the-apothecary-diaries-movie.png",
+      "published_at": "2026-12-15T01:02:00+00:00"
+    },
+    {
+      "headline": "مانغا Jujutsu Kaisen وOne Piece تتصدران مبيعات نيويورك تايمز",
+      "summary": "احتلت المجلدات الأولى من مانغا Jujutsu Kaisen وOne Piece مراكز متتقدمة ضمن قائمة صحيفة نيويورك تايمز لشهر ديسمبر للروايات المصورة والمانغا الأكثر مبيعاً في الولايات المتحدة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/daily-briefs/2026-12-14/jujutsu-kaisen-one-piece-manga-rank-on-nyt-december-bestseller-list/.244779",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx101517-H3TdM3g5ZUe9.jpg",
+      "published_at": "2026-12-15T01:00:00+00:00",
+      "work": {
+        "malId": "113138",
+        "type": "manga",
+        "title": "Jujutsu Kaisen"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي لمانغا Spring Storm and Monster",
+      "summary": "أُعلن رسمياً عن تحويل مانغا Spring Storm and Monster للكاتبة ميتسوباشي ميوكي إلى مسلسل أنمي متلفز من إنتاج استوديو Seven Arcs، ومن المخطط عرضه خلال عام 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/spring-storm-and-monster-tv-anime-announced-for-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/2b1d539b67/spring-storm-and-monster-pv.jpg",
+      "published_at": "2026-12-14T16:21:00+00:00",
+      "work": {
+        "malId": "148982",
+        "type": "manga",
+        "title": "Spring Storm and Monster"
+      }
+    },
+    {
+      "headline": "طرح فيديو غنائي خاص لفيلم The Apothecary Diaries بصوت كينشي يونيزو",
+      "summary": "أصدر القائمون على فيلم The Apothecary Diaries: The Late Lady's Treasure مقطع فيديو غنائي متحرك لأغنية الشارة الرئيسية Haru ga Tomori التي يؤديها المغني كينشي يونيزو بالتزامن مع عرض الفيلم في الصالات اليابانية.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/kenshi-yonezu-the-apothecary-diaries-the-late-ladys-treasure-music-video",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/14e26c88f1/apothecary-diaries-movie-music-video.png",
+      "published_at": "2026-12-14T15:41:00+00:00"
+    },
+    {
+      "headline": "تأكيد عرض فيلم Gundam SEED FREEDOM ZERO بتقنية IMAX في يناير",
+      "summary": "أعلن القائمون على فيلم Mobile Suit Gundam SEED FREEDOM ZERO عن طرح الفيلم في دور عرض IMAX باليابان بالتزامن مع عرضه القياسي في 15 يناير، ونُشر ملصق ترويجي جديد لهذه المناسبة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/mobile-suit-gundam-seed-freedom-zero-anime-film-imax-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/9126cf85eb/mobile-suit-gundam-seed-freedom-zero.png",
+      "published_at": "2026-12-14T15:31:00+00:00"
+    },
+    {
+      "headline": "أنمي Walking Home with You يكشف عن العرض التشويقي وطاقم العمل",
+      "summary": "كشف القائمون على أنمي Walking Home with You المقتبس من مانغا ماي ماتسودا عن فيديو تشويقي وملصق جديد، بالإضافة إلى الإعلان عن طاقم التمثيل الصوتي وفريق الإنتاج، تمهيداً لعرضه في أبريل 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/walking-home-with-you-anime-main-cast-staff-teaser-trailer-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/5900c7a65e/walking_home_with_you_header2.jpg",
+      "published_at": "2026-12-14T14:16:00+00:00"
+    },
+    {
+      "headline": "انضمام مؤديين صوتيين جدد لأنمي Magical Buffs",
+      "summary": "أعلن القائمون على أنمي Magical Buffs: The Support Caster is Stronger Than He Realized! عن انضمام اثنين من المؤدين الصوتيين الجدد إلى طاقم العمل، وذلك قبل انطلاق عرضه المُرتقب في 4 يناير 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/magical-buffs-the-support-caster-is-stronger-than-he-realized-anime-reveals-2-new-cast-members",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/fce7f79280/magical_buffs_header_wim_strauss.jpg",
+      "published_at": "2026-12-14T14:13:00+00:00",
+      "work": {
+        "malId": "63763",
+        "type": "anime",
+        "title": "Magical Buffs: The Support Caster is Stronger Than He Realized!"
+      }
+    },
     {
       "headline": "تحديد موعد عرض أنمي Houkago Kitaku Biyori وطاقم العمل",
       "summary": "أعلن الموقع الرسمي للأنمي المتلفز Houkago Kitaku Biyori عن موعد انطلاق عرضه في أبريل 2027 عبر شاشات التلفزيون الياباني. كما كشف القائمون على المشروع عن العرض الترويجي التشويقي والملصق الدعائي الجديد بالإضافة إلى قائمة طاقم العمل ومؤدي الأصوات للشخصيات الرئيسية.",
