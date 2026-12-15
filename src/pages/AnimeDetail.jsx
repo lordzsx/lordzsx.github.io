@@ -271,7 +271,7 @@ export default function AnimeDetail() {
 
   const sourceTitles = useMemo(() => [...new Set([
     item?.title, item?.title_english, item?.title_romaji,
-    ...(item?.title_synonyms || []), getDisplayTitle(item), item?.title_japanese,
+    ...(Array.isArray(item?.title_synonyms) ? item.title_synonyms : []), getDisplayTitle(item || {}), item?.title_japanese,
   ].filter(Boolean))], [item]);
 
   useEffect(() => {

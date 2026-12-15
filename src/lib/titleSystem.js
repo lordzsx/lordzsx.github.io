@@ -27,6 +27,7 @@ function titleLang() {
 if (typeof window !== 'undefined') window.addEventListener('zord_appearance', () => { _titleLang = null; });
 
 export function getDisplayTitle(item = {}) {
+  item = item || {};
   // Non-Japanese comics (manhwa / manhua) always show their English name
   const kind = String(item.type || '').toLowerCase();
   const country = String(item.countryOfOrigin || item._country || '').toUpperCase();

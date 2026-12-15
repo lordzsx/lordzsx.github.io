@@ -6,12 +6,22 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.2';
+export const APP_VERSION = '2.9.3';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'الفصول الناقصة تُفتح من المصادر + حلقة تحميل تدور بلا توقف';
+export const SPLASH_NOTE = 'فتح بطاقات الأعمال يعمل من جديد + الفصول الناقصة تُفتح من المصادر';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.3',
+    date: '2026-12-14',
+    status: 'published',
+    summary: 'إصلاح خطأ كان يمنع فتح صفحة أي عمل من بطاقاته.',
+    fixes: [
+      'إصلاح شاشة «تعذّر عرض هذه الصفحة» التي ظهرت عند الضغط على بطاقة عمل.',
+      'صفحة العمل تفتح الآن حتى قبل وصول بيانات العمل، ثم تكتمل بالبيانات والفصول.',
+    ],
+  },
   {
     version: '2.9.2',
     date: '2026-12-14',
