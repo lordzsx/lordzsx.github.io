@@ -66,6 +66,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           to { opacity: 1; transform: scale(1); }
         }
         @keyframes zord-ring-dash { to { stroke-dashoffset: -100; } }
+        @keyframes zord-ring-orbit { to { transform: rotate(360deg); } }
         @keyframes zord-loading-glow {
           0%, 100% { opacity: .55; }
           50% { opacity: 1; }
@@ -115,12 +116,21 @@ export default function SplashScreen({ ready = false, onDone }) {
               <feGaussianBlur stdDeviation="7" />
             </filter>
           </defs>
-          <ellipse
-            cx="374" cy="311" rx="250" ry="220" fill="none"
-            stroke="rgba(255,55,75,.55)" strokeWidth="4" strokeLinecap="round"
-            pathLength="100" strokeDasharray="7 9"
-            style={{ animation: 'zord-ring-dash 4.8s linear infinite' }}
-          />
+          <g style={{ transformOrigin: '374px 311px', animation: 'zord-ring-orbit 3.8s linear infinite', willChange: 'transform' }}>
+            <ellipse
+              cx="374" cy="311" rx="250" ry="220" fill="none"
+              stroke="rgba(255,55,75,.55)" strokeWidth="4" strokeLinecap="round"
+              pathLength="100" strokeDasharray="7 9"
+              style={{ animation: 'zord-ring-dash 4.8s linear infinite' }}
+            />
+            <ellipse
+              cx="374" cy="311" rx="250" ry="220" fill="none"
+              stroke="rgba(255,255,255,.92)" strokeWidth="3" strokeLinecap="round"
+              pathLength="100" strokeDasharray="10 90"
+              filter="url(#zord-ring-glow)"
+            />
+            <circle cx="624" cy="311" r="7" fill="#fff" filter="url(#zord-ring-glow)" />
+          </g>
           <ellipse
             cx="374" cy="311" rx="250" ry="220" fill="none"
             stroke="#ff3048" strokeWidth="5" strokeLinecap="round"

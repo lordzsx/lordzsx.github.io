@@ -29,12 +29,15 @@ import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { otherSourcesFor } from '../lib/sources';
+import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
 import { Search, ArrowUpDown } from 'lucide-react';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
+import SourceCatalog from '../components/work/SourceCatalog';
+import SmartSource from '../components/SmartSource';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
 import { latestChapterNumber } from '../lib/chapterCount';
@@ -65,6 +68,9 @@ const GENRE_COLORS = [
   'bg-red-500/20 text-red-300 border-red-500/30',
   'bg-cyan-500/20 text-cyan-300 border-cyan-500/30',
 ];
+
+const SOURCE_CATALOG_TTL = 10 * 60 * 1000;
+const sourceCatalogCache = new Map();
 
 function useScrollPreservation(key) {
   useEffect(() => {
@@ -145,6 +151,12 @@ export default function AnimeDetail() {
   const [readerLang, setReaderLang] = useState('en');
   // Official page for a chapter that only exists as an external link.
   const [readerExternal, setReaderExternal] = useState(null);
+  // Real chapter/episode lists scraped from the public sources.
+  const [sourceGroups, setSourceGroups] = useState([]);
+  const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourceStatus, setSourceStatus] = useState('');
+  const [sourceOpen, setSourceOpen] = useState(null);
+  const [sourceRetryKey, setSourceRetryKey] = useState(0);
   // A poster URL that 404s must show a placeholder, not a black rectangle.
   const [posterBroken, setPosterBroken] = useState(false);
 
@@ -293,6 +305,39 @@ export default function AnimeDetail() {
       .catch(err => setChaptersError(err.message || 'فشل تحميل الفصول'))
       .finally(() => setLoadingChapters(false));
   }, [id]);
+
+  // ── Source catalogue: chapters/episodes exactly as the source sites list them ──
+  useEffect(() => {
+    if (!item?.title) return;
+    const tab = isAnime ? 'episodes' : 'chapters';
+    if (activeTab !== tab) return;
+    const key = `${isAnime ? 'anime' : 'manga'}:${id}`;
+    const hit = sourceCatalogCache.get(key);
+    if (hit && Date.now() - hit.at < SOURCE_CATALOG_TTL) {
+      setSourceGroups(hit.groups);
+      setSourceLoading(false);
+      setSourceStatus('');
+      return;
+    }
+    let on = true;
+    setSourceGroups([]);
+    setSourceLoading(true);
+    setSourceStatus('جاري البحث في المصادر…');
+    findSourceChapters({
+      sources: otherSourcesFor(isAnime ? 'anime' : 'manga'),
+      title: getDisplayTitle(item),
+      kind: isAnime ? 'anime' : 'manga',
+      onStatus: (message) => { if (on) setSourceStatus(message); },
+    })
+      .then((groups) => {
+        if (!on) return;
+        sourceCatalogCache.set(key, { at: Date.now(), groups });
+        setSourceGroups(groups);
+      })
+      .catch(() => { if (on) setSourceGroups([]); })
+      .finally(() => { if (on) { setSourceLoading(false); setSourceStatus(''); } });
+    return () => { on = false; };
+  }, [activeTab, isAnime, id, item?.title, sourceRetryKey]);
 
   // One entry per chapter number, oldest → newest: the chosen language when it
   // exists, otherwise the other one, so the list runs from the first chapter
@@ -446,6 +491,10 @@ export default function AnimeDetail() {
     if (readingList.length) { pendingCont.current = true; setTimeout(() => { pendingCont.current = false; const c = getContinueFor('manga', String(id)); const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1; openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0); }, 0); }
     else pendingCont.current = true;
   };
+
+  const openSourceChapter = useCallback((group, chapter) => {
+    setSourceOpen({ source: group.source, target: chapter.number, chapterUrl: chapter.url });
+  }, []);
 
   const closeReader = useCallback(() => {
     readerReqRef.current++;
@@ -913,6 +962,9 @@ export default function AnimeDetail() {
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
                 onPlay={(n) => { setRequestedEp({ ep: n, n: Date.now() }); setCurEp(n); document.getElementById('zord-player-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
+              <SourceCatalog kind="anime" groups={sourceGroups} loading={sourceLoading} status={sourceStatus}
+                onOpen={openSourceChapter}
+                onRetry={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
               <OfficialWatch malId={String(id)} title={getDisplayTitle(item)} episodeCount={aired || item.episodes || null} />
             </div>
           );
@@ -921,12 +973,15 @@ export default function AnimeDetail() {
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
+            <SourceCatalog kind="manga" groups={sourceGroups} loading={sourceLoading} status={sourceStatus}
+              onOpen={openSourceChapter}
+              onRetry={() => { sourceCatalogCache.delete(`manga:${id}`); setSourceRetryKey(k => k + 1); }} />
             {loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
                 <p className="text-xs text-muted-foreground">جاري البحث عبر MangaDex...</p>
               </div>
-            ) : chaptersError ? (
+            ) : chaptersError && sourceGroups.length === 0 && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 bg-card rounded-2xl border border-border/40">
                 <AlertCircle size={32} className="text-orange-400/70" />
                 <p className="text-sm text-muted-foreground text-center px-6">{chaptersError}</p>
@@ -936,7 +991,7 @@ export default function AnimeDetail() {
                 </button>
                 <a href={`https://mangadex.org/search?q=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">البحث في MangaDex</a>
               </div>
-            ) : mdxChapters.length === 0 ? (
+            ) : mdxChapters.length === 0 && sourceGroups.length === 0 && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
                 <p className="text-muted-foreground text-sm">لا توجد فصول متاحة لهذا العمل حالياً</p>
@@ -1036,6 +1091,20 @@ export default function AnimeDetail() {
       {/* ── Modals ── */}
       <ImageViewer images={gallery} title={getDisplayTitle(item)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
+
+      {sourceOpen && (
+        <SmartSource
+          open
+          auto
+          source={sourceOpen.source}
+          sources={[sourceOpen.source]}
+          target={sourceOpen.target}
+          chapterUrl={sourceOpen.chapterUrl}
+          kind={isAnime ? 'anime' : 'manga'}
+          title={getDisplayTitle(item)}
+          onClose={() => setSourceOpen(null)}
+        />
+      )}
 
       {readerOpen && (
         <MangaReader

@@ -6,12 +6,32 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.0';
+export const APP_VERSION = '2.9.1';
 export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = '6 مصادر محدّثة + بحث كامل + علامة مكتبة + حلقة تحميل دوّارة';
+export const SPLASH_NOTE = 'حلقة تحميل تدور بلا توقف + فصول وحلقات المصادر داخل صفحة العمل';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.1',
+    date: '2026-12-14',
+    status: 'published',
+    summary: 'حلقة التحميل تدور باستمرار، وصفحة العمل تعرض الفصول والحلقات الحقيقية من مواقع المصادر.',
+    features: [
+      'حلقة شاشة التحميل تدور باستمرار وبسلاسة طوال ظهور الشاشة، ولا تتوقف عند اكتمال النسبة.',
+      'صفحة بيانات المانجا تعرض قائمة الفصول الفعلية من ProChan وElftoon وMgeko وComix، إضافة إلى MangaDex.',
+      'صفحة بيانات الأنمي تعرض قائمة الحلقات الفعلية من WitAnime و9anime وAnime4up، إضافة إلى قائمة الحلقات الأساسية.',
+      'كل فصل أو حلقة في قائمة المصادر يفتح صفحته الحقيقية في المصدر نفسه عبر مشغل أو قارئ My Zord.',
+    ],
+    improvements: [
+      'تحميل جميع صفحات قائمة الفصول أو الحلقات من المصدر بدل الاكتفاء بأول صفحة.',
+      'حفظ قائمة المصادر مؤقتاً لمدة 10 دقائق حتى لا يعاد جلبها عند كل فتح للتبويب.',
+      'قوائم المصادر تظهر حتى لو فشل MangaDex، فلا تبقى صفحة الفصول فارغة.',
+    ],
+    fixes: [
+      'إصلاح اختفاء الفصول عندما لا يجد MangaDex العمل أو عندما تنتهي صفحاته.',
+    ],
+  },
   {
     version: '2.9.0',
     date: '2026-12-14',

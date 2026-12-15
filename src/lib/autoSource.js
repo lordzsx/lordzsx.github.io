@@ -148,24 +148,29 @@ function mergeChapters(...groups) {
 }
 
 async function chaptersFor(source, work, kind, target, onStatus) {
+  const wanted = cleanNumber(target);
+  const wantAll = wanted == null;
+
   if (source.workMode === 'markdown') {
     let chapters = markdownChapters(await smartPage(work.url, source.workPageOpts || {}), work.url, kind);
-    const wanted = cleanNumber(target);
 
-    if (wanted != null && !chapters.some((c) => c.number === wanted) && source.workPageParam) {
+    if (source.workPageParam && (wantAll || !chapters.some((c) => c.number === wanted))) {
       const latest = Math.max(0, ...chapters.map((c) => c.number).filter((n) => Number.isFinite(n)));
       const perPage = source.chaptersPerPage || 20;
-      const firstGuess = Math.max(2, Math.ceil((latest - wanted) / perPage) + 1);
-      const lastPage = Math.min(source.maxWorkPages || 200, firstGuess + 6);
-      for (let page = Math.max(2, firstGuess - 2); page <= lastPage; page += 1) {
-        if (page > (source.maxWorkPages || 200)) break;
+      const firstGuess = wantAll ? 2 : Math.max(2, Math.ceil((latest - wanted) / perPage) + 1);
+      const lastPage = wantAll
+        ? Math.min(source.maxWorkPages || 40, 40)
+        : Math.min(source.maxWorkPages || 200, firstGuess + 6);
+      for (let page = Math.max(2, firstGuess - (wantAll ? 0 : 2)); page <= lastPage; page += 1) {
         onStatus?.(`جاري تحميل الفصول (صفحة ${page})…`);
         const pageUrl = new URL(work.url);
         pageUrl.searchParams.set(source.workPageParam, String(page));
         const next = markdownChapters(await smartPage(pageUrl.toString(), source.workPageOpts || {}), work.url, kind);
         if (!next.length) break;
+        const before = chapters.length;
         chapters = mergeChapters(chapters, next);
-        if (chapters.some((c) => c.number === wanted)) break;
+        if (!wantAll && chapters.some((c) => c.number === wanted)) break;
+        if (wantAll && chapters.length === before) break;
       }
     }
     return chapters;
@@ -184,7 +189,7 @@ async function chaptersFor(source, work, kind, target, onStatus) {
   let html = await smartPage(pageUrl, source.workPageOpts || {});
   let chapters = findChapters(html, pageUrl, kind);
   const allUrl = findAllChaptersUrl(html, pageUrl);
-  if (allUrl && chapters.length < 80) {
+  if (allUrl && (wantAll || chapters.length < 80)) {
     try {
       const allHtml = await smartPage(allUrl, source.workPageOpts || {});
       const all = findChapters(allHtml, allUrl, kind);
@@ -195,16 +200,18 @@ async function chaptersFor(source, work, kind, target, onStatus) {
     } catch { /* keep the work page list */ }
   }
 
-  const wanted = cleanNumber(target);
   let next = findNextPage(html, pageUrl);
-  for (let i = 0; wanted != null && i < 4 && next && !chapters.some((c) => c.number === wanted); i += 1) {
+  const maxPages = wantAll ? Math.min(source.maxWorkPages || 40, 40) : 4;
+  for (let i = 0; i < maxPages && next && (wantAll || !chapters.some((c) => c.number === wanted)); i += 1) {
     onStatus?.('أكمل قراءة قائمة الفصول…');
     pageUrl = next;
     html = await smartPage(pageUrl, source.workPageOpts || {});
     const more = findChapters(html, pageUrl, kind);
     const seen = new Set(chapters.map((c) => c.url));
+    const before = chapters.length;
     chapters = [...chapters, ...more.filter((c) => !seen.has(c.url))];
     next = findNextPage(html, pageUrl);
+    if (wantAll && chapters.length === before) break;
   }
 
   return chapters;
@@ -258,6 +265,33 @@ async function searchWorksWithRetry(source, title) {
   }
   if (lastError) throw lastError;
   return [];
+}
+
+/**
+ * Return the real chapter/episode lists from every source that has this work.
+ * Used by the detail page so the visible catalogue comes from the source sites,
+ * not only from AniList/Jikan counts or MangaDex.
+ */
+export async function findSourceChapters({ sources = [], title, kind = 'manga', onStatus } = {}) {
+  const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
+  if (!ordered.length) return [];
+
+  const groups = await Promise.all(ordered.map(async (source) => {
+    try {
+      onStatus?.(`أبحث عن ${kind === 'anime' ? 'حلقات' : 'فصول'} ${source.name}…`);
+      const works = await searchWorksWithRetry(source, title);
+      const work = works[0];
+      if (!work || work.score < 0.42) return null;
+      const chapters = await chaptersFor(source, work, kind, null, onStatus);
+      return chapters.length ? { source, work, chapters } : null;
+    } catch {
+      return null;
+    }
+  }));
+
+  return groups
+    .filter(Boolean)
+    .sort((a, b) => (a.source.priority || 99) - (b.source.priority || 99));
 }
 
 /**

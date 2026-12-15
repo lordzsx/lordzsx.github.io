@@ -177,7 +177,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, kind = 'manga', title = '', onClose, onFallback }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', kind = 'manga', title = '', onClose, onFallback }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
   const [autoStatus, setAutoStatus] = useState('');
@@ -319,12 +319,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setMoreUrl(result.next);
   }, [kind, moreUrl, run]);
 
-  const loadChapter = useCallback(async (chapter, index) => {
+  const loadChapter = useCallback(async (chapter, index, sourceOverride = null) => {
+    const currentSource = sourceOverride || activeSource;
     const result = await run(async () => {
       const html = await smartPage(chapter.url);
       const found = extractMedia(html, chapter.url, kind);
       if (found.kind === 'none') {
-        if (activeSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+        if (currentSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
         if (kind === 'anime' && canFocus(chapter.url)) return { kind: 'focus', url: chapter.url, pageUrl: chapter.url };
         throw new Error(mediaError(kind));
       }
@@ -414,14 +415,18 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setAutoError(''); setAutoStatus('');
     if (auto) {
       setActiveSource(sourceList[0]);
-      resolveAuto();
+      if (chapterUrl) {
+        loadChapter({ url: chapterUrl, label: title, number: target }, -1, sourceList[0]);
+      } else {
+        resolveAuto();
+      }
     } else {
       setActiveSource(source);
       resolveSearch(source);
     }
     return () => { alive.current = false; runId.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sourceKey, title, kind, auto, target]);
+  }, [open, sourceKey, title, kind, auto, target, chapterUrl]);
 
 
   useEffect(() => { if (!open) { setReader(null); setMedia(null); } }, [open]);
