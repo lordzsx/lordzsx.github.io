@@ -1,7 +1,48 @@
 {
-  "last_updated": "2026-12-16T19:57:54+03:00",
-  "last_checked": "2026-12-16T19:57:54+03:00",
+  "last_updated": "2026-12-17T02:54:37+03:00",
+  "last_checked": "2026-12-17T02:54:37+03:00",
   "articles": [
+    {
+      "headline": "تايو ماتسوموتو يطلق سلسلة مانغا جديدة بعنوان Mukashi no Hanashi",
+      "summary": "أطلق المانغاكا الشهير تايو ماتسوموتو عملاً جديداً يحمل عنوان Mukashi no Hanashi Series: Ai no Eigatachi. يأتي هذا الإصدار الجديد ليقدم قصصاً فريدة تجذب عشاق أعماله المميزة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/taiyo-matsumoto-launches-new-mukashi-no-hanashi-manga/.244872",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/92517-HUtZDFYtimXb.jpg",
+      "published_at": "2026-12-16T23:00:00+00:00",
+      "work": {
+        "malId": "77375",
+        "type": "manga",
+        "title": "Mukashi no Hanashi"
+      }
+    },
+    {
+      "headline": "مؤلف Shield Hero يطلق مانغا جديدة مستوحاة من عوالم الألعاب",
+      "summary": "بدأ مؤلف سلسلة The Rising of the Shield Hero كتابة مانغا جديدة تحمل اسم Gacha kara Hajimeru Gendai Dungeon. يشارك في العمل الرسامان إينا شيراكابا وبوتاكارا لتقديم مغامرة مشوقة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/shield-hero-creator-yusagi-aneko-launches-new-manga/.244849",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIF/cms/news.10/244849/gachakarahajimeru.jpg",
+      "published_at": "2026-12-16T22:00:00+00:00"
+    },
+    {
+      "headline": "اقتباس مانغا جديد من روايات شينكوشوتو الخفيفة بقلم تشاما",
+      "summary": "تم إطلاق اقتباس مانغا جديد مأخوذ من سلسلة الروايات الخفيفة للكاتب شينكوشوتو. يتولى رسام المانغا تشاما مهمة رسم هذا العمل الذي بدأ تسلسله مؤخراً.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/chama-launches-new-manga-based-on-shinkoshoto-light-novels/.244871",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gBG/cms/news.10/244871/hzfnc3xbaaakpxf.jpg",
+      "published_at": "2026-12-16T21:00:00+00:00"
+    },
+    {
+      "headline": "شركة كوي تيكمو تعلن رسمياً عن تطوير لعبة Romance of the Three Kingdoms 15",
+      "summary": "أعلنت شركة كوي تيكمو عن العمل على الجزء الخامس عشر من سلسلتها الشهيرة رومانسي الممالك الثلاث. يأتي هذا الإعلان احتفالاً بالذكرى الأربعين لانطلاق الفرنشايز التاريخي العريق.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/koei-tecmo-announces-romance-of-the-three-kingdoms-15-game/.244852",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHG/youtube/CEGn9zHFN-w.jpg",
+      "published_at": "2026-12-16T20:00:00+00:00"
+    },
     {
       "headline": "أنمي جديد معلن عنه: Ochikobore Eji Minarai no Shounen. (Jitsu wa) Saikyou Saiaku no Ansatsusha.",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Ochikobore Eji Minarai no Shounen. (Jitsu wa) Saikyou Saiaku no Ansatsusha..",
@@ -17,6 +58,61 @@
       }
     },
     {
+      "headline": "منصة كيه مانغا تضيف مانغا Aging Villainess Seeks Precious Grandchild",
+      "summary": "أضافت منصة K Manga رسمياً سلسلة المانغا Aging Villainess Seeks Precious Grandchild إلى مكتبتها الرقمية. العمل من تأليف ريتش أسو ويقدم حبكة درامية واعدة للقراء.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/k-manga-adds-aging-villainess-seeks-precious-grandchild-manga/.244842",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315g76/cms/news.10/244842/hzk5h-xbiaazl-y.jpg",
+      "published_at": "2026-12-16T19:30:00+00:00"
+    },
+    {
+      "headline": "وفاة الكاتب هاروكا كابوراجي ونهاية سلسلته الروائية",
+      "summary": "توفي المؤلف هاروكا كابوراجي، مما سيؤدي إلى إنهاء سلسلة الروايات الخاصة به Majingoroshi no Kikan Yūsha, Gendai Dungeon demo Musō-suru. نعى الوسط الثقافي والروائي الفقيد بعد مسيرة حافلة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/author-haruka-kaburagi-dies/.244868",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gFA/cms/news.10/244868/majingoroshi-no-kikan-y-sha-gendai-dungeon-demo-mus-suru.webp",
+      "published_at": "2026-12-16T18:00:00+00:00"
+    },
+    {
+      "headline": "استوديو الأنمي Cypic يعلن عن معرض احتفالي بمناسبة الذكرى العاشرة لتأسيسه",
+      "summary": "أعلن استوديو الرسوم المتحركة Cypic المعروف سابقاً باسم CygamesPictures عن إقامة معرض خاص للاحتفال بمرور عشرة أعوام على انطلاقته. سيستعرض المعرض أبرز أعمال الاستوديو مثل Kagurabachi وUmamusume.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/cypic-announces-10th-anniversary-exhibition-featuring-kagurabachi-the-summer-hikaru-died-umamusume-and-more/",
+      "image_url": "https://static.animecorner.me/2026/12/1797434076-ce5e56f96150e2e8b5304e57300a9fe7.png",
+      "published_at": "2026-12-16T16:56:53+00:00"
+    },
+    {
+      "headline": "أنمي The Greatest Magicmaster's Retirement Plan يكشف عن عرضه الأول وموعد عرضه",
+      "summary": "كشف الموقع الرسمي لأنمي The Greatest Magicmaster's Retirement Plan عن مقطع دعائي جديد يحدد موعد العرض في أبريل 2027. كما انضمت يوكي كواهارا إلى طاقم العمل لتؤدي دور الشخصية أليس تيلاك.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/the-greatest-magicmaster-retirement-plan-anime-1st-trailer-reveals-new-cast-member-april-2027-debut/.244861",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213106-4tm8bhuSP0Yz.jpg",
+      "published_at": "2026-12-16T16:25:29+00:00",
+      "work": {
+        "malId": "64379",
+        "type": "anime",
+        "title": "Saikyou Mahoushi no Inton Keikaku"
+      }
+    },
+    {
+      "headline": "أوركسترا إن إتش كيه تقدم حفلاً موسيقياً لأنمي Gundam في يونيو 2027",
+      "summary": "تستعد أوركسترا NHK لإقامة حفل موسيقي ضخم في يونيو 2027 للاحتفال بأعمال Gundam الكلاسيكية. سيتضمن الحفل مقطوعات من مسلسلي Mobile Suit Gundam وZeta Gundam وسط ترقب كبير من المعجبين.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/16/nhk-symphony-orchestra-mobile-suit-gundam-zeta-gundam-concert-june-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/1f382ecca0/mobilesuitgundam_bandaichannel_-amazon_base_background_art_ltr_1920x1080.png",
+      "published_at": "2026-12-16T16:17:00+00:00",
+      "work": {
+        "malId": "80",
+        "type": "anime",
+        "title": "Mobile Suit Gundam"
+      }
+    },
+    {
       "headline": "الإعلان عن مشروع أنمي جديد لسلسلة مانغا Midori no Makibao",
       "summary": "تم الإعلان رسمياً عن مشروع أنمي جديد كلياً لسلسلة مانغا الكوميديا والرياضة Midori no Makibao للمانغاكا تسونومارو، وذلك احتفالاً بالذكرى السنوية الثلاثين للعمل. من المقرر عرض الأنمي الجديد خلال موسم ربيع عام 2027.",
       "category": "أنمي",
@@ -29,6 +125,15 @@
         "type": "anime",
         "title": "Midori no Makibao"
       }
+    },
+    {
+      "headline": "كرانشي رول تعلن عن الإصدارات المنزلية المحدودة لموسم مارس 2027",
+      "summary": "كشفت منصة كرانشي رول عن قائمة الإصدارات المنزلية المزمع طرحها في مارس 2027. تضم القائمة نسخاً محدودة من أقراص بلوراي لأعمال شهيرة مثل My Dress-Up Darling وKaiju No. 8.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/announcements/2026/12/16/march-2027-home-video-crunchyroll-kaiju-no-8-my-dress-up-darling",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/951524ebdd/my-dress-up-darling.jpg",
+      "published_at": "2026-12-16T15:00:00+00:00"
     },
     {
       "headline": "الاعلان عن اقتباس أنمي لسسلة الروايات الخفيفة Ochikobore Eishi Minarai no Shounen",
@@ -195,6 +300,20 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/15/chiikawa-the-movie-the-secret-of-the-mermaid-island-north-america-april-2027",
       "image_url": "https://a.storyblok.com/f/178900/960x519/e851c5bec3/chiikawa-north-america.jpg",
       "published_at": "2026-12-15T18:28:00+00:00"
+    },
+    {
+      "headline": "أنمي Heavily Armed High School Girls يحدد موعد عرضه في أبريل 2027",
+      "summary": "كشف أنمي Heavily Armed High School Girls عن عرضه الدعائي الرئيسي وملصق بصري جديد وطاقم ممثليه. ومن المقرر أن يبدأ عرض العمل رسمياً في شهر أبريل من عام 2027.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/heavily-armed-high-school-girls-reveals-main-trailer-visual-cast-and-april-2027-premiere/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213020-e1kHimTTBtfH.jpg",
+      "published_at": "2026-12-15T18:27:40+00:00",
+      "work": {
+        "malId": "64354",
+        "type": "anime",
+        "title": "Juuheisou-gata Joshikousei"
+      }
     },
     {
       "headline": "كرانشي رول تعلن عن قائمة أنميات موسم شتاء 2027",
@@ -376,6 +495,20 @@
       }
     },
     {
+      "headline": "انتهاء تسلسل مانغا الكوميديا Fantasy Bishoujo Juniku Ojisan to بعد مسيرة طويلة",
+      "summary": "وصلت سلسلة المانغا Fantasy Bishoujo Juniku Ojisan to للكاتب يوو تسوروسابي والرسام تشيبيمارو إلى خط النهاية. شهد الفصل 277 والأخير ختام القصة التي استمرت لأكثر من ثماني أعوام.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75055936?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797267890-b82fe5edfed7ff1f3418c18bd278ebed.jpeg",
+      "published_at": "2026-12-14T17:08:27+00:00",
+      "work": {
+        "malId": "123093",
+        "type": "manga",
+        "title": "Life with an Ordinary Guy Who Reincarnated into a Total Fantasy Knockout"
+      }
+    },
+    {
       "headline": "الإعلان عن اقتباس أنمي لمانغا Spring Storm and Monster",
       "summary": "أُعلن رسمياً عن تحويل مانغا Spring Storm and Monster للكاتبة ميتسوباشي ميوكي إلى مسلسل أنمي متلفز من إنتاج استوديو Seven Arcs، ومن المخطط عرضه خلال عام 2027.",
       "category": "أنمي",
@@ -537,6 +670,20 @@
       "published_at": "2026-12-13T15:56:00+00:00"
     },
     {
+      "headline": "أنمي Zeikin de Katta Hon يكشف عن طاقمه وموعد عرضه لربيع 2027",
+      "summary": "افتتح الموقع الرسمي لأنمي Zeikin de Katta Hon صفبته الكشفية معلناً عن طاقم العمل وموعد العرض في ربيع 2027. يقتبس الأنمي مانغا شريحة الحياة ومكان العمل للمؤلفين زوإي وكاي كейياما.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75052059?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797175514-0785a201f0994cf8f01dadf8a1ed67d5.jpeg",
+      "published_at": "2026-12-13T15:28:49+00:00",
+      "work": {
+        "malId": "63573",
+        "type": "anime",
+        "title": "Zeikin de Katta Hon"
+      }
+    },
+    {
       "headline": "أنمي The World's Finest Assassin يطلق مقطعاً قتالياً لشخصية تارت",
       "summary": "أطلق الحساب الرسمي للموسم الثاني من أنمي The World's Finest Assassin مقطعاً دعائياً جديداً يركز على المهارات القتالية لمساعدة بطل القصة تارت. يمهد هذا العرض لانطلاق الموسم الجديد في يناير القادم ليستكمل مسار الإثارة والاغتيالات في العالم الخيالي.",
       "category": "أنمي",
@@ -572,6 +719,20 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-13/asato-asato-yaebuki-kikan-novels-get-manga-adaptation/.244739",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI5/cms/news.10/244739/senmanjo.webp",
       "published_at": "2026-12-13T11:15:00+00:00"
+    },
+    {
+      "headline": "الموسم الثاني من أنمي Ramen Akaneko يكشف عن انضمام أصوات جديدة وموعد عرضه",
+      "summary": "أعلن الموقع الرسمي للأنمي المتكوميديا الحيوانية Ramen Akaneko عن انضمام أداء صوتي جديد للموسم الثاني. يبدأ عرض الموسم الجديد في العاشر من يناير عبر شبكة تليفزيون طوكيو وقنوات أخرى.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75051511?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797155819-00cc159d88230d39a6319e03ec0a1fce.jpeg",
+      "published_at": "2026-12-13T09:58:26+00:00",
+      "work": {
+        "malId": "57325",
+        "type": "anime",
+        "title": "Ramen Akaneko"
+      }
     },
     {
       "headline": "مانغا A Girl & Her Guard Dog تستأنف نشرها في يناير المقبل",
@@ -2045,132 +2206,6 @@
       "source_url": "https://myanimelist.net/news/75029778?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796637472-ebe59627171b8803eb53519253d3255d.jpeg",
       "published_at": "2026-12-07T09:58:47+00:00"
-    },
-    {
-      "headline": "أنمي Because I, the True Saint, was Banished يكشف عن عرض ترويجي وموعد العرض",
-      "summary": "أعلن الموقع الرسمي لأنمي Because I, the True Saint, was Banished عن بدء عرضه في 10 يناير 2027، وكشف عن العرض الترويجي الرئيسي والملصق بالإضافة إلى طاقم الممثلين وأغاني الشارة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/because-i-the-true-saint-was-banished-that-country-is-done-for-anime-january-10-2027-release-date-trailer-key-visual",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/b22f87f5a9/because-i-the-true-saint-was-banished-that-country-is-done-for.jpg",
-      "published_at": "2026-12-07T09:43:00+00:00"
-    },
-    {
-      "headline": "أنمي Cardfight!! Vanguard Veil Lift يكشف عن موعد العرض والعرض الترويجي الأول",
-      "summary": "أُعلن رسمياً عن بدء عرض أنمي Cardfight!! Vanguard Veil Lift في 9 يناير 2027، مع الكشف عن العرض الترويجي الأول، الملصق الرئيسي، وطاقم المؤدين الصوتيين.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/cardfight-vanguard-veil-lift-anime-january-9-premiere-trailer-visual-main-cast-theme-song-artists",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/6640d420c2/cardfight-vanguard-veil-lift-trailer.png",
-      "published_at": "2026-12-07T05:34:00+00:00"
-    },
-    {
-      "headline": "أنمي Wanpaku! Touken Ranbu يكشف عن العرض الترويجي الرئيسي والملصق",
-      "summary": "كشف الموقع الرسمي لأنمي Wanpaku! Touken Ranbu عن العرض الترويجي الرئيسي والملصقات الخاصة بالعمل، مع تحديد موعد العرض في اليابان بتاريخ 6 يناير 2027.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/wanpaku-touken-ranbu-anime-main-trailer-visuals",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/aa740a5208/wanpaku-touken-ranbu-header.jpg",
-      "published_at": "2026-12-07T04:15:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن تحويل مانغا Hinekure Kishi to Fuwafuwa Himesama إلى أنمي تلفزيوني",
-      "summary": "أعلنت شركة كادوكاوا عن إنتاج أنمي تلفزيوني مقتبس من مانغا Hinekure Kishi to Fuwafuwa Himesama للكاتب أوميتارو أوي، ونشرت رسمة توضيحية احتفالاً بالخبر.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75028454?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796609587-f345a570b676e478cbb2693afca93e74.jpeg",
-      "published_at": "2026-12-07T03:00:03+00:00"
-    },
-    {
-      "headline": "أنمي Hirayasumi يكشف عن العرض الترويجي الرئيسي وموعد العرض في يناير 2027",
-      "summary": "أطلق الموقع الرسمي لأنمي Hirayasumi العرض الترويجي الرئيسي، مع إعلان طاقم العمل الإضافي وتحديد موعد العرض في 9 يناير 2027 على قناة NHK General.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75028247?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796605550-61b9e1b6137a20b627c31598b7625157.jpeg",
-      "published_at": "2026-12-07T01:06:48+00:00"
-    },
-    {
-      "headline": "منصة كرانشي رول تعلن عن بث الموسم الرابع لأنمي SPY x FAMILY",
-      "summary": "أعلنت منصة كرانشي رول رسمياً خلال فعاليات مؤتمر CCXP برازيل عن حصولها على حقوق بث مجموعة جديدة من الأعمال المرتقبة. تشمل القائمة المعلنة الموسم الرابع من أنمي SPY x FAMILY الشهير، إلى جانب الموسم الثاني لأنمي I Got a Cheat Skill in Another World ومشاريع أخرى بارزة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/announcements/2026/12/6/spy-x-family-season-4-i-got-a-cheat-skill-in-another-world-season-2-crunchyroll-stream",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/58004bdd54/i-got-a-cheat-skill-season-2-kv-wide.png",
-      "published_at": "2026-12-06T17:45:00+00:00"
-    },
-    {
-      "headline": "الكشف عن ملصق تشويقي لفيلم الأنمي الجديد Galaxy Express 999",
-      "summary": "أعلن استوديو توي أنيميشن عن العمل على فيلم أنمي سينمائي جديد مقتبس من مانغا المانكا الراحل ليجي ماتسوموتو. وقد نشر الحساب الرسمي للفيلم المنتظر ملصقاً تشويقياً أولياً يظهر قطار الفضاء الشهير بطل العمل، دون الكشف عن العنوان النهائي للفيلم حتى الآن.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/new-galaxy-express-999-anime-movie-teaser-visual",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/2e485d85f0/999-logo.jpg",
-      "published_at": "2026-12-06T17:34:00+00:00"
-    },
-    {
-      "headline": "الكشف عن موعد عرض الموسم الثاني لأنمي Undead Unluck في 2028",
-      "summary": "أكد الموقع الرسمي لأنمي Undead Unluck عن قدوم الموسم الثاني في عام 2028. وقد نشر طاقم العمل عرضاً تشويقياً جديداً يظهر الشخصيتين الرئيسيتين أندي وفوكو تمهيداً لعودة السلسلة المرتقبة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/undead-unluck-season-2-anime-2028-premiere-super-teaser-visual",
-      "image_url": "https://a.storyblok.com/f/178900/750x422/cb2caa2aa4/undead-unluck_chara0.jpeg",
-      "published_at": "2026-12-06T16:21:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن الموسم الثاني لأنمي ون بيس القصير الخاص بـ تشوبر",
-      "summary": "أُعلن خلال فعالية المعجبين الخاصة بشخصية تشوبر عن إنتاج موسم ثانٍ لأنمي ون بيس القصير الفرعي CHOPPER's. ومن المقرر أن تعود المؤدية الصوتية إيكوي أوتاني لتأدية دور طبيب قراصنة قبعة القش.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/one-piece-mini-anime-choppers-season-2-announced",
-      "image_url": "https://a.storyblok.com/f/178900/1460x973/339ef6cffb/chopper-ikue-otani.png",
-      "published_at": "2026-12-06T16:09:00+00:00"
-    },
-    {
-      "headline": "اختبر معلوماتك حول إله الدمار بيروس من أنمي دراغون بول",
-      "summary": "تستعرض هذه المقالة معلومات شاملة حول إله الدمار بيروس من الكون السابع في سلسلة دراغون بول سوبر. يمكن للمتابعين اختبار مدى معرفتهم العميقة بهذه الشخصية القوية وأحداث الأرك المرتبطة بها.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/quizzes/2026/12/6/dragon-ball-super-beerus-quiz",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/aa07f21116/dragon-ball-super-beerus.png",
-      "published_at": "2026-12-06T16:00:00+00:00"
-    },
-    {
-      "headline": "أنمي Bride of the Barrier Master يستعرض شخصيات الشيكيجامي",
-      "summary": "نشر أنمي الخيال المرتقب Bride of.the Barrier Master عرضاً دعائياً جديداً يركز على أرواح الشيكيجامي المرافقة للشخصية الرئيسية هانا إيشيسي، والمقرر بدء عرضه في السادس من يناير القادم.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/bride-of-the-barrier-master-anime-shikigami-character-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/494b47b07c/bride_of_the_barrier_master_shikigami_header.jpg",
-      "published_at": "2026-12-06T13:09:00+00:00"
-    },
-    {
-      "headline": "أنمي The Fledgling Demon Lord's Starter Shop يكشف عن موعد العرض",
-      "summary": "كشف العرض الجديد لأنمي The Fledgling Demon Lord's Starter Shop عن موعد العرض في الرابع من يناير 2027. يتولى إخراج السلسلة جون تايرا في استوديو No.9، مع الكشف عن شارات البداية والنهاية وأداء الصوتي لشخصية جابارا بواسطة ساتوشي هينو.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/the-fledgling-demon-lords-starter-shop-anime-january-4-2027-release-date-theme-songs-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/bddfcf88a9/the-fledling-demon-lords-starter-shop.jpg",
-      "published_at": "2026-12-06T11:50:00+00:00"
-    },
-    {
-      "headline": "الكشف عن تفاصيل جديدة وموعد عرض أنمي Kininatteru Hito ga Otoko ja Nakatta",
-      "summary": "أصدر الموقع الرسمي لأنمي Kininatteru Hito ga Otoko ja Nakatta عرضاً رئيسياً جديداً وشارة النهاية التي تؤديها أوتها. سيبدأ عرض السلسلة رسمياً في الثامن من يناير 2027 عبر فقرة Friday Anime Night على شاشة قناة NTV، مع تأكيد العرض عبر منصة كرانشي رول.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/6/the-guy-she-was-interested-in-wasnt-a-guy-at-all-anime-main-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/379cbdbc6d/the-guy-she-was-interested-in-wasnt-a-guy-at-all.jpg",
-      "published_at": "2026-12-06T10:48:00+00:00"
-    },
-    {
-      "headline": "أنمي Maiden Blood يكشف عن طاقم العمل وموعد العرض",
-      "summary": "كشف الموقع الرسمي لأنمي الأصلي Maiden Blood عن أعضاء إضافيين في طاقم العمل وعرض تشويقي جديد. ومن المقرر أن يبدأ عرض الأنمي عبر فقرة بث أنديزم في شهر أبريل من عام 2027، وسط ترقب واسع من محبي الأعمال الأصلية.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75024872?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796529865-f9cf13a25cfc7c481857f6208bbebc5b.jpeg",
-      "published_at": "2026-12-06T04:09:58+00:00"
     }
   ]
 }
