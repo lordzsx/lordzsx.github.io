@@ -415,7 +415,7 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
   const groups = await Promise.all(ordered.map(async (source) => {
     try {
       if (signal?.aborted) return null;
-      onStatus?.(`أبحث عن ${kind === 'anime' ? 'حلقات' : 'فصول'} ${source.name}…`);
+      onStatus?.(`أبحث عن ${kind === 'anime' ? 'الحلقات' : 'الفصول'} في المصادر…`);
       const works = await searchAnyTitle(source, candidates, signal);
       if (signal?.aborted) return null;
       const work = works[0];

@@ -146,7 +146,7 @@ function SmartExternal({ media, onClose, onBack, title, sourceName, target }) {
           <a href={media.url} target="_blank" rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-black text-white"
             style={{ background: ACCENT }}>
-            <ExternalLink size={14} /> فتح في {sourceName || 'المصدر'}
+            <ExternalLink size={14} /> فتح في المصدر
           </a>
         </div>
       </div>
