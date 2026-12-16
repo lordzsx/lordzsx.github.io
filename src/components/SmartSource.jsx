@@ -179,7 +179,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], onClose, onFallback }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', onClose, onFallback }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
   const [autoStatus, setAutoStatus] = useState('');
@@ -391,6 +391,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         titles,
         kind,
         target,
+        preferLang,
         onStatus: (message) => { if (alive.current) setAutoStatus(message); },
       });
       if (!alive.current) return;
@@ -413,7 +414,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     } finally {
       if (alive.current) setAutoLoading(false);
     }
-  }, [sourceList, title, titles, kind, target]);
+  }, [sourceList, title, titles, kind, target, preferLang]);
   resolveAutoRef.current = resolveAuto;
 
   useEffect(() => {
@@ -435,7 +436,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     }
     return () => { alive.current = false; runId.current += 1; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sourceKey, title, kind, auto, target, chapterUrl]);
+  }, [open, sourceKey, title, kind, auto, target, chapterUrl, preferLang]);
 
 
   useEffect(() => { if (!open) { setReader(null); setMedia(null); } }, [open]);

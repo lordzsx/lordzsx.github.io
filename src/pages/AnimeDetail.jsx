@@ -375,31 +375,13 @@ export default function AnimeDetail() {
     return () => { on = false; };
   }, [activeTab, isAnime, id, item?.title, sourceTitles, sourceRetryKey, deepChapter]);
 
-  // Public-source chapters keyed by number. Arabic is preferred, then English.
-  const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
-  const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
-
-  // One chapter row can be backed by several sites. Keep the names on that
-  // row instead of rendering a second chapter button for every source.
-  const chapterSourceNames = useMemo(() => {
-    const map = new Map();
-    for (const group of sourceGroups) {
-      const name = group.source?.name;
-      if (!name) continue;
-      for (const ch of group.chapters || []) {
-        const n = Number(ch?.number);
-        if (!Number.isFinite(n)) continue;
-        const names = map.get(n) || [];
-        if (!names.includes(name)) names.push(name);
-        map.set(n, names);
-      }
-    }
-    return map;
-  }, [sourceGroups]);
+  // Public-source chapters keyed by number, ordered by the user's reading language.
+  const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang), [sourceGroups, chLang]);
+  const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang), [sourceGroups, chLang]);
 
   const mangaReadingSources = useMemo(
-    () => orderSources(otherSourcesFor('manga').filter(s => ['prochan', 'elftoon', 'comix', 'mgeko'].includes(s.key))),
-    [],
+    () => orderSources(otherSourcesFor('manga').filter(s => ['prochan', 'elftoon', 'comix', 'mgeko'].includes(s.key)), chLang),
+    [chLang],
   );
 
   // One entry per chapter number, oldest → newest: the chosen language when it
@@ -463,14 +445,20 @@ export default function AnimeDetail() {
   }, []);
 
   const openSourceChapter = useCallback((group, chapter) => {
+    const ordered = orderSources(otherSourcesFor(isAnime ? 'anime' : 'manga'), chLang);
+    // The chapter URL belongs to this source, so keep it first; every other
+    // source stays available as the automatic fallback.
+    const sources = group?.source
+      ? [group.source, ...ordered.filter(s => s.key !== group.source.key)]
+      : ordered;
     setSourceOpen({
       source: group.source,
-      sources: orderSources(otherSourcesFor(isAnime ? 'anime' : 'manga')),
+      sources,
       target: chapter.number,
       chapterUrl: chapter.url,
       chapters: [...(group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)),
     });
-  }, [isAnime]);
+  }, [isAnime, chLang]);
 
   // One tap on an episode: resolve the exact number in the public sources,
   // prefer the in-app player/reader, and only fall back to an external page.
@@ -478,14 +466,18 @@ export default function AnimeDetail() {
     setCurEp(n);
     setRequestedEp({ ep: n, n: Date.now() });
     const match = animeSourceMap.get(Number(n));
+    const ordered = orderSources(otherSourcesFor('anime'), chLang);
+    const sources = match?.group?.source
+      ? [match.group.source, ...ordered.filter(s => s.key !== match.group.source.key)]
+      : ordered;
     setSourceOpen({
       source: match?.group?.source || null,
-      sources: orderSources(otherSourcesFor('anime')),
+      sources,
       target: n,
       chapterUrl: match?.chapter?.url || '',
       chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
     });
-  }, [animeSourceMap]);
+  }, [animeSourceMap, chLang]);
 
   useEffect(() => {
     if (!deepEpisode || deepEpisodeOpened.current) return;
@@ -499,7 +491,7 @@ export default function AnimeDetail() {
   const openSourceFallback = useCallback((chapter) => {
     const num = chapter?.num ?? chapter?.chapter;
     const wanted = Number(num);
-    const match = Number.isFinite(wanted) ? sourceForChapter(sourceGroups, wanted) : null;
+    const match = Number.isFinite(wanted) ? sourceForChapter(sourceGroups, wanted, chLang) : null;
 
     setReaderOpen(false);
     setReaderPages([]);
@@ -510,14 +502,14 @@ export default function AnimeDetail() {
     }
     if (Number.isFinite(wanted)) {
       setSourceOpen({
-        sources: otherSourcesFor('manga'),
+        sources: orderSources(otherSourcesFor('manga'), chLang),
         target: wanted,
         chapterUrl: '',
       });
       return true;
     }
     return false;
-  }, [sourceGroups, openSourceChapter]);
+  }, [sourceGroups, openSourceChapter, chLang]);
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const openChapter = useCallback(async (idx, page = 0) => {
@@ -598,12 +590,12 @@ export default function AnimeDetail() {
     const idx = readingList.findIndex((c) => String(c.num ?? c.chapter) === String(deepChapter));
     if (idx < 0) return;
     const chapter = readingList[idx];
-    const src = sourceForChapter(sourceGroups, deepChapter);
+    const src = sourceForChapter(sourceGroups, deepChapter, chLang);
     deepChapterOpened.current = true;
     setActiveTab('chapters');
     if (src && (!chapter.pages || chapter.externalUrl)) openSourceChapter(src.group, src.chapter);
     else openChapter(idx);
-  }, [isAnime, deepChapter, readingList, sourceLoading, sourcesReady, sourceGroups, openChapter, openSourceChapter]);
+  }, [isAnime, deepChapter, readingList, sourceLoading, sourcesReady, sourceGroups, openChapter, openSourceChapter, chLang]);
 
   // One reader, many chapters: the reader asks for the next chapter as the
   // reader reaches the bottom and appends its pages instead of switching, so
@@ -1263,8 +1255,6 @@ export default function AnimeDetail() {
                       const ext = !ch.pages && !ch.externalUrl && !src;
                       const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
                       const read = ch.chapter != null && marks.has(String(ch.chapter));
-                      const sourceNames = chapterSourceNames.get(Number(ch.num ?? ch.chapter)) || [];
-                      const extraSources = Math.max(0, sourceNames.length - 1);
                       const openRow = () => {
                         if (src && (!ch.pages || ch.externalUrl)) openSourceChapter(src.group, src.chapter);
                         else openChapter(idx);
@@ -1274,12 +1264,6 @@ export default function AnimeDetail() {
                           <button onClick={openRow} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
-                            {src && (
-                              <span className="flex-shrink-0 max-w-24 truncate px-1.5 h-4 rounded text-[8.5px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
-                                title={sourceNames.join(' · ')}>
-                                {src.group.source.name}{extraSources > 0 ? ` +${extraSources}` : ''}
-                              </span>
-                            )}
                             {ch.externalUrl && !src && (
                               <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">رسمي</span>
                             )}
@@ -1326,6 +1310,7 @@ export default function AnimeDetail() {
           chapterUrl={sourceOpen.chapterUrl}
           chapters={sourceOpen.chapters || []}
           kind={isAnime ? 'anime' : 'manga'}
+          preferLang={chLang}
           title={getDisplayTitle(item)}
           titles={sourceTitles}
           onClose={() => setSourceOpen(null)}

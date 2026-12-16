@@ -6,12 +6,27 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.9';
+export const APP_VERSION = '2.9.10';
 export const APP_RELEASE_DATE = '2026-12-16';
-export const SPLASH_NOTE = 'قوائم أسهل للحلقات والفصول، ومتابعة بضغطة، ومصادر مدمجة';
+export const SPLASH_NOTE = 'اختيار المصدر حسب لغتك، وقوائم أنظف، ومتابعة أسهل';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.10',
+    date: '2026-12-16',
+    status: 'published',
+    summary: 'صفحة الفصول بلا أسماء مصادر داخل الصفوف، واختيار المصدر تلقائياً حسب لغة القراءة الافتراضية.',
+    features: [
+      'إزالة شارة اسم المصدر من كل فصل؛ الفصل يفتح المصدر الأنسب تلقائياً.',
+      'اختيار المصدر وترتيبه حسب لغة المستخدم: العربية أولاً أو الإنجليزية حسب إعداد الترجمة الافتراضية.',
+    ],
+    improvements: [
+      'كل المصادر المتاحة تُجرّب للفصل نفسه، مع الانتقال للمصدر التالي تلقائياً إذا تعذّر فتح المصدر الأول.',
+      'شريط المصادر يرتب نفسه حسب لغة المستخدم بدل ترتيب ثابت.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.9.9',
     date: '2026-12-16',
