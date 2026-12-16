@@ -6,12 +6,22 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.5';
-export const APP_RELEASE_DATE = '2026-12-14';
-export const SPLASH_NOTE = 'تحميل أسرع وأنعم، وقارئ ومشغل أنظف، وفصول المصادر كاملة';
+export const APP_VERSION = '2.9.6';
+export const APP_RELEASE_DATE = '2026-12-16';
+export const SPLASH_NOTE = 'شاشة تحميل متحركة حتى مع شبكة بطيئة، دون توقف أو تجمّد';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.6',
+    date: '2026-12-16',
+    status: 'published',
+    summary: 'شاشة التحميل تبقى متحركة عند بطء الشبكة ولا تتجمد عند 92%.',
+    improvements: [
+      'شاشة التحميل تستمر في الدوران وتغيير النسبة بعد 2.6 ثانية إذا لم تكتمل الصفحة، بدل التوقف عند 92%.',
+      'الحد الأقصى للانتظار 9 ثوانٍ، ثم تفتح الواجهة تلقائياً حتى لا تعلق الشاشة.',
+    ],
+  },
   {
     version: '2.9.5',
     date: '2026-12-14',

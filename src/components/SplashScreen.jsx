@@ -9,7 +9,8 @@ import { APP_VERSION, SPLASH_NOTE } from '../lib/releaseNotes';
  * the supplied brand artwork, but driven by real boot progress.
  */
 const MIN_MS = 650;      // never flash by too fast
-const MAX_MS = 2600;     // never hold the user longer than this
+const MAX_MS = 2600;     // normal finish target once the page is ready
+const HARD_MAX_MS = 9000; // slow network: keep the ring alive, never hang forever
 
 export default function SplashScreen({ ready = false, onDone }) {
   const [pct, setPct] = useState(1);
@@ -24,11 +25,18 @@ export default function SplashScreen({ ready = false, onDone }) {
     let raf;
     const tick = (now) => {
       const el = now - t0;
-      const canFinish = (readyRef.current && el >= MIN_MS) || el >= MAX_MS;
-      // ease towards 92 while booting, then finish smoothly once ready
-      const target = canFinish ? 100 : Math.min(92, 1 + 91 * (1 - Math.exp(-el / 650)));
-      const next = Math.min(100, pctRef.current + Math.max(0.8, (target - pctRef.current) * (canFinish ? 0.18 : 0.14)));
-      pctRef.current = next > target ? Math.max(pctRef.current, target) : next;
+      const canFinish = (readyRef.current && el >= MIN_MS) || el >= HARD_MAX_MS;
+      // Ease towards 92 while booting. On a slow network the page can stay
+      // unready past MAX_MS, so keep the number and ring visibly moving
+      // instead of freezing at 92 until the hard cap.
+      let target = canFinish ? 100 : Math.min(92, 1 + 91 * (1 - Math.exp(-el / 650)));
+      if (!canFinish && el > MAX_MS) {
+        target = 92 + 4 * Math.sin((el - MAX_MS) / 300);
+      }
+      const next = canFinish
+        ? Math.min(100, pctRef.current + Math.max(0.8, (target - pctRef.current) * 0.18))
+        : Math.max(1, pctRef.current + (target - pctRef.current) * 0.14);
+      pctRef.current = next;
       const display = Math.max(1, Math.floor(pctRef.current));
       if (display !== shownRef.current) { shownRef.current = display; setPct(display); }
       if (pctRef.current >= 99.5 && canFinish) {
