@@ -8,7 +8,7 @@ import SmartSource from './SmartSource';
 // chapter or episode and opens only its player/reader inside My Zord.
 const cache = new Map();
 
-export default function WhereToWatch({ malId, isAnime, title = '', target = null, imageUrl = '', episodeDuration = 0, onComplete }) {
+export default function WhereToWatch({ malId, isAnime, title = '', target = null, imageUrl = '', episodeDuration = 0, preferLang = 'ar', onComplete }) {
   const key = `${isAnime ? 'a' : 'm'}${malId}`;
   const [links, setLinks] = useState(() => cache.get(key) || null);
   const [smartOpen, setSmartOpen] = useState(false);
@@ -96,6 +96,7 @@ export default function WhereToWatch({ malId, isAnime, title = '', target = null
           malId={String(malId || '')}
           imageUrl={imageUrl}
           episodeDuration={episodeDuration}
+          preferLang={preferLang}
           onComplete={onComplete}
           onClose={() => setSmartOpen(false)}
         />

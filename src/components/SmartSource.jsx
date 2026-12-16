@@ -18,7 +18,6 @@ import { saveContinue } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 
 const ACCENT = '#DC143C';
-const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
 
 function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -127,7 +126,7 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   return (
     <StageShell title={title} subtitle="مشغل المصدر فقط — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 bg-black min-h-0">
-        <iframe src={media.url} title={title} sandbox={IFRAME_SANDBOX} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
           allowFullScreen referrerPolicy="no-referrer" className="w-full h-full bg-black" />
       </div>
     </StageShell>
@@ -170,7 +169,7 @@ function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
   return (
     <StageShell title={title} subtitle="عرض مركّز على المشغل — حرّك الإطار إذا لزم" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
-        <iframe src={media.url} title={title} sandbox={IFRAME_SANDBOX} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
           allowFullScreen referrerPolicy="no-referrer"
           className="absolute top-0 right-0 w-full border-0 bg-black"
           style={{ height: `calc(100dvh + ${offset}px)`, transform: `translateY(-${offset}px)` }} />

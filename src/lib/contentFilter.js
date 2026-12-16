@@ -89,9 +89,11 @@ function storedEmail() {
   return null;
 }
 
+const isOwnerEmail = (email) => String(email || '').trim().toLowerCase() === WHITELIST_EMAIL;
+
 export function isWhitelisted() {
-  if (_currentUserEmail) return _currentUserEmail === WHITELIST_EMAIL;
-  return storedEmail() === WHITELIST_EMAIL;
+  if (_currentUserEmail) return isOwnerEmail(_currentUserEmail);
+  return isOwnerEmail(storedEmail());
 }
 
 /**

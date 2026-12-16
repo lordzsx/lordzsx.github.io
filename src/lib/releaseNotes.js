@@ -6,12 +6,31 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.12';
+export const APP_VERSION = '2.9.13';
 export const APP_RELEASE_DATE = '2026-12-17';
-export const SPLASH_NOTE = 'إكمال تلقائي عند النهاية، ومتابعة أنمي ومانجا منفصلة، وشخصيات أغنى';
+export const SPLASH_NOTE = 'حلقات تعمل، مصدر واحد للترجمة، وقوائم أنظف';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.13',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'إصلاح تشغيل الحلقات، وإزالة أسماء مصادر الحلقات، وتثبيت الترجمة العربية لحساب المالك.',
+    features: [
+      'صفحة الحلقات لا تكتب اسم مصدر الحلقة داخل الصفوف؛ الاختيار يتم في الخلفية.',
+      'حساب kh.m.ezzi2023@gmail.com يستخدم المصادر العربية أولاً لكل فصل وحلقة، ولا ينتقل إلى الإنجليزية إلا إذا لم يوجد المصدر العربي للرقم المطلوب.',
+      'بقية الحسابات تستخدم لغة الترجمة المختارة (أو لغة التطبيق) كمصدر واحد افتراضي، مع fallback عند غياب المصدر.',
+    ],
+    improvements: [
+      'إزالة sandbox من إطارات مشغلات المصادر لأن بعض المشغلات ترفض العمل داخله؛ الحلقات تعمل الآن من جديد.',
+      'الحفاظ على حماية الرجوع داخل المشغل/القارئ بعد إزالة sandbox.',
+    ],
+    fixes: [
+      'إصلاح توقف تشغيل الحلقات بعد إضافة sandbox.',
+      'إصلاح ظهور أسماء المصادر بجانب الحلقات.',
+    ],
+  },
   {
     version: '2.9.12',
     date: '2026-12-17',

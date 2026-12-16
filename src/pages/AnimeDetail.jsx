@@ -33,6 +33,7 @@ import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
 import { Search, ArrowUpDown } from 'lucide-react';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
+import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
@@ -88,6 +89,7 @@ export default function AnimeDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAnime = type === 'anime';
+  const { user } = useAuth();
   const deepParams = new URLSearchParams(location.search);
   const deepEpisode = Number(deepParams.get('ep')) > 0 ? Number(deepParams.get('ep')) : null;
   const deepChapter = Number(deepParams.get('chapter')) > 0 ? Number(deepParams.get('chapter')) : null;
@@ -100,6 +102,13 @@ export default function AnimeDetail() {
   }, [id, type, deepEpisode, deepChapter]);
 
   useScrollPreservation(`detail_${type}_${id}`);
+
+  // Auth can resolve after the first render; the owner account must switch to
+  // Arabic sources even when the stored preference was English/auto.
+  useEffect(() => {
+    const next = chapterLang();
+    setChLang(prev => (prev === next ? prev : next));
+  }, [user?.email]);
 
   const [item, setItem]                     = useState(null);
   const [blocked, setBlocked]               = useState(false);
@@ -1069,6 +1078,7 @@ export default function AnimeDetail() {
               <div id="where-to-watch">
                 <WhereToWatch malId={id} isAnime title={getDisplayTitle(item)} target={curEp}
                   imageUrl={image} episodeDuration={item.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60}
+                  preferLang={chLang}
                   onComplete={(unit, number) => {
                     if (number == null || number === '') return;
                     setMark(unit, id, number, true);
@@ -1149,7 +1159,7 @@ export default function AnimeDetail() {
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
                 onPlay={openEpisode}
-                sourceGroups={sourceGroups} sourceLoading={sourceLoading} sourceStatus={sourceStatus}
+                sourceLoading={sourceLoading} sourceStatus={sourceStatus}
                 onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
               <OfficialWatch malId={String(id)} title={getDisplayTitle(item)} episodeCount={aired || item.episodes || null} />
             </div>

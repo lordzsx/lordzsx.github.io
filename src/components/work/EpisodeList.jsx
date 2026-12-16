@@ -2,7 +2,6 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X, LayoutGrid, List } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
-import { sourceChapterMap } from '@/lib/sourcePick';
 
 /**
  * Episode list under the player: every AIRED episode (1 → latest), official
@@ -11,7 +10,7 @@ import { sourceChapterMap } from '@/lib/sourcePick';
  */
 export default function EpisodeList({
   malId, aired, titles = {}, current, onPlay,
-  sourceGroups = [], sourceLoading = false, sourceStatus = '', onRetrySources,
+  sourceLoading = false, sourceStatus = '', onRetrySources,
 }) {
   const [jikanTitles, setJikanTitles] = useState({});
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
@@ -24,7 +23,6 @@ export default function EpisodeList({
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkNum, setBulkNum] = useState('');
   const sentinel = useRef(null);
-  const sourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
   const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
 
   useEffect(() => {
@@ -156,7 +154,6 @@ export default function EpisodeList({
             const thumb = titles[n]?.thumb;
             const seen = marks.has(String(n));
             const cur = n === current;
-            const source = sourceMap.get(n);
             return (
               <div key={n} className={`flex items-center gap-2 pr-2 pl-2 h-14 rounded-xl bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
                 <button onClick={() => onPlay(n)} className="flex-1 min-w-0 h-full flex items-center gap-2.5 text-right">
@@ -169,9 +166,6 @@ export default function EpisodeList({
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[12px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
                     {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
-                  </span>
-                  <span className={`flex-shrink-0 max-w-20 truncate rounded px-1.5 py-0.5 text-[8.5px] font-bold ${source ? 'bg-emerald-500/10 text-emerald-300 border border-emerald-500/20' : 'bg-white/5 text-white/40 border border-white/10'}`}>
-                    {source ? source.group.source.name : 'تلقائي'}
                   </span>
                 </button>
                 {markButton(n, seen, 'w-8 h-8 flex-shrink-0')}
@@ -186,7 +180,6 @@ export default function EpisodeList({
             const thumb = titles[n]?.thumb;
             const seen = marks.has(String(n));
             const cur = n === current;
-            const source = sourceMap.get(n);
             return (
               <div key={n} className={`relative rounded-xl overflow-hidden bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
                 <button onClick={() => onPlay(n)} className="block w-full text-right">
@@ -195,9 +188,6 @@ export default function EpisodeList({
                     {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                     {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={22} className="text-white" /></span>}
                     {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
-                    <span className={`absolute bottom-1 right-1 max-w-[calc(100%-8px)] truncate rounded px-1.5 py-0.5 text-[8.5px] font-bold ${source ? 'bg-black/65 text-emerald-300' : 'bg-black/55 text-white/45'}`}>
-                      {source ? source.group.source.name : 'بحث تلقائي'}
-                    </span>
                   </span>
                   <span className="block px-2 py-1.5">
                     <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
