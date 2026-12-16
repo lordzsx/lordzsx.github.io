@@ -1161,6 +1161,7 @@ export default function AnimeDetail() {
               const anyReadable = availableChapters.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
               const hasPublicSource = mangaSourceMap.size > 0;
               const readCount = availableChapters.filter(c => c.chapter != null && marks.has(String(c.chapter))).length;
+              const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && String(c.chapter) === String(cont.number))) : -1;
               const chapterNums = availableChapters.map(c => Number(c.chapter)).filter(Number.isFinite);
               const minCh = chapterNums.length ? Math.min(...chapterNums) : 1;
               const maxCh = chapterNums.length ? Math.max(...chapterNums) : 1;
@@ -1219,11 +1220,19 @@ export default function AnimeDetail() {
                       className="h-10 px-3 rounded-xl bg-primary/15 border border-primary/30 text-primary text-[11px] font-black flex-shrink-0">من الأول</button>
                   </div>
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <p className="text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {availableChapters.length}</p>
-                    <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
-                      className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
-                      <ListChecks size={12} /> تحديد القراءة
-                    </button>
+                    <p className="flex-1 min-w-0 text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {availableChapters.length}</p>
+                    <div className="flex items-center gap-1.5 flex-shrink-0">
+                      {contIdx >= 0 && (
+                        <button onClick={() => openChapter(contIdx)} title={`متابعة الفصل ${cont.number}`}
+                          className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-primary/15 border border-primary/30 text-primary text-[10.5px] font-black active:scale-95">
+                          <PlayCircle size={12} /> متابعة {cont.number}
+                        </button>
+                      )}
+                      <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
+                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
+                        <ListChecks size={12} /> تحديد القراءة
+                      </button>
+                    </div>
                   </div>
                   {mangaBulkOpen && (
                     <div className="rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">

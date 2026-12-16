@@ -6,12 +6,27 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.8';
+export const APP_VERSION = '2.9.9';
 export const APP_RELEASE_DATE = '2026-12-16';
-export const SPLASH_NOTE = 'فصل واحد لكل زر، ومصادر مدمجة، وقائمة أنظف، وقارئ أوضح';
+export const SPLASH_NOTE = 'قوائم أسهل للحلقات والفصول، ومتابعة بضغطة، ومصادر مدمجة';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.9',
+    date: '2026-12-16',
+    status: 'published',
+    summary: 'قوائم الحلقات والفصول أصبحت أسهل: عرض قائمة أوضح للحلقات، وزر متابعة سريع، ووصول أبسط للفصل أو الحلقة.',
+    features: [
+      'قائمة الحلقات أصبحت صفوفاً واضحة بصورة مصغرة ورقم الحلقة والعنوان وشارة المصدر، مع زر لتبديل العرض بين القائمة والشبكة.',
+      'زر «متابعة» في الحلقات والفصول يفتح الحلقة أو الفصل التالي مباشرة من أعلى القائمة.',
+    ],
+    improvements: [
+      'صفوف الفصول والحلقات أكبر وأسهل في اللمس، والمصدر مدمج داخل الصف بدل أزرار منفصلة.',
+      'ترتيب أدوات القائمة أوضح: بحث، ترتيب، تبديل العرض، ثم متابعة وتحديد المشاهدة/القراءة.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.9.8',
     date: '2026-12-16',
