@@ -6,12 +6,27 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.7';
+export const APP_VERSION = '2.9.8';
 export const APP_RELEASE_DATE = '2026-12-16';
-export const SPLASH_NOTE = 'حلقة واحدة تفتح مباشرة، وقارئ أوضح، وفصول حقيقية، وعلامة مكتبة ملوّنة';
+export const SPLASH_NOTE = 'فصل واحد لكل زر، ومصادر مدمجة، وقائمة أنظف، وقارئ أوضح';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.8',
+    date: '2026-12-16',
+    status: 'published',
+    summary: 'فصل واحد لكل زر، ومصادر القراءة مدمجة في الصف نفسه، وشريط مصادر أقصر وأكثر ترتيباً.',
+    features: [
+      'صفحة الفصول تعرض زراً واحداً لكل رقم فصل، مع شارة المصدر داخل الزر نفسه وعدد المصادر الإضافية إن وجدت.',
+      'لا تُنشأ أزرار فصول منفصلة لكل مصدر؛ الضغط على الفصل يفتح أفضل مصدر متاح تلقائياً.',
+    ],
+    improvements: [
+      'مصادر القراءة في شريط أفقي واحد مرتب: العربي أولاً ثم حسب أولوية المصدر، بدل بطاقات متعددة.',
+      'تقليل ارتفاع قسم المصادر وتوضيح أن الفصول تُفتح مباشرة من القائمة الرئيسية.',
+    ],
+    fixes: [],
+  },
   {
     version: '2.9.7',
     date: '2026-12-16',

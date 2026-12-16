@@ -379,6 +379,29 @@ export default function AnimeDetail() {
   const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
   const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
 
+  // One chapter row can be backed by several sites. Keep the names on that
+  // row instead of rendering a second chapter button for every source.
+  const chapterSourceNames = useMemo(() => {
+    const map = new Map();
+    for (const group of sourceGroups) {
+      const name = group.source?.name;
+      if (!name) continue;
+      for (const ch of group.chapters || []) {
+        const n = Number(ch?.number);
+        if (!Number.isFinite(n)) continue;
+        const names = map.get(n) || [];
+        if (!names.includes(name)) names.push(name);
+        map.set(n, names);
+      }
+    }
+    return map;
+  }, [sourceGroups]);
+
+  const mangaReadingSources = useMemo(
+    () => orderSources(otherSourcesFor('manga').filter(s => ['prochan', 'elftoon', 'comix', 'mgeko'].includes(s.key))),
+    [],
+  );
+
   // One entry per chapter number, oldest → newest: the chosen language when it
   // exists, otherwise the other one, so the list runs from the first chapter
   // to the last without gaps caused by a missing translation. Source-only
@@ -1144,22 +1167,24 @@ export default function AnimeDetail() {
               const bulkValue = Math.max(0, parseInt(mangaBulkNum, 10) || 0);
               return (
                 <div className="space-y-3">
-                  {/* The four reading sites, scoped to this exact work. MangaDex
-                      remains the in-app reader; these open the source itself. */}
-                  <div className="rounded-2xl bg-card border border-border/40 p-3">
-                    <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70 mb-2">
-                      <ExternalLink size={12} /> اقرأ من المصادر
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {otherSourcesFor('manga')
-                        .filter(s => ['prochan', 'elftoon', 'comix', 'mgeko'].includes(s.key))
-                        .map(s => (
-                          <a key={s.key} href={s.url(getDisplayTitle(item))} target="_blank" rel="noopener noreferrer"
-                            className="flex items-center gap-1.5 h-8 px-3 rounded-full text-[11px] font-bold border border-white/10 bg-white/[0.04] text-white/80 hover:border-primary/50 hover:text-primary active:scale-95 transition-all">
-                            {s.name}
-                            <span className="text-[9px] font-medium text-white/35">{s.lang === 'ar' ? 'عربي' : 'EN'}</span>
-                          </a>
-                        ))}
+                  {/* One compact source row. Chapters stay in the single list
+                      below; these are only optional site shortcuts. */}
+                  <div className="rounded-2xl bg-card border border-border/40 px-2.5 py-2">
+                    <div className="flex items-center justify-between gap-2 mb-1.5">
+                      <p className="flex items-center gap-1.5 text-[11px] font-bold text-white/70">
+                        <ExternalLink size={12} /> مصادر القراءة
+                        <span className="text-[10px] font-medium text-white/35">({mangaReadingSources.length})</span>
+                      </p>
+                      <span className="text-[9px] text-white/30">اضغط الفصل مباشرة</span>
+                    </div>
+                    <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                      {mangaReadingSources.map(s => (
+                        <a key={s.key} href={s.url(getDisplayTitle(item))} target="_blank" rel="noopener noreferrer"
+                          className="flex-shrink-0 flex items-center gap-1 h-7 px-2.5 rounded-full text-[10.5px] font-bold border border-white/10 bg-white/[0.04] text-white/80 hover:border-primary/50 hover:text-primary active:scale-95 transition-all">
+                          {s.name}
+                          <span className="text-[8.5px] font-medium text-white/35">{s.lang === 'ar' ? 'عربي' : 'EN'}</span>
+                        </a>
+                      ))}
                     </div>
                   </div>
                   {!anyReadable && hasPublicSource && (
@@ -1229,6 +1254,8 @@ export default function AnimeDetail() {
                       const ext = !ch.pages && !ch.externalUrl && !src;
                       const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
                       const read = ch.chapter != null && marks.has(String(ch.chapter));
+                      const sourceNames = chapterSourceNames.get(Number(ch.num ?? ch.chapter)) || [];
+                      const extraSources = Math.max(0, sourceNames.length - 1);
                       const openRow = () => {
                         if (src && (!ch.pages || ch.externalUrl)) openSourceChapter(src.group, src.chapter);
                         else openChapter(idx);
@@ -1239,7 +1266,10 @@ export default function AnimeDetail() {
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
                             {src && (
-                              <span className="flex-shrink-0 max-w-20 truncate px-1.5 h-4 rounded text-[8.5px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{src.group.source.name}</span>
+                              <span className="flex-shrink-0 max-w-24 truncate px-1.5 h-4 rounded text-[8.5px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20"
+                                title={sourceNames.join(' · ')}>
+                                {src.group.source.name}{extraSources > 0 ? ` +${extraSources}` : ''}
+                              </span>
                             )}
                             {ch.externalUrl && !src && (
                               <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">رسمي</span>
