@@ -6,12 +6,31 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.14';
+export const APP_VERSION = '2.9.15';
 export const APP_RELEASE_DATE = '2026-12-17';
-export const SPLASH_NOTE = 'تابع يعمل، الفصول المترجمة تفتح، والمصدر لا يخطف الصفحة';
+export const SPLASH_NOTE = 'مصادر الفصول منظمة، واختيار عربي أو MangaDex لكل فصل';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.9.15',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'تنظيم مصادر الفصول وإتاحة اختيار النسخة العربية عند غياب ترجمة MangaDex.',
+    features: [
+      'شريط «مصادر الفصول» يعرض MangaDex والمصادر المتاحة مرتبة حسب اللغة، مع عدد فصول كل مصدر.',
+      'اختيار مصدر من الشريط يصفّي قائمة الفصول على الفصول المتاحة فيه فقط.',
+      'زر مصادر داخل كل فصل يفتح قائمة النسخ المتاحة (عربي / EN / MangaDex) لاختيار النسخة المطلوبة.',
+      'خيار MangaDex يفتح نسخة MangaDex مباشرة حتى لو كان المصدر العربي متاحاً.',
+    ],
+    improvements: [
+      'المصادر العربية تظهر قبل الإنجليزية في قائمة اختيار المصدر.',
+      'الاختيار التلقائي يحافظ على أفضل نسخة قابلة للقراءة، مع إمكانية التبديل اليدوي.',
+    ],
+    fixes: [
+      'إصلاح عدم وجود بديل واضح عند وجود فصل MangaDex غير مترجم.',
+    ],
+  },
   {
     version: '2.9.14',
     date: '2026-12-17',

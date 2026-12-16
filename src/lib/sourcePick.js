@@ -52,3 +52,19 @@ export function sourceNamesFor(groups = [], number, prefer = 'ar') {
     .map((group) => group.source?.name)
     .filter(Boolean);
 }
+
+/** All sources that carry one chapter number, in reading-preference order. */
+export function sourceOptionsForChapter(groups = [], number, prefer = 'ar') {
+  const wanted = Number(number);
+  if (!Number.isFinite(wanted)) return [];
+  return groups
+    .map((group) => ({
+      group,
+      chapter: (group.chapters || []).find((chapter) => Number(chapter.number) === wanted),
+    }))
+    .filter((item) => item.chapter)
+    .sort((a, b) => (
+      langRank(a.group.source?.lang, prefer) - langRank(b.group.source?.lang, prefer)
+      || (a.group.source?.priority || 99) - (b.group.source?.priority || 99)
+    ));
+}
