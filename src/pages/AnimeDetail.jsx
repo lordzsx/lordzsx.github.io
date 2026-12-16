@@ -23,7 +23,7 @@ import {
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag, ExternalLink
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
-import { getWorkNotifState, isComingSoon } from '../lib/workState';
+import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
@@ -36,13 +36,13 @@ import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
-import SourceCatalog from '../components/work/SourceCatalog';
 import SmartSource from '../components/SmartSource';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
 import { latestChapterNumber } from '../lib/chapterCount';
-import { getMarks, toggleMark, setMark, MARKS_EVENT } from '../lib/readMarks';
-import { BarChart3, Check } from 'lucide-react';
+import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
+import { orderSources, sourceChapterMap, sourceForChapter } from '../lib/sourcePick';
+import { BarChart3, Check, ListChecks, X } from 'lucide-react';
 
 // Release status in Arabic for both anime (Jikan "… Airing") and
 // manga / manhwa / manhua (Jikan "Publishing", "Finished", …).
@@ -87,6 +87,16 @@ export default function AnimeDetail() {
   const navigate = useNavigate();
   const location = useLocation();
   const isAnime = type === 'anime';
+  const deepParams = new URLSearchParams(location.search);
+  const deepEpisode = Number(deepParams.get('ep')) > 0 ? Number(deepParams.get('ep')) : null;
+  const deepChapter = Number(deepParams.get('chapter')) > 0 ? Number(deepParams.get('chapter')) : null;
+  const deepEpisodeOpened = useRef(false);
+  const deepChapterOpened = useRef(false);
+
+  useEffect(() => {
+    deepEpisodeOpened.current = false;
+    deepChapterOpened.current = false;
+  }, [id, type, deepEpisode, deepChapter]);
 
   useScrollPreservation(`detail_${type}_${id}`);
 
@@ -110,15 +120,15 @@ export default function AnimeDetail() {
   const setCachedTranslation = (malId, text) => {
     try { localStorage.setItem(`synopsis_ar_${malId}`, text); } catch {}
   };
-  const [activeTab, setActiveTab]           = useState(location.state?.autoTab || 'overview');
+  const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter ? 'chapters' : (location.state?.autoTab || 'overview'));
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
   const [marks, setMarksState]              = useState(() => getMarks(type, id));
   const [franchiseAsk, setFranchiseAsk]     = useState(null);   // status just chosen → popup
-  const [curEp, setCurEp]                   = useState(1);
-  const [requestedEp, setRequestedEp]       = useState(null);
+  const [curEp, setCurEp]                   = useState(deepEpisode || 1);
+  const [requestedEp, setRequestedEp]       = useState(deepEpisode ? { ep: deepEpisode, n: Date.now() } : null);
   const franchise = useFranchise(type, id);
   const [relations, setRelations]           = useState([]);
   const [retryKey, setRetryKey]             = useState(0);
@@ -135,6 +145,8 @@ export default function AnimeDetail() {
   const [chSearch, setChSearch] = useState('');
   const [chNewestFirst, setChNewestFirst] = useState(true);
   const [chShown, setChShown] = useState(80);
+  const [mangaBulkOpen, setMangaBulkOpen] = useState(false);
+  const [mangaBulkNum, setMangaBulkNum] = useState('');
   const [startPage, setStartPage] = useState(0);
   const [readerPages, setReaderPages]       = useState([]);
   const [readerOpen, setReaderOpen]         = useState(false);
@@ -154,6 +166,7 @@ export default function AnimeDetail() {
   // Real chapter/episode lists scraped from the public sources.
   const [sourceGroups, setSourceGroups] = useState([]);
   const [sourceLoading, setSourceLoading] = useState(false);
+  const [sourcesReady, setSourcesReady] = useState(false);
   const [sourceStatus, setSourceStatus] = useState('');
   const [sourceOpen, setSourceOpen] = useState(null);
   const [sourceRetryKey, setSourceRetryKey] = useState(0);
@@ -167,7 +180,7 @@ export default function AnimeDetail() {
   useEffect(() => {
     if (!location.state?.autoTab) window.scrollTo(0, 0);
     setLoading(true);
-    setActiveTab(location.state?.autoTab || 'overview');
+    setActiveTab(deepEpisode ? 'episodes' : deepChapter ? 'chapters' : (location.state?.autoTab || 'overview'));
     setCharacters([]);
     setArabicSynopsis(null);
     setSynopsisExpanded(false);
@@ -324,11 +337,13 @@ export default function AnimeDetail() {
       setSourceGroups(hit.groups);
       setSourceLoading(false);
       setSourceStatus('');
+      setSourcesReady(true);
       return;
     }
     let on = true;
     setSourceGroups([]);
     setSourceLoading(true);
+    setSourcesReady(false);
     setSourceStatus('جاري البحث في المصادر…');
     findSourceChapters({
       sources: otherSourcesFor(isAnime ? 'anime' : 'manga'),
@@ -345,6 +360,9 @@ export default function AnimeDetail() {
         });
         setSourceLoading(false);
         setSourceStatus('');
+        if (!deepChapter || (group.chapters || []).some((ch) => String(ch.number) === String(deepChapter))) {
+          setSourcesReady(true);
+        }
       },
     })
       .then((groups) => {
@@ -353,13 +371,18 @@ export default function AnimeDetail() {
         setSourceGroups(groups);
       })
       .catch(() => { if (on) setSourceGroups([]); })
-      .finally(() => { if (on) { setSourceLoading(false); setSourceStatus(''); } });
+      .finally(() => { if (on) { setSourceLoading(false); setSourceStatus(''); setSourcesReady(true); } });
     return () => { on = false; };
-  }, [activeTab, isAnime, id, item?.title, sourceTitles, sourceRetryKey]);
+  }, [activeTab, isAnime, id, item?.title, sourceTitles, sourceRetryKey, deepChapter]);
+
+  // Public-source chapters keyed by number. Arabic is preferred, then English.
+  const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
+  const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
 
   // One entry per chapter number, oldest → newest: the chosen language when it
   // exists, otherwise the other one, so the list runs from the first chapter
-  // to the last without gaps caused by a missing translation.
+  // to the last without gaps caused by a missing translation. Source-only
+  // chapters are real, readable entries — not dimmed placeholders.
   const readingList = useMemo(() => {
     const other = chLang === 'ar' ? 'en' : 'ar';
     // Readability dominates: a chapter you can actually open beats an
@@ -371,18 +394,34 @@ export default function AnimeDetail() {
       const cur = byNum.get(k);
       if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
     }
-    // Complete list from chapter 1 to the latest known chapter. Chapters that
-    // cannot be read yet stay in the list (dimmed), without any status text.
     const known = [...byNum.values()];
-    const maxNum = Math.max(0, Number(item?.chapters) || 0, latestCh || 0, ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
+    const sourceNums = [...mangaSourceMap.keys()];
+    const maxNum = Math.max(0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums,
+      ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
     const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
     if (maxNum <= 5000) {
       for (let n = 1; n <= maxNum; n++) {
-        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
+        if (have.has(n)) continue;
+        const source = mangaSourceMap.get(n);
+        if (source) {
+          known.push({
+            id: `src-${source.group.source.key}-${n}`, chapter: String(n), num: n, title: '',
+            pages: 0, externalUrl: null, gap: false, sourceGroup: source.group, sourceChapter: source.chapter,
+          });
+        } else {
+          known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
+        }
       }
     }
     return known.sort((a, b) => (a.num - b.num));
-  }, [mdxChapters, chLang, item?.chapters, latestCh]);
+  }, [mdxChapters, chLang, item?.chapters, latestCh, mangaSourceMap]);
+
+  // Only show chapters that have a real source (MangaDex pages, an official
+  // publisher link, or a public source). Numbering holes stay out of the list.
+  const availableChapters = useMemo(
+    () => readingList.filter((c) => c.pages > 0 || c.externalUrl || mangaSourceMap.has(Number(c.num ?? c.chapter))),
+    [readingList, mangaSourceMap],
+  );
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -403,12 +442,33 @@ export default function AnimeDetail() {
   const openSourceChapter = useCallback((group, chapter) => {
     setSourceOpen({
       source: group.source,
-      sources: [group.source],
+      sources: orderSources(otherSourcesFor(isAnime ? 'anime' : 'manga')),
       target: chapter.number,
       chapterUrl: chapter.url,
       chapters: [...(group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)),
     });
-  }, []);
+  }, [isAnime]);
+
+  // One tap on an episode: resolve the exact number in the public sources,
+  // prefer the in-app player/reader, and only fall back to an external page.
+  const openEpisode = useCallback((n) => {
+    setCurEp(n);
+    setRequestedEp({ ep: n, n: Date.now() });
+    const match = animeSourceMap.get(Number(n));
+    setSourceOpen({
+      source: match?.group?.source || null,
+      sources: orderSources(otherSourcesFor('anime')),
+      target: n,
+      chapterUrl: match?.chapter?.url || '',
+      chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
+    });
+  }, [animeSourceMap]);
+
+  useEffect(() => {
+    if (!deepEpisode || deepEpisodeOpened.current) return;
+    deepEpisodeOpened.current = true;
+    openEpisode(deepEpisode);
+  }, [deepEpisode, openEpisode]);
 
   // MangaDex often has a chapter row with no pages (DMCA / missing upload).
   // In that case, read the same numbered chapter from the public sources
@@ -416,13 +476,7 @@ export default function AnimeDetail() {
   const openSourceFallback = useCallback((chapter) => {
     const num = chapter?.num ?? chapter?.chapter;
     const wanted = Number(num);
-    const match = Number.isFinite(wanted)
-      ? sourceGroups
-        .flatMap((group) => (group.chapters || [])
-          .filter((item) => Number(item.number) === wanted)
-          .map((item) => ({ group, chapter: item })))
-        .find(Boolean)
-      : null;
+    const match = Number.isFinite(wanted) ? sourceForChapter(sourceGroups, wanted) : null;
 
     setReaderOpen(false);
     setReaderPages([]);
@@ -515,6 +569,18 @@ export default function AnimeDetail() {
       setReaderLoading(false);
     }
   }, [readingList, id, item, openSourceFallback]);
+
+  useEffect(() => {
+    if (isAnime || !deepChapter || deepChapterOpened.current || !readingList.length || sourceLoading || !sourcesReady) return;
+    const idx = readingList.findIndex((c) => String(c.num ?? c.chapter) === String(deepChapter));
+    if (idx < 0) return;
+    const chapter = readingList[idx];
+    const src = sourceForChapter(sourceGroups, deepChapter);
+    deepChapterOpened.current = true;
+    setActiveTab('chapters');
+    if (src && (!chapter.pages || chapter.externalUrl)) openSourceChapter(src.group, src.chapter);
+    else openChapter(idx);
+  }, [isAnime, deepChapter, readingList, sourceLoading, sourcesReady, sourceGroups, openChapter, openSourceChapter]);
 
   // One reader, many chapters: the reader asks for the next chapter as the
   // reader reaches the bottom and appends its pages instead of switching, so
@@ -659,6 +725,7 @@ export default function AnimeDetail() {
   const libItem = (id && type) ? getSection(type).find(i => i.malId === String(id)) : null;
   const notifEligible = notifOn && !!libItem && getWorkNotifState(libItem).eligible;
   const workComingSoon = isComingSoon(libItem || { airingStatus: item?.status });
+  const workFinished = !!libItem && !workComingSoon && !isAiringNow(libItem);
 
   // Long-press the title → copy it to the clipboard with a tiny "Copied" hint.
   const startCopyTitle = () => {
@@ -878,7 +945,7 @@ export default function AnimeDetail() {
             />
             {notifOn && !notifEligible && (
               <p className="text-[10px] text-primary/70 leading-tight">
-                {workComingSoon ? 'سيُفعّل عند صدور العمل' : 'يُفعّل عند بدء المشاهدة'}
+                {workComingSoon ? 'سيُفعّل عند صدور العمل' : workFinished ? 'العمل منتهٍ — لا تنبيهات لحلقات جديدة' : 'يُفعّل عند بدء المشاهدة'}
               </p>
             )}
           </div>
@@ -1030,10 +1097,9 @@ export default function AnimeDetail() {
                 />
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
-                onPlay={(n) => { setRequestedEp({ ep: n, n: Date.now() }); setCurEp(n); document.getElementById('zord-player-anchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }} />
-              <SourceCatalog kind="anime" groups={sourceGroups} loading={sourceLoading} status={sourceStatus}
-                onOpen={openSourceChapter}
-                onRetry={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
+                onPlay={openEpisode}
+                sourceGroups={sourceGroups} sourceLoading={sourceLoading} sourceStatus={sourceStatus}
+                onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
               <OfficialWatch malId={String(id)} title={getDisplayTitle(item)} episodeCount={aired || item.episodes || null} />
             </div>
           );
@@ -1042,9 +1108,6 @@ export default function AnimeDetail() {
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
-            <SourceCatalog kind="manga" groups={sourceGroups} loading={sourceLoading} status={sourceStatus}
-              onOpen={openSourceChapter}
-              onRetry={() => { sourceCatalogCache.delete(`manga:${id}`); setSourceRetryKey(k => k + 1); }} />
             {loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
@@ -1069,10 +1132,16 @@ export default function AnimeDetail() {
             ) : (() => {
               const cont = getContinueFor('manga', String(id));
               const q = chSearch.trim().toLowerCase();
-              const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
+              const ordered = chNewestFirst ? [...availableChapters].reverse() : availableChapters;
               const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
               const visible = filtered.slice(0, chShown);
-              const anyReadable = readingList.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
+              const anyReadable = availableChapters.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
+              const hasPublicSource = mangaSourceMap.size > 0;
+              const readCount = availableChapters.filter(c => c.chapter != null && marks.has(String(c.chapter))).length;
+              const chapterNums = availableChapters.map(c => Number(c.chapter)).filter(Number.isFinite);
+              const minCh = chapterNums.length ? Math.min(...chapterNums) : 1;
+              const maxCh = chapterNums.length ? Math.max(...chapterNums) : 1;
+              const bulkValue = Math.max(0, parseInt(mangaBulkNum, 10) || 0);
               return (
                 <div className="space-y-3">
                   {/* The four reading sites, scoped to this exact work. MangaDex
@@ -1093,7 +1162,15 @@ export default function AnimeDetail() {
                         ))}
                     </div>
                   </div>
-                  {!anyReadable && (
+                  {!anyReadable && hasPublicSource && (
+                    <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
+                      <CheckCircle2 size={15} className="text-emerald-300 flex-shrink-0 mt-0.5" />
+                      <p className="text-[11.5px] leading-relaxed text-emerald-100/90">
+                        الفصول المتاحة من المصادر العامة تعمل داخل قارئ My Zord. اضغط أي فصل ليُفتح مباشرة.
+                      </p>
+                    </div>
+                  )}
+                  {!anyReadable && !hasPublicSource && (
                     <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/10 border border-orange-500/25">
                       <AlertCircle size={15} className="text-orange-300 flex-shrink-0 mt-0.5" />
                       <p className="text-[11.5px] leading-relaxed text-orange-100/90">
@@ -1106,7 +1183,7 @@ export default function AnimeDetail() {
                     <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
                       <Search size={14} className="text-white/50 flex-shrink-0" />
                       <input value={chSearch} onChange={e => { setChSearch(e.target.value); setChShown(80); }} inputMode="search"
-                        placeholder={`ابحث في ${readingList.length} فصل`}
+                        placeholder={`ابحث في ${availableChapters.length} فصل`}
                         className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
                     </label>
                     <button onClick={() => setChNewestFirst(v => !v)} aria-label="ترتيب الفصول"
@@ -1116,18 +1193,57 @@ export default function AnimeDetail() {
                     <button onClick={() => openChapter(Math.max(0, readingList.findIndex(c => c.pages > 0 && !c.externalUrl && !c.gap)))}
                       className="h-10 px-3 rounded-xl bg-primary/15 border border-primary/30 text-primary text-[11px] font-black flex-shrink-0">من الأول</button>
                   </div>
+                  <div className="flex items-center justify-between gap-2 px-1">
+                    <p className="text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {availableChapters.length}</p>
+                    <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
+                      className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
+                      <ListChecks size={12} /> تحديد القراءة
+                    </button>
+                  </div>
+                  {mangaBulkOpen && (
+                    <div className="rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
+                      <div className="flex items-center gap-1.5">
+                        <input value={mangaBulkNum} onChange={e => setMangaBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
+                          placeholder={`رقم الفصل (${minCh}–${maxCh})`}
+                          className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
+                        <button onClick={() => { if (bulkValue) markUpTo('manga', id, availableChapters.map(c => c.chapter), bulkValue); setMangaBulkOpen(false); }}
+                          disabled={!bulkValue}
+                          className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
+                          تم حتى {bulkValue || '…'}
+                        </button>
+                        <button onClick={() => setMangaBulkOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center"><X size={14} /></button>
+                      </div>
+                      <div className="flex gap-1.5">
+                        <button onClick={() => { markUpTo('manga', id, availableChapters.map(c => c.chapter), availableChapters[availableChapters.length - 1]?.chapter); setMangaBulkOpen(false); }}
+                          className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">تمّت كل الفصول</button>
+                        <button onClick={() => { clearMarks('manga', id); setMangaBulkOpen(false); }}
+                          className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">مسح الكل</button>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="grid grid-cols-1 gap-1.5">
                     {visible.map((ch) => {
                       const idx = readingList.indexOf(ch);
-                      const ext = ch.gap || ch.externalUrl || !ch.pages;
+                      const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
+                      const ext = !ch.pages && !ch.externalUrl && !src;
                       const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
                       const read = ch.chapter != null && marks.has(String(ch.chapter));
+                      const openRow = () => {
+                        if (src && (!ch.pages || ch.externalUrl)) openSourceChapter(src.group, src.chapter);
+                        else openChapter(idx);
+                      };
                       return (
                         <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'} ${ext ? 'opacity-45' : ''}`}>
-                          <button onClick={() => openChapter(idx)} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
+                          <button onClick={openRow} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
+                            {src && (
+                              <span className="flex-shrink-0 max-w-20 truncate px-1.5 h-4 rounded text-[8.5px] font-bold bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">{src.group.source.name}</span>
+                            )}
+                            {ch.externalUrl && !src && (
+                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">رسمي</span>
+                            )}
                             {ch.lang && !['ar', 'en'].includes(ch.lang) && !ext && (
                               <span className="flex-shrink-0 px-1.5 h-4 rounded text-[9px] font-bold uppercase bg-white/10 text-white/70">{ch.lang}</span>
                             )}

@@ -110,14 +110,16 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   );
 }
 
-function SmartExternal({ media, onClose, onBack, title, sourceName }) {
+function SmartExternal({ media, onClose, onBack, title, sourceName, target }) {
   return (
     <StageShell title={title} subtitle="المصدر يمنع التشغيل داخل التطبيق" onClose={onClose} onBack={onBack} currentUrl={media.pageUrl || media.url} extra={<OpenSource url={media.url} />}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
         <div className="max-w-sm text-center">
           <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
           <p className="text-sm font-bold text-white">هذا المصدر يمنع فتح الحلقة داخل التطبيق.</p>
-          <p className="text-[11px] text-white/40 mt-2 leading-relaxed">افتحه في المتصفح، ثم ارجع إلى My Zord. بقية المصادر تعمل داخل التطبيق.</p>
+          <p className="text-[11px] text-white/40 mt-2 leading-relaxed">
+            {target != null ? `الرابط مثبّت على الحلقة ${target} فقط. ` : ''}افتحه في المتصفح، ثم ارجع إلى My Zord. بقية المصادر تعمل داخل التطبيق.
+          </p>
           <a href={media.url} target="_blank" rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-black text-white"
             style={{ background: ACCENT }}>
@@ -197,6 +199,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const [chShown, setChShown] = useState(120);
   const alive = useRef(true);
   const runId = useRef(0);
+  const resolveAutoRef = useRef(null);
 
   const isManga = kind !== 'anime';
   const searchUrl = useMemo(() => (activeSource ? activeSource.url(title) : ''), [activeSource, title]);
@@ -319,7 +322,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setMoreUrl(result.next);
   }, [kind, moreUrl, run]);
 
-  const loadChapter = useCallback(async (chapter, index, sourceOverride = null) => {
+  const loadChapter = useCallback(async (chapter, index, sourceOverride = null, fallback = false) => {
     const currentSource = sourceOverride || activeSource;
     const result = await run(async () => {
       const html = await smartPage(chapter.url);
@@ -331,7 +334,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       }
       return { ...found, pageUrl: chapter.url };
     });
-    if (!result) return;
+    if (!result) {
+      if (fallback) resolveAutoRef.current?.();
+      return;
+    }
     const listIndex = index >= 0 ? index : chapters.findIndex((item) => item.url === chapter.url);
     setChapterIndex(listIndex);
     setMedia(result);
@@ -408,6 +414,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (alive.current) setAutoLoading(false);
     }
   }, [sourceList, title, titles, kind, target]);
+  resolveAutoRef.current = resolveAuto;
 
   useEffect(() => {
     alive.current = true;
@@ -418,7 +425,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (auto) {
       setActiveSource(sourceList[0]);
       if (chapterUrl) {
-        loadChapter({ url: chapterUrl, label: title, number: target }, -1, sourceList[0]);
+        loadChapter({ url: chapterUrl, label: title, number: target }, -1, sourceList[0], true);
       } else {
         resolveAuto();
       }
@@ -461,16 +468,18 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (step === 'works') { setStep('search'); }
   };
 
+  const targetLabel = target != null ? `${isManga ? 'الفصل' : 'الحلقة'} ${target}` : '';
   const headerTitle = auto ? (title || 'فتح تلقائي') : step === 'works' ? `اختر العمل — ${activeSource?.name || ''}`
     : step === 'chapters' ? `اختر ${isManga ? 'الفصل' : 'الحلقة'} — ${activeSource?.name || ''}`
-      : step === 'media' ? (activeSource?.name || title) : `فتح ذكي — ${activeSource?.name || ''}`;
+      : step === 'media' ? `${targetLabel ? `${targetLabel} • ` : ''}${activeSource?.name || title}` : `فتح ذكي — ${activeSource?.name || ''}`;
 
   const subtitle = autoLoading ? autoStatus : loading ? 'جارٍ تجهيز الجزء المطلوب فقط…'
     : step === 'works' ? 'نتائج البحث في المصدر'
       : step === 'chapters' ? `${chapters.length} ${isManga ? 'فصل' : 'حلقة'}`
-        : step === 'media' ? (shownMedia?.kind === 'pages' ? 'قارئ My Zord' : shownMedia?.kind === 'external' ? 'المصدر الأصلي' : shownMedia?.kind === 'focus' ? 'مشغل المصدر' : 'مشغل My Zord')
+        : step === 'media' ? `${targetLabel ? `${targetLabel} مثبّتة • ` : ''}${shownMedia?.kind === 'pages' ? 'قارئ My Zord' : shownMedia?.kind === 'external' ? 'المصدر الأصلي' : shownMedia?.kind === 'focus' ? 'مشغل المصدر' : 'مشغل My Zord'}`
           : 'نعرض المشغل أو القارئ فقط';
 
+  const mediaTitle = target != null ? `${title || activeSource?.name || ''} • ${isManga ? 'الفصل' : 'الحلقة'} ${target}` : (title || activeSource?.name || '');
   if (step === 'media' && shownMedia) {
     if (shownMedia.kind === 'pages') {
       return (
@@ -484,15 +493,15 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       );
     }
     if (shownMedia.kind === 'embed') {
-      return <SmartEmbed media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+      return <SmartEmbed media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'focus') {
-      return <SmartFocus media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
+      return <SmartFocus media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'external') {
-      return <SmartExternal media={shownMedia} title={title || activeSource?.name || ''} sourceName={activeSource?.name} onBack={back} onClose={onClose} />;
+      return <SmartExternal media={shownMedia} title={mediaTitle} sourceName={activeSource?.name} target={target} onBack={back} onClose={onClose} />;
     }
-    return <SmartVideo media={shownMedia} title={title || activeSource?.name || ''} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+    return <SmartVideo media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
   }
 
   const filtered = chapters.filter((c) => !chQuery || `${c.label} ${c.number ?? ''}`.toLowerCase().includes(chQuery.toLowerCase()));

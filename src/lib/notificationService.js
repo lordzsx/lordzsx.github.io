@@ -73,14 +73,16 @@ export async function showNotificationSW(title, options = {}) {
 async function sendPush({ title, number, type, malId, imageUrl }) {
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
-  const label = type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`;
+  const label = number != null
+    ? (type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`)
+    : (type === 'anime' ? 'حلقة جديدة' : 'فصل جديد');
   await showNotificationSW(title, {
-    body: `${label} متاحة الآن`,
+    body: `${label} متاحة الآن${title ? ` — ${title}` : ''}`,
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
     workImage: imageUrl || undefined,
-    data: { url: `/discover/${type}/${malId}`, path: `/discover/${type}/${malId}` },
+    data: { url: `/discover/${type}/${malId}?${type === 'anime' ? 'ep' : 'chapter'}=${number}`, path: `/discover/${type}/${malId}?${type === 'anime' ? 'ep' : 'chapter'}=${number}` },
   });
 }
 

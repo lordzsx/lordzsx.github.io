@@ -37,3 +37,8 @@ export function markUpTo(type, malId, nums, num) {
   nums.filter(n => parseFloat(n) <= parseFloat(num)).forEach(n => s.add(String(n)));
   save(type, malId, s);
 }
+
+/** Remove every watched/read mark for one work. */
+export function clearMarks(type, malId) {
+  save(type, malId, new Set());
+}

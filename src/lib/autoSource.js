@@ -380,8 +380,11 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
  * Search all sources, then try their best matching work in priority order.
  * @returns {Promise<{source, work, chapter, media, chapters}|null>}
  */
-export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus } = {}) {
-  const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
+export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus, preferLang = 'ar' } = {}) {
+  const ordered = [...sources].sort((a, b) => {
+    const rank = (source) => (String(source.lang || '').toLowerCase().startsWith(preferLang) ? 0 : String(source.lang || '').toLowerCase().startsWith('en') ? 1 : 2);
+    return rank(a) - rank(b) || (a.priority || 99) - (b.priority || 99);
+  });
   if (!ordered.length) return null;
   const candidates = titleCandidates(title, titles);
 

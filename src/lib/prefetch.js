@@ -41,6 +41,11 @@ export function prefetchCommon() {
 // Warm a work's detail endpoint the moment the card is touched, so the detail
 // page opens against the cache instead of waiting on the network.
 const _warmed = new Set();
+let _detailModule = null;
+// Warm the detail route chunk itself so the first tap never waits on a lazy import.
+function warmDetailModule() {
+  if (!_detailModule) _detailModule = import('../pages/AnimeDetail.jsx').catch(() => null);
+}
 // Card data the user just tapped, so the work page can paint instantly
 // (title, cover, score, synopsis) while the full record loads.
 const _previews = new Map();
@@ -50,6 +55,7 @@ export function getPreview(type, id) {
 
 export function prefetchDetail(type, id, item) {
   if (!id) return;
+  warmDetailModule();
   const t = type === 'manga' ? 'manga' : 'anime';
   const key = `${t}/${id}`;
   if (item && item.images && (item.title || item.title_english)) {

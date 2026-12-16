@@ -13,6 +13,7 @@
  */
 
 import { getSection } from './storage';
+import { isAiringNow } from './workState';
 import { showNotificationSW } from './notificationService';
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
 
@@ -84,6 +85,12 @@ export async function maybeNotify(notifType, { malId, title, mediaType }) {
 
   // Rule: only library titles
   if (!isInActiveLibrary(malId, section)) return;
+
+  // Episode/chapter alerts only while the work is actually releasing.
+  if (notifType !== 'new_anime') {
+    const item = getSection(section).find(i => String(i.malId) === String(malId));
+    if (!item || !isAiringNow(item)) return;
+  }
 
   // Rule: new_anime → anime only
   if (notifType === 'new_anime' && section !== 'anime') return;

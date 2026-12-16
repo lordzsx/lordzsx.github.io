@@ -4,9 +4,9 @@
  * Latest, event dispatch) reads eligibility from here — never re-implement it.
  *
  * Rules (spec §2):
- *  - Episode/chapter notification: eligible = inLibrary AND Watching/Reading AND pref ON.
+ *  - Episode/chapter notification: eligible = inLibrary AND Watching/Reading AND currently releasing AND pref ON.
  *  - New-anime announcement (anime only, unreleased): eligible = inLibrary AND comingSoon AND pref ON.
- *  - Completed / On hold / Dropped / Plan are NEVER eligible.
+ *  - Completed / On hold / Dropped / Plan / finished works are NEVER eligible.
  *  - The user's saved preference (prefOn) is kept separate from eligibility and is
  *    never overwritten by it — so when conditions return, eligibility returns.
  */
@@ -21,6 +21,21 @@ export function isComingSoon(item) {
 }
 
 /**
+ * True only while the source says the work is actually releasing now.
+ * Finished / upcoming / hiatus works never produce episode/chapter alerts.
+ * Unknown legacy records fall back to a known next airing time.
+ */
+export function isAiringNow(item) {
+  if (!item) return false;
+  const status = String(item.airingStatus || '').toLowerCase();
+  if (status) {
+    if (/finished|completed|not yet|upcoming|hiatus|cancelled|discontinued/.test(status)) return false;
+    return /currently airing|publishing|releasing|ongoing|مستمر|يُعرض|يعرض/.test(status);
+  }
+  return !!item.nextEpisodeAt;
+}
+
+/**
  * Notification state for ONE work.
  * returns { prefOn, eligible }
  */
@@ -32,7 +47,7 @@ export function getWorkNotifState(item) {
 
   let eligible;
   if (isComingSoon(item)) eligible = section === 'anime'; // new-anime announcement only
-  else eligible = WATCHING_STATUSES.includes(item.status);
+  else eligible = WATCHING_STATUSES.includes(item.status) && isAiringNow(item);
 
   return { prefOn, eligible };
 }

@@ -924,9 +924,29 @@ export default function MangaReader({
     );
   })();
 
+  const resetReaderSettings = () => {
+    setMode('vertical'); setSpread('single'); setFit('width'); setGap(0);
+    setBright(1); setWarmth(0); setBg('#000000'); setScrollSpeed(80);
+    setSkipNon(true); setCrop(true); setContinuous(false); setPlate(false);
+    setMusicVol(0.35); setPref('zord_reader_musicvol', 0.35); ambient.current?.setVolume(0.35);
+  };
+
   const settingsPanel = panel === 'settings' && (
     <Modal title="إعدادات القارئ" onClose={() => setPanel(null)}>
       <div className="space-y-4">
+        <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-white/80 text-[11.5px] font-bold">الوضع الحالي</p>
+            <button onClick={resetReaderSettings} className="text-[10.5px] font-bold text-white/45 hover:text-white/80">إعادة الضبط</button>
+          </div>
+          <div className="flex flex-wrap gap-1.5 mt-1.5">
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{mode === 'vertical' ? 'ويبتون' : mode === 'rtl' ? 'يمين ← يسار' : 'يسار → يمين'}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{chapterLang === 'ar' ? 'عربي أولاً' : chapterLang === 'en' ? 'English first' : 'لغة تلقائية'}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{continuous ? 'فصول متواصلة' : 'فصل واحد'}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">سطوع {Math.round(bright * 100)}%</span>
+          </div>
+        </div>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">القراءة والتنقل</p>
         <div>
           <p className="text-white/55 text-[11px] font-bold mb-1.5">طريقة القراءة</p>
           <Seg value={mode} onChange={setMode} options={[['rtl', 'يمين ← يسار', BookOpen], ['ltr', 'يسار → يمين', BookOpen], ['vertical', 'ويبتون', Rows3]]} />
@@ -939,10 +959,12 @@ export default function MangaReader({
           قص الهوامش الفارغة تلقائياً
           <input type="checkbox" checked={cropOn} onChange={(e) => setCrop(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
         </label>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">الصوت</p>
         <div>
           <p className="text-white/55 text-[11px] font-bold mb-1.5">الموسيقى الهادئة: {Math.round(musicVol * 100)}%</p>
           <input type="range" min={0} max={1} step={0.05} value={musicVol} onChange={(e) => { const v = Number(e.target.value); setMusicVol(v); setPref('zord_reader_musicvol', v); ambient.current?.setVolume(v); }} className="w-full" style={{ accentColor: ACCENT }} />
         </div>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">العرض</p>
         {paged ? (
           <>
             <div>
@@ -960,11 +982,12 @@ export default function MangaReader({
             <input type="range" min={0} max={48} step={2} value={gap} onChange={e => setGap(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
           </div>
         )}
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">اللغة والترجمة</p>
         {onChapterLangChange && (
           <div>
             <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Languages size={11} /> لغة الفصول</p>
             <Seg value={chapterLang || 'auto'} onChange={onChapterLangChange} options={[['auto', 'تلقائي'], ['ar', 'العربية'], ['en', 'English']]} />
-            <p className="text-white/35 text-[10px] mt-1">التلقائي = لغة التطبيق. إن لم يتوفر فصل بلغتك يُعرض باللغة الأخرى.</p>
+            <p className="text-white/35 text-[10px] mt-1">الافتراضي: العربية أولاً، وإن لم يتوفر فصل عربي يُعرض بالإنجليزية تلقائياً.</p>
           </div>
         )}
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
@@ -993,6 +1016,7 @@ export default function MangaReader({
             مغلق (الافتراضي): عند نهاية الفصل تتوقف وتنتقل بزر «الفصل التالي» أو «السابق». مفعّل: يُضاف الفصل التالي أسفل الصفحة وتقرأ بلا توقف.
           </p>
         </div>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">التمرير والمؤثرات</p>
         <div>
           <p className="text-white/55 text-[11px] font-bold mb-1.5">سرعة التمرير التلقائي</p>
           <Seg value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, s.l])} />

@@ -1,20 +1,28 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Check, Search, PlayCircle } from 'lucide-react';
+import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
-import { getMarks, toggleMark, MARKS_EVENT } from '@/lib/readMarks';
+import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
+import { sourceChapterMap } from '@/lib/sourcePick';
 
 /**
  * Episode list under the player: every AIRED episode (1 → latest), official
  * titles (AniList / MyAnimeList) and thumbnails, a watched mark you can tap,
  * the current episode highlighted, search, order and infinite scroll.
  */
-export default function EpisodeList({ malId, aired, titles = {}, current, onPlay }) {
+export default function EpisodeList({
+  malId, aired, titles = {}, current, onPlay,
+  sourceGroups = [], sourceLoading = false, sourceStatus = '', onRetrySources,
+}) {
   const [jikanTitles, setJikanTitles] = useState({});
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
   const [q, setQ] = useState('');
   const [desc, setDesc] = useState(false);
   const [shown, setShown] = useState(40);
+  const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkNum, setBulkNum] = useState('');
   const sentinel = useRef(null);
+  const sourceMap = useMemo(() => sourceChapterMap(sourceGroups), [sourceGroups]);
+  const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
 
   useEffect(() => {
     let on = true;
@@ -59,7 +67,8 @@ export default function EpisodeList({ malId, aired, titles = {}, current, onPlay
 
   if (!aired) return <p className="text-center text-sm text-white/50 py-10">لم تُعرض أي حلقة بعد</p>;
 
-  const watchedCount = list.filter(n => marks.has(String(n))).length;
+  const watchedCount = allNumbers.filter(n => marks.has(String(n))).length;
+  const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
 
   return (
     <section dir="rtl" className="mt-5">
@@ -73,13 +82,54 @@ export default function EpisodeList({ malId, aired, titles = {}, current, onPlay
           <ArrowUpDown size={13} /> {desc ? 'الأحدث' : 'الأقدم'}
         </button>
       </div>
-      <p className="text-[11px] text-white/45 mb-2 px-1">شاهدت {watchedCount} من {aired}</p>
+      <div className="flex items-center justify-between gap-2 mb-2 px-1">
+        <p className="text-[11px] text-white/45">
+          شاهدت <span className="text-white/80 font-black">{watchedCount}</span> من {aired}
+          {watchedCount >= aired && aired > 0 && <span className="mr-1 text-emerald-400 font-bold">• مكتمل</span>}
+        </p>
+        <button onClick={() => { setBulkOpen(v => !v); setBulkNum(String(watchedCount || '')); }}
+          className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
+          <ListChecks size={12} /> تحديد المشاهدة
+        </button>
+      </div>
+      {bulkOpen && (
+        <div className="mb-3 rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
+          <div className="flex items-center gap-1.5">
+            <input value={bulkNum} onChange={e => setBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
+              placeholder={`رقم الحلقة (1–${aired})`}
+              className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
+            <button onClick={() => { if (bulkValue) markUpTo('anime', malId, allNumbers, bulkValue); setBulkOpen(false); }}
+              disabled={!bulkValue}
+              className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
+              تم حتى {bulkValue || '…'}
+            </button>
+            <button onClick={() => setBulkOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center">
+              <X size={14} />
+            </button>
+          </div>
+          <div className="flex gap-1.5">
+            <button onClick={() => { markUpTo('anime', malId, allNumbers, aired); setBulkOpen(false); }}
+              className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">تمّت كل الحلقات</button>
+            <button onClick={() => { clearMarks('anime', malId); setBulkOpen(false); }}
+              className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">مسح الكل</button>
+          </div>
+        </div>
+      )}
+      {(sourceLoading || sourceStatus) && (
+        <div className="flex items-center gap-2 mb-2 px-1">
+          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || 'جاري تجهيز مصادر الحلقات…') : sourceStatus}</p>
+          {!sourceLoading && onRetrySources && (
+            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">تحديث المصادر</button>
+          )}
+        </div>
+      )}
       <div className="grid grid-cols-3 gap-2">
         {list.slice(0, shown).map(n => {
           const t = titles[n]?.title || jikanTitles[n] || '';
           const thumb = titles[n]?.thumb;
           const seen = marks.has(String(n));
           const cur = n === current;
+          const source = sourceMap.get(n);
           return (
             <div key={n} className={`relative rounded-xl overflow-hidden bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
               <button onClick={() => onPlay(n)} className="block w-full text-right">
@@ -88,6 +138,9 @@ export default function EpisodeList({ malId, aired, titles = {}, current, onPlay
                   {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                   {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={22} className="text-white" /></span>}
                   {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
+                  <span className={`absolute bottom-1 right-1 max-w-[calc(100%-8px)] truncate rounded px-1.5 py-0.5 text-[8.5px] font-bold ${source ? 'bg-black/65 text-emerald-300' : 'bg-black/55 text-white/45'}`}>
+                    {source ? source.group.source.name : 'بحث تلقائي'}
+                  </span>
                 </span>
                 <span className="block px-2 py-1.5">
                   <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>

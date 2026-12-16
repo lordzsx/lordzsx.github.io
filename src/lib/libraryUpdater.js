@@ -14,7 +14,8 @@
  * app-open companion check so users never wait for the periodic window.
  */
 
-import { getSection, updateItem, addNotification } from './storage';
+import { getSection, updateItem, addNotification, isNotifEnabled } from './storage';
+import { isAiringNow, WATCHING_STATUSES } from './workState';
 import { dispatch } from './notificationService';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
@@ -67,7 +68,7 @@ function fireNotif(item, section, number, label) {
     imageUrl: item.imageUrl,
     number,
     message: `${label} ${number} متاحة الآن`,
-    path: `/discover/${section}/${item.malId}`,
+    path: `/discover/${section}/${item.malId}?${section === 'anime' ? 'ep' : 'chapter'}=${number}`,
   });
   // Discord + Telegram channels on new episode/chapter detection
   dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, true).catch(() => {});
@@ -122,11 +123,18 @@ export async function updateLibraryOnce() {
           updates.previousStatus = null;
         }
 
+        // Only a work that is actually releasing now may alert. Adding a
+        // finished work (or a completed library entry) never produces an
+        // "episode available" message.
+        const current = { ...item, ...updates };
+        const canAlert = WATCHING_STATUSES.includes(item.status)
+          && isNotifEnabled(`mal_${item.malId}`, section)
+          && isAiringNow(current);
         if (section === 'anime') {
           const ep = m.episodes ?? null;
           if (ep != null && ep !== item.episodes) {
             updates.episodes = ep;
-            if (ep > (item.episodes || 0)) {
+            if (canAlert && ep > (item.episodes || 0)) {
               const dk = `libup_${item.malId}_ep${ep}`;
               if (!sent[dk]) { sent[dk] = now; fireNotif(item, section, ep, 'حلقة'); }
             }
@@ -135,7 +143,7 @@ export async function updateLibraryOnce() {
           const ch = m.chapters ?? null;
           if (ch != null && ch !== item.chapters) {
             updates.chapters = ch;
-            if (ch > (item.chapters || 0)) {
+            if (canAlert && ch > (item.chapters || 0)) {
               const dk = `libup_${item.malId}_ch${ch}`;
               if (!sent[dk]) { sent[dk] = now; fireNotif(item, section, ch, 'فصل'); }
             }

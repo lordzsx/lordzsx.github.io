@@ -13,7 +13,7 @@
  */
 
 import { getSection, addNotification, isNotifEnabled } from './storage';
-import { WATCHING_STATUSES } from './workState';
+import { WATCHING_STATUSES, isAiringNow } from './workState';
 import { jikanGet } from './jikan';
 import { showNotificationSW, dispatch } from './notificationService';
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
@@ -39,7 +39,7 @@ export async function checkNewEpisodes() {
   if (now - parseInt(localStorage.getItem(LAST_RUN) || '0') < 15 * 60 * 1000) return; // throttle
   localStorage.setItem(LAST_RUN, String(now));
 
-  const lib = getSection('anime').filter(i => i.malId && WATCHING_STATUSES.includes(i.status) && isNotifEnabled(`mal_${i.malId}`, 'anime'));
+  const lib = getSection('anime').filter(i => i.malId && WATCHING_STATUSES.includes(i.status) && isAiringNow(i) && isNotifEnabled(`mal_${i.malId}`, 'anime'));
   if (!lib.length) return;
   const libIds = new Set(lib.map(i => String(i.malId)));
 
@@ -66,10 +66,10 @@ export async function checkNewEpisodes() {
     if (sent[dedup]) continue; // already alerted today
     sent[dedup] = now;
 
-    const path = `/discover/anime/${malId}`;
     const title = show.title || '';
     const imageUrl = show.images?.webp?.large_image_url || show.images?.jpg?.image_url || null;
     const number = libByMal[malId]?.nextEpisode || null;
+    const path = `/discover/anime/${malId}${number ? `?ep=${number}` : ''}`;
 
     addNotification({
       type: 'anime',
