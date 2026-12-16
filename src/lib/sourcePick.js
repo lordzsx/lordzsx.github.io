@@ -21,13 +21,14 @@ export function orderSources(sources = [], prefer = 'ar') {
 }
 
 /** number → { group, chapter } using the first source in language order. */
-export function sourceChapterMap(groups = [], prefer = 'ar') {
+export function sourceChapterMap(groups = [], prefer = 'ar', strict = false) {
   const map = new Map();
   const sorted = [...groups].sort((a, b) => (
     langRank(a.source?.lang, prefer) - langRank(b.source?.lang, prefer)
     || (a.source?.priority || 99) - (b.source?.priority || 99)
   ));
   for (const group of sorted) {
+    if (strict && langRank(group.source?.lang, prefer) !== 0) continue;
     for (const chapter of group.chapters || []) {
       const number = Number(chapter?.number);
       if (!Number.isFinite(number) || map.has(number)) continue;
@@ -37,8 +38,8 @@ export function sourceChapterMap(groups = [], prefer = 'ar') {
   return map;
 }
 
-export function sourceForChapter(groups = [], number, prefer = 'ar') {
-  return sourceChapterMap(groups, prefer).get(Number(number)) || null;
+export function sourceForChapter(groups = [], number, prefer = 'ar', strict = false) {
+  return sourceChapterMap(groups, prefer, strict).get(Number(number)) || null;
 }
 
 export function sourceNamesFor(groups = [], number, prefer = 'ar') {
@@ -51,20 +52,4 @@ export function sourceNamesFor(groups = [], number, prefer = 'ar') {
     ))
     .map((group) => group.source?.name)
     .filter(Boolean);
-}
-
-/** All sources that carry one chapter number, in reading-preference order. */
-export function sourceOptionsForChapter(groups = [], number, prefer = 'ar') {
-  const wanted = Number(number);
-  if (!Number.isFinite(wanted)) return [];
-  return groups
-    .map((group) => ({
-      group,
-      chapter: (group.chapters || []).find((chapter) => Number(chapter.number) === wanted),
-    }))
-    .filter((item) => item.chapter)
-    .sort((a, b) => (
-      langRank(a.group.source?.lang, prefer) - langRank(b.group.source?.lang, prefer)
-      || (a.group.source?.priority || 99) - (b.group.source?.priority || 99)
-    ));
 }

@@ -319,14 +319,14 @@ function chooseChapter(chapters, target) {
   return main || exact[0];
 }
 
-async function mediaFor(source, chapter, signal = null) {
+async function mediaFor(source, chapter, kind = 'manga', signal = null) {
   const opts = source.chapterPageOpts || {};
   const html = await smartPage(chapter.url, withSignal(opts, signal));
   if (opts.html === false || source.readerMode === 'markdown') {
     const pages = markdownImages(html);
     if (pages.length) return { kind: 'pages', pages, pageUrl: chapter.url };
   }
-  const media = extractMedia(html, chapter.url, 'manga');
+  const media = extractMedia(html, chapter.url, kind);
   if (media.kind !== 'none') return { ...media, pageUrl: chapter.url };
   if (source.key === 'prochan') {
     // The reader occasionally returns the site shell; one fresh pass usually
@@ -415,7 +415,7 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
   const groups = await Promise.all(ordered.map(async (source) => {
     try {
       if (signal?.aborted) return null;
-      onStatus?.(`أبحث عن ${kind === 'anime' ? 'الحلقات' : 'الفصول'} في المصادر…`);
+      onStatus?.(`جاري تجهيز ${kind === 'anime' ? 'الحلقات' : 'الفصول'}…`);
       const works = await searchAnyTitle(source, candidates, signal);
       if (signal?.aborted) return null;
       const work = works[0];
@@ -447,17 +447,22 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
   if (!ordered.length) return null;
   const candidates = titleCandidates(title, titles);
 
-  onStatus?.('أبحث عن العمل والفصل في المصادر…');
-  return new Promise((resolve) => {
-    let pending = ordered.length;
+  onStatus?.('جاري تجهيز الجزء المطلوب…');
+
+  const rank = (source) => (String(source.lang || '').toLowerCase().startsWith(preferLang) ? 0 : String(source.lang || '').toLowerCase().startsWith('en') ? 1 : 2);
+  const preferred = ordered.filter((source) => rank(source) === 0);
+  const fallback = ordered.filter((source) => rank(source) !== 0);
+
+  const searchBatch = (batch) => new Promise((resolve) => {
+    if (!batch.length) { resolve(null); return; }
+    let pending = batch.length;
     let settled = false;
     const finish = (result) => {
       if (settled) return;
       settled = true;
       resolve(result);
     };
-
-    for (const source of ordered) {
+    for (const source of batch) {
       (async () => {
         try {
           const works = await searchAnyTitle(source, candidates, signal);
@@ -466,7 +471,7 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
           const chapters = uniqueChapters(await chaptersFor(source, work, kind, target, onStatus, signal));
           const chapter = chooseChapter(chapters, target);
           if (!chapter) return;
-          const media = await mediaFor(source, chapter, signal);
+          const media = await mediaFor(source, chapter, kind, signal);
           if (!media || media.kind === 'none') return;
           finish({ source, work, chapter, media, chapters });
         } catch {
@@ -478,4 +483,15 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
       })();
     }
   });
+
+  // Try the requested language first. If its sites are slow, fall back after
+  // two seconds so the episode/chapter still opens instead of hanging.
+  if (preferred.length) {
+    const result = await Promise.race([
+      searchBatch(preferred),
+      new Promise((resolve) => setTimeout(() => resolve(null), 2200)),
+    ]);
+    if (result) return result;
+  }
+  return searchBatch(fallback);
 }

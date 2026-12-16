@@ -141,9 +141,9 @@ export default function EpisodeList({
       )}
       {(sourceLoading || sourceStatus) && (
         <div className="flex items-center gap-2 mb-2 px-1">
-          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || 'جاري تجهيز مصادر الحلقات…') : sourceStatus}</p>
+          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || 'جاري تجهيز الحلقات…') : sourceStatus}</p>
           {!sourceLoading && onRetrySources && (
-            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">تحديث المصادر</button>
+            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">تحديث</button>
           )}
         </div>
       )}

@@ -26,7 +26,7 @@ function hostOf(url) {
 function OpenSource({ url }) {
   if (!url) return null;
   return (
-    <a href={url} target="_blank" rel="noreferrer" aria-label="فتح المصدر الأصلي"
+    <a href={url} target="_blank" rel="noreferrer" aria-label="فتح في المتصفح"
       className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white/70 flex-shrink-0">
       <ExternalLink size={15} />
     </a>
@@ -134,19 +134,42 @@ const PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presen
 // lock the frame once its document is ready.
 function PlayerFrame({ src, title, className, style }) {
   const [locked, setLocked] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [timedOut, setTimedOut] = useState(false);
+  useEffect(() => {
+    setLoaded(false);
+    setTimedOut(false);
+    const timer = setTimeout(() => setTimedOut(true), 8000);
+    return () => clearTimeout(timer);
+  }, [src]);
   return (
-    <iframe
-      key={src}
-      src={src}
-      title={title}
-      allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-      allowFullScreen
-      referrerPolicy="no-referrer"
-      sandbox={locked ? PLAYER_SANDBOX : undefined}
-      onLoad={() => setLocked(true)}
-      className={className}
-      style={style}
-    />
+    <div className={`relative ${className || ''}`} style={style}>
+      <iframe
+        key={src}
+        src={src}
+        title={title}
+        allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        allowFullScreen
+        referrerPolicy="no-referrer"
+        sandbox={locked ? PLAYER_SANDBOX : undefined}
+        onLoad={() => { setLocked(true); setLoaded(true); }}
+        className="w-full h-full"
+      />
+      {!loaded && !timedOut && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black text-white/60 pointer-events-none">
+          <Loader2 size={24} className="animate-spin" style={{ color: ACCENT }} />
+          <p className="text-xs">جاري تشغيل المشغل…</p>
+        </div>
+      )}
+      {!loaded && timedOut && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white/70">
+          <p className="text-sm font-bold text-white">تعذّر تشغيل المشغل هنا</p>
+          <a href={src} target="_blank" rel="noreferrer" className="h-10 px-4 rounded-xl text-xs font-black text-white inline-flex items-center gap-2" style={{ background: ACCENT }}>
+            <ExternalLink size={14} /> فتح في المتصفح
+          </a>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -167,7 +190,7 @@ function useSourceNavigationGuard() {
 function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   useSourceNavigationGuard();
   return (
-    <StageShell title={title} subtitle="مشغل المصدر فقط — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
+    <StageShell title={title} subtitle="المشغل — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 bg-black min-h-0">
         <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
       </div>
@@ -175,20 +198,20 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   );
 }
 
-function SmartExternal({ media, onClose, onBack, title, sourceName, target }) {
+function SmartExternal({ media, onClose, onBack, title, target }) {
   return (
-    <StageShell title={title} subtitle="المصدر يمنع التشغيل داخل التطبيق" onClose={onClose} onBack={onBack} currentUrl={media.pageUrl || media.url} extra={<OpenSource url={media.url} />}>
+    <StageShell title={title} subtitle="تعذّر التشغيل داخل التطبيق" onClose={onClose} onBack={onBack} currentUrl={media.pageUrl || media.url} extra={<OpenSource url={media.url} />}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
         <div className="max-w-sm text-center">
           <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
-          <p className="text-sm font-bold text-white">هذا المصدر يمنع فتح الحلقة داخل التطبيق.</p>
+          <p className="text-sm font-bold text-white">تعذّر فتح هذه الحلقة داخل التطبيق.</p>
           <p className="text-[11px] text-white/40 mt-2 leading-relaxed">
-            {target != null ? `الرابط مثبّت على الحلقة ${target} فقط. ` : ''}افتحه في المتصفح، ثم ارجع إلى My Zord. بقية المصادر تعمل داخل التطبيق.
+            {target != null ? `الرابط مثبّت على الحلقة ${target} فقط. ` : ''}افتحها في المتصفح، ثم ارجع إلى My Zord. بقية الحلقات تعمل داخل التطبيق.
           </p>
           <a href={media.url} target="_blank" rel="noreferrer"
             className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-black text-white"
             style={{ background: ACCENT }}>
-            <ExternalLink size={14} /> فتح في المصدر
+            <ExternalLink size={14} /> فتح في المتصفح
           </a>
         </div>
       </div>
@@ -485,7 +508,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setReader(null);
     setMedia(null);
     setStep('search');
-    setAutoStatus('أبحث عن العمل في المصادر…');
+    setAutoStatus('جاري تجهيز الحلقة/الفصل…');
     try {
       const result = await resolveAutoSource({
         sources: sourceList,
@@ -498,7 +521,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       });
       if (!alive.current) return;
       if (!result) {
-        setAutoError('لم أجد العمل والفصل المطلوبين في المصادر المتاحة الآن. أعد المحاولة بعد قليل.');
+        setAutoError('لم نجد نسخة قابلة للفتح الآن. أعد المحاولة بعد قليل.');
         return;
       }
       setActiveSource(result.source);
@@ -633,17 +656,17 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   };
 
   const targetLabel = target != null ? `${isManga ? 'الفصل' : 'الحلقة'} ${target}` : '';
-  const headerTitle = auto ? (title || 'فتح تلقائي') : step === 'works' ? `اختر العمل — ${activeSource?.name || ''}`
-    : step === 'chapters' ? `اختر ${isManga ? 'الفصل' : 'الحلقة'} — ${activeSource?.name || ''}`
-      : step === 'media' ? `${targetLabel ? `${targetLabel} • ` : ''}${activeSource?.name || title}` : `فتح ذكي — ${activeSource?.name || ''}`;
+  const headerTitle = auto ? (title || 'فتح تلقائي') : step === 'works' ? 'اختر العمل'
+    : step === 'chapters' ? `اختر ${isManga ? 'الفصل' : 'الحلقة'}`
+      : step === 'media' ? `${targetLabel ? `${targetLabel} • ` : ''}${title || ''}` : 'فتح ذكي';
 
   const subtitle = autoLoading ? autoStatus : loading ? 'جارٍ تجهيز الجزء المطلوب فقط…'
-    : step === 'works' ? 'نتائج البحث في المصدر'
+    : step === 'works' ? 'نتائج البحث'
       : step === 'chapters' ? `${chapters.length} ${isManga ? 'فصل' : 'حلقة'}`
-        : step === 'media' ? `${targetLabel ? `${targetLabel} مثبّتة • ` : ''}${shownMedia?.kind === 'pages' ? 'قارئ My Zord' : shownMedia?.kind === 'external' ? 'المصدر الأصلي' : shownMedia?.kind === 'focus' ? 'مشغل المصدر' : 'مشغل My Zord'}`
+        : step === 'media' ? `${targetLabel ? `${targetLabel} مثبّتة • ` : ''}${shownMedia?.kind === 'pages' ? 'قارئ My Zord' : shownMedia?.kind === 'external' ? 'المشغل الأصلي' : shownMedia?.kind === 'focus' ? 'المشغل' : 'مشغل My Zord'}`
           : 'نعرض المشغل أو القارئ فقط';
 
-  const mediaTitle = target != null ? `${title || activeSource?.name || ''} • ${isManga ? 'الفصل' : 'الحلقة'} ${target}` : (title || activeSource?.name || '');
+  const mediaTitle = target != null ? `${title || ''} • ${isManga ? 'الفصل' : 'الحلقة'} ${target}` : (title || '');
   if (step === 'media' && shownMedia) {
     if (shownMedia.kind === 'pages') {
       return (
@@ -665,7 +688,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return <SmartFocus media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'external') {
-      return <SmartExternal media={shownMedia} title={mediaTitle} sourceName={activeSource?.name} target={target} onBack={back} onClose={onClose} />;
+      return <SmartExternal media={shownMedia} title={mediaTitle} target={target} onBack={back} onClose={onClose} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose}
       onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)} />;
@@ -691,14 +714,14 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
           <div className="h-full flex flex-col items-center justify-center gap-3 text-white/55">
             <Loader2 size={24} className="animate-spin" style={{ color: ACCENT }} />
             <p className="text-xs">{autoLoading ? autoStatus : `نقرأ الصفحة ونستخرج ${isManga ? 'صفحات الفصل' : 'المشغل'}…`}</p>
-            <p className="text-[10px] text-white/25">نبحث عن أفضل مصدر تلقائياً</p>
+            <p className="text-[10px] text-white/25">نبحث عن أفضل نسخة تلقائياً</p>
           </div>
         )}
 
         {!loading && !autoLoading && (error || autoError) && (
           <div className="max-w-sm mx-auto mt-10 rounded-2xl border border-white/10 bg-[#151518] p-5 text-center">
             <TriangleAlert size={24} className="mx-auto mb-2 text-amber-400" />
-            <p className="text-sm font-bold text-white mb-1">تعذّر تجهيز المصدر</p>
+            <p className="text-sm font-bold text-white mb-1">تعذّر فتح هذا الجزء</p>
             <p className="text-[11px] leading-relaxed text-white/50">{autoError || error}</p>
             <div className="flex flex-wrap justify-center gap-1.5 mt-4">
               <button onClick={() => (auto ? resolveAuto() : resolveSearch(activeSource))} className="h-9 px-3 rounded-lg bg-white/10 text-white text-[11px] font-bold flex items-center gap-1"><RefreshCw size={13} /> إعادة المحاولة</button>
@@ -755,7 +778,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
             <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3" style={{ background: `${ACCENT}22` }}>
               <Film size={24} style={{ color: ACCENT }} />
             </div>
-            <p className="text-sm font-black text-white mb-1">فتح {activeSource?.name || title} بذكاء</p>
+            <p className="text-sm font-black text-white mb-1">فتح {title || 'العمل'} بذكاء</p>
             <p className="text-[11px] leading-relaxed text-white/45">سنبحث عن العمل، ثم نعرض لك الحلقات أو الفصول، ونشغّل الجزء المطلوب داخل مشغل أو قارئ My Zord فقط.</p>
             <button onClick={() => resolveSearch()} className="mt-4 h-10 px-5 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>ابدأ</button>
           </div>
