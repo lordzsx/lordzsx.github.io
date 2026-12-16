@@ -62,11 +62,12 @@ export async function hydrateContinueFromCloud() {
   const uid = getCurrentUserId();
   if (!uid) return getContinue();
   const local = getContinue();
+  const legacy = readList(LEGACY_KEY);
   try {
     const prefs = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
     const raw = prefs?.[0]?.value;
     const cloud = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : [];
-    const merged = mergeLists(local, Array.isArray(cloud) ? cloud : []);
+    const merged = mergeLists(local, legacy, Array.isArray(cloud) ? cloud : []);
     writeList(keyFor(uid), merged);
     hydratedFor = uid;
     window.dispatchEvent(new Event(EVENT));
