@@ -25,6 +25,8 @@ import MultiSelectBar from './components/MultiSelectBar';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
+import { scheduleAiringReminders } from './lib/airingReminders';
+import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { subscribeAdult, getAdultVersion } from './lib/contentFilter';
@@ -343,7 +345,11 @@ function App() {
       prefetchCommon();
       // Silent next-chapter/episode cache cleanup (works that left Watching/Reading)
       try { initSilentCache(); } catch { /* storage unavailable */ }
-      updateLibraryOnce().catch(() => {});
+      updateLibraryOnce().catch(() => {}).finally(() => {
+        // Reminders and the weekly digest read the freshly refreshed library.
+        try { scheduleAiringReminders(); } catch { /* ignore */ }
+        try { maybeShowWeeklyDigest(); } catch { /* ignore */ }
+      });
       setTimeout(() => { runFranchiseBackfill().catch(() => {}); }, 6000);
       checkNewsForLibrary();
       // Preload the code of the most used pages one by one while the app is
@@ -392,8 +398,18 @@ function App() {
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 3000));
     const id = idle(() => checkNewEpisodes().catch(() => {}), { timeout: 6000 });
-    const t = setInterval(() => checkNewEpisodes().catch(() => {}), 30 * 60 * 1000);
+    const t = setInterval(() => {
+      checkNewEpisodes().catch(() => {});
+      try { scheduleAiringReminders(); maybeShowWeeklyDigest(); } catch { /* ignore */ }
+    }, 30 * 60 * 1000);
+    // Timers are throttled while hidden: re-arm reminders when the app comes back.
+    const onVisible = () => {
+      if (document.visibilityState !== 'visible') return;
+      try { scheduleAiringReminders(); maybeShowWeeklyDigest(); } catch { /* ignore */ }
+    };
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
+      document.removeEventListener('visibilitychange', onVisible);
       clearInterval(t);
       if (window.cancelIdleCallback) window.cancelIdleCallback(id);
       else clearTimeout(id);

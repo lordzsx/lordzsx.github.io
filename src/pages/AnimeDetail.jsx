@@ -25,6 +25,24 @@ import {
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
+import { shareWork, prepareShareCard } from '../lib/shareCard';
+
+/** Text + artwork for the share card of a work page. */
+function buildShareOpts({ item, bundle, type, id, isAnime }) {
+  const score = item.score ? `⭐ ${Number(item.score).toFixed(1)}` : '';
+  const count = isAnime
+    ? (item.episodes ? `${item.episodes} حلقة` : '')
+    : (item.chapters ? `${item.chapters} فصل` : '');
+  return {
+    title: getDisplayTitle(item),
+    url: `${window.location.origin}/discover/${type}/${id}`,
+    imageUrl: bundle?.coverImage?.extraLarge || getBestImage(item.images),
+    kindLabel: isAnime ? 'أنمي' : 'مانجا',
+    meta: [score, count].filter(Boolean).join(' • '),
+    genres: (item.genres || []).map((g) => g?.name || g).filter(Boolean),
+    hook: isAnime ? 'شاهده معي على My Zord 🎬' : 'اقرأه معي على My Zord 📖',
+  };
+}
 import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -843,6 +861,14 @@ export default function AnimeDetail() {
 
   // ── Render guards ───────────────────────────────────────────────────────────
   // Skeleton of the hero + tabs, so the page has shape while it loads.
+  // Pre-render the share card once the work is loaded, so tapping "share"
+  // opens the share sheet instantly with the image attached.
+  useEffect(() => {
+    if (!item?.title) return undefined;
+    const t = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime })); } catch { /* ignore */ } }, 1500);
+    return () => clearTimeout(t);
+  }, [item, bundle, type, id, isAnime]);
+
   if (loading) return (
     <div className="min-h-dvh pb-28 lg:pb-10">
       <div className="relative overflow-hidden">
@@ -922,11 +948,8 @@ export default function AnimeDetail() {
       <button
         onClick={async () => {
           if (!item) return;
-          const url = `${window.location.origin}/discover/${type}/${id}`;
-          try {
-            if (navigator.share) await navigator.share({ title: `${getDisplayTitle(item)} • My Zord`, url });
-            else { await navigator.clipboard.writeText(url); toast({ title: 'تم نسخ رابط العمل' }); }
-          } catch { /* cancelled */ }
+          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime }));
+          if (result === 'copied') toast({ title: 'تم نسخ رابط العمل' });
         }}
         aria-label="مشاركة العمل"
         className="fixed left-4 z-50 p-2"

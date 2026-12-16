@@ -1,12 +1,14 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Bell, AlertTriangle, Trash2, ChevronDown, ChevronUp, Smartphone, Check } from 'lucide-react';
+import { Bell, AlertTriangle, Trash2, ChevronDown, ChevronUp, Smartphone, Check, AlarmClock, CalendarDays, Moon } from 'lucide-react';
 import {
   getConfig, saveConfig,
   requestPushPermission, getPushPermission,
   getErrorLog, testPush,
 } from '@/lib/notificationService';
 import { isEpisodesAlertsOn, setEpisodesAlertsOn } from '@/lib/episodeChecker';
+import { getNotifPrefs, saveNotifPrefs, LEAD_OPTIONS, toTimeInput, fromTimeInput, minutesAr } from '@/lib/notifPrefs';
+import { scheduleAiringReminders, cancelAiringReminders } from '@/lib/airingReminders';
 
 function ToggleSwitch({ value, onChange }) {
   return (
@@ -42,6 +44,16 @@ export default function NotificationSettings() {
   const [errors, setErrors] = useState(() => getErrorLog());
   const [showErrors, setShowErrors] = useState(false);
   const [tested, setTested] = useState(false);
+  const [prefs, setPrefs] = useState(() => getNotifPrefs());
+
+  const setPref = (patch) => {
+    setPrefs(prev => ({ ...prev, ...patch }));
+    saveNotifPrefs(patch);
+    if ('reminders' in patch || 'leadMinutes' in patch) {
+      if (patch.reminders === false) cancelAiringReminders();
+      else scheduleAiringReminders();
+    }
+  };
 
   useEffect(() => { saveConfig(cfg); }, [cfg]);
   useEffect(() => { setPushPerm(getPushPermission()); }, []);
@@ -118,6 +130,66 @@ export default function NotificationSettings() {
         >
           {tested ? <><Check size={13} className="text-neon" /> تم الإرسال</> : 'إرسال إشعار تجريبي'}
         </button>
+      </SectionCard>
+
+      {/* ── Pre-airing reminders ── */}
+      <SectionCard title="تذكير قبل العرض" icon={<AlarmClock size={16} />} color="rgb(var(--neon-rgb))">
+        <div className="flex items-center justify-between">
+          <ToggleSwitch value={prefs.reminders} onChange={v => setPref({ reminders: v })} />
+          <span className="text-xs font-bold text-foreground text-right">نبّهني قبل بدء الحلقة القادمة</span>
+        </div>
+        {prefs.reminders && (
+          <div className="flex flex-wrap gap-2 mt-3 justify-end">
+            {LEAD_OPTIONS.map(m => (
+              <button
+                key={m}
+                onClick={() => setPref({ leadMinutes: m })}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${prefs.leadMinutes === m ? 'bg-primary text-black border-primary' : 'border-border/40 text-muted-foreground'}`}
+              >
+                قبل {minutesAr(m)}
+              </button>
+            ))}
+          </div>
+        )}
+        <p className="text-[10px] text-muted-foreground mt-3 leading-5">
+          للأعمال التي تشاهدها حالياً فقط. يعمل أثناء فتح التطبيق؛ المتصفح لا يسمح بتنبيهات مجدولة والتطبيق مغلق تماماً.
+        </p>
+      </SectionCard>
+
+      {/* ── Weekly digest ── */}
+      <SectionCard title="الملخص الأسبوعي" icon={<CalendarDays size={16} />} color="rgb(var(--neon-rgb))">
+        <div className="flex items-center justify-between">
+          <ToggleSwitch value={prefs.weeklyDigest} onChange={v => setPref({ weeklyDigest: v })} />
+          <span className="text-xs font-bold text-foreground text-right">ملخص كل جمعة: ما تشاهده وما يُعرض هذا الأسبوع</span>
+        </div>
+        <p className="text-[10px] text-muted-foreground mt-3 leading-5">
+          يظهر مرة واحدة أسبوعياً عند أول فتح للتطبيق بعد الجمعة 6 مساءً.
+        </p>
+      </SectionCard>
+
+      {/* ── Quiet hours ── */}
+      <SectionCard title="ساعات الهدوء" icon={<Moon size={16} />} color="rgb(var(--neon-rgb))">
+        <div className="flex items-center justify-between">
+          <ToggleSwitch value={prefs.quietOn} onChange={v => setPref({ quietOn: v })} />
+          <span className="text-xs font-bold text-foreground text-right">إشعارات بلا صوت خلال هذه الساعات</span>
+        </div>
+        {prefs.quietOn && (
+          <div className="flex items-center justify-end gap-3 mt-3 text-[11px] text-muted-foreground">
+            <label className="flex items-center gap-1.5">
+              من
+              <input type="time" value={toTimeInput(prefs.quietStart)} onChange={e => setPref({ quietStart: fromTimeInput(e.target.value) })}
+                className="bg-muted/20 border border-border/40 rounded-lg px-2 py-1 text-foreground" dir="ltr" />
+            </label>
+            <label className="flex items-center gap-1.5">
+              إلى
+              <input type="time" value={toTimeInput(prefs.quietEnd)} onChange={e => setPref({ quietEnd: fromTimeInput(e.target.value) })}
+                className="bg-muted/20 border border-border/40 rounded-lg px-2 py-1 text-foreground" dir="ltr" />
+            </label>
+          </div>
+        )}
+        <p className="text-[10px] text-muted-foreground mt-3 leading-5">
+          تصل الإشعارات بصمت، ولا يُرسل تذكير ما قبل العرض ولا الملخص الأسبوعي خلالها.
+        </p>
       </SectionCard>
 
       {/* ── Error log ── */}

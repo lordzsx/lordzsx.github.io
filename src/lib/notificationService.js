@@ -4,6 +4,7 @@
  */
 
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
+import { isQuietNow } from './notifPrefs';
 
 const KEYS = {
   PUSH_ON: 'zord_push_on',
@@ -63,6 +64,8 @@ export async function showNotificationSW(title, options = {}) {
     const { workImage, ...rest } = options;
     const opts = { icon: NOTIF_ICON, badge: NOTIF_BADGE, ...rest };
     if (workImage) opts.image = workImage;
+    // Quiet hours: still delivered, but without sound or vibration.
+    if (isQuietNow()) { opts.silent = true; delete opts.vibrate; }
     await reg.showNotification(title, opts);
   } catch {
     // SW not available — silently skip
@@ -76,8 +79,8 @@ async function sendPush({ title, number, type, malId, imageUrl }) {
   const label = number != null
     ? (type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`)
     : (type === 'anime' ? 'حلقة جديدة' : 'فصل جديد');
-  await showNotificationSW(title, {
-    body: `${label} متاحة الآن${title ? ` — ${title}` : ''}`,
+  await showNotificationSW(type === 'anime' ? `${label} متاحة الآن 🔥` : `${label} متاح الآن 📖`, {
+    body: title ? `${title} · اضغط للمتابعة من حيث توقفت` : 'اضغط للمتابعة',
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,

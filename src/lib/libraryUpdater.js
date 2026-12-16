@@ -44,17 +44,22 @@ const STATUS_MAP = {
 const HIATUS_STATUS = 'معلّق';
 const PROTECTED_STATUSES = new Set(['مكتمل', 'متروك']); // Completed / Dropped
 
-async function fetchAniList(idMal, type) {
-  const q = `{ Media(idMal:${idMal}, type:${type}){ ${FIELDS} } }`;
+const BATCH_SIZE = 50;
+
+/** One AniList request for up to 50 works; returns Map(idMal -> media). */
+async function fetchAniListBatch(idMals, type) {
+  const q = `query($ids:[Int]){ Page(page:1, perPage:${BATCH_SIZE}){ media(idMal_in:$ids, type:${type}){ idMal ${FIELDS} } } }`;
   const res = await fetch(ANILIST_URL, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-    body: JSON.stringify({ query: q }),
+    body: JSON.stringify({ query: q, variables: { ids: idMals } }),
   });
   if (!res.ok) throw new Error(`anilist ${res.status}`);
   const j = await res.json();
-  if (j.errors) throw new Error(j.errors[0]?.message || 'anilist error');
-  return j.data?.Media || null;
+  if (j.errors && !j.data) throw new Error(j.errors[0]?.message || 'anilist error');
+  const out = new Map();
+  for (const m of j.data?.Page?.media || []) if (m?.idMal) out.set(String(m.idMal), m);
+  return out;
 }
 
 function loadSent() { try { return JSON.parse(localStorage.getItem(SENT_KEY) || '{}'); } catch { return {}; } }
@@ -67,7 +72,7 @@ function fireNotif(item, section, number, label) {
     title: item.title,
     imageUrl: item.imageUrl,
     number,
-    message: `${label} ${number} متاحة الآن`,
+    message: section === 'anime' ? `الحلقة ${number} متاحة الآن 🔥` : `الفصل ${number} متاح الآن 📖`,
     path: `/discover/${section}/${item.malId}?${section === 'anime' ? 'ep' : 'chapter'}=${number}`,
   });
   // Discord + Telegram channels on new episode/chapter detection
@@ -86,22 +91,35 @@ export async function updateLibraryOnce() {
   const sent = loadSent();
   Object.keys(sent).forEach(k => { if (now - sent[k] > 14 * 86400000) delete sent[k]; });
 
-  // Pace the refresh: a bounded number of stale items per run so opening the
-  // app never floods the network (the rest refresh on later opens).
-  const MAX_PER_RUN = 30;
+  // Pace the refresh: a bounded number of stale items per run, fetched in
+  // batches of 50 per AniList request (the rest refresh on later opens).
+  const MAX_PER_RUN = 150;
   let processed = 0;
 
   for (const section of ['anime', 'manga']) {
     const type = section === 'anime' ? 'ANIME' : 'MANGA';
-    const items = getSection(section);
-    for (const item of items) {
-      if (!item.malId) continue;
+    const stale = [];
+    for (const item of getSection(section)) {
+      if (!item.malId || !/^\d+$/.test(String(item.malId))) continue;
       const last = item.lastUpdated ? new Date(item.lastUpdated).getTime() : 0;
       if (now - last < STALE_MS) continue;
       if (processed >= MAX_PER_RUN) break;
       processed++;
+      stale.push(item);
+    }
+    const media = new Map();
+    for (let i = 0; i < stale.length; i += BATCH_SIZE) {
+      const chunk = stale.slice(i, i + BATCH_SIZE);
       try {
-        const m = await fetchAniList(item.malId, type);
+        const got = await fetchAniListBatch([...new Set(chunk.map((it) => Number(it.malId)))], type);
+        got.forEach((m, k) => media.set(k, m));
+      } catch {
+        // keep existing data for this chunk
+      }
+    }
+    for (const item of stale) {
+      try {
+        const m = media.get(String(item.malId));
         if (!m) continue;
         const updates = {};
         const airingStatus = STATUS_MAP[m.status] || item.airingStatus;

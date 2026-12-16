@@ -6,12 +6,31 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.9.16';
+export const APP_VERSION = '2.10.0';
 export const APP_RELEASE_DATE = '2026-12-17';
-export const SPLASH_NOTE = 'اختيار تلقائي للمصدر، بدون قوائم مصادر';
+export const SPLASH_NOTE = 'تذكير قبل العرض، ملخص أسبوعي، وبطاقة مشاركة';
 
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.10.0',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'تذكير قبل عرض الحلقة، ملخص أسبوعي، ساعات هدوء، وبطاقة صورة عند مشاركة العمل.',
+    features: [
+      'تذكير قبل بدء الحلقة القادمة للأعمال التي تشاهدها (5 أو 15 أو 30 أو 60 دقيقة)، أثناء فتح التطبيق.',
+      'ملخص أسبوعي كل جمعة بعد 6 مساءً: كم عملاً تشاهد وتقرأ، وأي حلقات من قائمتك تُعرض هذا الأسبوع ومتى.',
+      'ساعات الهدوء: تصل الإشعارات بلا صوت خلال الفترة التي تختارها، ويتوقف التذكير والملخص فيها.',
+      'زر المشاركة في صفحة العمل يرفق بطاقة صورة (الغلاف والعنوان والتقييم والتصنيفات) مع الرابط، فتظهر كصورة في واتساب وتيليجرام وديسكورد.',
+    ],
+    improvements: [
+      'تحديث المكتبة يجلب حتى 50 عملاً في طلب واحد بدلاً من طلب لكل عمل، فيصبح أسرع ويغطي مكتبة أكبر في كل مرة.',
+      'نص أوضح لإشعار الحلقة/الفصل الجديد: الرقم في العنوان واسم العمل في النص.',
+    ],
+    fixes: [
+      'تصحيح صيغة «الفصل N متاح الآن» في إشعارات الفصول.',
+    ],
+  },
   {
     version: '2.9.16',
     date: '2026-12-17',
