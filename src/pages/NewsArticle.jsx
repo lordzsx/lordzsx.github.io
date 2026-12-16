@@ -90,7 +90,7 @@ export default function NewsArticle() {
           </div>
 
           {a.image_url && imgOk && (
-            <img src={a.image_url} alt="" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="w-full rounded-2xl mt-6 object-cover" style={{ aspectRatio: '16/9' }} />
+            <img decoding="async" src={a.image_url} alt="" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="w-full rounded-2xl mt-6 object-cover" style={{ aspectRatio: '16/9' }} />
           )}
 
           <div className="mt-6 space-y-4">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Wrench, CheckCircle2, Calendar, Tag, RefreshCw } from 'lucide-react';
-import { getPendingUpdate, markVersionSeen } from '../lib/releaseNotes';
+import { getPendingUpdate, markVersionSeen } from '../lib/releaseHistory';
 
 export default function UpdatePopup() {
   const [open, setOpen] = useState(() => !!getPendingUpdate());

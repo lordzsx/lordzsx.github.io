@@ -46,7 +46,7 @@ export default function ProfileHeader({
               style={{ borderColor: rank.color, background: 'rgba(255,255,255,0.05)', boxShadow: `0 0 24px ${rank.glow}` }}
             >
               {avatar
-                ? <img src={avatar} alt="avatar" className="w-full h-full object-cover" />
+                ? <img decoding="async" src={avatar} alt="avatar" className="w-full h-full object-cover" />
                 : <span style={{ color: rank.color }}>{initials(user?.full_name || user?.email)}</span>
               }
             </div>
@@ -129,7 +129,7 @@ export default function ProfileHeader({
                 style={{ marginRight: i === 0 ? 0 : -8, background: '#1e1e1e', color: '#fff', zIndex: 3 - i }}
               >
                 {a.avatar
-                  ? <img src={a.avatar} alt="" className="w-full h-full object-cover" />
+                  ? <img decoding="async" src={a.avatar} alt="" className="w-full h-full object-cover" />
                   : initials(a.name)}
               </div>
             ))}

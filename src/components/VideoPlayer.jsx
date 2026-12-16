@@ -12,7 +12,7 @@
  * Reaching 95 % marks the episode finished and silently drops its cached copy.
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
-import Hls from 'hls.js';
+import { loadHls } from '../lib/loadHls';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -309,7 +309,10 @@ export default function VideoPlayer({
     const isHls = /\.m3u8(\?|$)/i.test(url);
     const autoStart = () => video.play().then(() => setPlaying(true)).catch(() => {});
 
-    if (isHls && Hls.isSupported()) {
+    let cancelled = false;
+    const attachHls = (Hls) => {
+      if (cancelled) return;
+      if (!Hls.isSupported()) { video.src = url; autoStart(); return; }
       const hls = new Hls({ enableWorker: true, lowLatencyMode: false });
       hls.loadSource(url);
       hls.attachMedia(video);
@@ -331,6 +334,10 @@ export default function VideoPlayer({
         if (data.fatal) setFailure({ kind: 'error', message: 'تعذّر تشغيل هذا البث' });
       });
       hlsRef.current = hls;
+    };
+    // hls.js is fetched on demand; without MSE support it falls back to native playback.
+    if (isHls) {
+      loadHls().then(attachHls).catch(() => { if (!cancelled) setFailure({ kind: 'error', message: 'تعذّر تشغيل هذا البث' }); });
     } else {
       video.src = url;
       autoStart();
@@ -349,6 +356,7 @@ export default function VideoPlayer({
     };
     video.addEventListener('loadedmetadata', onMeta, { once: true });
     return () => {
+      cancelled = true;
       video.removeEventListener('loadedmetadata', onMeta);
       if (hlsRef.current) { hlsRef.current.destroy(); hlsRef.current = null; }
     };

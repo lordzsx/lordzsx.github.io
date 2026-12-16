@@ -280,7 +280,7 @@ export default function InfoPages() {
 
         <section id="about" className="scroll-mt-24 mt-4 rounded-2xl border border-border/40 bg-card p-5">
           <div className="flex items-center gap-3">
-            <img src="/my-zord-logo-160.jpg" alt="" className="h-12 w-12 rounded-xl" />
+            <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="h-12 w-12 rounded-xl" />
             <div>
               <h2 className="text-sm font-black text-foreground">عن My Zord</h2>
               <p className="mt-1 text-[10px] font-bold text-muted-foreground">الإصدار {APP_VERSION} · {APP_RELEASE_DATE}</p>

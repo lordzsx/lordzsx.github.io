@@ -51,7 +51,7 @@ export default function Characters() {
             >
               <div className="aspect-[3/4] relative overflow-hidden">
                 {char.imageUrl ? (
-                  <img src={char.imageUrl} alt={char.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
+                  <img decoding="async" src={char.imageUrl} alt={char.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                 ) : (
                   <div className="w-full h-full bg-gradient-to-b from-crimson/10 to-charcoal flex items-center justify-center">
                     <span className="text-3xl font-bold text-muted-foreground/20">{char.name?.charAt(0)}</span>

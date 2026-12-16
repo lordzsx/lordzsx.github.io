@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Menu, Search } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import GlobalSearch from './GlobalSearch';
 import NotificationsBell from './NotificationsBell';
-import NovaPanel from './NovaPanel';
+// The AI panel (and its Markdown renderer) loads only the first time it is opened.
+const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
 import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
 
@@ -18,6 +19,8 @@ export default function ZordHeader() {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
+  const [novaLoaded, setNovaLoaded] = useState(false);
+  useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
   const { toast } = useToast();
   const adultPress = useRef(null);
   const adultFired = useRef(false);
@@ -106,7 +109,7 @@ export default function ZordHeader() {
           onClick={onLogoClick}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <img src="/my-zord-logo-160.jpg" alt="My Zord" width={38} height={38} draggable={false}
+          <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" width={38} height={38} draggable={false}
             style={{ borderRadius: 11, boxShadow: '0 0 14px rgba(220,20,60,0.45)', border: '1px solid rgba(220,20,60,0.35)' }} />
           <span className="font-black select-none" style={{ fontSize: 19, letterSpacing: 0.5, lineHeight: 1 }}>
             <span style={{ color: '#ffffff' }}>My </span>
@@ -162,7 +165,11 @@ export default function ZordHeader() {
 
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <GlobalSearch open={searchOpen} onClose={() => setSearchOpen(false)} />
-      <NovaPanel open={novaOpen} onClose={() => setNovaOpen(false)} />
+      {novaLoaded && (
+        <Suspense fallback={null}>
+          <NovaPanel open={novaOpen} onClose={() => setNovaOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

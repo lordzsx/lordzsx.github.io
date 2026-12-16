@@ -137,7 +137,7 @@ function NotifCard({ n, onGo, onRemove }) {
     >
       {/* App line: logo • name • kind • time */}
       <div className="flex items-center gap-1.5 mb-1.5">
-        <img src="/my-zord-logo-160.jpg" alt="" className="w-4 h-4 rounded" />
+        <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="w-4 h-4 rounded" />
         <span className="text-[10px] font-bold text-foreground/80">My Zord</span>
         {kind && <span className="text-[10px] text-muted-foreground">• {kind}</span>}
         <span className="text-[10px] text-muted-foreground">• {timeAgo(n.createdAt)}</span>
@@ -149,7 +149,7 @@ function NotifCard({ n, onGo, onRemove }) {
           <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{n.message}</p>
         </div>
         {n.imageUrl && (
-          <img src={n.imageUrl} alt="" className="w-11 h-11 flex-shrink-0 rounded-lg object-cover border border-border/30" loading="lazy" />
+          <img decoding="async" src={n.imageUrl} alt="" className="w-11 h-11 flex-shrink-0 rounded-lg object-cover border border-border/30" loading="lazy" />
         )}
         <button
           onClick={(e) => onRemove(e, n.id)}

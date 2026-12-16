@@ -159,7 +159,7 @@ export default function QuickActionsHost() {
             <div className="flex items-center gap-3 p-4 border-b border-border/20">
               <div className="w-11 h-14 rounded-lg overflow-hidden bg-muted/20 flex-shrink-0">
                 {norm.imageUrl
-                  ? <img src={norm.imageUrl} alt={norm.title} className="w-full h-full object-cover" />
+                  ? <img decoding="async" src={norm.imageUrl} alt={norm.title} className="w-full h-full object-cover" />
                   : <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 font-black text-lg">{norm.title?.charAt(0)}</div>}
               </div>
               <div className="flex-1 min-w-0">

@@ -175,6 +175,27 @@ export function updateItem(section, id, updates) {
   if (_useCloud) updateLibraryItem(section, id, updates).catch(() => {});
 }
 
+/**
+ * Apply different updates to many items with ONE local save and ONE re-render
+ * (instead of one full-library save + re-render per item). Cloud writes are
+ * sent in the background a few at a time.
+ */
+export function updateItemsBatch(section, updatesById) {
+  if (!updatesById || !updatesById.size) return;
+  const data = loadLocalData();
+  data[section] = (data[section] || []).map(item => (updatesById.has(item.id) ? { ...item, ...updatesById.get(item.id) } : item));
+  saveData(data);
+  if (!_useCloud) return;
+  const queue = [...updatesById.entries()];
+  const worker = async () => {
+    while (queue.length) {
+      const [id, updates] = queue.shift();
+      try { await updateLibraryItem(section, id, updates); } catch { /* keep local data */ }
+    }
+  };
+  for (let i = 0; i < Math.min(4, queue.length); i++) worker();
+}
+
 // ─── Bulk update ──────────────────────────────────────────────────────────────
 
 export function bulkUpdateItems(section, ids, updates) {

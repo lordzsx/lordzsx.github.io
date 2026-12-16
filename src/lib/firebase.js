@@ -14,7 +14,7 @@ const app = initializeApp(firebaseConfig);
 // Messaging is only available in browsers that support the FCM Web SDK.
 // Fall back to a no-op when unsupported (e.g. Safari, in-app preview).
 let messaging = null;
-isSupported()
+const ready = isSupported()
   .then((ok) => {
     if (ok) messaging = getMessaging(app);
   })
@@ -47,4 +47,10 @@ export async function getFCMToken() {
 export function onForegroundMessage(callback) {
   if (!messaging) return () => {};
   return onMessage(messaging, callback);
+}
+
+/** Like onForegroundMessage, but waits until messaging support has been detected. */
+export async function subscribeForeground(callback) {
+  await ready;
+  return onForegroundMessage(callback);
 }

@@ -84,7 +84,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
             <div className="flex gap-2 overflow-x-auto px-4 pb-4 justify-center" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }} onClick={e => e.stopPropagation()}>
               {list.map((u, k) => (
                 <button key={u + k} onClick={() => setI(k)} className={`relative flex-shrink-0 w-12 h-16 rounded-lg overflow-hidden border-2 ${k === i ? 'border-[#DC143C]' : 'border-transparent opacity-60'}`}>
-                  <img src={u} alt="" loading="lazy" className="w-full h-full object-cover" />
+                  <img decoding="async" src={u} alt="" loading="lazy" className="w-full h-full object-cover" />
                   {k === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-white font-bold">الأحدث</span>}
                 </button>
               ))}

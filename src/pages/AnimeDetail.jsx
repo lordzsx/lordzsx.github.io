@@ -1,7 +1,5 @@
-import { useMemo, useState, useEffect, useCallback, useRef } from 'react';
-import VideoPlayer from '../components/VideoPlayer';
+import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import LibraryButton from '../components/LibraryButton';
-import MangaReader from '../components/MangaReader';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang } from '../lib/mangadex';
@@ -26,6 +24,20 @@ import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotific
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
+
+// Heavy, on-demand parts of the work page load as separate chunks.
+const loadVideoPlayer = () => import('../components/VideoPlayer');
+const loadMangaReader = () => import('../components/MangaReader');
+const loadSmartSource = () => import('../components/SmartSource');
+const VideoPlayer = lazy(loadVideoPlayer);
+const MangaReader = lazy(loadMangaReader);
+const SmartSource = lazy(loadSmartSource);
+const OverlayFallback = () => (
+  <div className="fixed inset-0 z-[90] bg-black flex items-center justify-center">
+    <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
+  </div>
+);
+const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
 
 /** Text + artwork for the share card of a work page. */
 function buildShareOpts({ item, bundle, type, id, isAnime }) {
@@ -55,7 +67,6 @@ import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
-import SmartSource from '../components/SmartSource';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
 import { getWorkCharacters } from '../lib/characters';
@@ -861,6 +872,20 @@ export default function AnimeDetail() {
 
   // ── Render guards ───────────────────────────────────────────────────────────
   // Skeleton of the hero + tabs, so the page has shape while it loads.
+  // Warm the on-demand chunks while the page is idle so play/read opens instantly.
+  useEffect(() => {
+    if (!item?.title) return undefined;
+    const conn = navigator.connection;
+    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return undefined;
+    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2500));
+    const cancel = window.cancelIdleCallback || clearTimeout;
+    const h = idle(() => {
+      (isAnime ? loadVideoPlayer() : loadMangaReader()).catch(() => {});
+      loadSmartSource().catch(() => {});
+    }, { timeout: 5000 });
+    return () => cancel(h);
+  }, [item?.title, isAnime]);
+
   // Pre-render the share card once the work is loaded, so tapping "share"
   // opens the share sheet instantly with the image attached.
   useEffect(() => {
@@ -965,7 +990,7 @@ export default function AnimeDetail() {
       <div className="relative overflow-hidden">
         {image && (
           <>
-            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
+            <img decoding="async" src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
             <div className="absolute inset-0 bg-gradient-to-t from-red-950/25 via-transparent to-transparent" />
           </>
@@ -983,7 +1008,7 @@ export default function AnimeDetail() {
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
             >
               {image && !posterBroken
-                ? <img src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
+                ? <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
                 : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
               }
               <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
@@ -1218,6 +1243,7 @@ export default function AnimeDetail() {
           return (
             <div className="mb-8">
               <div id="zord-player-anchor" className="rounded-3xl shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
+                <Suspense fallback={<PlayerFallback />}>
                 <VideoPlayer
                   malId={String(id)}
                   animeTitle={item.title}
@@ -1230,6 +1256,7 @@ export default function AnimeDetail() {
                   onEpisodeChange={setCurEp}
                   onBack={() => setActiveTab('overview')}
                 />
+                </Suspense>
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
                 onPlay={openEpisode}
@@ -1393,6 +1420,7 @@ export default function AnimeDetail() {
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
       {sourceOpen && (
+        <Suspense fallback={<OverlayFallback />}>
         <SmartSource
           open
           auto
@@ -1415,9 +1443,11 @@ export default function AnimeDetail() {
           }}
           onClose={() => setSourceOpen(null)}
         />
+        </Suspense>
       )}
 
       {readerOpen && (
+        <Suspense fallback={<OverlayFallback />}>
         <MangaReader
           pages={readerLoading ? [] : readerPages}
           genres={item.genres}
@@ -1477,6 +1507,7 @@ export default function AnimeDetail() {
           nextLabel={readingList[currentChapterIdx + 1] ? `الفصل ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
           loadNextChapter={loadNextChapterForReader}
         />
+        </Suspense>
       )}
 
 
@@ -1508,7 +1539,7 @@ function CharCard({ c }) {
     >
       <div className="relative w-12 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20 ring-1 ring-white/5">
         {char.images?.jpg?.image_url
-          ? <img src={char.images.jpg.image_url} alt={char.name} className="w-full h-full object-cover" loading="lazy" />
+          ? <img decoding="async" src={char.images.jpg.image_url} alt={char.name} className="w-full h-full object-cover" loading="lazy" />
           : <div className="w-full h-full flex items-center justify-center"><span className="text-muted-foreground/30 text-lg font-bold">{char.name?.charAt(0)}</span></div>
         }
       </div>

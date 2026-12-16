@@ -159,7 +159,7 @@ export default function EpisodeList({
                 <button onClick={() => onPlay(n)} className="flex-1 min-w-0 h-full flex items-center gap-2.5 text-right">
                   <span className="relative w-16 h-9 flex-shrink-0 rounded-lg overflow-hidden bg-[#22252b]">
                     <span className="absolute inset-0 flex items-center justify-center text-white/30 text-sm font-black tabular-nums">{n}</span>
-                    {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                    {thumb && <img decoding="async" src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                     {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={16} className="text-white" /></span>}
                     {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                   </span>
@@ -185,7 +185,7 @@ export default function EpisodeList({
                 <button onClick={() => onPlay(n)} className="block w-full text-right">
                   <span className="relative block w-full aspect-video overflow-hidden bg-[#22252b]">
                     <span className="absolute inset-0 flex items-center justify-center text-white/30 text-lg font-black tabular-nums">{n}</span>
-                    {thumb && <img src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
+                    {thumb && <img decoding="async" src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
                     {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={22} className="text-white" /></span>}
                     {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                   </span>

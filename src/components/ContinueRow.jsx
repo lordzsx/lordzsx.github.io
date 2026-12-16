@@ -24,7 +24,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
                 className="block w-full text-right"
               >
                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
-                  {it.imageUrl && <img src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
+                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
                     {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}

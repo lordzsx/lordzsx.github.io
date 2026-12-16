@@ -102,7 +102,7 @@ export default function SplashScreen({ ready = false, onDone }) {
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 42%, rgba(120,0,18,.22) 0%, #050505 52%, #000 100%)' }} />
 
       <div className="zord-logo-wrap" style={{ position: 'relative', width: 'min(94vw, 440px)', animation: 'zord-splash-in .5s ease-out both' }}>
-        <img
+        <img decoding="async"
           src={logo}
           alt="My Zord"
           width={760}

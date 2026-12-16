@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
-import { getSection, toggleFavorite, deleteItem, updateItem, setNotifEnabled, useLibraryVersion } from '../lib/storage';
+import { getSection, toggleFavorite, deleteItem, updateItemsBatch, setNotifEnabled, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
@@ -276,10 +276,14 @@ export default function Library() {
 
   const handleBulkApply = (status) => {
     const byId = new Map(allItems.map(i => [i.id, i.section]));
+    // One save + one re-render per section, not one per selected item.
+    const perSection = new Map();
     selectedIds.forEach(id => {
       const sec = byId.get(id) || (section === 'all' ? 'anime' : section);
-      updateItem(sec, id, { status: mapStatusForSection(status, sec) });
+      if (!perSection.has(sec)) perSection.set(sec, new Map());
+      perSection.get(sec).set(id, { status: mapStatusForSection(status, sec) });
     });
+    perSection.forEach((updates, sec) => updateItemsBatch(sec, updates));
     setSelectedIds([]);
     setSelectionMode(false);
     setRefresh(r => r + 1);

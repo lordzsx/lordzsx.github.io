@@ -90,7 +90,7 @@ function FeaturedHero({ items }) {
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className="absolute inset-0"
         >
-          {img && <img src={img} alt={getDisplayTitle(it)} className="w-full h-full object-cover" />}
+          {img && <img decoding="async" src={img} alt={getDisplayTitle(it)} className="w-full h-full object-cover" />}
         </motion.div>
       </AnimatePresence>
       {/* Cinematic overlays */}

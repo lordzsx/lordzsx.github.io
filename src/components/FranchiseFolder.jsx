@@ -171,7 +171,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
               {/* Header */}
               <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 border-b border-border/25" style={{ background: 'rgba(10,10,10,0.97)', backdropFilter: 'blur(18px)' }}>
                 <div className="w-10 h-14 rounded-lg overflow-hidden bg-muted/20 flex-shrink-0">
-                  {coverImg && <img src={coverImg} alt="" className="w-full h-full object-cover" />}
+                  {coverImg && <img decoding="async" src={coverImg} alt="" className="w-full h-full object-cover" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black text-white line-clamp-1">{seriesName}</p>

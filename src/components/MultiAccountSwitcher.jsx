@@ -114,7 +114,7 @@ export default function MultiAccountSwitcher({ currentUser }) {
                       {/* Avatar */}
                       <div className="w-10 h-10 rounded-full flex-shrink-0 overflow-hidden flex items-center justify-center bg-[#2a2a2a] border border-border/30">
                         {account.avatar
-                          ? <img src={account.avatar} alt={account.name} className="w-full h-full object-cover" />
+                          ? <img decoding="async" src={account.avatar} alt={account.name} className="w-full h-full object-cover" />
                           : <span className="text-sm font-bold text-white/50">{initials(account.name)}</span>
                         }
                       </div>

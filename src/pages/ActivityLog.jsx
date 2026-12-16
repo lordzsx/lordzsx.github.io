@@ -134,7 +134,7 @@ export default function ActivityLog() {
               {/* Poster */}
               <div className="w-14 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-muted/20">
                 {item.imageUrl ? (
-                  <img src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                  <img decoding="async" src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     {item.section === 'manga' ? <BookOpen size={18} className="text-muted-foreground/30" /> : <Tv size={18} className="text-muted-foreground/30" />}

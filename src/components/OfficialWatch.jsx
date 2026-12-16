@@ -116,7 +116,7 @@ export default function OfficialWatch({ malId, title, episodeCount }) {
               {episodes.map((ep, i) => (
                 <button key={ep.videoId} onClick={() => startAt(i)}
                   className="relative flex-shrink-0 w-[74px] rounded-lg overflow-hidden border border-border/40 group">
-                  <img src={ep.thumb} alt="" loading="lazy" className="w-full h-[44px] object-cover" />
+                  <img decoding="async" src={ep.thumb} alt="" loading="lazy" className="w-full h-[44px] object-cover" />
                   <span className="absolute inset-0 bg-black/35 flex items-center justify-center">
                     <span className="w-6 h-6 rounded-full bg-white/90 text-black flex items-center justify-center group-active:scale-90 transition-transform">
                       <Play size={11} fill="currentColor" />

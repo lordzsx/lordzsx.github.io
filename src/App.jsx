@@ -12,13 +12,15 @@ import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback, useSyncExternalStore } from 'react';
-import { onForegroundMessage } from '@/lib/firebase';
 import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
 import Layout from './components/Layout';
 import WelcomeVideo from './components/WelcomeVideo';
-import UpdatePopup from './components/UpdatePopup';
+import { APP_VERSION as CURRENT_VERSION } from './lib/releaseNotes';
+// The changelog popup (and the changelog data) download only when this version is unseen.
+const UpdatePopup = lazy(() => import('./components/UpdatePopup'));
+const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_version') !== CURRENT_VERSION; } catch { return false; } };
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import MultiSelectBar from './components/MultiSelectBar';
@@ -317,10 +319,15 @@ function App() {
       Notification.requestPermission().catch(() => {});
     }
     // Foreground message handler
+    // Firebase messaging loads in the background, off the startup path.
     let unsubscribe;
-    try {
-      unsubscribe = onForegroundMessage(handleIncomingFCMMessage);
-    } catch {}
+    let disposed = false;
+    const fcmTimer = setTimeout(() => {
+      import('@/lib/firebase')
+        .then((m) => m.subscribeForeground(handleIncomingFCMMessage))
+        .then((u) => { if (disposed) u?.(); else unsubscribe = u; })
+        .catch(() => {});
+    }, 4000);
 
     // Disable native long-press context menu on ALL images (Copy/Download/Share image)
     // No native long-press menu anywhere (it offers Google Lens / Search);
@@ -333,6 +340,8 @@ function App() {
     document.addEventListener('contextmenu', preventImgMenu);
 
     return () => {
+      disposed = true;
+      clearTimeout(fcmTimer);
       if (unsubscribe) unsubscribe();
       document.removeEventListener('contextmenu', preventImgMenu);
     };
@@ -524,8 +533,8 @@ function App() {
         )}
 
         {/* Update popup — shown once after a new confirmed version, before the main app */}
-        {!showSplash && (!isPinEnabled() || pinUnlocked) && !showWelcome && (
-          <UpdatePopup />
+        {!showSplash && (!isPinEnabled() || pinUnlocked) && !showWelcome && hasUnseenVersion() && (
+          <Suspense fallback={null}><UpdatePopup /></Suspense>
         )}
 
         <ForceUpdate />

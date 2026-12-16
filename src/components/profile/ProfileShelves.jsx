@@ -46,7 +46,7 @@ function Cover({ item, sub, onClick }) {
     <button onClick={onClick} className="w-[92px] flex-shrink-0 text-right">
       <div className="aspect-[2/3] rounded-xl overflow-hidden bg-muted/30 border border-border/30">
         {item.imageUrl
-          ? <img src={item.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
+          ? <img decoding="async" src={item.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />
           : <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 font-black">{(item.title || 'Z')[0]}</div>}
       </div>
       <p className="text-[11px] font-bold text-foreground line-clamp-2 leading-snug mt-1.5" dir="auto">{item.title}</p>
@@ -139,7 +139,7 @@ export default function ProfileShelves({ anime, manga }) {
             <button key={a.id} onClick={() => a.malId && navigate(workPath(a.section, a.malId))}
               className="w-full flex items-center gap-3 rounded-xl px-1.5 py-1.5 hover:bg-white/[0.03] text-right">
               <div className="w-9 h-12 rounded-lg overflow-hidden bg-muted/30 flex-shrink-0">
-                {a.imageUrl && <img src={a.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                {a.imageUrl && <img decoding="async" src={a.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-foreground truncate" dir="auto">{a.title}</p>

@@ -6,7 +6,7 @@
  * the remote HTML, only renders the extracted media URLs in its own UI.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Hls from 'hls.js';
+import { loadHls } from '../lib/loadHls';
 import {
   ChevronLeft, Film, Loader2, RefreshCw, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink,
@@ -92,17 +92,22 @@ function SmartVideo({ media, onClose, onBack, title, currentUrl, onProgress, onC
     el.addEventListener('timeupdate', onTime);
     el.addEventListener('ended', onEnded);
     let hls;
+    let cancelled = false;
     if (/\.m3u8(\?|$)/i.test(media.url) && !el.canPlayType('application/vnd.apple.mpegurl')) {
-      if (Hls.isSupported()) {
-        hls = new Hls({ enableWorker: true });
-        hls.loadSource(media.url);
-        hls.attachMedia(el);
-        hls.on(Hls.Events.ERROR, (_e, data) => { if (data?.fatal) setError('تعذّر تشغيل هذا الرابط داخل التطبيق.'); });
-      } else {
-        setError('المتصفح لا يدعم هذا النوع من البث.');
-      }
+      loadHls().then((Hls) => {
+        if (cancelled) return;
+        if (Hls.isSupported()) {
+          hls = new Hls({ enableWorker: true });
+          hls.loadSource(media.url);
+          hls.attachMedia(el);
+          hls.on(Hls.Events.ERROR, (_e, data) => { if (data?.fatal) setError('تعذّر تشغيل هذا الرابط داخل التطبيق.'); });
+        } else {
+          setError('المتصفح لا يدعم هذا النوع من البث.');
+        }
+      }).catch(() => { if (!cancelled) setError('تعذّر تشغيل هذا الرابط داخل التطبيق.'); });
     }
     return () => {
+      cancelled = true;
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('ended', onEnded);
       hls?.destroy();
@@ -735,7 +740,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
             <p className="text-[10px] text-white/40 px-1 mb-1 flex items-center gap-1"><Sparkles size={11} /> اختر العمل المطابق، ثم سنعرض فصوله فقط.</p>
             {works.map((w) => (
               <button key={w.url} onClick={() => openWork(w)} className="w-full flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.07] p-2.5 text-right active:scale-[0.99] transition-transform">
-                {w.image ? <img src={w.image} alt="" className="w-11 h-14 rounded-lg object-cover bg-white/10 flex-shrink-0" /> : <div className="w-11 h-14 rounded-lg bg-white/[0.07] flex items-center justify-center flex-shrink-0"><BookOpen size={17} className="text-white/30" /></div>}
+                {w.image ? <img decoding="async" src={w.image} alt="" className="w-11 h-14 rounded-lg object-cover bg-white/10 flex-shrink-0" /> : <div className="w-11 h-14 rounded-lg bg-white/[0.07] flex items-center justify-center flex-shrink-0"><BookOpen size={17} className="text-white/30" /></div>}
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white line-clamp-2">{w.title}</p>
                   <p className="text-[10px] text-white/35 mt-0.5">{hostOf(w.url)}</p>

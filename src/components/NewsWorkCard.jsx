@@ -79,7 +79,7 @@ export default function NewsWorkCard({ work }) {
   return (
     <section className="mt-8 rounded-3xl bg-[#13161b] border border-white/[0.08] overflow-hidden">
       <div className="flex gap-3.5 p-4">
-        {cover && <img src={cover} alt="" loading="lazy" className="w-24 aspect-[2/3] rounded-xl object-cover flex-shrink-0" />}
+        {cover && <img decoding="async" src={cover} alt="" loading="lazy" className="w-24 aspect-[2/3] rounded-xl object-cover flex-shrink-0" />}
         <div className="min-w-0 flex-1">
           <p className="text-[10px] font-bold text-emerald-400 mb-1">عن {isAnime ? 'الأنمي' : 'المانجا'}</p>
           <h3 className="text-[15px] font-black text-white leading-snug" dir="auto">{getDisplayTitle(d)}</h3>

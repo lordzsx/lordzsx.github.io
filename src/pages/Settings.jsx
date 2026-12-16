@@ -4,7 +4,8 @@ import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
 import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
-import { APP_VERSION, APP_RELEASE_DATE, RELEASE_HISTORY } from '../lib/releaseNotes';
+import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
+import { RELEASE_HISTORY } from '../lib/releaseHistory';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import AnnouncePanel from '@/components/community/AnnouncePanel';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -564,7 +565,7 @@ export default function Settings() {
       {/* ── About ── */}
       <Section id="about" title="حول التطبيق" icon={Info} delay={0.18}>
         <div className="flex items-center gap-3 mb-3">
-          <img src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
+          <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
           <div>
             <p className="text-base font-black"><span className="text-white">My </span><span style={{ color: '#E8203A' }}>Zord</span></p>
             <p className="text-[11px] text-muted-foreground">أرشيفك الشخصي للأنمي والمانجا والمانهوا والمانها</p>

@@ -213,7 +213,7 @@ function ChronoCard({ item, i, section, onClick }) {
     >
       {img && <div className="absolute inset-0 opacity-[0.12] blur-2xl scale-110 pointer-events-none" style={{ backgroundImage: `url(${img})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
       <div className="relative w-[104px] flex-shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-muted/30 border border-border/40">
-        {img && <img src={img} alt="" className="w-full h-full object-cover" loading="lazy" draggable={false} />}
+        {img && <img decoding="async" src={img} alt="" className="w-full h-full object-cover" loading="lazy" draggable={false} />}
         {isNew && <span className="absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-neon text-primary-foreground">جديد</span>}
         {item.score ? (
           <span data-score className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-md px-1.5 py-0.5 bg-black/70 text-[10px] font-black text-white">

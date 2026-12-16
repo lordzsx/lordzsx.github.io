@@ -60,7 +60,7 @@ export default function SelectableItemCard({
       {/* Image */}
       <div className="aspect-[3/4] relative overflow-hidden bg-muted/20">
         {item.imageUrl && !imgError ? (
-          <img
+          <img decoding="async"
             src={item.imageUrl}
             alt={item.title}
             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"

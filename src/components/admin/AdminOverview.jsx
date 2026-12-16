@@ -115,7 +115,7 @@ export default function AdminOverview() {
               <div key={t.id} className="flex items-center gap-3">
                 <span className="text-xs font-black text-muted-foreground w-5">{i + 1}</span>
                 <div className="w-8 h-10 rounded-md overflow-hidden bg-muted/20 flex-shrink-0">
-                  {t.imageUrl && <img src={t.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                  {t.imageUrl && <img decoding="async" src={t.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
                 </div>
                 <p className="text-xs font-medium text-foreground flex-1 line-clamp-1">{t.title || t.id}</p>
                 <span className="text-[10px] font-bold text-primary flex items-center gap-1">

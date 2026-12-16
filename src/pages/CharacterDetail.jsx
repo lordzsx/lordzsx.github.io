@@ -96,7 +96,7 @@ export default function CharacterDetail() {
       <div className="relative min-h-[280px] overflow-hidden">
         {image && (
           <>
-            <img src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-40" />
+            <img decoding="async" src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-110 blur-md opacity-40" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/70 to-background" />
           </>
         )}
@@ -115,7 +115,7 @@ export default function CharacterDetail() {
           {image && (
             <button onClick={() => setViewer(true)} aria-label="عرض الصور"
               className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-red-500 shadow-2xl shadow-red-900/50 active:scale-95 transition-transform">
-              <img src={image} alt={nameEn} className="w-full h-full object-cover" />
+              <img decoding="async" src={image} alt={nameEn} className="w-full h-full object-cover" />
               {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{pics.length} صور</span>}
             </button>
           )}
@@ -140,7 +140,7 @@ export default function CharacterDetail() {
             </p>
             <div className="flex items-center gap-3">
               {work.entry?.images?.jpg?.image_url && (
-                <img
+                <img decoding="async"
                   src={work.entry.images.jpg.image_url}
                   alt={work.entry.title}
                   className="w-12 h-16 rounded-lg object-cover border border-border/40 flex-shrink-0"
@@ -163,7 +163,7 @@ export default function CharacterDetail() {
             </p>
             <div className="flex items-center gap-3">
               {va.person?.images?.jpg?.image_url && (
-                <img
+                <img decoding="async"
                   src={va.person.images.jpg.image_url}
                   alt={va.person.name}
                   className="w-10 h-10 rounded-full object-cover border border-border/40 flex-shrink-0"
@@ -185,7 +185,7 @@ export default function CharacterDetail() {
               {char.anime.map((a, i) => (
                 <div key={i} className="flex-shrink-0 w-16 text-center">
                   {a.entry?.images?.jpg?.image_url && (
-                    <img src={a.entry.images.jpg.image_url} alt={a.entry.title}
+                    <img decoding="async" src={a.entry.images.jpg.image_url} alt={a.entry.title}
                       className="w-16 h-20 rounded-lg object-cover border border-border/30 mb-1" />
                   )}
                   <p className="text-[8px] text-muted-foreground line-clamp-2">{a.entry?.title}</p>
@@ -248,7 +248,7 @@ export default function CharacterDetail() {
               {char.voices.map((v, i) => (
                 <div key={i} className="flex items-center gap-3">
                   {v.person?.images?.jpg?.image_url && (
-                    <img src={v.person.images.jpg.image_url} alt={v.person.name}
+                    <img decoding="async" src={v.person.images.jpg.image_url} alt={v.person.name}
                       className="w-8 h-8 rounded-full object-cover border border-border/30 flex-shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">

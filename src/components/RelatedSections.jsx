@@ -59,7 +59,7 @@ function ContentCard({ item, type, onClick }) {
       >
         <div className="aspect-[3/4] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-2">
           {img ? (
-            <img src={img} alt={item.title || item.name} className="w-full h-full object-cover" loading="lazy" />
+            <img decoding="async" src={img} alt={item.title || item.name} className="w-full h-full object-cover" loading="lazy" />
           ) : (
             <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#1a1a1a]">
               <Loader2 size={14} className="text-white/20 animate-spin" />

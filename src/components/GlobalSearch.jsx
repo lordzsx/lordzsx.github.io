@@ -349,7 +349,7 @@ function ResultRow({ item, type, onGo, entry }) {
       className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/20 transition-colors text-right touch-manipulation"
     >
       <div className="w-10 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20">
-        {image && <img src={image} alt={item.title} className="w-full h-full object-cover" loading="lazy" />}
+        {image && <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" loading="lazy" />}
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-sm font-bold text-foreground line-clamp-1">{getDisplayTitle(item)}</p>
@@ -371,7 +371,7 @@ function CharCard({ c, onGo }) {
       className="flex-shrink-0 flex flex-col items-center gap-1.5 p-2 rounded-xl bg-yellow-400/5 border border-yellow-400/20 hover:border-yellow-400/50 transition-all w-20 touch-manipulation"
     >
       <div className="w-14 h-14 rounded-full overflow-hidden bg-muted/20 border-2 border-yellow-400/30">
-        {img && <img src={img} alt={char.name} className="w-full h-full object-cover" loading="lazy" />}
+        {img && <img decoding="async" src={img} alt={char.name} className="w-full h-full object-cover" loading="lazy" />}
       </div>
       <p className="text-[10px] font-bold text-yellow-300 line-clamp-2 text-center leading-tight">{char.name}</p>
     </button>

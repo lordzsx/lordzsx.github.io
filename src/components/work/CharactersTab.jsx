@@ -9,7 +9,7 @@ function Card({ name, img, sub, onClick, wide }) {
   return (
     <button onClick={onClick}
       className={`relative flex-shrink-0 ${wide ? 'w-full' : 'w-[31vw] max-w-[150px]'} aspect-[3/4] rounded-2xl overflow-hidden bg-[#1a1d22] text-right active:scale-[0.97] transition-transform`}>
-      {img ? <img src={img} alt={name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
+      {img ? <img decoding="async" src={img} alt={name} loading="lazy" className="absolute inset-0 w-full h-full object-cover" />
         : <span className="absolute inset-0 flex items-center justify-center text-3xl text-white/15 font-black">{name?.charAt(0)}</span>}
       <span className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 to-transparent" />
       <span className="absolute inset-x-0 bottom-0 p-2.5">

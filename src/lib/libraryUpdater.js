@@ -14,7 +14,7 @@
  * app-open companion check so users never wait for the periodic window.
  */
 
-import { getSection, updateItem, addNotification, isNotifEnabled } from './storage';
+import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
 import { isAiringNow, WATCHING_STATUSES } from './workState';
 import { dispatch } from './notificationService';
 
@@ -117,6 +117,7 @@ export async function updateLibraryOnce() {
         // keep existing data for this chunk
       }
     }
+    const pending = new Map();
     for (const item of stale) {
       try {
         const m = media.get(String(item.malId));
@@ -183,11 +184,12 @@ export async function updateLibraryOnce() {
         }
 
         updates.lastUpdated = new Date().toISOString();
-        updateItem(section, item.id, updates);
+        pending.set(item.id, updates);
       } catch {
         // keep existing data — do not change anything on failure
       }
     }
+    updateItemsBatch(section, pending);
   }
   saveSent(sent);
 }

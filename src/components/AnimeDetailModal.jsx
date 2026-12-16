@@ -96,7 +96,7 @@ export default function AnimeDetailModal({ item, onClose }) {
           {/* Hero image */}
           <div className="relative h-52 lg:h-64 overflow-hidden rounded-t-3xl lg:rounded-t-2xl">
             {image ? (
-              <img src={image} alt={item.title} className="w-full h-full object-cover" />
+              <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" />
             ) : (
               <div className="w-full h-full bg-gradient-to-b from-deep-sea to-charcoal" />
             )}
