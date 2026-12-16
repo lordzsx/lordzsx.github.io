@@ -5,7 +5,7 @@ import MangaReader from '../components/MangaReader';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang } from '../lib/mangadex';
-import { saveContinue, getContinueFor } from '../lib/continueStore';
+import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import WhereToWatch from '../components/WhereToWatch';
@@ -43,7 +43,7 @@ import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork'
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
 import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
-import { langRank, orderSources, sourceChapterMap, sourceForChapter } from '../lib/sourcePick';
+import { orderSources, sourceChapterMap, sourceForChapter } from '../lib/sourcePick';
 import { BarChart3, Check, ListChecks, X } from 'lucide-react';
 
 // Release status in Arabic for both anime (Jikan "… Airing") and
@@ -407,8 +407,7 @@ export default function AnimeDetail() {
   // A readable MangaDex chapter in another language must not hide the source
   // edition in the language the reader actually selected.
   const shouldOpenSource = (chapter, src) => Boolean(src) && (
-    langRank(src.group.source.lang, chLang) === 0
-    || !chapter?.pages
+    !chapter?.pages
     || Boolean(chapter?.externalUrl)
     || chapter?.lang !== chLang
   );
@@ -493,6 +492,11 @@ export default function AnimeDetail() {
   // One tap on an episode: resolve the exact number in the public sources,
   // prefer the in-app player/reader, and only fall back to an external page.
   const openEpisode = useCallback((n) => {
+    ensureContinue({
+      type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
+      imageUrl: getBestImage(item?.images), unit: 'episode', number: n, time: 0,
+      duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+    });
     setCurEp(n);
     setRequestedEp({ ep: n, n: Date.now() });
     const match = animeSourceMap.get(Number(n));
@@ -545,6 +549,11 @@ export default function AnimeDetail() {
   const openChapter = useCallback(async (idx, page = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
+    ensureContinue({
+      type: 'manga', malId: String(id), title: getDisplayTitle(item || {}),
+      imageUrl: getBestImage(item?.images), unit: 'chapter',
+      number: chapter.chapter ?? chapter.num, page: 0, pages: chapter.pages || 1,
+    });
     const sourceMatch = Number.isFinite(Number(chapter.num ?? chapter.chapter))
       ? sourceForChapter(sourceGroups, chapter.num ?? chapter.chapter, chLang)
       : null;

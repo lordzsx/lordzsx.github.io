@@ -20,9 +20,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
-                onClick={() => navigate(`/discover/${isEpisode ? 'anime' : 'manga'}/${it.malId}?${isEpisode ? 'ep' : 'chapter'}=${it.number}`, {
-                  state: { autoTab: isEpisode ? 'episodes' : 'chapters' },
-                })}
+                onClick={() => navigate(`/discover/${isEpisode ? 'anime' : 'manga'}/${it.malId}`)}
                 className="block w-full text-right"
               >
                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">

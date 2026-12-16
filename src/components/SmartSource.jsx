@@ -14,7 +14,7 @@ import {
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
-import { saveContinue } from '../lib/continueStore';
+import { saveContinue, ensureContinue } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 
 const ACCENT = '#DC143C';
@@ -55,6 +55,11 @@ function StageShell({ children, title, subtitle, onClose, onBack, currentUrl, ex
           <p className="text-white/40 text-[10px] truncate">{subtitle}</p>
         </div>
         {extra}
+        {onBack && onClose && (
+          <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white flex-shrink-0">
+            <X size={18} />
+          </button>
+        )}
       </div>
       {children}
     </div>
@@ -122,12 +127,49 @@ function SmartVideo({ media, onClose, onBack, title, currentUrl, onProgress, onC
   );
 }
 
+const PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
+
+// Source players reject an iframe that is sandboxed from the first byte, but
+// they can still navigate the top window on a later tap. Load normally, then
+// lock the frame once its document is ready.
+function PlayerFrame({ src, title, className, style }) {
+  const [locked, setLocked] = useState(false);
+  return (
+    <iframe
+      key={src}
+      src={src}
+      title={title}
+      allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+      allowFullScreen
+      referrerPolicy="no-referrer"
+      sandbox={locked ? PLAYER_SANDBOX : undefined}
+      onLoad={() => setLocked(true)}
+      className={className}
+      style={style}
+    />
+  );
+}
+
+// A source player can call top.location on a tap. The app owns the top
+// window, so keep the browser's native leave guard active while it is open;
+// this prevents the source page from replacing My Zord.
+function useSourceNavigationGuard() {
+  useEffect(() => {
+    const guard = (event) => {
+      event.preventDefault();
+      event.returnValue = '';
+    };
+    window.addEventListener('beforeunload', guard);
+    return () => window.removeEventListener('beforeunload', guard);
+  }, []);
+}
+
 function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
+  useSourceNavigationGuard();
   return (
     <StageShell title={title} subtitle="مشغل المصدر فقط — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 bg-black min-h-0">
-        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen referrerPolicy="no-referrer" className="w-full h-full bg-black" />
+        <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
       </div>
     </StageShell>
   );
@@ -160,6 +202,7 @@ function SmartExternal({ media, onClose, onBack, title, sourceName, target }) {
 const FOCUS_HOST = /(^|\.)(anime4up\.(com|bond)|animee4up\.(com|bond)|9anime\.[a-z.]+|[a-z0-9-]+\.sy462wn\.shop)$/i;
 
 function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
+  useSourceNavigationGuard();
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
   const move = (d) => setOffset((v) => {
     const next = Math.max(0, Math.min(1400, v + d));
@@ -169,8 +212,7 @@ function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
   return (
     <StageShell title={title} subtitle="عرض مركّز على المشغل — حرّك الإطار إذا لزم" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
-        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-          allowFullScreen referrerPolicy="no-referrer"
+        <PlayerFrame key={media.url} src={media.url} title={title}
           className="absolute top-0 right-0 w-full border-0 bg-black"
           style={{ height: `calc(100dvh + ${offset}px)`, transform: `translateY(-${offset}px)` }} />
       </div>
@@ -247,6 +289,17 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     const number = chapter?.number ?? chapters[chapterIndex]?.number ?? target;
     saveContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number, page, pages: total });
   }, [malId, title, imageUrl, chapters, chapterIndex, target]);
+
+  // A source that plays inside an iframe cannot report video progress, but the
+  // work should still appear in «تابع» as soon as it is opened.
+  useEffect(() => {
+    if (!open || target == null || target === '') return;
+    if (isManga) {
+      ensureContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number: target, page: 0, pages: 1 });
+    } else {
+      ensureContinue({ type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode', number: target, time: 0, duration: episodeDuration || 0 });
+    }
+  }, [open, target, isManga, malId, title, imageUrl, episodeDuration]);
 
   const saveEpisodeProgress = useCallback((time, duration) => {
     if (!malId) return;

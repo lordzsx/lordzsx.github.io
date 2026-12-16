@@ -78,6 +78,16 @@ export async function hydrateContinueFromCloud() {
   }
 }
 
+/** Add a start entry only when this work has no saved progress yet. */
+export function ensureContinue(entry) {
+  if (!entry?.type || !entry?.malId || isBlockedStorageItem(entry)) return null;
+  const key = `${entry.type}:${entry.malId}`;
+  const existing = getContinueFor(entry.type, entry.malId);
+  if (existing) return existing;
+  saveContinue({ ...entry, key });
+  return getContinueFor(entry.type, entry.malId);
+}
+
 export function saveContinue(entry) {
   if (!entry?.type || !entry?.malId || isBlockedStorageItem(entry)) return;
   const uid = getCurrentUserId();
