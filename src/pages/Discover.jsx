@@ -167,25 +167,34 @@ export default function Discover() {
       await new Promise(r => setTimeout(r, 1200));
       return jikanList(path, jikanOpts);
     });
+    // One slow provider must not freeze the page while the others already
+    // have the next batch. Without this, Jikan's occasional multi-second
+    // stall made infinite scroll stop after the first couple of pages.
+    const timed = (p, ms = 7000) => new Promise((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error('search provider timeout')), ms);
+      p.then(v => { clearTimeout(timer); resolve(v); }, e => { clearTimeout(timer); reject(e); });
+    });
     const [jikan, anilist, kitsu] = await Promise.allSettled([
       // Text search must paginate from Jikan itself. Letting the AniList
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
-      jikanPage(),
-      searchAllNamesPage(term, type, 50, page),
-      searchKitsuPage(term, type, page, 20, signal),
+      timed(jikanPage(), 3000),
+      timed(searchAllNamesPage(term, type, 50, page)),
+      timed(searchKitsuPage(term, type, page, 20, signal)),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
     const a = anilist.status === 'fulfilled' ? anilist.value : null;
     const k = kitsu.status === 'fulfilled' ? kitsu.value : null;
     if (!j && !a && !k) throw (jikan.reason || anilist.reason || kitsu.reason || new Error('search failed'));
+    const total = j?.total ?? k?.total ?? a?.total ?? null;
     return {
       items: filterItems([...(k?.items || []), ...(a?.items || []), ...(j?.items || [])]),
-      // If Jikan fails or ends, the other providers' page info keeps the
-      // long tail reachable instead of ending at the first small batch.
-      hasNext: !!(j?.hasNext || a?.hasNext || k?.hasNext),
-      total: j?.total ?? k?.total ?? a?.total ?? null,
+      // A provider can report no next page after a rate-limit while its total
+      // still has thousands of matches. Keep paginating until that total is
+      // reached instead of stopping the search after the first few batches.
+      hasNext: !!(j?.hasNext || a?.hasNext || k?.hasNext || (total != null && total > page * 24)),
+      total,
       jikanUnavailable: !j,
     };
   }, [search, type]);
