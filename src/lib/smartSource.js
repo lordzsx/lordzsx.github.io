@@ -43,14 +43,20 @@ const cacheGet = (key) => {
 };
 
 /** Fetch a page through the reader service. `html` keeps the real markup. */
-export function smartPage(url, { html = true, fresh = false, waitFor = '', timeout = 30000, engine = '' } = {}) {
-  const key = `${html ? 'h' : 'm'}:${fresh ? 'f' : 'c'}:${engine}:${waitFor}:${url}`;
-  if (!fresh) {
+export function smartPage(url, { html = true, fresh = false, waitFor = '', timeout = 30000, engine = '', bridgeFirst = false, readerFirst = false, signal: outerSignal = null } = {}) {
+  const key = `${html ? 'h' : 'm'}:${fresh ? 'f' : 'c'}:${engine}:${waitFor}:${bridgeFirst ? 'b' : 'd'}:${url}`;
+  const cacheable = !fresh && !outerSignal;
+  if (cacheable) {
     const hit = cacheGet(key);
     if (hit) return hit;
   }
   const promise = (async () => {
     const ctrl = new AbortController();
+    const forwardAbort = () => ctrl.abort();
+    if (outerSignal) {
+      if (outerSignal.aborted) ctrl.abort();
+      else outerSignal.addEventListener('abort', forwardAbort, { once: true });
+    }
     const timer = setTimeout(() => ctrl.abort(), Math.max(8000, Number(timeout) || 30000));
     try {
       const directHeaders = {
@@ -60,17 +66,17 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
         ...(engine ? { 'x-engine': engine } : {}),
         ...(timeout ? { 'x-timeout': String(Math.ceil(timeout / 1000)) } : {}),
       };
-      const attempts = [
-        { url, headers: directHeaders },
-        { url: `${BRIDGE}${encodeURIComponent(url)}`, headers: { Accept: html ? 'text/html' : 'text/plain' } },
-        { url: READER + url, headers: directHeaders },
-      ];
+      const direct = { url, headers: directHeaders };
+      const bridge = { url: `${BRIDGE}${encodeURIComponent(url)}`, headers: { Accept: html ? 'text/html' : 'text/plain' } };
+      const reader = { url: READER + url, headers: directHeaders };
+      const attempts = readerFirst ? [reader, bridge, direct] : bridgeFirst ? [bridge, direct, reader] : [direct, bridge, reader];
       let lastError;
       for (const attempt of attempts) {
         try {
           const res = await fetch(attempt.url, { signal: ctrl.signal, headers: attempt.headers });
           if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
-          return await res.text();
+          const text = await res.text();
+          return text;
         } catch (e) {
           lastError = e;
           if (e?.name === 'AbortError') break;
@@ -80,10 +86,13 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
       throw lastError || new Error('تعذّر فتح الصفحة.');
     } finally {
       clearTimeout(timer);
+      outerSignal?.removeEventListener?.('abort', forwardAbort);
     }
   })();
-  pageCache.set(key, { at: Date.now(), promise });
-  promise.catch(() => pageCache.delete(key));
+  if (cacheable) {
+    pageCache.set(key, { at: Date.now(), promise });
+    promise.catch(() => pageCache.delete(key));
+  }
   return promise;
 }
 
@@ -220,8 +229,13 @@ export function findWorkLinks(html, base, title) {
 }
 
 const numberFrom = (text, href) => {
-  const m = `${text} ${href}`.match(/(?:chapter|episode|chapitre|cap[ií]tulo|الحلقة|حلقة|الفصل|فصل)?\s*(\d+(?:[.,]\d+)?)/i);
-  return m ? Number(String(m[1]).replace(',', '.')) : null;
+  const label = String(text || '').match(/(?:chapter|episode|chapitre|cap[ií]tulo|الحلقة|حلقة|الفصل|فصل)\s*(\d+(?:[.,]\d+)?)/i);
+  if (label) return Number(String(label[1]).replace(',', '.'));
+  const path = String(href || '').replace(/[?#].*$/, '');
+  const tail = path.match(/\/(\d+(?:[.,]\d+)?)\/?$/);
+  if (tail) return Number(String(tail[1]).replace(',', '.'));
+  const named = path.match(/(?:chapter|episode|chapitre|cap[ií]tulo|الحلقة|حلقة|الفصل|فصل)[-_/]?(\d+(?:[.,]\d+)?)/i);
+  return named ? Number(String(named[1]).replace(',', '.')) : null;
 };
 
 /** Next pagination page for long episode lists (…/page/2/). */
@@ -356,6 +370,12 @@ function pageImages(doc, base, html = '') {
   for (const match of rawHtml.matchAll(/(?:https?:\/\/[^"'\\\s<>]+)?\/uploads\/series\/[^"'\\\s<>]+\/p-[a-z0-9-]+\.(?:webp|jpe?g|png)/gi)) {
     const src = absolute(match[0], base);
     if (!seen.has(src)) { seen.add(src); pages.push(src); }
+  }
+  // Reader services (r.jina.ai) return bare image URLs, including Madara's
+  // /wp-content/uploads/WP-manga/data/ chapter images.
+  for (const match of rawHtml.matchAll(/https?:\/\/[^"'\\\s<>]+?\/(?:wp-content\/uploads\/WP-manga\/data|wp-content\/uploads\/\d{4}\/\d{2}\/)[^"'\\\s<>]+\.(?:webp|jpe?g|png)/gi)) {
+    const src = absolute(match[0], base);
+    if (!seen.has(src) && !BAD_IMAGE.test(src)) { seen.add(src); pages.push(src); }
   }
   doc.querySelectorAll('img').forEach((img) => {
     const raw = attr(img, ['src', 'data-src', 'data-lazy-src', 'data-original', 'data-url']);

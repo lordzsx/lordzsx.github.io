@@ -159,14 +159,22 @@ export default function Discover() {
   const fetchSearchPage = useCallback(async (page, signal) => {
     const term = expandSearchTerm(search) || search;
     const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
-    const jikanOpts = { signal, allowFallback: false, timeoutMs: 5000, maxAttempts: 2 };
-    const jikanPage = () => jikanList(path, jikanOpts).catch(async (err) => {
-      // Jikan's 429 is a short rate-limit, not an empty result page. Wait a
-      // beat and retry once so the rest of the search list stays reachable.
-      if (signal?.aborted || !/429/.test(err?.message || '')) throw err;
-      await new Promise(r => setTimeout(r, 1200));
-      return jikanList(path, jikanOpts);
-    });
+    const jikanOpts = { signal, allowFallback: false, timeoutMs: 6000, maxAttempts: 1 };
+    const jikanPage = async () => {
+      let lastError;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          return await jikanList(path, jikanOpts);
+        } catch (err) {
+          lastError = err;
+          if (signal?.aborted) throw err;
+          // A timeout or Jikan's short 429 must not truncate the search: retry
+          // once before letting AniList answer this page alone.
+          await new Promise(r => setTimeout(r, 900));
+        }
+      }
+      throw lastError;
+    };
     // One slow provider must not freeze the page while the others already
     // have the next batch. Without this, Jikan's occasional multi-second
     // stall made infinite scroll stop after the first couple of pages.
@@ -178,9 +186,9 @@ export default function Discover() {
       // Text search must paginate from Jikan itself. Letting the AniList
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
-      timed(jikanPage(), 3000),
-      timed(searchAllNamesPage(term, type, 50, page)),
-      timed(searchKitsuPage(term, type, page, 20, signal)),
+      timed(jikanPage(), 8000),
+      timed(searchAllNamesPage(term, type, 50, page), 7000),
+      timed(searchKitsuPage(term, type, page, 24, signal), 7000),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
@@ -249,8 +257,9 @@ export default function Discover() {
       .then(({ items, hasNext, total, jikanUnavailable }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
-          if (seenIdsRef.current.has(item.mal_id)) return false;
-          seenIdsRef.current.add(item.mal_id);
+          const key = item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
+          if (seenIdsRef.current.has(key)) return false;
+          seenIdsRef.current.add(key);
           return true;
         });
         setItems(newItems);
@@ -274,16 +283,31 @@ export default function Discover() {
     setLoadingMore(true);
     try {
       const signal = abortControllerRef.current?.signal;
-      const result = await (search
+      const readPage = () => (search
         ? fetchSearchPage(currentPage, signal)
         : jikanList(buildUrl(currentPage), { signal }));
+      let result = await readPage();
+      // All three providers can fail the same page at once (Jikan 429 +
+      // AniList/Kitsu hiccup). Retry that page instead of silently ending
+      // the result list after the first screenful.
+      if (!result.items?.length && !force) {
+        await new Promise(r => setTimeout(r, 1200));
+        if (signal?.aborted) return;
+        result = await readPage();
+      }
       const { items, hasNext, total, jikanUnavailable } = result;
       const newItems = filterItems(items).filter(item => {
-        if (seenIdsRef.current.has(item.mal_id)) return false;
-        seenIdsRef.current.add(item.mal_id);
+        const key = item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
+        if (seenIdsRef.current.has(key)) return false;
+        seenIdsRef.current.add(key);
         return true;
       });
       if (newItems.length) setItems(prev => [...prev, ...newItems]);
+      else if (!items.length) {
+        // Keep the same page so the retry button asks for it again.
+        setMoreFailed(true);
+        return;
+      }
       if (total != null) setTotalResults(prev => (prev == null ? total : Math.max(prev, total)));
       if (jikanUnavailable && !hasNext) {
         // Keep currentPage so the retry asks for the same page from Jikan.

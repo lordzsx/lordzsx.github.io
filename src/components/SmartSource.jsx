@@ -14,9 +14,11 @@ import {
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
+import { saveContinue } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 
 const ACCENT = '#DC143C';
+const IFRAME_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
 
 function hostOf(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -60,13 +62,31 @@ function StageShell({ children, title, subtitle, onClose, onBack, currentUrl, ex
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, currentUrl }) {
+function SmartVideo({ media, onClose, onBack, title, currentUrl, onProgress, onComplete }) {
   const ref = useRef(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
     const el = ref.current;
     if (!el || media.kind !== 'video') return undefined;
+    let completed = false;
+    let lastSaved = 0;
+    const finish = () => {
+      if (completed) return;
+      completed = true;
+      onComplete?.();
+    };
+    const onTime = () => {
+      const d = el.duration;
+      if (!d || !Number.isFinite(d)) return;
+      const now = Date.now();
+      if (now - lastSaved >= 5000) { lastSaved = now; onProgress?.(el.currentTime, d); }
+      // The last ~90 seconds of a normal episode are its ending/credits.
+      if (el.currentTime / d >= 0.92 || (d > 300 && el.currentTime >= d - 90)) finish();
+    };
+    const onEnded = () => finish();
+    el.addEventListener('timeupdate', onTime);
+    el.addEventListener('ended', onEnded);
     let hls;
     if (/\.m3u8(\?|$)/i.test(media.url) && !el.canPlayType('application/vnd.apple.mpegurl')) {
       if (Hls.isSupported()) {
@@ -78,8 +98,12 @@ function SmartVideo({ media, onClose, onBack, title, currentUrl }) {
         setError('المتصفح لا يدعم هذا النوع من البث.');
       }
     }
-    return () => { hls?.destroy(); };
-  }, [media]);
+    return () => {
+      el.removeEventListener('timeupdate', onTime);
+      el.removeEventListener('ended', onEnded);
+      hls?.destroy();
+    };
+  }, [media, onProgress, onComplete]);
 
   return (
     <StageShell title={title} subtitle="المشغل داخل My Zord — بدون واجهة الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
@@ -103,7 +127,7 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
   return (
     <StageShell title={title} subtitle="مشغل المصدر فقط — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 bg-black min-h-0">
-        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        <iframe src={media.url} title={title} sandbox={IFRAME_SANDBOX} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
           allowFullScreen referrerPolicy="no-referrer" className="w-full h-full bg-black" />
       </div>
     </StageShell>
@@ -146,7 +170,7 @@ function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
   return (
     <StageShell title={title} subtitle="عرض مركّز على المشغل — حرّك الإطار إذا لزم" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
-        <iframe src={media.url} title={title} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+        <iframe src={media.url} title={title} sandbox={IFRAME_SANDBOX} allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
           allowFullScreen referrerPolicy="no-referrer"
           className="absolute top-0 right-0 w-full border-0 bg-black"
           style={{ height: `calc(100dvh + ${offset}px)`, transform: `translateY(-${offset}px)` }} />
@@ -179,7 +203,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', onClose, onFallback }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, onClose, onFallback, onComplete }) {
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
   const [autoStatus, setAutoStatus] = useState('');
@@ -200,12 +224,38 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const alive = useRef(true);
   const runId = useRef(0);
   const resolveAutoRef = useRef(null);
+  const stepRef = useRef(step);
+  const chaptersRef = useRef(chapters);
+  const onCloseRef = useRef(onClose);
+  stepRef.current = step;
+  chaptersRef.current = chapters;
+  onCloseRef.current = onClose;
 
   const isManga = kind !== 'anime';
   const searchUrl = useMemo(() => (activeSource ? activeSource.url(title) : ''), [activeSource, title]);
   const sourceList = useMemo(() => (sources.length ? sources : (source ? [source] : [])), [sources, source]);
   const sourceKey = sourceList.map((item) => item.key).join(',');
   const shownMedia = useMemo(() => sourcePlayerMedia(media, activeSource), [media, activeSource]);
+
+  const markComplete = useCallback((number) => {
+    const n = number ?? target;
+    if (n == null || n === '') return;
+    onComplete?.(isManga ? 'manga' : 'anime', n);
+  }, [isManga, onComplete, target]);
+
+  const saveMangaProgress = useCallback((page, total, chapter) => {
+    if (!malId) return;
+    const number = chapter?.number ?? chapters[chapterIndex]?.number ?? target;
+    saveContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number, page, pages: total });
+  }, [malId, title, imageUrl, chapters, chapterIndex, target]);
+
+  const saveEpisodeProgress = useCallback((time, duration) => {
+    if (!malId) return;
+    saveContinue({
+      type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode',
+      number: target ?? 1, time: Math.max(0, Math.floor(time)), duration: Math.max(0, Math.floor(duration)),
+    });
+  }, [malId, title, imageUrl, target]);
 
   const run = useCallback(async (fn) => {
     const id = ++runId.current;
@@ -278,7 +328,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
 
   const openWork = useCallback(async (work) => {
     const result = await run(async () => {
-      const html = await smartPage(work.url);
+      const html = await smartPage(work.url, activeSource?.workPageOpts || {});
       let list = findChapters(html, work.url, kind);
       // Some manga sites render only the first ~20 chapters and link to a
       // full list. Read that page too so the whole work is available.
@@ -325,7 +375,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const loadChapter = useCallback(async (chapter, index, sourceOverride = null, fallback = false) => {
     const currentSource = sourceOverride || activeSource;
     const result = await run(async () => {
-      const html = await smartPage(chapter.url);
+      const html = await smartPage(chapter.url, currentSource?.chapterPageOpts || {});
       const found = extractMedia(html, chapter.url, kind);
       if (found.kind === 'none') {
         if (currentSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
@@ -417,6 +467,65 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [sourceList, title, titles, kind, target, preferLang]);
   resolveAutoRef.current = resolveAuto;
 
+  // Keep the in-app source stage on top of the browser history. Without this,
+  // Android back (or a swipe) popped the detail route and closed the episode
+  // whenever the player/reader was open.
+  useEffect(() => {
+    if (!open) return undefined;
+    const pushMarker = () => {
+      try { window.history.pushState({ ...(window.history.state || {}), zordSource: true }, ''); } catch { /* ignore */ }
+    };
+    pushMarker();
+    const onPop = () => {
+      if (!alive.current) return;
+      pushMarker();
+      if (stepRef.current === 'media') {
+        setMedia(null);
+        setReader(null);
+        setStep(chaptersRef.current.length ? 'chapters' : 'works');
+      } else if (stepRef.current === 'chapters') {
+        setStep('works');
+      } else if (stepRef.current === 'works') {
+        setStep('search');
+      } else {
+        onCloseRef.current?.();
+      }
+    };
+    window.addEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      try {
+        if (window.history.state?.zordSource) {
+          const { zordSource, ...state } = window.history.state;
+          window.history.replaceState(state, '');
+        }
+      } catch { /* ignore */ }
+    };
+  }, [open]);
+
+  // Embedded players are cross-origin, so exact playback time is unavailable.
+  // Track visible watch time against the episode duration and complete near the
+  // ending window instead of leaving these episodes permanently unmarked.
+  useEffect(() => {
+    if (!open || step !== 'media' || !isManga) return undefined;
+    if (!['embed', 'focus'].includes(shownMedia?.kind)) return undefined;
+    const duration = Math.max(60, Number(episodeDuration) || 24 * 60);
+    let watchedMs = 0;
+    let last = Date.now();
+    let done = false;
+    const tick = () => {
+      const now = Date.now();
+      if (document.visibilityState !== 'hidden') watchedMs += now - last;
+      last = now;
+      const elapsed = watchedMs / 1000;
+      saveEpisodeProgress(elapsed, duration);
+      if (!done && elapsed >= duration * 0.92) { done = true; markComplete(target); }
+    };
+    tick();
+    const id = setInterval(tick, 15000);
+    return () => clearInterval(id);
+  }, [open, step, isManga, shownMedia?.kind, episodeDuration, saveEpisodeProgress, markComplete, target]);
+
   useEffect(() => {
     alive.current = true;
     if (!open || !sourceList.length) return undefined;
@@ -458,6 +567,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         onNextChapter={idx + 1 < list.length ? () => loadChapter(list[idx + 1], idx + 1) : undefined}
         onPrevChapter={idx > 0 ? () => loadChapter(list[idx - 1], idx - 1) : undefined}
         onClose={() => { setReader(null); setStep('chapters'); }}
+        onPageChange={(pg, total) => saveMangaProgress(pg, total, reader.chapter)}
+        onComplete={() => markComplete(reader.chapter?.number ?? chapters[chapterIndex]?.number ?? target)}
         attribution={null}
       />
     );
@@ -490,6 +601,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
           onNextChapter={chapterIndex + 1 < chapters.length ? () => loadChapter(chapters[chapterIndex + 1], chapterIndex + 1) : undefined}
           onPrevChapter={chapterIndex > 0 ? () => loadChapter(chapters[chapterIndex - 1], chapterIndex - 1) : undefined}
           onClose={() => { setMedia(null); setStep('chapters'); }}
+          onPageChange={(pg, total) => saveMangaProgress(pg, total, chapters[chapterIndex])}
+          onComplete={() => markComplete(chapters[chapterIndex]?.number ?? target)}
           attribution={null} />
       );
     }
@@ -502,7 +615,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (shownMedia.kind === 'external') {
       return <SmartExternal media={shownMedia} title={mediaTitle} sourceName={activeSource?.name} target={target} onBack={back} onClose={onClose} />;
     }
-    return <SmartVideo media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+    return <SmartVideo media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose}
+      onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)} />;
   }
 
   const filtered = chapters.filter((c) => !chQuery || `${c.label} ${c.number ?? ''}`.toLowerCase().includes(chQuery.toLowerCase()));

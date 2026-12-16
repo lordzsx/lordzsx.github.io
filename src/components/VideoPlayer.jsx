@@ -32,7 +32,7 @@ import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/me
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
 const AUTO_NEXT_SEC    = 5;
-const COMPLETE_PCT     = 0.95;
+const COMPLETE_PCT     = 0.92;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
@@ -354,7 +354,7 @@ export default function VideoPlayer({
     };
   }, [videoUrl]);  
 
-  // ── Completion (≥ 90 %): mark watched + rotate the offline window ─────────
+  // ── Completion: ending/credits window (≥ 92 %, or last 90 s) ──────────────
   const markWatched = useCallback((ep) => {
     setWatchedEps(prev => {
       if (prev.includes(ep)) return prev;
@@ -380,7 +380,10 @@ export default function VideoPlayer({
     if (!video) return;
     const onTime = () => {
       setCurrentTime(video.currentTime);
-      if (video.duration > 0 && video.currentTime / video.duration >= COMPLETE_PCT) finishEpisode(episodeRef.current);
+      const d = video.duration;
+      if (d > 0 && (video.currentTime / d >= COMPLETE_PCT || (d > 300 && video.currentTime >= d - 90))) {
+        finishEpisode(episodeRef.current);
+      }
     };
     const onDuration = () => setDuration(video.duration);
     const onPlay  = () => setPlaying(true);

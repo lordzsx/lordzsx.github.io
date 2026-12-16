@@ -1,35 +1,27 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Play, BookOpen } from 'lucide-react';
-import { getContinue, removeContinue, CONTINUE_EVENT } from '@/lib/continueStore';
+import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
+import { useAuth } from '@/lib/AuthContext';
 
-// "تابع من حيث توقفت" — episodes and chapters you started, saved on this device.
-export default function ContinueRow() {
-  const navigate = useNavigate();
-  const [items, setItems] = useState(() => getContinue());
-
-  useEffect(() => {
-    const refresh = () => setItems(getContinue());
-    window.addEventListener(CONTINUE_EVENT, refresh);
-    window.addEventListener('storage', refresh);
-    return () => { window.removeEventListener(CONTINUE_EVENT, refresh); window.removeEventListener('storage', refresh); };
-  }, []);
-
+function Shelf({ title, icon, items, navigate, onRemove }) {
   if (!items.length) return null;
-
   return (
     <section className="mb-6">
-      <h3 className="text-base font-black text-foreground mb-2.5">تابع من حيث توقفت</h3>
+      <h3 className="flex items-center gap-1.5 text-base font-black text-foreground mb-2.5">
+        {icon} {title}
+      </h3>
       <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
         {items.slice(0, 12).map(it => {
           const pct = it.unit === 'episode'
             ? (it.duration ? Math.min(100, (it.time / it.duration) * 100) : 0)
             : (it.pages ? Math.min(100, ((it.page + 1) / it.pages) * 100) : 0);
+          const isEpisode = it.unit === 'episode';
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
-                onClick={() => navigate(`/discover/${it.unit === 'episode' ? 'anime' : 'manga'}/${it.malId}`, {
-                  state: { autoTab: it.unit === 'episode' ? 'episodes' : 'chapters' },
+                onClick={() => navigate(`/discover/${isEpisode ? 'anime' : 'manga'}/${it.malId}?${isEpisode ? 'ep' : 'chapter'}=${it.number}`, {
+                  state: { autoTab: isEpisode ? 'episodes' : 'chapters' },
                 })}
                 className="block w-full text-right"
               >
@@ -37,20 +29,19 @@ export default function ContinueRow() {
                   {it.imageUrl && <img src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
-                    {it.unit === 'episode' ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
-                    {it.unit === 'episode' ? `الحلقة ${it.number}` : `الفصل ${it.number}`}
+                    {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
+                    {isEpisode ? `الحلقة ${it.number}` : `الفصل ${it.number}`}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
-                {/* progress of the episode / chapter */}
                 <span className="mt-1.5 flex items-center gap-2">
                   <span className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                    <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct)}%`, background: it.unit === 'episode' ? '#7c3aed' : '#DC143C' }} />
+                    <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct)}%`, background: isEpisode ? '#7c3aed' : '#DC143C' }} />
                   </span>
                   <span className="text-[10px] font-bold text-white/55 tabular-nums">{Math.round(pct)}%</span>
                 </span>
               </button>
-              <button onClick={() => removeContinue(it.key || `${it.type}:${it.malId}`)} aria-label="إزالة"
+              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label="إزالة"
                 className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
                 <X size={12} />
               </button>
@@ -59,5 +50,38 @@ export default function ContinueRow() {
         })}
       </div>
     </section>
+  );
+}
+
+// "تابع من حيث توقفت" — split by medium and synced to the signed-in account.
+export default function ContinueRow() {
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const [items, setItems] = useState(() => getContinue());
+
+  useEffect(() => {
+    let alive = true;
+    const refresh = () => { if (alive) setItems(getContinue()); };
+    window.addEventListener(CONTINUE_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    hydrateContinueFromCloud().then(refresh).catch(refresh);
+    return () => {
+      alive = false;
+      window.removeEventListener(CONTINUE_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [user?.id]);
+
+  const anime = items.filter(it => it.type === 'anime' && it.unit === 'episode');
+  const manga = items.filter(it => it.type === 'manga' && it.unit === 'chapter');
+  if (!anime.length && !manga.length) return null;
+
+  return (
+    <div>
+      <Shelf title="تابع مشاهدة الأنمي" icon={<Play size={15} fill="currentColor" className="text-primary" />}
+        items={anime} navigate={navigate} onRemove={removeContinue} />
+      <Shelf title="تابع قراءة المانجا" icon={<BookOpen size={15} className="text-[#DC143C]" />}
+        items={manga} navigate={navigate} onRemove={removeContinue} />
+    </div>
   );
 }

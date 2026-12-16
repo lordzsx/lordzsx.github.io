@@ -4,6 +4,7 @@ import { setCurrentUserEmail, clearAdultUnlock } from '@/lib/contentFilter';
 import { initUserStore } from '@/lib/userStore';
 import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
+import { hydrateContinueFromCloud } from '@/lib/continueStore';
 
 const AuthContext = createContext();
 
@@ -28,6 +29,7 @@ export const AuthProvider = ({ children }) => {
         syncSectionFromCloud('anime'),
         syncSectionFromCloud('manga'),
         syncFavoritesFromCloud(),
+        hydrateContinueFromCloud(),
       ]).catch(() => {});
     };
     try {

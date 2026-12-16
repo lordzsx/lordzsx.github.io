@@ -1,29 +1,98 @@
-// "Continue watching / reading" — saved only on this device (localStorage).
-// One entry per work: { key, type, malId, title, imageUrl, unit, number, page, pages, time, duration, chapterId, at }
+// "Continue watching / reading" — saved per account, with a local cache.
+// Cloud copy lives in UserPreferences (key continue_v1) so the same account
+// sees the same works, in the same order, on every device.
+import { base44 } from '../api/base44Client';
 import { isBlockedStorageItem } from './contentFilter';
+import { getCurrentUserId } from './userStore';
 
-const KEY = 'zord_continue';
+const LEGACY_KEY = 'zord_continue';
+const PREF_KEY = 'continue_v1';
 const MAX = 40;
 const EVENT = 'zord_continue_changed';
 
-export function getContinue() {
+const keyFor = (uid) => (uid ? `zord_${uid}_continue` : LEGACY_KEY);
+let hydratedFor = null;
+let cloudTimer = null;
+
+function readList(key) {
   try {
-    return JSON.parse(localStorage.getItem(KEY) || '[]')
+    return JSON.parse(localStorage.getItem(key) || '[]')
       .filter(entry => !isBlockedStorageItem(entry));
   } catch { return []; }
 }
 
+function writeList(key, list) {
+  try { localStorage.setItem(key, JSON.stringify(list.slice(0, MAX))); } catch { /* storage full */ }
+}
+
+function mergeLists(...lists) {
+  const byKey = new Map();
+  for (const list of lists) {
+    for (const entry of list || []) {
+      if (!entry?.key && (!entry?.type || !entry?.malId)) continue;
+      const key = entry.key || `${entry.type}:${entry.malId}`;
+      const prev = byKey.get(key);
+      if (!prev || Number(entry.at || 0) >= Number(prev.at || 0)) byKey.set(key, { ...entry, key });
+    }
+  }
+  return [...byKey.values()]
+    .filter(entry => !isBlockedStorageItem(entry))
+    .sort((a, b) => Number(b.at || 0) - Number(a.at || 0))
+    .slice(0, MAX);
+}
+
+export function getContinue() {
+  return mergeLists(readList(keyFor(getCurrentUserId())));
+}
+
+function writeCloud(uid, list) {
+  if (!uid) return;
+  clearTimeout(cloudTimer);
+  cloudTimer = setTimeout(async () => {
+    try {
+      const existing = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
+      const value = JSON.stringify(list.slice(0, MAX));
+      if (existing.length > 0) await base44.entities.UserPreferences.update(existing[0].id, { value });
+      else await base44.entities.UserPreferences.create({ key: PREF_KEY, value });
+    } catch { /* local cache remains usable */ }
+  }, 450);
+}
+
+export async function hydrateContinueFromCloud() {
+  const uid = getCurrentUserId();
+  if (!uid) return getContinue();
+  const local = getContinue();
+  try {
+    const prefs = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
+    const raw = prefs?.[0]?.value;
+    const cloud = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : [];
+    const merged = mergeLists(local, Array.isArray(cloud) ? cloud : []);
+    writeList(keyFor(uid), merged);
+    hydratedFor = uid;
+    window.dispatchEvent(new Event(EVENT));
+    if (JSON.stringify(merged) !== JSON.stringify(cloud)) writeCloud(uid, merged);
+    return merged;
+  } catch {
+    hydratedFor = uid;
+    return local;
+  }
+}
+
 export function saveContinue(entry) {
   if (!entry?.type || !entry?.malId || isBlockedStorageItem(entry)) return;
+  const uid = getCurrentUserId();
   const key = `${entry.type}:${entry.malId}`;
-  const list = getContinue().filter(e => e.key !== key);
-  list.unshift({ ...entry, key, at: Date.now() });
-  try { localStorage.setItem(KEY, JSON.stringify(list.slice(0, MAX))); } catch { /* storage full */ }
+  const list = mergeLists(getContinue().filter(e => e.key !== key), [{ ...entry, key, at: Date.now() }]);
+  writeList(keyFor(uid), list);
+  if (!uid || hydratedFor === uid) writeCloud(uid, list);
   window.dispatchEvent(new Event(EVENT));
 }
 
 export function removeContinue(key) {
-  try { localStorage.setItem(KEY, JSON.stringify(getContinue().filter(e => e.key !== key))); } catch { /* ignore */ }
+  const uid = getCurrentUserId();
+  const list = getContinue().filter(e => e.key !== key);
+  writeList(keyFor(uid), list);
+  if (!uid || hydratedFor === uid) writeCloud(uid, list);
   window.dispatchEvent(new Event(EVENT));
 }
 

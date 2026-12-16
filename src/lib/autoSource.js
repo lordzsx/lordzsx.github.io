@@ -16,6 +16,8 @@ import { isBlocked } from './contentFilter';
 
 const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
 
+const withSignal = (opts, signal) => (signal ? { ...(opts || {}), signal } : (opts || {}));
+
 const cleanNumber = (value) => {
   const n = Number(String(value ?? '').replace(',', '.').trim());
   return Number.isFinite(n) ? n : null;
@@ -98,7 +100,47 @@ function markdownChapters(markdown, base, kind) {
   return findChapters(`<html><body>${anchors}</body></html>`, base, kind);
 }
 
-async function searchWorks(source, title, wantedTitles = [title]) {
+async function searchWorks(source, title, wantedTitles = [title], signal = null) {
+  if (source.searchWorkFromChapter) {
+    // Madara search often lists chapter posts, not work pages. Map each
+    // /manga/<slug>/<chapter>/ hit back to its work, and also try the clean
+    // slug directly because older works no longer appear in search.
+    const seen = new Set();
+    const works = [];
+    const slugify = (value) => String(value || '').toLowerCase().normalize('NFKD')
+      .replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '');
+    for (const candidate of (Array.isArray(wantedTitles) ? wantedTitles : [title]).slice(0, 6)) {
+      const slug = slugify(candidate);
+      if (!slug) continue;
+      const workUrl = `${source.base}/manga/${slug}/`;
+      if (seen.has(workUrl)) continue;
+      seen.add(workUrl);
+      try {
+        const workHtml = await smartPage(workUrl, withSignal(source.workPageOpts, signal));
+        if (findChapters(workHtml, workUrl, 'manga').length) {
+          works.push({ url: workUrl, title: candidate, score: titleScore(title, candidate) });
+          break;
+        }
+      } catch { /* not this slug */ }
+    }
+    if (!works.length) {
+      const html = await smartPage(source.url(title), withSignal(source.searchPageOpts, signal));
+      for (const match of String(html).matchAll(/<a\b[^>]*href=["']([^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        let url;
+        try { url = new URL(match[1], source.base); } catch { continue; }
+        const parts = url.pathname.match(/^\/manga\/([^/]+)\/\d+\/?$/i);
+        if (!parts) continue;
+        const workUrl = `${url.origin}/manga/${parts[1]}/`;
+        if (seen.has(workUrl)) continue;
+        seen.add(workUrl);
+        const label = match[2].replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+          .replace(/\s*[-–]\s*\d+.*$/, '').trim();
+        works.push({ url: workUrl, title: label, score: titleScore(title, label) });
+      }
+    }
+    return rankWorks(works, wantedTitles);
+  }
+
   if (source.searchApi) {
     const data = await fetchJson(source.searchApi(title));
     const items = data?.results || data?.data || [];
@@ -113,7 +155,7 @@ async function searchWorks(source, title, wantedTitles = [title]) {
     return rankWorks(works, wantedTitles);
   }
 
-  const searchOpts = source.searchPageOpts || {};
+  const searchOpts = withSignal(source.searchPageOpts, signal);
   const html = await smartPage(source.url(title), searchOpts);
   let works;
   if (source.searchMode === 'markdown' || searchOpts.html === false) {
@@ -132,12 +174,12 @@ async function searchWorks(source, title, wantedTitles = [title]) {
     if (entry) {
       const base = new URL(entry);
       const target = `${base.origin}${base.pathname}`;
-      const targetHtml = await smartPage(target, source.searchPageOpts || {});
+      const targetHtml = await smartPage(target, withSignal(source.searchPageOpts, signal));
       works = findWorkLinks(targetHtml, target, title);
       if (!works.length) {
         const formUrl = findSearchFormUrl(targetHtml, target, title);
         if (formUrl) {
-          const formHtml = await smartPage(formUrl, source.searchPageOpts || {});
+          const formHtml = await smartPage(formUrl, withSignal(source.searchPageOpts, signal));
           works = findWorkLinks(formHtml, formUrl, title);
         }
       }
@@ -178,25 +220,40 @@ function mergeChapters(...groups) {
   return [...byNumber.values(), ...byUrl.values()].sort((a, b) => (b.number ?? -1) - (a.number ?? -1));
 }
 
-async function chaptersFor(source, work, kind, target, onStatus) {
+async function chaptersFor(source, work, kind, target, onStatus, signal = null) {
   const wanted = cleanNumber(target);
   const wantAll = wanted == null;
 
+  if (source.generatedChapters) {
+    const html = await smartPage(work.url, withSignal(source.workPageOpts, signal));
+    const found = findChapters(html, work.url, kind).filter((c) => c.number != null);
+    if (!found.length) return [];
+    const latest = Math.max(...found.map((c) => c.number));
+    const first = Math.min(...found.map((c) => c.number));
+    const cap = Math.max(1, source.maxGeneratedChapters || 1500);
+    const start = Math.max(1, first, latest - cap + 1);
+    const base = work.url.replace(/\/$/, '');
+    return Array.from({ length: latest - start + 1 }, (_, i) => {
+      const number = latest - i;
+      return { url: `${base}/${number}/`, label: `${kind === 'manga' ? 'فصل' : 'حلقة'} ${number}`, number };
+    });
+  }
+
   if (source.workMode === 'markdown') {
-    let chapters = markdownChapters(await smartPage(work.url, source.workPageOpts || {}), work.url, kind);
+    let chapters = markdownChapters(await smartPage(work.url, withSignal(source.workPageOpts, signal)), work.url, kind);
 
     if (source.workPageParam && (wantAll || !chapters.some((c) => c.number === wanted))) {
       const latest = Math.max(0, ...chapters.map((c) => c.number).filter((n) => Number.isFinite(n)));
       const perPage = source.chaptersPerPage || 20;
       const firstGuess = wantAll ? 2 : Math.max(2, Math.ceil((latest - wanted) / perPage) + 1);
       const lastPage = wantAll
-        ? Math.min(source.maxWorkPages || 40, 40)
+        ? Math.min(source.maxWorkPages || 12, 12)
         : Math.min(source.maxWorkPages || 200, firstGuess + 6);
       for (let page = Math.max(2, firstGuess - (wantAll ? 0 : 2)); page <= lastPage; page += 1) {
         onStatus?.(`جاري تحميل الفصول (صفحة ${page})…`);
         const pageUrl = new URL(work.url);
         pageUrl.searchParams.set(source.workPageParam, String(page));
-        const next = markdownChapters(await smartPage(pageUrl.toString(), source.workPageOpts || {}), work.url, kind);
+        const next = markdownChapters(await smartPage(pageUrl.toString(), withSignal(source.workPageOpts, signal)), work.url, kind);
         if (!next.length) break;
         const before = chapters.length;
         chapters = mergeChapters(chapters, next);
@@ -217,12 +274,12 @@ async function chaptersFor(source, work, kind, target, onStatus) {
   }
 
   let pageUrl = work.url;
-  let html = await smartPage(pageUrl, source.workPageOpts || {});
+  let html = await smartPage(pageUrl, withSignal(source.workPageOpts, signal));
   let chapters = findChapters(html, pageUrl, kind);
   const allUrl = findAllChaptersUrl(html, pageUrl);
   if (allUrl && (wantAll || chapters.length < 80)) {
     try {
-      const allHtml = await smartPage(allUrl, source.workPageOpts || {});
+      const allHtml = await smartPage(allUrl, withSignal(source.workPageOpts, signal));
       const all = findChapters(allHtml, allUrl, kind);
       const seen = new Set(chapters.map((chapter) => chapter.url));
       chapters = [...chapters, ...all.filter((chapter) => !seen.has(chapter.url))];
@@ -232,11 +289,11 @@ async function chaptersFor(source, work, kind, target, onStatus) {
   }
 
   let next = findNextPage(html, pageUrl);
-  const maxPages = wantAll ? Math.min(source.maxWorkPages || 40, 40) : 4;
+  const maxPages = wantAll ? Math.min(source.maxWorkPages || 12, 12) : 4;
   for (let i = 0; i < maxPages && next && (wantAll || !chapters.some((c) => c.number === wanted)); i += 1) {
     onStatus?.('أكمل قراءة قائمة الفصول…');
     pageUrl = next;
-    html = await smartPage(pageUrl, source.workPageOpts || {});
+    html = await smartPage(pageUrl, withSignal(source.workPageOpts, signal));
     const more = findChapters(html, pageUrl, kind);
     const seen = new Set(chapters.map((c) => c.url));
     const before = chapters.length;
@@ -262,9 +319,9 @@ function chooseChapter(chapters, target) {
   return main || exact[0];
 }
 
-async function mediaFor(source, chapter) {
+async function mediaFor(source, chapter, signal = null) {
   const opts = source.chapterPageOpts || {};
-  const html = await smartPage(chapter.url, opts);
+  const html = await smartPage(chapter.url, withSignal(opts, signal));
   if (opts.html === false || source.readerMode === 'markdown') {
     const pages = markdownImages(html);
     if (pages.length) return { kind: 'pages', pages, pageUrl: chapter.url };
@@ -275,7 +332,7 @@ async function mediaFor(source, chapter) {
     // The reader occasionally returns the site shell; one fresh pass usually
     // exposes the chapter images before falling back to the original page.
     await new Promise((resolve) => setTimeout(resolve, 600));
-    const retryHtml = await smartPage(chapter.url, { ...opts, fresh: true });
+    const retryHtml = await smartPage(chapter.url, withSignal({ ...opts, fresh: true }, signal));
     const retryPages = markdownImages(retryHtml);
     if (retryPages.length) return { kind: 'pages', pages: retryPages, pageUrl: chapter.url };
   }
@@ -285,11 +342,11 @@ async function mediaFor(source, chapter) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-async function searchWorksWithRetry(source, title, wantedTitles = [title]) {
+async function searchWorksWithRetry(source, title, wantedTitles = [title], signal = null) {
   let lastError;
   for (let attempt = 0; attempt < 2; attempt += 1) {
     try {
-      const works = await searchWorks(source, title, wantedTitles);
+      const works = await searchWorks(source, title, wantedTitles, signal);
       return works;
     } catch (error) { lastError = error; }
     if (attempt === 0) await sleep(500);
@@ -323,14 +380,14 @@ function candidatesFor(source, candidates) {
   return [...new Set(out)].slice(0, 12);
 }
 
-async function searchAnyTitle(source, candidates) {
+async function searchAnyTitle(source, candidates, signal = null) {
   let lastError;
   let best = [];
   let bestScore = 0;
   const matchScore = (work) => (work?.score || 0) + (work?.scoreAdjust || 0);
   for (const candidate of candidatesFor(source, candidates)) {
     try {
-      const works = await searchWorksWithRetry(source, candidate, candidates);
+      const works = await searchWorksWithRetry(source, candidate, candidates, signal);
       if (works.length && matchScore(works[0]) > bestScore) {
         best = works;
         bestScore = matchScore(works[0]);
@@ -350,19 +407,21 @@ async function searchAnyTitle(source, candidates) {
  * Used by the detail page so the visible catalogue comes from the source sites,
  * not only from AniList/Jikan counts or MangaDex.
  */
-export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup } = {}) {
+export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup, signal = null } = {}) {
   const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
   if (!ordered.length) return [];
   const candidates = titleCandidates(title, titles);
 
   const groups = await Promise.all(ordered.map(async (source) => {
     try {
+      if (signal?.aborted) return null;
       onStatus?.(`أبحث عن ${kind === 'anime' ? 'حلقات' : 'فصول'} ${source.name}…`);
-      const works = await searchAnyTitle(source, candidates);
+      const works = await searchAnyTitle(source, candidates, signal);
+      if (signal?.aborted) return null;
       const work = works[0];
       if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return null;
-      const chapters = uniqueChapters(await chaptersFor(source, work, kind, null, onStatus));
-      if (!chapters.length) return null;
+      const chapters = uniqueChapters(await chaptersFor(source, work, kind, null, onStatus, signal));
+      if (signal?.aborted || !chapters.length) return null;
       const group = { source, work, chapters };
       onGroup?.(group);
       return group;
@@ -380,7 +439,7 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
  * Search all sources, then try their best matching work in priority order.
  * @returns {Promise<{source, work, chapter, media, chapters}|null>}
  */
-export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus, preferLang = 'ar' } = {}) {
+export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus, preferLang = 'ar', signal = null } = {}) {
   const ordered = [...sources].sort((a, b) => {
     const rank = (source) => (String(source.lang || '').toLowerCase().startsWith(preferLang) ? 0 : String(source.lang || '').toLowerCase().startsWith('en') ? 1 : 2);
     return rank(a) - rank(b) || (a.priority || 99) - (b.priority || 99);
@@ -401,13 +460,13 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
     for (const source of ordered) {
       (async () => {
         try {
-          const works = await searchAnyTitle(source, candidates);
+          const works = await searchAnyTitle(source, candidates, signal);
           const work = works[0];
           if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return;
-          const chapters = uniqueChapters(await chaptersFor(source, work, kind, target, onStatus));
+          const chapters = uniqueChapters(await chaptersFor(source, work, kind, target, onStatus, signal));
           const chapter = chooseChapter(chapters, target);
           if (!chapter) return;
-          const media = await mediaFor(source, chapter);
+          const media = await mediaFor(source, chapter, signal);
           if (!media || media.kind === 'none') return;
           finish({ source, work, chapter, media, chapters });
         } catch {

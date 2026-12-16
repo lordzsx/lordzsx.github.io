@@ -41,17 +41,17 @@ export default function CharactersTab({ type, malId, characters, item }) {
   useEffect(() => {
     let on = true;
     setStaff([]);
-    if (type === 'anime') {
-      jikanGet(`/anime/${malId}/staff`).then(j => { if (on) setStaff(Array.isArray(j?.data) ? j.data : []); }).catch(() => {});
-    }
+    const path = type === 'anime' ? `/anime/${malId}/staff` : `/manga/${malId}/staff`;
+    jikanGet(path).then(j => { if (on) setStaff(Array.isArray(j?.data) ? j.data : []); }).catch(() => {});
     return () => { on = false; };
   }, [type, malId]);
 
   const main = characters.filter(c => c.role === 'Main');
   const support = characters.filter(c => c.role !== 'Main');
-  const staffList = type === 'anime'
-    ? staff.map(s => ({ id: s.person?.mal_id, name: s.person?.name, img: pic(s.person), sub: (s.positions || []).slice(0, 2).join('، '), url: s.person?.url }))
-    : (item?.authors || []).map(a => ({ id: a.mal_id, name: a.name, img: '', sub: a.type === 'people' ? 'المؤلف' : '', url: a.url }));
+  const staffList = [
+    ...staff.map(s => ({ id: s.person?.mal_id, name: s.person?.name, img: pic(s.person), sub: (s.positions || []).slice(0, 2).join('، '), url: s.person?.url })),
+    ...(item?.authors || []).map(a => ({ id: a.mal_id, name: a.name, img: '', sub: a.type === 'people' ? 'المؤلف' : '', url: a.url })),
+  ].filter((person, i, list) => person.name && list.findIndex(p => p.name === person.name) === i);
 
   if (!characters.length && !staffList.length) {
     return (

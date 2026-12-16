@@ -472,7 +472,7 @@ async function subPath(base){
   const type = m[1] === 'anime' ? 'ANIME' : 'MANGA';
   const id = parseInt(m[2]);
   if (m[3] === 'characters') {
-    const q = `{ Media(idMal:${id}, type:${type}){ characters(sort:[ROLE, RELEVANCE], perPage:40){ edges{ role node{ id name{ full native } image{ large medium } favourites } voiceActors(language:JAPANESE){ id name{ full } image{ medium } } } } } }`;
+    const q = `{ Media(idMal:${id}, type:${type}){ characters(sort:[ROLE, RELEVANCE], perPage:50){ edges{ role node{ id name{ full native } image{ large medium } favourites } voiceActors(language:JAPANESE){ id name{ full } image{ medium } } } } } }`;
     const d = await gql(q);
     const edges = d?.Media?.characters?.edges || [];
     return { data: edges.filter(e => e.node).map(e => ({

@@ -20,6 +20,8 @@ export function initUserStore(userId, email) {
   _userEmail = email;
 }
 
+export function getCurrentUserId() { return _userId; }
+
 function cacheKey(name) {
   return `zord_${_userId || 'guest'}_${name}`;
 }
