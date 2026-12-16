@@ -84,6 +84,26 @@ function useScrollPreservation(key) {
   }, [key]);
 }
 
+const WORK_CACHE_PREFIX = 'zord_work_cache:';
+const WORK_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
+
+function readWorkCache(type, id) {
+  try {
+    const key = `${WORK_CACHE_PREFIX}${type === 'manga' ? 'manga' : 'anime'}_${id}`;
+    const cached = JSON.parse(localStorage.getItem(key) || 'null');
+    if (cached?.item?.title && Date.now() - cached.at < WORK_CACHE_TTL) return cached.item;
+  } catch { /* ignore */ }
+  return null;
+}
+
+function writeWorkCache(type, id, item) {
+  if (!item?.title) return;
+  try {
+    const key = `${WORK_CACHE_PREFIX}${type === 'manga' ? 'manga' : 'anime'}_${id}`;
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), item }));
+  } catch { /* ignore */ }
+}
+
 export default function AnimeDetail() {
   const { type, id } = useParams();
   const navigate = useNavigate();
@@ -214,9 +234,13 @@ export default function AnimeDetail() {
       : `/manga/${id}`;
     setBlocked(false);
 
-    // Paint instantly from the tapped card, then replace with the full record.
+    // Paint instantly from the last visit or the tapped card, then replace
+    // with the full record. This keeps a work page usable when Jikan/AniList
+    // are briefly rate-limited or offline.
+    const cachedWork = readWorkCache(type, id);
+    if (cachedWork && !isBlocked(cachedWork)) { setItem(cachedWork); setLoading(false); }
     const preview = getPreview(type, id);
-    if (preview && !isBlocked(preview)) { setItem(preview); setLoading(false); }
+    if (!cachedWork && preview && !isBlocked(preview)) { setItem(preview); setLoading(false); }
 
     // A detail page must never sit on the black skeleton forever: if neither
     // Jikan nor the AniList backup answers, show the retry screen instead.
@@ -235,6 +259,7 @@ export default function AnimeDetail() {
           return;
         }
         setItem(data);
+        writeWorkCache(type, id, data);
         setLoading(false);
         // every opened work goes to the activity log (سجل النشاط)
         try {
@@ -276,9 +301,11 @@ export default function AnimeDetail() {
         settled = true;
         clearTimeout(watchdog);
         // Jikan and its AniList backup can both be unavailable for a moment.
-        // Keep the work page usable from the AniList bundle instead of showing
-        // a dead-end error screen.
-        const b = await getWorkBundle(type, id).catch(() => null);
+        // Keep the work page usable from the device cache or the AniList
+        // bundle instead of showing a dead-end error screen.
+        const cached = readWorkCache(type, id);
+        if (cached && !isBlocked(cached)) { setItem(cached); setLoading(false); return; }
+        const b = await getWorkBundle(type, id, { allowStale: true }).catch(() => null);
         if (b?.title) {
           const cover = b.coverImage?.extraLarge || b.coverImage?.large || '';
           setItem({

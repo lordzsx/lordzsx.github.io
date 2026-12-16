@@ -33,11 +33,11 @@ async function gql(query, variables, signal) {
   throw new Error('AniList busy');
 }
 
-function readCache(key) {
+function readCache(key, allowStale = false) {
   if (mem.has(key)) return mem.get(key);
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null');
-    if (v && Date.now() - v.at < TTL) { mem.set(key, v); return v; }
+    if (v && (allowStale || Date.now() - v.at < TTL)) { mem.set(key, v); return v; }
   } catch { /* ignore */ }
   return null;
 }
@@ -60,10 +60,10 @@ const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){
 } }`;
 
 /** One work's AniList bundle (cached 6 h). type: 'anime' | 'manga'. */
-export async function getWorkBundle(type, malId, { fresh = false } = {}) {
+export async function getWorkBundle(type, malId, { fresh = false, allowStale = false } = {}) {
   const key = `zord_al_work_${type}_${malId}`;
   if (!fresh) {
-    const c = readCache(key);
+    const c = readCache(key, allowStale);
     if (c) return c.data;
   }
   const d = await gql(WORK_Q, { id: Number(malId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
