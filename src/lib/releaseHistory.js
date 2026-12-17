@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.5',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'إصلاح فصول مانجا كانت تفتح خارج التطبيق فقط بعد أن غيّر موقع Mgeko خادم صور الفصول.',
+    features: [],
+    improvements: [],
+    fixes: [
+      'موقع Mgeko (أحد مصادر المانجا الإضافية) نقل صور صفحات الفصول إلى خادم صور جديد (imgsrv5.com)، فتوقف التطبيق عن التعرف على صفحات فصوله وصار يعرضها كرابط خارجي فقط بدل القارئ الداخلي. تم تحديث التطبيق للتعرف على خادم الصور الجديد، فصارت فصول Mgeko تُقرأ من جديد داخل قارئ My Zord مباشرة.',
+    ],
+  },
+  {
     version: '2.10.4',
     date: '2026-12-17',
     status: 'published',

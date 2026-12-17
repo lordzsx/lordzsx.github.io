@@ -371,6 +371,16 @@ function pageImages(doc, base, html = '') {
     const src = absolute(match[0], base);
     if (!seen.has(src)) { seen.add(src); pages.push(src); }
   }
+  // Mgeko moved its chapter pages to a dedicated image CDN
+  // (imgsrv5.com/mg2/cdn_mangaraw/<slug>/<chapter>/<n>.jpg) that renders the
+  // page list via client-side JS rather than plain <img> tags, so — like the
+  // WP-manga pattern below — this has to be pulled out of the raw page text,
+  // not the parsed DOM. Same host+path shape already allow-listed for AI
+  // translation (mangaTranslate.js / translate-page edge function).
+  for (const match of rawHtml.matchAll(/https?:\/\/imgsrv5\.com\/mg2\/cdn_mangaraw\/[^"'\\\s<>]+\.(?:webp|jpe?g|png)/gi)) {
+    const src = absolute(match[0], base);
+    if (!seen.has(src)) { seen.add(src); pages.push(src); }
+  }
   // Reader services (r.jina.ai) return bare image URLs, including Madara's
   // /wp-content/uploads/WP-manga/data/ chapter images.
   for (const match of rawHtml.matchAll(/https?:\/\/[^"'\\\s<>]+?\/(?:wp-content\/uploads\/WP-manga\/data|wp-content\/uploads\/\d{4}\/\d{2}\/)[^"'\\\s<>]+\.(?:webp|jpe?g|png)/gi)) {
