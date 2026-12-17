@@ -33,18 +33,28 @@ const db = (path: string, init: RequestInit = {}) =>
     headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.headers || {}) },
   });
 
-// ── MangaDex image hosts only ────────────────────────────────────────────────
-const HOST_OK = (h: string) =>
+// ── Per-source allowlist (host + path shape) ─────────────────────────────────
+// This function fetches whatever URL it's given, server-side, with no CORS to
+// stop it — so the allowlist below is the only thing keeping it from being
+// used to proxy/translate arbitrary attacker-supplied URLs (SSRF). Each
+// source needs both its host AND its known page-path shape to match; adding a
+// new source means confirming its real CDN pattern first, not just its host.
+const MANGADEX_HOST = (h: string) =>
   h === "uploads.mangadex.org" || /^[a-z0-9-]+(\.[a-z0-9-]+)*\.mangadex\.network$/.test(h);
-const PATH_OK = /^\/(data|data-saver)\/[0-9a-f]{32}\/[A-Za-z0-9._-]+\.(png|jpe?g|gif|webp)$/;
+const MANGADEX_PATH = /^\/(data|data-saver)\/[0-9a-f]{32}\/[A-Za-z0-9._-]+\.(png|jpe?g|gif|webp)$/;
+// Mgeko's page CDN: imgsrv5.com/mg2/cdn_mangaraw/<slug>/<chapter>/<n>.jpg
+const MGEKO_HOST = (h: string) => h === "imgsrv5.com";
+const MGEKO_PATH = /^\/mg2\/cdn_mangaraw\/[^/]+\/[^/]+\/\d+\.(png|jpe?g|webp)$/;
 
 function safeUrl(raw: string): URL | null {
   try {
     const u = new URL(raw);
+    if (u.protocol !== "https:") return null;
     // MD@Home puts a token segment before /data; strip it for validation.
-    const path = u.pathname.replace(/^\/[A-Za-z0-9_-]{20,}(?=\/data)/, "");
-    if (u.protocol !== "https:" || !HOST_OK(u.hostname) || !PATH_OK.test(path)) return null;
-    return u;
+    const mdPath = u.pathname.replace(/^\/[A-Za-z0-9_-]{20,}(?=\/data)/, "");
+    if (MANGADEX_HOST(u.hostname) && MANGADEX_PATH.test(mdPath)) return u;
+    if (MGEKO_HOST(u.hostname) && MGEKO_PATH.test(u.pathname)) return u;
+    return null;
   } catch { return null; }
 }
 

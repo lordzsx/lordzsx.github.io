@@ -12,9 +12,9 @@
  * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
-import { analyzePage, findNonStory, croppedPage, genreMood, sceneMood } from '../lib/readerSmart';
-import { Ambient } from '../lib/ambientAudio';
+import { findNonStory, croppedPage } from '../lib/readerSmart';
 import { isEco } from '../lib/ecoMode';
+import { appLang } from '../lib/i18n';
 import {
   getPageTranslation, cachedPageTranslation,
   translationErrorMessage, isTranslatablePage,
@@ -25,7 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Music,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -216,7 +216,6 @@ function Modal({ title, onClose, children }) {
 
 export default function MangaReader({
   pages: rawPages = [],
-  genres = [],
   loading = false,
   error = null,
   externalUrl = null,        // official page for a chapter that only exists as a link
@@ -399,30 +398,6 @@ export default function MangaReader({
     rows.forEach((r) => { m.set(r.src, targetLangFor(r.lang)); });
     return m;
   }, [rows]);
-
-  // ── Ambient music: series mood (genres) + brightness/contrast of the page in view ──
-  const [music, setMusic] = useState(false);
-  const [musicVol, setMusicVol] = useState(() => Number(pref('zord_reader_musicvol', '0.35')));
-  const ambient = useRef(null);
-  const baseMood = useMemo(() => genreMood(genres), [genres]);
-  const toggleMusic = async () => {
-    if (music) { ambient.current?.stop(); ambient.current = null; setMusic(false); return; }
-    try { ambient.current = new Ambient(); ambient.current.vol = musicVol; await ambient.current.start(baseMood); setMusic(true); } catch { ambient.current = null; }
-  };
-  useEffect(() => {
-    if (!music || !pages[page]) return undefined;
-    let alive = true;
-    analyzePage(pages[page]).then((st) => { if (alive) ambient.current?.setMood(sceneMood(baseMood, st)); });
-    return () => { alive = false; };
-  }, [music, page, pages, baseMood]);
-  useEffect(() => () => { ambient.current?.stop(); }, []);
-  useEffect(() => {
-    if (!music) return;
-    const stop = () => { ambient.current?.stop(); ambient.current = null; setMusic(false); };
-    const onVisibility = () => { if (document.visibilityState === 'hidden') stop(); };
-    document.addEventListener('visibilitychange', onVisibility);
-    return () => document.removeEventListener('visibilitychange', onVisibility);
-  }, [music]);
 
   // Progress + completion (last page reached)
   useEffect(() => {
@@ -825,8 +800,28 @@ export default function MangaReader({
     </div>
   );
 
+  // ── Language-mismatch notice (no chapter in the account's language) ──────
+  const mismatchBanner = mismatchNote && (
+    <div className={`absolute z-30 left-3 right-3 max-w-md mx-auto flex items-center gap-1.5 h-8 px-3 rounded-lg transition-opacity ${glass} ${toolsFade}`}
+      style={{ top: 'calc(var(--safe-top, 0px) + 56px)' }} dir="auto">
+      <Languages size={12} className="flex-shrink-0 text-white/55" />
+      <p className="text-[10.5px] font-bold text-white/70 truncate">{mismatchNote}</p>
+    </div>
+  );
+
   // ── Vertical tool rail ───────────────────────────────────────────────────
   const canTranslate = pages.some(isTranslatablePage);
+  // No version exists in the account's preferred language: this chapter came
+  // from a source in the other language. Say so plainly — with a note about
+  // automatic translation when it's actually available for this source.
+  const effectiveChapterLang = chapterLang === 'ar' || chapterLang === 'en' ? chapterLang : appLang();
+  const langMismatch = !!chapterLangCode && chapterLangCode !== effectiveChapterLang
+    && (effectiveChapterLang === 'ar' || effectiveChapterLang === 'en');
+  const mismatchNote = langMismatch
+    ? (canTranslate
+      ? (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل — تُعرض ترجمة آلية' : 'No English version — showing an automatic translation')
+      : (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل، ولا تتوفر ترجمة آلية لهذا المصدر بعد' : 'No English version of this chapter, and automatic translation isn\u2019t available for this source yet'))
+    : null;
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
@@ -835,7 +830,6 @@ export default function MangaReader({
       {chapters?.length ? <RailBtn icon={List} label="قائمة الفصول" onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
-      <RailBtn icon={Music} label="موسيقى هادئة" onClick={toggleMusic} active={music} />
       {canTranslate && (
         <RailBtn icon={Languages} label={showTr ? 'عرض النص الأصلي' : 'عرض الترجمة'} onClick={toggleTrView} active={showTr} />
       )}
@@ -947,7 +941,6 @@ export default function MangaReader({
     setMode('vertical'); setSpread('single'); setFit('width'); setGap(0);
     setBright(1); setWarmth(0); setBg('#000000'); setScrollSpeed(80);
     setSkipNon(true); setCrop(true); setContinuous(false); setPlate(false);
-    setMusicVol(0.35); setPref('zord_reader_musicvol', 0.35); ambient.current?.setVolume(0.35);
   };
 
   const settingsPanel = panel === 'settings' && (
@@ -978,11 +971,6 @@ export default function MangaReader({
           قص الهوامش الفارغة تلقائياً
           <input type="checkbox" checked={cropOn} onChange={(e) => setCrop(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
         </label>
-        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">الصوت</p>
-        <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5">الموسيقى الهادئة: {Math.round(musicVol * 100)}%</p>
-          <input type="range" min={0} max={1} step={0.05} value={musicVol} onChange={(e) => { const v = Number(e.target.value); setMusicVol(v); setPref('zord_reader_musicvol', v); ambient.current?.setVolume(v); }} className="w-full" style={{ accentColor: ACCENT }} />
-        </div>
         <p className="text-[10px] font-black uppercase tracking-wide text-white/30">العرض</p>
         {paged ? (
           <>
@@ -1090,6 +1078,7 @@ export default function MangaReader({
   const tools = (
     <>
       {pill}
+      {mismatchBanner}
       {rail}
       {zoomCtl}
       {pageRail}

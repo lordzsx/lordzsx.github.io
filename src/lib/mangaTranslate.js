@@ -35,9 +35,18 @@ function hashUrl(url = '') {
 
 const cacheKey = (url, lang) => `${PREFIX}${hashUrl(url)}_${lang}`;
 
-/** MangaDex page URLs are the only ones the server can fetch. */
+/**
+ * Which page URLs the server will fetch and translate. Kept to a strict
+ * per-source allowlist (host + path shape) — the server fetches whatever URL
+ * is passed, so this is also what keeps that endpoint from being used to
+ * proxy/translate arbitrary attacker-supplied URLs (SSRF).
+ */
 export function isTranslatablePage(url) {
-  return /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//i.test(url || '');
+  const u = String(url || '');
+  if (/^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//i.test(u)) return true;
+  // Mgeko's page CDN (imgsrv5.com/mg2/cdn_mangaraw/<slug>/<chapter>/<n>.jpg).
+  if (/^https:\/\/imgsrv5\.com\/mg2\/cdn_mangaraw\/[^/]+\/[^/]+\/\d+\.(jpe?g|png|webp)$/i.test(u)) return true;
+  return false;
 }
 
 /** Synchronous device cache — used to paint instantly before any request. */

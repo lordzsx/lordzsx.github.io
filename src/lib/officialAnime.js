@@ -17,6 +17,7 @@
  * If no key is set, nothing breaks: the caller gets `{ status: 'nokey' }` and
  * the UI offers the free key setup plus direct official-channel searches.
  */
+import { appLang } from './i18n';
 
 const API = 'https://www.googleapis.com/youtube/v3';
 const KEY_STORE = 'zord_yt_key';
@@ -162,7 +163,7 @@ export function allChannels() {
 
 /** Caption language for the embedded player: 'ar' | 'en' | 'off'. */
 export function getCcLang() {
-  const v = pget('zord_cc_lang', 'ar');
+  const v = pget('zord_cc_lang', appLang());
   return v === 'en' || v === 'off' ? v : 'ar';
 }
 export function setCcLang(v) { pset('zord_cc_lang', v === 'en' || v === 'off' ? v : 'ar'); }

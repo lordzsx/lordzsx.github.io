@@ -1450,7 +1450,6 @@ export default function AnimeDetail() {
         <Suspense fallback={<OverlayFallback />}>
         <MangaReader
           pages={readerLoading ? [] : readerPages}
-          genres={item.genres}
           loading={readerLoading}
           error={readerError}
           externalUrl={readerExternal}

@@ -103,23 +103,3 @@ export function croppedPage(src) {
   blobUrls.set(src, p);
   return p;
 }
-
-// ── Mood ────────────────────────────────────────────────────────────────────
-const GENRE_MOOD = {
-  Action: 'intense', Adventure: 'intense', Horror: 'tense', Mystery: 'tense', Thriller: 'tense', Psychological: 'tense',
-  Drama: 'sad', Tragedy: 'sad', Romance: 'warm', 'Slice of Life': 'calm', Comedy: 'calm', Fantasy: 'calm', 'Sci-Fi': 'calm',
-};
-export function genreMood(genres = []) {
-  const names = genres.map((g) => (typeof g === 'string' ? g : g?.name)).filter(Boolean);
-  const votes = {};
-  names.forEach((g) => { const m = GENRE_MOOD[g]; if (m) votes[m] = (votes[m] || 0) + 1; });
-  return Object.entries(votes).sort((a, b) => b[1] - a[1])[0]?.[0] || 'calm';
-}
-/** Combine the series mood with how dark / contrasty the page in view is. */
-export function sceneMood(base, st) {
-  if (!st) return base;
-  if (st.lum < 0.35 && st.contrast > 0.55) return base === 'sad' ? 'sad' : 'tense';   // dark and harsh
-  if (st.lum < 0.35) return base === 'warm' ? 'warm' : 'sad';
-  if (st.lum > 0.72 && st.contrast < 0.5) return base === 'intense' ? 'warm' : 'calm';  // bright and soft
-  return base;
-}

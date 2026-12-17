@@ -13,6 +13,7 @@
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { loadHls } from '../lib/loadHls';
+import { appLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -147,7 +148,7 @@ export default function VideoPlayer({
   // Subtitles
   const [subs, setSubs]               = useState([]);       // [{ id, label, lang, cues }]
   const [hlsSubs, setHlsSubs]         = useState([]);
-  const [activeSub, setActiveSub]     = useState(() => pref('zord_sub_lang', 'ar')); // sub id, lang code, or 'off'
+  const [activeSub, setActiveSub]     = useState(() => pref('zord_sub_lang', appLang())); // sub id, lang code, or 'off'
   const [subSize, setSubSize]         = useState(() => pref('zord_sub_size', 'متوسط'));
   const [subColor, setSubColor]       = useState(() => pref('zord_sub_color', '#ffffff'));
   const [subBg, setSubBg]             = useState(() => (pref('zord_sub_bg', 'true') === 'false' ? 0 : Number(pref('zord_sub_bg_opacity', '0.75'))));
@@ -321,9 +322,10 @@ export default function VideoPlayer({
         setQualities([{ id: -1, label: 'Auto' }, ...data.levels.map((l, i) => ({ id: i, label: l.height ? `${l.height}p` : `Level ${i}` }))]);
         const subsList = (data.subtitleTracks || hls.subtitleTracks || []).map((t, i) => ({ id: `hls:${i}`, idx: i, lang: String(t.lang || '').toLowerCase(), label: t.name || t.lang || `ترجمة ${i + 1}` }));
         setHlsSubs(subsList);
-        const wanted = pref('zord_sub_lang', 'ar');
+        const wanted = pref('zord_sub_lang', appLang());
         if (wanted !== 'off' && subsList.length) {
-          let s = subsList.find(x => x.lang.startsWith(wanted)) || subsList.find(x => x.lang.startsWith('en'));
+          const other = wanted === 'ar' ? 'en' : 'ar';
+          let s = subsList.find(x => x.lang.startsWith(wanted)) || subsList.find(x => x.lang.startsWith(other));
           if (s) { hls.subtitleTrack = s.idx; hls.subtitleDisplay = true; }
         }
         autoStart();
@@ -553,7 +555,8 @@ export default function VideoPlayer({
   // ── Subtitles ─────────────────────────────────────────────────────────────
   const currentSub = useMemo(() => {
     if (activeSub === 'off') return null;
-    return subs.find(s => s.id === activeSub) || subs.find(s => s.lang === activeSub) || (activeSub === 'ar' ? subs.find(s => s.lang === 'en') : null) || null;
+    const other = activeSub === 'ar' ? 'en' : activeSub === 'en' ? 'ar' : null;
+    return subs.find(s => s.id === activeSub) || subs.find(s => s.lang === activeSub) || (other ? subs.find(s => s.lang === other) : null) || null;
   }, [subs, activeSub]);
 
   const applySub = (id) => {
