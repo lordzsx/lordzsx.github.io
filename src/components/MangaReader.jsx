@@ -267,6 +267,11 @@ export default function MangaReader({
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'
+  // Quick page jump: the tick-rail (pageRail) is desktop-only (hidden on
+  // phones, where most reading happens), so tapping the page counter opens a
+  // slider instead — the only page-scrubbing UI a phone user actually has.
+  const [jumpOpen, setJumpOpen] = useState(false);
+  const [jumpDraft, setJumpDraft] = useState(0);
   // Reading stays clean: tools fade away by themselves, and come back on tap.
   useEffect(() => {
     if (!ui || panel) return undefined;
@@ -717,6 +722,17 @@ export default function MangaReader({
   const visiblePages = paged ? (spreads[spreadIdx] || []) : [page];
   const pageLabel = paged && visiblePages.length > 1 ? `${visiblePages[0] + 1}-${visiblePages[1] + 1}` : `${page + 1}`;
 
+  // Vertical mode windowing: pages far from where the reader actually is stay
+  // as a cheap placeholder instead of a mounted <img>. The chapter that was
+  // opened (group 0) uses `page` — tracked precisely per-page by the
+  // IntersectionObserver below. Chapters pulled in by continuous scroll
+  // (group > 0) have no such per-page tracker, so they fall back to the
+  // scroll-tracked `viewRow` (the flattened row index) instead — without this,
+  // every page of every appended chapter stayed mounted as a real image for
+  // as long as the reader kept scrolling, which only grows more expensive the
+  // longer a continuous-reading session runs.
+  const rowFar = (r, idx) => (r.group === 0 ? Math.abs(r.idx - page) : Math.abs(idx - viewRow)) > 6;
+
   // ── Smart translation ─────────────────────────────────────────────────────
   // Each page is translated once (server + device + shared cache) and redrawn
   // exactly where the original lettering sits — same bubble, same ink, same
@@ -871,12 +887,36 @@ export default function MangaReader({
     </div>
   );
 
-  // Page counter (small, bottom centre)
+  // Page counter (small, bottom centre). The tick-rail (pageRail) that lets
+  // desktop readers scrub to any page is hidden on phones (`hidden sm:flex`),
+  // where most reading happens — so tapping the counter itself opens a quick
+  // page-jump slider, giving phone readers a scrubbing option they otherwise
+  // don't have.
   const counter = pages.length > 0 && (
-    <div className={`absolute z-20 left-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade}`}
+    <button onClick={(e) => { e.stopPropagation(); setJumpDraft(page); setJumpOpen(true); }}
+      aria-label="الانتقال إلى صفحة"
+      className={`absolute z-20 left-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade} active:scale-95`}
       style={{ bottom: 'calc(var(--safe-bottom, 0px) + 18px)' }} dir="ltr">
       {pageLabel} / {pages.length}
-    </div>
+    </button>
+  );
+
+  const jumpPanel = jumpOpen && (
+    <Modal title="الانتقال إلى صفحة" onClose={() => setJumpOpen(false)}>
+      <div className="flex flex-col items-center gap-4" dir="ltr">
+        <p className="text-white text-2xl font-black tabular-nums">{jumpDraft + 1} <span className="text-white/40 text-sm font-bold">/ {pages.length}</span></p>
+        <input type="range" min={0} max={Math.max(0, pages.length - 1)} step={1} value={jumpDraft}
+          onChange={(e) => setJumpDraft(Number(e.target.value))}
+          onPointerUp={() => { jumpTo(jumpDraft); setJumpOpen(false); }}
+          onKeyUp={(e) => { if (e.key === 'Enter') { jumpTo(jumpDraft); setJumpOpen(false); } }}
+          className="w-full accent-current" style={{ color: ACCENT }} />
+        <div className="flex items-center gap-2 w-full">
+          <button onClick={() => setJumpDraft(0)} className="flex-1 h-9 rounded-lg text-[11px] font-bold text-white/70 bg-white/[0.06] hover:bg-white/[0.1]">الأولى</button>
+          <button onClick={() => { jumpTo(jumpDraft); setJumpOpen(false); }} className="flex-1 h-9 rounded-lg text-[11px] font-black text-white" style={{ background: ACCENT }}>انتقال</button>
+          <button onClick={() => setJumpDraft(pages.length - 1)} className="flex-1 h-9 rounded-lg text-[11px] font-bold text-white/70 bg-white/[0.06] hover:bg-white/[0.1]">الأخيرة</button>
+        </div>
+      </div>
+    </Modal>
   );
 
   const endCard = (
@@ -1087,6 +1127,7 @@ export default function MangaReader({
       {settingsPanel}
       {trSheetModal}
       {helpPanel}
+      {jumpPanel}
     </>
   );
 
@@ -1147,7 +1188,7 @@ export default function MangaReader({
                 if (r.group === 0) pageRefs.current[r.idx] = el;
               }}
               className="w-full"
-              style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: r.group > 0 ? undefined : (Math.abs(r.idx - page) > 6 ? '60vh' : undefined) }}>
+              style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? '60vh' : undefined }}>
               {r.group > 0 && r.idx === 0 && (
                 <div className={`flex items-center gap-2 py-4 px-5 text-[11px] font-black ${light ? 'text-black/55' : 'text-white/65'}`} dir="rtl">
                   <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
@@ -1155,7 +1196,7 @@ export default function MangaReader({
                   <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
                 </div>
               )}
-              {r.group > 0 || Math.abs(r.idx - page) <= 6
+              {!rowFar(r, idx)
                 ? (
                   <div className="relative">
                     <PageImg src={r.src} alt={`صفحة ${r.idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged && !trFor(r.src)} />
@@ -1187,7 +1228,7 @@ export default function MangaReader({
         <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
           {visiblePages.map(i => (
-            <div key={pages[i]} className="relative" style={fitStyle(visiblePages.length)}>
+            <div key={pages[i]} className="relative page-enter" style={fitStyle(visiblePages.length)}>
               <PageImg src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none w-full h-full object-contain" eager light={light} />
               {trFor(pages[i]) && <TranslatedLayer src={pages[i]} bubbles={trFor(pages[i])} lang={trLangOf(pages[i])} plate={plate} onOpen={(b) => setTrSheet({ ...b, lang: trLangOf(pages[i]) })} />}
             </div>
