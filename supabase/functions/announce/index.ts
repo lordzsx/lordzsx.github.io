@@ -1,6 +1,10 @@
 // Official My Zord announcements, sent to every official channel at once
-// (Discord "My Zord Notifier" + the single Telegram "My Zord" channel).
-// POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[] }
+// (Discord "My Zord Notifier", the single Telegram "My Zord" channel, and the
+// WhatsApp Channel).
+// POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[],
+//        image_url?: string (https, attached as the WhatsApp post's poster/
+//        cover image), spoiler?: boolean (adds a spoiler warning line before
+//        the details in the WhatsApp caption) }
 // Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 
@@ -54,6 +58,45 @@ async function postWhatsAppChannel(apiBase: string, token: string, channelId: st
   }
 }
 
+// Same channel, but with an attached poster/cover image and the text as its
+// caption (Whapi.Cloud's image-message shape: { to, media: <url>, caption }).
+async function postWhatsAppChannelImage(apiBase: string, token: string, channelId: string, imageUrl: string, caption: string) {
+  if (!token || !channelId) return false;
+  try {
+    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/image`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ to: channelId, media: imageUrl, caption }),
+    });
+    return r.ok;
+  } catch {
+    return false;
+  }
+}
+
+const WA_HASHTAGS: Record<string, string> = { update: "#تحديث", news: "#خبر", problem: "#تنبيه", fixed: "#إصلاح" };
+
+// WhatsApp-channel caption styled after "Anime Spotlight"-type anime/manga
+// channels: a short bold headline led by a prominent emoji (WhatsApp bolds
+// with single asterisks, not Discord/Telegram's conventions), an optional
+// spoiler warning placed before any sensitive details, bullet lines, then a
+// link and hashtags at the very end. Kept as its own builder — mirrors
+// src/lib/channelMessages.js's buildWhatsAppMessage, duplicated here since
+// this edge function runs in Deno and can't import the app's src/ modules.
+function buildWhatsAppCaption(kind: string, title: string, lines: string[], spoiler: boolean) {
+  const K = KINDS[kind];
+  return [
+    `${K.icon} *${title}*`,
+    "",
+    ...(spoiler ? ["⚠️ تحذير حرق (سبويلر) — تابع فقط إن كنت لا تمانع معرفة التفاصيل", ""] : []),
+    ...lines.map((l) => `▪ ${l}`),
+    "",
+    `🔗 ${SITE}`,
+    "",
+    `${WA_HASHTAGS[kind] || WA_HASHTAGS.news} #My_Zord`,
+  ].join("\n");
+}
+
 async function callerIsAdmin(auth: string | null) {
   const token = (auth || "").replace(/^Bearer\s+/i, "");
   const u = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: SRK, Authorization: `Bearer ${token}` } });
@@ -79,6 +122,9 @@ Deno.serve(async (req) => {
   const title = String(body?.title || "").trim().slice(0, 180);
   const lines = (Array.isArray(body?.lines) ? body.lines : []).map((l: unknown) => String(l).trim()).filter(Boolean).slice(0, 15).map((l: string) => l.slice(0, 300));
   if (!title) return json({ error: "title_required" }, 400);
+  const spoiler = body?.spoiler === true;
+  const rawImageUrl = String(body?.image_url || "").trim().slice(0, 600);
+  const imageUrl = /^https:\/\/.+/.test(rawImageUrl) ? rawImageUrl : "";
 
   const s = await secrets();
   const K = KINDS[kind];
@@ -101,7 +147,10 @@ Deno.serve(async (req) => {
     telegram = r.ok;
   }
   if (s.waToken && s.waChannel) {
-    whatsapp = await postWhatsAppChannel(s.waApiBase, s.waToken, s.waChannel, `${head}${text ? `\n\n${text}` : ""}\n\n${SITE}`);
+    const waCaption = buildWhatsAppCaption(kind, title, lines, spoiler);
+    whatsapp = imageUrl
+      ? await postWhatsAppChannelImage(s.waApiBase, s.waToken, s.waChannel, imageUrl, waCaption)
+      : await postWhatsAppChannel(s.waApiBase, s.waToken, s.waChannel, waCaption);
   }
   await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
   return json({ ok: discord || telegram || whatsapp, discord, telegram, whatsapp });
