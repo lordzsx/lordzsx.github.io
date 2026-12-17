@@ -470,8 +470,8 @@ export default function AnimeDetail() {
   }, [isAnime, id, item?.title, sourceTitles, sourceRetryKey, deepChapter]);
 
   // Public-source chapters keyed by number, ordered by the user's reading language.
-  const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang, true), [sourceGroups, chLang]);
-  const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang, true), [sourceGroups, chLang]);
+  const animeSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang, false), [sourceGroups, chLang]);
+  const mangaSourceMap = useMemo(() => sourceChapterMap(sourceGroups, chLang, false), [sourceGroups, chLang]);
   useEffect(() => {
     window.__zordSourceGroups = sourceGroups.map(g => ({
       name: g.source?.name, lang: g.source?.lang, chapters: g.chapters?.length, work: g.work?.url,
@@ -592,7 +592,7 @@ export default function AnimeDetail() {
   const openSourceFallback = useCallback((chapter) => {
     const num = chapter?.num ?? chapter?.chapter;
     const wanted = Number(num);
-    const match = Number.isFinite(wanted) ? sourceForChapter(sourceGroups, wanted, chLang, true) : null;
+    const match = Number.isFinite(wanted) ? sourceForChapter(sourceGroups, wanted, chLang, false) : null;
 
     setReaderOpen(false);
     setReaderPages([]);
@@ -622,7 +622,7 @@ export default function AnimeDetail() {
       number: chapter.chapter ?? chapter.num, page: 0, pages: chapter.pages || 1,
     });
     const sourceMatch = Number.isFinite(Number(chapter.num ?? chapter.chapter))
-      ? sourceForChapter(sourceGroups, chapter.num ?? chapter.chapter, chLang, true)
+      ? sourceForChapter(sourceGroups, chapter.num ?? chapter.chapter, chLang, false)
       : null;
     if (!forceMdx && sourceMatch && shouldOpenSource(chapter, sourceMatch)) {
       openSourceChapter(sourceMatch.group, sourceMatch.chapter);
@@ -703,7 +703,7 @@ export default function AnimeDetail() {
     const idx = readingList.findIndex((c) => String(c.num ?? c.chapter) === String(deepChapter));
     if (idx < 0) return;
     const chapter = readingList[idx];
-    const src = sourceForChapter(sourceGroups, deepChapter, chLang, true);
+    const src = sourceForChapter(sourceGroups, deepChapter, chLang, false);
     deepChapterOpened.current = true;
     setActiveTab('chapters');
     if (shouldOpenSource(chapter, src)) openSourceChapter(src.group, src.chapter);
