@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.6',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'حلقات بعض المصادر الإضافية (Anime4up وما شابهه) تبقى الآن داخل مشغل التطبيق بدل فتحها في المتصفح.',
+    features: [],
+    improvements: [],
+    fixes: [
+      'بعض مواقع المصادر الإضافية (مثل Anime4up) تبني مشغّلها بطريقة لا يمكن قراءتها مباشرة، فكان التطبيق يضطر لفتح الحلقة في المتصفح رغم أن مشغّل الموقع نفسه معروف وآمن لعرضه داخل التطبيق. الآن تبقى هذه الحلقات داخل مشغّل My Zord بإطار مقتصّ بدل الخروج من التطبيق.',
+    ],
+  },
+  {
     version: '2.10.5',
     date: '2026-12-17',
     status: 'published',
