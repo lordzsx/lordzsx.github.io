@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.10',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'شاشة "تعذر عرض هذه الصفحة" الآن تعرض تفاصيل الخطأ الفعلي بدل رسالة عامة.',
+    features: [],
+    improvements: [
+      'إضافة زر "التفاصيل" في شاشة الخطأ يعرض نص الخطأ الحقيقي ويتيح نسخه، حتى يمكن تشخيص أي عطل مشابه بدقة من أول مرة بدل التخمين.',
+    ],
+    fixes: [],
+  },
+  {
     version: '2.10.9',
     date: '2026-12-17',
     status: 'published',
