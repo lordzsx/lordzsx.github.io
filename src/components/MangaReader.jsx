@@ -816,15 +816,6 @@ export default function MangaReader({
     </div>
   );
 
-  // ── Language-mismatch notice (no chapter in the account's language) ──────
-  const mismatchBanner = mismatchNote && (
-    <div className={`absolute z-30 left-3 right-3 max-w-md mx-auto flex items-center gap-1.5 h-8 px-3 rounded-lg transition-opacity ${glass} ${toolsFade}`}
-      style={{ top: 'calc(var(--safe-top, 0px) + 56px)' }} dir="auto">
-      <Languages size={12} className="flex-shrink-0 text-white/55" />
-      <p className="text-[10.5px] font-bold text-white/70 truncate">{mismatchNote}</p>
-    </div>
-  );
-
   // ── Vertical tool rail ───────────────────────────────────────────────────
   const canTranslate = pages.some(isTranslatablePage);
   // No version exists in the account's preferred language: this chapter came
@@ -838,6 +829,15 @@ export default function MangaReader({
       ? (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل — تُعرض ترجمة آلية' : 'No English version — showing an automatic translation')
       : (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل، ولا تتوفر ترجمة آلية لهذا المصدر بعد' : 'No English version of this chapter, and automatic translation isn\u2019t available for this source yet'))
     : null;
+
+  // ── Language-mismatch notice (no chapter in the account's language) ──────
+  const mismatchBanner = mismatchNote && (
+    <div className={`absolute z-30 left-3 right-3 max-w-md mx-auto flex items-center gap-1.5 h-8 px-3 rounded-lg transition-opacity ${glass} ${toolsFade}`}
+      style={{ top: 'calc(var(--safe-top, 0px) + 56px)' }} dir="auto">
+      <Languages size={12} className="flex-shrink-0 text-white/55" />
+      <p className="text-[10.5px] font-bold text-white/70 truncate">{mismatchNote}</p>
+    </div>
+  );
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>

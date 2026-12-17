@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.11',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'إصلاح السبب الفعلي لشاشة "تعذر عرض هذه الصفحة" عند قراءة فصل متاح فقط بلغة غير مفضّلة.',
+    features: [],
+    improvements: [],
+    fixes: [
+      'خطأ برمجي في قارئ المانجا كان يقرأ تنبيه "لا توجد نسخة بلغتك" قبل حسابه فعلياً، فيسبب شاشة خطأ عامة بدل عرض الفصل. ظهر فقط عند فتح فصل متاح بلغة مختلفة عن لغتك المفضّلة — وهو بالضبط ما كشفه إصلاح 2.10.8/2.10.9. تم الإصلاح.',
+    ],
+  },
+  {
     version: '2.10.10',
     date: '2026-12-17',
     status: 'published',
