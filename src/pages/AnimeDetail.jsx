@@ -479,11 +479,17 @@ export default function AnimeDetail() {
   }, [sourceGroups]);
 
   // A readable MangaDex chapter in another language must not hide the source
-  // edition in the language the reader actually selected.
+  // edition in the language the reader actually selected -- but only when
+  // that source edition is actually IN the selected language. Since the
+  // fallback lookup itself can now also return a non-preferred-language
+  // match (so a chapter missing entirely from the preferred language still
+  // opens instead of looking unavailable), a readable MangaDex chapter must
+  // stay the default whenever the "fallback" isn't actually any closer to
+  // the preferred language than MangaDex already is.
   const shouldOpenSource = (chapter, src) => Boolean(src) && (
     !chapter?.pages
     || Boolean(chapter?.externalUrl)
-    || chapter?.lang !== chLang
+    || (chapter?.lang !== chLang && src.group?.source?.lang === chLang)
   );
 
   // One entry per chapter number, oldest → newest: the chosen language when it

@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.9',
+    date: '2026-12-17',
+    status: 'published',
+    summary: 'إصلاح شاشة "تعذر عرض هذه الصفحة" التي ظهرت بعد إصلاح الفصول/الحلقات أحادية اللغة في 2.10.8.',
+    features: [],
+    improvements: [],
+    fixes: [
+      'إصلاح 2.10.8 سمح لفصل متاح فقط بلغة غير مفضّلة بفتح مصدر احتياطي بنفس اللغة غير المفضّلة ظناً أنه بديل أفضل، فتسبب أحياناً بشاشة خطأ عامة بدل فتح الفصل من MangaDex مباشرة. الآن لا يُفضَّل المصدر الاحتياطي على فصل MangaDex القابل للقراءة إلا إذا كان المصدر الاحتياطي فعلاً بلغتك المفضّلة.',
+    ],
+  },
+  {
     version: '2.10.8',
     date: '2026-12-17',
     status: 'published',
