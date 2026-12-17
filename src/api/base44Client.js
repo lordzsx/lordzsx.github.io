@@ -201,6 +201,13 @@ const auth = {
     return { access_token: data.session?.access_token, user: data.user };
   },
   async register({ email, password, full_name }) {
+    // Supabase's signUp() does not switch the active session to the account
+    // being created when the browser already holds a different one (another
+    // account's session just stays active after a "successful" sign-up) —
+    // clear the local session first so the new account is the one that ends
+    // up signed in. "local" scope only drops this browser's copy; it never
+    // revokes the previous account's session on its other devices.
+    try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* no session to clear */ }
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(), password,
       options: { data: { full_name: full_name || '' }, emailRedirectTo: `${window.location.origin}/` },
@@ -246,14 +253,22 @@ const auth = {
   },
 };
 
-// Shows the Google button only once Google sign-in is switched on in Supabase.
+// Shows a provider's button only once that provider is switched on in
+// Supabase (Authentication → Sign In / Providers), each with its own Client
+// ID/Secret from that provider's own developer console.
 let _providers;
-export async function isGoogleLoginEnabled() {
+function providerSettings() {
   if (_providers === undefined) {
     _providers = fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_ANON_KEY } })
       .then((r) => r.json()).then((j) => j?.external || {}).catch(() => ({}));
   }
-  return !!(await _providers).google;
+  return _providers;
+}
+export async function isAuthProviderEnabled(provider) {
+  return !!(await providerSettings())[provider];
+}
+export async function isGoogleLoginEnabled() {
+  return isAuthProviderEnabled('google');
 }
 
 // ── integrations / functions ────────────────────────────────────────────────

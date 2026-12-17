@@ -1,20 +1,31 @@
 import React, { useState, useEffect } from "react";
 import { Link } from "react-router-dom";
-import { base44, isGoogleLoginEnabled } from "@/api/base44Client";
+import { base44, isAuthProviderEnabled } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import AppleIcon from "@/components/AppleIcon";
+import FacebookIcon from "@/components/FacebookIcon";
 
-
+const SOCIAL_PROVIDERS = [
+  { key: "google", label: "Google", Icon: GoogleIcon },
+  { key: "apple", label: "Apple", Icon: AppleIcon },
+  { key: "facebook", label: "Facebook", Icon: FacebookIcon },
+];
 
 export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [GOOGLE_ENABLED, setGoogleEnabled] = useState(false);
-  useEffect(() => { isGoogleLoginEnabled().then(setGoogleEnabled); }, []);
+  const [enabledProviders, setEnabledProviders] = useState([]);
+  useEffect(() => {
+    let on = true;
+    Promise.all(SOCIAL_PROVIDERS.map((p) => isAuthProviderEnabled(p.key).then((v) => (v ? p.key : null))))
+      .then((flags) => { if (on) setEnabledProviders(flags.filter(Boolean)); });
+    return () => { on = false; };
+  }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -49,8 +60,8 @@ export default function Login() {
     }
   };
 
-  const handleGoogle = () => {
-    base44.auth.loginWithProvider("google", "/");
+  const handleSocial = (provider) => {
+    base44.auth.loginWithProvider(provider, "/");
   };
 
   return (
@@ -67,15 +78,15 @@ export default function Login() {
         </>
       }
     >
-      {GOOGLE_ENABLED && (<>
-      <Button
-        variant="outline"
-        className="w-full h-12 text-sm font-medium mb-6"
-        onClick={handleGoogle}
-      >
-        <GoogleIcon className="w-5 h-5 mr-2" />
-        المتابعة باستخدام Google
-      </Button>
+      {enabledProviders.length > 0 && (<>
+      <div className="space-y-2.5 mb-6">
+        {SOCIAL_PROVIDERS.filter((p) => enabledProviders.includes(p.key)).map(({ key, label, Icon }) => (
+          <Button key={key} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleSocial(key)}>
+            <Icon className="w-5 h-5 mr-2" />
+            المتابعة باستخدام {label}
+          </Button>
+        ))}
+      </div>
 
       <div className="relative mb-6">
         <div className="absolute inset-0 flex items-center">
