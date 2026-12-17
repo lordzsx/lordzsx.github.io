@@ -1,7 +1,122 @@
 {
-  "last_updated": "2026-12-17T02:54:37+03:00",
-  "last_checked": "2026-12-17T02:54:37+03:00",
+  "last_updated": "2026-12-17T08:22:53+03:00",
+  "last_checked": "2026-12-17T08:22:53+03:00",
   "articles": [
+    {
+      "headline": "فيلم أنمي جديد للمخرج ماكوتو شينكاي بعنوان Window between us في 2027",
+      "summary": "أعلن المخرج الشهير ماكوتو شينكاي عن فيلمه السينمائي القادم بعنوان Window between us والمقرر عرضه في دور السينما اليابانية خلال عام 2027. يكشف العمل عن طاقم العمل ومؤدية صوت البطلة إيناهو لتتواصل رحلة إبداعاته المميزة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/makoto-shinkai-movie-window-between-us-teaser-visual-cast",
+      "image_url": "https://a.storyblok.com/f/178900/1200x630/023e1fe09a/window-between-us.png",
+      "published_at": "2026-12-17T05:03:00+00:00"
+    },
+    {
+      "headline": "أنمي Omae, Tanuki ni Naranee ka يكشف عن طاقم العمل وموعد العرض",
+      "summary": "أعلن الموقع الرسمي لأنمي الكوميديا المرتقب Omae, Tanuki ni Naranee ka عن انطلاق العرض في يوليو 2027. يشارك في بطولة العمل كل من شوجو يانو وسايومي سوزوشيرو في الأدوار الرئيسية مع الكشف عن ملصق بصري جديد.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/omae-tanuki-ni-narane-ka-anime-july-2027-premiere-visual-main-cast",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/776f8ffcc1/would-you-like-to-be-a-tanuki-header.jpg",
+      "published_at": "2026-12-17T04:26:00+00:00",
+      "work": {
+        "malId": "64235",
+        "type": "anime",
+        "title": "Omae, Tanuki ni Naranee ka?"
+      }
+    },
+    {
+      "headline": "إطلاق سلسلة مانغا جديدة للمانغاكا كей تومي بعنوان Aranagi-sama",
+      "summary": "أعلنت المانغاكا كей تومي عن إطلاق سلسلتها الجديدة Aranagi-sama والتي تستند إلى قصة ون شوت سابقة نشرت في عام 2016. تترقب جماهير المانغا هذا العمل الجديد بفارغ الصبر لمتابعة تفاصيله المشوقة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/sing-yesterday-for-me-kei-toume-launches-new-aranagi-sama-manga/.244910",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx107150-0uGUD0SyIysh.png",
+      "published_at": "2026-12-17T03:41:30+00:00",
+      "work": {
+        "malId": "101636",
+        "type": "manga",
+        "title": "Aranagi-sama"
+      }
+    },
+    {
+      "headline": "مؤلف Real Account يطلق مانغا جديدة بعنوان Duel Masters Loop",
+      "summary": "أطلق المؤلف أوكوشو مانغا جديدة بعنوان Duel Masters Loop والتي تتبع قصة صبي يسافر عبر الزمن من عام 2027 إلى فترة إطلاق سلسلة دويل ماسترز في عام 2002. تعد هذه السلسلة مغامرة جديدة ومشوقة لعشاق السفر عبر الزمن.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/real-account-okusho-launches-duel-masters-loop-manga/.244907",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHE/cms/news.10/244907/duelmastersloop.jpg",
+      "published_at": "2026-12-17T03:37:24+00:00"
+    },
+    {
+      "headline": "تفاصيل جديدة وموعد عرض أنمي Omae, Tanuki ni Naranee ka لصيف 2027",
+      "summary": "كشف استوديو نيبون أنيميشن عن تفاصيل جديدة تخص الأنمي القادم، مؤكداً مشاركة طاقم ممثلين مميزين بقيادة شوجو يانو وسايومي سوزوشيرو. ينتظر المشجعون العرض المرتقب في صيف عام 2027 لتقديم قصة دافئة وممتعة.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/would-you-like-to-be-a-tanuki-tv-anime-unveils-main-cast-members-july-2027-debut/.244855",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212456-XmfocXAf0G0I.jpg",
+      "published_at": "2026-12-17T03:00:00+00:00",
+      "work": {
+        "malId": "64235",
+        "type": "anime",
+        "title": "Omae, Tanuki ni Naranee ka?"
+      }
+    },
+    {
+      "headline": "المغنية Nowlu تشارك فيديو أغنية النهاية لأنمي Fool Night",
+      "summary": "بدأت القناة الرسمية للمغنية Nowlu بث فيديو موسيقي لأغنيتها الرقمية الجديدة التي تُعد شارة النهاية لأنمي Fool Night. حققت الأغنية تفاعلاً واسعاً ونسب استماع عالية تجاوزت الحدود المتوقعة قبيل العرض الكامل.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/fool-night-anime-ending-song-music-video-nowlu",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/5734b7ee57/nowlu-iki-mv.jpg",
+      "published_at": "2026-12-17T02:25:00+00:00",
+      "work": {
+        "malId": "64459",
+        "type": "anime",
+        "title": "Fool Night"
+      }
+    },
+    {
+      "headline": "الكشف عن صور معاينة جديدة لفيلم الأستوديو مادهاوس ghost – end of night",
+      "summary": "كشف المخرج شينغو ناتسُمي واستوديو مادهاوس عن مجموعة صور معاينة جديدة لفيلم الأنيماشن الأصلي ghost – end of night والمقرر عرضه في السينما اليابانية في شهر فبراير من عام 2027.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/shingo-natsume-and-madhouses-original-anime-movie-ghost-end-of-night-reveals-new-preview-images/",
+      "image_url": "https://static.animecorner.me/2026/12/1797469934-5749eb863bd8ff26a96d4c5530f22194-1024x576.png",
+      "published_at": "2026-12-17T01:14:48+00:00"
+    },
+    {
+      "headline": "لعبة Gal Guardians صدور نسخة محسنة لجهاز نينتندو سويتش 2 في 2027",
+      "summary": "أُعلن رسمياً عن قدوم لعبة Gal Guardians: Servants of the Dark إلى جهاز نينتندو سويتش 2 خلال عام 2027. ستتضمن النسخة الجديدة ميزات اللعب التعاوني المحلي عبر نسخة واحدة فقط لتعزيز تجربة اللاعبين.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/gal-guardians-servants-of-the-dark-game-gets-switch-2-version-in-2027/.244823",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG5/youtube/4ExqhCJ_pa4.jpg",
+      "published_at": "2026-12-17T01:00:00+00:00"
+    },
+    {
+      "headline": "فريق JAM Project يحصل على لقب غينيس للأرقام القياسية لأغاني Super Robot Wars",
+      "summary": "حصل فريق الموسيقى الشهير JAM Project على شهادة غينيس للأرقام القياسية عن تقديمه لأكبر عدد من الأغاني الرئيسية الأصلية لسلسلة ألعاب فيديو واحدة بواسطة نفس الفرقة الصوتية منذ عام 2001.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/jam-project-guinness-world-records-title-super-robot-wars-theme-songs",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/76e950353d/jam-project-guinness-world-record.jpg",
+      "published_at": "2026-12-17T00:54:00+00:00"
+    },
+    {
+      "headline": "مانغا Suppli تحصل على فصل كروس أوفر خاص مع خدمة التوصيل Uber Eats",
+      "summary": "حصلت مانغا Suppli للمانغاكا ماري أوказаاكي على فصل كروس أوفر خاص قصير بالتعاون مع منصة أوبر إيتس. تدور أحداث هذا الفصل الجديد كلياً في فترة زمنية تلاحق أحداث القصة الأصلية الشهيرة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/mari-okazaki-suppli-manga-gets-crossover-sequel-1-shot-with-uber-eats/.244785",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30539-3K8XziNyqUvb.jpg",
+      "published_at": "2026-12-17T00:00:00+00:00",
+      "work": {
+        "malId": "539",
+        "type": "manga",
+        "title": "Suppli"
+      }
+    },
     {
       "headline": "تايو ماتسوموتو يطلق سلسلة مانغا جديدة بعنوان Mukashi no Hanashi",
       "summary": "أطلق المانغاكا الشهير تايو ماتسوموتو عملاً جديداً يحمل عنوان Mukashi no Hanashi Series: Ai no Eigatachi. يأتي هذا الإصدار الجديد ليقدم قصصاً فريدة تجذب عشاق أعماله المميزة.",
@@ -530,6 +645,20 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/14/kenshi-yonezu-the-apothecary-diaries-the-late-ladys-treasure-music-video",
       "image_url": "https://a.storyblok.com/f/178900/1460x821/14e26c88f1/apothecary-diaries-movie-music-video.png",
       "published_at": "2026-12-14T15:41:00+00:00"
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي لسلسلة المانغا Haru no Arashi to Monster لعام 2027",
+      "summary": "كشفت شركة كادوكاوا رسمياً عن مشروع أنمي تلفزيوني مقتبس من مانغا Haru no Arashi to Monster للمانغاكا ميتسوباكي ميوكي. من المقرر عرضه في عام 2027 مع الكشف عن طاقم العمل والممثلين الصوتيين وعرض تشويقي أول.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75055758?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797262450-e8802360565affdd36bf8082ab19aa6f.jpeg",
+      "published_at": "2026-12-14T15:35:10+00:00",
+      "work": {
+        "malId": "65758",
+        "type": "anime",
+        "title": "Haru no Arashi to Monster"
+      }
     },
     {
       "headline": "تأكيد عرض فيلم Gundam SEED FREEDOM ZERO بتقنية IMAX في يناير",
@@ -2107,105 +2236,6 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-07/live-action-my-noisy-roommate-series-reveals-main-cast-january-24-debut/.244572",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJA/cms/news.10/244572/noisyroommate-cast.jpg",
       "published_at": "2026-12-08T02:39:09+00:00"
-    },
-    {
-      "headline": "العرض الترويجي لمسرحية A Tale of the Secret Saint يكشف عن أزياء أبطال العمل",
-      "summary": "استعرض الفيديو الترويجي الأول للمسرحية المقتبسة من سلسلة الروايات الخفيفة A Tale of the Secret Saint الممثلين الرئيسيَين بالأزياء الرسمية للشخصيات. ومن المقرر عرض المسرحية في العاصمة طوكيو خلال شهر يناير 2027.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/a-tale-of-the-secret-saint-stage-play-trailer-cast-visuals-in-costume",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/95ffa5a16a/a-tale-of-the-secret-saint-stage-play-header.png",
-      "published_at": "2026-12-08T02:17:00+00:00"
-    },
-    {
-      "headline": "هيرويوكي سوانو وكوتا ياماموتو يقدمان معزوفات هجوم العمالقة في بث مباشر على يوتيوب",
-      "summary": "أعلن الملحنان هيرويوكي سوانو وكوتا ياماموتو عن تقديم سلسلة فيديوهات بث مباشر على يوتيوب لأشهر معزوفات أنمي Attack on Titan. وسيُعرض الفيديو الأول من أصل ستة فيديوهات موسيقية حية لاسترخاء واسترجاع ذكريات الأنمي الشهير.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-07/musicians-hiroyuki-sawano-kohta-yamamoto-to-play-greatest-hits-from-attack-on-titan-live-on-youtube/.244554",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH7/youtube/4vyulc_fWzQ.jpg",
-      "published_at": "2026-12-08T02:00:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن موعد عرض الموسم الثاني من أنمي Gachiakuta في 2027",
-      "summary": "كشف الموقع الرسمي لأنمي الأكشن والإثارة Gachiakuta عن عرض ترويجي جديد يُؤكد عرض الموسم الثاني خلال عام 2027. وستتولى منصة كرانشي رول بث الموسم الجديد تزامناً مع عرضه في اليابان.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/gachiakuta-season-2-anime-2027-premiere-new-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/af99a85942/gachiakuta-season2-trailer.jpg",
-      "published_at": "2026-12-08T01:00:00+00:00"
-    },
-    {
-      "headline": "أنمي Wanpaku! Touken Ranbu يكشف عن طاقم التمثيل والعرض الترويجي الأول",
-      "summary": "استعرض الحساب الرسمي لأنمي Wanpaku! Touken Ranbu العرض الترويجي الأول والملصق الرئيسي إلى جانب الكشف عن طاقم الأداء الصوتي. ينطلق عرض المسلسل المقتبس من شخصيات سانريو ولعبة التفاعل في 6 يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75032533?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796691304-a25ad35774995a4d9202afd00c837704.jpeg",
-      "published_at": "2026-12-08T00:55:44+00:00"
-    },
-    {
-      "headline": "أنمي BLESS يستعرض شارة البداية في عرض ترويجي جديد وموعد العرض",
-      "summary": "أطلق القائمون على أنمي الدراما BLESS المقتبس من المانغا مقطعاً ترويجياً جديداً يُبرز شارة البداية Bunshakalaka من أداء المغنية tuki.. ومن المقرر أن يبدأ عرض الأنمي في 8 يناير القادم مع بثه عبر منصة كرانشي رول.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/bless-anime-opening-theme-song-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1280x720/409bd159d6/bless.jpg",
-      "published_at": "2026-12-08T00:55:00+00:00"
-    },
-    {
-      "headline": "فيلم Godzilla Minus Zero يتراجع إلى المركز الثالث في شباك التذاكر الياباني",
-      "summary": "تراجع فيلم Godzilla Minus Zero إلى المرتبة الثالثة في شباك التذاكر الياباني خلال عطلة نهاية الأسبوع الخامسة لعرضه، ليخسر الصدارة لأول مرة لصالح فيلم الدراما VIVANT. ورغم هذا التراجع يستمر الفيلم في تحقيق إيرادات ممتازة.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/godzilla-minus-zero-number-3-5th-weekend-japan-box-office",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/b7e3a49310/godzilla-minus-zero.png",
-      "published_at": "2026-12-08T00:48:00+00:00"
-    },
-    {
-      "headline": "فيلم Godzilla Minus Zero يحصل على ترشيح لجائزة الغولدن غلوب",
-      "summary": "حصد فيلم Godzilla Minus Zero للمخرج تاكاشي يامازاكي ترشيحاً لجائزة الغولدن غلوب لعام 2027 ضمن فئة الإنجاز السينمائي وشباك التذاكر.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/godzilla-minus-zero-golden-globe-nomination",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/d572dc819f/godzilla-minus-zero-pf.jpg",
-      "published_at": "2026-12-07T15:29:00+00:00"
-    },
-    {
-      "headline": "الموسم الثالث من أنمي MASHLE يستعرض شخصية لانس كراون في عرض جديد",
-      "summary": "أطلق أنمي MASHLE: MAGIC AND MUSCLES مقطعاً ترويجياً وملصقاً جديداً لشخصية لانس كراون، تمهيداً لانطلاق عرض الموسم الثالث في 9 يناير 2027.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/mashle-magic-and-muscles-season-3-anime-lance-crown-character-trailer-visual",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/743cb4adc8/mashle-season-3-lance-hero.png",
-      "published_at": "2026-12-07T14:53:00+00:00"
-    },
-    {
-      "headline": "الكشف عن العرض الترويجي الكامل لفيلم Doraemon الـ 46",
-      "summary": "كشف القائمون على فيلم أنمي Doraemon الـ 46 بعنوان Nobita's Steam-Powered Time Machine عن العرض الترويجي الكامل، مع تحديد موعد عرضه في السينما اليابانية بتاريخ 5 مارس 2027.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/7/doraemon-the-movie-nobitas-steam-powered-time-machine-full-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x539/26118404ca/doraemon_the_movie_nobitas_steam_powered_time_machine_header4.jpg",
-      "published_at": "2026-12-07T13:01:00+00:00"
-    },
-    {
-      "headline": "مؤلف مانغا Toumei Otoko to Ningen Onna يبدأ عمله الجديد",
-      "summary": "أطلق المانغاكا إيواتوبينيكو مانغا جديدة بعنوان Ookami Onii-san to Issho عبر منصة LULUVE، بعد نجاح عمله السابق Toumei Otoko to Ningen Onna.",
-      "category": "مانغا",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75029998?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796643182-3ba73ff4f0c32698ff91f5d996922cde.jpeg",
-      "published_at": "2026-12-07T11:36:12+00:00"
-    },
-    {
-      "headline": "أنمي Shin no Seijo يكشف عن العرض الترويجي الأول وطاقم العمل والشارات",
-      "summary": "كشف الموقع الرسمي لأنمي Shin no Seijo de Aru Watashi wa Tsuihou saremashita عن العرض الترويجي الأول والملصق الرئيسي بالإضافة إلى الشارات الغنائية وأفراد طاقم التمثيل والإنتاج المشاركين في العمل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75029778?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796637472-ebe59627171b8803eb53519253d3255d.jpeg",
-      "published_at": "2026-12-07T09:58:47+00:00"
     }
   ]
 }
