@@ -19,21 +19,7 @@ import MangaReader from './MangaReader';
 
 const ACCENT = '#DC143C';
 
-function hostOf(url) {
-  try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
-}
-
-function OpenSource({ url }) {
-  if (!url) return null;
-  return (
-    <a href={url} target="_blank" rel="noreferrer" aria-label="فتح في المتصفح"
-      className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white/70 flex-shrink-0">
-      <ExternalLink size={15} />
-    </a>
-  );
-}
-
-function StageShell({ children, title, subtitle, onClose, onBack, currentUrl, extra }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
   return (
     <div className="fixed inset-0 z-[175] flex flex-col bg-black" dir="rtl">
       <div className="flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0"
@@ -48,10 +34,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, currentUrl, ex
           </button>
         )}
         <div className="flex-1 min-w-0">
-          <p className="text-white text-sm font-black truncate flex items-center gap-1.5">
-            {title}
-            <span className="text-[9px] px-1.5 py-0.5 rounded-full font-bold" style={{ background: `${ACCENT}22`, color: '#ff7180' }}>ذكي</span>
-          </p>
+          <p className="text-white text-sm font-black truncate">{title}</p>
           <p className="text-white/40 text-[10px] truncate">{subtitle}</p>
         </div>
         {extra}
@@ -66,7 +49,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, currentUrl, ex
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, currentUrl, onProgress, onComplete }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete }) {
   const ref = useRef(null);
   const [error, setError] = useState('');
 
@@ -115,7 +98,7 @@ function SmartVideo({ media, onClose, onBack, title, currentUrl, onProgress, onC
   }, [media, onProgress, onComplete]);
 
   return (
-    <StageShell title={title} subtitle="المشغل داخل My Zord — بدون واجهة الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
+    <StageShell title={title} subtitle="المشغل داخل My Zord — بدون واجهة الموقع" onClose={onClose} onBack={onBack}>
       <div className="flex-1 flex items-center justify-center bg-black p-2">
         {error ? (
           <div className="text-center px-6">
@@ -192,10 +175,10 @@ function useSourceNavigationGuard() {
   }, []);
 }
 
-function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
+function SmartEmbed({ media, onClose, onBack, title }) {
   useSourceNavigationGuard();
   return (
-    <StageShell title={title} subtitle="المشغل — بدون بقية الموقع" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
+    <StageShell title={title} subtitle="المشغل — بدون بقية الموقع" onClose={onClose} onBack={onBack}>
       <div className="flex-1 bg-black min-h-0">
         <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
       </div>
@@ -205,7 +188,7 @@ function SmartEmbed({ media, onClose, onBack, title, currentUrl }) {
 
 function SmartExternal({ media, onClose, onBack, title, target }) {
   return (
-    <StageShell title={title} subtitle="تعذّر التشغيل داخل التطبيق" onClose={onClose} onBack={onBack} currentUrl={media.pageUrl || media.url} extra={<OpenSource url={media.url} />}>
+    <StageShell title={title} subtitle="تعذّر التشغيل داخل التطبيق" onClose={onClose} onBack={onBack}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
         <div className="max-w-sm text-center">
           <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
@@ -229,7 +212,7 @@ function SmartExternal({ media, onClose, onBack, title, target }) {
 // until only the player area is visible; the arrows fine-tune the crop.
 const FOCUS_HOST = /(^|\.)(anime4up\.(com|bond)|animee4up\.(com|bond)|9anime\.[a-z.]+|[a-z0-9-]+\.sy462wn\.shop)$/i;
 
-function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
+function SmartFocus({ media, onClose, onBack, title }) {
   useSourceNavigationGuard();
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
   const move = (d) => setOffset((v) => {
@@ -238,7 +221,7 @@ function SmartFocus({ media, onClose, onBack, title, currentUrl }) {
     return next;
   });
   return (
-    <StageShell title={title} subtitle="عرض مركّز على المشغل — حرّك الإطار إذا لزم" onClose={onClose} onBack={onBack} currentUrl={currentUrl} extra={<OpenSource url={currentUrl} />}>
+    <StageShell title={title} subtitle="عرض مركّز على المشغل — حرّك الإطار إذا لزم" onClose={onClose} onBack={onBack}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
         <PlayerFrame key={media.url} src={media.url} title={title}
           className="absolute top-0 right-0 w-full border-0 bg-black"
@@ -687,15 +670,15 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       );
     }
     if (shownMedia.kind === 'embed') {
-      return <SmartEmbed media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose} />;
+      return <SmartEmbed media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'focus') {
-      return <SmartFocus media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || media.url} onBack={back} onClose={onClose} />;
+      return <SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'external') {
       return <SmartExternal media={shownMedia} title={mediaTitle} target={target} onBack={back} onClose={onClose} />;
     }
-    return <SmartVideo media={shownMedia} title={mediaTitle} currentUrl={media.pageUrl || chapters[chapterIndex]?.url || searchUrl} onBack={back} onClose={onClose}
+    return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
       onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)} />;
   }
 
@@ -704,7 +687,6 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
 
   return (
     <StageShell title={headerTitle} subtitle={subtitle} onClose={onClose} onBack={step === 'search' ? null : back}
-      currentUrl={step === 'works' ? searchUrl : undefined}
       extra={<button onClick={() => setShowManual(v => !v)} aria-label="لصق رابط" className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${showManual ? 'text-white' : 'bg-white/[0.07] text-white/70'}`} style={showManual ? { background: `${ACCENT}33` } : undefined}><Link2 size={16} /></button>}>
       {showManual && (
         <div className="px-3 py-2 border-b border-white/[0.07] bg-[#111114] flex gap-1.5">
@@ -743,7 +725,6 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
                 {w.image ? <img decoding="async" src={w.image} alt="" className="w-11 h-14 rounded-lg object-cover bg-white/10 flex-shrink-0" /> : <div className="w-11 h-14 rounded-lg bg-white/[0.07] flex items-center justify-center flex-shrink-0"><BookOpen size={17} className="text-white/30" /></div>}
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white line-clamp-2">{w.title}</p>
-                  <p className="text-[10px] text-white/35 mt-0.5">{hostOf(w.url)}</p>
                 </div>
                 <ChevronLeft size={16} className="text-white/30 flex-shrink-0" />
               </button>

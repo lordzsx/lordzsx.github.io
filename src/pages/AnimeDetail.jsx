@@ -324,7 +324,8 @@ export default function AnimeDetail() {
 
 
         // ── MangaDex lookup for manga ──────────────────────────────────────────
-        if (!isAnime && data?.title) loadChapters(data);
+        // Not released yet: never download or search for chapters, just say so.
+        if (!isAnime && data?.title && !notReleased(data.status)) loadChapters(data);
       })
       .catch(async () => {
         settled = true;
@@ -380,7 +381,7 @@ export default function AnimeDetail() {
   ].filter(Boolean))], [item, bundle]);
 
   useEffect(() => {
-    if (isAnime || !item?.title) return;
+    if (isAnime || !item?.title || notReleased(item.status)) return;
     let on = true;
     const year = item.published?.from ? new Date(item.published.from).getFullYear() : null;
     latestChapterNumber({ malId: id, titles: [item.title_english, item.title, ...(item.title_synonyms || [])], year, anilistCount: bundle?.chapters || item.chapters || 0 })
@@ -417,8 +418,9 @@ export default function AnimeDetail() {
   }, [id]);
 
   // ── Source catalogue: chapters/episodes exactly as the source sites list them ──
+  // Not released yet: never search public sources, just say so.
   useEffect(() => {
-    if (!item?.title) return;
+    if (!item?.title || notReleased(item.status)) return;
     const key = `${isAnime ? 'anime' : 'manga'}:${id}`;
     const hit = sourceCatalogCache.get(key);
     if (hit && Date.now() - hit.at < SOURCE_CATALOG_TTL) {
@@ -519,13 +521,6 @@ export default function AnimeDetail() {
     }
     return known.sort((a, b) => (a.num - b.num));
   }, [mdxChapters, chLang, item?.chapters, latestCh, mangaSourceMap]);
-
-  // Only show chapters that have a real source (MangaDex pages, an official
-  // publisher link, or a public source). Numbering holes stay out of the list.
-  const availableChapters = useMemo(
-    () => readingList.filter((c) => c.pages > 0 || c.externalUrl || mangaSourceMap.has(Number(c.num ?? c.chapter))),
-    [readingList, mangaSourceMap],
-  );
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -757,7 +752,11 @@ export default function AnimeDetail() {
     openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0);
   }, [readingList]); // eslint-disable-line react-hooks/exhaustive-deps
   const onPrimary = () => {
-    if (isAnime) { setActiveTab('episodes'); return; }
+    if (isAnime) {
+      setActiveTab('episodes');
+      openEpisode(contAll?.number != null ? contAll.number : 1);
+      return;
+    }
     setActiveTab('chapters');
     if (readingList.length) { pendingCont.current = true; setTimeout(() => { pendingCont.current = false; const c = getContinueFor('manga', String(id)); const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1; openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0); }, 0); }
     else pendingCont.current = true;
@@ -1066,7 +1065,7 @@ export default function AnimeDetail() {
                 className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
-                  {hasProgress ? (isAnime ? 'تابع المشاهدة' : 'تابع القراءة') : (isAnime ? 'شاهد الآن' : 'ابدأ القراءة')}
+                  {hasProgress ? (isAnime ? 'تابع المشاهدة' : 'تابع القراءة') : (isAnime ? 'ابدأ المشاهدة' : 'ابدأ القراءة')}
                   {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? 'الحلقة' : 'الفصل'} {contAll.number}</span>}
                 </span>
                 {contAll?.pages > 0 && (
@@ -1270,7 +1269,12 @@ export default function AnimeDetail() {
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
-            {loadingChapters ? (
+            {notReleased(item.status) ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
+                <p className="text-muted-foreground text-sm">لم تُعرض الفصول بعد</p>
+              </div>
+            ) : loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
                 <p className="text-xs text-muted-foreground">جاري البحث عبر MangaDex...</p>
@@ -1294,14 +1298,14 @@ export default function AnimeDetail() {
             ) : (() => {
               const cont = getContinueFor('manga', String(id));
               const q = chSearch.trim().toLowerCase();
-              const ordered = chNewestFirst ? [...availableChapters].reverse() : availableChapters;
+              const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
               const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
               const visible = filtered.slice(0, chShown);
-              const anyReadable = availableChapters.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
+              const anyReadable = readingList.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
               const hasPublicSource = mangaSourceMap.size > 0;
-              const readCount = availableChapters.filter(c => c.chapter != null && marks.has(String(c.chapter))).length;
+              const readCount = readingList.filter(c => c.chapter != null && marks.has(String(c.chapter))).length;
               const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && String(c.chapter) === String(cont.number))) : -1;
-              const chapterNums = availableChapters.map(c => Number(c.chapter)).filter(Number.isFinite);
+              const chapterNums = readingList.map(c => Number(c.chapter)).filter(Number.isFinite);
               const minCh = chapterNums.length ? Math.min(...chapterNums) : 1;
               const maxCh = chapterNums.length ? Math.max(...chapterNums) : 1;
               const bulkValue = Math.max(0, parseInt(mangaBulkNum, 10) || 0);
@@ -1328,7 +1332,7 @@ export default function AnimeDetail() {
                     <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
                       <Search size={14} className="text-white/50 flex-shrink-0" />
                       <input value={chSearch} onChange={e => { setChSearch(e.target.value); setChShown(80); }} inputMode="search"
-                        placeholder={`ابحث في ${availableChapters.length} فصل`}
+                        placeholder={`ابحث في ${readingList.length} فصل`}
                         className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
                     </label>
                     <button onClick={() => setChNewestFirst(v => !v)} aria-label="ترتيب الفصول"
@@ -1337,7 +1341,7 @@ export default function AnimeDetail() {
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <p className="flex-1 min-w-0 text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {availableChapters.length}</p>
+                    <p className="flex-1 min-w-0 text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {readingList.length}</p>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
                         className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
@@ -1351,7 +1355,7 @@ export default function AnimeDetail() {
                         <input value={mangaBulkNum} onChange={e => setMangaBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
                           placeholder={`رقم الفصل (${minCh}–${maxCh})`}
                           className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
-                        <button onClick={() => { if (bulkValue) markUpTo('manga', id, availableChapters.map(c => c.chapter), bulkValue); setMangaBulkOpen(false); }}
+                        <button onClick={() => { if (bulkValue) markUpTo('manga', id, readingList.map(c => c.chapter), bulkValue); setMangaBulkOpen(false); }}
                           disabled={!bulkValue}
                           className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
                           تم حتى {bulkValue || '…'}
@@ -1359,7 +1363,7 @@ export default function AnimeDetail() {
                         <button onClick={() => setMangaBulkOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center"><X size={14} /></button>
                       </div>
                       <div className="flex gap-1.5">
-                        <button onClick={() => { markUpTo('manga', id, availableChapters.map(c => c.chapter), availableChapters[availableChapters.length - 1]?.chapter); setMangaBulkOpen(false); }}
+                        <button onClick={() => { markUpTo('manga', id, readingList.map(c => c.chapter), readingList[readingList.length - 1]?.chapter); setMangaBulkOpen(false); }}
                           className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">تمّت كل الفصول</button>
                         <button onClick={() => { clearMarks('manga', id); setMangaBulkOpen(false); }}
                           className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">مسح الكل</button>
