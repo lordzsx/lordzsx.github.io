@@ -83,11 +83,24 @@ export function analyzePage(src) {
 export async function findNonStory(pages) {
   const n = pages.length;
   if (n < 6) return { head: 0, tail: 0 };
-  const mid = await analyzePage(pages[Math.floor(n / 2)]);
-  const ref = mid?.aspect;
+  // Three samples, not one: a single mid-chapter page could itself be an
+  // unusual double-spread or insert, which would throw off every comparison
+  // that follows. The median of three is steadier.
+  const samples = (await Promise.all([
+    analyzePage(pages[Math.floor(n * 0.25)]),
+    analyzePage(pages[Math.floor(n / 2)]),
+    analyzePage(pages[Math.floor(n * 0.75)]),
+  ])).map((s) => s?.aspect).filter(Number.isFinite).sort((a, b) => a - b);
+  const ref = samples[Math.floor(samples.length / 2)];
   const isNon = (s) => {
     if (!s) return false;
     if (s.blankFrac > 0.88) return true;                                    // blank / solid-colour banner
+    // A tall promo/lore splash (sky art, game screenshots, a donation plug,
+    // sometimes a meme stitched onto the same image) is rarely blank and
+    // rarely one flat colour -- it can be as busy as a real page. Its shape
+    // gives it away instead: no manga page runs 2.5x+ off the chapter's own
+    // aspect ratio, so this alone is enough, with no ink/blankness test.
+    if (ref && (s.aspect < ref * 0.4 || s.aspect > ref * 2.5)) return true;
     const odd = ref && Math.abs(s.aspect - ref) / ref > 0.3;                 // different size from story pages
     if (odd && s.ink < 0.08) return true;                                    // ...and few panel edges
     if (s.ink < 0.015 && s.blankFrac > 0.6) return true;                     // mostly flat
