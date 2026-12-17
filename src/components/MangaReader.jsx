@@ -25,7 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -255,6 +255,12 @@ export default function MangaReader({
   }, [rawKey, skipNon]);  
   const cut = skipNon && trim.key === rawKey ? trim : { head: 0, tail: 0 };
   const pages = useMemo(() => (cut.head || cut.tail ? rawPages.slice(cut.head, rawPages.length - cut.tail) : rawPages), [rawPages, cut.head, cut.tail]);
+  // Say so, briefly: skipping pages silently -- even non-story ones -- would
+  // be the app deciding for the reader without telling them. One dismissible
+  // line per chapter is enough; it resets whenever a new chapter's pages load.
+  const [trimNoticeOn, setTrimNoticeOn] = useState(true);
+  useEffect(() => { setTrimNoticeOn(true); }, [rawKey]);
+  const trimCount = cut.head + cut.tail;
   const [mode, setModeState] = useState(initialMode);                                  // 'rtl' | 'ltr' | 'vertical'
   const [spread, setSpreadState] = useState(() => pref('zord_reader_spread', 'single')); // 'single' | 'double'
   const [fit, setFitState] = useState(() => pref('zord_reader_fit', 'width'));          // 'width' | 'height' | 'original'
@@ -838,6 +844,20 @@ export default function MangaReader({
       <p className="text-[10.5px] font-bold text-white/70 truncate">{mismatchNote}</p>
     </div>
   );
+
+  // ── Non-story pages skipped (credit / promo cards) ────────────────────────
+  const trimNotice = trimCount > 0 && trimNoticeOn && (
+    <div className={`absolute z-30 left-3 right-3 max-w-md mx-auto flex items-center gap-1.5 h-8 px-3 rounded-lg transition-opacity ${glass} ${toolsFade}`}
+      style={{ top: `calc(var(--safe-top, 0px) + ${mismatchNote ? 92 : 56}px)` }} dir="rtl">
+      <Sparkles size={12} className="flex-shrink-0 text-white/55" />
+      <p className="flex-1 min-w-0 text-[10.5px] font-bold text-white/70 truncate">
+        تم تخطي {trimCount} {trimCount === 1 ? 'صفحة ترويجية' : 'صفحات ترويجية'} تلقائياً (فريق الترجمة/إعلانات)
+      </p>
+      <button onClick={(e) => { e.stopPropagation(); setTrimNoticeOn(false); }} aria-label="إخفاء" className="flex-shrink-0 text-white/40 hover:text-white/70">
+        <X size={12} />
+      </button>
+    </div>
+  );
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
@@ -1119,6 +1139,7 @@ export default function MangaReader({
     <>
       {pill}
       {mismatchBanner}
+      {trimNotice}
       {rail}
       {zoomCtl}
       {pageRail}

@@ -51,16 +51,34 @@ export function analyzePage(src) {
     let top = 0; while (top < H && blank(top)) top++;
     let bot = 0; while (bot < H - top && blank(H - 1 - bot)) bot++;
     let blankRows = 0; for (let y = 0; y < H; y++) if (rowStd[y] < 6) blankRows++;
-    return { w: w0, h: h0, aspect: w0 / h0, lum: mean / 255, contrast: std / 128, top: top / H, bottom: bot / H, blankFrac: blankRows / H, ink: edge / n };
+    // A credit/promo card (group name, social handles, a QR code) is usually
+    // one flat background colour behind a little centred text or a logo --
+    // unlike a story page, where line art and screentones keep any single
+    // colour's share of the frame low. Reuse the same sampled pixels (no
+    // extra fetch) to find how much of the page is really just one colour.
+    const buckets = new Map();
+    for (let i = 0; i < d.length; i += 4) {
+      const key = ((d[i] >> 5) << 6) | ((d[i + 1] >> 5) << 3) | (d[i + 2] >> 5);
+      buckets.set(key, (buckets.get(key) || 0) + 1);
+    }
+    let maxBucket = 0;
+    for (const count of buckets.values()) if (count > maxBucket) maxBucket = count;
+    return {
+      w: w0, h: h0, aspect: w0 / h0, lum: mean / 255, contrast: std / 128,
+      top: top / H, bottom: bot / H, blankFrac: blankRows / H, ink: edge / n,
+      dominant: maxBucket / n,
+    };
   })().catch(() => null);
   cache.set(src, p);
   return p;
 }
 
 /**
- * Decide which of the first 2 / last 2 pages are not story pages (credits,
- * banners, ads, blank pages). Conservative: never removes more than 2 at each
- * end, never removes everything, and only drops a page when the evidence is clear.
+ * Decide which of the first 3 / last 3 pages are not story pages -- a
+ * scanlation or translation team's own pages (credits, "follow us"/QR/social
+ * cards, chapter-sponsor banners) rather than the manga itself, plus plain
+ * blank pages. Conservative: only drops a page when the evidence is clear,
+ * never removes everything, and never more than a safe share of the chapter.
  */
 export async function findNonStory(pages) {
   const n = pages.length;
@@ -73,11 +91,28 @@ export async function findNonStory(pages) {
     const odd = ref && Math.abs(s.aspect - ref) / ref > 0.3;                 // different size from story pages
     if (odd && s.ink < 0.08) return true;                                    // ...and few panel edges
     if (s.ink < 0.015 && s.blankFrac > 0.6) return true;                     // mostly flat
+    // A team's credit/promo card: near-solid background behind a small
+    // logo, a line or two of text, or a QR code -- a real page keeps line
+    // art and screentones spread across the frame, so no single colour
+    // dominates it the way a flyer-style card's background does.
+    if (s.dominant > 0.78 && s.ink < 0.12) return true;
     return false;
   };
-  const edge = await Promise.all([0, 1, n - 2, n - 1].map((i) => analyzePage(pages[i])));
-  let head = 0; if (isNon(edge[0])) { head = 1; if (isNon(edge[1])) head = 2; }
-  let tail = 0; if (isNon(edge[3])) { tail = 1; if (isNon(edge[2])) tail = 2; }
+  // Up to 3 pages at each end: some teams insert an intro card, a credit
+  // card and a "support us"/QR card back to back.
+  const idx = [0, 1, 2, n - 3, n - 2, n - 1];
+  const edge = await Promise.all(idx.map((i) => analyzePage(pages[i])));
+  let head = 0;
+  if (isNon(edge[0])) { head = 1; if (isNon(edge[1])) { head = 2; if (isNon(edge[2])) head = 3; } }
+  let tail = 0;
+  if (isNon(edge[5])) { tail = 1; if (isNon(edge[4])) { tail = 2; if (isNon(edge[3])) tail = 3; } }
+  // Never drop more than ~35% of a short chapter even when every edge page
+  // looks non-story -- trim the weaker end first rather than zeroing both out.
+  const cap = Math.max(2, Math.floor(n * 0.35));
+  while (head + tail > cap && (head > 0 || tail > 0)) {
+    if (head >= tail && head > 0) head -= 1;
+    else if (tail > 0) tail -= 1;
+  }
   if (n - head - tail < 3) return { head: 0, tail: 0 };
   return { head, tail };
 }
