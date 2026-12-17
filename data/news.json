@@ -1,7 +1,108 @@
 {
-  "last_updated": "2026-12-17T08:22:53+03:00",
-  "last_checked": "2026-12-17T08:22:53+03:00",
+  "last_updated": "2026-12-17T15:46:46+03:00",
+  "last_checked": "2026-12-17T15:46:46+03:00",
   "articles": [
+    {
+      "headline": "أنمي جديد معلن عنه: Window between us",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Window between us. الموعد المتوقع: 2027. الاستوديو: CoMix Wave.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221222",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221222-ggBkzocO2NYk.jpg",
+      "published_at": "2026-12-17T15:42:02+03:00",
+      "work": {
+        "malId": "65775",
+        "type": "anime",
+        "title": "Window between us"
+      }
+    },
+    {
+      "headline": "الكشف عن العرض الترويجي وفريق العمل لأنمي Monogatari Series: Off & Monster Season",
+      "summary": "طرح الموقع الرسمي لأنمي Monogatari Series: Off & Monster Season العرض الترويجي الثاني وتفاصيل طاقم الإنتاج لحلقة Wazamonogatari: Karen Ogre. تُعرض الحلقة الخاصة في 31 ديسمبر القادم، وتتميز بأغنية بداية من أداء المؤدية الصوتية إيري كيتامورا.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75064057?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797509972-ff9cde0306e5ed70484e4db0622022ab.jpeg",
+      "published_at": "2026-12-17T12:21:23+00:00",
+      "work": {
+        "malId": "57864",
+        "type": "anime",
+        "title": "MONOGATARI Series: OFF & MONSTER Season"
+      }
+    },
+    {
+      "headline": "الموسم الثاني من أنمي The Wrong Way to Use Healing Magic يعرض في يوليو 2027",
+      "summary": "كشف القائمون على أنمي The Wrong Way to Use Healing Magic عن العرض التشويقي الأول والملصق الترويجي للموسم الثاني المخطط عرضه في يوليو 2027. كما أُعلن عن انضمام كيكوكو إينوي لطاقم التمثيل الصوتي لتأدية دور شخصية روز.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75063997?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797507360-643fbcb3baeb9386f74db30d38d7a6cc.jpeg",
+      "published_at": "2026-12-17T11:45:17+00:00",
+      "work": {
+        "malId": "49613",
+        "type": "anime",
+        "title": "The Wrong Way to Use Healing Magic"
+      }
+    },
+    {
+      "headline": "الكشف عن العرض الترويجي الرئيسي لسلسلة أنمي BanG Dream! Ave Mujica",
+      "summary": "أصدر القائمون على مشروع الأنمي التابع لسلسلة BanG Dream! العرض الترويجي الرئيسي والملصق الدعائي الجديد. واستعرض الفيديو شريحتي أغنيتي البداية والنهاية للعمل المرتقب.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/bang-dream-its-mygo-ave-mujica-anime-reveals-main-trailer/.244924",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx169295-WxoGTeMbje4T.jpg",
+      "published_at": "2026-12-17T11:40:52+00:00",
+      "work": {
+        "malId": "56653",
+        "type": "anime",
+        "title": "Ave Mujica - The Die is Cast -"
+      }
+    },
+    {
+      "headline": "تحديد موعد عرض فيلم الأنمي Cherry and Virgin في مارس 2027",
+      "summary": "كشف العرض الترويجي الجديد لفيلم الأنمي سينمائي Cherry and Virgin عن انطلاق عرضه في الصالات اليابانية بتاريخ 19 مارس. يذكر أن الفيلم حصد جوائز سابقة في مهرجانات سينمائية دولية.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/cherry-and-virgin-anime-film-reveals-march-19-opening-in-trailer/.244921",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJE/youtube/MG3r0ryz1Rk.jpg",
+      "published_at": "2026-12-17T10:05:45+00:00"
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي متلفز من مانغا Hoshi Tabi Shounen لعام 2027",
+      "summary": "أعلنت شبكة ماينيتشي عن إنتاج أنمي متلفز مستوحى من مانغا الخيال العلمي Hoshi Tabi Shounen للكاتبة ساكانا ساكاتسوكي للعرض في عام 2027. ويتولى استوديو أجيا دو عمليات الإنتاج مع إسناد دور البطولة للممثلة ميغومي هان.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75063822?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797500574-8b86536714fff59b737aeac67915cc11.jpeg",
+      "published_at": "2026-12-17T09:43:37+00:00"
+    },
+    {
+      "headline": "أنمي Mera Death يكشف عن مؤدي أغنية النهاية",
+      "summary": "أعلن القائمون على الأنمي المتلفز Mera Death: Shinigami to Boku no Ijou na Koi المقتبس من سلسلة Monster Strike عن مؤدي أغنية النهاية. ويتولى المغني Kvi Baba أداء أغنية الشارة بعنوان Shinu Kurai ni.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/monster-strike-franchise-mera-death-shinigami-to-boku-no-ijo-na-koi-tv-anime-reveals-ending-theme-/.244859",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHD/cms/news.9/242234/mera-death.png.jpg",
+      "published_at": "2026-12-17T09:00:00+00:00"
+    },
+    {
+      "headline": "الإعلان عن لعبة Trails Beyond the Horizon II لإصدارها في عام 2027",
+      "summary": "كُشف رسمياً عن موعد إطلاق لعبة الأكشن والأدوار Trails Beyond the Horizon II في عام 2027 على أجهزة بلايستيشن 5 ونينتندو سويتش 2 والحاسب الشخصي. كما تم التأكيد على وجود نسخ محسنة لأجزاء أخرى من السلسلة.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/trails-beyond-the-horizon-ii-game-debuts-in-2027-for-ps5-switch-2-pc/.244918",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gGC/cms/news.10/244918/logo.png.jpg",
+      "published_at": "2026-12-17T08:53:40+00:00"
+    },
+    {
+      "headline": "فيلم The Apothecary Diaries يحتل المركز الثاني في شباك التذاكر الياباني",
+      "summary": "انطلق فيلم أنمي The Apothecary Diaries في شباك التذاكر الياباني محتلاً المرتبة الثانية في أسبوعه الأول. بينما واصل فيلم Godzilla Minus Zero التواجد في المركز الثالث متبوعاً بفيلم Chiikawa في المركز الرابع.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-apothecary-diaries-anime-film-opens-at-no.2-godzilla-minus-zero-stays-at-no.3/.244810",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKA/cms/news.9/239226/the-apothecary-diaries-movie.jpg",
+      "published_at": "2026-12-17T07:58:58+00:00"
+    },
     {
       "headline": "فيلم أنمي جديد للمخرج ماكوتو شينكاي بعنوان Window between us في 2027",
       "summary": "أعلن المخرج الشهير ماكوتو شينكاي عن فيلمه السينمائي القادم بعنوان Window between us والمقرر عرضه في دور السينما اليابانية خلال عام 2027. يكشف العمل عن طاقم العمل ومؤدية صوت البطلة إيناهو لتتواصل رحلة إبداعاته المميزة.",
@@ -10,6 +111,24 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/makoto-shinkai-movie-window-between-us-teaser-visual-cast",
       "image_url": "https://a.storyblok.com/f/178900/1200x630/023e1fe09a/window-between-us.png",
       "published_at": "2026-12-17T05:03:00+00:00"
+    },
+    {
+      "headline": "الاحتفال بسلسلة Galaxy Express 999 بنشر ملصق جديد لفيلمها القادم",
+      "summary": "شهدت سلسلة الخيال العلمي الكلاسيكية Galaxy Express 999 الكشف عن ملصق ترويجي جديد للفيلم القادم احتفالاً بالعمل. وتشارك فرقة الروك الشهيرة GODIEGO بإعادة أداء أغنيتها الخاصة بالسلسلة.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-16/galaxy-express-999-celebrated-with-next-film-visual-and-godiego-rock-band-cover/.244679",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gY5/cms/interest.3/244679/galaxy-express-999-visual-2026.jpg",
+      "published_at": "2026-12-17T04:59:00+00:00"
+    },
+    {
+      "headline": "التعاون المشترك بين لعبة Street Fighter 6 وأنمي Star Detective Precure",
+      "summary": "استعرضت شركة كابكوم تعاوناً طريفاً يجمع بين شخصية تشون لي من لعبة Street Fighter 6 وشخصيات أنمي Star Detective Precure. وتضمن التعاون تبادل الرقصات والحركات القتالية الشهيرة بين الشخصيات.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-16/street-fighter-6-chun-li-dances-with-star-detective-precure-s-cure-answer/.244862",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH8/youtube/5GuqOgRcqBI.jpg",
+      "published_at": "2026-12-17T04:30:00+00:00"
     },
     {
       "headline": "أنمي Omae, Tanuki ni Naranee ka يكشف عن طاقم العمل وموعد العرض",
@@ -75,6 +194,15 @@
         "type": "anime",
         "title": "Fool Night"
       }
+    },
+    {
+      "headline": "فرقة DIALOGUE+ تطلق الفيديو الموسيقي لأغنيتها الجديدة Bloom in the Storm",
+      "summary": "أصدرت فرقة المؤديات الصوتيات DIALOGUE+ الفيديو الموسيقي لأغنيتها الرئيسية Bloom in the Storm عبر قناتها الرسمية على يوتيوب. وتأتي الأغنية ضمن ألبوم الفرقة الرابع الجديد NOVEL+ المقرر طرحه في الأسواق يوم 23 ديسمبر.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/voice-actor-unit-dialogue-new-music-video-bloom-in-the-storm",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/fb13980d0f/dialogue-bloom-in-the-storm-mv.jpg",
+      "published_at": "2026-12-17T01:42:00+00:00"
     },
     {
       "headline": "الكشف عن صور معاينة جديدة لفيلم الأستوديو مادهاوس ghost – end of night",
@@ -239,6 +367,29 @@
         "malId": "3550",
         "type": "anime",
         "title": "Midori no Makibao"
+      }
+    },
+    {
+      "headline": "الكشف عن ملصق مظهر أيزاوا الجديد لأنمي My Hero Academia: Vigilantes",
+      "summary": "شارك القائمون على أنمي My Hero Academia: Vigilantes ملصقاً محدثاً لآرك أيزاوا الدراسي يظهر فيه بزي الأبطال الخارقين الشهير إريزر هيد. يستعرض الملصق ذكريات الشخصية السابقة التي عُرضت في الموسم الماضي.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/16/my-hero-academia-vigilantes-season-2-updated-aizawa-school-days-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/c9c87eae49/ep21_.jpg",
+      "published_at": "2026-12-16T15:56:00+00:00"
+    },
+    {
+      "headline": "أنمي VERTEX FORCE يكشف عن العرض الترويجي للحلقة الأخيرة",
+      "summary": "نشرت شركة أنيبلكس مقطعاً ترويجياً تشويقياً للحلقة الأخيرة من أنمي الخيال العلمي الأصلي VERTEX FORCE تمهيداً لعرضها هذا الأسبوع. ويستعرض الفيديو مواجهات حماسية ختامية للموسم.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/16/vertex-force-anime-finale-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/547bddaa3f/vertex-force-final-episode-hero.png",
+      "published_at": "2026-12-16T15:38:00+00:00",
+      "work": {
+        "malId": "63764",
+        "type": "anime",
+        "title": "VERTEX FORCE"
       }
     },
     {
@@ -2110,132 +2261,6 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/8/ghost-of-tsushima-legends-anime-first-look-trailer-kappei-yamaguchi",
       "image_url": "https://a.storyblok.com/f/178900/960x540/c87be37182/ghost-of-tsushima-legends-pv.png",
       "published_at": "2026-12-08T17:32:00+00:00"
-    },
-    {
-      "headline": "مبيعات لعبة Onimusha: Way of the Sword تتجاوز مليوني نسخة",
-      "summary": "أعلنت شركة كابكوم عن تجاوز مبيعات لعبة Onimusha: Way of the Sword حاجز المليوني نسخة حول العالم منذ إطلاقها في يونيو الماضي. واحتفالاً بهذا الإنجاز، شاركت الشركة رسماً توضيحياً خاصاً لشخصية البطل.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/onimusha-way-of-the-sword-surpasses-2-million-copies",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/19a450010b/onimusha-2m-2.jpg",
-      "published_at": "2026-12-08T17:14:00+00:00"
-    },
-    {
-      "headline": "إطلاق التوسعة الثانية للعبة Fire Emblem: Fortune’s Weave في 16 ديسمبر",
-      "summary": "كشفت شركتا نينتندو وإننتليجنت سيستمز عن موعد إطلاق الحزمة الثانية من بطاقة التوسعة للعبة Fire Emblem: Fortune’s Weave في 16 ديسمبر الحالي. وتضيف التوسعة الجديدة ثلاث شخصيات إلهية للانضمام إلى المعارك.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/fire-emblem-fortunes-weave-expansion-pass-wave-2-dlc-launch-date",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/bd2c887197/fire-emblem-fortunes-weave-hero.jpeg",
-      "published_at": "2026-12-08T17:01:00+00:00"
-    },
-    {
-      "headline": "مخرج A Returner's Magic Should Be Special يتحدث عن أسلوبه في الإخراج",
-      "summary": "نشرت منصة كرانشي رول بالتعاون مع مجلة نيوتيب مقابلة حصرية مع مخرج أنمي A Returner's Magic Should Be Special تايشي كواغوتشي. وتطرق المخرج خلال المقابلة إلى نهجه التقليدي في إخراج العمل وتفاصيل عملية الإنتاج.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/interviews/2026/12/8/a-returners-magic-should-be-special-director-taishi-kawaguchi-newtype-interview",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/be4df4d442/a-returners-magic-should-be-special.png",
-      "published_at": "2026-12-08T17:00:00+00:00"
-    },
-    {
-      "headline": "الموسم الثاني من أنمي MARRIAGETOXIN يستعرض أرك عائلة جيرو في عرض جديد",
-      "summary": "كشف القائمون على أنمي MARRIAGETOXIN عن ملصق وعرض ترويجي جديدين للموسم الثاني يسلطان الضوء على أرك عائلة جيرو المرتقب. ومن المقرر أن يبدأ عرض الموسم الجديد في 5 يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/marriagetoxin-season-2-anime-gero-family-arc-trailer-visual",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/4a29b5c0bd/marriagetoxin-season-2-gero-family-arc.png",
-      "published_at": "2026-12-08T16:10:00+00:00"
-    },
-    {
-      "headline": "فيلم Sonic 4 الحي التشويقي يُلوّح بطرح العرض الترويجي الرسمي قريباً",
-      "summary": "نشر القائمون على الفيلم الحي Sonic the Hedgehog 4 مقطعاً تشويقياً يجمع الممثل لي مجذوب بالممثل نيك أوفرمان. وتشوق اللقطة لصدور العرض الترويجي الكامل للفيلم في التاسع من ديسمبر.",
-      "category": "أفلام",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/live-action-sonic-the-hedgehog-4-film-video-clip-teases-upcoming-trailer-on-december-9/.244594",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJ9/youtube/nhTSJebefIs.jpg",
-      "published_at": "2026-12-08T16:01:09+00:00"
-    },
-    {
-      "headline": "كرانشي رول واستوديو P.A. Works ينتجان فيديو أنمي خاص لشركة خطوط دلتا",
-      "summary": "أعلنت منصة كرانشي رول بالتعاون مع استوديو P.A. Works وشركة دلتا للطيران عن إنتاج فيديو أنمي أصلي يستعرض الشخصية المبتكرة هيمي. ومن المقرر توفير الفيديو للمسافرين على رحلات طيران دلتا بداية من 10 ديسمبر.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/announcements/2026/12/8/crunchyroll-delta-pa-works-hime-anime-video",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/3ad1d9916e/hime-delta.jpg",
-      "published_at": "2026-12-08T15:00:00+00:00"
-    },
-    {
-      "headline": "الكشف عن موعد عرض فيلم الأنمي Pokémon: Wild Card في صيف 2027",
-      "summary": "أُطلق العرض الترويجي الثاني والملصق التجاري لفيلم الأنمي الجديد Pokémon: Wild Card من إنتاج استوديو CloverWorks. وأكد القائمون على العمل تحديد صيف عام 2027 موعداً لعرض الفيلم في دور السينما اليابانية.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/pokemon-wild-card-anime-film-second-teaser-trailer-summer-2027-release",
-      "image_url": "https://a.storyblok.com/f/178900/1200x675/e18ef0e0d2/pokemon-wild-card-anime-film-mimikyu-entei.png",
-      "published_at": "2026-12-08T14:29:00+00:00"
-    },
-    {
-      "headline": "الموسم الثالث من أنمي Shangri-La Frontier يستعرض شارة البداية في عرض جديد",
-      "summary": "كشف طاقم إنتاج أنمي Shangri-La Frontier عن العرض الترويجي الرئيسي للموسم الثالث. ويستعرض العرض أغنية شارة البداية الجديدة بعنوان THE WAY OF THE WOLF من أداء فرقة PornoGraffitti.",
-      "category": "أنمي",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/shangri-la-frontier-season-3-reveals-main-trailer-featuring-opening-theme/",
-      "image_url": "https://static.animecorner.me/2026/12/1796726092-190737cc89250717b1a0107d9d43d517-1024x576.png",
-      "published_at": "2026-12-08T10:36:03+00:00"
-    },
-    {
-      "headline": "وفاة الكاتب والملحن الشهير جون مايدا مبتكر Clannad عن عمر 51 عاماً",
-      "summary": "غيّب الموت الكاتب والملحن الياباني جون مايدا عن عمر يناهز 51 عاماً بعد صراع مع سرطان البلعوم. ويُعد مايدا من أشهر كتاب الروايات المرئية ومبتكر أعمال كلاسيكية شهيرة مثل Clannad وKanon وAir.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75033704?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796724570-d5ac188d946c71b3c2917099dea42a98.jpeg",
-      "published_at": "2026-12-08T10:10:19+00:00"
-    },
-    {
-      "headline": "أنمي Spirit Circle يكشف عن عرض ترويجي جديد وطاقم التمثيل وموعد العرض",
-      "summary": "كشف الموقع الرسمي للأنمي المقتبس من مانغا Spirit Circle عن العرض الترويجي الثاني والملصق الرئيسي وطاقم الأداء الصوتي الإضافي. وسينطلق عرض الأنمي المكون من 18 حلقة في 27 ديسمبر بإنطلاقة خاصة تمتد لثلاث ساعات.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75033653?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796722964-17e6dd86b985d1f8ca74857767173bc3.jpeg",
-      "published_at": "2026-12-08T09:44:42+00:00"
-    },
-    {
-      "headline": "الإعلان عن تحويل الرواية الخفيفة The One-Eyed, One-Armed, One-Legged Sorcerer إلى أنمي",
-      "summary": "أعلنت دار النشر اليابانية TO Books عن بدء إنتاج مشروع أنمي تلفزيوني مقتبس من سلسلة الروايات الخفيفة الفنتازية للمؤلف سوزوسوكي. وتدور القصة حول الساحر آينس الذي يعيش عزلة طويلة في الغابة ويُعرف بسيد الشياطين رغم رغبته في دراسة السحر فقط.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75032944?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796702325-1925fb44c8d528845286db251522af78.jpeg",
-      "published_at": "2026-12-08T03:59:29+00:00"
-    },
-    {
-      "headline": "رسام مانغا The Apothecary Diaries الفرعية يقدم رسمة خاصة للفيلم المرتقب",
-      "summary": "شارك الرسام إيتسوكي ناناو، مؤلف المانغا الفرعية لـ The Apothecary Diaries، رسمة تشجيعية خاصة بمناسبة اقتراب عرض الفيلم السينمائي الجديد للسلسلة. وتستعرض الرسمة شخصية شياولان لدعم العمل السينمائي القادم.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/the-apothecary-diaries-xiaolan-spin-off-manga-artist-draws-new-illustration-ahead-of-movie/",
-      "image_url": "https://static.animecorner.me/2026/12/1796692148-d189b6724e2ff8b941eaa5a6a476854c-1024x576.png",
-      "published_at": "2026-12-08T03:04:59+00:00"
-    },
-    {
-      "headline": "أنمي Magical Buffs يكشف عن عرض ترويجي جديد وانضمام أفراد لطاقم التمثيل",
-      "summary": "كشف الموقع الرسمي لأنمي الفنتازيا Magical Buffs: The Support Caster Is Stronger Than He Realized! عن عرض ترويجي جديد يستعرض شارة النهاية revive من أداء موري كاليوبي. كما تم الإعلان عن انضمام مؤدي أصوات جُدد استعداداً لبدء العرض.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/magical-buffs-the-support-caster-is-stronger-than-he-realized-anime-mori-calliope-ending-theme-song-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/411e46dcfd/magical-buffs-the-support-caster-is-stronger-than-he-realized.jpg",
-      "published_at": "2026-12-08T02:50:00+00:00"
-    },
-    {
-      "headline": "الكشف عن طاقم تمثيل المسلسل الحي My Noisy Roommate وموعد العرض",
-      "summary": "أُعلن عن تحويل مانغا My Noisy Roommate إلى مسلسل درامي حي، مع الكشف عن الممثلين الرئيسيَين سوسوكي أوجاتا وريوتو ياماموتو لأداء دورَي البطولة. ومن المقرر أن يبدأ عرض المسلسل الجديد في 24 يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-07/live-action-my-noisy-roommate-series-reveals-main-cast-january-24-debut/.244572",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJA/cms/news.10/244572/noisyroommate-cast.jpg",
-      "published_at": "2026-12-08T02:39:09+00:00"
     }
   ]
 }
