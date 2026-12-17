@@ -7,13 +7,9 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
-import AppleIcon from "@/components/AppleIcon";
-import FacebookIcon from "@/components/FacebookIcon";
 
 const SOCIAL_PROVIDERS = [
   { key: "google", label: "Google", Icon: GoogleIcon },
-  { key: "apple", label: "Apple", Icon: AppleIcon },
-  { key: "facebook", label: "Facebook", Icon: FacebookIcon },
 ];
 
 export default function Login() {

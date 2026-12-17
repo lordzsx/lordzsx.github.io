@@ -8,15 +8,11 @@ import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
-import AppleIcon from "@/components/AppleIcon";
-import FacebookIcon from "@/components/FacebookIcon";
 
 import { toast } from "@/components/ui/use-toast";
 
 const SOCIAL_PROVIDERS = [
   { key: "google", label: "Google", Icon: GoogleIcon },
-  { key: "apple", label: "Apple", Icon: AppleIcon },
-  { key: "facebook", label: "Facebook", Icon: FacebookIcon },
 ];
 
 export default function Register() {
