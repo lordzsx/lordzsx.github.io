@@ -431,6 +431,17 @@ export function extractMedia(html, base, kind = 'manga') {
   return { kind: 'none' };
 }
 
+// A few anime sites build their player after a POST we cannot replay
+// cross-origin, so no raw video/embed can be pulled out of a plain fetch of
+// the episode page. Their episode page is still embeddable though, so a
+// cropped in-app frame (SmartFocus) shows their own player without leaving
+// the app -- reliable only for the hosts below, where it's been checked.
+export const FOCUS_HOSTS = /(^|\.)(anime4up\.(com|bond)|animee4up\.(com|bond)|9anime\.[a-z.]+|[a-z0-9-]+\.sy462wn\.shop)$/i;
+
+export function canFocusUrl(url) {
+  try { return FOCUS_HOSTS.test(new URL(url).hostname); } catch { return false; }
+}
+
 export function mediaError(kind) {
   return kind === 'anime'
     ? 'لم أجد مشغلاً قابلاً للتشغيل في هذه الصفحة. جرّب رابط حلقة آخر أو افتح الموقع.'

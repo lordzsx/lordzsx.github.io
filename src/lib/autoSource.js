@@ -11,6 +11,7 @@
 import {
   smartPage, findWorkLinks, findSiteEntry, findSearchFormUrl, findChapters,
   findAllChaptersUrl, findNextPage, extractMedia, markdownImages, titleScore,
+  canFocusUrl,
 } from './smartSource';
 import { isBlocked } from './contentFilter';
 
@@ -335,6 +336,13 @@ async function mediaFor(source, chapter, kind = 'manga', signal = null) {
     const retryHtml = await smartPage(chapter.url, withSignal({ ...opts, fresh: true }, signal));
     const retryPages = markdownImages(retryHtml);
     if (retryPages.length) return { kind: 'pages', pages: retryPages, pageUrl: chapter.url };
+  }
+  // A site whose player we can crop reliably (anime4up, 9anime, ...) stays
+  // in-app even when nothing could be extracted from a plain fetch -- its
+  // player is known to build itself inside the episode page, so a cropped
+  // frame of that same page still beats kicking the user to the browser.
+  if (kind === 'anime' && canFocusUrl(chapter.url)) {
+    return { kind: 'focus', url: chapter.url, pageUrl: chapter.url, focusOffset: source.focusOffset || 0 };
   }
   if (source.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
   return { kind: 'focus', url: chapter.url, pageUrl: chapter.url, focusOffset: source.focusOffset || 0 };

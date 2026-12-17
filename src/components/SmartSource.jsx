@@ -11,7 +11,7 @@ import {
   ChevronLeft, Film, Loader2, RefreshCw, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink,
 } from 'lucide-react';
-import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage } from '../lib/smartSource';
+import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
 import { saveContinue, ensureContinue } from '../lib/continueStore';
@@ -207,11 +207,6 @@ function SmartExternal({ media, onClose, onBack, title, target }) {
   );
 }
 
-// A few sites build their player after a POST we cannot replay cross-origin.
-// Their episode page is still embeddable, so a focus viewport shifts the frame
-// until only the player area is visible; the arrows fine-tune the crop.
-const FOCUS_HOST = /(^|\.)(anime4up\.(com|bond)|animee4up\.(com|bond)|9anime\.[a-z.]+|[a-z0-9-]+\.sy462wn\.shop)$/i;
-
 function SmartFocus({ media, onClose, onBack, title }) {
   useSourceNavigationGuard();
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
@@ -237,9 +232,7 @@ function SmartFocus({ media, onClose, onBack, title }) {
   );
 }
 
-const canFocus = (url) => {
-  try { return FOCUS_HOST.test(new URL(url).hostname); } catch { return false; }
-};
+const canFocus = canFocusUrl;
 
 // Prefer the source site's own player over My Zord's <video> player. A page
 // that yielded a direct video is still the episode page; when that page is one
