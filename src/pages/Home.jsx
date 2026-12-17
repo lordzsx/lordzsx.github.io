@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Play, Sparkles } from 'lucide-react';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
-import { getSection } from '@/lib/storage';
+import { getSection, useLibraryVersion } from '@/lib/storage';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import DiscoverSection from '@/components/discover/DiscoverSection';
@@ -43,7 +43,11 @@ function FeaturedHero({ items }) {
   const [paused, setPaused] = useState(false);
   const [arSyn, setArSyn] = useState({});
   const touchX = useRef(null);
-  const lib = useMemo(() => getSection('anime'), []);
+  // Re-read on every library change (add/remove/status edit anywhere in the
+  // app), not just once at mount -- otherwise the "في مكتبتك" badge here goes
+  // stale the moment the item is added/changed without a full page reload.
+  const libVersion = useLibraryVersion();
+  const lib = useMemo(() => getSection('anime'), [libVersion]);
 
   useEffect(() => { if (items.length) setIdx(0); }, [items]);
   useEffect(() => {

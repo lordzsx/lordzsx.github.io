@@ -6,9 +6,9 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.10.15';
+export const APP_VERSION = '2.10.16';
 export const APP_RELEASE_DATE = '2026-12-18';
-export const SPLASH_NOTE = 'عداد صفحات المانجا صار شريط سحب تفاعلي بأسفل الشاشة (بطريقة تشبه تطبيق Comix لكن محسّنة) بدل نافذة منفصلة للانتقال';
+export const SPLASH_NOTE = 'تعديل حالة/فئة أي عمل (مشاهدة الآن، مكتمل، إلخ) ينعكس فوراً في كل مكان بالتطبيق — الرئيسية، لوحة المتابعة، صفحة السلسلة، والتقييمات — بدون إعادة تحميل الصفحة';
 
 // The changelog itself lives in releaseHistory.js so it is downloaded only by
 // the update popup and the Settings page, not with every app start.

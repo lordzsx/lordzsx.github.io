@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Star, Tv, BookOpen } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { getSection } from '../lib/storage';
+import { getSection, useLibraryVersion } from '../lib/storage';
 import SearchBar from '../components/SearchBar';
 import EmptyState from '../components/EmptyState';
 
@@ -20,6 +20,10 @@ const SCORE_COLORS = {
 
 export default function Rating() {
   const [search, setSearch] = useState('');
+  // Re-render on any library change -- a score/status edited elsewhere while
+  // this page stays open (e.g. a quick-actions sheet) used to need a full
+  // reload before it showed up here.
+  useLibraryVersion();
 
   const anime = getSection('anime').filter(i => i.score);
   const manga = getSection('manga').filter(i => i.score);

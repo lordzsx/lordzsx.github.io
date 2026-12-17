@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Trophy, Layers, Star, Tv, BookOpen, TrendingUp } from 'lucide-react';
-import { getSection } from '@/lib/storage';
+import { getSection, useLibraryVersion } from '@/lib/storage';
 import { calcXP, getRankInfo } from '@/lib/ranks';
 import RankProgress from '@/components/profile/RankProgress';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -57,9 +57,14 @@ function ProgressRing({ value, color, label, icon: Icon }) {
 export default function Dashboard() {
   useScrollRestoration('dashboard');
 
-  const anime = useMemo(() => getSection('anime'), []);
-  const manga = useMemo(() => getSection('manga'), []);
-  const favorites = useMemo(() => getSection('favorites'), []);
+  // Re-read whenever any status/category edit happens anywhere in the app --
+  // these used to be computed once at mount and never again, so the whole
+  // dashboard (ranks, charts, counts) went stale the moment something
+  // changed without a full page reload.
+  const libVersion = useLibraryVersion();
+  const anime = useMemo(() => getSection('anime'), [libVersion]);
+  const manga = useMemo(() => getSection('manga'), [libVersion]);
+  const favorites = useMemo(() => getSection('favorites'), [libVersion]);
 
   const stats = useMemo(() => {
     const eps = (a) => Number(a.episodes) || 12;

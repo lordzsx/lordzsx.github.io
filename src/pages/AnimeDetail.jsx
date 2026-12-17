@@ -20,7 +20,7 @@ import {
   PlayCircle, CheckCircle2, CalendarDays, Clapperboard,
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
 } from 'lucide-react';
-import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite } from '../lib/storage';
+import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite, useLibraryVersion } from '../lib/storage';
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
@@ -160,6 +160,10 @@ export default function AnimeDetail() {
     setChLang(prev => (prev === next ? prev : next));
   }, [user?.email]);
 
+  // Re-render whenever the library changes anywhere (another tab/page, the
+  // franchise strip below, a bulk edit) so this page's own "in library"
+  // badge, notify-eligibility and status picker never lag behind.
+  useLibraryVersion();
   const [item, setItem]                     = useState(null);
   const [blocked, setBlocked]               = useState(false);
   const [characters, setCharacters]         = useState([]);
