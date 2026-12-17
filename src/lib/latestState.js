@@ -4,9 +4,9 @@
 // first open or when a new app version ships.
 
 import { APP_VERSION } from './releaseNotes';
-import { scoped } from './accountScope';
+import { scopedMigrate } from './accountScope';
 
-const KEY = () => scoped('zord_latest_state');
+const KEY = () => scopedMigrate('zord_latest_state');
 
 export const LATEST_TABS = ['episodes', 'new', 'following'];
 export const LATEST_TYPES = ['anime', 'manga'];

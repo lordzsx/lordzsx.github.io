@@ -5,9 +5,9 @@
  * accounts on this device never carries one account's preferences into
  * another's.
  */
-import { scoped } from './accountScope';
+import { scopedMigrate } from './accountScope';
 
-const KEY = () => scoped('zord_notif_prefs_v1');
+const KEY = () => scopedMigrate('zord_notif_prefs_v1');
 
 export const LEAD_OPTIONS = [5, 15, 30, 60];
 

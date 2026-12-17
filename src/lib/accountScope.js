@@ -42,3 +42,27 @@ export function scoped(key) {
   const id = currentAccountId();
   return id ? `${key}::acct_${id}` : key;
 }
+
+/**
+ * Same as scoped(), but also carries forward any data already sitting under
+ * the old, unscoped `key` the first time it's read after this scoping was
+ * introduced — otherwise that data would just look deleted (the new scoped
+ * key starts empty) even though nothing was actually lost. Claims the legacy
+ * value for whichever account reads it first and removes it, so it can't
+ * also bleed into a second account later. Safe to call on every read and
+ * write; after the first migration it's a plain scoped() lookup.
+ */
+export function scopedMigrate(key) {
+  const sKey = scoped(key);
+  if (sKey === key) return sKey; // no account signed in — nothing to migrate
+  try {
+    if (localStorage.getItem(sKey) === null) {
+      const legacy = localStorage.getItem(key);
+      if (legacy !== null) {
+        localStorage.setItem(sKey, legacy);
+        localStorage.removeItem(key);
+      }
+    }
+  } catch { /* ignore */ }
+  return sKey;
+}

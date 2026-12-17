@@ -17,7 +17,7 @@ import { canAccessAdmin } from '@/lib/auditLog';
 import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
 import { clearAll as clearOfflineCache } from '@/lib/media/offlineCache';
 import { CHAPTER_LANGS, chapterLangPref } from '@/lib/chapterLang';
-import { scoped } from '@/lib/accountScope';
+import { scopedMigrate } from '@/lib/accountScope';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 
@@ -436,7 +436,7 @@ export default function Settings() {
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
         </SettingRow>
         <SettingRow icon={<Languages size={15} className="text-blue-400" />} label="لغة الفصول" sub="التلقائي يتبع لغة التطبيق" stack>
-          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? 'تلقائي' : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); localStorage.setItem(scoped('zord_ch_lang'), String(v)); }} />
+          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? 'تلقائي' : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); localStorage.setItem(scopedMigrate('zord_ch_lang'), String(v)); }} />
         </SettingRow>
         <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="طريقة قراءة المانجا" sub="يمكن تغييرها أيضاً من داخل القارئ" stack>
           <Segmented options={READER_MODES} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />

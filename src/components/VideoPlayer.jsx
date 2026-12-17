@@ -29,7 +29,7 @@ import EpisodeGrid from './EpisodeGrid';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
-import { scoped } from '../lib/accountScope';
+import { scopedMigrate } from '../lib/accountScope';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -43,7 +43,7 @@ const ACCENT = '#7c3aed';
 // ── Local storage helpers ────────────────────────────────────────────────────
 // Keep in sync with readMarks.js: same account-scoped key, so switching
 // accounts never mixes one account's watched episodes into another's.
-const wKey  = id => scoped(`zord_watched_${id}`);
+const wKey  = id => scopedMigrate(`zord_watched_${id}`);
 const loadW = id => { try { return JSON.parse(localStorage.getItem(wKey(id)) || '[]'); } catch { return []; } };
 const saveW = (id, arr) => {
   try { localStorage.setItem(wKey(id), JSON.stringify(arr)); } catch { /* full */ }

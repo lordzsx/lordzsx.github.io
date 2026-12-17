@@ -17,12 +17,12 @@ import { WATCHING_STATUSES, isAiringNow } from './workState';
 import { jikanGet } from './jikan';
 import { showNotificationSW, dispatch } from './notificationService';
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
-import { scoped } from './accountScope';
+import { scopedMigrate } from './accountScope';
 
 // The on/off toggle is a personal preference, scoped per account; the dedup
 // and throttle bookkeeping below stays device-level (it's not user-facing
 // data, and sharing it across accounts only avoids a duplicate notification).
-const ALERT_KEY = () => scoped('zord_eps_alerts_on');
+const ALERT_KEY = () => scopedMigrate('zord_eps_alerts_on');
 const SENT_KEY = 'zord_eps_sent';
 const LAST_RUN = 'zord_eps_last_run';
 const COMPLETED = ['مكتمل', 'أكملت', 'اكتمل'];

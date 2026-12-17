@@ -3,9 +3,9 @@
 // one account's progress under another.
 //  anime → zord_watched_<malId> (numbers, shared with the video player)
 //  manga → zord_read_<malId>    (chapter numbers as strings, e.g. "12.5")
-import { scoped } from './accountScope';
+import { scopedMigrate } from './accountScope';
 
-const key = (type, malId) => scoped(type === 'anime' ? `zord_watched_${malId}` : `zord_read_${malId}`);
+const key = (type, malId) => scopedMigrate(type === 'anime' ? `zord_watched_${malId}` : `zord_read_${malId}`);
 export const MARKS_EVENT = 'zord_marks_changed';
 
 export function getMarks(type, malId) {
