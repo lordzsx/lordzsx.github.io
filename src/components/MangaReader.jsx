@@ -273,11 +273,10 @@ export default function MangaReader({
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'
-  // Quick page jump: the tick-rail (pageRail) is desktop-only (hidden on
-  // phones, where most reading happens), so tapping the page counter opens a
-  // slider instead — the only page-scrubbing UI a phone user actually has.
-  const [jumpOpen, setJumpOpen] = useState(false);
-  const [jumpDraft, setJumpDraft] = useState(0);
+  // Page scrubber (Comix-style bottom bar): non-null while the reader is
+  // actively dragging/tapping it, holding the page that drag position maps
+  // to. null the rest of the time, when the bar just tracks `page` live.
+  const [scrubPage, setScrubPage] = useState(null);
   // Reading stays clean: tools fade away by themselves, and come back on tap.
   useEffect(() => {
     if (!ui || panel) return undefined;
@@ -585,6 +584,37 @@ export default function MangaReader({
   const jumpTo = (p) => {
     if (paged) { const i = spreads.findIndex(s => s.includes(p)); goSpread(i < 0 ? 0 : i); }
     else { setPage(p); pageRefs.current[p]?.scrollIntoView({ block: 'start' }); }
+  };
+
+  // Comix-style bottom scrub bar: a single press-or-drag track maps straight
+  // to a page, instead of Comix's own plain slider-in-a-popup. RTL-aware
+  // (the fill and the drag direction both flip for right-to-left reading),
+  // live while reading (the fill tracks `page` even when nobody is touching
+  // it), and the page-number bubble only appears while actually scrubbing,
+  // so it doesn't sit in the way on every frame like a fixed label would.
+  const scrubTrackRef = useRef(null);
+  const scrubPageFromClientX = useCallback((clientX) => {
+    const el = scrubTrackRef.current;
+    if (!el || pages.length < 2) return 0;
+    const r = el.getBoundingClientRect();
+    let f = (clientX - r.left) / r.width;
+    f = Math.max(0, Math.min(1, f));
+    if (rtl) f = 1 - f;
+    return Math.round(f * (pages.length - 1));
+  }, [pages.length, rtl]);
+  const onScrubDown = (e) => {
+    e.stopPropagation();
+    e.currentTarget.setPointerCapture?.(e.pointerId);
+    setScrubPage(scrubPageFromClientX(e.clientX));
+  };
+  const onScrubMove = (e) => {
+    if (scrubPage === null) return;
+    setScrubPage(scrubPageFromClientX(e.clientX));
+  };
+  const onScrubUp = () => {
+    if (scrubPage === null) return;
+    jumpTo(scrubPage);
+    setScrubPage(null);
   };
 
   // Auto-scroll: smooth scroll in webtoon mode, page turn every 6 s when paged
@@ -907,36 +937,37 @@ export default function MangaReader({
     </div>
   );
 
-  // Page counter (small, bottom centre). The tick-rail (pageRail) that lets
-  // desktop readers scrub to any page is hidden on phones (`hidden sm:flex`),
-  // where most reading happens — so tapping the counter itself opens a quick
-  // page-jump slider, giving phone readers a scrubbing option they otherwise
-  // don't have.
-  const counter = pages.length > 0 && (
-    <button onClick={(e) => { e.stopPropagation(); setJumpDraft(page); setJumpOpen(true); }}
-      aria-label="الانتقال إلى صفحة"
-      className={`absolute z-20 left-6 px-3 h-7 flex items-center rounded-full text-[11px] font-bold text-white/85 tabular-nums ${glass} transition-opacity ${toolsFade} active:scale-95`}
-      style={{ bottom: 'calc(var(--safe-bottom, 0px) + 18px)' }} dir="ltr">
-      {pageLabel} / {pages.length}
-    </button>
-  );
-
-  const jumpPanel = jumpOpen && (
-    <Modal title="الانتقال إلى صفحة" onClose={() => setJumpOpen(false)}>
-      <div className="flex flex-col items-center gap-4" dir="ltr">
-        <p className="text-white text-2xl font-black tabular-nums">{jumpDraft + 1} <span className="text-white/40 text-sm font-bold">/ {pages.length}</span></p>
-        <input type="range" min={0} max={Math.max(0, pages.length - 1)} step={1} value={jumpDraft}
-          onChange={(e) => setJumpDraft(Number(e.target.value))}
-          onPointerUp={() => { jumpTo(jumpDraft); setJumpOpen(false); }}
-          onKeyUp={(e) => { if (e.key === 'Enter') { jumpTo(jumpDraft); setJumpOpen(false); } }}
-          className="w-full accent-current" style={{ color: ACCENT }} />
-        <div className="flex items-center gap-2 w-full">
-          <button onClick={() => setJumpDraft(0)} className="flex-1 h-9 rounded-lg text-[11px] font-bold text-white/70 bg-white/[0.06] hover:bg-white/[0.1]">الأولى</button>
-          <button onClick={() => { jumpTo(jumpDraft); setJumpOpen(false); }} className="flex-1 h-9 rounded-lg text-[11px] font-black text-white" style={{ background: ACCENT }}>انتقال</button>
-          <button onClick={() => setJumpDraft(pages.length - 1)} className="flex-1 h-9 rounded-lg text-[11px] font-bold text-white/70 bg-white/[0.06] hover:bg-white/[0.1]">الأخيرة</button>
-        </div>
+  // Page scrubber (bottom bar, full width, sits above the zoom control so
+  // the two never overlap). Shows the live reading position as a filled
+  // track at all times; press or drag anywhere on it to jump straight to
+  // that page, with a floating "N / total" bubble that only shows up while
+  // a finger or pointer is actually on the bar.
+  const scrubDisplay = scrubPage ?? page;
+  const scrubFrac = pages.length > 1 ? scrubDisplay / (pages.length - 1) : 0;
+  const scrubPct = (rtl ? 1 - scrubFrac : scrubFrac) * 100;
+  const pageScrubber = pages.length > 0 && (
+    <div className={`absolute z-20 left-4 right-4 transition-opacity ${toolsFade}`}
+      style={{ bottom: 'calc(var(--safe-bottom, 0px) + 62px)' }}
+      onClick={(e) => e.stopPropagation()}>
+      <div className="flex justify-center mb-1.5 h-6">
+        <span dir="ltr" className={`px-2.5 py-1 rounded-full tabular-nums transition-all ${glass} ${
+          scrubPage !== null ? 'text-[11px] font-black text-white scale-105' : 'text-[10px] font-bold text-white/70'
+        }`}>
+          {scrubPage !== null ? `${scrubPage + 1} / ${pages.length}` : `${pageLabel} / ${pages.length}`}
+        </span>
       </div>
-    </Modal>
+      {pages.length > 1 && (
+        <div ref={scrubTrackRef}
+          className="relative h-7 flex items-center touch-none cursor-pointer"
+          onPointerDown={onScrubDown} onPointerMove={onScrubMove} onPointerUp={onScrubUp} onPointerCancel={onScrubUp}>
+          <div className="absolute inset-x-0 h-1 rounded-full bg-white/15" />
+          <div className="absolute h-1 rounded-full transition-[width] duration-100 ease-out"
+            style={{ background: ACCENT, ...(rtl ? { right: 0, width: `${scrubPct}%` } : { left: 0, width: `${scrubPct}%` }) }} />
+          <div className="absolute w-3.5 h-3.5 rounded-full transition-[left,right] duration-100 ease-out"
+            style={{ background: ACCENT, boxShadow: '0 0 0 3px rgba(0,0,0,0.3)', [rtl ? 'right' : 'left']: `calc(${scrubPct}% - 7px)` }} />
+        </div>
+      )}
+    </div>
   );
 
   const endCard = (
@@ -1143,12 +1174,11 @@ export default function MangaReader({
       {rail}
       {zoomCtl}
       {pageRail}
-      {counter}
+      {pageScrubber}
       {chapterPanel}
       {settingsPanel}
       {trSheetModal}
       {helpPanel}
-      {jumpPanel}
     </>
   );
 
