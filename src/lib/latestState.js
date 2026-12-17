@@ -4,15 +4,16 @@
 // first open or when a new app version ships.
 
 import { APP_VERSION } from './releaseNotes';
+import { scoped } from './accountScope';
 
-const KEY = 'zord_latest_state';
+const KEY = () => scoped('zord_latest_state');
 
 export const LATEST_TABS = ['episodes', 'new', 'following'];
 export const LATEST_TYPES = ['anime', 'manga'];
 
 export function loadLatestState() {
   try {
-    const raw = localStorage.getItem(KEY);
+    const raw = localStorage.getItem(KEY());
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== 'object') return null;
@@ -24,6 +25,6 @@ export function loadLatestState() {
 
 export function saveLatestState(state) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ ...state, v: APP_VERSION }));
+    localStorage.setItem(KEY(), JSON.stringify({ ...state, v: APP_VERSION }));
   } catch {}
 }

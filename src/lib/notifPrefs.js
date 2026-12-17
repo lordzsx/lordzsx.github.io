@@ -1,10 +1,13 @@
 /**
- * notifPrefs.js — device-only notification preferences added in 2.10.0:
- * quiet hours, pre-airing reminders and the weekly digest.
- * Everything lives in localStorage; nothing leaves the device.
+ * notifPrefs.js — notification preferences added in 2.10.0: quiet hours,
+ * pre-airing reminders and the weekly digest.
+ * Scoped to the signed-in account (see accountScope.js), so switching
+ * accounts on this device never carries one account's preferences into
+ * another's.
  */
+import { scoped } from './accountScope';
 
-const KEY = 'zord_notif_prefs_v1';
+const KEY = () => scoped('zord_notif_prefs_v1');
 
 export const LEAD_OPTIONS = [5, 15, 30, 60];
 
@@ -19,7 +22,7 @@ const DEFAULTS = {
 
 export function getNotifPrefs() {
   try {
-    const saved = JSON.parse(localStorage.getItem(KEY) || '{}');
+    const saved = JSON.parse(localStorage.getItem(KEY()) || '{}');
     const p = { ...DEFAULTS, ...saved };
     if (!LEAD_OPTIONS.includes(p.leadMinutes)) p.leadMinutes = DEFAULTS.leadMinutes;
     return p;
@@ -29,7 +32,7 @@ export function getNotifPrefs() {
 }
 
 export function saveNotifPrefs(prefs) {
-  try { localStorage.setItem(KEY, JSON.stringify({ ...getNotifPrefs(), ...prefs })); } catch { /* storage full */ }
+  try { localStorage.setItem(KEY(), JSON.stringify({ ...getNotifPrefs(), ...prefs })); } catch { /* storage full */ }
 }
 
 /** True when `minuteOfDay` falls inside the quiet window (which may wrap past midnight). */

@@ -205,13 +205,13 @@ export async function getPreference(key, defaultValue = null) {
     if (items.length > 0) return items[0].value;
     return defaultValue;
   } catch {
-    return localStorage.getItem(key) ?? defaultValue;
+    return localStorage.getItem(cacheKey(`pref_${key}`)) ?? defaultValue;
   }
 }
 
 export async function setPreference(key, value) {
-  // Also write to localStorage for immediate local access
-  localStorage.setItem(key, String(value));
+  // Also write to the account-scoped local cache for immediate local access
+  localStorage.setItem(cacheKey(`pref_${key}`), String(value));
   try {
     const existing = await base44.entities.UserPreferences.filter({ key });
     if (existing.length > 0) {

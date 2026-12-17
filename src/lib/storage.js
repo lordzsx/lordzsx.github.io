@@ -15,9 +15,13 @@ import {
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
   saveWatchProgress, getWatchProgress, clearAccountCache,
 } from './userStore';
+import { scoped } from './accountScope';
 
 // ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
-const STORAGE_KEY = 'myzord_data';
+// Scoped per account (see accountScope.js) so this local cache never shows
+// one saved account's library/favorites/notifications under another account
+// switched to on the same device.
+const storageKey = () => scoped('myzord_data');
 
 let _useCloud = false; // true when user is authenticated
 // Parsing the whole library on every getSection() call is costly for large
@@ -26,7 +30,7 @@ let _localCache = null;
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
-    if (!e.key || e.key === STORAGE_KEY) _localCache = null;
+    if (!e.key || e.key === storageKey()) _localCache = null;
   });
 }
 
@@ -41,7 +45,7 @@ function getDefaultData() {
 
 function loadLocalData() {
   if (_localCache) return _localCache;
-  const raw = localStorage.getItem(STORAGE_KEY);
+  const raw = localStorage.getItem(storageKey());
   if (!raw) { _localCache = getDefaultData(); return _localCache; }
   try { _localCache = JSON.parse(raw); } catch { _localCache = getDefaultData(); }
   return _localCache;
@@ -49,7 +53,7 @@ function loadLocalData() {
 
 export function saveData(data) {
   _localCache = data;
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  localStorage.setItem(storageKey(), JSON.stringify(data));
   // let open pages (Library, Anime, Manga, Favorites) re-render with fresh data
   try { window.dispatchEvent(new Event('zord_data_changed')); } catch { /* ignore */ }
 }
@@ -112,16 +116,15 @@ export async function syncSectionFromCloud(section) {
 
 // Favorites toggled locally whose cloud write may still be in flight.
 // A sync that lands in that window must not undo the user's tap.
-const FAV_PENDING_KEY = 'zord_fav_pending';
 function readFavPending() {
   try {
-    const all = JSON.parse(localStorage.getItem(FAV_PENDING_KEY) || '{}');
+    const all = JSON.parse(localStorage.getItem(scoped('zord_fav_pending')) || '{}');
     const now = Date.now(); const out = {};
     for (const [k, v] of Object.entries(all)) if (now - v.at < 30000) out[k] = v;
     return out;
   } catch { return {}; }
 }
-function writeFavPending(p) { try { localStorage.setItem(FAV_PENDING_KEY, JSON.stringify(p)); } catch {} }
+function writeFavPending(p) { try { localStorage.setItem(scoped('zord_fav_pending'), JSON.stringify(p)); } catch {} }
 
 export async function syncFavoritesFromCloud() {
   if (!_useCloud) return;
@@ -321,7 +324,7 @@ export function importData(file) {
 // ─── Notifications (local only) ───────────────────────────────────────────────
 
 export function getNotifications() {
-  const raw = localStorage.getItem('myzord_notifications');
+  const raw = localStorage.getItem(scoped('myzord_notifications'));
   if (!raw) return [];
   try {
     return JSON.parse(raw).filter(n => !isBlockedNotification(n));
@@ -332,21 +335,21 @@ export function addNotification(notif) {
   if (isBlockedNotification(notif)) return;
   const notifications = getNotifications();
   notifications.unshift({ ...notif, id: Date.now().toString(), read: false, createdAt: new Date().toISOString() });
-  localStorage.setItem('myzord_notifications', JSON.stringify(notifications.slice(0, 50)));
+  localStorage.setItem(scoped('myzord_notifications'), JSON.stringify(notifications.slice(0, 50)));
 }
 
 export function markAllRead() {
   const notifications = getNotifications().map(n => ({ ...n, read: true }));
-  localStorage.setItem('myzord_notifications', JSON.stringify(notifications));
+  localStorage.setItem(scoped('myzord_notifications'), JSON.stringify(notifications));
 }
 
 export function deleteNotification(id) {
   const notifications = getNotifications().filter(n => n.id !== id);
-  localStorage.setItem('myzord_notifications', JSON.stringify(notifications));
+  localStorage.setItem(scoped('myzord_notifications'), JSON.stringify(notifications));
 }
 
 export function clearAllNotifications() {
-  localStorage.removeItem('myzord_notifications');
+  localStorage.removeItem(scoped('myzord_notifications'));
 }
 
 // ─── Clear account-specific data on logout ────────────────────────────────────

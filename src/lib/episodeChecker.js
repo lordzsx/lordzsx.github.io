@@ -17,15 +17,19 @@ import { WATCHING_STATUSES, isAiringNow } from './workState';
 import { jikanGet } from './jikan';
 import { showNotificationSW, dispatch } from './notificationService';
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
+import { scoped } from './accountScope';
 
-const ALERT_KEY = 'zord_eps_alerts_on';
+// The on/off toggle is a personal preference, scoped per account; the dedup
+// and throttle bookkeeping below stays device-level (it's not user-facing
+// data, and sharing it across accounts only avoids a duplicate notification).
+const ALERT_KEY = () => scoped('zord_eps_alerts_on');
 const SENT_KEY = 'zord_eps_sent';
 const LAST_RUN = 'zord_eps_last_run';
 const COMPLETED = ['مكتمل', 'أكملت', 'اكتمل'];
 const DAY_KEYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
 
-export function isEpisodesAlertsOn() { return localStorage.getItem(ALERT_KEY) !== 'false'; }
-export function setEpisodesAlertsOn(v) { localStorage.setItem(ALERT_KEY, String(v)); }
+export function isEpisodesAlertsOn() { return localStorage.getItem(ALERT_KEY()) !== 'false'; }
+export function setEpisodesAlertsOn(v) { localStorage.setItem(ALERT_KEY(), String(v)); }
 
 function todayKey() { return DAY_KEYS[new Date().getDay()]; }
 function todayStr() {

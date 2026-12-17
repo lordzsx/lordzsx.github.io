@@ -63,6 +63,7 @@ import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
 import { Search, ArrowUpDown } from 'lucide-react';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
+import { scoped } from '../lib/accountScope';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
@@ -534,7 +535,7 @@ export default function AnimeDetail() {
   }, [readingList]);  
 
   const changeChapterLang = useCallback((lang) => {
-    try { localStorage.setItem('zord_ch_lang', lang); } catch { /* ignore */ }
+    try { localStorage.setItem(scoped('zord_ch_lang'), lang); } catch { /* ignore */ }
     setChLang(chapterLang());
   }, []);
 

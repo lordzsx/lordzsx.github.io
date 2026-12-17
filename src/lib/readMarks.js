@@ -1,7 +1,11 @@
-// Read / watched marks per work, on this device.
+// Read / watched marks per work, scoped to whichever account is signed in
+// on this device (see accountScope.js) so switching accounts never shows
+// one account's progress under another.
 //  anime → zord_watched_<malId> (numbers, shared with the video player)
 //  manga → zord_read_<malId>    (chapter numbers as strings, e.g. "12.5")
-const key = (type, malId) => (type === 'anime' ? `zord_watched_${malId}` : `zord_read_${malId}`);
+import { scoped } from './accountScope';
+
+const key = (type, malId) => scoped(type === 'anime' ? `zord_watched_${malId}` : `zord_read_${malId}`);
 export const MARKS_EVENT = 'zord_marks_changed';
 
 export function getMarks(type, malId) {
