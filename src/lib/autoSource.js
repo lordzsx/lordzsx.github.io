@@ -407,6 +407,12 @@ async function searchAnyTitle(source, candidates, signal = null) {
  * Used by the detail page so the visible catalogue comes from the source sites,
  * not only from AniList/Jikan counts or MangaDex.
  */
+// One stuck or currently-down site (its own timeout can run 12-18s) must never
+// hold back every other source: each source gets this long to contribute a
+// group, after which it's treated as unavailable for this pass — the other
+// sources' groups (already in or on the way in via onGroup) are unaffected.
+const SOURCE_BUDGET_MS = 9000;
+
 export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup, signal = null } = {}) {
   const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
   if (!ordered.length) return [];
@@ -416,13 +422,20 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
     try {
       if (signal?.aborted) return null;
       onStatus?.(`جاري تجهيز ${kind === 'anime' ? 'الحلقات' : 'الفصول'}…`);
-      const works = await searchAnyTitle(source, candidates, signal);
-      if (signal?.aborted) return null;
-      const work = works[0];
-      if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return null;
-      const chapters = uniqueChapters(await chaptersFor(source, work, kind, null, onStatus, signal));
-      if (signal?.aborted || !chapters.length) return null;
-      const group = { source, work, chapters };
+      const attempt = (async () => {
+        const works = await searchAnyTitle(source, candidates, signal);
+        if (signal?.aborted) return null;
+        const work = works[0];
+        if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return null;
+        const chapters = uniqueChapters(await chaptersFor(source, work, kind, null, onStatus, signal));
+        if (signal?.aborted || !chapters.length) return null;
+        return { source, work, chapters };
+      })();
+      const group = await Promise.race([
+        attempt,
+        new Promise((resolve) => setTimeout(() => resolve(null), SOURCE_BUDGET_MS)),
+      ]);
+      if (!group) return null;
       onGroup?.(group);
       return group;
     } catch {
