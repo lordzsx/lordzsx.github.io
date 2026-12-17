@@ -8,6 +8,7 @@ import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY } from '../lib/releaseHistory';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import AnnouncePanel from '@/components/community/AnnouncePanel';
+import ClearWhatsAppPanel from '@/components/community/ClearWhatsAppPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { exportData, importData, saveData, clearUserData } from '../lib/storage';
@@ -555,6 +556,7 @@ export default function Settings() {
             </button>
           )}
           {isAdmin && <AnnouncePanel />}
+          {isAdmin && <ClearWhatsAppPanel />}
           <button onClick={handleLogout} className="w-full flex items-center gap-3 rounded-2xl border border-red-500/30 p-3 text-right text-red-400 hover:bg-red-500/10">
             <LogOut size={18} />
             <div className="flex-1"><p className="text-sm font-bold">تسجيل الخروج</p><p className="text-[10.5px] text-red-400/70">الخروج من الحساب الحالي</p></div>
