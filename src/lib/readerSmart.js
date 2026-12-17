@@ -20,12 +20,40 @@ async function loadBitmap(src) {
   }
 }
 
+// Many scanlation/aggregator hosts (unlike MangaDex's own CDN) send no
+// Access-Control-Allow-Origin header, so the CORS fetch above throws and we
+// can never read pixels for those pages. An <img> element doesn't need CORS
+// just to report its own width/height, though -- the browser always allows
+// that much, even for a fully opaque cross-origin image. That's enough to
+// still catch a page whose shape alone marks it as non-story.
+function loadDimensions(src) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => resolve({ width: img.naturalWidth, height: img.naturalHeight });
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+}
+
 /** Light analysis of one page: size, brightness, contrast, blank margins, ink density. */
 export function analyzePage(src) {
   if (cache.has(src)) return cache.get(src);
   const p = (async () => {
     const bmp = await loadBitmap(src);
-    if (!bmp) return null;
+    if (!bmp) {
+      // No pixels to read (CORS-blocked host), but we can still get the
+      // image's own dimensions without CORS -- return an aspect-ratio-only
+      // stat so the extreme-aspect-ratio non-story check can still fire.
+      // The ink/blank/dominant-colour fields are set to values that can
+      // never satisfy their own checks, so only the aspect check can act
+      // on this partial data.
+      const dim = await loadDimensions(src);
+      if (!dim || !dim.width || !dim.height) return null;
+      return {
+        w: dim.width, h: dim.height, aspect: dim.width / dim.height,
+        lum: 0.5, contrast: 0, top: 0, bottom: 0, blankFrac: 0, ink: 1, dominant: 0,
+      };
+    }
     const W = 48, H = Math.max(24, Math.min(480, Math.round(48 * bmp.height / bmp.width)));
     const cv = typeof OffscreenCanvas !== 'undefined' ? new OffscreenCanvas(W, H) : Object.assign(document.createElement('canvas'), { width: W, height: H });
     const ctx = cv.getContext('2d', { willReadFrequently: true });
