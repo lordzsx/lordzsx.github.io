@@ -534,14 +534,23 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     pushMarker();
     const onPop = () => {
       if (!alive.current) return;
-      pushMarker();
+      // Every intermediate step still needs to re-claim the top of the stack,
+      // so another physical back press lands on us again instead of leaving
+      // the page. The final step is different: there is nothing left to
+      // intercept, so we let this real pop stand and just close the overlay
+      // -- re-pushing here would leave an orphan entry that never gets
+      // popped, and after a few chapters that pile up into a back button
+      // that looks like it needs several presses to do anything.
       if (stepRef.current === 'media') {
+        pushMarker();
         setMedia(null);
         setReader(null);
         setStep(chaptersRef.current.length ? 'chapters' : 'works');
       } else if (stepRef.current === 'chapters') {
+        pushMarker();
         setStep('works');
       } else if (stepRef.current === 'works') {
+        pushMarker();
         setStep('search');
       } else {
         onCloseRef.current?.();
@@ -551,10 +560,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     return () => {
       window.removeEventListener('popstate', onPop);
       try {
-        if (window.history.state?.zordSource) {
-          const { zordSource, ...state } = window.history.state;
-          window.history.replaceState(state, '');
-        }
+        // If our marker is still on top, this close happened via the UI (the
+        // X button), not via the pop above -- actually pop it instead of just
+        // scrubbing its flag in place, or it leaks as a duplicate entry that
+        // the back button has to burn through later.
+        if (window.history.state?.zordSource) window.history.back();
       } catch { /* ignore */ }
     };
   }, [open]);
