@@ -367,7 +367,9 @@ function pageImages(doc, base, html = '') {
     pages.push(src);
   });
   const rawHtml = String(html || '').replace(/\\\//g, '/');
-  for (const match of rawHtml.matchAll(/(?:https?:\/\/[^"'\\\s<>]+)?\/uploads\/series\/[^"'\\\s<>]+\/p-[a-z0-9-]+\.(?:webp|jpe?g|png)/gi)) {
+  // Elftoon's page filenames moved from p-<hash> to p0001-<hash> (a padded
+  // page number before the hash); match both.
+  for (const match of rawHtml.matchAll(/(?:https?:\/\/[^"'\\\s<>]+)?\/uploads\/series\/[^"'\\\s<>]+\/p\d*-[a-z0-9-]+\.(?:webp|jpe?g|png)/gi)) {
     const src = absolute(match[0], base);
     if (!seen.has(src)) { seen.add(src); pages.push(src); }
   }
