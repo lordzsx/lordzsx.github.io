@@ -108,6 +108,7 @@ export default function VideoPlayer({
   const saveTimerRef = useRef(null);
   const hideUiTimer  = useRef(null);
   const historyIdRef = useRef(null);
+  const creatingHistoryRef = useRef(false);
   const revokeRef    = useRef(null);
   const completedRef = useRef(new Set());
 
@@ -433,8 +434,18 @@ export default function VideoPlayer({
       saveP(malId, episode, t);
       if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, genre, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0) });
       const data = { malId, animeTitle, episodeNumber: episode, currentTime: Math.floor(t), totalEpisodes: epCount || null };
-      if (historyIdRef.current) base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
-      else base44.entities.WatchHistory.create(data).then(c => { historyIdRef.current = c.id; }).catch(() => {});
+      if (historyIdRef.current) {
+        base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
+      } else if (!creatingHistoryRef.current) {
+        // Guard against a second tick creating a duplicate row while the
+        // first create() for this anime is still in flight (fast episode
+        // switching on a slow connection).
+        creatingHistoryRef.current = true;
+        base44.entities.WatchHistory.create(data)
+          .then(c => { historyIdRef.current = c.id; })
+          .catch(() => {})
+          .finally(() => { creatingHistoryRef.current = false; });
+      }
     }, SAVE_INTERVAL_MS);
     return () => clearInterval(saveTimerRef.current);
   }, [episode, malId, animeTitle, epCount, local, imageUrl, genre]);

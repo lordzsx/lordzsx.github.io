@@ -416,7 +416,13 @@ export default function MangaReader({
     return () => { alive = false; };
   }, [music, page, pages, baseMood]);
   useEffect(() => () => { ambient.current?.stop(); }, []);
-  useEffect(() => { if (!music) return; const stop = () => { ambient.current?.stop(); ambient.current = null; setMusic(false); }; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') stop(); }, { once: true }); }, [music]);
+  useEffect(() => {
+    if (!music) return;
+    const stop = () => { ambient.current?.stop(); ambient.current = null; setMusic(false); };
+    const onVisibility = () => { if (document.visibilityState === 'hidden') stop(); };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  }, [music]);
 
   // Progress + completion (last page reached)
   useEffect(() => {
@@ -474,9 +480,22 @@ export default function MangaReader({
       setActiveGroup(row.group || 0);
     };
     pick();
-    root.addEventListener('scroll', pick, { passive: true });
-    const t = setInterval(pick, 400);
-    return () => { root.removeEventListener('scroll', pick); clearInterval(t); };
+    // A fixed-cadence interval runs only while the user is actively
+    // scrolling (as a fallback for momentum-scroll frames that don't always
+    // fire 'scroll' events), instead of polling forever in the background —
+    // that was costing a layout read ~2.5x/second for the whole time the
+    // reader stayed open in vertical mode, scrolling or not.
+    let pollId = null;
+    let idleTimer = null;
+    const stopPolling = () => { clearInterval(pollId); pollId = null; };
+    const onScroll = () => {
+      pick();
+      if (!pollId) pollId = setInterval(pick, 400);
+      clearTimeout(idleTimer);
+      idleTimer = setTimeout(stopPolling, 600);
+    };
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => { root.removeEventListener('scroll', onScroll); stopPolling(); clearTimeout(idleTimer); };
   }, [paged, rows]);
 
   // Tell the detail page when reading has crossed into another chapter.

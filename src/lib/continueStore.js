@@ -12,7 +12,7 @@ const EVENT = 'zord_continue_changed';
 
 const keyFor = (uid) => (uid ? `zord_${uid}_continue` : LEGACY_KEY);
 let hydratedFor = null;
-let cloudTimer = null;
+const cloudTimers = new Map();
 
 function readList(key) {
   try {
@@ -47,15 +47,22 @@ export function getContinue() {
 
 function writeCloud(uid, list) {
   if (!uid) return;
-  clearTimeout(cloudTimer);
-  cloudTimer = setTimeout(async () => {
+  clearTimeout(cloudTimers.get(uid));
+  const t = setTimeout(async () => {
+    cloudTimers.delete(uid);
+    // The account may have been switched (instant account-switch feature)
+    // while this write was debouncing — never let one account's list land
+    // in another account's cloud row.
+    if (getCurrentUserId() !== uid) return;
     try {
       const existing = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
+      if (getCurrentUserId() !== uid) return;
       const value = JSON.stringify(list.slice(0, MAX));
       if (existing.length > 0) await base44.entities.UserPreferences.update(existing[0].id, { value });
       else await base44.entities.UserPreferences.create({ key: PREF_KEY, value });
     } catch { /* local cache remains usable */ }
   }, 450);
+  cloudTimers.set(uid, t);
 }
 
 export async function hydrateContinueFromCloud() {
