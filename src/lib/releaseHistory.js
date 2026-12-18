@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.35',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة رابعة عشرة من الترجمة: صفحة Chrono Drop.',
+    features: [
+      'صفحة Chrono Drop: العنوان الفرعي، شارة «مباشر»، تبويبات أنمي/مانجا، عناوين مجموعات التاريخ (اليوم/أمس/هذا الأسبوع...)، تسميات الحالة والنوع على البطاقات، وتنسيق التاريخ أصبحت كلها تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.34',
     date: '2026-12-18',
     status: 'published',

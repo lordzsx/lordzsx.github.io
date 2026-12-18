@@ -12,6 +12,7 @@ import { getDisplayTitle } from '../lib/titleSystem';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { useLang } from '../lib/i18n';
 
 // KSA = UTC+3
 function isNewInKSA(dateStr) {
@@ -35,6 +36,7 @@ function dedup(items) {
 
 export default function ChronoDrop() {
   const navigate = useNavigate();
+  const { t, dir, lang } = useLang();
   useScrollRestoration('chrono');
   const [tab, setTab] = useState('anime');
   const [items, setItems] = useState([]);
@@ -86,10 +88,10 @@ export default function ChronoDrop() {
     return () => obs.disconnect();
   }, [hasMore, loading, page, tab, fetchPage]);
 
-  const groups = groupByDate(items);
+  const groups = groupByDate(items, t);
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       {/* Header */}
       <div className="sticky top-header-safe z-30 px-4 pt-4 pb-3 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(18px)' }}>
         <div className="flex items-center justify-between mb-3">
@@ -97,19 +99,19 @@ export default function ChronoDrop() {
             <h2 className="text-lg font-black text-foreground flex items-center gap-2">
               <Zap size={18} className="text-neon" /> Chrono Drop
               <span className="flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-red-500/15 text-red-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> مباشر
+                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> {t('chrono.live')}
               </span>
             </h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">أحدث الأعمال مرتبة حسب تاريخ صدورها</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{t('chrono.subtitle')}</p>
           </div>
-          <button onClick={() => fetchPage(1, tab, true)} aria-label="تحديث" className="w-9 h-9 rounded-xl bg-muted/30 border border-border/40 flex items-center justify-center">
+          <button onClick={() => fetchPage(1, tab, true)} aria-label={t('chrono.refresh')} className="w-9 h-9 rounded-xl bg-muted/30 border border-border/40 flex items-center justify-center">
             <RefreshCw size={15} className={loading ? 'animate-spin text-neon' : 'text-muted-foreground'} />
           </button>
         </div>
         <div className="flex rounded-2xl p-1 bg-muted/25 border border-border/40">
-          {[['anime', 'أنمي'], ['manga', 'مانجا']].map(([t, l]) => (
-            <button key={t} onClick={() => setTab(t)}
-              className={`flex-1 h-9 rounded-xl text-xs font-black transition-all ${tab === t ? 'bg-neon text-primary-foreground' : 'text-muted-foreground'}`}>
+          {[['anime', t('chrono.tab.anime')], ['manga', t('chrono.tab.manga')]].map(([tabKey, l]) => (
+            <button key={tabKey} onClick={() => setTab(tabKey)}
+              className={`flex-1 h-9 rounded-xl text-xs font-black transition-all ${tab === tabKey ? 'bg-neon text-primary-foreground' : 'text-muted-foreground'}`}>
               {l}
             </button>
           ))}
@@ -133,7 +135,7 @@ export default function ChronoDrop() {
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               {g.items.map(({ item, i }) => (
-                <ChronoCard key={`${item.mal_id}-${i}`} item={item} i={i} section={tab} onClick={() => navigate(`/discover/${tab}/${item.mal_id}`)} />
+                <ChronoCard key={`${item.mal_id}-${i}`} item={item} i={i} section={tab} lang={lang} t={t} onClick={() => navigate(`/discover/${tab}/${item.mal_id}`)} />
               ))}
             </div>
           </section>
@@ -141,8 +143,8 @@ export default function ChronoDrop() {
 
         <div ref={loaderRef} className="flex items-center justify-center py-6">
           {loading && items.length > 0 && <RefreshCw size={18} className="animate-spin text-neon" />}
-          {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">تم عرض جميع النتائج</p>}
-          {!loading && items.length === 0 && <p className="text-xs text-muted-foreground">لا توجد نتائج</p>}
+          {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">{t('chrono.allShown')}</p>}
+          {!loading && items.length === 0 && <p className="text-xs text-muted-foreground">{t('chrono.noResults')}</p>}
         </div>
       </div>
     </div>
@@ -155,13 +157,13 @@ function startDate(item) {
   return d && !isNaN(d) ? d : null;
 }
 
-function groupByDate(items) {
+function groupByDate(items, t) {
   const now = new Date();
   const day = 86400000;
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const order = [
-    ['today', 'صدر اليوم'], ['yesterday', 'أمس'], ['week', 'هذا الأسبوع'],
-    ['month', 'هذا الشهر'], ['upcoming', 'قادم قريباً'], ['older', 'أقدم'],
+    ['today', t('chrono.group.today')], ['yesterday', t('chrono.group.yesterday')], ['week', t('chrono.group.week')],
+    ['month', t('chrono.group.month')], ['upcoming', t('chrono.group.upcoming')], ['older', t('chrono.group.older')],
   ];
   const buckets = Object.fromEntries(order.map(([k]) => [k, []]));
   items.forEach((item, i) => {
@@ -174,16 +176,24 @@ function groupByDate(items) {
   return order.filter(([k]) => buckets[k].length).map(([key, label]) => ({ key, label, items: buckets[key] }));
 }
 
-const STATUS_AR = { 'Currently Airing': 'يُعرض الآن', 'Finished Airing': 'مكتمل', 'Not yet aired': 'قريباً', Publishing: 'مستمر', Finished: 'مكتمل', 'Not yet published': 'قريباً', 'On Hiatus': 'متوقف' };
+function statusLabel(status, t) {
+  const map = {
+    'Currently Airing': t('chrono.status.airing'), 'Finished Airing': t('chrono.status.finishedAiring'),
+    'Not yet aired': t('chrono.status.notYetAired'), Publishing: t('chrono.status.publishing'),
+    Finished: t('chrono.status.finished'), 'Not yet published': t('chrono.status.notYetPublished'),
+    'On Hiatus': t('chrono.status.hiatus'),
+  };
+  return map[status] || null;
+}
 
-function ChronoCard({ item, i, section, onClick }) {
+function ChronoCard({ item, i, section, lang, t, onClick }) {
   const img = getBestImage(item.images);
   const isNew = isNewInKSA(item.aired?.from || item.published?.from);
   const d = startDate(item);
-  const dateLabel = d ? d.toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : 'التاريخ غير معلن';
+  const dateLabel = d ? d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : t('chrono.dateUnknown');
   const lp = useLongPress(() => openQuickActions(item, section));
-  const kind = section === 'manga' ? typeLabelAr(item) : ({ TV: 'مسلسل', Movie: 'فلم', OVA: 'OVA', ONA: 'ONA', Special: 'خاصة' }[item.type] || item.type);
-  const count = section === 'manga' ? (item.chapters ? `${item.chapters} فصل` : '') : (item.episodes ? `${item.episodes} حلقة` : '');
+  const kind = section === 'manga' ? typeLabelAr(item, lang) : ({ TV: t('chrono.kind.tv'), Movie: t('chrono.kind.movie'), OVA: 'OVA', ONA: 'ONA', Special: t('chrono.kind.special') }[item.type] || item.type);
+  const count = section === 'manga' ? (item.chapters ? t('chrono.chapters', { n: item.chapters }) : '') : (item.episodes ? t('chrono.episodes', { n: item.episodes }) : '');
   const enSyn = (item.synopsis || '').replace(/\[Written by MAL Rewrite\]/g, '').trim();
   const [arSyn, setArSyn] = useState(() => (item.mal_id ? cachedSynopsisAr(section, item.mal_id) : null));
   const cardRef = useRef(null);
@@ -214,7 +224,7 @@ function ChronoCard({ item, i, section, onClick }) {
       {img && <div className="absolute inset-0 opacity-[0.12] blur-2xl scale-110 pointer-events-none" style={{ backgroundImage: `url(${img})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
       <div className="relative w-[104px] flex-shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-muted/30 border border-border/40">
         {img && <img decoding="async" src={img} alt="" className="w-full h-full object-cover" loading="lazy" draggable={false} />}
-        {isNew && <span className="absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-neon text-primary-foreground">جديد</span>}
+        {isNew && <span className="absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-neon text-primary-foreground">{t('chrono.new')}</span>}
         {item.score ? (
           <span data-score className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-md px-1.5 py-0.5 bg-black/70 text-[10px] font-black text-white">
             <Star size={9} className="text-yellow-400" fill="currentColor" />{Number(item.score).toFixed(1)}
@@ -225,8 +235,8 @@ function ChronoCard({ item, i, section, onClick }) {
         <p className="text-[10px] font-bold text-neon flex items-center gap-1"><CalendarDays size={11} /> {dateLabel}</p>
         <h3 className="text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
         <div className="flex flex-wrap gap-1 mt-1.5">
-          {[kind, STATUS_AR[item.status] || null, count].filter(Boolean).map(t => (
-            <span key={t} className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-muted/40 text-muted-foreground">{t}</span>
+          {[kind, statusLabel(item.status, t), count].filter(Boolean).map(label => (
+            <span key={label} className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-muted/40 text-muted-foreground">{label}</span>
           ))}
         </div>
         {synopsis && <p className={`text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
