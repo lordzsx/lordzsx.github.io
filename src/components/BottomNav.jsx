@@ -1,17 +1,19 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Library, Compass, CalendarDays, Layers, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { useLang } from '@/lib/i18n';
 
 const navItems = [
-  { path: '/seasons', label: 'المواسم', icon: Layers },
-  { path: '/schedule', label: 'الجدول', icon: CalendarDays },
-  { path: '/discover', label: 'استكشف', icon: Compass },
-  { path: '/library', label: 'المكتبة', icon: Library },
-  { path: '/', label: 'الأحدث', icon: Zap },
+  { path: '/seasons', key: 'nav.seasons', icon: Layers },
+  { path: '/schedule', key: 'nav.schedule', icon: CalendarDays },
+  { path: '/discover', key: 'nav.discover', icon: Compass },
+  { path: '/library', key: 'nav.library', icon: Library },
+  { path: '/', key: 'nav.latest', icon: Zap },
 ];
 
 export default function BottomNav() {
   const location = useLocation();
+  const { t } = useLang();
 
   return (
     <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border/30" style={{ background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(30px)' }}>
@@ -39,7 +41,7 @@ export default function BottomNav() {
                   />
                 </div>
                 <span className={`text-[9px] font-medium transition-colors ${isActive ? 'text-primary' : 'text-muted-foreground/50'}`}>
-                  {item.label}
+                  {t(item.key)}
                 </span>
               </motion.div>
             </Link>

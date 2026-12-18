@@ -18,6 +18,7 @@ import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
 import { clearAll as clearOfflineCache } from '@/lib/media/offlineCache';
 import { CHAPTER_LANGS, chapterLangPref } from '@/lib/chapterLang';
 import { scopedMigrate } from '@/lib/accountScope';
+import { LANGS, useLang } from '@/lib/i18n';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 
@@ -101,8 +102,10 @@ function storageUsedKB() {
 /* global __APP_BUILD__ */
 const BUILD_ID = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const SECTIONS = [
-  ['appearance', 'المظهر'], ['content', 'التصفح'], ['player', 'المشغل والقارئ'], ['data', 'البيانات'],
-  ['security', 'الأمان'], ['account', 'الحساب'], ['about', 'حول التطبيق'],
+  ['language', 'settings.section.language'], ['appearance', 'settings.section.appearance'],
+  ['content', 'settings.section.content'], ['player', 'settings.section.player'],
+  ['data', 'settings.section.data'], ['security', 'settings.section.security'],
+  ['account', 'settings.section.account'], ['about', 'settings.section.about'],
 ];
 
 export default function Settings() {
@@ -194,7 +197,6 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [theme, setTheme] = useState(() => localStorage.getItem('zord_theme') || 'dark');
-  const [lang, setLang] = useState(() => localStorage.getItem('zord_lang') || 'ar');
   const fileRef = useRef(null);
 
   // Player prefs
@@ -287,6 +289,7 @@ export default function Settings() {
   };
 
   const ap = useAppearance();
+  const { lang, dir, setLang, t } = useLang();
   const [me, setMe] = useState(null);
   useEffect(() => { base44.auth.me().then(setMe).catch(() => {}); }, []);
   const [storageKB, setStorageKB] = useState(storageUsedKB);
@@ -294,24 +297,31 @@ export default function Settings() {
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (
-    <div className="p-4 lg:p-8 max-w-2xl mx-auto pb-28 lg:pb-10" dir="rtl">
+    <div className="p-4 lg:p-8 max-w-2xl mx-auto pb-28 lg:pb-10" dir={dir}>
       <div className="mb-3">
-        <h2 className="text-xl font-black text-foreground">الإعدادات</h2>
+        <h2 className="text-xl font-black text-foreground">{t('settings.title')}</h2>
         <p className="text-[11px] text-muted-foreground">كل تغيير يُطبَّق فوراً ويُحفظ على هذا الجهاز</p>
       </div>
 
       {/* Quick jump */}
       <div className="sticky z-20 -mx-4 px-4 py-2 mb-2 flex gap-1.5 overflow-x-auto no-scrollbar"
         style={{ top: 'var(--header-offset)', background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(16px)' }}>
-        {SECTIONS.map(([id, label]) => (
+        {SECTIONS.map(([id, labelKey]) => (
           <button key={id} onClick={() => jump(id)} className="flex-shrink-0 px-3 h-7 rounded-full text-[11px] font-bold bg-muted/30 text-muted-foreground border border-border/40 hover:text-foreground">
-            {label}
+            {t(labelKey)}
           </button>
         ))}
       </div>
 
+      {/* ── Language ── */}
+      <Section id="language" title={t('settings.section.language')} icon={Languages}>
+        <SettingRow icon={<Languages size={15} className="text-neon" />} label={t('settings.language.label')} sub={t('settings.language.sub')} stack>
+          <Segmented options={LANGS.map(l => ({ id: l.id, label: l.nativeLabel }))} value={lang} onChange={setLang} />
+        </SettingRow>
+      </Section>
+
       {/* ── Appearance ── */}
-      <Section id="appearance" title="المظهر" icon={Palette}>
+      <Section id="appearance" title={t('settings.section.appearance')} icon={Palette}>
         {/* Live preview */}
         <div className="rounded-2xl border border-border/40 p-3 mb-3 bg-background">
           <div className="flex items-center justify-between mb-2.5">

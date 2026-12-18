@@ -1,18 +1,21 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 // RTL layout: right→left = الرئيسية | الأخبار | الأحدث | المكتبة | الجدول | المواسم
+// (order stays the same in LTR too -- it just reads left→right instead)
 const NAV = [
-  { path: '/',        label: 'الرئيسية', icon: HomeIcon },
-  { path: '/news',    label: 'الأخبار', icon: Newspaper },
-  { path: '/latest',  label: 'الأحدث',  icon: Zap },
-  { path: '/library', label: 'المكتبة', icon: BookOpen },
-  { path: '/schedule',label: 'الجدول', icon: CalendarDays },
-  { path: '/seasons', label: 'المواسم', icon: Layers },
+  { path: '/',        key: 'nav.home', icon: HomeIcon },
+  { path: '/news',    key: 'nav.news', icon: Newspaper },
+  { path: '/latest',  key: 'nav.latest', icon: Zap },
+  { path: '/library', key: 'nav.library', icon: BookOpen },
+  { path: '/schedule',key: 'nav.schedule', icon: CalendarDays },
+  { path: '/seasons', key: 'nav.seasons', icon: Layers },
 ];
 
 export default function ContentNav() {
   const { pathname } = useLocation();
+  const { t } = useLang();
 
   return (
     <>
@@ -44,7 +47,7 @@ export default function ContentNav() {
                   className={`text-[10px] ${isActive ? 'font-black' : 'font-medium'}`}
                   style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)' }}
                 >
-                  {item.label}
+                  {t(item.key)}
                 </span>
               </Link>
             );
@@ -64,7 +67,7 @@ export default function ContentNav() {
             <Link
               key={item.path}
               to={item.path}
-              title={item.label}
+              title={t(item.key)}
               className="flex flex-col items-center gap-1 p-2 rounded-2xl w-full mx-1 transition-all"
               style={isActive ? { background: 'rgb(var(--neon-rgb) / 0.08)' } : {}}
             >
@@ -77,7 +80,7 @@ export default function ContentNav() {
                 className="text-[8px] font-bold text-center leading-tight"
                 style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}
               >
-                {item.label}
+                {t(item.key)}
               </span>
             </Link>
           );

@@ -4,8 +4,10 @@ import App from '@/App.jsx'
 import '@/index.css'
 
 import { applyAppearance } from '@/lib/appearance'
+import { applyLang } from '@/lib/i18n'
 
 try { applyAppearance() } catch { /* ignore */ }
+try { applyLang() } catch { /* ignore */ }
 
 // PWA shell: offline start + instant repeat loads. Failures are silent.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

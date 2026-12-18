@@ -6,9 +6,9 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.10.20';
+export const APP_VERSION = '2.10.21';
 export const APP_RELEASE_DATE = '2026-12-18';
-export const SPLASH_NOTE = 'إزالة تعتيم الفصول في صفحة تفاصيل العمل — كل فصل يظهر الآن بنفس الوضوح، والضغط عليه يبحث تلقائياً عن مصدر له حتى لو لم يكن مُطابقاً مسبقاً';
+export const SPLASH_NOTE = 'بداية نظام لغة التطبيق الثنائي (عربي/إنجليزي): شريط التنقل السفلي وصفحة الإعدادات أصبحا قابلين للترجمة، مع قسم لغة جديد في الإعدادات يبدّل الاتجاه فوراً — بقية التطبيق لا يزال عربياً حتى الآن';
 
 // The changelog itself lives in releaseHistory.js so it is downloaded only by
 // the update popup and the Settings page, not with every app start.
