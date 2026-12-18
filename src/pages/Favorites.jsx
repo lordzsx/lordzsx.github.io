@@ -9,14 +9,15 @@ import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
-
-const TYPE_TABS = [
-  { value: 'all', label: 'الكل' },
-  { value: 'anime', label: 'أنمي' },
-  { value: 'manga', label: 'مانجا' },
-];
+import { useLang } from '../lib/i18n';
 
 export default function Favorites() {
+  const { t } = useLang();
+  const TYPE_TABS = [
+    { value: 'all', label: t('favorites.tab.all') },
+    { value: 'anime', label: t('favorites.tab.anime') },
+    { value: 'manga', label: t('favorites.tab.manga') },
+  ];
   const appearance = useAppearance();
   useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
@@ -41,8 +42,8 @@ export default function Favorites() {
   return (
     <div className="p-4 lg:p-6">
       <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-foreground">المفضلة</h2>
-        {items.length > 0 && <span className="text-xs text-muted-foreground">{items.length} عنصر</span>}
+        <h2 className="text-lg font-bold text-foreground">{t('favorites.title')}</h2>
+        {items.length > 0 && <span className="text-xs text-muted-foreground">{t('favorites.count', { n: items.length })}</span>}
       </div>
 
       {items.length > 0 && (
@@ -52,11 +53,11 @@ export default function Favorites() {
       )}
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Heart} title="لا توجد مفضلات" subtitle="أضف أعمالك إلى المفضلة من قسم الأنمي أو المانجا" />
+        <EmptyState icon={Heart} title={t('favorites.empty.title')} subtitle={t('favorites.empty.subtitle')} />
       ) : (
         <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
           {filtered.map((item, i) => (
-            <FavCard key={item.id} item={item} i={i} onRemove={() => handleRemove(item)} onClick={() => navigate(`/discover/${item.type || "anime"}/${String(item.originalId || "").replace(/^mal_/, "")}`)} />
+            <FavCard key={item.id} item={item} i={i} t={t} onRemove={() => handleRemove(item)} onClick={() => navigate(`/discover/${item.type || "anime"}/${String(item.originalId || "").replace(/^mal_/, "")}`)} />
           ))}
         </div>
       )}
@@ -64,14 +65,14 @@ export default function Favorites() {
   );
 }
 
-function FavCard({ item, i, onRemove, onClick }) {
+function FavCard({ item, i, onRemove, onClick, t }) {
   const type = item.type || 'anime';
   return (
     <div className="relative">
       <PosterCard
         image={item.imageUrl}
         title={item.title}
-        meta={type === 'manga' ? 'مانجا' : 'أنمي'}
+        meta={type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
         score={item.score}
         topRight={<Heart size={10} className="text-red-400" fill="currentColor" />}
         index={i}
@@ -80,7 +81,7 @@ function FavCard({ item, i, onRemove, onClick }) {
         librarySection={type}
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
-      <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label="إزالة من المفضلة"
+      <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={t('favorites.remove')}
         className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/70 backdrop-blur-sm flex items-center justify-center text-white/80 hover:text-red-400">
         <X size={12} />
       </button>

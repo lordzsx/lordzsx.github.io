@@ -483,6 +483,26 @@ export const STRINGS = {
     'reset.subtitle': 'اكتب كلمة المرور الجديدة',
     'reset.saving': 'جارٍ الحفظ...',
     'reset.save': 'حفظ كلمة المرور',
+
+    // Rating page
+    'rating.title': 'التقييم',
+    'rating.count': '{n} عنوان',
+    'rating.searchPlaceholder': 'ابحث في التقييمات...',
+    'rating.empty.title': 'لا توجد تقييمات',
+    'rating.empty.subtitle': 'قيّم أعمالك من قسم الأنمي أو المانجا',
+    'rating.score.10': 'تحفة فنية', 'rating.score.9': 'رائع', 'rating.score.8': 'ممتاز', 'rating.score.7': 'جيد جداً',
+    'rating.score.6': 'جيد', 'rating.score.5': 'متوسط', 'rating.score.4': 'أقل من المتوسط', 'rating.score.3': 'ضعيف',
+    'rating.score.2': 'سيء', 'rating.score.1': 'كارثي',
+
+    // Favorites page
+    'favorites.title': 'المفضلة',
+    'favorites.count': '{n} عنصر',
+    'favorites.empty.title': 'لا توجد مفضلات',
+    'favorites.empty.subtitle': 'أضف أعمالك إلى المفضلة من قسم الأنمي أو المانجا',
+    'favorites.remove': 'إزالة من المفضلة',
+    'favorites.tab.all': 'الكل',
+    'favorites.tab.anime': 'أنمي',
+    'favorites.tab.manga': 'مانجا',
   },
   en: {
     'nav.home': 'Home',
@@ -864,5 +884,23 @@ export const STRINGS = {
     'reset.subtitle': 'Enter your new password',
     'reset.saving': 'Saving...',
     'reset.save': 'Save password',
+
+    'rating.title': 'Ratings',
+    'rating.count': '{n} titles',
+    'rating.searchPlaceholder': 'Search your ratings...',
+    'rating.empty.title': 'No ratings yet',
+    'rating.empty.subtitle': 'Rate your titles from the anime or manga section',
+    'rating.score.10': 'Masterpiece', 'rating.score.9': 'Great', 'rating.score.8': 'Excellent', 'rating.score.7': 'Very Good',
+    'rating.score.6': 'Good', 'rating.score.5': 'Average', 'rating.score.4': 'Below Average', 'rating.score.3': 'Bad',
+    'rating.score.2': 'Terrible', 'rating.score.1': 'Awful',
+
+    'favorites.title': 'Favorites',
+    'favorites.count': '{n} items',
+    'favorites.empty.title': 'No favorites yet',
+    'favorites.empty.subtitle': 'Add your titles to favorites from the anime or manga section',
+    'favorites.remove': 'Remove from favorites',
+    'favorites.tab.all': 'All',
+    'favorites.tab.anime': 'Anime',
+    'favorites.tab.manga': 'Manga',
   },
 };

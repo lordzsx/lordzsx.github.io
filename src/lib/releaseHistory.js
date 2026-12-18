@@ -4,6 +4,18 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.33',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة ثانية عشرة من الترجمة: التقييم والمفضلة.',
+    features: [
+      'صفحة التقييم: العنوان، عدد العناوين، خانة البحث، تسميات مستويات التقييم العشرة (تحفة فنية، رائع، ممتاز...)، ورسالة عدم وجود تقييمات أصبحت تتبع اللغة المختارة.',
+      'صفحة المفضلة: العنوان، عدد العناصر، تبويبات الكل/أنمي/مانجا، ورسالة عدم وجود مفضلات أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.32',
     date: '2026-12-18',
     status: 'published',
