@@ -300,7 +300,7 @@ export default function Settings() {
     <div className="p-4 lg:p-8 max-w-2xl mx-auto pb-28 lg:pb-10" dir={dir}>
       <div className="mb-3">
         <h2 className="text-xl font-black text-foreground">{t('settings.title')}</h2>
-        <p className="text-[11px] text-muted-foreground">كل تغيير يُطبَّق فوراً ويُحفظ على هذا الجهاز</p>
+        <p className="text-[11px] text-muted-foreground">{t('settings.subtitle')}</p>
       </div>
 
       {/* Quick jump */}
@@ -395,7 +395,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Content & browsing ── */}
-      <Section id="content" title="التصفح والمحتوى" icon={LayoutGrid} delay={0.03}>
+      <Section id="content" title={t('settings.section.content')} icon={LayoutGrid} delay={0.03}>
         <SettingRow icon={<Languages size={15} className="text-sky-400" />} label="لغة أسماء الأعمال" sub="تُستخدم في البطاقات وصفحات الأعمال" stack>
           <Segmented options={TITLE_LANGS} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
         </SettingRow>
@@ -419,7 +419,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Player & reader ── */}
-      <Section id="player" title="المشغل والقارئ" icon={Video} delay={0.06}>
+      <Section id="player" title={t('settings.section.player')} icon={Video} delay={0.06}>
         <SettingRow label="التشغيل التلقائي" sub="تشغيل الحلقة التالية تلقائياً">
           <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('zord_autoplay', v); }} />
         </SettingRow>
@@ -463,7 +463,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Data ── */}
-      <Section id="data" title="البيانات والنسخ الاحتياطي" icon={Database} delay={0.09}>
+      <Section id="data" title={t('settings.section.data')} icon={Database} delay={0.09}>
         <div className="grid grid-cols-3 gap-2">
           {[
             { icon: Download, label: 'تصدير', sub: 'ملف JSON', onClick: exportData, cls: 'text-neon' },
@@ -487,7 +487,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Security ── */}
-      <Section id="security" title="الأمان والخصوصية" icon={Shield} delay={0.12}>
+      <Section id="security" title={t('settings.section.security')} icon={Shield} delay={0.12}>
         <ChangePassword />
 
         {/* PIN toggle */}
@@ -547,7 +547,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Account ── */}
-      <Section id="account" title="الحساب" icon={User} delay={0.15}>
+      <Section id="account" title={t('settings.section.account')} icon={User} delay={0.15}>
         <div className="space-y-2">
           <button onClick={() => navigate('/profile')} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
             <UserCircle size={18} className="text-neon" />
@@ -576,7 +576,7 @@ export default function Settings() {
       </Section>
 
       {/* ── About ── */}
-      <Section id="about" title="حول التطبيق" icon={Info} delay={0.18}>
+      <Section id="about" title={t('settings.section.about')} icon={Info} delay={0.18}>
         <div className="flex items-center gap-3 mb-3">
           <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
           <div>
