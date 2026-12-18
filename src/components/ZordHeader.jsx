@@ -7,6 +7,7 @@ import NotificationsBell from './NotificationsBell';
 const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
 import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -16,6 +17,7 @@ export function isNewKSA(dateStr) {
 }
 
 export default function ZordHeader() {
+  const { t } = useLang();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
@@ -35,10 +37,8 @@ export default function ZordHeader() {
       if (on === null) return;
       toast({
         duration: 3000,
-        title: on ? 'تم تفعيل المحتوى الإضافي' : 'تم إخفاء المحتوى الإضافي',
-        description: on
-          ? 'يظهر الآن لهذه الجلسة فقط، وسيختفي بعد إغلاق التطبيق.'
-          : 'أصبح المحتوى الإضافي مخفياً مرة أخرى.',
+        title: on ? t('header.adultOnTitle') : t('header.adultOffTitle'),
+        description: on ? t('header.adultOnDesc') : t('header.adultOffDesc'),
       });
     }, 1200);
   };
@@ -101,7 +101,7 @@ export default function ZordHeader() {
           className="flex items-center gap-2 select-none"
           style={{ textDecoration: 'none' }}
           draggable={false}
-          title={isWhitelisted() && !isAdultUnlocked() ? 'اضغط مطولاً لتفعيل المحتوى الإضافي' : undefined}
+          title={isWhitelisted() && !isAdultUnlocked() ? t('header.adultUnlockHint') : undefined}
           onPointerDown={startAdultGesture}
           onPointerUp={cancelAdultGesture}
           onPointerLeave={cancelAdultGesture}

@@ -7,16 +7,19 @@ import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
 import AccountSheet from '@/components/accounts/AccountSheet';
+import { useLang } from '@/lib/i18n';
 
+// Static (path, labelKey, subKey) rows -- translated with t() at render time.
 const DRAWER_ITEMS = [
-  { path: '/profile', icon: UserCircle, label: 'الملف الشخصي', sub: 'حسابك وأعمالك المفضلة والإحصائيات' },
-  { path: '/settings', icon: SettingsIcon, label: 'الإعدادات', sub: 'المظهر واللغة والإشعارات والحساب' },
-  { path: '/chrono', icon: Flame, label: 'Chrono Drop', sub: 'آخر الإصدارات مرتبة' },
-  { path: '/activity', icon: Clock, label: 'آخر النشاطات', sub: 'سجل الـ30' },
-  { path: '/about', icon: Info, label: 'عن التطبيق والمساعدة', sub: 'الأسئلة الشائعة والسياسات والتواصل' },
+  { path: '/profile', icon: UserCircle, labelKey: 'drawer.nav.profile', subKey: 'drawer.nav.profile.sub' },
+  { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings', subKey: 'drawer.nav.settings.sub' },
+  { path: '/chrono', icon: Flame, label: 'Chrono Drop', subKey: 'drawer.nav.chrono.sub' },
+  { path: '/activity', icon: Clock, labelKey: 'drawer.nav.activity', subKey: 'drawer.nav.activity.sub' },
+  { path: '/about', icon: Info, labelKey: 'drawer.nav.about', subKey: 'drawer.nav.about.sub' },
 ];
 
 export default function SystemDrawer({ open, onClose }) {
+  const { t } = useLang();
   const location = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
   const [pending, setPending] = useState(0);
@@ -65,7 +68,7 @@ export default function SystemDrawer({ open, onClose }) {
             <div className="flex items-center justify-between px-5 pt-12 pb-6 border-b border-border/20">
               <div>
                 <p className="text-xl font-black"><span style={{ color: "#fff" }}>My </span><span style={{ color: "#DC143C" }}>Zord</span></p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">النظام</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('drawer.system')}</p>
               </div>
               <button
                 onClick={onClose}
@@ -86,8 +89,8 @@ export default function SystemDrawer({ open, onClose }) {
                 <UserCircle size={20} style={{ color: '#DC143C' }} />
               </div>
               <div>
-                <p className="text-xs font-black text-foreground">الملف الشخصي</p>
-                <p className="text-[10px]" style={{ color: '#DC143C' }}>الإحصائيات والحساب</p>
+                <p className="text-xs font-black text-foreground">{t('drawer.nav.profile')}</p>
+                <p className="text-[10px]" style={{ color: '#DC143C' }}>{t('drawer.profileStats')}</p>
               </div>
               <ChevronLeft size={12} className="text-muted-foreground/30 mr-auto" />
             </Link>
@@ -99,7 +102,7 @@ export default function SystemDrawer({ open, onClose }) {
               style={{ background: 'rgba(255,255,255,0.04)' }}
             >
               <Users size={13} className="text-white/60" />
-              <span className="text-[11px] font-bold text-white/80 flex-1 text-right">تبديل الحساب</span>
+              <span className="text-[11px] font-bold text-white/80 flex-1 text-right">{t('drawer.switchAccount')}</span>
               <span className="text-[9.5px] font-black px-1.5 py-0.5 rounded-full"
                 style={{ background: 'rgb(var(--neon-rgb) / 0.12)', color: 'rgb(var(--neon-rgb))' }}>
                 {readAccounts().length}
@@ -128,9 +131,9 @@ export default function SystemDrawer({ open, onClose }) {
                     <Icon size={18} style={{ color: isActive ? '#DC143C' : undefined }} className={!isActive ? 'text-muted-foreground group-hover:text-foreground' : ''} />
                     <div className="flex-1 min-w-0">
                       <p className={`text-sm font-bold ${isActive ? '' : 'text-foreground'}`} style={isActive ? { color: '#DC143C' } : {}}>
-                        {item.label}
+                        {item.labelKey ? t(item.labelKey) : item.label}
                       </p>
-                      <p className="text-[10px] text-muted-foreground">{item.sub}</p>
+                      <p className="text-[10px] text-muted-foreground">{item.subKey ? t(item.subKey) : item.sub}</p>
                     </div>
                     <ChevronLeft size={12} className="text-muted-foreground/30" />
                   </Link>
@@ -145,8 +148,8 @@ export default function SystemDrawer({ open, onClose }) {
                 >
                   <Shield size={18} style={{ color: '#DC143C' }} />
                   <div className="flex-1 min-w-0">
-                    <p className="text-sm font-bold" style={{ color: '#DC143C' }}>الإدارة</p>
-                    <p className="text-[10px] text-muted-foreground">المستخدمون · الصلاحيات · السجلات</p>
+                    <p className="text-sm font-bold" style={{ color: '#DC143C' }}>{t('drawer.admin')}</p>
+                    <p className="text-[10px] text-muted-foreground">{t('drawer.admin.sub')}</p>
                   </div>
                   {pending > 0 && (
                     <span className="bg-red-500 text-white text-[9px] font-black rounded-full min-w-5 h-5 flex items-center justify-center px-1.5">{pending}</span>
@@ -164,7 +167,7 @@ export default function SystemDrawer({ open, onClose }) {
               className="mx-5 mb-5 px-4 py-3 rounded-2xl border flex items-center gap-3 text-sm font-bold"
               style={{ borderColor: 'rgba(220,20,60,0.3)', color: '#ff6b81', background: 'rgba(220,20,60,0.06)', marginBottom: 'calc(var(--safe-bottom) + 20px)' }}
             >
-              <LogOut size={18} /> تسجيل الخروج
+              <LogOut size={18} /> {t('drawer.logout')}
             </button>
           </motion.div>
         </>

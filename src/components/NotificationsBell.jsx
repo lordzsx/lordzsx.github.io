@@ -4,23 +4,25 @@ import { Bell, Trash2, CheckCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getNotifications, markAllRead, deleteNotification, clearAllNotifications } from '../lib/storage';
 import { isBlockedNotification } from '../lib/contentFilter';
+import { useLang } from '../lib/i18n';
 
-// Relative time in Arabic (compact)
-function timeAgo(iso) {
+// Relative time, translated via t() -- compact.
+function timeAgo(iso, t) {
   if (!iso) return '';
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
-  if (m < 1) return 'الآن';
-  if (m < 60) return `منذ ${m} دقيقة`;
+  if (m < 1) return t('notif.timeAgo.now');
+  if (m < 60) return t('notif.timeAgo.minutes', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `منذ ${h} ساعة`;
+  if (h < 24) return t('notif.timeAgo.hours', { n: h });
   const d = Math.floor(h / 24);
-  if (d === 1) return 'أمس';
-  if (d < 7) return `منذ ${d} أيام`;
+  if (d === 1) return t('notif.timeAgo.yesterday');
+  if (d < 7) return t('notif.timeAgo.days', { n: d });
   return new Date(iso).toLocaleDateString('ar');
 }
 
 export default function NotificationsBell() {
+  const { t, dir } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [items, setItems] = useState([]);
@@ -55,7 +57,7 @@ export default function NotificationsBell() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setOpen(o => !o)}
-        aria-label="الإشعارات"
+        aria-label={t('notif.aria')}
         style={{
           background: '#111111',
           border: '1px solid rgba(255,255,255,0.12)',
@@ -82,7 +84,7 @@ export default function NotificationsBell() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -8 }}
             transition={{ duration: 0.18 }}
-            dir="rtl"
+            dir={dir}
             className="z-[60] overflow-hidden rounded-2xl border border-border/40 shadow-2xl"
             style={{
               position: 'fixed',
@@ -98,12 +100,12 @@ export default function NotificationsBell() {
           >
             {/* Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border/20 flex-shrink-0">
-              <p className="text-sm font-bold text-foreground">الإشعارات</p>
+              <p className="text-sm font-bold text-foreground">{t('notif.title')}</p>
               {items.length > 0 && (
                 <div className="flex items-center gap-3">
-                  <button onClick={clearAll} className="text-[10px] text-muted-foreground hover:text-red-400 transition-colors">مسح الكل</button>
+                  <button onClick={clearAll} className="text-[10px] text-muted-foreground hover:text-red-400 transition-colors">{t('notif.clearAll')}</button>
                   <button onClick={() => { markAllRead(); refresh(); }} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
-                    <CheckCheck size={12} /> مقروء
+                    <CheckCheck size={12} /> {t('notif.markRead')}
                   </button>
                 </div>
               )}
@@ -114,10 +116,10 @@ export default function NotificationsBell() {
               {items.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-12 gap-2">
                   <Bell size={28} className="text-muted-foreground/20" />
-                  <p className="text-xs text-muted-foreground">لا توجد إشعارات</p>
+                  <p className="text-xs text-muted-foreground">{t('notif.none')}</p>
                 </div>
               ) : items.map(n => (
-                <NotifCard key={n.id} n={n} onGo={go} onRemove={remove} />
+                <NotifCard key={n.id} n={n} onGo={go} onRemove={remove} t={t} />
               ))}
             </div>
           </motion.div>
@@ -127,8 +129,8 @@ export default function NotificationsBell() {
   );
 }
 
-function NotifCard({ n, onGo, onRemove }) {
-  const kind = n.type === 'anime' ? 'أنمي' : n.type === 'manga' ? 'مانجا' : '';
+function NotifCard({ n, onGo, onRemove, t }) {
+  const kind = n.type === 'anime' ? t('notif.kind.anime') : n.type === 'manga' ? t('notif.kind.manga') : '';
   return (
     <div
       onClick={() => onGo(n)}
@@ -140,8 +142,8 @@ function NotifCard({ n, onGo, onRemove }) {
         <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="w-4 h-4 rounded" />
         <span className="text-[10px] font-bold text-foreground/80">My Zord</span>
         {kind && <span className="text-[10px] text-muted-foreground">• {kind}</span>}
-        <span className="text-[10px] text-muted-foreground">• {timeAgo(n.createdAt)}</span>
-        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neon mr-auto" aria-label="غير مقروء" />}
+        <span className="text-[10px] text-muted-foreground">• {timeAgo(n.createdAt, t)}</span>
+        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neon mr-auto" aria-label={t('notif.unread')} />}
       </div>
       <div className="flex gap-3 items-start">
         <div className="flex-1 min-w-0">
@@ -153,7 +155,7 @@ function NotifCard({ n, onGo, onRemove }) {
         )}
         <button
           onClick={(e) => onRemove(e, n.id)}
-          aria-label="حذف الإشعار"
+          aria-label={t('notif.delete')}
           className="flex-shrink-0 p-1.5 -m-1 rounded-lg hover:bg-red-500/10 active:scale-90 transition-transform"
         >
           <Trash2 size={14} className="text-muted-foreground/60 hover:text-red-400" />
