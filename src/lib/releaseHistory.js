@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.31',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة عاشرة من الترجمة: نافذة إشعار التحديث الجديد.',
+    features: [
+      'نافذة «تحديث جديد متاح» التي تظهر بعد كل تحديث: العنوان والوصف، تسمية «الإصدار»، عناوين الأقسام (ميزات جديدة، تحسينات، إصلاحات، تغييرات أخرى)، وزر «تم» أصبحت تتبع اللغة المختارة — نص كل تحديث نفسه (الميزات والإصلاحات) يبقى كما كُتب بالعربية، كمحتوى سجل إصدارات ثابت.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.30',
     date: '2026-12-18',
     status: 'published',

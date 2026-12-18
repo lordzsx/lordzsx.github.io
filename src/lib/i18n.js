@@ -408,6 +408,19 @@ export const STRINGS = {
     'splash.stage.data': 'تحميل البيانات',
     'splash.stage.ready': 'جاهز',
     'splash.new': 'جديد:',
+
+    // Update popup chrome -- the changelog entries themselves (summary,
+    // features, improvements, fixes) stay authored Arabic content, same as
+    // SPLASH_NOTE and the rest of releaseHistory.js.
+    'update.close': 'إغلاق',
+    'update.title': 'تحديث جديد متاح',
+    'update.subtitle': 'إصدار جديد من My Zord',
+    'update.version': 'الإصدار',
+    'update.features': 'ميزات جديدة',
+    'update.improvements': 'تحسينات',
+    'update.fixes': 'إصلاحات',
+    'update.other': 'تغييرات أخرى',
+    'update.done': 'تم',
   },
   en: {
     'nav.home': 'Home',
@@ -718,5 +731,15 @@ export const STRINGS = {
     'splash.stage.data': 'Loading data',
     'splash.stage.ready': 'Ready',
     'splash.new': 'New:',
+
+    'update.close': 'Close',
+    'update.title': 'An update is available',
+    'update.subtitle': 'A new version of My Zord',
+    'update.version': 'Version',
+    'update.features': 'New features',
+    'update.improvements': 'Improvements',
+    'update.fixes': 'Fixes',
+    'update.other': 'Other changes',
+    'update.done': 'Done',
   },
 };
