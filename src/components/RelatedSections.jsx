@@ -1,9 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { jikanGet } from '@/lib/jikan';
-import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { Loader2 } from 'lucide-react';
-import LibraryContextMenu from './LibraryContextMenu';
+import HomeRow from '@/components/HomeRow';
 import { filterItems } from '@/lib/contentFilter';
 
 const TARGET = 8;
@@ -42,82 +39,7 @@ async function enrichWithImages(entries, type) {
   return filterItems(results);
 }
 
-function ContentCard({ item, type, onClick }) {
-  const img = item.images?.jpg?.large_image_url || item.images?.jpg?.image_url || item.image_url;
-  return (
-    <LibraryContextMenu
-      malId={item.mal_id}
-      title={item.title || item.name}
-      imageUrl={img}
-      score={item.score}
-      section={type === 'manga' ? 'manga' : 'anime'}
-    >
-      <motion.div
-        whileTap={{ scale: 0.95 }}
-        onClick={onClick}
-        className="flex-shrink-0 w-32 cursor-pointer"
-      >
-        <div className="aspect-[3/4] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-2">
-          {img ? (
-            <img decoding="async" src={img} alt={item.title || item.name} className="w-full h-full object-cover" loading="lazy" />
-          ) : (
-            <div className="w-full h-full flex flex-col items-center justify-center gap-1 bg-[#1a1a1a]">
-              <Loader2 size={14} className="text-white/20 animate-spin" />
-            </div>
-          )}
-          {item.type && (
-            <div className="absolute top-1.5 right-1.5 bg-black/75 rounded px-1.5 py-0.5">
-              <span className="text-[8px] font-bold text-white/80">{item.type}</span>
-            </div>
-          )}
-          {item.score && (
-            <div className="absolute bottom-1.5 left-1.5 bg-black/75 rounded px-1.5 py-0.5">
-              <span className="text-[8px] font-bold text-yellow-400">★ {item.score}</span>
-            </div>
-          )}
-        </div>
-        <p className="text-[10px] font-bold text-white/70 line-clamp-2 leading-tight text-right px-0.5">
-          {item.title || item.name}
-        </p>
-      </motion.div>
-    </LibraryContextMenu>
-  );
-}
-
-function Row({ title, items, type, onNavigate, loading }) {
-  if (loading) return (
-    <div>
-      <p className="text-sm font-bold text-foreground mb-3">| {title}</p>
-      <div className="flex gap-3 overflow-x-hidden">
-        {[...Array(4)].map((_, i) => (
-          <div key={i} className="flex-shrink-0 w-32">
-            <div className="aspect-[3/4] rounded-xl bg-[#1c1c1c] animate-pulse" />
-            <div className="h-2.5 bg-[#1c1c1c] rounded mt-2 animate-pulse w-3/4" />
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-  if (!items || items.length === 0) return null;
-  return (
-    <div>
-      <p className="text-sm font-bold text-foreground mb-3">| {title}</p>
-      <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-        {items.map((entry, i) => (
-          <ContentCard
-            key={`${entry.mal_id}-${i}`}
-            item={entry}
-            type={type}
-            onClick={() => onNavigate(entry.mal_id)}
-          />
-        ))}
-      </div>
-    </div>
-  );
-}
-
 export default function RelatedSections({ malId, type, relations, genres }) {
-  const navigate = useNavigate();
   const [recommendations, setRecommendations] = useState([]);
   const [loadingRec, setLoadingRec] = useState(true);
   const [enrichedSeasons, setEnrichedSeasons] = useState([]);
@@ -229,57 +151,35 @@ export default function RelatedSections({ malId, type, relations, genres }) {
     });
   }, [malId, type]);
 
-  const goTo = (id) => navigate(`/discover/${type}/${id}`);
-
   return (
-    <div className="space-y-7 pb-4" dir="rtl">
-      {/* Other Seasons */}
+    <div className="space-y-1" dir="rtl">
+      {/* Other Seasons — same card everywhere (library badge, quick actions) */}
       {(loadingSeasons || rawSeasons.length > 0) && (
-        <Row
+        <HomeRow
           title="المواسم الأخرى"
           items={enrichedSeasons}
-          type={type}
-          onNavigate={goTo}
+          section={type}
           loading={loadingSeasons}
         />
       )}
 
       {/* Related */}
       {(loadingRelated || rawRelated.length > 0) && (
-        <Row
+        <HomeRow
           title="متعلق"
           items={enrichedRelated}
-          type={type}
-          onNavigate={goTo}
+          section={type}
           loading={loadingRelated}
         />
       )}
 
-      {/* You May Also Like — always */}
-      <div>
-        <p className="text-sm font-bold text-foreground mb-3">| قد يعجبك أيضاً</p>
-        {loadingRec ? (
-          <div className="flex gap-3 overflow-x-hidden">
-            {[...Array(4)].map((_, i) => (
-              <div key={i} className="flex-shrink-0 w-32">
-                <div className="aspect-[3/4] rounded-xl bg-[#1c1c1c] animate-pulse" />
-                <div className="h-2.5 bg-[#1c1c1c] rounded mt-2 animate-pulse w-3/4" />
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="flex gap-3 overflow-x-auto pb-2" style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
-            {recommendations.map((item, i) => (
-              <ContentCard
-                key={`rec-${item.mal_id}-${i}`}
-                item={item}
-                type={type}
-                onClick={() => goTo(item.mal_id)}
-              />
-            ))}
-          </div>
-        )}
-      </div>
+      {/* You May Also Like — always shown */}
+      <HomeRow
+        title="قد يعجبك أيضاً"
+        items={recommendations}
+        section={type}
+        loading={loadingRec}
+      />
     </div>
   );
 }

@@ -6,7 +6,6 @@ import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraL
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
-import WhereToWatch from '../components/WhereToWatch';
 import OfficialWatch from '../components/OfficialWatch';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
@@ -1178,19 +1177,6 @@ export default function AnimeDetail() {
                 </div>
               )}
             </div>
-
-            {isAnime && (
-              <div id="where-to-watch">
-                <WhereToWatch malId={id} isAnime title={getDisplayTitle(item)} target={curEp}
-                  imageUrl={image} episodeDuration={item.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60}
-                  preferLang={chLang}
-                  onComplete={(unit, number) => {
-                    if (number == null || number === '') return;
-                    setMark(unit, id, number, true);
-                    finishItem(unit, id, number);
-                  }} />
-              </div>
-            )}
 
             {/* 2. Information */}
             <div>
