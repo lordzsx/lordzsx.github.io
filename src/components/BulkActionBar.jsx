@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ListChecks, Eye, CheckCircle, Clock, Pause, Trash2, Heart, Bell } from 'lucide-react';
 import { useState } from 'react';
+import { useLang } from '../lib/i18n';
 
 const ANIME_STATUSES = [
   { value: 'يشاهد حالياً',   icon: Eye,        color: '#22c55e' },
@@ -24,6 +25,21 @@ function hexA(hex, a) {
   return `rgba(${r},${g},${b},${a})`;
 }
 
+// value is the internal matching key (never translate); this only maps it
+// to a display label.
+function statusValueLabel(value, t) {
+  const map = {
+    'يشاهد حالياً': t('library.status.watching'),
+    'يقرأ حالياً': t('library.status.reading'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'قراءة لاحقاً': t('library.status.planToRead'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+  };
+  return map[value] || value;
+}
+
 function IconBtn({ onClick, label, danger, children }) {
   return (
     <button
@@ -40,6 +56,7 @@ function IconBtn({ onClick, label, danger, children }) {
 }
 
 export default function BulkActionBar({ selectedIds, section, onApply, onCancel, onFavorite, onNotif, onRemove }) {
+  const { t, dir } = useLang();
   const [showModal, setShowModal] = useState(false);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const statuses = section === 'manga' ? MANGA_STATUSES : ANIME_STATUSES;
@@ -59,18 +76,18 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
             exit={{ y: 100, opacity: 0 }}
             className="fixed bottom-20 left-4 right-4 z-50 rounded-2xl border border-primary/30 flex items-center gap-2 px-3 py-2.5"
             style={{ background: 'rgba(5,5,5,0.95)', backdropFilter: 'blur(20px)', boxShadow: '0 0 20px rgb(var(--neon-rgb) / 0.15)' }}
-            dir="rtl"
+            dir={dir}
           >
-            <button onClick={onCancel} className="text-muted-foreground hover:text-foreground flex-shrink-0" aria-label="إلغاء">
+            <button onClick={onCancel} className="text-muted-foreground hover:text-foreground flex-shrink-0" aria-label={t('settings.cancel')}>
               <X size={18} />
             </button>
-            <span className="text-sm font-bold text-foreground flex-shrink-0">{count} محدد</span>
+            <span className="text-sm font-bold text-foreground flex-shrink-0">{t('bulkActionBar.selectedCount', { n: count })}</span>
             <div className="flex-1" />
             <div className="flex items-center gap-1.5">
-              <IconBtn onClick={() => setShowModal(true)} label="تغيير الحالة"><ListChecks size={16} className="text-primary" /></IconBtn>
-              <IconBtn onClick={onFavorite} label="المفضلة"><Heart size={16} /></IconBtn>
-              <IconBtn onClick={onNotif} label="الإشعارات"><Bell size={16} /></IconBtn>
-              <IconBtn onClick={() => setConfirmRemove(true)} label="إزالة" danger><Trash2 size={16} /></IconBtn>
+              <IconBtn onClick={() => setShowModal(true)} label={t('bulkActionBar.changeStatus')}><ListChecks size={16} className="text-primary" /></IconBtn>
+              <IconBtn onClick={onFavorite} label={t('library.status.favorites')}><Heart size={16} /></IconBtn>
+              <IconBtn onClick={onNotif} label={t('library.status.notifications')}><Bell size={16} /></IconBtn>
+              <IconBtn onClick={() => setConfirmRemove(true)} label={t('bulkActionBar.remove')} danger><Trash2 size={16} /></IconBtn>
             </div>
           </motion.div>
         )}
@@ -89,11 +106,11 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
               className="fixed inset-x-6 top-1/2 -translate-y-1/2 z-[71] rounded-2xl border border-border/50 p-5"
               style={{ background: 'rgba(12,12,12,0.98)', backdropFilter: 'blur(20px)' }}
-              dir="rtl"
+              dir={dir}
             >
               <div className="flex items-center justify-between mb-4">
                 <button onClick={() => setShowModal(false)} className="text-muted-foreground"><X size={16} /></button>
-                <p className="text-sm font-bold text-foreground">تعيين حالة لـ {count} عنوان</p>
+                <p className="text-sm font-bold text-foreground">{t('bulkActionBar.setStatusFor', { n: count })}</p>
               </div>
               <div className="space-y-2.5">
                 {statuses.map(s => {
@@ -106,7 +123,7 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
                       style={{ background: hexA(s.color, 0.16), border: `1px solid ${hexA(s.color, 0.45)}`, padding: '14px 16px' }}
                     >
                       <Icon size={17} style={{ color: s.color }} />
-                      <span className="text-white">{s.value}</span>
+                      <span className="text-white">{statusValueLabel(s.value, t)}</span>
                     </button>
                   );
                 })}
@@ -129,12 +146,12 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
               className="fixed inset-x-8 top-1/2 -translate-y-1/2 z-[73] rounded-2xl border border-crimson/40 p-5"
               style={{ background: 'rgba(12,12,12,0.98)', backdropFilter: 'blur(20px)' }}
-              dir="rtl"
+              dir={dir}
             >
-              <p className="text-sm font-bold text-foreground text-center mb-4">إزالة {count} عنوان من المكتبة؟</p>
+              <p className="text-sm font-bold text-foreground text-center mb-4">{t('bulkActionBar.removeConfirm', { n: count })}</p>
               <div className="flex gap-2">
-                <button onClick={() => setConfirmRemove(false)} className="flex-1 py-2.5 rounded-xl text-xs font-bold border border-border/40 text-muted-foreground">إلغاء</button>
-                <button onClick={doRemove} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white" style={{ background: '#DC143C' }}>إزالة</button>
+                <button onClick={() => setConfirmRemove(false)} className="flex-1 py-2.5 rounded-xl text-xs font-bold border border-border/40 text-muted-foreground">{t('settings.cancel')}</button>
+                <button onClick={doRemove} className="flex-1 py-2.5 rounded-xl text-xs font-bold text-white" style={{ background: '#DC143C' }}>{t('bulkActionBar.remove')}</button>
               </div>
             </motion.div>
           </>

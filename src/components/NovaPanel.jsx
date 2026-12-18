@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Sparkles, Trash2, ShieldCheck, BarChart3, MessageCircle, Copy, Check, Lightbulb, Compass, Flame, Heart } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
 import { getSection, getFavorites } from '@/lib/storage';
+import { useLang } from '../lib/i18n';
 
 /**
  * Nova — the AI companion. Chats through the `nova-chat` Supabase function
@@ -12,18 +13,23 @@ import { getSection, getFavorites } from '@/lib/storage';
  */
 
 const FN_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nova-chat`;
-const PRIVACY = [
-  { value: 'none', title: 'لا شيء', desc: 'Nova يجيب بدون معرفة مكتبتك' },
-  { value: 'summary', title: 'ملخص المكتبة', desc: 'أعداد وتصنيفات وأكثر ما تحب، بدون القائمة كاملة' },
-  { value: 'full', title: 'المكتبة كاملة', desc: 'العناوين والحالات والتقدم لأفضل اقتراحات' },
-];
-const SUGGESTIONS = [
-  { text: 'اقترح لي أنمي يشبه ما أحبه', Icon: Lightbulb },
-  { text: 'ما الذي أتابعه الآن وتوقفت عنه؟', Icon: Compass },
-  { text: 'أعطني مانهوا أكشن قصيرة', Icon: Flame },
-  { text: 'حلّل ذوقي في الأنمي', Icon: Heart },
-];
-const timeOf = (t) => { try { return new Date(t).toLocaleTimeString('ar', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
+
+function privacyOptions(t) {
+  return [
+    { value: 'none', title: t('nova.privacy.none.title'), desc: t('nova.privacy.none.desc') },
+    { value: 'summary', title: t('nova.privacy.summary.title'), desc: t('nova.privacy.summary.desc') },
+    { value: 'full', title: t('nova.privacy.full.title'), desc: t('nova.privacy.full.desc') },
+  ];
+}
+function suggestions(t) {
+  return [
+    { text: t('nova.suggestion.similarAnime'), Icon: Lightbulb },
+    { text: t('nova.suggestion.watchingDropped'), Icon: Compass },
+    { text: t('nova.suggestion.shortActionManhwa'), Icon: Flame },
+    { text: t('nova.suggestion.analyzeTaste'), Icon: Heart },
+  ];
+}
+const timeOf = (t, lang) => { try { return new Date(t).toLocaleTimeString(lang === 'en' ? 'en-US' : 'ar', { hour: '2-digit', minute: '2-digit' }); } catch { return ''; } };
 
 function storeKey(uid, k) { return `zord_nova_${k}_${uid || 'guest'}`; }
 function load(uid, k, d) { try { return JSON.parse(localStorage.getItem(storeKey(uid, k))) ?? d; } catch { return d; } }
@@ -59,6 +65,7 @@ function librarySnapshot(mode) {
 }
 
 export default function NovaPanel({ open, onClose }) {
+  const { t, dir, lang } = useLang();
   const [uid, setUid] = useState(null);
   const [consent, setConsent] = useState(null);
   const [privacy, setPrivacy] = useState('summary');
@@ -116,12 +123,12 @@ export default function NovaPanel({ open, onClose }) {
       });
       const j = await res.json().catch(() => ({}));
       if (res.ok && j.text) { reply = j.text; sources = Array.isArray(j.sources) ? j.sources.filter(x => /^https:\/\//.test(x?.url)) : []; }
-      else if (j.error === 'not_configured') reply = 'Nova جاهز لكن مفتاح الذكاء الاصطناعي لم يُضبط بعد على الخادم. سيعمل فور إضافته.';
-      else if (j.error === 'rate_limited') reply = 'Nova مشغول الآن أو انتهت حصته اليومية المجانية. حاول بعد قليل.';
-      else if (res.status === 401) reply = 'سجّل الدخول أولاً لتتحدث مع Nova.';
-      else reply = 'تعذّر الوصول إلى Nova الآن. حاول مرة أخرى بعد قليل.';
+      else if (j.error === 'not_configured') reply = t('nova.error.notConfigured');
+      else if (j.error === 'rate_limited') reply = t('nova.error.rateLimited');
+      else if (res.status === 401) reply = t('nova.error.loginRequired');
+      else reply = t('nova.error.unreachable');
     } catch {
-      reply = 'لا يوجد اتصال بالإنترنت. حاول مرة أخرى.';
+      reply = t('nova.error.noConnection');
     }
     const done = [...next, { role: 'assistant', text: reply, sources, at: Date.now() }].slice(-60);
     setMessages(done); save(uid, 'history', done); setBusy(false);
@@ -132,7 +139,7 @@ export default function NovaPanel({ open, onClose }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center" dir="rtl"
+        <motion.div className="fixed inset-0 z-[120] flex items-end justify-center sm:items-center" dir={dir}
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           style={{ background: 'rgba(0,0,0,0.7)', backdropFilter: 'blur(6px)' }} onClick={onClose}>
           <motion.div onClick={(e) => e.stopPropagation()}
@@ -149,36 +156,35 @@ export default function NovaPanel({ open, onClose }) {
                 </div>
                 <div>
                   <p className="text-base font-black text-white">Nova</p>
-                  <p className="text-[11px] text-violet-300/80">رفيقك الذكي في My Zord</p>
+                  <p className="text-[11px] text-violet-300/80">{t('nova.tagline')}</p>
                 </div>
               </div>
               <div className="flex items-center gap-1">
                 {consent && (
                   <>
                     <div className="flex rounded-xl p-0.5 bg-white/5 border border-white/10">
-                      {[['chat', 'محادثة', MessageCircle], ['stats', 'تحليل', BarChart3]].map(([k, label, Ic]) => (
+                      {[['chat', t('nova.tab.chat'), MessageCircle], ['stats', t('nova.tab.stats'), BarChart3]].map(([k, label, Ic]) => (
                         <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-[11px] font-bold transition-colors ${tab === k ? 'bg-violet-600 text-white' : 'text-violet-200/70'}`}>
                           <Ic size={13} /> {label}
                         </button>
                       ))}
                     </div>
-                    <button aria-label="الخصوصية" title="تغيير ما يراه Nova" onClick={() => setConsent(false)} className="rounded-xl p-2 text-violet-200/70 hover:bg-white/5"><ShieldCheck size={16} /></button>
+                    <button aria-label={t('nova.privacyAria')} title={t('nova.changeNovaSees')} onClick={() => setConsent(false)} className="rounded-xl p-2 text-violet-200/70 hover:bg-white/5"><ShieldCheck size={16} /></button>
                   </>
                 )}
-                <button aria-label="إغلاق" onClick={onClose} className="mr-1 rounded-xl p-2 text-white/70 hover:bg-white/5"><X size={18} /></button>
+                <button aria-label={t('nova.closeAria')} onClick={onClose} className="mr-1 rounded-xl p-2 text-white/70 hover:bg-white/5"><X size={18} /></button>
               </div>
             </div>
 
             {/* consent */}
             {consent === false && (
               <div className="flex-1 overflow-y-auto p-5">
-                <div className="mb-4 flex items-center gap-2 text-violet-200"><ShieldCheck size={18} /><p className="text-sm font-bold">قبل أن تبدأ</p></div>
+                <div className="mb-4 flex items-center gap-2 text-violet-200"><ShieldCheck size={18} /><p className="text-sm font-bold">{t('nova.beforeYouStart')}</p></div>
                 <p className="text-sm leading-7 text-white/75">
-                  Nova يستخدم نموذج Gemini من Google للرد عليك. رسائلك، وما تسمح به من مكتبتك، تُرسل إلى Google عبر خادم My Zord لتوليد الرد.
-                  لا تُرسل كلمات المرور أو بريدك. اختر ما يراه Nova:
+                  {t('nova.consentBody')}
                 </p>
                 <div className="mt-4 space-y-2">
-                  {PRIVACY.map((p) => (
+                  {privacyOptions(t).map((p) => (
                     <button key={p.value} onClick={() => setPrivacy(p.value)}
                       className={`w-full rounded-2xl border px-4 py-3 text-right ${privacy === p.value ? 'border-violet-500 bg-violet-500/15' : 'border-white/10 bg-white/[0.03]'}`}>
                       <p className="text-sm font-bold text-white">{p.title}</p>
@@ -187,11 +193,11 @@ export default function NovaPanel({ open, onClose }) {
                   ))}
                 </div>
                 <label className="mt-4 flex items-center justify-between rounded-2xl border border-white/10 px-4 py-3">
-                  <span className="text-sm text-white">السماح بحرق الأحداث عند طلبي فقط</span>
+                  <span className="text-sm text-white">{t('nova.allowSpoilers')}</span>
                   <input type="checkbox" checked={spoilers} onChange={(e) => setSpoilers(e.target.checked)} className="h-5 w-5 accent-violet-600" />
                 </label>
-                <button onClick={accept} className="mt-5 w-full rounded-2xl py-3 text-sm font-black text-white" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>حفظ والمتابعة</button>
-                <button onClick={() => { save(uid, 'consent', false); save(uid, 'history', []); setMessages([]); onClose(); }} className="mt-2 w-full rounded-2xl py-2.5 text-xs font-bold text-white/60">إلغاء الموافقة وحذف المحادثات</button>
+                <button onClick={accept} className="mt-5 w-full rounded-2xl py-3 text-sm font-black text-white" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>{t('nova.saveAndContinue')}</button>
+                <button onClick={() => { save(uid, 'consent', false); save(uid, 'history', []); setMessages([]); onClose(); }} className="mt-2 w-full rounded-2xl py-2.5 text-xs font-bold text-white/60">{t('nova.revokeConsent')}</button>
               </div>
             )}
 
@@ -199,15 +205,15 @@ export default function NovaPanel({ open, onClose }) {
             {consent && tab === 'stats' && stats && (
               <div className="flex-1 overflow-y-auto p-4">
                 <div className="grid grid-cols-3 gap-2">
-                  {[['أنمي', stats.anime], ['مانجا', stats.manga], ['مكتمل', stats.completed], ['أشاهد', stats.watching], ['أقرأ', stats.reading], ['متروك', stats.dropped]].map(([k, v]) => (
+                  {[[t('nova.stats.anime'), stats.anime], [t('nova.stats.manga'), stats.manga], [t('nova.stats.completed'), stats.completed], [t('nova.stats.watching'), stats.watching], [t('nova.stats.reading'), stats.reading], [t('nova.stats.dropped'), stats.dropped]].map(([k, v]) => (
                     <div key={k} className="rounded-2xl border border-violet-500/20 bg-violet-500/5 p-3 text-center">
                       <p className="text-xl font-black text-white">{v}</p><p className="text-[11px] text-violet-200/70">{k}</p>
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 text-xs text-violet-200/80">متوسط تقييمك: <b className="text-white">{stats.avgScore ?? '—'}</b> • المفضلة: <b className="text-white">{stats.favorites}</b></p>
-                <p className="mt-4 mb-2 text-sm font-bold text-white">تصنيفاتك الأكثر</p>
-                {stats.topGenres.length === 0 && <p className="text-xs text-white/50">أضف أعمالاً لمكتبتك لتظهر هنا.</p>}
+                <p className="mt-4 text-xs text-violet-200/80">{t('nova.stats.avgScore')} <b className="text-white">{stats.avgScore ?? '—'}</b> • {t('nova.stats.favorites')} <b className="text-white">{stats.favorites}</b></p>
+                <p className="mt-4 mb-2 text-sm font-bold text-white">{t('nova.stats.topGenres')}</p>
+                {stats.topGenres.length === 0 && <p className="text-xs text-white/50">{t('nova.stats.noGenres')}</p>}
                 {stats.topGenres.map(([g, n]) => (
                   <div key={g} className="mb-1.5 flex items-center gap-2 text-xs text-white/80">
                     <span className="w-24 truncate">{g}</span>
@@ -215,8 +221,8 @@ export default function NovaPanel({ open, onClose }) {
                     <span className="w-6 text-white/50">{n}</span>
                   </div>
                 ))}
-                <button onClick={() => { setTab('chat'); send('حلّل ذوقي بناءً على مكتبتي واقترح 5 أعمال جديدة'); }}
-                  className="mt-5 w-full rounded-2xl py-3 text-sm font-black text-white" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>اطلب من Nova تحليلاً واقتراحات</button>
+                <button onClick={() => { setTab('chat'); send(t('nova.analyzeTastePrompt')); }}
+                  className="mt-5 w-full rounded-2xl py-3 text-sm font-black text-white" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>{t('nova.requestAnalysis')}</button>
               </div>
             )}
 
@@ -229,10 +235,10 @@ export default function NovaPanel({ open, onClose }) {
                       <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl" style={{ background: 'radial-gradient(circle,#8b5cf6 0%,#4c1d95 100%)', boxShadow: '0 0 28px rgba(139,92,246,0.55)' }}>
                         <Sparkles size={30} className="text-white" fill="white" />
                       </div>
-                      <p className="mt-3 text-base font-black text-white">مرحباً! أنا Nova</p>
-                      <p className="mt-1 text-xs text-white/55">اسألني عن أي أنمي أو مانجا، أو اطلب اقتراحات من ذوقك.</p>
+                      <p className="mt-3 text-base font-black text-white">{t('nova.greeting')}</p>
+                      <p className="mt-1 text-xs text-white/55">{t('nova.greetingSub')}</p>
                       <div className="mt-5 grid grid-cols-2 gap-2">
-                        {SUGGESTIONS.map(({ text, Icon }) => (
+                        {suggestions(t).map(({ text, Icon }) => (
                           <button key={text} onClick={() => send(text)} className="flex flex-col items-start gap-2 rounded-2xl border border-violet-500/25 bg-violet-500/10 p-3 text-right active:scale-[0.97]">
                             <Icon size={16} className="text-violet-300" />
                             <span className="text-xs font-bold leading-5 text-violet-50">{text}</span>
@@ -260,10 +266,10 @@ export default function NovaPanel({ open, onClose }) {
                           >{m.text}</ReactMarkdown>
                         )}
                         <div className="mt-1.5 flex items-center justify-between gap-3 text-[9.5px] text-white/35">
-                          <span>{timeOf(m.at)}</span>
+                          <span>{timeOf(m.at, lang)}</span>
                           {m.role !== 'user' && (
-                            <button onClick={() => copy(m.text, i)} aria-label="نسخ" className="flex items-center gap-1 hover:text-white/70">
-                              {copied === i ? <><Check size={11} /> تم النسخ</> : <><Copy size={11} /> نسخ</>}
+                            <button onClick={() => copy(m.text, i)} aria-label={t('nova.copyAria')} className="flex items-center gap-1 hover:text-white/70">
+                              {copied === i ? <><Check size={11} /> {t('nova.copied')}</> : <><Copy size={11} /> {t('nova.copy')}</>}
                             </button>
                           )}
                         </div>
@@ -279,16 +285,16 @@ export default function NovaPanel({ open, onClose }) {
                     </div>
                   ))}
                   {busy && (
-                    <div className="flex justify-end"><div className="flex items-center gap-1.5 rounded-2xl px-4 py-3" style={{ background: 'rgba(139,92,246,0.15)' }} aria-label="Nova يكتب">{[0, 1, 2].map(d => <span key={d} className="h-2 w-2 rounded-full bg-violet-300 animate-bounce" style={{ animationDelay: `${d * 140}ms` }} />)}</div></div>
+                    <div className="flex justify-end"><div className="flex items-center gap-1.5 rounded-2xl px-4 py-3" style={{ background: 'rgba(139,92,246,0.15)' }} aria-label={t('nova.typingAria')}>{[0, 1, 2].map(d => <span key={d} className="h-2 w-2 rounded-full bg-violet-300 animate-bounce" style={{ animationDelay: `${d * 140}ms` }} />)}</div></div>
                   )}
                   <div ref={endRef} />
                 </div>
                 <div className="flex items-end gap-2 p-3" style={{ borderTop: '1px solid rgba(139,92,246,0.2)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
-                  {messages.length > 0 && <button aria-label="مسح المحادثة" onClick={clear} className="rounded-xl p-2.5 text-white/50 hover:text-red-400"><Trash2 size={18} /></button>}
+                  {messages.length > 0 && <button aria-label={t('nova.clearChatAria')} onClick={clear} className="rounded-xl p-2.5 text-white/50 hover:text-red-400"><Trash2 size={18} /></button>}
                   <textarea ref={taRef} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
                     onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
-                    placeholder="اكتب رسالتك لـ Nova…" className="flex-1 resize-none rounded-2xl border border-violet-500/25 bg-black/40 px-4 py-3 text-sm text-white outline-none focus:border-violet-500" dir="auto" />
-                  <button aria-label="إرسال" onClick={() => send()} disabled={busy || !input.trim()} className="rounded-2xl p-3 text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>
+                    placeholder={t('nova.inputPlaceholder')} className="flex-1 resize-none rounded-2xl border border-violet-500/25 bg-black/40 px-4 py-3 text-sm text-white outline-none focus:border-violet-500" dir="auto" />
+                  <button aria-label={t('nova.sendAria')} onClick={() => send()} disabled={busy || !input.trim()} className="rounded-2xl p-3 text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>
                     <Send size={18} className="-scale-x-100" />
                   </button>
                 </div>

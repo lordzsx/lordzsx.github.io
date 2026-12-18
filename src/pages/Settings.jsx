@@ -23,22 +23,19 @@ import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 
 const PLAYER_QUALITY_OPTIONS = ['تلقائي', '1080p', '720p', '480p'];
-const MANGA_BG_OPTIONS = [
-  { label: 'أسود AMOLED', value: '#000000' },
-  { label: 'رمادي داكن', value: '#1c1c1e' },
-  { label: 'فاتح', value: '#f2f2f2' },
-];
-const READER_MODES = [
-  { id: 'rtl', label: 'يمين ← يسار' },
-  { id: 'ltr', label: 'يسار → يمين' },
-  { id: 'vertical', label: 'ويبتون' },
-];
+const MANGA_BG_VALUES = ['#000000', '#1c1c1e', '#f2f2f2'];
+const READER_MODE_IDS = ['rtl', 'ltr', 'vertical'];
 const SUBTITLE_SIZES = ['صغير', 'متوسط', 'كبير'];
-const SUBTITLE_COLORS = [
-  { label: 'أبيض', value: '#ffffff' },
-  { label: 'أصفر', value: '#ffff00' },
-  { label: 'أخضر', value: '#39FF14' },
-];
+const SUBTITLE_COLOR_VALUES = ['#ffffff', '#ffff00', '#39FF14'];
+
+function subSizeLabel(sz, t) {
+  const map = {
+    'صغير': t('settings.subtitleSize.small'),
+    'متوسط': t('settings.subtitleSize.medium'),
+    'كبير': t('settings.subtitleSize.large'),
+  };
+  return map[sz] || sz;
+}
 
 function ToggleSwitch({ value, onChange }) {
   return (
@@ -110,6 +107,7 @@ const SECTIONS = [
 
 export default function Settings() {
   const navigate = useNavigate();
+  const { lang, dir, setLang, t } = useLang();
   const [importStatus, setImportStatus] = useState(null);
 
   // Security state
@@ -124,13 +122,13 @@ export default function Settings() {
   });
 
   const AUTO_LOCK_OPTIONS = [
-    { value: 'immediately', label: 'فوراً عند الخروج' },
-    { value: '1', label: 'بعد دقيقة' },
-    { value: '5', label: 'بعد 5 دقائق' },
-    { value: '15', label: 'بعد 15 دقيقة' },
-    { value: '30', label: 'بعد 30 دقيقة' },
-    { value: '60', label: 'بعد ساعة' },
-    { value: 'restart', label: 'عند إعادة التشغيل فقط' },
+    { value: 'immediately', label: t('settings.autoLock.immediately') },
+    { value: '1', label: t('settings.autoLock.after1') },
+    { value: '5', label: t('settings.autoLock.after5') },
+    { value: '15', label: t('settings.autoLock.after15') },
+    { value: '30', label: t('settings.autoLock.after30') },
+    { value: '60', label: t('settings.autoLock.after60') },
+    { value: 'restart', label: t('settings.autoLock.restart') },
   ];
 
   const handlePinDigit = (d, field) => {
@@ -143,16 +141,16 @@ export default function Settings() {
   };
 
   const handleSetPin = () => {
-    if (pinInput.length !== 4) { setPinError('الرمز يجب أن يكون 4 أرقام'); return; }
+    if (pinInput.length !== 4) { setPinError(t('settings.pin.mustBe4Digits')); return; }
     if (pinStep === 'set1') { setPinStep('set2'); setPinConfirm(''); return; }
-    if (pinConfirm !== pinInput) { setPinError('الرمزان غير متطابقين'); setPinConfirm(''); return; }
+    if (pinConfirm !== pinInput) { setPinError(t('settings.pin.mismatch')); setPinConfirm(''); return; }
     setPin(pinInput);
     setPinEnabled(true);
     setPinStep(null); setPinInput(''); setPinConfirm(''); setPinError('');
   };
 
   const handleDisablePin = () => {
-    if (!verifyPin(pinInput)) { setPinError('رمز خاطئ'); setPinInput(''); return; }
+    if (!verifyPin(pinInput)) { setPinError(t('settings.pin.wrongCode')); setPinInput(''); return; }
     clearPin();
     setPinEnabled(false);
     setPinStep(null); setPinInput(''); setPinError('');
@@ -226,7 +224,7 @@ export default function Settings() {
     try {
       await importData(file);
     } catch {
-      toast({ title: 'الملف غير صالح', description: 'اختر ملف نسخة احتياطية بصيغة JSON صدّرته من My Zord.' });
+      toast({ title: t('settings.import.invalidFileTitle'), description: t('settings.import.invalidFileDesc') });
       e.target.value = '';
       return;
     }
@@ -248,7 +246,7 @@ export default function Settings() {
       Object.keys(localStorage).filter(k => k.startsWith('zord_jikan_cache:')).forEach(k => localStorage.removeItem(k));
       sessionStorage.clear();
     } catch {}
-    toast({ title: 'تم مسح ذاكرة التخزين المؤقت', description: 'مكتبتك وحسابك لم يتأثرا.' });
+    toast({ title: t('settings.cache.clearedTitle'), description: t('settings.cache.clearedDesc') });
   };
 
   const toggleTheme = () => {
@@ -284,12 +282,11 @@ export default function Settings() {
       base44.auth.logout('/');
     } catch (err) {
       setDeleting(false);
-      setDeleteError('تعذر حذف الحساب. يرجى المحاولة مرة أخرى.');
+      setDeleteError(t('settings.danger.deleteAccountFailed'));
     }
   };
 
   const ap = useAppearance();
-  const { lang, dir, setLang, t } = useLang();
   const [me, setMe] = useState(null);
   useEffect(() => { base44.auth.me().then(setMe).catch(() => {}); }, []);
   const [storageKB, setStorageKB] = useState(storageUsedKB);
@@ -325,8 +322,8 @@ export default function Settings() {
         {/* Live preview */}
         <div className="rounded-2xl border border-border/40 p-3 mb-3 bg-background">
           <div className="flex items-center justify-between mb-2.5">
-            <span className="text-[11px] font-bold text-muted-foreground">معاينة مباشرة</span>
-            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-neon text-primary-foreground">زر رئيسي</span>
+            <span className="text-[11px] font-bold text-muted-foreground">{t('settings.appearance.livePreview')}</span>
+            <span className="px-2.5 py-1 rounded-full text-[10px] font-black bg-neon text-primary-foreground">{t('settings.appearance.primaryButton')}</span>
           </div>
           <div className="grid grid-cols-4 gap-2">
             {[0, 1, 2, 3].map(i => (
@@ -341,7 +338,7 @@ export default function Settings() {
           </div>
         </div>
 
-        <SettingRow icon={<Palette size={15} className="text-neon" />} label="اللون الرئيسي" sub={ACCENTS.find(a => a.id === ap.accent)?.label} stack>
+        <SettingRow icon={<Palette size={15} className="text-neon" />} label={t('settings.appearance.accentColor')} sub={ACCENTS.find(a => a.id === ap.accent)?.label} stack>
           <div className="flex flex-wrap gap-2.5">
             {ACCENTS.map(a => (
               <button key={a.id} onClick={() => setAppearance({ accent: a.id })} aria-label={a.label} title={a.label}
@@ -351,7 +348,7 @@ export default function Settings() {
           </div>
         </SettingRow>
 
-        <SettingRow icon={<Droplets size={15} className="text-sky-400" />} label="الخلفية" sub="لون خلفية التطبيق" stack>
+        <SettingRow icon={<Droplets size={15} className="text-sky-400" />} label={t('settings.appearance.background')} sub={t('settings.appearance.backgroundSub')} stack>
           <div className="grid grid-cols-3 gap-2">
             {BACKGROUNDS.map(b => (
               <button key={b.id} onClick={() => setAppearance({ background: b.id })}
@@ -363,101 +360,107 @@ export default function Settings() {
           </div>
         </SettingRow>
 
-        <SettingRow icon={<LayoutGrid size={15} className="text-violet-400" />} label="حجم البطاقات" sub="عدد الأعمال في كل صف" stack>
+        <SettingRow icon={<LayoutGrid size={15} className="text-violet-400" />} label={t('settings.appearance.cardSize')} sub={t('settings.appearance.cardSizeSub')} stack>
           <Segmented options={CARD_SIZES} value={ap.cardSize} onChange={v => setAppearance({ cardSize: v })} />
         </SettingRow>
 
-        <SettingRow icon={<Type size={15} className="text-amber-400" />} label="حجم الخط" stack>
+        <SettingRow icon={<Type size={15} className="text-amber-400" />} label={t('settings.appearance.fontSize')} stack>
           <Segmented options={FONT_SIZES} value={ap.fontSize} onChange={v => setAppearance({ fontSize: v })} />
         </SettingRow>
 
-        <SettingRow icon={<Square size={15} className="text-pink-400" />} label="شكل الزوايا" stack>
+        <SettingRow icon={<Square size={15} className="text-pink-400" />} label={t('settings.appearance.radius')} stack>
           <Segmented options={RADII} value={ap.radius} onChange={v => setAppearance({ radius: v })} />
         </SettingRow>
 
-        <SettingRow icon={<Star size={15} className="text-yellow-400" />} label="إظهار التقييم على البطاقات">
+        <SettingRow icon={<Star size={15} className="text-yellow-400" />} label={t('settings.appearance.showScores')}>
           <ToggleSwitch value={ap.showScores} onChange={v => setAppearance({ showScores: v })} />
         </SettingRow>
-        <SettingRow icon={<Eye size={15} className="text-sky-400" />} label="إظهار الأسماء تحت البطاقات">
+        <SettingRow icon={<Eye size={15} className="text-sky-400" />} label={t('settings.appearance.showTitles')}>
           <ToggleSwitch value={ap.showTitles} onChange={v => setAppearance({ showTitles: v })} />
         </SettingRow>
-        <SettingRow icon={<Sparkles size={15} className="text-neon" />} label="الحركات والانتقالات" sub="أوقفها لتطبيق أسرع وأخف">
+        <SettingRow icon={<Sparkles size={15} className="text-neon" />} label={t('settings.appearance.motion')} sub={t('settings.appearance.motionSub')}>
           <ToggleSwitch value={ap.motion} onChange={v => setAppearance({ motion: v })} />
         </SettingRow>
-        <SettingRow icon={<Droplets size={15} className="text-violet-400" />} label="تأثير الزجاج" sub="ضبابية خلف الشريط والقوائم">
+        <SettingRow icon={<Droplets size={15} className="text-violet-400" />} label={t('settings.appearance.glass')} sub={t('settings.appearance.glassSub')}>
           <ToggleSwitch value={ap.glass} onChange={v => setAppearance({ glass: v })} />
         </SettingRow>
 
-        <button onClick={() => { resetAppearance(); toast({ title: 'تمت استعادة المظهر الافتراضي' }); }}
+        <button onClick={() => { resetAppearance(); toast({ title: t('settings.appearance.resetToast') }); }}
           className="mt-2 w-full flex items-center justify-center gap-2 h-10 rounded-xl text-xs font-bold text-muted-foreground border border-border/40 hover:text-foreground">
-          <RotateCcw size={14} /> استعادة المظهر الافتراضي
+          <RotateCcw size={14} /> {t('settings.appearance.resetButton')}
         </button>
       </Section>
 
       {/* ── Content & browsing ── */}
       <Section id="content" title={t('settings.section.content')} icon={LayoutGrid} delay={0.03}>
-        <SettingRow icon={<Languages size={15} className="text-sky-400" />} label="لغة أسماء الأعمال" sub="تُستخدم في البطاقات وصفحات الأعمال" stack>
+        <SettingRow icon={<Languages size={15} className="text-sky-400" />} label={t('settings.content.titleLang')} sub={t('settings.content.titleLangSub')} stack>
           <Segmented options={TITLE_LANGS} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
         </SettingRow>
-        <SettingRow icon={<HomeIcon size={15} className="text-neon" />} label="صفحة البداية" sub="الصفحة التي تفتح عند تشغيل التطبيق">
+        <SettingRow icon={<HomeIcon size={15} className="text-neon" />} label={t('settings.content.startPage')} sub={t('settings.content.startPageSub')}>
           <select value={ap.startPage} onChange={e => setAppearance({ startPage: e.target.value })}
             className="bg-muted/30 border border-border/40 text-foreground text-xs font-bold rounded-xl px-3 py-2 outline-none">
             {START_PAGES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
           </select>
         </SettingRow>
-        <SettingRow icon={<Video size={15} className="text-red-500" />} label="فيديو الافتتاحية" sub="يُعرض مرة واحدة فقط عند أول تشغيل للتطبيق">
-          <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">شاهد</button>
+        <SettingRow icon={<Video size={15} className="text-red-500" />} label={t('settings.content.introVideo')} sub={t('settings.content.introVideoSub')}>
+          <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">{t('settings.content.watch')}</button>
         </SettingRow>
-        <SettingRow icon={<HardDrive size={15} className="text-orange-400" />} label="توفير البيانات" sub="صور أصغر في البطاقات وصفحات المانجا">
+        <SettingRow icon={<HardDrive size={15} className="text-orange-400" />} label={t('settings.content.dataSaver')} sub={t('settings.content.dataSaverSub')}>
           <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
         </SettingRow>
-        <SettingRow icon={<Bell size={15} className="text-violet-400" />} label="الإشعارات" sub="إشعارات الجهاز وتنبيهات الحلقات والفصول">
+        <SettingRow icon={<Bell size={15} className="text-violet-400" />} label={t('settings.content.notifications')} sub={t('settings.content.notificationsSub')}>
           <button onClick={() => navigate('/notifications')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">
-            فتح <ChevronLeft size={13} />
+            {t('settings.content.open')} <ChevronLeft size={13} />
           </button>
         </SettingRow>
       </Section>
 
       {/* ── Player & reader ── */}
       <Section id="player" title={t('settings.section.player')} icon={Video} delay={0.06}>
-        <SettingRow label="التشغيل التلقائي" sub="تشغيل الحلقة التالية تلقائياً">
+        <SettingRow label={t('settings.player.autoPlay')} sub={t('settings.player.autoPlaySub')}>
           <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('zord_autoplay', v); }} />
         </SettingRow>
-        <SettingRow label="حجم خط الترجمة">
+        <SettingRow label={t('settings.player.subtitleSize')}>
           <div className="flex gap-1">
             {SUBTITLE_SIZES.map(sz => (
               <button key={sz} onClick={() => { setSubtitleSize(sz); savePref('zord_sub_size', sz); }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${subtitleSize === sz ? 'bg-neon text-primary-foreground' : 'bg-muted/30 text-muted-foreground'}`}>
-                {sz}
+                {subSizeLabel(sz, t)}
               </button>
             ))}
           </div>
         </SettingRow>
-        <SettingRow label="لون الترجمة">
+        <SettingRow label={t('settings.player.subtitleColor')}>
           <div className="flex gap-2">
-            {SUBTITLE_COLORS.map(c => (
-              <button key={c.value} onClick={() => { setSubtitleColor(c.value); savePref('zord_sub_color', c.value); }}
-                className={`w-7 h-7 rounded-full border-2 transition-all ${subtitleColor === c.value ? 'border-neon scale-110' : 'border-border/40'}`}
-                style={{ background: c.value }} title={c.label} aria-label={c.label} />
-            ))}
+            {SUBTITLE_COLOR_VALUES.map(value => {
+              const label = { '#ffffff': t('settings.subtitleColor.white'), '#ffff00': t('settings.subtitleColor.yellow'), '#39FF14': t('settings.subtitleColor.green') }[value];
+              return (
+                <button key={value} onClick={() => { setSubtitleColor(value); savePref('zord_sub_color', value); }}
+                  className={`w-7 h-7 rounded-full border-2 transition-all ${subtitleColor === value ? 'border-neon scale-110' : 'border-border/40'}`}
+                  style={{ background: value }} title={label} aria-label={label} />
+              );
+            })}
           </div>
         </SettingRow>
-        <SettingRow label="خلفية الترجمة" sub="صندوق داكن خلف النص">
+        <SettingRow label={t('settings.player.subtitleBg')} sub={t('settings.player.subtitleBgSub')}>
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
         </SettingRow>
-        <SettingRow icon={<Languages size={15} className="text-blue-400" />} label="لغة الفصول" sub="التلقائي يتبع لغة التطبيق" stack>
-          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? 'تلقائي' : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); localStorage.setItem(scopedMigrate('zord_ch_lang'), String(v)); }} />
+        <SettingRow icon={<Languages size={15} className="text-blue-400" />} label={t('settings.player.chapterLang')} sub={t('settings.player.chapterLangSub')} stack>
+          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? t('settings.player.auto') : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); localStorage.setItem(scopedMigrate('zord_ch_lang'), String(v)); }} />
         </SettingRow>
-        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="طريقة قراءة المانجا" sub="يمكن تغييرها أيضاً من داخل القارئ" stack>
-          <Segmented options={READER_MODES} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />
+        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label={t('settings.player.mangaReadMode')} sub={t('settings.player.mangaReadModeSub')} stack>
+          <Segmented options={READER_MODE_IDS.map(id => ({ id, label: t(`settings.readerMode.${id}`) }))} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />
         </SettingRow>
-        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label="خلفية قارئ المانجا" sub="لون المسافات بين الصفحات">
+        <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label={t('settings.player.mangaReaderBg')} sub={t('settings.player.mangaReaderBgSub')}>
           <div className="flex gap-2">
-            {MANGA_BG_OPTIONS.map(c => (
-              <button key={c.value} onClick={() => { setMangaBg(c.value); savePref('zord_manga_bg', c.value); }}
-                className={`w-7 h-7 rounded-full border-2 transition-all ${mangaBg === c.value ? 'border-neon scale-110' : 'border-border/40'}`}
-                style={{ background: c.value }} title={c.label} aria-label={c.label} />
-            ))}
+            {MANGA_BG_VALUES.map(value => {
+              const label = { '#000000': t('settings.mangaBg.amoled'), '#1c1c1e': t('settings.mangaBg.dark'), '#f2f2f2': t('settings.mangaBg.light') }[value];
+              return (
+                <button key={value} onClick={() => { setMangaBg(value); savePref('zord_manga_bg', value); }}
+                  className={`w-7 h-7 rounded-full border-2 transition-all ${mangaBg === value ? 'border-neon scale-110' : 'border-border/40'}`}
+                  style={{ background: value }} title={label} aria-label={label} />
+              );
+            })}
           </div>
         </SettingRow>
       </Section>
@@ -466,9 +469,9 @@ export default function Settings() {
       <Section id="data" title={t('settings.section.data')} icon={Database} delay={0.09}>
         <div className="grid grid-cols-3 gap-2">
           {[
-            { icon: Download, label: 'تصدير', sub: 'ملف JSON', onClick: exportData, cls: 'text-neon' },
-            { icon: Upload, label: 'استيراد', sub: 'من ملف', onClick: () => fileRef.current?.click(), cls: 'text-blue-400' },
-            { icon: Trash, label: 'مسح المؤقت', sub: 'الكاش والسجل', onClick: () => { handleClearCache(); setStorageKB(storageUsedKB()); }, cls: 'text-orange-400' },
+            { icon: Download, label: t('settings.data.export'), sub: t('settings.data.exportSub'), onClick: exportData, cls: 'text-neon' },
+            { icon: Upload, label: t('settings.data.import'), sub: t('settings.data.importSub'), onClick: () => fileRef.current?.click(), cls: 'text-blue-400' },
+            { icon: Trash, label: t('settings.data.clearCache'), sub: t('settings.data.clearCacheSub'), onClick: () => { handleClearCache(); setStorageKB(storageUsedKB()); }, cls: 'text-orange-400' },
           ].map(({ icon: I, label, sub, onClick, cls }) => (
             <button key={label} onClick={onClick} className="rounded-2xl border border-border/40 bg-muted/20 py-3 flex flex-col items-center gap-1 active:scale-95 transition-transform">
               <I size={18} className={cls} />
@@ -480,10 +483,10 @@ export default function Settings() {
         <input ref={fileRef} type="file" accept=".json" onChange={handleImport} className="hidden" />
         {importStatus === 'success' && (
           <motion.div initial={{ opacity: 0, y: -5 }} animate={{ opacity: 1, y: 0 }} className="flex items-center gap-2 text-neon text-sm p-3 rounded-xl bg-neon/10 mt-3">
-            <CheckCircle size={16} />تم استيراد البيانات بنجاح
+            <CheckCircle size={16} />{t('settings.data.importSuccess')}
           </motion.div>
         )}
-        <p className="text-[10.5px] text-muted-foreground mt-3">مكتبتك محفوظة في حسابك وتتزامن بين أجهزتك. المساحة المستخدمة على هذا الجهاز: {storageKB} KB</p>
+        <p className="text-[10.5px] text-muted-foreground mt-3">{t('settings.data.storageNote', { kb: storageKB })}</p>
       </Section>
 
       {/* ── Security ── */}
@@ -493,8 +496,8 @@ export default function Settings() {
         {/* PIN toggle */}
         <SettingRow
           icon={pinEnabled ? <Lock size={18} className="text-green-400" /> : <Unlock size={18} className="text-muted-foreground" />}
-          label="رمز المرور (PIN)"
-          sub={pinEnabled ? 'رمز مرور مفعّل' : '4 أرقام لحماية التطبيق'}
+          label={t('settings.security.pinLabel')}
+          sub={pinEnabled ? t('settings.security.pinEnabledSub') : t('settings.security.pinDisabledSub')}
         >
           <ToggleSwitch value={pinEnabled} onChange={v => {
             if (v) { setPinStep('set1'); setPinInput(''); setPinConfirm(''); setPinError(''); }
@@ -508,24 +511,24 @@ export default function Settings() {
             <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
               className="overflow-hidden mt-4 bg-[#111] rounded-2xl p-4 border border-border/20">
               {pinStep === 'set1' && (
-                <PinDigitEntry value={pinInput} onChange={setPinInput} label="أدخل رمز المرور الجديد" />
+                <PinDigitEntry value={pinInput} onChange={setPinInput} label={t('settings.pin.enterNew')} />
               )}
               {pinStep === 'set2' && (
-                <PinDigitEntry value={pinConfirm} onChange={setPinConfirm} label="أعد إدخال الرمز للتأكيد" />
+                <PinDigitEntry value={pinConfirm} onChange={setPinConfirm} label={t('settings.pin.confirmNew')} />
               )}
               {pinStep === 'disable' && (
-                <PinDigitEntry value={pinInput} onChange={setPinInput} label="أدخل رمز المرور الحالي لإلغاء التفعيل" />
+                <PinDigitEntry value={pinInput} onChange={setPinInput} label={t('settings.pin.enterCurrent')} />
               )}
               {pinError && <p className="text-red-400 text-xs text-center mb-2">{pinError}</p>}
               <div className="flex gap-2 mt-2">
                 <button onClick={() => { setPinStep(null); setPinInput(''); setPinConfirm(''); setPinError(''); }}
-                  className="flex-1 py-2 rounded-xl border border-border/30 text-xs text-muted-foreground">إلغاء</button>
+                  className="flex-1 py-2 rounded-xl border border-border/30 text-xs text-muted-foreground">{t('settings.cancel')}</button>
                 <button
                   onClick={pinStep === 'disable' ? handleDisablePin : handleSetPin}
                   disabled={(pinStep === 'set1' && pinInput.length < 4) || (pinStep === 'set2' && pinConfirm.length < 4) || (pinStep === 'disable' && pinInput.length < 4)}
                   className="flex-1 py-2 rounded-xl bg-red-600 text-white text-xs font-bold disabled:opacity-40"
                 >
-                  {pinStep === 'set1' ? 'التالي' : pinStep === 'set2' ? 'تفعيل' : 'إلغاء التفعيل'}
+                  {pinStep === 'set1' ? t('settings.pin.next') : pinStep === 'set2' ? t('settings.pin.activate') : t('settings.pin.deactivate')}
                 </button>
               </div>
             </motion.div>
@@ -534,7 +537,7 @@ export default function Settings() {
 
         {/* Auto-lock */}
         {pinEnabled && (
-          <SettingRow icon={<Lock size={18} className="text-blue-400" />} label="القفل التلقائي">
+          <SettingRow icon={<Lock size={18} className="text-blue-400" />} label={t('settings.security.autoLock')}>
             <select
               value={autoLock}
               onChange={e => { setAutoLock(e.target.value); localStorage.setItem('zord_autolock', e.target.value); }}
@@ -551,18 +554,18 @@ export default function Settings() {
         <div className="space-y-2">
           <button onClick={() => navigate('/profile')} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
             <UserCircle size={18} className="text-neon" />
-            <div className="flex-1 min-w-0"><p className="text-sm font-bold">الملف الشخصي</p><p className="text-[10.5px] text-muted-foreground truncate">{me?.email || 'الاسم والصورة والإحصائيات'}</p></div>
+            <div className="flex-1 min-w-0"><p className="text-sm font-bold">{t('settings.account.profile')}</p><p className="text-[10.5px] text-muted-foreground truncate">{me?.email || t('settings.account.profileSub')}</p></div>
             <ChevronLeft size={15} className="text-muted-foreground/50" />
           </button>
           <button onClick={() => setShowPermReq(true)} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
             <Lock size={18} className="text-yellow-400" />
-            <div className="flex-1"><p className="text-sm font-bold">طلب صلاحية</p><p className="text-[10.5px] text-muted-foreground">اطلب دوراً أو صلاحية من المشرفين</p></div>
+            <div className="flex-1"><p className="text-sm font-bold">{t('settings.account.requestPermission')}</p><p className="text-[10.5px] text-muted-foreground">{t('settings.account.requestPermissionSub')}</p></div>
             <ChevronLeft size={15} className="text-muted-foreground/50" />
           </button>
           {isAdmin && (
             <button onClick={() => navigate('/admin')} className="w-full flex items-center gap-3 rounded-2xl border border-crimson/30 bg-crimson/10 p-3 text-right text-crimson">
               <Shield size={18} />
-              <div className="flex-1"><p className="text-sm font-bold">لوحة الإدارة</p><p className="text-[10.5px] text-crimson/70">المستخدمون والصلاحيات والسجلات</p></div>
+              <div className="flex-1"><p className="text-sm font-bold">{t('settings.account.adminPanel')}</p><p className="text-[10.5px] text-crimson/70">{t('settings.account.adminPanelSub')}</p></div>
               <ChevronLeft size={15} />
             </button>
           )}
@@ -570,7 +573,7 @@ export default function Settings() {
           {isAdmin && <ClearWhatsAppPanel />}
           <button onClick={handleLogout} className="w-full flex items-center gap-3 rounded-2xl border border-red-500/30 p-3 text-right text-red-400 hover:bg-red-500/10">
             <LogOut size={18} />
-            <div className="flex-1"><p className="text-sm font-bold">تسجيل الخروج</p><p className="text-[10.5px] text-red-400/70">الخروج من الحساب الحالي</p></div>
+            <div className="flex-1"><p className="text-sm font-bold">{t('settings.account.logout')}</p><p className="text-[10.5px] text-red-400/70">{t('settings.account.logoutSub')}</p></div>
           </button>
         </div>
       </Section>
@@ -581,15 +584,15 @@ export default function Settings() {
           <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
           <div>
             <p className="text-base font-black"><span className="text-white">My </span><span style={{ color: '#E8203A' }}>Zord</span></p>
-            <p className="text-[11px] text-muted-foreground">أرشيفك الشخصي للأنمي والمانجا والمانهوا والمانها</p>
+            <p className="text-[11px] text-muted-foreground">{t('settings.about.tagline')}</p>
           </div>
         </div>
         <div className="grid grid-cols-2 gap-2 text-[11px] mb-3">
           {[
-            ['الإصدار', APP_VERSION],
-            ['تاريخ الإصدار', APP_RELEASE_DATE],
-            ['رقم البناء', String(BUILD_ID).slice(-6)],
-            ['مصادر البيانات', 'Jikan • AniList • Kitsu'],
+            [t('settings.about.version'), APP_VERSION],
+            [t('settings.about.releaseDate'), APP_RELEASE_DATE],
+            [t('settings.about.buildNumber'), String(BUILD_ID).slice(-6)],
+            [t('settings.about.dataSources'), 'Jikan • AniList • Kitsu'],
           ].map(([k, v]) => (
             <div key={k} className="rounded-xl bg-muted/25 border border-border/30 px-3 py-2">
               <p className="text-muted-foreground">{k}</p>
@@ -599,12 +602,12 @@ export default function Settings() {
         </div>
         {isWhitelisted() && (
           <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3 mb-3 text-[11px] leading-relaxed text-amber-200/90">
-            للحساب المصرّح: اضغط مطولاً على شعار My Zord أعلى التطبيق لمدة ثانية لتفعيل المحتوى الإضافي لهذه الجلسة فقط. سيختفي بعد إغلاق التطبيق.
+            {t('settings.about.whitelistNote')}
           </div>
         )}
         {latest && (
           <details className="rounded-2xl border border-border/40 bg-muted/15 p-3 mb-2">
-            <summary className="text-xs font-black text-foreground cursor-pointer">ما الجديد في {latest.version}</summary>
+            <summary className="text-xs font-black text-foreground cursor-pointer">{t('settings.about.whatsNew', { version: latest.version })}</summary>
             {latest.summary && <p className="mt-2 text-[11px] font-bold text-foreground/80 leading-relaxed">{latest.summary}</p>}
             <ul className="mt-2 space-y-1 text-[11px] text-muted-foreground list-disc pr-4">
               {[...(latest.features || []), ...(latest.improvements || []), ...(latest.fixes || [])].slice(0, 12).map((l, i) => <li key={i}>{l}</li>)}
@@ -613,26 +616,26 @@ export default function Settings() {
         )}
         <div className="mb-3"><CommunityLinks /></div>
         <div className="grid grid-cols-2 gap-2">
-          <button onClick={() => navigate('/about')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> عن My Zord</button>
-          <button onClick={() => navigate('/contact')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> تواصل معنا</button>
-          <button onClick={() => navigate('/about#help')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><BookOpen size={14} /> المساعدة</button>
-          <button onClick={() => navigate('/about#privacy')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Shield size={14} /> الخصوصية والشروط</button>
+          <button onClick={() => navigate('/about')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Info size={14} /> {t('settings.about.aboutLink')}</button>
+          <button onClick={() => navigate('/contact')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Mail size={14} /> {t('settings.about.contactLink')}</button>
+          <button onClick={() => navigate('/about#help')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><BookOpen size={14} /> {t('settings.about.helpLink')}</button>
+          <button onClick={() => navigate('/about#privacy')} className="flex items-center justify-center gap-1.5 min-h-10 rounded-xl text-xs font-bold bg-muted/30 text-foreground"><Shield size={14} /> {t('settings.about.privacyLink')}</button>
         </div>
       </Section>
 
       {/* ── Danger zone ── */}
-      <Section title="منطقة الخطر" icon={Trash2} tone="danger" delay={0.2}>
+      <Section title={t('settings.danger.title')} icon={Trash2} tone="danger" delay={0.2}>
         {!showConfirmClear ? (
           <Button onClick={() => setShowConfirmClear(true)} variant="outline" className="w-full h-12 justify-start gap-3 border-crimson/30 hover:bg-crimson/10 rounded-xl text-crimson">
             <Trash2 size={18} />
-            <div className="text-right"><p className="text-sm font-medium">مسح جميع البيانات</p><p className="text-[10px] text-crimson/60">هذا الإجراء لا يمكن التراجع عنه</p></div>
+            <div className="text-right"><p className="text-sm font-medium">{t('settings.danger.clearAll')}</p><p className="text-[10px] text-crimson/60">{t('settings.danger.irreversible')}</p></div>
           </Button>
         ) : (
           <div className="space-y-3">
-            <p className="text-sm text-crimson">هل أنت متأكد؟ سيتم حذف جميع بياناتك نهائياً.</p>
+            <p className="text-sm text-crimson">{t('settings.danger.clearAllConfirm')}</p>
             <div className="flex gap-2">
-              <Button onClick={handleClearAll} className="flex-1 bg-crimson text-white hover:bg-crimson/90 rounded-xl h-11">نعم، احذف الكل</Button>
-              <Button onClick={() => setShowConfirmClear(false)} variant="outline" className="flex-1 border-border/50 rounded-xl h-11">إلغاء</Button>
+              <Button onClick={handleClearAll} className="flex-1 bg-crimson text-white hover:bg-crimson/90 rounded-xl h-11">{t('settings.danger.confirmYes')}</Button>
+              <Button onClick={() => setShowConfirmClear(false)} variant="outline" className="flex-1 border-border/50 rounded-xl h-11">{t('settings.cancel')}</Button>
             </div>
           </div>
         )}
@@ -648,21 +651,21 @@ export default function Settings() {
           >
             <UserX size={18} />
             <div className="text-right">
-              <p className="text-sm font-medium">Delete Account</p>
-              <p className="text-[10px] text-red-500/60">حذف الحساب نهائياً من النظام</p>
+              <p className="text-sm font-medium">{t('settings.danger.deleteAccount')}</p>
+              <p className="text-[10px] text-red-500/60">{t('settings.danger.deleteAccountSub')}</p>
             </div>
           </Button>
         )}
 
         {deleteStep === 1 && (
           <div className="space-y-3 rounded-xl bg-red-500/5 border border-red-500/30 p-4">
-            <p className="text-sm font-bold text-red-400">⚠️ حذف الحساب نهائياً</p>
+            <p className="text-sm font-bold text-red-400">⚠️ {t('settings.danger.deleteAccountWarningTitle')}</p>
             <p className="text-xs text-muted-foreground leading-5">
-              سيتم حذف حسابك نهائياً من النظام بالإضافة إلى جميع بياناتك المرتبطة (المكتبة، المفضلة، السجل، التفضيلات). هذا الإجراء لا يمكن التراجع عنه.
+              {t('settings.danger.deleteAccountWarningBody')}
             </p>
             <div className="flex gap-2">
-              <Button onClick={() => setDeleteStep(2)} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-xl h-10">متابعة</Button>
-              <Button onClick={() => { setDeleteStep(0); setDeleteError(''); }} variant="outline" className="flex-1 border-border/50 rounded-xl h-10">إلغاء</Button>
+              <Button onClick={() => setDeleteStep(2)} className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-xl h-10">{t('settings.danger.proceed')}</Button>
+              <Button onClick={() => { setDeleteStep(0); setDeleteError(''); }} variant="outline" className="flex-1 border-border/50 rounded-xl h-10">{t('settings.cancel')}</Button>
             </div>
           </div>
         )}
@@ -670,7 +673,7 @@ export default function Settings() {
         {deleteStep === 2 && (
           <div className="space-y-3 rounded-xl bg-red-500/5 border border-red-500/30 p-4">
             <p className="text-xs text-muted-foreground">
-              للتأكيد، اكتب <span className="font-black text-red-400 tracking-widest">DELETE</span> بالأحرف الإنجليزية:
+              {t('settings.danger.typeToConfirm')} <span className="font-black text-red-400 tracking-widest">DELETE</span>
             </p>
             <input
               value={deleteConfirmText}
@@ -687,7 +690,7 @@ export default function Settings() {
                 disabled={deleting || deleteConfirmText !== 'DELETE'}
                 className="flex-1 bg-red-600 hover:bg-red-700 text-white rounded-xl h-11 disabled:opacity-40"
               >
-                {deleting ? <Loader2 size={16} className="animate-spin mx-auto" /> : 'حذف الحساب نهائياً'}
+                {deleting ? <Loader2 size={16} className="animate-spin mx-auto" /> : t('settings.danger.deleteButton')}
               </Button>
               <Button
                 onClick={() => { setDeleteStep(0); setDeleteConfirmText(''); setDeleteError(''); }}
@@ -695,7 +698,7 @@ export default function Settings() {
                 disabled={deleting}
                 className="flex-1 border-border/50 rounded-xl h-11"
               >
-                إلغاء
+                {t('settings.cancel')}
               </Button>
             </div>
           </div>

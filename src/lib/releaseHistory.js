@@ -4,6 +4,19 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.44',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة ثالثة وعشرون من الترجمة: الإعدادات والمكتبة.',
+    features: [
+      'صفحة الإعدادات: كل الأقسام والخيارات والتنبيهات أصبحت تتبع اللغة المختارة.',
+      'صفحة المكتبة: تبويبات الحالة، شريط الإجراءات الجماعية، مجلد الفرنشايز، وزر إضافة للمكتبة أصبحت تتبع اللغة المختارة.',
+      'لوحة نوفا ومشاهدة المصادر الرسمية أصبحتا تتبعان اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.43',
     date: '2026-12-18',
     status: 'published',

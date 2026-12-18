@@ -26,6 +26,27 @@ const WATCHING = ['يشاهد حالياً', 'يقرأ حالياً'];
 const PLAN = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
 const LIB_PAGE_SIZE = 60;
 
+// Status tab/value is the internal matching key (never translate); this only
+// maps it to a display label.
+function statusTabLabel(label, t) {
+  const map = {
+    'الكل': t('library.status.all'),
+    'يشاهد حالياً': t('library.status.watching'),
+    'يقرأ حالياً': t('library.status.reading'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'قراءة لاحقاً': t('library.status.planToRead'),
+    'يشاهد/يقرأ': t('library.status.watchingReading'),
+    'لاحقاً': t('library.status.planned'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+    'قريباً': t('library.status.comingSoon'),
+    'المفضلة': t('library.status.favorites'),
+    'الإشعارات': t('library.status.notifications'),
+  };
+  return map[label] || label;
+}
+
 // One matcher drives both the per-tab counts and the grid, for every view.
 function statusMatch(label, item, favoriteKeys) {
   if (label === 'الكل') return true;
@@ -390,7 +411,7 @@ export default function Library() {
                 color: 'hsl(var(--muted-foreground))',
               }}
             >
-              {s}
+              {statusTabLabel(s, t)}
               {activeTab !== s && statusCounts[s] > 0 && (
                 <span className="mr-1 text-[9px] font-black opacity-60">{statusCounts[s]}</span>
               )}

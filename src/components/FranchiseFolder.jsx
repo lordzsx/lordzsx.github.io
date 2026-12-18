@@ -2,6 +2,22 @@ import { memo, useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
+import { useLang } from '../lib/i18n';
+
+// seriesStatus is the internal matching value (never translate); this only
+// maps it to a display label.
+function seriesStatusLabel(status, t) {
+  const map = {
+    'يشاهد حالياً': t('library.status.watching'),
+    'يقرأ حالياً': t('library.status.reading'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'قراءة لاحقاً': t('library.status.planToRead'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+  };
+  return map[status] || status;
+}
 
 const STATUS_COLORS = {
   'يشاهد حالياً': '#22c55e', 'يقرأ حالياً': '#22c55e',
@@ -43,7 +59,15 @@ function typeBucket(t, sec) {
   return 'tv';
 }
 const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona', 'manga', 'novel'];
-const BUCKET_LABEL = { tv: 'مسلسل', movie: 'فلم', special: 'خاصة', ova: 'أوفا', ona: 'أونا', manga: 'مانجا', novel: 'رواية' };
+function bucketLabel(b, t) {
+  const map = {
+    tv: t('franchiseFolder.bucket.tv'), movie: t('franchiseFolder.bucket.movie'),
+    special: t('franchiseFolder.bucket.special'), ova: t('franchiseFolder.bucket.ova'),
+    ona: t('franchiseFolder.bucket.ona'), manga: t('franchiseFolder.bucket.manga'),
+    novel: t('franchiseFolder.bucket.novel'),
+  };
+  return map[b] || b;
+}
 
 function ts(v) { const t = new Date(v?.createdAt || v?.id || 0).getTime(); return isNaN(t) ? 0 : t; }
 
@@ -73,6 +97,7 @@ function partOrder(a, b) {
  * in a sheet so the grid keeps its even rows.
  */
 function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
+  const { t, dir } = useLang();
   const [open, setOpen] = useState(false);
 
   // Cover = the newest released part (official release date when known,
@@ -96,8 +121,8 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
     const buckets = {};
     group.forEach(p => { const b = typeBucket(p.type, p.section); (buckets[b] = buckets[b] || []).push(p); });
     BUCKET_ORDER.forEach(b => { if (buckets[b]) buckets[b].sort(partOrder); });
-    return BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: BUCKET_LABEL[b], items: buckets[b] }));
-  }, [open, group]);
+    return BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: bucketLabel(b, t), items: buckets[b] }));
+  }, [open, group, t]);
 
   const handlePartClick = (item) => {
     setOpen(false);
@@ -136,7 +161,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
 
           {seriesStatus && (
             <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5" style={{ background: 'rgba(0,0,0,0.7)' }}>
-              <span className="text-[8.5px] font-black" style={{ color: accentColor }}>{seriesStatus}</span>
+              <span className="text-[8.5px] font-black" style={{ color: accentColor }}>{seriesStatusLabel(seriesStatus, t)}</span>
             </div>
           )}
         </div>
@@ -144,7 +169,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
         {/* Same title block as a single card, so every row stays level */}
         <div className="bg-black px-2 py-1.5 h-[50px] flex flex-col overflow-hidden">
           <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{seriesName}</h3>
-          <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{partsCount} أجزاء · مجلد</span>
+          <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{t('franchiseFolder.partsCount', { n: partsCount })}</span>
         </div>
       </div>
 
@@ -156,7 +181,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[60] flex items-end justify-center"
-            dir="rtl"
+            dir={dir}
           >
             <div className="absolute inset-0 bg-black/80" onClick={() => setOpen(false)} />
 
@@ -176,7 +201,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black text-white line-clamp-1">{seriesName}</p>
                   <p className="text-[10px] font-bold mt-0.5" style={{ color: accentColor }}>
-                    {partsCount} أجزاء{seriesStatus ? ` · ${seriesStatus}` : ''}
+                    {t('franchiseFolder.partsCountPlain', { n: partsCount })}{seriesStatus ? ` · ${seriesStatusLabel(seriesStatus, t)}` : ''}
                   </p>
                 </div>
                 <button onClick={() => setOpen(false)} className="p-2 rounded-xl border border-border/30 text-muted-foreground active:scale-95">
