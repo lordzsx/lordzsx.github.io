@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.30',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة تاسعة من الترجمة: شاشة البدء.',
+    features: [
+      'شاشة البدء (الظهور عند فتح التطبيق): مراحل التحميل (تجهيز الواجهة، مزامنة مكتبتك، تحميل البيانات، جاهز) وتسمية «جديد» قبل ملاحظة الإصدار أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.29',
     date: '2026-12-18',
     status: 'published',

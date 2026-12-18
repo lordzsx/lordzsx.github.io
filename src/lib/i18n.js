@@ -399,6 +399,15 @@ export const STRINGS = {
     'search.type.manhua': 'مانها',
     'search.type.manga': 'مانجا',
     'search.type.animeDefault': 'أنمي',
+
+    // Splash screen (boot loader) -- SPLASH_NOTE itself (release-note prose)
+    // is left as authored, same as the rest of releaseHistory.js content.
+    'splash.loadingAria': 'جاري التحميل',
+    'splash.stage.ui': 'تجهيز الواجهة',
+    'splash.stage.sync': 'مزامنة مكتبتك',
+    'splash.stage.data': 'تحميل البيانات',
+    'splash.stage.ready': 'جاهز',
+    'splash.new': 'جديد:',
   },
   en: {
     'nav.home': 'Home',
@@ -702,5 +711,12 @@ export const STRINGS = {
     'search.type.manhua': 'Manhua',
     'search.type.manga': 'Manga',
     'search.type.animeDefault': 'Anime',
+
+    'splash.loadingAria': 'Loading',
+    'splash.stage.ui': 'Preparing the interface',
+    'splash.stage.sync': 'Syncing your library',
+    'splash.stage.data': 'Loading data',
+    'splash.stage.ready': 'Ready',
+    'splash.new': 'New:',
   },
 };

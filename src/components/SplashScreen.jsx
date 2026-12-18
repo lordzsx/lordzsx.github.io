@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import logo from '@/assets/my-zord-ring-transparent.webp';
 import { APP_VERSION, SPLASH_NOTE } from '../lib/releaseNotes';
+import { useLang } from '../lib/i18n';
 
 /**
  * Launch screen: the My Zord ring logo on black, with a live percentage
@@ -13,6 +14,7 @@ const MAX_MS = 2600;     // normal finish target once the page is ready
 const HARD_MAX_MS = 9000; // slow network: keep the ring alive, never hang forever
 
 export default function SplashScreen({ ready = false, onDone }) {
+  const { t, dir } = useLang();
   const [pct, setPct] = useState(1);
   const pctRef = useRef(1);
   const shownRef = useRef(1);
@@ -50,7 +52,7 @@ export default function SplashScreen({ ready = false, onDone }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const stage = pct < 30 ? 'تجهيز الواجهة' : pct < 65 ? 'مزامنة مكتبتك' : pct < 100 ? 'تحميل البيانات' : 'جاهز';
+  const stage = pct < 30 ? t('splash.stage.ui') : pct < 65 ? t('splash.stage.sync') : pct < 100 ? t('splash.stage.data') : t('splash.stage.ready');
   const ringAngle = (pct / 100) * Math.PI * 2 - Math.PI / 2;
   const ringHeadX = 374 + 250 * Math.cos(ringAngle);
   const ringHeadY = 311 + 220 * Math.sin(ringAngle);
@@ -64,7 +66,7 @@ export default function SplashScreen({ ready = false, onDone }) {
         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         gap: 16, overflow: 'hidden',
       }}
-      role="progressbar" aria-valuemin={1} aria-valuemax={100} aria-valuenow={pct} aria-label="جاري التحميل"
+      role="progressbar" aria-valuemin={1} aria-valuemax={100} aria-valuenow={pct} aria-label={t('splash.loadingAria')}
     >
       <style>{`
         @keyframes zord-logo-breathe {
@@ -194,7 +196,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           LOADING...
         </div>
 
-        <div className="zord-stage" key={stage} dir="rtl" style={{
+        <div className="zord-stage" key={stage} dir={dir} style={{
           marginTop: 8, textAlign: 'center', color: 'rgba(255,255,255,.30)',
           fontSize: 11, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
           animation: 'zord-stage-in .35s ease-out',
@@ -202,11 +204,11 @@ export default function SplashScreen({ ready = false, onDone }) {
           {stage}{pct < 100 ? '…' : ''}
         </div>
 
-        <div className="zord-note" dir="rtl" style={{
+        <div className="zord-note" dir={dir} style={{
           marginTop: 10, textAlign: 'center', color: 'rgba(255,255,255,.38)',
           fontSize: 10.5, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
         }}>
-          جديد: {SPLASH_NOTE}
+          {t('splash.new')} {SPLASH_NOTE}
         </div>
       </div>
 
