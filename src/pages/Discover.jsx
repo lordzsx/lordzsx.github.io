@@ -12,55 +12,57 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
 import WorkPoster from '../components/media/WorkPoster';
 import LibraryLegend from '../components/media/LibraryLegend';
-import { genreById } from '../lib/genres';
+import { genreById, genreLabel } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
-import { MANGA_TYPE_FILTERS } from '../lib/workKind';
+import { mangaTypeFilters } from '../lib/workKind';
 import { expandSearchTerm } from '../lib/searchAliases';
+import { useLang } from '../lib/i18n';
 
+// Static (value, labelKey) pairs -- translated with t() at render time.
 const TYPES = [
-  { value: 'anime', label: 'أنمي' },
-  { value: 'manga', label: 'مانجا' },
+  { value: 'anime', labelKey: 'discover.type.anime' },
+  { value: 'manga', labelKey: 'discover.type.manga' },
 ];
 
 const SEASONS = [
-  { value: '', label: 'الكل' },
-  { value: 'winter', label: 'شتاء' },
-  { value: 'spring', label: 'ربيع' },
-  { value: 'summer', label: 'صيف' },
-  { value: 'fall', label: 'خريف' },
+  { value: '', labelKey: 'filter.genreAll' },
+  { value: 'winter', labelKey: 'filter.season.winter' },
+  { value: 'spring', labelKey: 'filter.season.spring' },
+  { value: 'summer', labelKey: 'filter.season.summer' },
+  { value: 'fall', labelKey: 'filter.season.fall' },
 ];
 
 const ANIME_STATUSES = [
-  { value: 'airing', label: 'مستمرة' },
-  { value: 'complete', label: 'مكتمل' },
-  { value: 'upcoming', label: 'قريباً' },
+  { value: 'airing', labelKey: 'discover.status.airing' },
+  { value: 'complete', labelKey: 'discover.status.complete.anime' },
+  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
 ];
 
 const MANGA_STATUSES = [
-  { value: 'publishing', label: 'مستمرة' },
-  { value: 'complete', label: 'مكتملة' },
-  { value: 'hiatus', label: 'متوقفة' },
-  { value: 'upcoming', label: 'قريباً' },
+  { value: 'publishing', labelKey: 'discover.status.publishing' },
+  { value: 'complete', labelKey: 'discover.status.complete.manga' },
+  { value: 'hiatus', labelKey: 'discover.status.hiatus' },
+  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
 ];
 
 const ANIME_TYPES = [
-  { value: 'tv', label: 'مسلسل' },
-  { value: 'movie', label: 'فلم' },
-  { value: 'ova', label: 'اوفا' },
-  { value: 'ona', label: 'اونا' },
-  { value: 'special', label: 'خاصة' },
+  { value: 'tv', labelKey: 'anime.type.tv' },
+  { value: 'movie', labelKey: 'anime.type.movie' },
+  { value: 'ova', labelKey: 'anime.type.ova' },
+  { value: 'ona', labelKey: 'anime.type.ona' },
+  { value: 'special', labelKey: 'anime.type.special' },
 ];
 
 
 // Unified My Zord sorting (Part B): exactly six standardized methods.
-// Discover default = الشعبية (popularity).
+// Discover default = popularity.
 const SORT_OPTIONS = [
-  { value: 'added_desc', label: 'الأحدث إضافة' },
-  { value: 'added_asc',  label: 'الأقدم إضافة' },
+  { value: 'added_desc', labelKey: 'discover.sort.newest' },
+  { value: 'added_asc',  labelKey: 'discover.sort.oldest' },
   { value: 'az',         label: 'A-Z' },
   { value: 'za',         label: 'Z-A' },
-  { value: 'rating',     label: 'التقييم' },
-  { value: 'popularity', label: 'الشعبية' },
+  { value: 'rating',     labelKey: 'discover.sort.rating' },
+  { value: 'popularity', labelKey: 'discover.sort.popularity' },
 ];
 
 // Adult categories (Hentai / Erotica / BL / GL) are always excluded
@@ -76,6 +78,8 @@ function saveDiscoverState(s) {
 }
 
 export default function Discover() {
+  const { t, lang } = useLang();
+  const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
   const ADULT_GENRE_IDS = adultGenreIds();
   useScrollRestoration('discover');
 
@@ -355,33 +359,33 @@ export default function Discover() {
     window.addEventListener('scroll', on, { passive: true });
     return () => window.removeEventListener('scroll', on);
   }, []);
-  const SORT_LABEL = { popularity: 'الأشهر', rating: 'الأعلى تقييماً', added_desc: 'الأحدث', added_asc: 'الأقدم', az: 'أ-ي', za: 'ي-أ' };
+  const SORT_LABEL = { popularity: t('discover.sortLabel.popularity'), rating: t('discover.sortLabel.rating'), added_desc: t('discover.sortLabel.added_desc'), added_asc: t('discover.sortLabel.added_asc'), az: t('discover.sortLabel.az'), za: t('discover.sortLabel.za') };
   const filterSummary = [
     sortBy !== 'popularity' ? SORT_LABEL[sortBy] : '',
-    filterAnimeType ? [...ANIME_TYPES, ...MANGA_TYPE_FILTERS].find(t => t.value === filterAnimeType)?.label : '',
-    filterStatus ? [...ANIME_STATUSES, ...MANGA_STATUSES].find(x => x.value === filterStatus)?.label : '',
+    filterAnimeType ? labelOf([...ANIME_TYPES, ...mangaTypeFilters(lang)].find(ty => ty.value === filterAnimeType)) : '',
+    filterStatus ? labelOf([...ANIME_STATUSES, ...MANGA_STATUSES].find(x => x.value === filterStatus)) : '',
     filterYear ? String(filterYear) : '',
-    filterSeason ? SEASONS.find(x => x.value === filterSeason)?.label : '',
-    ...filterGenres.map(id => genreById(id)?.ar),
+    filterSeason ? labelOf(SEASONS.find(x => x.value === filterSeason)) : '',
+    ...filterGenres.map(id => genreLabel(genreById(id), lang)),
   ].filter(Boolean).join(' • ');
 
   // One-tap smart presets (each sets a complete filter combination)
   const PRESETS = type === 'anime' ? [
-    { label: 'الأعلى تقييماً على الإطلاق', apply: { sortBy: 'rating' } },
-    { label: 'يُعرض الآن', apply: { filterStatus: 'airing' } },
-    { label: 'قادم قريباً', apply: { filterStatus: 'upcoming', sortBy: 'popularity' } },
-    { label: 'مكتمل للمشاهدة دفعة واحدة', apply: { filterStatus: 'complete', sortBy: 'rating' } },
-    { label: 'أفلام', apply: { filterAnimeType: 'movie', sortBy: 'rating' } },
-    { label: `موسم ${currentYear}`, apply: { filterYear: String(currentYear) } },
-    { label: 'إيسيكاي', apply: { filterGenres: [62] } },
-    { label: 'رومانسي كوميدي', apply: { filterGenres: [22, 4] } },
+    { label: t('discover.preset.topRatedAnime'), apply: { sortBy: 'rating' } },
+    { label: t('discover.preset.airingNow'), apply: { filterStatus: 'airing' } },
+    { label: t('discover.preset.upcomingSoon'), apply: { filterStatus: 'upcoming', sortBy: 'popularity' } },
+    { label: t('discover.preset.bingeComplete'), apply: { filterStatus: 'complete', sortBy: 'rating' } },
+    { label: t('discover.preset.movies'), apply: { filterAnimeType: 'movie', sortBy: 'rating' } },
+    { label: t('discover.preset.seasonYear', { year: currentYear }), apply: { filterYear: String(currentYear) } },
+    { label: t('discover.preset.isekai'), apply: { filterGenres: [62] } },
+    { label: t('discover.preset.romcom'), apply: { filterGenres: [22, 4] } },
   ] : [
-    { label: 'الأعلى تقييماً', apply: { sortBy: 'rating' } },
-    { label: 'مانهوا شائعة', apply: { filterAnimeType: 'manhwa' } },
-    { label: 'مانها شائعة', apply: { filterAnimeType: 'manhua' } },
-    { label: 'مانجا مستمرة', apply: { filterAnimeType: 'manga', filterStatus: 'publishing' } },
-    { label: 'روايات خفيفة', apply: { filterAnimeType: 'lightnovel' } },
-    { label: 'أكشن وفانتازيا', apply: { filterGenres: [1, 10] } },
+    { label: t('discover.preset.topRatedManga'), apply: { sortBy: 'rating' } },
+    { label: t('discover.preset.popularManhwa'), apply: { filterAnimeType: 'manhwa' } },
+    { label: t('discover.preset.popularManhua'), apply: { filterAnimeType: 'manhua' } },
+    { label: t('discover.preset.ongoingManga'), apply: { filterAnimeType: 'manga', filterStatus: 'publishing' } },
+    { label: t('discover.preset.lightNovels'), apply: { filterAnimeType: 'lightnovel' } },
+    { label: t('discover.preset.actionFantasy'), apply: { filterGenres: [1, 10] } },
   ];
 
 
@@ -405,20 +409,20 @@ export default function Discover() {
         <div className="flex items-center justify-between gap-3 mb-4">
           <div className="min-w-0">
             <h1 className="text-xl lg:text-2xl font-black text-foreground flex items-center gap-2">
-              <Compass size={20} className="text-neon flex-shrink-0" /> استكشف
+              <Compass size={20} className="text-neon flex-shrink-0" /> {t('discover.title')}
             </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">ابحث وصفِّ آلاف {type === 'anime' ? 'الأنميات' : 'المانجا والمانهوا والمانها'}</p>
+            <p className="text-[11px] text-muted-foreground mt-0.5">{t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })}</p>
           </div>
           <div className="flex bg-background/60 rounded-2xl p-1 border border-border/40 flex-shrink-0">
-            {TYPES.map(t => (
+            {TYPES.map(ty => (
               <button
-                key={t.value}
-                onClick={() => { if (t.value === type) return; setType(t.value); resetFilters(); }}
+                key={ty.value}
+                onClick={() => { if (ty.value === type) return; setType(ty.value); resetFilters(); }}
                 className={`px-4 h-8 rounded-xl text-xs font-black transition-all ${
-                  type === t.value ? 'bg-neon text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
+                  type === ty.value ? 'bg-neon text-primary-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
-                {t.label}
+                {labelOf(ty)}
               </button>
             ))}
           </div>
@@ -431,13 +435,13 @@ export default function Discover() {
             <input
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
-              placeholder={type === 'anime' ? 'ابحث عن أنمي بالاسم…' : 'ابحث عن مانجا أو مانهوا…'}
+              placeholder={type === 'anime' ? t('discover.search.anime') : t('discover.search.manga')}
               className="flex-1 min-w-0 bg-transparent text-sm outline-none text-foreground placeholder:text-muted-foreground/45"
               enterKeyHint="search"
               dir="auto"
             />
             {searchInput && (
-              <button type="button" aria-label="مسح البحث" onClick={() => { setSearchInput(''); setSearch(''); }} className="text-muted-foreground/60 hover:text-foreground">
+              <button type="button" aria-label={t('discover.clearSearch')} onClick={() => { setSearchInput(''); setSearch(''); }} className="text-muted-foreground/60 hover:text-foreground">
                 <X size={15} />
               </button>
             )}
@@ -445,7 +449,7 @@ export default function Discover() {
         </form>
         {aliasHint && aliasHint.toLowerCase() !== search.toLowerCase() && (
           <p className="mt-1.5 px-1 text-[11px] text-muted-foreground">
-            <span className="text-neon font-bold">بحث ذكي:</span> <span dir="auto">{aliasHint}</span>
+            <span className="text-neon font-bold">{t('discover.smartSearch')}</span> <span dir="auto">{aliasHint}</span>
           </p>
         )}
         <LibraryLegend className="mt-2 px-1" />
@@ -454,7 +458,7 @@ export default function Discover() {
       <div className="flex mb-3"><FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort="popularity" summary={filterSummary} className="w-full justify-center h-12 text-sm" /></div>
 
       <FilterChips value={fv} onChange={setFv} defaultSort="popularity"
-        options={{ type: type === 'anime' ? ANIME_TYPES : MANGA_TYPE_FILTERS, status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES, sort: SORT_OPTIONS }} />
+        options={{ type: type === 'anime' ? ANIME_TYPES : mangaTypeFilters(lang), status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES, sort: SORT_OPTIONS }} />
 
       {/* Grid */}
       {loading && items.length === 0 ? (
@@ -467,24 +471,24 @@ export default function Discover() {
           ))}
         </div>
       ) : loadError && items.length === 0 ? (
-        <div className="py-16 px-2"><ListError message="تعذّر الاتصال بالمصدر (قد يكون مشغولاً). حاول مرة أخرى." onRetry={() => setRetryTick(t => t + 1)} /></div>
+        <div className="py-16 px-2"><ListError message={t('discover.loadFailed')} onRetry={() => setRetryTick(n => n + 1)} /></div>
       ) : items.length === 0 && !loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-muted/30 flex items-center justify-center mb-3"><Search size={22} className="text-muted-foreground" /></div>
-          <p className="text-sm font-bold text-foreground">لا توجد نتائج</p>
-          <p className="text-xs text-muted-foreground mt-1">جرّب كلمة أخرى أو خفّف الفلاتر</p>
+          <p className="text-sm font-bold text-foreground">{t('discover.noResults')}</p>
+          <p className="text-xs text-muted-foreground mt-1">{t('discover.tryAnother')}</p>
           {(hasActiveFilters || search) && (
-            <button onClick={() => { resetFilters(); setSearch(''); setSearchInput(''); }} className="mt-4 text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">إعادة تعيين البحث</button>
+            <button onClick={() => { resetFilters(); setSearch(''); setSearchInput(''); }} className="mt-4 text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">{t('discover.resetSearch')}</button>
           )}
         </div>
       ) : (
         <>
           <div className="flex items-center justify-between mb-2.5">
             <p className="text-xs font-bold text-muted-foreground">
-              {search ? <>نتائج «<span className="text-foreground" dir="auto">{search}</span>»</> : (type === 'anime' ? 'كل الأنمي' : 'كل المانجا')}
+              {search ? t('discover.resultsFor', { q: search }) : (type === 'anime' ? t('discover.allAnime') : t('discover.allManga'))}
             </p>
             <p className="text-[11px] text-muted-foreground/70">
-              {items.length}{totalResults != null && totalResults > items.length ? ` من ${totalResults}` : ''} عمل معروض
+              {t('discover.shownOf', { shown: items.length, total: totalResults != null && totalResults > items.length ? t('discover.ofTotal', { total: totalResults }) : '' })}
             </p>
           </div>
           <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
@@ -496,10 +500,10 @@ export default function Discover() {
           <div ref={loaderRef} className="h-16 flex items-center justify-center">
             {loadingMore && <Loader2 size={20} className="text-neon animate-spin" />}
             {moreFailed && !loadingMore && (
-              <button onClick={() => loadMore(true)} className="text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">إعادة المحاولة</button>
+              <button onClick={() => loadMore(true)} className="text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">{t('discover.retry')}</button>
             )}
             {!hasMore && !moreFailed && items.length > 0 && (
-              <p className="text-xs text-muted-foreground">وصلت إلى نهاية النتائج</p>
+              <p className="text-xs text-muted-foreground">{t('discover.endOfResults')}</p>
             )}
           </div>
         </>
@@ -511,7 +515,7 @@ export default function Discover() {
           <motion.button
             initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            aria-label="العودة للأعلى"
+            aria-label={t('discover.backToTop')}
             className="fixed left-4 z-30 w-11 h-11 rounded-full bg-neon text-primary-foreground flex items-center justify-center shadow-lg"
             style={{ bottom: 'calc(var(--bottomnav-offset) + 14px)' }}
           >
@@ -524,7 +528,7 @@ export default function Discover() {
         open={showFilters} onClose={() => setShowFilters(false)}
         value={fv} onChange={setFv} defaultSort="popularity"
         facets={['sort', 'type', 'status', 'year', ...(type === 'anime' ? ['season', 'rating'] : []), 'genres']}
-        options={{ sort: SORT_OPTIONS, type: type === 'anime' ? ANIME_TYPES : MANGA_TYPE_FILTERS, status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES }}
+        options={{ sort: SORT_OPTIONS, type: type === 'anime' ? ANIME_TYPES : mangaTypeFilters(lang), status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES }}
         allowExclude presets={PRESETS.map(p => ({ label: p.label, apply: {
           sort: p.apply.sortBy || 'popularity', status: p.apply.filterStatus || '', types: p.apply.filterAnimeType ? [p.apply.filterAnimeType] : [],
           year: p.apply.filterYear || '', genres: p.apply.filterGenres || [] } }))}
