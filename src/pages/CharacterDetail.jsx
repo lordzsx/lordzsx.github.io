@@ -5,12 +5,13 @@ import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
 import ImageViewer from '@/components/ImageViewer';
 import { ArrowRight, Eye, EyeOff, Sword, User, Mic } from 'lucide-react';
-
-const ROLE_MAP = { Main: 'بطل رئيسي', Supporting: 'شخصية مساندة', Villain: 'شرير' };
+import { useLang } from '../lib/i18n';
 
 export default function CharacterDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { t, dir } = useLang();
+  const ROLE_MAP = { Main: t('characterDetail.role.main'), Supporting: t('characterDetail.role.supporting'), Villain: t('characterDetail.role.villain') };
   const [char, setChar] = useState(null);
   const [loading, setLoading] = useState(true);
   const [showSpoiler, setShowSpoiler] = useState(false);
@@ -59,8 +60,8 @@ export default function CharacterDetail() {
 
   if (!char) return (
     <div className="min-h-dvh flex flex-col items-center justify-center gap-4">
-      <p className="text-muted-foreground">تعذّر تحميل بيانات الشخصية</p>
-      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">رجوع</button>
+      <p className="text-muted-foreground">{t('characterDetail.loadFailed')}</p>
+      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('characterDetail.back')}</button>
     </div>
   );
 
@@ -81,7 +82,7 @@ export default function CharacterDetail() {
   const gallery = [...new Set([...(pics.length ? [...pics].reverse() : []), char.images?.jpg?.image_url].filter(Boolean))];
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
       <ImageViewer images={gallery} imageUrl={image} title={nameEn} open={viewer} onClose={() => setViewer(false)} />
       {/* Back */}
       <button
@@ -113,10 +114,10 @@ export default function CharacterDetail() {
           </div>
           {/* Poster */}
           {image && (
-            <button onClick={() => setViewer(true)} aria-label="عرض الصور"
+            <button onClick={() => setViewer(true)} aria-label={t('characterDetail.viewPhotos')}
               className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-red-500 shadow-2xl shadow-red-900/50 active:scale-95 transition-transform">
               <img decoding="async" src={image} alt={nameEn} className="w-full h-full object-cover" />
-              {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{pics.length} صور</span>}
+              {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{t('characterDetail.photosCount', { n: pics.length })}</span>}
             </button>
           )}
         </div>
@@ -128,7 +129,7 @@ export default function CharacterDetail() {
         {char.favorites > 0 && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <span className="text-red-400 font-bold">♥ {char.favorites?.toLocaleString()}</span>
-            <span>مشجع</span>
+            <span>{t('characterDetail.fans')}</span>
           </div>
         )}
 
@@ -136,7 +137,7 @@ export default function CharacterDetail() {
         {work && (
           <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
-              <User size={12} /> الارتباط بالعمل
+              <User size={12} /> {t('characterDetail.workLink')}
             </p>
             <div className="flex items-center gap-3">
               {work.entry?.images?.jpg?.image_url && (
@@ -148,7 +149,7 @@ export default function CharacterDetail() {
               )}
               <div>
                 <p className="text-sm font-bold text-foreground">{work.entry?.title}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{anime ? 'أنمي' : 'مانجا'}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{anime ? t('characterDetail.anime') : t('characterDetail.manga')}</p>
                 {role && <p className="text-[10px] text-red-400 mt-0.5">{ROLE_MAP[role] || role}</p>}
               </div>
             </div>
@@ -159,7 +160,7 @@ export default function CharacterDetail() {
         {va && (
           <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
-              <Mic size={12} /> مؤدي الصوت (Seiyuu)
+              <Mic size={12} /> {t('characterDetail.voiceActor')}
             </p>
             <div className="flex items-center gap-3">
               {va.person?.images?.jpg?.image_url && (
@@ -171,7 +172,7 @@ export default function CharacterDetail() {
               )}
               <div>
                 <p className="text-sm font-bold text-foreground">{va.person?.name}</p>
-                <p className="text-[10px] text-muted-foreground">اليابانية</p>
+                <p className="text-[10px] text-muted-foreground">{t('characterDetail.japanese')}</p>
               </div>
             </div>
           </div>
@@ -180,7 +181,7 @@ export default function CharacterDetail() {
         {/* All anime appearances */}
         {char.anime?.length > 1 && (
           <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
-            <p className="text-xs font-bold text-red-400 mb-3">الظهور في الأنمي</p>
+            <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.animeAppearances')}</p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {char.anime.map((a, i) => (
                 <div key={i} className="flex-shrink-0 w-16 text-center">
@@ -200,14 +201,14 @@ export default function CharacterDetail() {
           <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-bold text-red-400 flex items-center gap-1.5">
-                <Sword size={12} /> النبذة التعريفية
+                <Sword size={12} /> {t('characterDetail.about')}
               </p>
               <button
                 onClick={() => setShowSpoiler(s => !s)}
                 className="flex items-center gap-1 text-[10px] text-muted-foreground hover:text-foreground transition-colors px-2 py-1 rounded-lg bg-muted/20 border border-border/30"
               >
                 {showSpoiler ? <EyeOff size={10} /> : <Eye size={10} />}
-                {showSpoiler ? 'إخفاء الحرق' : 'عرض مع الحرق'}
+                {showSpoiler ? t('characterDetail.hideSpoiler') : t('characterDetail.showWithSpoiler')}
               </button>
             </div>
 
@@ -216,20 +217,20 @@ export default function CharacterDetail() {
                 {translating ? (
                   <div className="flex items-center gap-2 justify-center py-4">
                     <div className="w-4 h-4 border-2 border-muted border-t-red-500 rounded-full animate-spin" />
-                    <p className="text-xs text-muted-foreground">جاري الترجمة...</p>
+                    <p className="text-xs text-muted-foreground">{t('characterDetail.translating')}</p>
                   </div>
                 ) : (
                   <p className="text-sm text-muted-foreground/90 leading-relaxed line-clamp-4">
                     {aboutText}
                   </p>
                 )}
-                <p className="text-[10px] text-yellow-400/70 mt-2">⚠️ قد يحتوي على حرق — اضغط "عرض مع الحرق" للقراءة الكاملة</p>
+                <p className="text-[10px] text-yellow-400/70 mt-2">{t('characterDetail.spoilerWarning')}</p>
               </div>
             ) : (
               translating ? (
                 <div className="flex items-center gap-2 justify-center py-4">
                   <div className="w-4 h-4 border-2 border-muted border-t-red-500 rounded-full animate-spin" />
-                  <p className="text-xs text-muted-foreground">جاري الترجمة...</p>
+                  <p className="text-xs text-muted-foreground">{t('characterDetail.translating')}</p>
                 </div>
               ) : (
                 <p className="text-sm text-muted-foreground/90 leading-relaxed">{aboutText}</p>
@@ -242,7 +243,7 @@ export default function CharacterDetail() {
         {char.voices?.length > 1 && (
           <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
-              <Mic size={12} /> مؤدو الأصوات
+              <Mic size={12} /> {t('characterDetail.allVoiceActors')}
             </p>
             <div className="space-y-2">
               {char.voices.map((v, i) => (

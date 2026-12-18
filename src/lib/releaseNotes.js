@@ -6,9 +6,9 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.10.40';
+export const APP_VERSION = '2.10.41';
 export const APP_RELEASE_DATE = '2026-12-18';
-export const SPLASH_NOTE = 'المرحلة التاسعة عشرة من الترجمة: صفحة تفاصيل العمل (الأنمي والمانجا) أصبحت تتبع اللغة المختارة بالكامل';
+export const SPLASH_NOTE = 'المرحلة العشرون من الترجمة: صفحة معلومات التطبيق وصفحة تفاصيل الشخصية وصفحة الأخبار أصبحت تتبع اللغة المختارة';
 
 // The changelog itself lives in releaseHistory.js so it is downloaded only by
 // the update popup and the Settings page, not with every app start.
