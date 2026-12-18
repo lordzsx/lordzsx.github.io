@@ -16,9 +16,12 @@ import { typeLabelAr } from '@/lib/workKind';
 import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
+// 'winter'/'spring'/... are the API's own season keys (also used for
+// indexOf-based stepping below) -- not translated. Display label comes
+// from the shared 'season.*' i18n keys via t().
 const SEASONS = ['winter', 'spring', 'summer', 'fall'];
-const SEASON_LABELS = { spring: 'ربيع', summer: 'صيف', fall: 'خريف', winter: 'شتاء' };
 const SEASON_EMOJI = { spring: '🌱', summer: '☀️', fall: '🍂', winter: '❄️' };
 const PAGE_SIZE = 24;
 
@@ -48,6 +51,7 @@ const clean = (raw) => {
 };
 
 export default function Seasons() {
+  const { t, dir } = useLang();
   const navigate = useNavigate();
   useScrollRestoration('seasons');
 
@@ -94,7 +98,7 @@ export default function Seasons() {
     return Array.from({ length: top - 1980 + 1 }, (_, i) => top - i);
   }, [currentInfo.year, view.year]);
 
-  const label = `${SEASON_LABELS[view.season]} ${view.year}`;
+  const label = `${t(`season.${view.season}`)} ${view.year}`;
   const isCurrent = view.year === currentInfo.year && view.season === currentInfo.season;
 
   const fetchView = async (v, { force = false } = {}) => {
@@ -124,7 +128,7 @@ export default function Seasons() {
       // A failed request is not an empty season — surface a retry instead.
       if (keyRef.current === vk && !cached?.items?.length) {
         setItems([]);
-        setError('تعذّر تحميل أعمال هذا الموسم');
+        setError(t('seasons.loadFailed'));
       }
     } finally {
       if (keyRef.current === vk) setLoading(false);
@@ -242,13 +246,13 @@ export default function Seasons() {
   };
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
         {/* Navigator: previous season ← [label] → next season */}
         <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
           <button
             onClick={() => step(1)}
-            aria-label="الموسم التالي"
+            aria-label={t('seasons.nextSeason')}
             className="p-2 rounded-xl border border-border/30 bg-white/[0.03] text-muted-foreground active:scale-95"
           >
             <ChevronLeft size={16} />
@@ -268,7 +272,7 @@ export default function Seasons() {
 
           <button
             onClick={() => step(-1)}
-            aria-label="الموسم السابق"
+            aria-label={t('seasons.prevSeason')}
             className="p-2 rounded-xl border border-border/30 bg-white/[0.03] text-muted-foreground active:scale-95"
           >
             <ChevronRight size={16} />
@@ -279,9 +283,9 @@ export default function Seasons() {
         {pickerOpen && (
           <div className="px-3 pb-3 space-y-2 border-t border-border/20 pt-2.5">
             <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-muted-foreground">السنة</p>
+              <p className="text-[11px] font-bold text-muted-foreground">{t('seasons.year')}</p>
               <button onClick={() => navigate('/seasons/years')} className="text-[11px] font-bold text-primary">
-                كل السنوات ←
+                {t('seasons.allYears')}
               </button>
             </div>
 
@@ -328,7 +332,7 @@ export default function Seasons() {
                     )}
                     <span className="relative text-sm leading-none">{SEASON_EMOJI[s]}</span>
                     <span className="relative text-[11px] font-black" style={{ color: active ? 'rgb(var(--neon-rgb))' : 'hsl(var(--muted-foreground))' }}>
-                      {SEASON_LABELS[s]}
+                      {t(`season.${s}`)}
                     </span>
                   </button>
                 );
@@ -340,7 +344,7 @@ export default function Seasons() {
                 onClick={() => openView(getCurrentSeasonInfo())}
                 className="w-full py-2 rounded-xl text-[11px] font-bold border border-border/30 bg-white/[0.03] text-muted-foreground active:scale-[0.99]"
               >
-                العودة إلى الموسم الحالي
+                {t('seasons.backToCurrent')}
               </button>
             )}
           </div>
@@ -353,9 +357,9 @@ export default function Seasons() {
             <input
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder="بحث في هذا الموسم..."
+              placeholder={t('seasons.searchPlaceholder')}
               className="flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/40"
-              dir="rtl"
+              dir={dir}
             />
             {searchQuery && (
               <button onClick={() => setSearchQuery('')} className="text-muted-foreground">
@@ -366,18 +370,18 @@ export default function Seasons() {
           <select
             value={sortBy}
             onChange={e => { setSortBy(e.target.value); try { sessionStorage.setItem('zord_seasons_sort', e.target.value); } catch {} }}
-            aria-label="الترتيب"
+            aria-label={t('seasons.sortAria')}
             className="px-2 py-2 rounded-xl bg-muted/15 border border-border/20 text-[11px] text-foreground outline-none"
           >
-            <option value="popularity">الأكثر شعبية</option>
-            <option value="score">الأعلى تقييماً</option>
-            <option value="members">الأكثر متابعة</option>
-            <option value="title">أبجدياً</option>
+            <option value="popularity">{t('seasons.sort.popularity')}</option>
+            <option value="score">{t('seasons.sort.score')}</option>
+            <option value="members">{t('seasons.sort.members')}</option>
+            <option value="title">{t('seasons.sort.title')}</option>
           </select>
           <button
             onClick={refresh}
             className="p-2 rounded-xl bg-muted/15 border border-border/20 text-muted-foreground active:scale-95"
-            aria-label="تحديث"
+            aria-label={t('seasons.refresh')}
           >
             <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
           </button>
@@ -388,18 +392,18 @@ export default function Seasons() {
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-black text-foreground">
             {label} {SEASON_EMOJI[view.season]}
-            {isCurrent && <span className="mr-1.5 text-[10px] font-black px-1.5 py-0.5 rounded" style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))' }}>الحالي</span>}
+            {isCurrent && <span className="mr-1.5 text-[10px] font-black px-1.5 py-0.5 rounded" style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))' }}>{t('seasons.current')}</span>}
           </h3>
           {displayed.length > 0 && (
             <span className="text-[11px] font-bold text-muted-foreground">
-              {displayed.length}{hasMore ? '+' : ''} عنوان
+              {t('seasons.titleCount', { n: displayed.length, plus: hasMore ? '+' : '' })}
             </span>
           )}
         </div>
 
         {error && items.length > 0 && (
           <div className="mb-3">
-            <ListError message="تعذّر تحديث هذا الموسم" onRetry={() => fetchView(view, { force: true })} />
+            <ListError message={t('seasons.updateFailed')} onRetry={() => fetchView(view, { force: true })} />
           </div>
         )}
 
@@ -417,13 +421,13 @@ export default function Seasons() {
               onClick={() => fetchView(view, { force: true })}
               className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
             >
-              إعادة المحاولة
+              {t('seasons.retry')}
             </button>
           </div>
         ) : displayed.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">
             <p className="text-sm text-muted-foreground">
-              {searchQuery ? 'لا توجد نتائج للبحث' : 'لا توجد أعمال في هذا الموسم'}
+              {searchQuery ? t('seasons.noSearchResults') : t('seasons.noWorksThisSeason')}
             </p>
             {searchQuery && hasMore && (
               <button
@@ -433,7 +437,7 @@ export default function Seasons() {
                 style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 {searchAllLoading && <Loader2 size={12} className="animate-spin" />}
-                ابحث في كل الموسم
+                {t('seasons.searchWholeSeason')}
               </button>
             )}
             {!searchQuery && (
@@ -442,7 +446,7 @@ export default function Seasons() {
                 className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95"
                 style={{ background: '#DC143C' }}
               >
-                الموسم الحالي
+                {t('seasons.currentSeasonBtn')}
               </button>
             )}
           </div>
@@ -469,10 +473,10 @@ export default function Seasons() {
                     style={{ background: 'rgb(var(--neon-rgb))' }}
                   >
                     {searchAllLoading && <Loader2 size={12} className="animate-spin" />}
-                    ابحث في كل الموسم
+                    {t('seasons.searchWholeSeason')}
                   </button>
                 ) : (
-                  <p className="text-[11px] text-muted-foreground/60">تم البحث في كل الموسم</p>
+                  <p className="text-[11px] text-muted-foreground/60">{t('seasons.searchedWholeSeason')}</p>
                 )
               ) : loadingMore ? (
                 <Loader2 size={18} className="text-neon animate-spin" />
@@ -481,10 +485,10 @@ export default function Seasons() {
                   onClick={loadMore}
                   className="px-5 py-2 rounded-xl text-[11px] font-bold border border-border/40 bg-white/[0.03] text-muted-foreground active:scale-95"
                 >
-                  تحميل المزيد
+                  {t('seasons.loadMore')}
                 </button>
               ) : (
-                <p className="text-[11px] text-muted-foreground/60">تم تحميل جميع النتائج</p>
+                <p className="text-[11px] text-muted-foreground/60">{t('seasons.allResultsLoaded')}</p>
               )}
             </div>
           </>
@@ -495,6 +499,7 @@ export default function Seasons() {
 }
 
 function SeasonCard({ item, index, onClick }) {
+  const { t, lang } = useLang();
   const image = item.images?.jpg?.large_image_url || item.images?.jpg?.image_url;
   return (
     <PosterCard
@@ -503,9 +508,9 @@ function SeasonCard({ item, index, onClick }) {
       title={getDisplayTitle(item)}
       meta={item.year ? String(item.year) : ''}
       score={item.score}
-      topRight={item.type ? <span className="font-bold text-white">{typeLabelAr(item)}</span> : null}
+      topRight={item.type ? <span className="font-bold text-white">{typeLabelAr(item, lang)}</span> : null}
       isNew={!!item.airing}
-      newLabel="مستمر"
+      newLabel={t('seasons.ongoing')}
       onClick={onClick}
       onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id, item); }}
       onLongPress={() => openQuickActions(item, 'anime')}
