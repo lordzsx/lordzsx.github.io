@@ -1,7 +1,30 @@
 {
-  "last_updated": "2026-12-18T03:22:02+03:00",
-  "last_checked": "2026-12-18T03:22:02+03:00",
+  "last_updated": "2026-12-18T12:20:13+03:00",
+  "last_checked": "2026-12-18T12:20:13+03:00",
   "articles": [
+    {
+      "headline": "أنمي Bride of the Barrier Master يكشف عن ملصق وعرض ترويجي جديدين",
+      "summary": "كشف طاقم عمل أنمي Bride of the Barrier Master عن ملصق ترويجي رئيسي وعرض تشويقي جديد. كما أعلن العرض عن تفاصيل أغنية النهاية وانضمام ممثلين صوتيين إضافيين إلى طاقم العمل.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/bride-of-the-barrier-master-anime-unveils-key-visual-trailer-additional-cast-ending-theme-song/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197619-EZYu0cg8NADa.jpg",
+      "published_at": "2026-12-18T09:18:06+00:00",
+      "work": {
+        "malId": "62311",
+        "type": "anime",
+        "title": "Bride of the Barrier Master"
+      }
+    },
+    {
+      "headline": "الإعلان عن لعبة هواتف ذكية جديدة لسلسلة Yu Yu Hakusho",
+      "summary": "أعلنت السلسلة الشهيرة Yu Yu Hakusho رسمياً عن تطوير لعبة جديدة مخصصة للهواتف الذكية بعنوان Burning Spirit. تأتي اللعبة تحت الاسم الكامل Yu Yu Hakusho: Chojo Bujutsukai - BURNING SPIRIT - لتأخذ اللاعبين في تجربة قتالية جديدة.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/yu-yu-hakusho-announces-new-mobile-game-burning-spirit/",
+      "image_url": "https://static.animecorner.me/2026/12/1797579813-cb2f6e77dc96b7b97a3df1fe85458fd4-1024x576.png",
+      "published_at": "2026-12-18T08:05:04+00:00"
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Hoshitabi Shounen",
       "summary": "أُعلن رسمياً عن تحويل Hoshitabi Shounen إلى أنمي بعنوان Hoshitabi Shounen. الموعد المتوقع: 2027. الاستوديو: Ajiado.",
@@ -15,6 +38,29 @@
         "type": "anime",
         "title": "Hoshitabi Shounen"
       }
+    },
+    {
+      "headline": "طرح الفيديو الموسيقي لشارة بداية الموسم الثاني من أنمي The Ramparts of Ice",
+      "summary": "أطلقت فرقة الروك اليابانية THE BEAT GARDEN فيديو كليب بنسخة الأنمي لأغنيتها المنفردة Escort. وتُعد هذه الأغنية شارة البداية الرسمية للموسم الثاني من أنمي The Ramparts of Ice.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/18/the-ramparts-of-ice-season-2-opening-song-anime-version-music-video-the-beat-garden",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/f81db1b68a/the-beat-garden-escort-anime-mv.png",
+      "published_at": "2026-12-18T01:40:00+00:00",
+      "work": {
+        "malId": "60852",
+        "type": "anime",
+        "title": "The Ramparts of Ice"
+      }
+    },
+    {
+      "headline": "فيلم King of Prism يكشف عن عرض ترويجي للمسارات الجديدة",
+      "summary": "نشر الموقع الرسمي لسلسلة KING OF PRISM عرضاً ترويجياً جديداً لفيلم KING OF PRISM: Your Endless Call. يستعرض الفيديو مسارين إضافيين سيتم إدراجهما ضمن عروض الإعادة الخاصة المقررة في السينما اليابانية.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/18/king-of-prism-your-endless-call-anime-movie-new-route-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/fadc3e7f81/king-of-prisim-your-endless-call-new-route-trailer.png",
+      "published_at": "2026-12-18T00:38:00+00:00"
     },
     {
       "headline": "اختيار المخرج جاي إيه بايونا لإخراج فيلم هجوم العمالقة",
@@ -35,6 +81,20 @@
       "published_at": "2026-12-17T17:24:00+00:00"
     },
     {
+      "headline": "عرض ترويجي جديد للموسم الثاني من أنمي The Fable يستعرض شارة النهاية",
+      "summary": "كشف القائمون على الموسم الثاني من أنمي The Fable عن فيديو ترويجي ثانٍ يسلط الضوء على أحداث الموسم المرتقب. ويتضمن العرض مقطعاً من أغنية شارة النهاية الجديدة بعنوان DIAMOND من أداء فرقة OKAMOTO'S.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/the-fable-season-2-anime-trailer-okamotos-ending-song",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/bb627fd2df/fable-s2-pv2.jpeg",
+      "published_at": "2026-12-17T17:04:00+00:00",
+      "work": {
+        "malId": "55911",
+        "type": "anime",
+        "title": "The Fable"
+      }
+    },
+    {
       "headline": "أنمي كاريزما يكشف عن عرض شخصية ريكاي كوساناغي",
       "summary": "أصدر طاقم العمل للأنمي المتنوع القادم كاريزما عرضاً تشويقياً جديداً يستعرض شخصية ريكاي كوساناغي الذي يحمل كاريزما النظام. من المقرر أن يبدأ عرض العمل الفني على الشاشات في السابع من شهر يناير المقبل بمشاركة مؤدي الدويتو الأصلي.",
       "category": "أنمي",
@@ -47,6 +107,15 @@
         "type": "anime",
         "title": "Charisma Picnic"
       }
+    },
+    {
+      "headline": "أنمي Giant Ojo-sama يكشف عن انضمام هيروكي توتشي لطاقم الأصوات",
+      "summary": "أعلن الموقع الرسمي للأنمي المتلفز القادم Giant Ojo-sama عن انضمام الممثل الصوتي هيروكي توتشي لتأدية دور شخصية أوريهيتو فوجيدو. كما تم الكشف عن تفاصيل شارة النهاية للعمل المقرر انطلاقه في شهر يناير القادم.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/giant-ojo-sama-anime-hiroki-tochi-cast",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/20c6cefdb8/giant-ojo-sama-fujido.png",
+      "published_at": "2026-12-17T16:31:00+00:00"
     },
     {
       "headline": "أنمي جديد معلن عنه: Window between us",
@@ -388,6 +457,15 @@
       "published_at": "2026-12-16T16:56:53+00:00"
     },
     {
+      "headline": "الكشف عن عرض جديد وموعد انطلاق سلسلة أفلام Code Geass Star Chaser Aspal",
+      "summary": "أعلن مشروع الأنمي Code Geass Star Chaser Aspal عن إطلاق مقطع دعائي جديد كشف من خلاله عن سبعة ممثلين صوتيين إضافيين. ومن المقرر أن تنطلق سلسلة الأفلام المكونة من أربعة أجزاء في دور العرض السينمائي بدءاً من 5 مارس.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/code-geass-star-chaser-aspal-reveals-new-trailer-seven-additional-cast-members-and-march-5-premiere/",
+      "image_url": "https://static.animecorner.me/2026/12/1797438003-0f1d061b1ccfba5a4618d37de201b58e.png",
+      "published_at": "2026-12-16T16:32:41+00:00"
+    },
+    {
       "headline": "أنمي The Greatest Magicmaster's Retirement Plan يكشف عن عرضه الأول وموعد عرضه",
       "summary": "كشف الموقع الرسمي لأنمي The Greatest Magicmaster's Retirement Plan عن مقطع دعائي جديد يحدد موعد العرض في أبريل 2027. كما انضمت يوكي كواهارا إلى طاقم العمل لتؤدي دور الشخصية أليس تيلاك.",
       "category": "أنمي",
@@ -640,6 +718,24 @@
         "type": "anime",
         "title": "Juuheisou-gata Joshikousei"
       }
+    },
+    {
+      "headline": "تحديد موعد العرض الأمريكي لفيلم Chiikawa the Movie في أبريل 2027",
+      "summary": "حصلت شركة التوزيع GKIDS على حقوق عرض فيلم الأنمي Chiikawa the Movie: The Secret of the Mermaid Island في أمريكا الشمالية. وقد حُدد موعد انطلاق عرضه في صالات السينما بتاريخ 9 أبريل 2027.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/chiikawa-the-movie-the-secret-of-the-mermaid-island-gets-north-american-release-in-april-2027/",
+      "image_url": "https://static.animecorner.me/2026/12/1797356776-75716a3535f7a61496e68d9d3756df77.png",
+      "published_at": "2026-12-15T17:53:56+00:00"
+    },
+    {
+      "headline": "كرانشي رول تكشف عن قائمة عروض شتاء 2027 بأكثر من 50 عملاً",
+      "summary": "أعلنت منصة البث كرانشي رول عن قائمتها الكاملة لموسم أنمي شتاء 2027 متضمنة ما يزيد عن خمسين عملاً بين سلاسل جديدة ومواسم عائدة. تتيح القائمة تشكيلة ضخمة من الأعمال المتنوعة لمتابعي الأنمي حول العالم.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/crunchyroll-announces-winter-2027-anime-lineup-featuring-over-50-new-and-returning-titles/",
+      "image_url": "https://static.animecorner.me/2026/12/1797355944-290f6c14af1c232cf17cd5811a76a70d-1024x576.png",
+      "published_at": "2026-12-15T17:33:13+00:00"
     },
     {
       "headline": "كرانشي رول تعلن عن قائمة أنميات موسم شتاء 2027",
@@ -2190,92 +2286,6 @@
       "source_url": "https://myanimelist.net/news/75037333?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796811167-7595b748f68236d734737d8f2e984552.jpeg",
       "published_at": "2026-12-09T10:13:40+00:00"
-    },
-    {
-      "headline": "أنمي Jirai nan desu ka? Chihara-san يستعرض شارات العمل في أول مقطع ترويجي",
-      "summary": "كشف الموقع الرسمي لأنمي ?Jirai nan desu ka? Chihara-san عن العرض الترويجي الرئيسي وأعضاء جدد في طاقم التمثيل بالإضافة إلى أغاني الشارة الرسمية. ويقتبس العمل مانغا كوميدية رومانسية شهيرة مع خطة لبثه عبر 28 محطة تلفزيونية.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75037239?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796808365-32533b5213fb52a45246a9866796209b.jpeg",
-      "published_at": "2026-12-09T09:27:58+00:00"
-    },
-    {
-      "headline": "الإعلان رسمياً عن فيلم حي مقتبس من أنمي Shirobako في ربيع 2027",
-      "summary": "أعلنت شركة Toei Video عن إنتاج فيلم روائي حي مقتبس من أنمي Shirobako الأصلي لاستوديو P.A. Works مع افتتاحه في دور السينما اليابانية بربيع 2027. وسيشرف الاستوديو الأصلي على كتابة السيناريو وضبط تفاصيل الإنتاج.",
-      "category": "أفلام",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75037109?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796802778-ba21e37e9fb54ed4b635a2baec393add.jpeg",
-      "published_at": "2026-12-09T07:54:09+00:00"
-    },
-    {
-      "headline": "أنمي الفانتازيا Cheat Fuyo يكشف عن ممثلي أصوات جدد",
-      "summary": "أعلن الحساب الرسمي لأنمي الفانتازيا المعروف اختصاراً باسم Cheat Fuyo عن انضمام مجموعة جديدة من ممثلي الأصوات لتجسيد شخصيات القصة الإضافية. وتستند القصة إلى سلسلة الروايات الخفيفة التي تتناول حياة ساحر الدعم بعد طرده من فريقه.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75037045?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796800209-38670e1c2632c452c886f65bed254537.jpeg",
-      "published_at": "2026-12-09T07:10:41+00:00",
-      "work": {
-        "malId": "63431",
-        "type": "anime",
-        "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
-      }
-    },
-    {
-      "headline": "فرقة SPYAIR تطلق ملخصاً كرتونياً لألبومها الموسيقي الخاص بأغاني الأنمي",
-      "summary": "شاركت فرقة الروك اليابانية SPYAIR مقطع فيديو ترويجي مجمع لألبومها الجديد الذي يضم 17 شارة أنمي قُدمت بين عامي 2010 و2026. يستعرض الفيديو ست مقاطع غنائية مصحوبة برسوم متحركة تستعرض أعضاء الفرقة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/spyair-best-of-anime-compilation-album-special-animated-digest-video",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/98912363cb/spyair-best-of-anime-mv.png",
-      "published_at": "2026-12-09T02:18:00+00:00"
-    },
-    {
-      "headline": "مانغا The Seven Deadly Sins: Four Knights of the Apocalypse تدخل الأرك الأخير",
-      "summary": "أُعلن رسمياً عن دخول مانغا Four Knights of the Apocalypse، وهي التكملة المباشرة لفرنشايز خطايا السبع المميتة، في أركها الأخير ابتداءً من 23 ديسمبر. تشهد الأحداث تصاعداً كبيراً مع اقتراب المانغا من محطتها الختامية.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/the-seven-deadly-sins-four-knights-of-the-apocalypse-manga-to-enter-final-arc/.244608",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG6/cms/news.5/185458/four-knights-01.jpeg",
-      "published_at": "2026-12-09T01:38:53+00:00"
-    },
-    {
-      "headline": "تأجيل إطلاق لعبة Corpse Party II: Darkness Distortion والإعلان عن نسخة نينتندو سويتش 2",
-      "summary": "تقرر تأجيل موعد إطلاق لعبة الرعب Corpse Party II: Darkness Distortion إلى 22 يوليو 2027 بعد أن كان مأمولاً إطلاقها في 2026. كما تم الإعلان عن كشف نسخة رقمية مخصصة لمنصة نينتندو سويتش 2 لتنضم إلى بقية المنصات.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/corpse-party-ii-darkness-distortion-delayed-switch-2-version-added",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/9af0acdfa2/corpse-party-2-date.jpg",
-      "published_at": "2026-12-09T01:22:00+00:00"
-    },
-    {
-      "headline": "فيلم Rascal Does Not Dream of a Dear Friend يحقق أعلى إيرادات في تاريخ السلسلة",
-      "summary": "حقّق فيلم الأنمي الجديد Rascal Does Not Dream of a Dear Friend إنجازاً قياسياً بتتويجه كأعلى الأفلام إيراداً في السلسلة، حيث تجاوزت أرباحه 570 مليون ين في شباك التذاكر الياباني. وتستعد كرانشي رول وسوني لإطلاقه عالمياً في فبراير 2027.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/rascal-does-not-dream-of-a-dear-friend-anime-film-franchise-highest-box-office-gross",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/01cc280696/rascal-does-not-dream-of-a-dear-friend.jpg",
-      "published_at": "2026-12-09T01:15:00+00:00"
-    },
-    {
-      "headline": "مؤلفة The Invisible Man and His Soon-to-Be Wife تطلق مانغا جديدة",
-      "summary": "بدأت المانغاكا إيواتوبينيكو نشر سلسلة مانغا جديدة بعنوان Ōkami Onii-san to Issho. تأتي هذه الخطوة بعد النجاح الذي حققته أعمالها السابقة في تصنيف الشريحة من الحياة والكوميديا.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/the-invisible-man-and-his-soon-to-be-wife-iwatobineko-launches-new-manga/.244579",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gB2/cms/news.10/244579/ookami.jpg",
-      "published_at": "2026-12-09T00:00:00+00:00"
-    },
-    {
-      "headline": "شركة GKIDS تحصل على حقوق توزيع فيلم الأنمي الأصلي ghost في أمريكا الشمالية",
-      "summary": "أعلنت شركة GKIDS عن استحواذها على حقوق عرض وتوزيع فيلم الأنمي السينمائي الأصلي ghost للمخرج شينغو ناتسومي واستوديو مادهاوس. من المقرر عرض الفيلم في صالات السينما بأمريكا الشمالية خلال عام 2027.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/gkids-licenses-shingo-natsume-and-madhouses-original-anime-movie-ghost-for-2027-release-in-north-america/",
-      "image_url": "https://static.animecorner.me/2026/12/1796772029-3d0a2c6caff09adc4a3ee1bc0ac26697-1024x576.png",
-      "published_at": "2026-12-08T23:36:33+00:00"
     }
   ]
 }
