@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 const MAX_LOG = 30;
 
@@ -26,6 +27,7 @@ export function addToActivityLog(item) {
 
 export default function ActivityLog() {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   const [tab, setTab] = useState('anime');
   const [log, setLog] = useState(() => getLog());
 
@@ -55,12 +57,12 @@ export default function ActivityLog() {
   };
 
   return (
-    <div className="p-4 lg:p-6 pb-28 lg:pb-10" dir="rtl">
+    <div className="p-4 lg:p-6 pb-28 lg:pb-10" dir={dir}>
       {/* Header */}
       <div className="flex items-center justify-between mb-1">
         <div>
-          <h2 className="text-lg font-black text-foreground">سجل النشاط</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{log.length}/30 عمل فريد</p>
+          <h2 className="text-lg font-black text-foreground">{t('activity.title')}</h2>
+          <p className="text-xs text-muted-foreground mt-0.5">{t('activity.countOf', { n: log.length })}</p>
         </div>
         <div className="text-right">
           <span className="text-xs font-bold text-crimson">{log.length}/30</span>
@@ -81,20 +83,20 @@ export default function ActivityLog() {
       {/* Tabs */}
       <div className="flex items-center gap-2 mb-4">
         {[
-          { key: 'anime', label: 'الأنمي', count: animeLog.length },
-          { key: 'manga', label: 'المانجا', count: mangaLog.length },
-        ].map(t => (
+          { key: 'anime', label: t('activity.tab.anime'), count: animeLog.length },
+          { key: 'manga', label: t('activity.tab.manga'), count: mangaLog.length },
+        ].map(tabInfo => (
           <button
-            key={t.key}
-            onClick={() => setTab(t.key)}
+            key={tabInfo.key}
+            onClick={() => setTab(tabInfo.key)}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all border ${
-              tab === t.key
+              tab === tabInfo.key
                 ? 'bg-crimson text-white border-crimson'
                 : 'bg-muted/20 text-muted-foreground border-border/30'
             }`}
           >
-            {t.label}
-            <span className={`text-[10px] font-black ${tab === t.key ? 'text-white/80' : 'text-muted-foreground/60'}`}>{t.count}</span>
+            {tabInfo.label}
+            <span className={`text-[10px] font-black ${tab === tabInfo.key ? 'text-white/80' : 'text-muted-foreground/60'}`}>{tabInfo.count}</span>
           </button>
         ))}
         {displayed.length > 0 && (
@@ -103,7 +105,7 @@ export default function ActivityLog() {
             className="mr-auto flex items-center gap-1 px-3 py-1.5 rounded-xl text-[10px] font-bold text-destructive/70 border border-destructive/20 hover:bg-destructive/10 transition-all"
           >
             <Trash2 size={11} />
-            مسح الكل
+            {t('activity.clearAll')}
           </button>
         )}
       </div>
@@ -112,8 +114,8 @@ export default function ActivityLog() {
       {displayed.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 gap-3">
           <Clock size={40} className="text-muted-foreground/20" />
-          <p className="text-sm text-muted-foreground">لا يوجد سجل نشاط بعد</p>
-          <p className="text-xs text-muted-foreground/50">افتح أي عمل لتظهر هنا</p>
+          <p className="text-sm text-muted-foreground">{t('activity.empty.title')}</p>
+          <p className="text-xs text-muted-foreground/50">{t('activity.empty.subtitle')}</p>
         </div>
       ) : (
         <div className="space-y-2.5">
@@ -160,7 +162,7 @@ export default function ActivityLog() {
               <div className="flex-shrink-0 flex flex-col items-end justify-center gap-2">
                 <button className="flex items-center gap-1 text-[10px] text-crimson font-bold group-hover:text-crimson transition-colors">
                   <Play size={10} fill="currentColor" />
-                  استكمال
+                  {t('activity.resume')}
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }}

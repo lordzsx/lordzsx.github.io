@@ -643,6 +643,16 @@ export const STRINGS = {
     'notifSettings.quiet.note': 'تصل الإشعارات بصمت، ولا يُرسل تذكير ما قبل العرض ولا الملخص الأسبوعي خلالها.',
     'notifSettings.errors.title': 'سجل الأخطاء ({n})',
     'notifSettings.errors.clear': 'مسح السجل',
+
+    // ActivityLog page
+    'activity.title': 'سجل النشاط',
+    'activity.countOf': '{n}/30 عمل فريد',
+    'activity.tab.anime': 'الأنمي',
+    'activity.tab.manga': 'المانجا',
+    'activity.clearAll': 'مسح الكل',
+    'activity.empty.title': 'لا يوجد سجل نشاط بعد',
+    'activity.empty.subtitle': 'افتح أي عمل لتظهر هنا',
+    'activity.resume': 'استكمال',
   },
   en: {
     'nav.home': 'Home',
@@ -1178,5 +1188,15 @@ export const STRINGS = {
     'notifSettings.quiet.note': 'Notifications still arrive silently; no pre-airing reminder or weekly digest is sent during this time.',
     'notifSettings.errors.title': 'Error log ({n})',
     'notifSettings.errors.clear': 'Clear log',
+
+    // ActivityLog page
+    'activity.title': 'Activity log',
+    'activity.countOf': '{n}/30 unique works',
+    'activity.tab.anime': 'Anime',
+    'activity.tab.manga': 'Manga',
+    'activity.clearAll': 'Clear all',
+    'activity.empty.title': 'No activity yet',
+    'activity.empty.subtitle': 'Open any work to see it here',
+    'activity.resume': 'Resume',
   },
 };

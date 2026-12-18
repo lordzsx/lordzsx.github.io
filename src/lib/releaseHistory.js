@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.39',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة ثامنة عشرة من الترجمة: صفحة سجل النشاط.',
+    features: [
+      'صفحة سجل النشاط: العنوان، عداد الأعمال، تبويبا الأنمي/المانجا، زر مسح الكل، رسالة عدم وجود سجل، وزر الاستكمال أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.38',
     date: '2026-12-18',
     status: 'published',
