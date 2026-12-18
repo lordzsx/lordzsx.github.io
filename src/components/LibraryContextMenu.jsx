@@ -3,6 +3,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Eye, CheckCircle, Clock, Pause, Trash2, Heart, X } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection } from '../lib/storage';
+import { useLang } from '../lib/i18n';
 
 const ANIME_ACTIONS = [
   { value: 'يشاهد حالياً',   icon: Eye,         dotClass: 'bg-green-400',  textClass: 'text-green-400' },
@@ -20,7 +21,23 @@ const MANGA_ACTIONS = [
   { value: 'متروك',           icon: Trash2,       dotClass: 'bg-gray-500',   textClass: 'text-gray-500' },
 ];
 
+// Status value is the internal matching/storage key (never translate); this
+// only maps it to a display label, same pattern as QuickActionsHost.
+function statusLabel(status, t) {
+  const map = {
+    'يشاهد حالياً': t('library.status.watching'),
+    'يقرأ حالياً': t('library.status.reading'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'قراءة لاحقاً': t('library.status.planToRead'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+  };
+  return map[status] || status;
+}
+
 export default function LibraryContextMenu({ children, malId, title, imageUrl, score, section = 'anime' }) {
+  const { t, dir } = useLang();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const timerRef = useRef(null);
@@ -127,7 +144,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
             transition={{ duration: 0.1 }}
             className="fixed z-[61] w-56 rounded-2xl bg-[#1c1c1c] border border-border/30 shadow-2xl overflow-hidden"
             style={{ top: menuY, left: menuX }}
-            dir="rtl"
+            dir={dir}
           >
               {ACTIONS.map(({ value, icon: Icon, dotClass, textClass }) => {
                 const active = currentStatus === value;
@@ -136,7 +153,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
                     className={`flex items-center gap-3 w-full px-4 py-3 hover:bg-white/5 transition-all ${active ? 'bg-white/5' : ''}`}
                   >
                     <Icon size={15} className={`flex-shrink-0 ${active ? textClass : 'text-white/50'}`} />
-                    <span className={`text-sm font-bold flex-1 text-right ${active ? textClass : 'text-white/70'}`}>{value}</span>
+                    <span className={`text-sm font-bold flex-1 text-right ${active ? textClass : 'text-white/70'}`}>{statusLabel(value, t)}</span>
                     {active && <span className={`text-[10px] font-black ${textClass}`}>✓</span>}
                   </button>
                 );
@@ -145,7 +162,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
               <button onClick={applyFavorite}
                 className="flex items-center gap-3 w-full px-4 py-3 hover:bg-white/5 transition-all">
                 <Heart size={15} className="text-red-400 flex-shrink-0" />
-                <span className="text-sm font-bold text-white/70">المفضلة (تبديل)</span>
+                <span className="text-sm font-bold text-white/70">{t('libraryContextMenu.toggleFavorite')}</span>
               </button>
               {existing && (
                 <>
@@ -153,7 +170,7 @@ export default function LibraryContextMenu({ children, malId, title, imageUrl, s
                   <button onClick={applyRemove}
                     className="flex items-center gap-3 w-full px-4 py-3 hover:bg-red-500/5 transition-all">
                     <X size={15} className="text-red-400/70" />
-                    <span className="text-sm font-bold text-red-400/80">إزالة من المكتبة</span>
+                    <span className="text-sm font-bold text-red-400/80">{t('libraryContextMenu.removeFromLibrary')}</span>
                   </button>
                 </>
               )}

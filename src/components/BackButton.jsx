@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const HOME_PATHS = ['/', '/index.html'];
 
@@ -15,6 +16,7 @@ const HOME_PATHS = ['/', '/index.html'];
  * otherwise land on the home screen instead of leaving the app.
  */
 export default function BackButton() {
+  const { t } = useLang();
   const navigate = useNavigate();
   const { pathname } = useLocation();
 
@@ -37,8 +39,8 @@ export default function BackButton() {
     <button
       type="button"
       onClick={goBack}
-      aria-label="رجوع"
-      title="رجوع"
+      aria-label={t('backButton.back')}
+      title={t('backButton.back')}
       className="fixed z-[70] grid place-items-center w-9 h-9 rounded-full text-white
                  border border-white/20 bg-black/70 backdrop-blur-md
                  shadow-[0_8px_22px_rgba(0,0,0,0.55)] active:scale-90

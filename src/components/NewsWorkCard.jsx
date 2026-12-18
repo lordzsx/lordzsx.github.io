@@ -5,21 +5,43 @@ import { jikanGet } from '@/lib/jikan';
 import { getSynopsisAr } from '@/lib/synopsisAr';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { typeLabelAr } from '@/lib/workKind';
+import { useLang } from '@/lib/i18n';
 
-const STATUS_AR = {
-  'Finished Airing': 'مكتمل', 'Currently Airing': 'يُعرض حالياً', 'Not yet aired': 'لم يُعرض بعد',
-  Finished: 'مكتمل', Publishing: 'مستمر', 'Not yet published': 'لم يصدر بعد', 'On Hiatus': 'متوقف مؤقتاً', Discontinued: 'متوقف',
-};
-const SEASON_AR = { winter: 'الشتاء', spring: 'الربيع', summer: 'الصيف', fall: 'الخريف' };
+// Jikan release-status value -> display label (pure display mapping, never
+// compared against anything; the Jikan string itself stays the lookup key).
+function statusLabel(status, t) {
+  const map = {
+    'Finished Airing': t('newsWorkCard.status.finishedAiring'),
+    'Currently Airing': t('newsWorkCard.status.currentlyAiring'),
+    'Not yet aired': t('newsWorkCard.status.notYetAired'),
+    Finished: t('newsWorkCard.status.finished'),
+    Publishing: t('newsWorkCard.status.publishing'),
+    'Not yet published': t('newsWorkCard.status.notYetPublished'),
+    'On Hiatus': t('newsWorkCard.status.onHiatus'),
+    Discontinued: t('newsWorkCard.status.discontinued'),
+  };
+  return map[status] || status;
+}
+// Jikan season value -> display label (pure display mapping).
+function seasonLabel(season, t) {
+  const map = {
+    winter: t('newsWorkCard.season.winter'),
+    spring: t('newsWorkCard.season.spring'),
+    summer: t('newsWorkCard.season.summer'),
+    fall: t('newsWorkCard.season.fall'),
+  };
+  return map[season] || season;
+}
 
-function fmtDate(iso) {
+function fmtDate(iso, lang) {
   if (!iso) return null;
-  try { return new Date(iso).toLocaleDateString('ar', { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return null; }
+  try { return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar', { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return null; }
 }
 
 /** Kunaiu-style "about the work" card shown under an anime/manga news article. */
 export default function NewsWorkCard({ work }) {
   const navigate = useNavigate();
+  const { t, lang } = useLang();
   const [d, setD] = useState(null);
   const [ar, setAr] = useState(null);
   const type = work.type === 'manga' ? 'manga' : 'anime';
@@ -43,8 +65,8 @@ export default function NewsWorkCard({ work }) {
 
   const isAnime = type === 'anime';
   const cover = d.images?.jpg?.large_image_url || d.images?.jpg?.image_url;
-  const start = fmtDate(isAnime ? d.aired?.from : d.published?.from);
-  const end = fmtDate(isAnime ? d.aired?.to : d.published?.to);
+  const start = fmtDate(isAnime ? d.aired?.from : d.published?.from, lang);
+  const end = fmtDate(isAnime ? d.aired?.to : d.published?.to, lang);
   const maker = isAnime ? (d.studios || []).map(s => s.name).join('، ') : (d.authors || []).map(s => s.name.replace(/,\s*/, ' ')).join('، ');
   const count = isAnime ? d.episodes : d.chapters;
   const rels = Array.isArray(d.relations) ? d.relations : [];
@@ -55,13 +77,13 @@ export default function NewsWorkCard({ work }) {
   const syn = (ar || d.synopsis || '').replace(/\[Written by MAL Rewrite\]/g, '').trim();
 
   const facts = [
-    [Tv, isAnime ? 'النوع' : 'النوع', typeLabelAr(d)],
-    [Calendar, 'بدأ في', start ? `${start}${d.season && d.year && isAnime ? ` (${SEASON_AR[d.season] || d.season} ${d.year})` : ''}` : null],
-    [Calendar, 'انتهى في', end],
-    [isAnime ? Building2 : User, isAnime ? 'الاستوديو' : 'المؤلف', maker],
-    [Layers, isAnime ? 'عدد الحلقات' : 'عدد الفصول', count ? String(count) : null],
-    [BookOpen, 'الحالة', STATUS_AR[d.status] || d.status],
-    [Star, 'التقييم', d.score ? String(d.score) : null],
+    [Tv, t('newsWorkCard.fact.type'), typeLabelAr(d)],
+    [Calendar, t('newsWorkCard.fact.startedOn'), start ? `${start}${d.season && d.year && isAnime ? ` (${seasonLabel(d.season, t)} ${d.year})` : ''}` : null],
+    [Calendar, t('newsWorkCard.fact.endedOn'), end],
+    [isAnime ? Building2 : User, isAnime ? t('newsWorkCard.fact.studio') : t('newsWorkCard.fact.author'), maker],
+    [Layers, isAnime ? t('newsWorkCard.fact.episodeCount') : t('newsWorkCard.fact.chapterCount'), count ? String(count) : null],
+    [BookOpen, t('newsWorkCard.fact.status'), statusLabel(d.status, t)],
+    [Star, t('newsWorkCard.fact.score'), d.score ? String(d.score) : null],
   ].filter(f => f[2]);
 
   const RelRow = ({ label, list }) => list.length ? (
@@ -81,7 +103,7 @@ export default function NewsWorkCard({ work }) {
       <div className="flex gap-3.5 p-4">
         {cover && <img decoding="async" src={cover} alt="" loading="lazy" className="w-24 aspect-[2/3] rounded-xl object-cover flex-shrink-0" />}
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold text-emerald-400 mb-1">عن {isAnime ? 'الأنمي' : 'المانجا'}</p>
+          <p className="text-[10px] font-bold text-emerald-400 mb-1">{isAnime ? t('newsWorkCard.aboutAnime') : t('newsWorkCard.aboutManga')}</p>
           <h3 className="text-[15px] font-black text-white leading-snug" dir="auto">{getDisplayTitle(d)}</h3>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(d.genres || []).slice(0, 5).map(g => <span key={g.mal_id} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/[0.07] text-white/70">{g.name}</span>)}
@@ -91,8 +113,8 @@ export default function NewsWorkCard({ work }) {
 
       {(prequels.length > 0 || parent.length > 0 || sequels.length > 0) && (
         <div className="px-4 pb-3 space-y-1.5">
-          <RelRow label={prequels.length ? 'تكملة لـ' : 'مرتبط بـ'} list={prequels.length ? prequels : parent} />
-          <RelRow label="تليه تكملة" list={sequels} />
+          <RelRow label={prequels.length ? t('newsWorkCard.relation.prequelOf') : t('newsWorkCard.relation.relatedTo')} list={prequels.length ? prequels : parent} />
+          <RelRow label={t('newsWorkCard.relation.followedBySequel')} list={sequels} />
         </div>
       )}
 
@@ -109,13 +131,13 @@ export default function NewsWorkCard({ work }) {
 
       {syn && (
         <div className="px-4 pb-4">
-          <p className="text-[10px] font-bold text-white/40 mb-1">القصة</p>
+          <p className="text-[10px] font-bold text-white/40 mb-1">{t('newsWorkCard.story')}</p>
           <p className="text-[12.5px] leading-[1.9] text-white/75 line-clamp-6" dir="auto">{syn}</p>
         </div>
       )}
 
       <button onClick={() => go(type, work.malId)} className="w-full h-12 flex items-center justify-center gap-2 border-t border-white/[0.06] text-[13px] font-black text-emerald-400 active:bg-white/[0.03]">
-        فتح صفحة العمل <ArrowLeft size={15} />
+        {t('newsWorkCard.openWorkPage')} <ArrowLeft size={15} />
       </button>
     </section>
   );

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Share2, ChevronLeft, ChevronRight, Loader2, Check } from 'lucide-react';
 import { saveImage } from '@/lib/saveImage';
+import { useLang } from '@/lib/i18n';
 
 /**
  * Full-screen image viewer. Pass `images` (array) for a gallery — swipe or use
@@ -9,6 +10,7 @@ import { saveImage } from '@/lib/saveImage';
  * the device (share sheet on phones → "Save image").
  */
 export default function ImageViewer({ imageUrl, images, title, open, onClose, startIndex = 0 }) {
+  const { t, dir } = useLang();
   const list = (images && images.length ? images : [imageUrl]).filter(Boolean);
   const [i, setI] = useState(startIndex);
   const [saving, setSaving] = useState('idle'); // idle | busy | done | error
@@ -37,7 +39,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
   };
   const share = async () => {
     try {
-      if (navigator.share) await navigator.share({ title: title || 'صورة', url: cur });
+      if (navigator.share) await navigator.share({ title: title || t('imageViewer.image'), url: cur });
       else await navigator.clipboard.writeText(cur);
     } catch { /* cancelled */ }
   };
@@ -46,7 +48,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
     <AnimatePresence>
       {open && cur && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[180] flex flex-col bg-black/95" dir="rtl" onClick={onClose}
+          className="fixed inset-0 z-[180] flex flex-col bg-black/95" dir={dir} onClick={onClose}
           onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
           onTouchEnd={(e) => {
             if (touch.current == null) return;
@@ -55,13 +57,13 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
             if (Math.abs(dx) > 50) setI(x => (dx > 0 ? Math.min(list.length - 1, x + 1) : Math.max(0, x - 1)));
           }}>
           <div className="flex items-center justify-between gap-2 px-4 z-10" style={{ paddingTop: 'calc(var(--safe-top, 0px) + 14px)' }} onClick={e => e.stopPropagation()}>
-            <button onClick={onClose} aria-label="إغلاق" className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><X size={18} className="text-white" /></button>
+            <button onClick={onClose} aria-label={t('imageViewer.close')} className="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center"><X size={18} className="text-white" /></button>
             {list.length > 1 && <span className="text-white/70 text-xs font-bold tabular-nums" dir="ltr">{i + 1} / {list.length}</span>}
             <div className="flex gap-2">
-              <button onClick={share} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/15"><Share2 size={14} /> مشاركة</button>
+              <button onClick={share} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/15"><Share2 size={14} /> {t('imageViewer.share')}</button>
               <button onClick={download} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl text-white text-xs font-bold" style={{ background: '#DC143C' }}>
                 {saving === 'busy' ? <Loader2 size={14} className="animate-spin" /> : saving === 'done' ? <Check size={14} /> : <Download size={14} />}
-                {saving === 'done' ? 'تم الحفظ' : saving === 'error' ? 'تعذّر الحفظ' : 'تنزيل'}
+                {saving === 'done' ? t('imageViewer.saved') : saving === 'error' ? t('imageViewer.saveFailed') : t('imageViewer.download')}
               </button>
             </div>
           </div>
@@ -72,9 +74,9 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
               className="max-w-full max-h-full object-contain rounded-xl shadow-2xl" />
             {list.length > 1 && (
               <>
-                <button onClick={(e) => { e.stopPropagation(); setI(x => Math.max(0, x - 1)); }} disabled={i === 0} aria-label="السابق"
+                <button onClick={(e) => { e.stopPropagation(); setI(x => Math.max(0, x - 1)); }} disabled={i === 0} aria-label={t('imageViewer.previous')}
                   className="hidden sm:flex absolute right-3 w-11 h-11 rounded-full bg-white/10 items-center justify-center text-white disabled:opacity-20"><ChevronRight size={22} /></button>
-                <button onClick={(e) => { e.stopPropagation(); setI(x => Math.min(list.length - 1, x + 1)); }} disabled={i === list.length - 1} aria-label="التالي"
+                <button onClick={(e) => { e.stopPropagation(); setI(x => Math.min(list.length - 1, x + 1)); }} disabled={i === list.length - 1} aria-label={t('imageViewer.next')}
                   className="hidden sm:flex absolute left-3 w-11 h-11 rounded-full bg-white/10 items-center justify-center text-white disabled:opacity-20"><ChevronLeft size={22} /></button>
               </>
             )}
@@ -85,7 +87,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
               {list.map((u, k) => (
                 <button key={u + k} onClick={() => setI(k)} className={`relative flex-shrink-0 w-12 h-16 rounded-lg overflow-hidden border-2 ${k === i ? 'border-[#DC143C]' : 'border-transparent opacity-60'}`}>
                   <img decoding="async" src={u} alt="" loading="lazy" className="w-full h-full object-cover" />
-                  {k === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-white font-bold">الأحدث</span>}
+                  {k === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-white font-bold">{t('imageViewer.latest')}</span>}
                 </button>
               ))}
             </div>

@@ -56,6 +56,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
 // "تابع من حيث توقفت" — split by medium and synced to the signed-in account.
 export default function ContinueRow() {
   const navigate = useNavigate();
+  const { t } = useLang();
   const { user } = useAuth();
   const [items, setItems] = useState(() => getContinue());
 

@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Trophy, Lock } from 'lucide-react';
 import { RANKS } from '@/lib/ranks';
+import { useLang } from '@/lib/i18n';
 
 /**
  * بطاقة الرتبة: التقدم الحالي + متطلبات الرتبة التالية + معرض كل الرتب.
  */
 export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank, xpInRank, xpForNext, totalXP, completedWorks }) {
+  const { t } = useLang();
   const [showGallery, setShowGallery] = useState(false);
 
   return (
@@ -15,7 +17,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
         <div className="flex items-center justify-between mb-3">
           <div>
             <p className="text-sm font-black" style={{ color: rank.color }}>
-              {rank.label} {levelLabel && `· المستوى ${levelLabel}`}
+              {rank.label} {levelLabel && `· ${t('rankProgress.level')} ${levelLabel}`}
             </p>
             <p className="text-[10px] text-muted-foreground mt-0.5">{totalXP.toLocaleString()} XP</p>
           </div>
@@ -24,12 +26,12 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
             className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border text-[10px] font-bold active:scale-95 transition-transform"
             style={{ borderColor: `${rank.color}40`, color: rank.color, background: `${rank.color}12` }}
           >
-            <Trophy size={11} /> {showGallery ? 'إخفاء الرتب' : 'معرض الرتب'}
+            <Trophy size={11} /> {showGallery ? t('rankProgress.hideRanks') : t('rankProgress.rankGallery')}
           </button>
         </div>
 
         {rank.noLevels ? (
-          <p className="text-xs text-center font-bold mt-1" style={{ color: rank.color }}>أعلى رتبة — الأبدي ∞</p>
+          <p className="text-xs text-center font-bold mt-1" style={{ color: rank.color }}>{t('rankProgress.topRankEternal')}</p>
         ) : (
           <>
             <div className="h-2 rounded-full overflow-hidden mb-2" style={{ background: 'rgba(255,255,255,0.07)' }}>
@@ -43,14 +45,14 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
             </div>
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{xpInRank.toLocaleString()} / {xpForNext.toLocaleString()} XP</span>
-              <span>التالي: {nextRank?.label}</span>
+              <span>{t('rankProgress.next')}: {nextRank?.label}</span>
             </div>
 
             {nextRank && (
               <div className="mt-3 pt-3 border-t border-border/20 grid grid-cols-2 gap-3">
                 <div>
                   <div className="flex justify-between text-[9.5px] mb-1">
-                    <span className="text-muted-foreground">نقاط XP</span>
+                    <span className="text-muted-foreground">{t('rankProgress.xpPoints')}</span>
                     <span style={{ color: rank.color }}>{Math.min(totalXP, nextRank.xpRequired).toLocaleString()}</span>
                   </div>
                   <div className="h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
@@ -59,7 +61,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
                 </div>
                 <div>
                   <div className="flex justify-between text-[9.5px] mb-1">
-                    <span className="text-muted-foreground">أعمال مكتملة</span>
+                    <span className="text-muted-foreground">{t('rankProgress.completedWorks')}</span>
                     <span style={{ color: rank.color }}>{Math.min(completedWorks, nextRank.completedRequired)} / {nextRank.completedRequired}</span>
                   </div>
                   <div className="h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
@@ -74,7 +76,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
 
       {showGallery && (
         <div className="rounded-2xl p-4 border border-border/30" style={{ background: '#0b0b0b' }}>
-          <p className="text-[11px] font-bold text-muted-foreground mb-2">مسار الرتب</p>
+          <p className="text-[11px] font-bold text-muted-foreground mb-2">{t('rankProgress.rankPath')}</p>
           <div className="max-h-64 overflow-y-auto space-y-1.5 pl-0.5">
             {RANKS.map((r, i) => {
               const unlocked = i <= rankIdx;
@@ -96,12 +98,12 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
                       {r.label} {current && levelLabel && `· ${levelLabel}`}
                     </p>
                     <p className="text-[8.5px] text-muted-foreground/50">
-                      {r.noLevels ? 'لا مستويات داخلية' : 'I · II · III · IV · V'} — {r.xpRequired.toLocaleString()} XP
+                      {r.noLevels ? t('rankProgress.noInternalLevels') : 'I · II · III · IV · V'} — {r.xpRequired.toLocaleString()} XP
                     </p>
                   </div>
                   {current && (
                     <span className="text-[8.5px] font-black px-1.5 py-0.5 rounded-full flex-shrink-0"
-                      style={{ background: `${r.color}30`, color: r.color }}>الحالية</span>
+                      style={{ background: `${r.color}30`, color: r.color }}>{t('rankProgress.current')}</span>
                   )}
                 </div>
               );

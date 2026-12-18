@@ -91,7 +91,7 @@ function NewsCard({ a, index }) {
     >
       {imgOk ? (
         <div className="relative w-full bg-black" style={{ aspectRatio: '2/1' }}>
-          <img decoding="async" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="absolute inset-0 w-full h-full object-cover" />
+          <img decoding="async" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="absolute inset-0 w-full h-full object-contain" />
         </div>
       ) : (
         <div className="relative w-full flex items-center justify-center" style={{ aspectRatio: '3/1', background: `linear-gradient(135deg, ${color}33, #13161b)` }}>

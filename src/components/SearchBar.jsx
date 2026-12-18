@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import { Search, X } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { useLang } from '../lib/i18n';
 
-export default function SearchBar({ value, onChange, placeholder = 'ابحث...' }) {
+export default function SearchBar({ value, onChange, placeholder }) {
+  const { t } = useLang();
   const [focused, setFocused] = useState(false);
 
   return (
@@ -20,7 +22,7 @@ export default function SearchBar({ value, onChange, placeholder = 'ابحث...'
           onChange={(e) => onChange(e.target.value)}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          placeholder={placeholder}
+          placeholder={placeholder !== undefined ? placeholder : t('searchBar.placeholder')}
           className="flex-1 bg-transparent text-sm text-foreground placeholder:text-muted-foreground/50 outline-none min-h-[48px]"
         />
         <AnimatePresence>

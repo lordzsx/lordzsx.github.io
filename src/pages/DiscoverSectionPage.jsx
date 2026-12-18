@@ -7,16 +7,19 @@ import { discoverFeed } from '@/lib/anilist';
 import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
-const TITLES = {
-  trending: '🔥 الرائج الآن',
-  recommended: '✨ مُقترح لك',
-  gems: '💎 جواهر خفية',
-  airing: '📺 يُعرض الآن',
-  upcoming: '🗓️ قادم قريباً',
-  top: '🏆 الأعلى تقييماً',
-  new: '🆕 جديد',
-};
+function sectionTitles(t) {
+  return {
+    trending: `🔥 ${t('discoverSectionPage.title.trending')}`,
+    recommended: `✨ ${t('discoverSectionPage.title.recommended')}`,
+    gems: `💎 ${t('discoverSectionPage.title.gems')}`,
+    airing: `📺 ${t('discoverSectionPage.title.airing')}`,
+    upcoming: `🗓️ ${t('discoverSectionPage.title.upcoming')}`,
+    top: `🏆 ${t('discoverSectionPage.title.top')}`,
+    new: `🆕 ${t('discoverSectionPage.title.new')}`,
+  };
+}
 
 function topGenre(items) {
   const m = {};
@@ -27,6 +30,8 @@ function topGenre(items) {
 
 /** Full-page view for a Discover curated section ("عرض الكل") — same ranking. */
 export default function DiscoverSectionPage() {
+  const { t, dir } = useLang();
+  const TITLES = sectionTitles(t);
   const appearance = useAppearance();
   const { mode } = useParams();
   const navigate = useNavigate();
@@ -89,12 +94,12 @@ export default function DiscoverSectionPage() {
   }, [loadMore]);
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="flex items-center gap-2 px-4 pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
         <button onClick={() => navigate(-1)} className="p-2 -mr-2">
           <ArrowRight size={24} className="text-foreground" strokeWidth={2.5} />
         </button>
-        <h2 className="text-base font-black text-foreground">{TITLES[mode] || 'استكشف'}</h2>
+        <h2 className="text-base font-black text-foreground">{TITLES[mode] || t('discoverSectionPage.title.default')}</h2>
       </div>
 
       <div className="page-x py-4">
@@ -106,7 +111,7 @@ export default function DiscoverSectionPage() {
           </div>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-24">
-            <p className="text-sm text-muted-foreground">لا توجد نتائج حاليًا</p>
+            <p className="text-sm text-muted-foreground">{t('discoverSectionPage.noResults')}</p>
           </div>
         ) : (
           <>
@@ -117,8 +122,8 @@ export default function DiscoverSectionPage() {
             </div>
             <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">
               {loadingMore && <Loader2 size={18} className="text-primary animate-spin" />}
-              {moreFailed && !loadingMore && <button onClick={() => setMoreFailed(false)} className="text-xs font-bold text-primary border border-primary/30 rounded-full px-4 py-1.5">إعادة المحاولة</button>}
-              {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">تم تحميل جميع النتائج</p>}
+              {moreFailed && !loadingMore && <button onClick={() => setMoreFailed(false)} className="text-xs font-bold text-primary border border-primary/30 rounded-full px-4 py-1.5">{t('discoverSectionPage.retry')}</button>}
+              {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">{t('discoverSectionPage.allLoaded')}</p>}
             </div>
           </>
         )}

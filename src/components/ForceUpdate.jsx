@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { RefreshCw, Download, Save, RotateCcw, CheckCircle2 } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 /* global __APP_BUILD__ */
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
@@ -34,17 +35,29 @@ async function applyUpdate(build) {
   window.location.replace(url.toString());
 }
 
-const STEPS = [
-  { icon: Download, text: 'تنزيل النسخة الجديدة' },
-  { icon: Save, text: 'حفظ بياناتك ومكتبتك (محفوظة في حسابك)' },
-  { icon: RotateCcw, text: 'إعادة تشغيل التطبيق تلقائياً' },
-];
+function updateSteps(t) {
+  return [
+    { icon: Download, text: t('forceUpdate.step.downloading') },
+    { icon: Save, text: t('forceUpdate.step.saving') },
+    { icon: RotateCcw, text: t('forceUpdate.step.restarting') },
+  ];
+}
+
+// Arabic has distinct singular/dual/plural forms for "seconds" -- pick the
+// matching display string instead of a single {n} interpolation.
+function secondsLeftLabel(n, t) {
+  if (n === 1) return t('forceUpdate.seconds.one');
+  if (n === 2) return t('forceUpdate.seconds.two');
+  return t('forceUpdate.seconds.many', { n });
+}
 
 /**
  * Mandatory update: as soon as a newer build is published, every open copy of
  * the app shows this screen, counts down and reloads onto the new build.
  */
 export default function ForceUpdate() {
+  const { t, dir } = useLang();
+  const STEPS = updateSteps(t);
   const [target, setTarget] = useState(null);
   const [left, setLeft] = useState(WAIT_SECONDS);
   const busy = useRef(false);
@@ -97,12 +110,12 @@ export default function ForceUpdate() {
   const stepNow = Math.min(STEPS.length - 1, Math.floor((done / WAIT_SECONDS) * STEPS.length));
 
   return (
-    <div className="fixed inset-0 z-[300] flex items-center justify-center p-5" style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(10px)' }} dir="rtl">
+    <div className="fixed inset-0 z-[300] flex items-center justify-center p-5" style={{ background: 'rgba(0,0,0,0.92)', backdropFilter: 'blur(10px)' }} dir={dir}>
       <div className="w-full max-w-sm rounded-3xl border p-6 text-center" style={{ background: '#0a0a0a', borderColor: 'rgba(220,20,60,0.35)' }}>
         <img decoding="async" src="/my-zord-logo.jpg" alt="" className="mx-auto mb-4 h-20 w-20 rounded-2xl" style={{ boxShadow: '0 0 30px rgba(220,20,60,0.4)' }} />
-        <h2 className="text-lg font-black text-white">تحديث إلزامي لـ My Zord</h2>
+        <h2 className="text-lg font-black text-white">{t('forceUpdate.title')}</h2>
         <p className="mt-1 text-xs text-white/60">
-          صدرت نسخة جديدة{target.version ? ` (${target.version})` : ''}، ويجب تثبيتها لمتابعة الاستخدام. لا تحتاج أن تفعل شيئاً.
+          {t('forceUpdate.message', { version: target.version ? ` (${target.version})` : '' })}
         </p>
         <div className="mt-5 space-y-2 text-right">
           {STEPS.map((s, i) => {
@@ -118,9 +131,9 @@ export default function ForceUpdate() {
         <div className="mt-5 h-1.5 w-full overflow-hidden rounded-full bg-white/10">
           <div className="h-full rounded-full transition-all duration-1000" style={{ width: `${(done / WAIT_SECONDS) * 100}%`, background: 'linear-gradient(90deg,#ff5a2a,#dc143c)' }} />
         </div>
-        <p className="mt-3 text-xs text-white/60">الوقت المتوقع: <b className="text-white">{Math.max(left, 0) === 1 ? 'ثانية واحدة' : Math.max(left, 0) === 2 ? 'ثانيتان' : `${Math.max(left, 0)} ثوانٍ`}</b> — ثم يُعاد التشغيل تلقائياً</p>
+        <p className="mt-3 text-xs text-white/60">{t('forceUpdate.estimatedTime')} <b className="text-white">{secondsLeftLabel(Math.max(left, 0), t)}</b> — {t('forceUpdate.thenRestarts')}</p>
         <button onClick={() => applyUpdate(target.build)} className="mt-4 inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white" style={{ background: '#dc143c' }}>
-          <RefreshCw size={14} /> حدّث الآن
+          <RefreshCw size={14} /> {t('forceUpdate.updateNow')}
         </button>
       </div>
     </div>

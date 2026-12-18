@@ -1536,6 +1536,173 @@ export const STRINGS = {
     'relatedSections.otherSeasons': 'المواسم الأخرى',
     'relatedSections.related': 'متعلق',
     'relatedSections.youMayAlsoLike': 'قد يعجبك أيضاً',
+
+    // NewsWorkCard
+    'newsWorkCard.status.finishedAiring': 'مكتمل',
+    'newsWorkCard.status.currentlyAiring': 'يُعرض حالياً',
+    'newsWorkCard.status.notYetAired': 'لم يُعرض بعد',
+    'newsWorkCard.status.finished': 'مكتمل',
+    'newsWorkCard.status.publishing': 'مستمر',
+    'newsWorkCard.status.notYetPublished': 'لم يصدر بعد',
+    'newsWorkCard.status.onHiatus': 'متوقف مؤقتاً',
+    'newsWorkCard.status.discontinued': 'متوقف',
+    'newsWorkCard.season.winter': 'الشتاء',
+    'newsWorkCard.season.spring': 'الربيع',
+    'newsWorkCard.season.summer': 'الصيف',
+    'newsWorkCard.season.fall': 'الخريف',
+    'newsWorkCard.fact.type': 'النوع',
+    'newsWorkCard.fact.startedOn': 'بدأ في',
+    'newsWorkCard.fact.endedOn': 'انتهى في',
+    'newsWorkCard.fact.studio': 'الاستوديو',
+    'newsWorkCard.fact.author': 'المؤلف',
+    'newsWorkCard.fact.episodeCount': 'عدد الحلقات',
+    'newsWorkCard.fact.chapterCount': 'عدد الفصول',
+    'newsWorkCard.fact.status': 'الحالة',
+    'newsWorkCard.fact.score': 'التقييم',
+    'newsWorkCard.aboutAnime': 'عن الأنمي',
+    'newsWorkCard.aboutManga': 'عن المانجا',
+    'newsWorkCard.relation.prequelOf': 'تكملة لـ',
+    'newsWorkCard.relation.relatedTo': 'مرتبط بـ',
+    'newsWorkCard.relation.followedBySequel': 'تليه تكملة',
+    'newsWorkCard.story': 'القصة',
+    'newsWorkCard.openWorkPage': 'فتح صفحة العمل',
+
+    // LibraryContextMenu
+    'libraryContextMenu.toggleFavorite': 'المفضلة (تبديل)',
+    'libraryContextMenu.removeFromLibrary': 'إزالة من المكتبة',
+
+    // ChangePassword
+    'changePassword.title': 'تغيير كلمة المرور',
+    'changePassword.placeholder.current': 'كلمة المرور الحالية',
+    'changePassword.placeholder.next': 'كلمة المرور الجديدة',
+    'changePassword.placeholder.confirm': 'تأكيد كلمة المرور الجديدة',
+    'changePassword.error.mismatch': 'كلمتا المرور الجديدتان غير متطابقتين',
+    'changePassword.error.weak': '8 أحرف على الأقل مع حروف وأرقام',
+    'changePassword.error.sameAsCurrent': 'اختر كلمة مرور مختلفة عن الحالية',
+    'changePassword.error.wrongCurrent': 'كلمة المرور الحالية غير صحيحة',
+    'changePassword.success': 'تم تغيير كلمة المرور وتسجيل الخروج من الأجهزة الأخرى',
+    'changePassword.save': 'حفظ كلمة المرور',
+
+    // DiscoverSectionPage
+    'discoverSectionPage.title.trending': 'الرائج الآن',
+    'discoverSectionPage.title.recommended': 'مُقترح لك',
+    'discoverSectionPage.title.gems': 'جواهر خفية',
+    'discoverSectionPage.title.airing': 'يُعرض الآن',
+    'discoverSectionPage.title.upcoming': 'قادم قريباً',
+    'discoverSectionPage.title.top': 'الأعلى تقييماً',
+    'discoverSectionPage.title.new': 'جديد',
+    'discoverSectionPage.title.default': 'استكشف',
+    'discoverSectionPage.noResults': 'لا توجد نتائج حاليًا',
+    'discoverSectionPage.retry': 'إعادة المحاولة',
+    'discoverSectionPage.allLoaded': 'تم تحميل جميع النتائج',
+
+    // Manga
+    'manga.searchPlaceholder': 'ابحث في مكتبتك...',
+    'manga.noTitles': 'لا توجد عناوين',
+
+    // Anime
+    'anime.searchPlaceholder': 'ابحث في مكتبتك...',
+    'anime.noTitles': 'لا توجد عناوين',
+
+    // RankProgress
+    'rankProgress.level': 'المستوى',
+    'rankProgress.hideRanks': 'إخفاء الرتب',
+    'rankProgress.rankGallery': 'معرض الرتب',
+    'rankProgress.topRankEternal': 'أعلى رتبة — الأبدي ∞',
+    'rankProgress.next': 'التالي',
+    'rankProgress.xpPoints': 'نقاط XP',
+    'rankProgress.completedWorks': 'أعمال مكتملة',
+    'rankProgress.rankPath': 'مسار الرتب',
+    'rankProgress.noInternalLevels': 'لا مستويات داخلية',
+    'rankProgress.current': 'الحالية',
+
+    // PageErrorBoundary
+    'pageErrorBoundary.title': 'تعذّر عرض هذه الصفحة',
+    'pageErrorBoundary.message': 'حدث خطأ غير متوقع أثناء العرض. حاول مرة أخرى.',
+    'pageErrorBoundary.retry': 'إعادة المحاولة',
+    'pageErrorBoundary.reload': 'إعادة التحميل',
+    'pageErrorBoundary.hideDetails': 'إخفاء التفاصيل',
+    'pageErrorBoundary.details': 'التفاصيل',
+    'pageErrorBoundary.noDetails': 'لا تفاصيل إضافية متاحة.',
+    'pageErrorBoundary.copied': 'تم النسخ',
+    'pageErrorBoundary.copyDetails': 'نسخ التفاصيل',
+
+    // ImageViewer
+    'imageViewer.image': 'صورة',
+    'imageViewer.close': 'إغلاق',
+    'imageViewer.share': 'مشاركة',
+    'imageViewer.saved': 'تم الحفظ',
+    'imageViewer.saveFailed': 'تعذّر الحفظ',
+    'imageViewer.download': 'تنزيل',
+    'imageViewer.previous': 'السابق',
+    'imageViewer.next': 'التالي',
+    'imageViewer.latest': 'الأحدث',
+
+    // EpisodeGrid
+    'episodeGrid.loading': 'جاري تحميل الحلقات...',
+    'episodeGrid.noEpisodes': 'لا توجد حلقات متاحة',
+    'episodeGrid.watchedCount': '{watched}/{total} مشاهَدة',
+    'episodeGrid.searchPlaceholder': 'بحث في الحلقات...',
+    'episodeGrid.select': 'تحديد',
+    'episodeGrid.markAll': 'الكل ✓',
+    'episodeGrid.mark': 'علّم',
+    'episodeGrid.episodeTitle': 'حلقة {n}',
+
+    // Admin
+    'admin.tab.overview': 'نظرة عامة',
+    'admin.tab.users': 'المستخدمون',
+    'admin.tab.requests': 'الطلبات',
+    'admin.tab.audit': 'سجل التدقيق',
+    'admin.accessDenied': 'وصول مرفوض',
+    'admin.adminsOnly': 'هذه الصفحة مخصصة للمشرفين فقط',
+    'admin.title': 'لوحة الإدارة',
+
+    // ForceUpdate
+    'forceUpdate.step.downloading': 'تنزيل النسخة الجديدة',
+    'forceUpdate.step.saving': 'حفظ بياناتك ومكتبتك (محفوظة في حسابك)',
+    'forceUpdate.step.restarting': 'إعادة تشغيل التطبيق تلقائياً',
+    'forceUpdate.seconds.one': 'ثانية واحدة',
+    'forceUpdate.seconds.two': 'ثانيتان',
+    'forceUpdate.seconds.many': '{n} ثوانٍ',
+    'forceUpdate.title': 'تحديث إلزامي لـ My Zord',
+    'forceUpdate.message': 'صدرت نسخة جديدة{version}، ويجب تثبيتها لمتابعة الاستخدام. لا تحتاج أن تفعل شيئاً.',
+    'forceUpdate.estimatedTime': 'الوقت المتوقع:',
+    'forceUpdate.thenRestarts': 'ثم يُعاد التشغيل تلقائياً',
+    'forceUpdate.updateNow': 'حدّث الآن',
+
+    // LibraryLegend
+    'libraryLegend.watchingReading': 'أشاهد / أقرأ',
+    'libraryLegend.completed': 'مكتمل',
+    'libraryLegend.planned': 'لاحقاً',
+    'libraryLegend.onHold': 'معلّق',
+    'libraryLegend.dropped': 'متروك',
+    'libraryLegend.title': 'علامة المكتبة:',
+
+    // YouTubePlayer
+    'youtubePlayer.close': 'إغلاق',
+    'youtubePlayer.episode': 'الحلقة {n}',
+    'youtubePlayer.previous': 'السابقة',
+    'youtubePlayer.watched': 'مُشاهدة',
+    'youtubePlayer.markWatched': 'تمّت',
+    'youtubePlayer.next': 'التالية',
+
+    // SelectableItemCard
+    'selectableItemCard.upcoming': 'قريباً',
+
+    // BackButton
+    'backButton.back': 'رجوع',
+
+    // SeasonYearPicker
+    'seasonYearPicker.chooseYear': 'اختر السنة',
+
+    // SearchBar
+    'searchBar.placeholder': 'ابحث...',
+
+    // MultiSelectBar
+    'multiSelectBar.cancel': 'إلغاء',
+    'multiSelectBar.selectedCount': '{n} محدد',
+    'multiSelectBar.favorite': 'مفضلة',
+    'multiSelectBar.removeFromLibrary': 'إزالة من المكتبة',
   },
   en: {
     'nav.home': 'Home',
@@ -2961,5 +3128,172 @@ export const STRINGS = {
     'relatedSections.otherSeasons': 'Other Seasons',
     'relatedSections.related': 'Related',
     'relatedSections.youMayAlsoLike': 'You May Also Like',
+
+    // NewsWorkCard
+    'newsWorkCard.status.finishedAiring': 'Finished Airing',
+    'newsWorkCard.status.currentlyAiring': 'Currently Airing',
+    'newsWorkCard.status.notYetAired': 'Not Yet Aired',
+    'newsWorkCard.status.finished': 'Finished',
+    'newsWorkCard.status.publishing': 'Publishing',
+    'newsWorkCard.status.notYetPublished': 'Not Yet Published',
+    'newsWorkCard.status.onHiatus': 'On Hiatus',
+    'newsWorkCard.status.discontinued': 'Discontinued',
+    'newsWorkCard.season.winter': 'Winter',
+    'newsWorkCard.season.spring': 'Spring',
+    'newsWorkCard.season.summer': 'Summer',
+    'newsWorkCard.season.fall': 'Fall',
+    'newsWorkCard.fact.type': 'Type',
+    'newsWorkCard.fact.startedOn': 'Started on',
+    'newsWorkCard.fact.endedOn': 'Ended on',
+    'newsWorkCard.fact.studio': 'Studio',
+    'newsWorkCard.fact.author': 'Author',
+    'newsWorkCard.fact.episodeCount': 'Episodes',
+    'newsWorkCard.fact.chapterCount': 'Chapters',
+    'newsWorkCard.fact.status': 'Status',
+    'newsWorkCard.fact.score': 'Score',
+    'newsWorkCard.aboutAnime': 'About the Anime',
+    'newsWorkCard.aboutManga': 'About the Manga',
+    'newsWorkCard.relation.prequelOf': 'Prequel to',
+    'newsWorkCard.relation.relatedTo': 'Related to',
+    'newsWorkCard.relation.followedBySequel': 'Followed by a sequel',
+    'newsWorkCard.story': 'Story',
+    'newsWorkCard.openWorkPage': 'Open work page',
+
+    // LibraryContextMenu
+    'libraryContextMenu.toggleFavorite': 'Favorite (toggle)',
+    'libraryContextMenu.removeFromLibrary': 'Remove from library',
+
+    // ChangePassword
+    'changePassword.title': 'Change password',
+    'changePassword.placeholder.current': 'Current password',
+    'changePassword.placeholder.next': 'New password',
+    'changePassword.placeholder.confirm': 'Confirm new password',
+    'changePassword.error.mismatch': 'The new passwords do not match',
+    'changePassword.error.weak': 'At least 8 characters with letters and numbers',
+    'changePassword.error.sameAsCurrent': 'Choose a password different from your current one',
+    'changePassword.error.wrongCurrent': 'Current password is incorrect',
+    'changePassword.success': 'Password changed and signed out of other devices',
+    'changePassword.save': 'Save password',
+
+    // DiscoverSectionPage
+    'discoverSectionPage.title.trending': 'Trending now',
+    'discoverSectionPage.title.recommended': 'Recommended for you',
+    'discoverSectionPage.title.gems': 'Hidden gems',
+    'discoverSectionPage.title.airing': 'Airing now',
+    'discoverSectionPage.title.upcoming': 'Coming soon',
+    'discoverSectionPage.title.top': 'Top rated',
+    'discoverSectionPage.title.new': 'New',
+    'discoverSectionPage.title.default': 'Discover',
+    'discoverSectionPage.noResults': 'No results right now',
+    'discoverSectionPage.retry': 'Retry',
+    'discoverSectionPage.allLoaded': 'All results loaded',
+
+    // Manga
+    'manga.searchPlaceholder': 'Search your library...',
+    'manga.noTitles': 'No titles',
+
+    // Anime
+    'anime.searchPlaceholder': 'Search your library...',
+    'anime.noTitles': 'No titles',
+
+    // RankProgress
+    'rankProgress.level': 'Level',
+    'rankProgress.hideRanks': 'Hide ranks',
+    'rankProgress.rankGallery': 'Rank gallery',
+    'rankProgress.topRankEternal': 'Top rank — Eternal ∞',
+    'rankProgress.next': 'Next',
+    'rankProgress.xpPoints': 'XP points',
+    'rankProgress.completedWorks': 'Completed works',
+    'rankProgress.rankPath': 'Rank path',
+    'rankProgress.noInternalLevels': 'No internal levels',
+    'rankProgress.current': 'Current',
+
+    // PageErrorBoundary
+    'pageErrorBoundary.title': 'This page could not be displayed',
+    'pageErrorBoundary.message': 'An unexpected error occurred while rendering. Try again.',
+    'pageErrorBoundary.retry': 'Retry',
+    'pageErrorBoundary.reload': 'Reload',
+    'pageErrorBoundary.hideDetails': 'Hide details',
+    'pageErrorBoundary.details': 'Details',
+    'pageErrorBoundary.noDetails': 'No additional details available.',
+    'pageErrorBoundary.copied': 'Copied',
+    'pageErrorBoundary.copyDetails': 'Copy details',
+
+    // ImageViewer
+    'imageViewer.image': 'Image',
+    'imageViewer.close': 'Close',
+    'imageViewer.share': 'Share',
+    'imageViewer.saved': 'Saved',
+    'imageViewer.saveFailed': 'Save failed',
+    'imageViewer.download': 'Download',
+    'imageViewer.previous': 'Previous',
+    'imageViewer.next': 'Next',
+    'imageViewer.latest': 'Latest',
+
+    // EpisodeGrid
+    'episodeGrid.loading': 'Loading episodes...',
+    'episodeGrid.noEpisodes': 'No episodes available',
+    'episodeGrid.watchedCount': '{watched}/{total} watched',
+    'episodeGrid.searchPlaceholder': 'Search episodes...',
+    'episodeGrid.select': 'Select',
+    'episodeGrid.markAll': 'All ✓',
+    'episodeGrid.mark': 'Mark',
+    'episodeGrid.episodeTitle': 'Episode {n}',
+
+    // Admin
+    'admin.tab.overview': 'Overview',
+    'admin.tab.users': 'Users',
+    'admin.tab.requests': 'Requests',
+    'admin.tab.audit': 'Audit log',
+    'admin.accessDenied': 'Access denied',
+    'admin.adminsOnly': 'This page is for admins only',
+    'admin.title': 'Admin panel',
+
+    // ForceUpdate
+    'forceUpdate.step.downloading': 'Downloading the new version',
+    'forceUpdate.step.saving': 'Saving your data and library (kept in your account)',
+    'forceUpdate.step.restarting': 'Restarting the app automatically',
+    'forceUpdate.seconds.one': '1 second',
+    'forceUpdate.seconds.two': '2 seconds',
+    'forceUpdate.seconds.many': '{n} seconds',
+    'forceUpdate.title': 'Mandatory update for My Zord',
+    'forceUpdate.message': 'A new version{version} has been released and must be installed to continue. You don\'t need to do anything.',
+    'forceUpdate.estimatedTime': 'Estimated time:',
+    'forceUpdate.thenRestarts': 'then it restarts automatically',
+    'forceUpdate.updateNow': 'Update now',
+
+    // LibraryLegend
+    'libraryLegend.watchingReading': 'Watching / Reading',
+    'libraryLegend.completed': 'Completed',
+    'libraryLegend.planned': 'Planned',
+    'libraryLegend.onHold': 'On hold',
+    'libraryLegend.dropped': 'Dropped',
+    'libraryLegend.title': 'Library mark:',
+
+    // YouTubePlayer
+    'youtubePlayer.close': 'Close',
+    'youtubePlayer.episode': 'Episode {n}',
+    'youtubePlayer.previous': 'Previous',
+    'youtubePlayer.watched': 'Watched',
+    'youtubePlayer.markWatched': 'Mark watched',
+    'youtubePlayer.next': 'Next',
+
+    // SelectableItemCard
+    'selectableItemCard.upcoming': 'Coming soon',
+
+    // BackButton
+    'backButton.back': 'Back',
+
+    // SeasonYearPicker
+    'seasonYearPicker.chooseYear': 'Choose year',
+
+    // SearchBar
+    'searchBar.placeholder': 'Search...',
+
+    // MultiSelectBar
+    'multiSelectBar.cancel': 'Cancel',
+    'multiSelectBar.selectedCount': '{n} selected',
+    'multiSelectBar.favorite': 'Favorite',
+    'multiSelectBar.removeFromLibrary': 'Remove from library',
   },
 };

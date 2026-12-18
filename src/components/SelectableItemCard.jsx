@@ -5,12 +5,14 @@ import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
 import { startMultiSelect } from '../lib/multiSelect';
 import { getDisplayStatus } from '../lib/smartStatus';
+import { useLang } from '../lib/i18n';
 
 export default function SelectableItemCard({
   item, index = 0, isFav, onClick, onFavorite, onDelete,
   selectionMode, selected, onSelect, onLongPress,
   section = 'anime',
 }) {
+  const { t } = useLang();
   const [imgError, setImgError] = useState(false);
   const display = getDisplayStatus(item);
 
@@ -81,7 +83,7 @@ export default function SelectableItemCard({
 
         {display.label && !selectionMode && (
           <div className="absolute top-2 right-2 rounded-md px-1.5 py-0.5" style={{ background: display.color }}>
-            <span className="text-[9px] font-black text-white">{display.label === 'قادم قريباً' ? 'قريباً' : '•'}</span>
+            <span className="text-[9px] font-black text-white">{display.label === 'قادم قريباً' ? t('selectableItemCard.upcoming') : '•'}</span>
           </div>
         )}
 

@@ -11,6 +11,7 @@ import {
   X, ExternalLink, ChevronLeft, ChevronRight, Check, CheckCheck, Languages,
 } from 'lucide-react';
 import { getMarks, toggleMark, MARKS_EVENT } from '../lib/readMarks';
+import { useLang } from '../lib/i18n';
 
 /** Watched episodes for a work, kept in sync with the rest of the app. */
 function useWatched(malId) {
@@ -36,6 +37,7 @@ function useWatched(malId) {
 export default function YouTubePlayer({
   episodes = [], index = 0, onIndex, onClose, title = '', channel = '', malId, ccLang = 'ar',
 }) {
+  const { t, dir, lang } = useLang();
   const [i, setI] = useState(Math.max(0, Math.min(index, episodes.length - 1)));
   useEffect(() => { setI(Math.max(0, Math.min(index, episodes.length - 1))); }, [index, episodes.length]);
 
@@ -49,11 +51,11 @@ export default function YouTubePlayer({
       rel: '0',
       modestbranding: '1',
       playsinline: '1',
-      hl: 'ar',
+      hl: lang === 'en' ? 'en' : 'ar',
       ...(ccLang === 'off' ? {} : { cc_load_policy: '1', cc_lang_pref: ccLang }),
     });
     return `https://www.youtube-nocookie.com/embed/${ep.videoId}?${p.toString()}`;
-  }, [ep?.videoId, ccLang]);
+  }, [ep?.videoId, ccLang, lang]);
 
   const go = (n) => {
     const next = Math.max(0, Math.min(n, episodes.length - 1));
@@ -80,16 +82,16 @@ export default function YouTubePlayer({
   if (!ep) return null;
 
   return (
-    <div className="fixed inset-0 z-[200] flex flex-col bg-black" dir="rtl">
+    <div className="fixed inset-0 z-[200] flex flex-col bg-black" dir={dir}>
       {/* Header */}
       <div className="flex items-center gap-2 px-3 py-2.5 bg-black/90" style={{ paddingTop: 'var(--safe-top)' }}>
-        <button onClick={onClose} aria-label="إغلاق" className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white flex-shrink-0">
+        <button onClick={onClose} aria-label={t('youtubePlayer.close')} className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white flex-shrink-0">
           <X size={18} />
         </button>
         <div className="flex-1 min-w-0">
           <p className="text-white text-sm font-black truncate" dir="auto">{title}</p>
           <p className="text-white/45 text-[10px] truncate">
-            {channel} · الحلقة {ep.n}
+            {channel} · {t('youtubePlayer.episode', { n: ep.n })}
             <span className="inline-flex items-center gap-0.5 mr-1 text-emerald-400/80">
               <Languages size={9} /> EN/AR
             </span>
@@ -119,18 +121,18 @@ export default function YouTubePlayer({
         <div className="flex items-center gap-2 mb-2">
           <button onClick={() => go(i - 1)} disabled={i === 0}
             className="h-9 px-3 rounded-full bg-white/10 text-white text-[11px] font-bold flex items-center gap-1 disabled:opacity-30">
-            <ChevronRight size={14} /> السابقة
+            <ChevronRight size={14} /> {t('youtubePlayer.previous')}
           </button>
           <button onClick={toggleWatched}
             className={`h-9 px-3 rounded-full text-[11px] font-bold flex items-center gap-1 ${watched.has(Number(ep.n)) ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'bg-white/10 text-white/75'}`}>
             {watched.has(Number(ep.n)) ? <CheckCheck size={14} /> : <Check size={14} />}
-            {watched.has(Number(ep.n)) ? 'مُشاهدة' : 'تمّت'}
+            {watched.has(Number(ep.n)) ? t('youtubePlayer.watched') : t('youtubePlayer.markWatched')}
           </button>
           <span className="flex-1" />
           <span className="text-white/40 text-[10px] font-bold tabular-nums" dir="ltr">{i + 1} / {episodes.length}</span>
           <button onClick={() => go(i + 1)} disabled={i >= episodes.length - 1}
             className="h-9 px-3 rounded-full bg-white text-black text-[11px] font-black flex items-center gap-1 disabled:opacity-30">
-            التالية <ChevronLeft size={14} />
+            {t('youtubePlayer.next')} <ChevronLeft size={14} />
           </button>
         </div>
 

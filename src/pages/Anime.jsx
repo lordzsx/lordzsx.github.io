@@ -10,6 +10,7 @@ import { presentGenreIds } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { libraryMatches } from '../lib/libraryFilter';
 import LibraryContextMenu from '../components/LibraryContextMenu';
+import { useLang } from '../lib/i18n';
 
 const STATUS_TABS = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const STATUS_COLORS = {
@@ -19,6 +20,19 @@ const STATUS_COLORS = {
   'معلّق':         '#f97316',
   'متروك':         '#6b7280',
 };
+// Tab value is the internal matching/storage key (never translate); this
+// only maps it to a display label, same pattern as QuickActionsHost.
+function statusTabLabel(status, t) {
+  const map = {
+    'الكل': t('library.status.all'),
+    'يشاهد حالياً': t('library.status.watching'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+  };
+  return map[status] || status;
+}
 
 
 function groupByFranchise(items) {
@@ -33,6 +47,7 @@ function groupByFranchise(items) {
 }
 
 export default function Anime() {
+  const { t, dir } = useLang();
   useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('الكل');
@@ -72,7 +87,7 @@ export default function Anime() {
   const handleCancelSelection = () => { setSelectionMode(false); setSelectedIds([]); };
 
   return (
-    <div className="p-4 pb-32 lg:pb-10" dir="rtl">
+    <div className="p-4 pb-32 lg:pb-10" dir={dir}>
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="flex-1 flex items-center gap-2 bg-muted/20 border border-border/30 rounded-xl px-3 h-10">
@@ -80,7 +95,7 @@ export default function Anime() {
           <input
             value={search}
             onChange={e => setSearch(e.target.value)}
-            placeholder="ابحث في مكتبتك..."
+            placeholder={t('anime.searchPlaceholder')}
             className="flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground/40"
           />
         </div>
@@ -110,7 +125,7 @@ export default function Anime() {
               color: 'hsl(var(--muted-foreground))'
             }}
           >
-            {tab}
+            {statusTabLabel(tab, t)}
           </button>
         ))}
       </div>
@@ -118,7 +133,7 @@ export default function Anime() {
       {/* Grid */}
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground text-sm">لا توجد عناوين</p>
+          <p className="text-muted-foreground text-sm">{t('anime.noTitles')}</p>
         </div>
       ) : (
         /* One flat grid: a franchise folder is one cell, exactly like a single work */
