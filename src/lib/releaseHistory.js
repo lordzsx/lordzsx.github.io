@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.34',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة ثالثة عشرة من الترجمة: صفحة الإحصائيات.',
+    features: [
+      'صفحة الإحصائيات: العنوان، بطاقة ساعات المشاهدة، بطاقات المؤشرات، نسبة الإنجاز، مقارنة الحالات، أكثر التصنيفات، ورسالة عدم وجود بيانات أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.33',
     date: '2026-12-18',
     status: 'published',
