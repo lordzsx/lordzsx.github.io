@@ -29,7 +29,7 @@ function NewsFacts({ a, paragraphs, color }) {
 export default function NewsArticle() {
   const { key } = useParams();
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const [a, setA] = useState(() => {
     try {
       const found = (JSON.parse(sessionStorage.getItem(NEWS_CACHE_KEY) || 'null')?.articles || []).find(x => articleKey(x) === key);
@@ -88,7 +88,7 @@ export default function NewsArticle() {
             </span>
             <span className="min-w-0">
               <span className="block text-white font-bold text-sm truncate">{a.source_name || 'My Zord'}</span>
-              <span className="block text-white/45 text-xs">{timeAgo(a.published_at)}{a.category ? ` • ${a.category}` : ''}</span>
+              <span className="block text-white/45 text-xs">{timeAgo(a.published_at, t, lang)}{a.category ? ` • ${a.category}` : ''}</span>
             </span>
           </div>
 

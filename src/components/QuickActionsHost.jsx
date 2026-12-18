@@ -8,9 +8,25 @@ import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
+import { useLang } from '../lib/i18n';
 
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
+
+// Status value is the internal matching/storage key (never translate); this
+// only maps it to a display label.
+function statusLabel(status, t) {
+  const map = {
+    'يشاهد حالياً': t('library.status.watching'),
+    'يقرأ حالياً': t('library.status.reading'),
+    'مكتمل': t('library.status.completed'),
+    'مشاهدة لاحقاً': t('library.status.planToWatch'),
+    'قراءة لاحقاً': t('library.status.planToRead'),
+    'معلّق': t('library.status.onHold'),
+    'متروك': t('library.status.dropped'),
+  };
+  return map[status] || status;
+}
 
 function genreText(rawItem) {
   const list = [
@@ -37,6 +53,7 @@ function normalizeItem(rawItem, section) {
 }
 
 export default function QuickActionsHost() {
+  const { t, dir } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [payload, setPayload] = useState(null);
@@ -96,7 +113,7 @@ export default function QuickActionsHost() {
 
   const doStatus = (status) => {
     if (locked && !PLAN_STATUSES.includes(status)) {
-      setWarning('العمل لم يبدأ بعد — يمكنك حفظه في «لاحقاً» فقط حتى يبدأ العرض.');
+      setWarning(t('quickActionsHost.notStartedWarning'));
       return;
     }
     if (inLibrary && existing) {
@@ -153,7 +170,7 @@ export default function QuickActionsHost() {
             transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className="fixed bottom-0 left-0 right-0 z-[121] rounded-t-3xl border-t border-border/40 pb-nav-safe"
             style={{ background: 'rgba(8,8,8,0.98)', backdropFilter: 'blur(28px)' }}
-            dir="rtl"
+            dir={dir}
           >
             {/* Header */}
             <div className="flex items-center gap-3 p-4 border-b border-border/20">
@@ -188,7 +205,7 @@ export default function QuickActionsHost() {
 
             {/* Statuses */}
             <div className="p-4">
-              <p className="text-[11px] text-muted-foreground mb-2 font-bold">الحالة</p>
+              <p className="text-[11px] text-muted-foreground mb-2 font-bold">{t('quickActionsHost.status')}</p>
               <div className="grid grid-cols-3 gap-2">
                 {statuses.map(s => {
                   const active = inLibrary && existing?.status === s;
@@ -207,23 +224,23 @@ export default function QuickActionsHost() {
                       }`}
                       style={!disabled && active ? { background: '#DC143C', borderColor: '#DC143C' } : {}}
                     >
-                      {s}
+                      {statusLabel(s, t)}
                     </button>
                   );
                 })}
               </div>
               {locked && (
                 <p className="text-[10px] text-yellow-400/80 mt-2 text-center">
-                  {UPCOMING_LABEL} — احفظه في «لاحقاً» وسيظهر هنا تلقائياً حتى يبدأ العرض
+                  {UPCOMING_LABEL} — {t('quickActionsHost.lockedNote')}
                 </p>
               )}
             </div>
 
             {/* Actions */}
             <div className="px-4 pb-4 space-y-2">
-              <ActionRow icon={<Heart size={16} className={isFav ? 'text-crimson fill-crimson' : 'text-foreground'} />} label={isFav ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'} onClick={doFavorite} />
-              {inLibrary && <ActionRow icon={<Trash2 size={16} className="text-crimson" />} label="إزالة من المكتبة" onClick={doRemove} danger />}
-              <ActionRow icon={<ArrowLeft size={16} className="text-primary" />} label="الانتقال إلى التفاصيل" onClick={doDetails} />
+              <ActionRow icon={<Heart size={16} className={isFav ? 'text-crimson fill-crimson' : 'text-foreground'} />} label={isFav ? t('quickActionsHost.removeFromFavorites') : t('quickActionsHost.addToFavorites')} onClick={doFavorite} />
+              {inLibrary && <ActionRow icon={<Trash2 size={16} className="text-crimson" />} label={t('quickActionsHost.removeFromLibrary')} onClick={doRemove} danger />}
+              <ActionRow icon={<ArrowLeft size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} />
             </div>
           </motion.div>
         </>

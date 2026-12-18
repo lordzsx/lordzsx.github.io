@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { jikanGet } from '@/lib/jikan';
 import HomeRow from '@/components/HomeRow';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 const TARGET = 8;
 
@@ -40,6 +41,7 @@ async function enrichWithImages(entries, type) {
 }
 
 export default function RelatedSections({ malId, type, relations, genres }) {
+  const { t, dir } = useLang();
   const [recommendations, setRecommendations] = useState([]);
   const [loadingRec, setLoadingRec] = useState(true);
   const [enrichedSeasons, setEnrichedSeasons] = useState([]);
@@ -157,11 +159,11 @@ export default function RelatedSections({ malId, type, relations, genres }) {
   }, [malId, type]);
 
   return (
-    <div className="space-y-1" dir="rtl">
+    <div className="space-y-1" dir={dir}>
       {/* Other Seasons — same card everywhere (library badge, quick actions) */}
       {(loadingSeasons || rawSeasons.length > 0) && (
         <HomeRow
-          title="المواسم الأخرى"
+          title={t('relatedSections.otherSeasons')}
           items={enrichedSeasons}
           section={type}
           loading={loadingSeasons}
@@ -171,7 +173,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
       {/* Related */}
       {(loadingRelated || rawRelated.length > 0) && (
         <HomeRow
-          title="متعلق"
+          title={t('relatedSections.related')}
           items={enrichedRelated}
           section={type}
           loading={loadingRelated}
@@ -180,7 +182,7 @@ export default function RelatedSections({ malId, type, relations, genres }) {
 
       {/* You May Also Like — always shown */}
       <HomeRow
-        title="قد يعجبك أيضاً"
+        title={t('relatedSections.youMayAlsoLike')}
         items={recommendations}
         section={type}
         loading={loadingRec}

@@ -324,6 +324,11 @@ export const STRINGS = {
     'news.retry': 'إعادة المحاولة',
     'news.noSearchResults': 'لا توجد أخبار تطابق بحثك',
     'news.noCategoryResults': 'لا توجد أخبار في هذا التصنيف حالياً',
+    'news.category.all': 'الكل',
+    'news.category.anime': 'أنمي',
+    'news.category.manga': 'مانغا',
+    'news.category.movies': 'أفلام',
+    'news.category.games': 'ألعاب',
 
     // Seasons page
     'seasons.nextSeason': 'الموسم التالي',
@@ -1512,6 +1517,25 @@ export const STRINGS = {
     'libraryButton.addToLibrary': 'أضف للمكتبة',
     'libraryButton.workStatus': 'حالة العمل',
     'libraryButton.removeFromLibrary': 'إزالة من المكتبة',
+
+    // QuickActionsHost
+    'quickActionsHost.notStartedWarning': 'العمل لم يبدأ بعد — يمكنك حفظه في «لاحقاً» فقط حتى يبدأ العرض.',
+    'quickActionsHost.status': 'الحالة',
+    'quickActionsHost.lockedNote': 'احفظه في «لاحقاً» وسيظهر هنا تلقائياً حتى يبدأ العرض',
+    'quickActionsHost.removeFromFavorites': 'إزالة من المفضلة',
+    'quickActionsHost.addToFavorites': 'إضافة إلى المفضلة',
+    'quickActionsHost.removeFromLibrary': 'إزالة من المكتبة',
+    'quickActionsHost.goToDetails': 'الانتقال إلى التفاصيل',
+
+    // PinLock
+    'pinLock.defaultTitle': 'أدخل رمز المرور',
+    'pinLock.tooManyAttempts': 'محاولات خاطئة متعددة — انتظر {n} دقيقة',
+    'pinLock.wrongPin': 'رمز خاطئ — {n} محاولات متبقية',
+
+    // RelatedSections
+    'relatedSections.otherSeasons': 'المواسم الأخرى',
+    'relatedSections.related': 'متعلق',
+    'relatedSections.youMayAlsoLike': 'قد يعجبك أيضاً',
   },
   en: {
     'nav.home': 'Home',
@@ -1747,6 +1771,11 @@ export const STRINGS = {
     'news.retry': 'Retry',
     'news.noSearchResults': 'No news matches your search',
     'news.noCategoryResults': 'No news in this category right now',
+    'news.category.all': 'All',
+    'news.category.anime': 'Anime',
+    'news.category.manga': 'Manga',
+    'news.category.movies': 'Movies',
+    'news.category.games': 'Games',
 
     'seasons.nextSeason': 'Next season',
     'seasons.prevSeason': 'Previous season',
@@ -2913,5 +2942,24 @@ export const STRINGS = {
     'libraryButton.addToLibrary': 'Add to library',
     'libraryButton.workStatus': 'Work status',
     'libraryButton.removeFromLibrary': 'Remove from library',
+
+    // QuickActionsHost
+    'quickActionsHost.notStartedWarning': "This hasn't started airing yet — you can only save it as \"Plan to watch\" until it starts.",
+    'quickActionsHost.status': 'Status',
+    'quickActionsHost.lockedNote': 'Save it as "Plan to watch" and it\'ll show up here automatically once it starts airing',
+    'quickActionsHost.removeFromFavorites': 'Remove from favorites',
+    'quickActionsHost.addToFavorites': 'Add to favorites',
+    'quickActionsHost.removeFromLibrary': 'Remove from library',
+    'quickActionsHost.goToDetails': 'Go to details',
+
+    // PinLock
+    'pinLock.defaultTitle': 'Enter your passcode',
+    'pinLock.tooManyAttempts': 'Too many wrong attempts — wait {n} minutes',
+    'pinLock.wrongPin': 'Wrong code — {n} attempts left',
+
+    // RelatedSections
+    'relatedSections.otherSeasons': 'Other Seasons',
+    'relatedSections.related': 'Related',
+    'relatedSections.youMayAlsoLike': 'You May Also Like',
   },
 };

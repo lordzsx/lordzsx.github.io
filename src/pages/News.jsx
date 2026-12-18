@@ -37,7 +37,7 @@ const defaultTr = (key, params) => {
   return AR[key] || '';
 };
 
-function timeAgo(iso, tr = defaultTr) {
+function timeAgo(iso, tr = defaultTr, lang = 'ar') {
   const t = Date.parse(iso || '');
   if (!t) return '';
   const s = Math.max(0, (Date.now() - t) / 1000);
@@ -48,7 +48,20 @@ function timeAgo(iso, tr = defaultTr) {
   if (h < 24) return h === 1 ? tr('news.timeAgo.hour') : h === 2 ? tr('news.timeAgo.twoHours') : tr('news.timeAgo.hours', { n: h });
   const d = Math.floor(h / 24);
   if (d < 30) return d === 1 ? tr('news.timeAgo.yesterday') : d === 2 ? tr('news.timeAgo.twoDays') : tr('news.timeAgo.days', { n: d });
-  return new Date(t).toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
+  return new Date(t).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// Category is the internal matching key (never translate -- matches
+// article.category from the news feed); this only maps it to a display label.
+function categoryLabel(cat, t) {
+  const map = {
+    'الكل': t('news.category.all'),
+    'أنمي': t('news.category.anime'),
+    'مانغا': t('news.category.manga'),
+    'أفلام': t('news.category.movies'),
+    'ألعاب': t('news.category.games'),
+  };
+  return map[cat] || cat;
 }
 
 function readCache() {
@@ -65,7 +78,7 @@ export function articleKey(a) {
 
 function NewsCard({ a, index }) {
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [imgOk, setImgOk] = useState(!!a.image_url);
   const color = CAT_COLOR[a.category] || '#8B5CF6';
   return (
@@ -87,7 +100,7 @@ function NewsCard({ a, index }) {
       )}
       <div className="px-4 pt-3 pb-3">
         <h2 className="text-[13.5px] font-bold text-white leading-[1.7]" dir="auto">{a.headline}</h2>
-        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at, t)}</p>
+        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at, t, lang)}</p>
       </div>
     </motion.button>
   );
@@ -173,7 +186,7 @@ export default function News() {
                   <motion.span layoutId="news-cat" transition={indicatorTransition}
                     className="absolute inset-0 rounded-full" style={{ background: `${CAT_COLOR[c] || '#39FF14'}33`, border: `1px solid ${color}` }} />
                 )}
-                <span className="relative">{c}{counts[c] ? <span className="opacity-60"> ({counts[c]})</span> : null}</span>
+                <span className="relative">{categoryLabel(c, t)}{counts[c] ? <span className="opacity-60"> ({counts[c]})</span> : null}</span>
               </button>
             );
           })}

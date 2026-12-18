@@ -4,6 +4,20 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.45',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة رابعة وعشرون من الترجمة: الأخبار والإجراءات السريعة.',
+    features: [
+      'صفحة الأخبار: التصنيفات، أوقات النشر، وحالات التحميل/الفشل أصبحت تتبع اللغة المختارة.',
+      'الإجراءات السريعة وقفل PIN والأقسام ذات الصلة أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [
+      'إصلاح عرض وقت النشر في صفحة تفاصيل الخبر ليتبع اللغة المختارة بدلاً من البقاء بالعربية دائماً.',
+    ],
+  },
+  {
     version: '2.10.44',
     date: '2026-12-18',
     status: 'published',

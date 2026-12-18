@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Delete } from 'lucide-react';
+import { useLang } from '../lib/i18n';
 
 const PIN_KEY = 'zord_pin_hash';
 const ATTEMPTS_KEY = 'zord_pin_attempts';
@@ -58,7 +59,9 @@ function clearAttempts() {
   localStorage.removeItem(LOCKOUT_KEY);
 }
 
-export default function PinLock({ onUnlock, title = 'أدخل رمز المرور' }) {
+export default function PinLock({ onUnlock, title }) {
+  const { t } = useLang();
+  const resolvedTitle = title ?? t('pinLock.defaultTitle');
   const [pin, setPin] = useState('');
   const [error, setError] = useState('');
   const [shake, setShake] = useState(false);
@@ -102,9 +105,9 @@ export default function PinLock({ onUnlock, title = 'أدخل رمز المرو�
       if (attempts >= 5) {
         const rem = Math.ceil((getLockout() - Date.now()) / 1000);
         setRemaining(rem);
-        setError(`محاولات خاطئة متعددة — انتظر ${Math.ceil(rem / 60)} دقيقة`);
+        setError(t('pinLock.tooManyAttempts', { n: Math.ceil(rem / 60) }));
       } else {
-        setError(`رمز خاطئ — ${5 - attempts} محاولات متبقية`);
+        setError(t('pinLock.wrongPin', { n: 5 - attempts }));
       }
     }
   };
@@ -132,7 +135,7 @@ export default function PinLock({ onUnlock, title = 'أدخل رمز المرو�
         <span style={{ color: '#fff' }}>My </span>Zord
       </motion.p>
 
-      <p className="text-white/60 text-sm mb-8">{title}</p>
+      <p className="text-white/60 text-sm mb-8">{resolvedTitle}</p>
 
       {/* PIN dots */}
       <motion.div
