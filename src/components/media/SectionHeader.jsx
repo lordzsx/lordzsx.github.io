@@ -1,16 +1,19 @@
+import { useLang } from '@/lib/i18n';
+
 /**
  * One section header for every row: 15px bold title, optional subtitle,
- * and the "عرض الكل" action aligned to the end of the line.
+ * and the "view all" action aligned to the end of the line.
  */
 export default function SectionHeader({
   emoji,
   title,
   subtitle,
   onViewAll,
-  viewAllLabel = 'عرض الكل ←',
+  viewAllLabel,
   trailing = null,
   className = '',
 }) {
+  const { t } = useLang();
   return (
     <div className={`flex items-end justify-between gap-3 mb-2.5 ${className}`}>
       <div className="min-w-0">
@@ -30,7 +33,7 @@ export default function SectionHeader({
           onClick={onViewAll}
           className="flex-shrink-0 text-[11px] font-bold text-primary active:opacity-70 transition-opacity"
         >
-          {viewAllLabel}
+          {viewAllLabel ?? t('list.viewAll')}
         </button>
       ) : null}
     </div>

@@ -3,8 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { X, Play, BookOpen } from 'lucide-react';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { useAuth } from '@/lib/AuthContext';
+import { useLang } from '@/lib/i18n';
 
 function Shelf({ title, icon, items, navigate, onRemove }) {
+  const { t } = useLang();
   if (!items.length) return null;
   return (
     <section className="mb-6">
@@ -28,7 +30,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
                     {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
-                    {isEpisode ? `الحلقة ${it.number}` : `الفصل ${it.number}`}
+                    {isEpisode ? t('home.nextEpisode', { n: it.number }) : t('continue.chapterNumber', { n: it.number })}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
@@ -39,7 +41,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
                   <span className="text-[10px] font-bold text-white/55 tabular-nums">{Math.round(pct)}%</span>
                 </span>
               </button>
-              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label="إزالة"
+              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')}
                 className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
                 <X size={12} />
               </button>
@@ -76,9 +78,9 @@ export default function ContinueRow() {
 
   return (
     <div>
-      <Shelf title="تابع مشاهدة الأنمي" icon={<Play size={15} fill="currentColor" className="text-primary" />}
+      <Shelf title={t('continue.watchingAnime')} icon={<Play size={15} fill="currentColor" className="text-primary" />}
         items={anime} navigate={navigate} onRemove={removeContinue} />
-      <Shelf title="تابع قراءة المانجا" icon={<BookOpen size={15} className="text-[#DC143C]" />}
+      <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-[#DC143C]" />}
         items={manga} navigate={navigate} onRemove={removeContinue} />
     </div>
   );

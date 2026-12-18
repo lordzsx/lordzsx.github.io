@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 /** Fixed width of one poster inside a horizontal row (identical everywhere). */
 export const ROW_ITEM = 'w-[112px] sm:w-[124px] xl:w-[136px] shrink-0';
@@ -10,6 +11,7 @@ export const ROW_ITEM = 'w-[112px] sm:w-[124px] xl:w-[136px] shrink-0';
  */
 export default function HScrollRow({ children, className = '' }) {
   const ref = useRef(null);
+  const { t } = useLang();
 
   const scroll = (dir) => {
     const el = ref.current;
@@ -29,7 +31,7 @@ export default function HScrollRow({ children, className = '' }) {
 
       <button
         type="button"
-        aria-label="التالي"
+        aria-label={t("list.next")}
         onClick={() => scroll(-1)}
         className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full glass-heavy text-white/80 hover:text-white"
       >
@@ -37,7 +39,7 @@ export default function HScrollRow({ children, className = '' }) {
       </button>
       <button
         type="button"
-        aria-label="السابق"
+        aria-label={t("list.previous")}
         onClick={() => scroll(1)}
         className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full glass-heavy text-white/80 hover:text-white"
       >

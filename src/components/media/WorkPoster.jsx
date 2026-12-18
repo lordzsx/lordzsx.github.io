@@ -6,12 +6,15 @@ import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
 import { mangaKind, typeLabelAr } from '@/lib/workKind';
 import { isBlocked } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 const ANIME_TYPE_AR = { TV: 'مسلسل', Movie: 'فلم', OVA: 'OVA', ONA: 'ONA', Special: 'خاصة', Music: 'موسيقى', 'TV Special': 'خاصة' };
+const ANIME_TYPE_EN = { TV: 'TV', Movie: 'Movie', OVA: 'OVA', ONA: 'ONA', Special: 'Special', Music: 'Music', 'TV Special': 'TV Special' };
 
-export function workMeta(item, section) {
+export function workMeta(item, section, lang = 'ar') {
   const year = item.year || item.aired?.prop?.from?.year || (item.aired?.from || item.published?.from || '').slice(0, 4) || '';
-  const kind = section === 'manga' ? typeLabelAr(item) : (ANIME_TYPE_AR[item.type] || item.type);
+  const animeDict = lang === 'en' ? ANIME_TYPE_EN : ANIME_TYPE_AR;
+  const kind = section === 'manga' ? typeLabelAr(item, lang) : (animeDict[item.type] || item.type);
   return [kind, year].filter(Boolean).join(' • ');
 }
 
@@ -21,6 +24,7 @@ export function workMeta(item, section) {
  */
 export default function WorkPoster({ item, section = 'anime', index = 0, meta, topRight, bottomRight, isNew, newLabel, overlayTitle, onClick }) {
   const navigate = useNavigate();
+  const { lang } = useLang();
   if (!item || isBlocked(item)) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
   const kind = type === 'manga' ? mangaKind(item) : null;
@@ -28,9 +32,9 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
     <PosterCard
       image={getBestImage(item.images)}
       title={getDisplayTitle(item)}
-      meta={meta !== undefined ? meta : workMeta(item, type)}
+      meta={meta !== undefined ? meta : workMeta(item, type, lang)}
       score={item.score}
-      topRight={topRight !== undefined ? topRight : (kind ? typeLabelAr(item) : null)}
+      topRight={topRight !== undefined ? topRight : (kind ? typeLabelAr(item, lang) : null)}
       bottomRight={bottomRight}
       isNew={isNew}
       newLabel={newLabel}

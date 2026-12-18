@@ -61,11 +61,15 @@ export function useLang() {
     window.addEventListener('storage', on);
     return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on); };
   }, []);
-  const t = (key, fallback) => {
+  // t(key, params?) -- params is an optional {name: value} map substituted
+  // into `{name}` placeholders in the string (e.g. t('x.episodes', { n: 12 })
+  // for a string stored as '{n} حلقة' / '{n} episodes'). No params → plain lookup.
+  const t = (key, params) => {
     const dict = STRINGS[lang] || STRINGS.ar;
-    if (Object.prototype.hasOwnProperty.call(dict, key)) return dict[key];
-    if (Object.prototype.hasOwnProperty.call(STRINGS.ar, key)) return STRINGS.ar[key];
-    return fallback ?? key;
+    const raw = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key]
+      : (Object.prototype.hasOwnProperty.call(STRINGS.ar, key) ? STRINGS.ar[key] : key);
+    if (!params) return raw;
+    return raw.replace(/\{(\w+)\}/g, (_, k) => (Object.prototype.hasOwnProperty.call(params, k) ? params[k] : `{${k}}`));
   };
   return { lang, dir: dirFor(lang), setLang, t };
 }
@@ -98,6 +102,52 @@ export const STRINGS = {
     'settings.section.security': 'الأمان والخصوصية',
     'settings.section.account': 'الحساب',
     'settings.section.about': 'حول التطبيق',
+
+    // Home page
+    'anime.type.tv': 'مسلسل',
+    'anime.type.movie': 'فلم',
+    'anime.type.ova': 'أوفا',
+    'anime.type.ona': 'أونا',
+    'anime.type.special': 'خاصة',
+    'anime.type.tvshort': 'مسلسل قصير',
+    'status.airingNow': 'مستمر حالياً',
+    'status.finished': 'مكتمل',
+    'season.winter': 'شتاء',
+    'season.spring': 'ربيع',
+    'season.summer': 'صيف',
+    'season.fall': 'خريف',
+    'home.episodesCount': '{n} حلقة',
+    'home.chaptersCount': '{n} فصل',
+    'home.nextEpisode': 'الحلقة {n}',
+    'home.featured': 'مميّز',
+    'home.continue': 'متابعة',
+    'home.startWatching': 'ابدأ المشاهدة',
+    'home.details': 'التفاصيل',
+    'home.slide': 'الشريحة {n}',
+    'home.section.trendingNow': 'الرائج الآن',
+    'home.section.newReleases': 'إصدارات جديدة',
+    'home.section.airingNow': 'يُعرض الآن',
+    'home.section.trendingManga': 'مانجا رائجة',
+    'home.section.recommended': 'مُقترح لك',
+    'home.section.gems': 'جواهر خفية',
+    'home.section.upcoming': 'قريباً',
+    'discover.sectionEmpty': 'لا توجد أعمال في هذا القسم',
+
+    // Shared list states (loading/empty/error) used across the app
+    'list.loadFailed': 'تعذّر تحميل البيانات',
+    'list.retry': 'إعادة المحاولة',
+    'list.viewAll': 'عرض الكل ←',
+    'list.next': 'التالي',
+    'list.previous': 'السابق',
+    'homerow.empty': 'لا توجد أعمال هنا الآن',
+    'library.inLibrary': 'في مكتبتك',
+    'library.inLibraryWithStatus': 'في مكتبتك: {status}',
+    'continue.remove': 'إزالة',
+    'continue.chapterNumber': 'الفصل {n}',
+    'continue.watchingAnime': 'تابع مشاهدة الأنمي',
+    'continue.readingManga': 'تابع قراءة المانجا',
+    'poster.new': 'جديد',
+    'poster.ongoing': 'مستمر',
   },
   en: {
     'nav.home': 'Home',
@@ -120,5 +170,49 @@ export const STRINGS = {
     'settings.section.security': 'Security & privacy',
     'settings.section.account': 'Account',
     'settings.section.about': 'About',
+
+    'anime.type.tv': 'TV',
+    'anime.type.movie': 'Movie',
+    'anime.type.ova': 'OVA',
+    'anime.type.ona': 'ONA',
+    'anime.type.special': 'Special',
+    'anime.type.tvshort': 'TV Short',
+    'status.airingNow': 'Airing now',
+    'status.finished': 'Finished',
+    'season.winter': 'Winter',
+    'season.spring': 'Spring',
+    'season.summer': 'Summer',
+    'season.fall': 'Fall',
+    'home.episodesCount': '{n} episodes',
+    'home.chaptersCount': '{n} chapters',
+    'home.nextEpisode': 'Episode {n}',
+    'home.featured': 'Featured',
+    'home.continue': 'Continue',
+    'home.startWatching': 'Start watching',
+    'home.details': 'Details',
+    'home.slide': 'Slide {n}',
+    'home.section.trendingNow': 'Trending now',
+    'home.section.newReleases': 'New releases',
+    'home.section.airingNow': 'Airing now',
+    'home.section.trendingManga': 'Trending manga',
+    'home.section.recommended': 'Recommended for you',
+    'home.section.gems': 'Hidden gems',
+    'home.section.upcoming': 'Coming soon',
+    'discover.sectionEmpty': 'No works in this section',
+
+    'list.loadFailed': 'Couldn\u2019t load the data',
+    'list.retry': 'Retry',
+    'list.viewAll': 'View all \u2192',
+    'list.next': 'Next',
+    'list.previous': 'Previous',
+    'homerow.empty': 'No works here yet',
+    'library.inLibrary': 'In your library',
+    'library.inLibraryWithStatus': 'In your library: {status}',
+    'continue.remove': 'Remove',
+    'continue.chapterNumber': 'Chapter {n}',
+    'continue.watchingAnime': 'Continue watching anime',
+    'continue.readingManga': 'Continue reading manga',
+    'poster.new': 'New',
+    'poster.ongoing': 'Ongoing',
   },
 };

@@ -4,6 +4,7 @@
  */
 import { AlertCircle, Inbox } from 'lucide-react';
 import { ROW_ITEM } from './HScrollRow';
+import { useLang } from '@/lib/i18n';
 
 export function RowSkeleton({ count = 6 }) {
   return (
@@ -43,17 +44,18 @@ export function ListEmpty({ message, actionLabel, onAction, icon: Icon = Inbox }
 }
 
 export function ListError({ message, onRetry }) {
+  const { t } = useLang();
   return (
     <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-crimson/25 bg-crimson/[0.06]">
       <div className="flex items-center gap-2 min-w-0">
         <AlertCircle size={14} className="text-crimson shrink-0" />
-        <p className="text-[11px] text-foreground/70 truncate">{message || 'تعذّر تحميل البيانات'}</p>
+        <p className="text-[11px] text-foreground/70 truncate">{message || t('list.loadFailed')}</p>
       </div>
       <button
         onClick={onRetry}
         className="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border border-crimson/30 text-crimson active:scale-95"
       >
-        إعادة المحاولة
+        {t('list.retry')}
       </button>
     </div>
   );

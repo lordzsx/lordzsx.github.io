@@ -14,31 +14,34 @@ import BulkActionBar from '@/components/BulkActionBar';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
-const STATUS_AR = { TV: 'مسلسل', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', TV_SHORT: 'مسلسل قصير' };
-const formatMeta = (it) => {
+const ANIME_TYPE_KEY = { TV: 'anime.type.tv', MOVIE: 'anime.type.movie', OVA: 'anime.type.ova', ONA: 'anime.type.ona', SPECIAL: 'anime.type.special', TV_SHORT: 'anime.type.tvshort' };
+const formatMeta = (it, t) => {
   const parts = [];
-  if (it.type) parts.push(STATUS_AR[it.type] || it.type);
+  if (it.type) parts.push(ANIME_TYPE_KEY[it.type] ? t(ANIME_TYPE_KEY[it.type]) : it.type);
   if (it.score) parts.push(`★ ${it.score}`);
-  if (it.airing) parts.push('مستمر حالياً');
-  else if (it.status === 'Finished' || it.status === 'FINISHED') parts.push('مكتمل');
+  if (it.airing) parts.push(t('status.airingNow'));
+  else if (it.status === 'Finished' || it.status === 'FINISHED') parts.push(t('status.finished'));
   return parts.join('  •  ');
 };
-const yearSeason = (it) => {
+const SEASON_KEY = { winter: 'season.winter', spring: 'season.spring', summer: 'season.summer', fall: 'season.fall' };
+const yearSeason = (it, t) => {
   const y = it.year || it.seasonYear || (it.startDate?.year);
-  const s = { winter: 'شتاء', spring: 'ربيع', summer: 'صيف', fall: 'خريف' }[it.season];
+  const s = SEASON_KEY[it.season] ? t(SEASON_KEY[it.season]) : null;
   return [s, y].filter(Boolean).join(' ') || (y ? String(y) : '');
 };
-const epInfo = (it) => {
-  if (it.episodes) return `${it.episodes} حلقة`;
-  if (it.chapters) return `${it.chapters} فصل`;
-  if (it.nextEpisode) return `الحلقة ${it.nextEpisode}`;
+const epInfo = (it, t) => {
+  if (it.episodes) return t('home.episodesCount', { n: it.episodes });
+  if (it.chapters) return t('home.chaptersCount', { n: it.chapters });
+  if (it.nextEpisode) return t('home.nextEpisode', { n: it.nextEpisode });
   return '';
 };
 
 // ─── Featured hero ───────────────────────────────────────────────────────────
 function FeaturedHero({ items }) {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   const [idx, setIdx] = useState(0);
   const [paused, setPaused] = useState(false);
   const [arSyn, setArSyn] = useState({});
@@ -75,7 +78,7 @@ function FeaturedHero({ items }) {
   return (
     <div
       className="relative w-full h-[58vh] min-h-[360px] max-h-[560px] overflow-hidden"
-      dir="rtl"
+      dir={dir}
       onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
       onTouchStart={e => { touchX.current = e.touches[0].clientX; setPaused(true); }}
       onTouchEnd={e => {
@@ -105,12 +108,12 @@ function FeaturedHero({ items }) {
       <div className="absolute inset-x-0 bottom-0 p-4 lg:p-8 max-w-3xl">
         <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider px-2 py-0.5 rounded-full mb-2"
           style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))', border: '1px solid rgb(var(--neon-rgb) / 0.3)' }}>
-          <Sparkles size={10} /> مميّز
+          <Sparkles size={10} /> {t('home.featured')}
         </span>
         <h1 className="text-2xl lg:text-4xl font-black text-white leading-tight mb-1.5 drop-shadow-lg">
           {getDisplayTitle(it)}
         </h1>
-        <p className="text-[11px] lg:text-xs text-white/70 mb-2">{formatMeta(it)}{yearSeason(it) ? `  •  ${yearSeason(it)}` : ''}{epInfo(it) ? `  •  ${epInfo(it)}` : ''}</p>
+        <p className="text-[11px] lg:text-xs text-white/70 mb-2">{formatMeta(it, t)}{yearSeason(it, t) ? `  •  ${yearSeason(it, t)}` : ''}{epInfo(it, t) ? `  •  ${epInfo(it, t)}` : ''}</p>
         {Array.isArray(it.genres) && it.genres.length > 0 && (
           <div className="flex flex-wrap gap-1.5 mb-2">
             {it.genres.slice(0, 3).map(g => {
@@ -128,13 +131,13 @@ function FeaturedHero({ items }) {
             className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-black text-sm text-black active:scale-95 transition-transform"
             style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 18px rgb(var(--neon-rgb) / 0.4)' }}
           >
-            <Play size={15} fill="currentColor" /> {watching ? 'متابعة' : (inLib ? 'متابعة' : 'ابدأ المشاهدة')}
+            <Play size={15} fill="currentColor" /> {watching ? t('home.continue') : (inLib ? t('home.continue') : t('home.startWatching'))}
           </button>
           <button
             onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`)}
             className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-white/10 border border-white/15 active:scale-95 transition-transform"
           >
-            التفاصيل
+            {t('home.details')}
           </button>
         </div>
       </div>
@@ -148,7 +151,7 @@ function FeaturedHero({ items }) {
               <button
                 key={i}
                 onClick={() => setIdx(i)}
-                aria-label={`الشريحة ${i + 1}`}
+                aria-label={t('home.slide', { n: i + 1 })}
                 className="h-1.5 rounded-full overflow-hidden transition-all duration-200"
                 style={{
                   width: active ? 24 : 6,
@@ -175,6 +178,7 @@ function FeaturedHero({ items }) {
 
 // ─── Home page ───────────────────────────────────────────────────────────────
 export default function Home() {
+  const { t, dir } = useLang();
   const sel = useBulkSelection();
   const [heroItems, setHeroItems] = useState([]);
   const [newEps, setNewEps] = useState([]);
@@ -216,20 +220,20 @@ export default function Home() {
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
 
   return (
-    <div className="pb-4" dir="rtl">
+    <div className="pb-4" dir={dir}>
       <FeaturedHero items={heroItems} />
 
       <div className="page-x pt-4 relative z-10">
         <ContinueRow />
-        <DiscoverSection mode="trending"  emoji="🔥" title="الرائج الآن"   type="anime" />
-        <HomeRow title="إصدارات جديدة" emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
-          loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(t => t + 1); }}
+        <DiscoverSection mode="trending"  emoji="🔥" title={t('home.section.trendingNow')}   type="anime" />
+        <HomeRow title={t('home.section.newReleases')} emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
+          loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }}
           selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
-        <DiscoverSection mode="airing"    emoji="📺" title="يُعرض الآن"     type="anime" />
-        <DiscoverSection mode="trending"  emoji="📖" title="مانجا رائجة"    type="manga" />
-        <DiscoverSection mode="recommended" emoji="✨" title="مُقترح لك"    type="anime" />
-        <DiscoverSection mode="gems"      emoji="💎" title="جواهر خفية"    type="anime" />
-        <DiscoverSection mode="upcoming"  emoji="🕒" title="قريباً"        type="anime" />
+        <DiscoverSection mode="airing"    emoji="📺" title={t('home.section.airingNow')}     type="anime" />
+        <DiscoverSection mode="trending"  emoji="📖" title={t('home.section.trendingManga')}    type="manga" />
+        <DiscoverSection mode="recommended" emoji="✨" title={t('home.section.recommended')}    type="anime" />
+        <DiscoverSection mode="gems"      emoji="💎" title={t('home.section.gems')}    type="anime" />
+        <DiscoverSection mode="upcoming"  emoji="🕒" title={t('home.section.upcoming')}        type="anime" />
       </div>
 
       <BulkActionBar

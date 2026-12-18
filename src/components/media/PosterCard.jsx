@@ -6,6 +6,7 @@ import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
 import { DUR, EASE, staggerChild } from '@/lib/motion';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import LibraryMark from './LibraryMark';
+import { useLang } from '@/lib/i18n';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -22,7 +23,7 @@ export default function PosterCard({
   topRight,
   bottomRight,
   isNew = false,
-  newLabel = 'جديد',
+  newLabel,
   selected = false,
   selectionMode = false,
   index = 0,
@@ -38,6 +39,7 @@ export default function PosterCard({
   librarySection = 'anime',
   className = '',
 }) {
+  const { t } = useLang();
   const ms = useMultiSelect();
   const libIndex = useLibraryIndex();
   const markEntry = libraryId ? libIndex.get(libraryKey(librarySection, libraryId)) : null;
@@ -120,7 +122,7 @@ export default function PosterCard({
               className={`absolute right-1.5 text-[9.5px] font-black px-1.5 py-0.5 rounded-md leading-none ${topRight ? 'top-7' : 'top-1.5'}`}
               style={{ background: 'rgb(var(--neon-rgb))', color: 'hsl(var(--primary-foreground))' }}
             >
-              {newLabel}
+              {newLabel ?? t('poster.new')}
             </span>
           )}
 

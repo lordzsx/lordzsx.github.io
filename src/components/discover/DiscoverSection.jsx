@@ -7,6 +7,7 @@ import SectionHeader from '@/components/media/SectionHeader';
 import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
 import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 const TTL = 5 * 60 * 1000;
 const TYPE_AR = { TV: 'مسلسل', TV_SHORT: 'قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة' };
@@ -18,6 +19,7 @@ const TYPE_AR = { TV: 'مسلسل', TV_SHORT: 'قصير', MOVIE: 'فلم', OVA: 
  */
 export default function DiscoverSection({ mode, emoji, title, subtitle, type, fetchOpts }) {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   const optsKey = JSON.stringify(fetchOpts || {});
   const cacheKey = `discover:${mode}:${type || 'anime'}:${optsKey}`;
   const navType = mode === 'airing' ? 'anime' : (type || 'anime');
@@ -49,7 +51,7 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
     if (visible.length === 0 && loading) return <RowSkeleton />;
     if (visible.length === 0 && error) return <ListError onRetry={retry} />;
     if (visible.length === 0) {
-      return <ListEmpty message="لا توجد أعمال في هذا القسم" actionLabel="استكشف" onAction={() => navigate('/discover')} />;
+      return <ListEmpty message={t('discover.sectionEmpty')} actionLabel={t('nav.discover')} onAction={() => navigate('/discover')} />;
     }
     return (
       <HScrollRow>
@@ -63,7 +65,7 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
   };
 
   return (
-    <section className="mb-6" dir="rtl">
+    <section className="mb-6" dir={dir}>
       <SectionHeader
         emoji={emoji}
         title={title}

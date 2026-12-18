@@ -8,6 +8,7 @@ import { getDisplayTitle } from '@/lib/titleSystem';
 import { isNewRelease } from '@/lib/newBadge';
 import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
+import { useLang } from '@/lib/i18n';
 
 const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
 
@@ -21,6 +22,7 @@ export default function HomeRow({
   loading, error, onRetry, onViewAll,
 }) {
   const navigate = useNavigate();
+  const { t } = useLang();
   const list = items || [];
   const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
 
@@ -38,7 +40,7 @@ export default function HomeRow({
     if (list.length === 0 && loading) return <RowSkeleton />;
     if (list.length === 0 && error) return <ListError onRetry={onRetry} />;
     if (list.length === 0) {
-      return <ListEmpty message="لا توجد أعمال هنا الآن" actionLabel="استكشف" onAction={() => navigate('/discover')} />;
+      return <ListEmpty message={t('homerow.empty')} actionLabel={t('nav.discover')} onAction={() => navigate('/discover')} />;
     }
     return (
       <HScrollRow>
