@@ -1376,7 +1376,7 @@ export default function AnimeDetail() {
                         else openChapter(idx);
                       };
                       return (
-                        <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'} ${ext ? 'opacity-45' : ''}`}>
+                        <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'}`}>
                           <button onClick={openRow} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
                             <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>

@@ -6,9 +6,9 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.10.19';
+export const APP_VERSION = '2.10.20';
 export const APP_RELEASE_DATE = '2026-12-18';
-export const SPLASH_NOTE = 'إصلاح مطابقة الفصول على MangaDex — بعض الأعمال كانت تعرض فصولاً من عمل مختلف تماماً بسبب اعتماد أول نتيجة بحث دون تأكد من تطابق العنوان. كما استُبعدت من قائمة «متعلق» الروابط من نوع Character/Other التي غالباً ما تكون أعمالاً غير مرتبطة فعلياً';
+export const SPLASH_NOTE = 'إزالة تعتيم الفصول في صفحة تفاصيل العمل — كل فصل يظهر الآن بنفس الوضوح، والضغط عليه يبحث تلقائياً عن مصدر له حتى لو لم يكن مُطابقاً مسبقاً';
 
 // The changelog itself lives in releaseHistory.js so it is downloaded only by
 // the update popup and the Settings page, not with every app start.
