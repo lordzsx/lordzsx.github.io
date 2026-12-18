@@ -88,7 +88,7 @@ const TYPE_RANK = {
   'أوفا': 3, 'OVA': 3,
   'أونا': 4, 'ONA': 4,
   'خاصة': 5, 'Special': 5, 'TV Special': 5,
-  'مانجا': 6, 'Manga': 6, 'مانهوا': 6, 'Manhwa': 6, 'مانهوا (مانجا)': 6,
+  'مانجا': 6, 'Manga': 6, 'مانهوا': 6, 'Manhwa': 6, 'مانهوا (مانجا)': 6, 'مانها': 6, 'Manhua': 6,
   'مانجا (رواية)': 7, 'رواية': 7, 'Novel': 7, 'Light Novel': 7,
 };
 const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;

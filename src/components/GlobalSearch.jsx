@@ -7,6 +7,7 @@ import { jikanGet } from '../lib/jikan';
 import { searchAllNames } from '../lib/anilistWork';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { expandSearchTerm } from '../lib/searchAliases';
+import { prefetchDetail } from '../lib/prefetch';
 import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
 import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
@@ -351,6 +352,7 @@ function ResultRow({ item, type, onGo, entry, t }) {
     : item.type || t('search.type.animeDefault');
   return (
     <button
+      onPointerDown={() => { if (item.mal_id) prefetchDetail(type, item.mal_id, item); }}
       onClick={() => onGo(`/discover/${type}/${item.mal_id}`)}
       className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/20 transition-colors text-right touch-manipulation"
     >
