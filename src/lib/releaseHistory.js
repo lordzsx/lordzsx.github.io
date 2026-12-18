@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.38',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة سابعة عشرة من الترجمة: صفحة إعدادات الإشعارات.',
+    features: [
+      'صفحة إعدادات الإشعارات: تنبيهات الحلقات الجديدة، إشعارات الجهاز، التذكير قبل العرض، الملخص الأسبوعي، ساعات الهدوء، وسجل الأخطاء أصبحت تتبع اللغة المختارة بالكامل.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.37',
     date: '2026-12-18',
     status: 'published',

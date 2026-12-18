@@ -9,6 +9,7 @@ import {
 import { isEpisodesAlertsOn, setEpisodesAlertsOn } from '@/lib/episodeChecker';
 import { getNotifPrefs, saveNotifPrefs, LEAD_OPTIONS, toTimeInput, fromTimeInput, minutesAr } from '@/lib/notifPrefs';
 import { scheduleAiringReminders, cancelAiringReminders } from '@/lib/airingReminders';
+import { useLang } from '@/lib/i18n';
 
 function ToggleSwitch({ value, onChange }) {
   return (
@@ -37,7 +38,16 @@ function SectionCard({ title, icon, color, children }) {
   );
 }
 
+function leadTimeLabel(n, lang) {
+  if (lang === 'en') {
+    if (n === 60) return '1 hour';
+    return `${n} min`;
+  }
+  return minutesAr(n);
+}
+
 export default function NotificationSettings() {
+  const { t, dir, lang } = useLang();
   const [cfg, setCfg] = useState(() => getConfig());
   const [epsAlerts, setEpsAlerts] = useState(() => isEpisodesAlertsOn());
   const [pushPerm, setPushPerm] = useState(() => getPushPermission());
@@ -76,33 +86,33 @@ export default function NotificationSettings() {
   };
 
   return (
-    <div className="p-4 lg:p-8 max-w-2xl pb-28 lg:pb-10" dir="rtl">
+    <div className="p-4 lg:p-8 max-w-2xl pb-28 lg:pb-10" dir={dir}>
       <div className="flex items-center gap-3 mb-6">
         <div className="w-10 h-10 rounded-2xl flex items-center justify-center" style={{ background: 'rgba(123,47,190,0.2)' }}>
           <Bell size={20} style={{ color: '#7B2FBE' }} />
         </div>
         <div>
-          <h2 className="text-lg font-bold text-foreground">الإشعارات</h2>
-          <p className="text-xs text-muted-foreground">على هذا الجهاز فقط</p>
+          <h2 className="text-lg font-bold text-foreground">{t('notifSettings.title')}</h2>
+          <p className="text-xs text-muted-foreground">{t('notifSettings.subtitle')}</p>
         </div>
       </div>
 
       {/* ── New Episode Alerts ── */}
-      <SectionCard title="تنبيهات الحلقات الجديدة" icon={<Bell size={16} />} color="rgb(var(--neon-rgb))">
+      <SectionCard title={t('notifSettings.newEpisodes.title')} icon={<Bell size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
           <ToggleSwitch value={epsAlerts} onChange={v => { setEpsAlerts(v); setEpisodesAlertsOn(v); }} />
-          <span className="text-xs font-bold text-foreground text-right">إشعار تلقائي عند صدور حلقة جديدة لأعمال قائمتك</span>
+          <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.newEpisodes.toggle')}</span>
         </div>
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
-          يعمل أثناء فتح التطبيق: يُطابَق جدول بث اليوم مع مكتبتك ويُرسَل إشعار للأعمال المتابَعة فقط. لا يُكرّر الإشعار لنفس الحلقة في نفس اليوم.
+          {t('notifSettings.newEpisodes.note')}
         </p>
       </SectionCard>
 
       {/* ── Push Notifications ── */}
-      <SectionCard title="إشعارات الجهاز" icon={<Smartphone size={16} />} color="rgb(var(--neon-rgb))">
+      <SectionCard title={t('notifSettings.push.title')} icon={<Smartphone size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between mb-3">
           <ToggleSwitch value={cfg.pushOn} onChange={v => set('pushOn', v)} />
-          <span className="text-xs font-bold text-foreground">تفعيل إشعارات الجهاز</span>
+          <span className="text-xs font-bold text-foreground">{t('notifSettings.push.toggle')}</span>
         </div>
 
         <div className="flex items-center gap-2 p-3 rounded-xl bg-muted/10 border border-border/20">
@@ -111,14 +121,14 @@ export default function NotificationSettings() {
             pushPerm === 'denied' ? 'bg-red-500' : 'bg-yellow-500'
           }`} />
           <p className="text-xs text-muted-foreground flex-1">
-            {pushPerm === 'granted' ? 'الإذن ممنوح — ستصل الإشعارات فور إضافة حلقة/فصل جديد' :
-             pushPerm === 'denied' ? 'تم رفض الإذن — يمكن تعديله من إعدادات المتصفح' :
-             pushPerm === 'unsupported' ? 'متصفحك لا يدعم الإشعارات' :
-             'لم يتم طلب الإذن بعد'}
+            {pushPerm === 'granted' ? t('notifSettings.push.granted') :
+             pushPerm === 'denied' ? t('notifSettings.push.denied') :
+             pushPerm === 'unsupported' ? t('notifSettings.push.unsupported') :
+             t('notifSettings.push.default')}
           </p>
           {pushPerm === 'default' && (
             <button onClick={handleRequestPush} className="px-3 py-1.5 rounded-lg bg-primary text-black text-[10px] font-bold">
-              تفعيل
+              {t('notifSettings.push.enable')}
             </button>
           )}
         </div>
@@ -128,15 +138,15 @@ export default function NotificationSettings() {
           disabled={pushPerm !== 'granted'}
           className="mt-3 w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-border/40 text-[11px] font-bold text-muted-foreground disabled:opacity-40"
         >
-          {tested ? <><Check size={13} className="text-neon" /> تم الإرسال</> : 'إرسال إشعار تجريبي'}
+          {tested ? <><Check size={13} className="text-neon" /> {t('notifSettings.push.sent')}</> : t('notifSettings.push.sendTest')}
         </button>
       </SectionCard>
 
       {/* ── Pre-airing reminders ── */}
-      <SectionCard title="تذكير قبل العرض" icon={<AlarmClock size={16} />} color="rgb(var(--neon-rgb))">
+      <SectionCard title={t('notifSettings.reminders.title')} icon={<AlarmClock size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
           <ToggleSwitch value={prefs.reminders} onChange={v => setPref({ reminders: v })} />
-          <span className="text-xs font-bold text-foreground text-right">نبّهني قبل بدء الحلقة القادمة</span>
+          <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.reminders.toggle')}</span>
         </div>
         {prefs.reminders && (
           <div className="flex flex-wrap gap-2 mt-3 justify-end">
@@ -146,49 +156,49 @@ export default function NotificationSettings() {
                 onClick={() => setPref({ leadMinutes: m })}
                 className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${prefs.leadMinutes === m ? 'bg-primary text-black border-primary' : 'border-border/40 text-muted-foreground'}`}
               >
-                قبل {minutesAr(m)}
+                {t('notifSettings.reminders.before', { time: leadTimeLabel(m, lang) })}
               </button>
             ))}
           </div>
         )}
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
-          للأعمال التي تشاهدها حالياً فقط. يعمل أثناء فتح التطبيق؛ المتصفح لا يسمح بتنبيهات مجدولة والتطبيق مغلق تماماً.
+          {t('notifSettings.reminders.note')}
         </p>
       </SectionCard>
 
       {/* ── Weekly digest ── */}
-      <SectionCard title="الملخص الأسبوعي" icon={<CalendarDays size={16} />} color="rgb(var(--neon-rgb))">
+      <SectionCard title={t('notifSettings.digest.title')} icon={<CalendarDays size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
           <ToggleSwitch value={prefs.weeklyDigest} onChange={v => setPref({ weeklyDigest: v })} />
-          <span className="text-xs font-bold text-foreground text-right">ملخص كل جمعة: ما تشاهده وما يُعرض هذا الأسبوع</span>
+          <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.digest.toggle')}</span>
         </div>
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
-          يظهر مرة واحدة أسبوعياً عند أول فتح للتطبيق بعد الجمعة 6 مساءً.
+          {t('notifSettings.digest.note')}
         </p>
       </SectionCard>
 
       {/* ── Quiet hours ── */}
-      <SectionCard title="ساعات الهدوء" icon={<Moon size={16} />} color="rgb(var(--neon-rgb))">
+      <SectionCard title={t('notifSettings.quiet.title')} icon={<Moon size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
           <ToggleSwitch value={prefs.quietOn} onChange={v => setPref({ quietOn: v })} />
-          <span className="text-xs font-bold text-foreground text-right">إشعارات بلا صوت خلال هذه الساعات</span>
+          <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.quiet.toggle')}</span>
         </div>
         {prefs.quietOn && (
           <div className="flex items-center justify-end gap-3 mt-3 text-[11px] text-muted-foreground">
             <label className="flex items-center gap-1.5">
-              من
+              {t('notifSettings.quiet.from')}
               <input type="time" value={toTimeInput(prefs.quietStart)} onChange={e => setPref({ quietStart: fromTimeInput(e.target.value) })}
                 className="bg-muted/20 border border-border/40 rounded-lg px-2 py-1 text-foreground" dir="ltr" />
             </label>
             <label className="flex items-center gap-1.5">
-              إلى
+              {t('notifSettings.quiet.to')}
               <input type="time" value={toTimeInput(prefs.quietEnd)} onChange={e => setPref({ quietEnd: fromTimeInput(e.target.value) })}
                 className="bg-muted/20 border border-border/40 rounded-lg px-2 py-1 text-foreground" dir="ltr" />
             </label>
           </div>
         )}
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
-          تصل الإشعارات بصمت، ولا يُرسل تذكير ما قبل العرض ولا الملخص الأسبوعي خلالها.
+          {t('notifSettings.quiet.note')}
         </p>
       </SectionCard>
 
@@ -199,7 +209,7 @@ export default function NotificationSettings() {
             {showErrors ? <ChevronUp size={14} className="text-orange-400" /> : <ChevronDown size={14} className="text-orange-400" />}
             <div className="flex items-center gap-2">
               <AlertTriangle size={14} className="text-orange-400" />
-              <span className="text-xs font-bold text-orange-400">سجل الأخطاء ({errors.length})</span>
+              <span className="text-xs font-bold text-orange-400">{t('notifSettings.errors.title', { n: errors.length })}</span>
             </div>
           </button>
 
@@ -215,7 +225,7 @@ export default function NotificationSettings() {
                   {errors.map((e, i) => (
                     <div key={i} className="text-[10px] p-2 rounded-lg bg-orange-500/5 border border-orange-500/10">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-muted-foreground">{new Date(e.time).toLocaleString('ar')}</span>
+                        <span className="text-muted-foreground">{new Date(e.time).toLocaleString(lang === 'en' ? 'en-US' : 'ar')}</span>
                         <span className="text-orange-400 font-bold">{e.channel}</span>
                       </div>
                       <p className="text-red-300/70 font-mono">{e.error}</p>
@@ -226,7 +236,7 @@ export default function NotificationSettings() {
                   onClick={() => { localStorage.removeItem('zord_notif_errors'); setErrors([]); }}
                   className="flex items-center gap-1.5 mt-3 text-[10px] text-red-400 hover:text-red-300"
                 >
-                  <Trash2 size={11} /> مسح السجل
+                  <Trash2 size={11} /> {t('notifSettings.errors.clear')}
                 </button>
               </motion.div>
             )}
