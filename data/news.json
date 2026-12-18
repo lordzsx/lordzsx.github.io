@@ -1,7 +1,53 @@
 {
-  "last_updated": "2026-12-17T15:46:46+03:00",
-  "last_checked": "2026-12-17T15:46:46+03:00",
+  "last_updated": "2026-12-18T03:22:02+03:00",
+  "last_checked": "2026-12-18T03:22:02+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Hoshitabi Shounen",
+      "summary": "أُعلن رسمياً عن تحويل Hoshitabi Shounen إلى أنمي بعنوان Hoshitabi Shounen. الموعد المتوقع: 2027. الاستوديو: Ajiado.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221229",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221229-0Fy7nrll8VXy.jpg",
+      "published_at": "2026-12-18T03:20:04+03:00",
+      "work": {
+        "malId": "65778",
+        "type": "anime",
+        "title": "Hoshitabi Shounen"
+      }
+    },
+    {
+      "headline": "اختيار المخرج جاي إيه بايونا لإخراج فيلم هجوم العمالقة",
+      "summary": "أعلنت شركة وارنر براذرز عن تعيين المخرج جاي إيه بايونا، المعروف بعمله في فيلم Jurassic World: Fallen Kingdom، لإخراج وإنتاج الفيلم الواقعي المقتبس من مانغا هجوم العمالقة للمانغاكا هاجيمي إيسايام. ويتولى جستن كوريτζكيس حالياً إعادة كتابة السيناريو المبني على مسودة جين غولدمان السابقة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/hollywood-attack-on-titan-film-director-j-a-bayona",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/471297a712/attack-on-titan.jpg",
+      "published_at": "2026-12-17T23:11:00+00:00"
+    },
+    {
+      "headline": "الكشف عن موعد إطلاق لعبة ميجا مان: دوال أوفررايد",
+      "summary": "كشف العرض الترويجي الجديد للعبة ميجا مان عن موعد الإصدار الرسمي لأحدث جزء من السلسلة العريقة لشركة كابكوم. ستنطلق اللعبة رسمياً في الأسواق في الثالث والعشرين من أبريل لعام 2027، متضمنةً استعراضاً لأسلوب اللعب ومجموعة جديدة من زعماء الآليين.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/mega-man-dual-override-release-date-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x542/5beff7925f/mega-man-dual-override-date.jpg",
+      "published_at": "2026-12-17T17:24:00+00:00"
+    },
+    {
+      "headline": "أنمي كاريزما يكشف عن عرض شخصية ريكاي كوساناغي",
+      "summary": "أصدر طاقم العمل للأنمي المتنوع القادم كاريزما عرضاً تشويقياً جديداً يستعرض شخصية ريكاي كوساناغي الذي يحمل كاريزما النظام. من المقرر أن يبدأ عرض العمل الفني على الشاشات في السابع من شهر يناير المقبل بمشاركة مؤدي الدويتو الأصلي.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/charisma-anime-rikai-kusanagi-character-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/e678b523b7/charisma-rikai-kusanagi.png",
+      "published_at": "2026-12-17T16:46:00+00:00",
+      "work": {
+        "malId": "60078",
+        "type": "anime",
+        "title": "Charisma Picnic"
+      }
+    },
     {
       "headline": "أنمي جديد معلن عنه: Window between us",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Window between us. الموعد المتوقع: 2027. الاستوديو: CoMix Wave.",
@@ -14,6 +60,20 @@
         "malId": "65775",
         "type": "anime",
         "title": "Window between us"
+      }
+    },
+    {
+      "headline": "الكشف عن الفيديو الافتتاحي لأنمي سبيريت سيركل قبل عرضه",
+      "summary": "نشر الموقع الرسمي لأنمي سبيريت سيركل المقتبس من أعمال ساتوشي ميزوكامي مقطع الفيديو الافتتاحي الخاص بالمسلسل. ستبث الحلقات الس الأولى ابتداءً من السابع والعشرين من ديسمبر الحالي، على أن يبدأ البث التلفزيوني المنتظم في شهر يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/17/spirit-circle-anime-opening-animation",
+      "image_url": "https://a.storyblok.com/f/178900/1560x878/5542dce897/spirit_circle_creditless_op_header.jpg",
+      "published_at": "2026-12-17T14:25:00+00:00",
+      "work": {
+        "malId": "65323",
+        "type": "anime",
+        "title": "Spirit Circle"
       }
     },
     {
@@ -2216,51 +2276,6 @@
       "source_url": "https://animecorner.me/gkids-licenses-shingo-natsume-and-madhouses-original-anime-movie-ghost-for-2027-release-in-north-america/",
       "image_url": "https://static.animecorner.me/2026/12/1796772029-3d0a2c6caff09adc4a3ee1bc0ac26697-1024x576.png",
       "published_at": "2026-12-08T23:36:33+00:00"
-    },
-    {
-      "headline": "فرنشايز Puzzle & Dragons يعلن عن أول لعبة فرعية للحاسب الشخصي",
-      "summary": "كشفت الشركة المطورة لفرنشايز Puzzle & Dragons عن لعبة الدفاع الجديدة Task Bar & Dragons المخصصة للحاسب الشخصي عبر مقطع ترويجي. ستوفر اللعبة تجربة دفاع أفقية وتُطلق عبر نظام الولوج المبكر في 23 ديسمبر.",
-      "category": "ألعاب",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/puzzle-and-dragons-franchise-gets-first-pc-spinoff-game-task-bar-and-dragons/.244602",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG6/youtube/BdbUGu9g4Hw.jpg",
-      "published_at": "2026-12-08T23:00:00+00:00"
-    },
-    {
-      "headline": "وفاة مؤدي الأصوات الياباني جون هازومي عن عمر يناهز 92 عاماً",
-      "summary": "توفي مؤدي الأصوات القدير جون هازومي عن عمر ناهز 92 عاماً، بعد مسيرة حافلة قدم خلالها شخصيات بارزة في أعمال أنمي كلاسيكية شهيرة مثل Jungle Emperor Leo وPatlabor وThe Flying House.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/voice-actor-jun-hazumi-dies-at-92/.244573",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI2/cms/news.10/244573/junhazumi.jpg",
-      "published_at": "2026-12-08T22:00:00+00:00"
-    },
-    {
-      "headline": "شركة Good Smile تُعيد تسجيل الدخول للمتجر الإلكتروني بعد خرق أمني",
-      "summary": "أعادت شركة Good Smile Company فتح نظام تسجيل الدخول لمتجرها الإلكتروني بشكل جزئي بعد إصلاح الخرق الأمني الذي تعرضت له بيانات المستخدمين في أكتوبر الماضي. وتعمل الشركة على تعزيز إجراءات الحماية لضمان سلامة بيانات العملاء.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-08/good-smile-company-partially-restores-account-logins-following-data-breach-of-online-store/.244566",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIH/cms/news.9/232514/goodsmile.jpg",
-      "published_at": "2026-12-08T21:30:00+00:00"
-    },
-    {
-      "headline": "الكشف عن العرض التشويقي الأول والملصق الرسمي لفيلم Godzilla x Kong: Supernova",
-      "summary": "أطلقت شركة ليجندري العرض التشويقي الأول والملصق الدائي لفيلم Godzilla x Kong: Supernova، وهو الإصدار السادس في عالم الوحوش MonsterVerse. من المقرر عرض الفيلم في دور السينما عالمياً في 26 مارس 2027.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/godzilla-kong-supernova-teaser-trailer-poster",
-      "image_url": "https://a.storyblok.com/f/178900/1280x720/d07c8f117d/godzilla_x_kong_supernova_teaser_header.jpg",
-      "published_at": "2026-12-08T17:59:00+00:00"
-    },
-    {
-      "headline": "الكشف عن العرض الترويجي الأول لأنمي Ghost of Tsushima Legends",
-      "summary": "أطلقت منصة كرانشي رول بالتعاون مع بلايستيشن العرض الترويجي الأول للأنمي المقتبس من لعبة Ghost of Tsushima Legends من إنتاج استوديو Kamikaze Douga. كما تم الإعلان عن انضمام المؤدي الصوتي كاباي ياماغوتشي إلى طاقم التمثيل الياباني.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/8/ghost-of-tsushima-legends-anime-first-look-trailer-kappei-yamaguchi",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/c87be37182/ghost-of-tsushima-legends-pv.png",
-      "published_at": "2026-12-08T17:32:00+00:00"
     }
   ]
 }
