@@ -7,12 +7,14 @@ import { Label } from "@/components/ui/label";
 import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import { useLang } from "@/lib/i18n";
 
 const SOCIAL_PROVIDERS = [
   { key: "google", label: "Google", Icon: GoogleIcon },
 ];
 
 export default function Login() {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [enabledProviders, setEnabledProviders] = useState([]);
@@ -34,7 +36,7 @@ export default function Login() {
       // Supabase persists the session before resolving, but verify it before
       // leaving the form so a storage/network hiccup cannot look like success.
       if (!(await base44.auth.isAuthenticated())) {
-        throw new Error("تعذّر بدء الجلسة. أعد المحاولة.");
+        throw new Error(t("login.sessionFailed"));
       }
       // Only same-site paths: "//evil.com" or "/\\evil.com" must not leave the app.
       const raw = new URLSearchParams(window.location.search).get("from_url");
@@ -45,11 +47,11 @@ export default function Login() {
       } catch { /* keep "/" */ }
       window.location.replace(dest);
     } catch (err) {
-      const message = err?.message || "البريد أو كلمة المرور غير صحيحة";
+      const message = err?.message || t("login.wrongCreds");
       setError(/failed to fetch|networkerror|network request/i.test(message)
-        ? "تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة."
+        ? t("login.networkError")
         : /quota|storage|localstorage|sessionstorage/i.test(message)
-          ? "تعذّر حفظ جلسة الدخول. امسح مساحة من تخزين المتصفح أو اسمح بالتخزين ثم أعد المحاولة."
+          ? t("login.storageError")
           : message);
     } finally {
       setLoading(false);
@@ -63,13 +65,13 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
-      title="مرحباً بعودتك"
-      subtitle="سجّل الدخول إلى مكتبتك"
+      title={t("login.title")}
+      subtitle={t("login.subtitle")}
       footer={
         <>
-          ليس لديك حساب؟{" "}
+          {t("login.noAccount")}{" "}
           <Link to="/register" className="text-primary font-medium hover:underline">
-            أنشئ حساباً
+            {t("login.createAccount")}
           </Link>
         </>
       }
@@ -79,7 +81,7 @@ export default function Login() {
         {SOCIAL_PROVIDERS.filter((p) => enabledProviders.includes(p.key)).map(({ key, label, Icon }) => (
           <Button key={key} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleSocial(key)}>
             <Icon className="w-5 h-5 mr-2" />
-            المتابعة باستخدام {label}
+            {t("auth.continueWith", { provider: label })}
           </Button>
         ))}
       </div>
@@ -89,7 +91,7 @@ export default function Login() {
           <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
+          <span className="bg-card px-3 text-muted-foreground">{t("auth.or")}</span>
         </div>
       </div>
       </>)}
@@ -102,7 +104,7 @@ export default function Login() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">البريد الإلكتروني</Label>
+          <Label htmlFor="email">{t("auth.emailLabel")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -120,9 +122,9 @@ export default function Login() {
         </div>
         <div className="space-y-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password">كلمة المرور</Label>
+            <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
             <Link to="/forgot-password" className="text-xs text-primary hover:underline">
-              نسيت كلمة المرور؟
+              {t("login.forgotPassword")}
             </Link>
           </div>
           <div className="relative">
@@ -143,10 +145,10 @@ export default function Login() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              جارٍ الدخول...
+              {t("login.signingIn")}
             </>
           ) : (
-            "تسجيل الدخول"
+            t("login.signIn")
           )}
         </Button>
       </form>

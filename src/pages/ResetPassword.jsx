@@ -6,8 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Lock, Loader2, AlertTriangle } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import { useLang } from "@/lib/i18n";
 
 export default function ResetPassword() {
+  const { t } = useLang();
   const [searchParams] = useSearchParams();
   // Supabase signs the user in from the email link, so no token is needed here.
   const resetToken = searchParams.get("token") || "session";
@@ -21,7 +23,7 @@ export default function ResetPassword() {
     e.preventDefault();
     setError("");
     if (newPassword !== confirmPassword) {
-      setError("كلمتا المرور غير متطابقتين");
+      setError(t("reset.mismatch"));
       return;
     }
     setLoading(true);
@@ -29,7 +31,7 @@ export default function ResetPassword() {
       await base44.auth.resetPassword({ resetToken, newPassword });
       window.location.href = "/login";
     } catch (err) {
-      setError(err.message || "تعذّر تغيير كلمة المرور");
+      setError(err.message || t("reset.failed"));
     } finally {
       setLoading(false);
     }
@@ -39,16 +41,16 @@ export default function ResetPassword() {
     return (
       <AuthLayout
         icon={AlertTriangle}
-        title="رابط غير صالح"
-        subtitle="رابط إعادة تعيين كلمة المرور ناقص أو منتهي"
+        title={t("reset.invalidLinkTitle")}
+        subtitle={t("reset.invalidLinkSubtitle")}
         footer={
           <Link to="/forgot-password" className="text-primary font-medium hover:underline">
-            اطلب رابطاً جديداً
+            {t("reset.requestNewLink")}
           </Link>
         }
       >
         <p className="text-sm text-foreground text-center">
-          الرابط الذي فتحته ناقص. اطلب رسالة جديدة لتعيين كلمة المرور.
+          {t("reset.invalidLinkBody")}
         </p>
       </AuthLayout>
     );
@@ -57,8 +59,8 @@ export default function ResetPassword() {
   return (
     <AuthLayout
       icon={Lock}
-      title="كلمة مرور جديدة"
-      subtitle="اكتب كلمة المرور الجديدة"
+      title={t("reset.title")}
+      subtitle={t("reset.subtitle")}
     >
       {error && (
         <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
@@ -67,7 +69,7 @@ export default function ResetPassword() {
       )}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="password">كلمة المرور الجديدة</Label>
+          <Label htmlFor="password">{t("auth.newPasswordLabel")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -84,7 +86,7 @@ export default function ResetPassword() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirm">تأكيد كلمة المرور</Label>
+          <Label htmlFor="confirm">{t("auth.confirmPasswordLabel")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -103,10 +105,10 @@ export default function ResetPassword() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              جارٍ الحفظ...
+              {t("reset.saving")}
             </>
           ) : (
-            "حفظ كلمة المرور"
+            t("reset.save")
           )}
         </Button>
       </form>

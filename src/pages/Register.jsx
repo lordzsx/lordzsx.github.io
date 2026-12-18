@@ -8,6 +8,7 @@ import { UserPlus, Mail, Lock, Loader2 } from "lucide-react";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
+import { useLang } from "@/lib/i18n";
 
 import { toast } from "@/components/ui/use-toast";
 
@@ -16,6 +17,7 @@ const SOCIAL_PROVIDERS = [
 ];
 
 export default function Register() {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -35,11 +37,11 @@ export default function Register() {
     e.preventDefault();
     setError("");
     if (password !== confirmPassword) {
-      setError("كلمتا المرور غير متطابقتين");
+      setError(t("register.passwordMismatch"));
       return;
     }
     if (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password)) {
-      setError("كلمة المرور يجب أن تكون 8 أحرف على الأقل وتحتوي على حروف وأرقام");
+      setError(t("register.passwordWeak"));
       return;
     }
     setLoading(true);
@@ -48,7 +50,7 @@ export default function Register() {
       if (res?.access_token) { window.location.href = "/"; return; }
       setShowOtp(true);
     } catch (err) {
-      setError(err.message || "تعذّر إنشاء الحساب");
+      setError(err.message || t("register.createFailed"));
     } finally {
       setLoading(false);
     }
@@ -64,7 +66,7 @@ export default function Register() {
       }
       window.location.href = "/";
     } catch (err) {
-      setError(err.message || "رمز التحقق غير صحيح");
+      setError(err.message || t("register.invalidCode"));
     } finally {
       setLoading(false);
     }
@@ -75,11 +77,11 @@ export default function Register() {
     try {
       await base44.auth.resendOtp(email);
       toast({
-        title: "تم إرسال الرمز",
-        description: "تحقق من بريدك للحصول على الرمز الجديد.",
+        title: t("register.codeSentTitle"),
+        description: t("register.codeSentDesc"),
       });
     } catch (err) {
-      setError(err.message || "تعذّر إعادة إرسال الرمز");
+      setError(err.message || t("register.resendFailed"));
     }
   };
 
@@ -91,8 +93,8 @@ export default function Register() {
     return (
       <AuthLayout
         icon={Mail}
-        title="تأكيد بريدك الإلكتروني"
-        subtitle={`We sent a code to ${email}`}
+        title={t("register.confirmEmailTitle")}
+        subtitle={t("register.codeSentTo", { email })}
       >
         {error && (
           <div className="mb-4 p-3 rounded-lg bg-destructive/10 text-destructive text-sm">
@@ -125,16 +127,16 @@ export default function Register() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              جارٍ التحقق...
+              {t("register.verifying")}
             </>
           ) : (
-            "تأكيد"
+            t("register.confirm")
           )}
         </Button>
         <p className="text-center text-sm text-muted-foreground mt-4">
-          لم يصلك الرمز؟{" "}
+          {t("register.noCode")}{" "}
           <button onClick={handleResend} className="text-primary font-medium hover:underline">
-            إعادة الإرسال
+            {t("register.resend")}
           </button>
         </p>
       </AuthLayout>
@@ -144,13 +146,13 @@ export default function Register() {
   return (
     <AuthLayout
       icon={UserPlus}
-      title="إنشاء حساب جديد"
-      subtitle="سجّل لتبدأ مكتبتك في My Zord"
+      title={t("register.title")}
+      subtitle={t("register.subtitle")}
       footer={
         <>
-          لديك حساب؟{" "}
+          {t("register.haveAccount")}{" "}
           <Link to="/login" className="text-primary font-medium hover:underline">
-            سجّل الدخول
+            {t("register.signIn")}
           </Link>
         </>
       }
@@ -160,7 +162,7 @@ export default function Register() {
         {SOCIAL_PROVIDERS.filter((p) => enabledProviders.includes(p.key)).map(({ key, label, Icon }) => (
           <Button key={key} variant="outline" className="w-full h-12 text-sm font-medium" onClick={() => handleSocial(key)}>
             <Icon className="w-5 h-5 mr-2" />
-            المتابعة باستخدام {label}
+            {t("auth.continueWith", { provider: label })}
           </Button>
         ))}
       </div>
@@ -170,7 +172,7 @@ export default function Register() {
           <div className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-xs uppercase">
-          <span className="bg-card px-3 text-muted-foreground">or</span>
+          <span className="bg-card px-3 text-muted-foreground">{t("auth.or")}</span>
         </div>
       </div>
       </>)}
@@ -183,7 +185,7 @@ export default function Register() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="email">البريد الإلكتروني</Label>
+          <Label htmlFor="email">{t("auth.emailLabel")}</Label>
           <div className="relative">
             <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -200,7 +202,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="password">كلمة المرور</Label>
+          <Label htmlFor="password">{t("auth.passwordLabel")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -216,7 +218,7 @@ export default function Register() {
           </div>
         </div>
         <div className="space-y-2">
-          <Label htmlFor="confirm">تأكيد كلمة المرور</Label>
+          <Label htmlFor="confirm">{t("auth.confirmPasswordLabel")}</Label>
           <div className="relative">
             <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
             <Input
@@ -235,18 +237,18 @@ export default function Register() {
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-              جارٍ إنشاء الحساب...
+              {t("register.creating")}
             </>
           ) : (
-            "إنشاء الحساب"
+            t("register.create")
           )}
         </Button>
       </form>
       <p className="mt-4 text-center text-[11px] leading-6 text-muted-foreground">
-        بإنشاء الحساب، أنت توافق على{' '}
-        <Link to="/about#terms" className="font-bold text-primary hover:underline">شروط الاستخدام</Link>
-        {' '}وتقرّ باطلاعك على{' '}
-        <Link to="/about#privacy" className="font-bold text-primary hover:underline">سياسة الخصوصية</Link>.
+        {t("register.terms")}{' '}
+        <Link to="/about#terms" className="font-bold text-primary hover:underline">{t("register.termsLink")}</Link>
+        {' '}{t("register.and")}{' '}
+        <Link to="/about#privacy" className="font-bold text-primary hover:underline">{t("register.privacyLink")}</Link>.
       </p>
     </AuthLayout>
   );

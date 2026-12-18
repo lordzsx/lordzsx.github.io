@@ -6,8 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
+import { useLang } from "@/lib/i18n";
 
 export default function ForgotPassword() {
+  const { t } = useLang();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
@@ -28,22 +30,22 @@ export default function ForgotPassword() {
   return (
     <AuthLayout
       icon={Mail}
-      title="حفظ كلمة المرور"
-      subtitle="سنرسل لك رابطاً لتعيين كلمة مرور جديدة"
+      title={t("forgot.title")}
+      subtitle={t("forgot.subtitle")}
       footer={
         <Link to="/login" className="text-primary font-medium hover:underline">
-          <ArrowLeft className="w-3 h-3 inline mr-1" />Back to log in
+          <ArrowLeft className="w-3 h-3 inline mr-1" />{t("forgot.backToLogin")}
         </Link>
       }
     >
       {sent ? (
         <p className="text-sm text-foreground text-center">
-          إذا كان هناك حساب بهذا البريد فستصلك رسالة فيها رابط تعيين كلمة مرور جديدة.
+          {t("forgot.sent")}
         </p>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">البريد الإلكتروني</Label>
+            <Label htmlFor="email">{t("auth.emailLabel")}</Label>
             <div className="relative">
               <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" aria-hidden="true" />
               <Input
@@ -63,10 +65,10 @@ export default function ForgotPassword() {
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                جارٍ الإرسال...
+                {t("forgot.sending")}
               </>
             ) : (
-              "إرسال الرابط"
+              t("forgot.sendLink")
             )}
           </Button>
         </form>
