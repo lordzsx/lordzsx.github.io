@@ -152,7 +152,7 @@ export default function EpisodeList({
       {view === 'list' ? (
         <div className="space-y-1.5">
           {list.slice(0, shown).map(n => {
-            const t = titles[n]?.title || jikanTitles[n] || '';
+            const epTitle = titles[n]?.title || jikanTitles[n] || '';
             const thumb = titles[n]?.thumb;
             const seen = marks.has(String(n));
             const cur = n === current;
@@ -167,7 +167,7 @@ export default function EpisodeList({
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className={`block text-[12px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>{t('episodeList.episodeLabel', { n })}</span>
-                    {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
+                    {epTitle && <span className="block text-[10px] text-white/55 truncate" dir="auto">{epTitle}</span>}
                   </span>
                 </button>
                 {markButton(n, seen, 'w-8 h-8 flex-shrink-0')}
@@ -178,7 +178,7 @@ export default function EpisodeList({
       ) : (
         <div className="grid grid-cols-3 gap-2">
           {list.slice(0, shown).map(n => {
-            const t = titles[n]?.title || jikanTitles[n] || '';
+            const epTitle = titles[n]?.title || jikanTitles[n] || '';
             const thumb = titles[n]?.thumb;
             const seen = marks.has(String(n));
             const cur = n === current;
@@ -193,7 +193,7 @@ export default function EpisodeList({
                   </span>
                   <span className="block px-2 py-1.5">
                     <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>{t('episodeList.episodeLabel', { n })}</span>
-                    {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
+                    {epTitle && <span className="block text-[10px] text-white/55 truncate" dir="auto">{epTitle}</span>}
                   </span>
                 </button>
                 {markButton(n, seen, 'absolute top-1 left-1 w-6 h-6')}

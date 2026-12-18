@@ -101,9 +101,9 @@ export default function NovaPanel({ open, onClose }) {
   };
 
   const send = async (text) => {
-    const t = (text ?? input).trim();
-    if (!t || busy) return;
-    const next = [...messages, { role: 'user', text: t, at: Date.now() }];
+    const query = (text ?? input).trim();
+    if (!query || busy) return;
+    const next = [...messages, { role: 'user', text: query, at: Date.now() }];
     setMessages(next); setInput(''); setBusy(true);
     let reply; let sources = [];
     try {

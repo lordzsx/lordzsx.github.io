@@ -139,11 +139,11 @@ export default function LiveGrid({
   // skeletons can never outlive the timeout — after that, the error + retry
   useEffect(() => {
     if (!loading) return;
-    const t = setTimeout(() => {
+    const timer = setTimeout(() => {
       setLoading(false);
       if (!itemsRef.current.length) setError(t('liveGrid.loadFailed'));
     }, SKELETON_TIMEOUT);
-    return () => clearTimeout(t);
+    return () => clearTimeout(timer);
   }, [loading]);
 
   // infinite scroll
