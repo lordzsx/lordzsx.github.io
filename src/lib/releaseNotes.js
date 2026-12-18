@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.11.4';
+export const APP_VERSION = '2.11.5';
 export const APP_RELEASE_DATE = '2026-12-18';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'سجل التحديثات أصبح يتبع لغة حسابك تلقائياً بدل أن يكون عربياً دائماً',
-  en: "The changelog now follows your account's language instead of always showing Arabic",
+  ar: 'إصلاح بحث مانجا 3asq وتحسين موثوقية مصدر witanime',
+  en: 'Fixed 3asq manga search and improved witanime source reliability',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

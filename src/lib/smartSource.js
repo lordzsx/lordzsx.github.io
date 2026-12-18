@@ -51,13 +51,24 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
     if (hit) return hit;
   }
   const promise = (async () => {
-    const ctrl = new AbortController();
-    const forwardAbort = () => ctrl.abort();
+    // Each attempt (direct / bridge / reader) gets its OWN timeout window,
+    // not one shared clock for the whole cascade. A plain HTTP proxy (bridge)
+    // can't get past a JS/Cloudflare challenge on some sites, so it reliably
+    // fails fast -- but the reader fallback that actually succeeds for those
+    // sites renders the page with a real browser and is often slower. With a
+    // single shared timer, two quick failed attempts could burn most of the
+    // budget and abort the whole call just as the one attempt that would
+    // have worked was about to answer. An overall ceiling still bounds total
+    // latency so a caller with a short `timeout` isn't left waiting forever.
+    const perAttemptMs = Math.max(8000, Number(timeout) || 30000);
+    const overallMs = Math.min(45000, perAttemptMs * 3);
+    const overallCtrl = new AbortController();
+    const forwardAbort = () => overallCtrl.abort();
     if (outerSignal) {
-      if (outerSignal.aborted) ctrl.abort();
+      if (outerSignal.aborted) overallCtrl.abort();
       else outerSignal.addEventListener('abort', forwardAbort, { once: true });
     }
-    const timer = setTimeout(() => ctrl.abort(), Math.max(8000, Number(timeout) || 30000));
+    const overallTimer = setTimeout(() => overallCtrl.abort(), overallMs);
     try {
       const directHeaders = {
         ...(html ? { 'x-respond-with': 'html' } : { 'x-respond-with': 'markdown' }),
@@ -72,20 +83,30 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
       const attempts = readerFirst ? [reader, bridge, direct] : bridgeFirst ? [bridge, direct, reader] : [direct, bridge, reader];
       let lastError;
       for (const attempt of attempts) {
+        if (overallCtrl.signal.aborted) break;
+        // Per-attempt AbortController, linked to the overall one so an outer
+        // cancel or the overall ceiling still stops an in-flight attempt.
+        const attemptCtrl = new AbortController();
+        const onOverallAbort = () => attemptCtrl.abort();
+        overallCtrl.signal.addEventListener('abort', onOverallAbort, { once: true });
+        const attemptTimer = setTimeout(() => attemptCtrl.abort(), perAttemptMs);
         try {
-          const res = await fetch(attempt.url, { signal: ctrl.signal, headers: attempt.headers });
+          const res = await fetch(attempt.url, { signal: attemptCtrl.signal, headers: attempt.headers });
           if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
           const text = await res.text();
           return text;
         } catch (e) {
           lastError = e;
-          if (e?.name === 'AbortError') break;
+          if (overallCtrl.signal.aborted) break;
+        } finally {
+          clearTimeout(attemptTimer);
+          overallCtrl.signal.removeEventListener('abort', onOverallAbort);
         }
       }
-      if (lastError?.name === 'AbortError') throw new Error('انتهت مهلة الاتصال بالمصدر. حاول مرة أخرى.');
+      if (overallCtrl.signal.aborted) throw new Error('انتهت مهلة الاتصال بالمصدر. حاول مرة أخرى.');
       throw lastError || new Error('تعذّر فتح الصفحة.');
     } finally {
-      clearTimeout(timer);
+      clearTimeout(overallTimer);
       outerSignal?.removeEventListener?.('abort', forwardAbort);
     }
   })();

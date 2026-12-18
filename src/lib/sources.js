@@ -20,8 +20,12 @@ export const OTHER_SOURCES = {
       key: 'witanime', name: 'WitAnime', lang: 'ar', priority: 1,
       base: 'https://witanime.site',
       url: (t) => `https://witanime.site/search?q=${q(t)}`,
-      searchPageOpts: { timeout: 15000 },
-      workPageOpts: { timeout: 15000 },
+      // The site sits behind a Cloudflare JS challenge that the plain-HTTP
+      // bridge proxy can never pass (verified live), so trying it first just
+      // burns time before falling through to the reader, which does get
+      // past it. Going reader-first skips the doomed attempt entirely.
+      searchPageOpts: { timeout: 15000, readerFirst: true },
+      workPageOpts: { timeout: 15000, readerFirst: true },
       workPattern: /^\/(?:anime|movie)\//i,
       focusOffset: 430,
       external: true,
@@ -50,7 +54,10 @@ export const OTHER_SOURCES = {
     {
       key: '3asq', name: '3asq', lang: 'ar', priority: 1,
       base: 'https://3asq.online',
-      url: (t) => `https://3asq.online/?s=${q(t)}`,
+      // The site's own search form always appends post_type=wp-manga; without
+      // it WordPress's bare ?s= search returns zero results even for titles
+      // that definitely exist on the site (verified live).
+      url: (t) => `https://3asq.online/?s=${q(t)}&post_type=wp-manga`,
       searchPageOpts: { timeout: 15000, bridgeFirst: true },
       workPageOpts: { timeout: 15000, bridgeFirst: true },
       chapterPageOpts: { fresh: true, timeout: 15000, bridgeFirst: true },

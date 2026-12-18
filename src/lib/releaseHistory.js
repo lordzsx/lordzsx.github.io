@@ -11,6 +11,29 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.5',
+    date: '2026-12-18',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح بحث 3asq الذي كان يُرجع دائمًا "لا توجد نتائج"، وتحسين موثوقية قراءة الفصول/الحلقات من مصادر خارجية مثل witanime.',
+      en: 'Fixed 3asq search always returning "no results", and improved the reliability of fetching chapters/episodes from external sources like witanime.',
+    },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: [
+        'بحث موقع 3asq.online كان يفتقد معامل post_type=wp-manga الذي يتطلبه الموقع، فكان يُرجع "لا توجد نتائج" حتى لأعمال موجودة فعلاً (مثل ون بيس) — تمت إضافته.',
+        'نظام جلب صفحات المصادر الخارجية (مثل witanime) كان يستخدم مؤقّتًا واحدًا مشتركًا لكل محاولات الاتصال الثلاث (مباشر ثم بروكسي ثم قارئ)، فإذا فشلت أول محاولتين بسرعة كان الوقت المتبقي غير كافٍ للمحاولة الثالثة الناجحة فعليًا، فينتهي الاتصال بالفشل رغم أن المصدر يعمل. أصبح لكل محاولة مهلتها الخاصة.',
+        'موقع witanime يستخدم تحققًا أمنيًا (Cloudflare) يمنع طريقة البروكسي المباشرة من الوصول إليه؛ أصبح النظام يتخطى هذه المحاولة غير المجدية وينتقل مباشرة للطريقة التي تنجح فعلاً، مما يوفر وقتًا ثمينًا ضمن المهلة المتاحة.',
+      ],
+      en: [
+        "3asq.online's search was missing the post_type=wp-manga parameter the site requires, so it returned \"no results\" even for titles that definitely exist (e.g. One Piece) — this is now added.",
+        'The external-source page-fetching system shared a single timeout across all three connection attempts (direct, then proxy, then reader), so if the first two failed quickly there often wasn\'t enough time left for the third attempt to actually succeed, and the whole request failed even though the source was working. Each attempt now gets its own timeout window.',
+        "witanime sits behind a Cloudflare security check that the plain proxy method can never get past; the system now skips that doomed attempt and goes straight to the method that actually works, saving valuable time within the overall budget.",
+      ],
+    },
+  },
+  {
     version: '2.11.4',
     date: '2026-12-18',
     status: 'published',
