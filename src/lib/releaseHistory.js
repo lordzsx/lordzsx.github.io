@@ -11,6 +11,25 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.7',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'ترجمة خيارات المظهر في الإعدادات — كانت تظهر بالعربية دائمًا بغض النظر عن لغة الحساب.',
+      en: 'Translated the Appearance options in Settings — they always showed in Arabic regardless of the account language.',
+    },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: [
+        'أسماء اللون الرئيسي، الخلفية، حجم البطاقات، حجم الخط، شكل الزوايا، لغة أسماء الأعمال، وصفحة البداية في الإعدادات كانت نصوصًا عربية ثابتة لا تتغير أبدًا مهما كانت لغة الحساب — أصبحت الآن تُترجم مثل باقي الإعدادات.',
+      ],
+      en: [
+        'The names shown for accent color, background, card size, font size, corner shape, title language, and start page in Settings were hardcoded Arabic text that never changed regardless of the account language — they now translate like the rest of Settings.',
+      ],
+    },
+  },
+  {
     version: '2.11.6',
     date: '2026-12-18',
     status: 'published',

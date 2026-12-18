@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.11.6';
-export const APP_RELEASE_DATE = '2026-12-18';
+export const APP_VERSION = '2.11.7';
+export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح فلتر السنة في المكتبة والصفحات الأخرى',
-  en: 'Fixed the year filter in your library and other pages',
+  ar: 'ترجمة خيارات المظهر في الإعدادات (الألوان، الخلفية، الحجم...)',
+  en: 'Translated the appearance options in Settings (colors, background, sizes...)',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

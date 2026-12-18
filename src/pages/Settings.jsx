@@ -338,10 +338,10 @@ export default function Settings() {
           </div>
         </div>
 
-        <SettingRow icon={<Palette size={15} className="text-neon" />} label={t('settings.appearance.accentColor')} sub={ACCENTS.find(a => a.id === ap.accent)?.label} stack>
+        <SettingRow icon={<Palette size={15} className="text-neon" />} label={t('settings.appearance.accentColor')} sub={t(ACCENTS.find(a => a.id === ap.accent)?.labelKey)} stack>
           <div className="flex flex-wrap gap-2.5">
             {ACCENTS.map(a => (
-              <button key={a.id} onClick={() => setAppearance({ accent: a.id })} aria-label={a.label} title={a.label}
+              <button key={a.id} onClick={() => setAppearance({ accent: a.id })} aria-label={t(a.labelKey)} title={t(a.labelKey)}
                 className={`w-9 h-9 rounded-full transition-all ${ap.accent === a.id ? 'ring-2 ring-offset-2 ring-offset-card ring-white scale-110' : 'opacity-80 hover:opacity-100'}`}
                 style={{ background: `rgb(${a.rgb})`, boxShadow: `0 0 14px rgb(${a.rgb} / 0.45)` }} />
             ))}
@@ -354,22 +354,22 @@ export default function Settings() {
               <button key={b.id} onClick={() => setAppearance({ background: b.id })}
                 className={`rounded-xl border p-2 flex items-center gap-2 transition-all ${ap.background === b.id ? 'border-neon' : 'border-border/40'}`}>
                 <span className="w-6 h-6 rounded-lg border border-white/15" style={{ background: b.swatch }} />
-                <span className="text-xs font-bold text-foreground">{b.label}</span>
+                <span className="text-xs font-bold text-foreground">{t(b.labelKey)}</span>
               </button>
             ))}
           </div>
         </SettingRow>
 
         <SettingRow icon={<LayoutGrid size={15} className="text-violet-400" />} label={t('settings.appearance.cardSize')} sub={t('settings.appearance.cardSizeSub')} stack>
-          <Segmented options={CARD_SIZES} value={ap.cardSize} onChange={v => setAppearance({ cardSize: v })} />
+          <Segmented options={CARD_SIZES.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.cardSize} onChange={v => setAppearance({ cardSize: v })} />
         </SettingRow>
 
         <SettingRow icon={<Type size={15} className="text-amber-400" />} label={t('settings.appearance.fontSize')} stack>
-          <Segmented options={FONT_SIZES} value={ap.fontSize} onChange={v => setAppearance({ fontSize: v })} />
+          <Segmented options={FONT_SIZES.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.fontSize} onChange={v => setAppearance({ fontSize: v })} />
         </SettingRow>
 
         <SettingRow icon={<Square size={15} className="text-pink-400" />} label={t('settings.appearance.radius')} stack>
-          <Segmented options={RADII} value={ap.radius} onChange={v => setAppearance({ radius: v })} />
+          <Segmented options={RADII.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.radius} onChange={v => setAppearance({ radius: v })} />
         </SettingRow>
 
         <SettingRow icon={<Star size={15} className="text-yellow-400" />} label={t('settings.appearance.showScores')}>
@@ -394,12 +394,12 @@ export default function Settings() {
       {/* ── Content & browsing ── */}
       <Section id="content" title={t('settings.section.content')} icon={LayoutGrid} delay={0.03}>
         <SettingRow icon={<Languages size={15} className="text-sky-400" />} label={t('settings.content.titleLang')} sub={t('settings.content.titleLangSub')} stack>
-          <Segmented options={TITLE_LANGS} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
+          <Segmented options={TITLE_LANGS.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
         </SettingRow>
         <SettingRow icon={<HomeIcon size={15} className="text-neon" />} label={t('settings.content.startPage')} sub={t('settings.content.startPageSub')}>
           <select value={ap.startPage} onChange={e => setAppearance({ startPage: e.target.value })}
             className="bg-muted/30 border border-border/40 text-foreground text-xs font-bold rounded-xl px-3 py-2 outline-none">
-            {START_PAGES.map(o => <option key={o.id} value={o.id}>{o.label}</option>)}
+            {START_PAGES.map(o => <option key={o.id} value={o.id}>{t(o.labelKey)}</option>)}
           </select>
         </SettingRow>
         <SettingRow icon={<Video size={15} className="text-red-500" />} label={t('settings.content.introVideo')} sub={t('settings.content.introVideoSub')}>

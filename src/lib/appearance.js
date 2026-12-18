@@ -7,38 +7,42 @@ import { useEffect, useState } from 'react';
 const KEY = 'zord_appearance';
 const EVENT = 'zord_appearance';
 
+// label is the Arabic fallback (used wherever no t() is available, e.g. the
+// splash screen before i18n has mounted); labelKey is the i18n key screens
+// should render through t(opt.labelKey) so the name follows the chosen
+// language, same pattern as UnifiedFilter's SEASONS/DEFAULT_SORTS.
 export const ACCENTS = [
-  { id: 'green',  label: 'أخضر نيون',    rgb: '57 255 20',   hsl: '105 100% 54%', fg: '0 0% 0%' },
-  { id: 'red',    label: 'أحمر My Zord', rgb: '232 32 58',   hsl: '352 81% 52%',  fg: '0 0% 100%' },
-  { id: 'violet', label: 'بنفسجي',       rgb: '157 107 255', hsl: '260 100% 71%', fg: '0 0% 100%' },
-  { id: 'blue',   label: 'أزرق',         rgb: '59 158 255',  hsl: '210 100% 62%', fg: '0 0% 100%' },
-  { id: 'cyan',   label: 'سماوي',        rgb: '34 230 230',  hsl: '180 80% 52%',  fg: '0 0% 0%' },
-  { id: 'amber',  label: 'ذهبي',         rgb: '255 184 28',  hsl: '41 100% 55%',  fg: '0 0% 0%' },
-  { id: 'pink',   label: 'وردي',         rgb: '255 79 163',  hsl: '331 100% 65%', fg: '0 0% 100%' },
+  { id: 'green',  label: 'أخضر نيون',    labelKey: 'settings.accent.green',  rgb: '57 255 20',   hsl: '105 100% 54%', fg: '0 0% 0%' },
+  { id: 'red',    label: 'أحمر My Zord', labelKey: 'settings.accent.red',    rgb: '232 32 58',   hsl: '352 81% 52%',  fg: '0 0% 100%' },
+  { id: 'violet', label: 'بنفسجي',       labelKey: 'settings.accent.violet', rgb: '157 107 255', hsl: '260 100% 71%', fg: '0 0% 100%' },
+  { id: 'blue',   label: 'أزرق',         labelKey: 'settings.accent.blue',   rgb: '59 158 255',  hsl: '210 100% 62%', fg: '0 0% 100%' },
+  { id: 'cyan',   label: 'سماوي',        labelKey: 'settings.accent.cyan',   rgb: '34 230 230',  hsl: '180 80% 52%',  fg: '0 0% 0%' },
+  { id: 'amber',  label: 'ذهبي',         labelKey: 'settings.accent.amber',  rgb: '255 184 28',  hsl: '41 100% 55%',  fg: '0 0% 0%' },
+  { id: 'pink',   label: 'وردي',         labelKey: 'settings.accent.pink',   rgb: '255 79 163',  hsl: '331 100% 65%', fg: '0 0% 100%' },
 ];
 
 export const BACKGROUNDS = [
-  { id: 'dark',     label: 'أسود',       swatch: '#000000' },
-  { id: 'dim',      label: 'رمادي',      swatch: '#141414' },
-  { id: 'midnight', label: 'كحلي',       swatch: '#0b1020' },
+  { id: 'dark',     label: 'أسود',       labelKey: 'settings.background.dark',     swatch: '#000000' },
+  { id: 'dim',      label: 'رمادي',      labelKey: 'settings.background.dim',      swatch: '#141414' },
+  { id: 'midnight', label: 'كحلي',       labelKey: 'settings.background.midnight', swatch: '#0b1020' },
 ];
 
 export const CARD_SIZES = [
-  { id: 'small',  label: 'صغير' },
-  { id: 'medium', label: 'متوسط' },
-  { id: 'large',  label: 'كبير' },
+  { id: 'small',  label: 'صغير',  labelKey: 'settings.cardSize.small' },
+  { id: 'medium', label: 'متوسط', labelKey: 'settings.cardSize.medium' },
+  { id: 'large',  label: 'كبير',  labelKey: 'settings.cardSize.large' },
 ];
 
 export const FONT_SIZES = [
-  { id: 'sm', label: 'صغير', px: 15 },
-  { id: 'md', label: 'عادي', px: 16 },
-  { id: 'lg', label: 'كبير', px: 17.5 },
+  { id: 'sm', label: 'صغير', labelKey: 'settings.fontSize.sm', px: 15 },
+  { id: 'md', label: 'عادي', labelKey: 'settings.fontSize.md', px: 16 },
+  { id: 'lg', label: 'كبير', labelKey: 'settings.fontSize.lg', px: 17.5 },
 ];
 
 export const RADII = [
-  { id: 'sharp',  label: 'حاد',   rem: '0.4rem' },
-  { id: 'normal', label: 'عادي',  rem: '0.75rem' },
-  { id: 'round',  label: 'دائري', rem: '1.15rem' },
+  { id: 'sharp',  label: 'حاد',   labelKey: 'settings.radius.sharp',  rem: '0.4rem' },
+  { id: 'normal', label: 'عادي',  labelKey: 'settings.radius.normal', rem: '0.75rem' },
+  { id: 'round',  label: 'دائري', labelKey: 'settings.radius.round',  rem: '1.15rem' },
 ];
 
 export const DEFAULTS = {
@@ -56,18 +60,18 @@ export const DEFAULTS = {
 };
 
 export const TITLE_LANGS = [
-  { id: 'main',    label: 'الاسم الأشهر' },
-  { id: 'english', label: 'الإنجليزي' },
-  { id: 'native',  label: 'الياباني الأصلي' },
+  { id: 'main',    label: 'الاسم الأشهر',    labelKey: 'settings.titleLang.main' },
+  { id: 'english', label: 'الإنجليزي',       labelKey: 'settings.titleLang.english' },
+  { id: 'native',  label: 'الياباني الأصلي', labelKey: 'settings.titleLang.native' },
 ];
 
 export const START_PAGES = [
-  { id: 'home',     label: 'الرئيسية' },
-  { id: 'news',     label: 'الأخبار' },
-  { id: 'discover', label: 'استكشف' },
-  { id: 'library',  label: 'المكتبة' },
-  { id: 'latest',   label: 'الأحدث' },
-  { id: 'seasons',  label: 'المواسم' },
+  { id: 'home',     label: 'الرئيسية', labelKey: 'settings.startPage.home' },
+  { id: 'news',     label: 'الأخبار',  labelKey: 'settings.startPage.news' },
+  { id: 'discover', label: 'استكشف',   labelKey: 'settings.startPage.discover' },
+  { id: 'library',  label: 'المكتبة',  labelKey: 'settings.startPage.library' },
+  { id: 'latest',   label: 'الأحدث',   labelKey: 'settings.startPage.latest' },
+  { id: 'seasons',  label: 'المواسم',  labelKey: 'settings.startPage.seasons' },
 ];
 
 export function getAppearance() {
