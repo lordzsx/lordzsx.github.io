@@ -5,6 +5,7 @@ import { jikanList } from '@/lib/jikan';
 import { announcedWorks } from '@/lib/announced';
 import { matchesFilter } from '@/lib/filterMatch';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '../../lib/i18n';
 
 const isUpcoming = (item) => {
   const status = String(item.status || '');
@@ -29,6 +30,7 @@ const capFeed = (p) => Promise.race([
  * One card per work; scrolling keeps loading until both feeds are exhausted.
  */
 export default function NewWorksPage({ mediaType, filter }) {
+  const { t } = useLang();
   const fetchFn = useCallback(async (page) => {
     const isAnime = mediaType === 'anime';
     const upcomingPath = isAnime
@@ -48,7 +50,7 @@ export default function NewWorksPage({ mediaType, filter }) {
     // instead of a false "no new works".
     const annRes = ann.status === 'fulfilled' ? ann.value : null;
     if (!upRes && !freshRes && !annRes) {
-      throw (up.reason || fresh.reason || new Error('تعذّر تحميل الأعمال الجديدة'));
+      throw (up.reason || fresh.reason || new Error(t('newWorksPage.loadFailed')));
     }
 
     // Fresh announcements (new sequels / adaptations) lead, then upcoming, then newest ids
@@ -68,7 +70,7 @@ export default function NewWorksPage({ mediaType, filter }) {
     });
 
     return { items: merged, hasNext: !!(upRes?.hasNext || freshRes?.hasNext || annRes?.hasNext) };
-  }, [mediaType]);
+  }, [mediaType, t]);
 
   const renderCard = (item, i) => {
     const soon = isUpcoming(item);
@@ -80,7 +82,7 @@ export default function NewWorksPage({ mediaType, filter }) {
         section={mediaType}
         badgeKey={`new_${item.mal_id}`}
         badge={soon
-          ? <span className="text-[10px] font-bold text-neon">قريباً</span>
+          ? <span className="text-[10px] font-bold text-neon">{t('newWorksPage.comingSoon')}</span>
           : item.year
             ? <span className="text-[10px] font-bold text-neon">{item.year}</span>
             : null}
@@ -96,8 +98,8 @@ export default function NewWorksPage({ mediaType, filter }) {
       fetchFn={fetchFn}
       refreshMs={180000}
       renderCard={renderCard}
-      emptyTitle="لا توجد أعمال جديدة"
-      emptyHint="ستظهر هنا الأعمال الجديدة والقادمة"
+      emptyTitle={t('newWorksPage.noNewWorks')}
+      emptyHint={t('newWorksPage.newWorksHint')}
     />
   );
 }

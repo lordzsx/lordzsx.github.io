@@ -3,12 +3,14 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Loader2, CheckCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { PERMISSIONS, ROLES } from '@/lib/adminPermissions';
+import { useLang } from '../../lib/i18n';
 
 // User-facing "request a new permission" sheet. Submits a PermissionRequest
 // record (status pending); admins are alerted via the Admin panel's pending
 // badge. On Free tier, real push/email alerts are blocked by integration
 // credits, so alerting is in-app (admin badge + polling) instead.
 export default function PermissionRequestModal({ open, onClose }) {
+  const { t, dir } = useLang();
   const [requestedPermission, setRequestedPermission] = useState('');
   const [requestedRole, setRequestedRole] = useState('');
   const [reason, setReason] = useState('');
@@ -34,7 +36,7 @@ export default function PermissionRequestModal({ open, onClose }) {
         setDone(false); setRequestedPermission(''); setRequestedRole(''); setReason('');
       }, 1800);
     } catch (e) {
-      alert('فشل إرسال الطلب: ' + (e?.message || e));
+      alert(t('permissionRequestModal.submitFailed', { err: e?.message || e }));
     }
     setSubmitting(false);
   };
@@ -52,10 +54,10 @@ export default function PermissionRequestModal({ open, onClose }) {
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
             className="fixed bottom-0 inset-x-0 z-[71] bg-card border-t border-border/40 rounded-t-3xl p-5 pb-8 max-h-[90vh] overflow-y-auto"
-            dir="rtl"
+            dir={dir}
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-base font-black text-foreground">طلب صلاحية جديدة</h3>
+              <h3 className="text-base font-black text-foreground">{t('permissionRequestModal.title')}</h3>
               <button onClick={onClose} className="w-9 h-9 rounded-xl bg-muted/20 flex items-center justify-center">
                 <X size={16} className="text-muted-foreground" />
               </button>
@@ -64,13 +66,13 @@ export default function PermissionRequestModal({ open, onClose }) {
             {done ? (
               <div className="py-10 text-center">
                 <CheckCircle size={36} className="text-primary mx-auto mb-2" />
-                <p className="text-sm font-bold text-primary">تم إرسال طلبك</p>
-                <p className="text-xs text-muted-foreground mt-1">سيتم مراجعته من قبل المشرفين فوراً</p>
+                <p className="text-sm font-bold text-primary">{t('permissionRequestModal.sentTitle')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('permissionRequestModal.sentSubtitle')}</p>
               </div>
             ) : (
               <div className="space-y-4">
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-2">الصلاحية المطلوبة</p>
+                  <p className="text-xs font-bold text-foreground mb-2">{t('permissionRequestModal.requestedPermission')}</p>
                   <div className="flex flex-wrap gap-2">
                     {PERMISSIONS.map(p => (
                       <button
@@ -85,7 +87,7 @@ export default function PermissionRequestModal({ open, onClose }) {
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-2">أو طلب دور</p>
+                  <p className="text-xs font-bold text-foreground mb-2">{t('permissionRequestModal.orRequestRole')}</p>
                   <div className="flex flex-wrap gap-2">
                     {ROLES.filter(r => r.value !== 'user').map(r => (
                       <button
@@ -100,12 +102,12 @@ export default function PermissionRequestModal({ open, onClose }) {
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold text-foreground mb-2">السبب</p>
+                  <p className="text-xs font-bold text-foreground mb-2">{t('permissionRequestModal.reason')}</p>
                   <textarea
                     value={reason}
                     onChange={e => setReason(e.target.value)}
                     rows={3}
-                    placeholder="اشرح لماذا تحتاج هذه الصلاحية..."
+                    placeholder={t('permissionRequestModal.reasonPlaceholder')}
                     className="w-full bg-muted/20 border border-border/30 rounded-xl p-3 text-sm text-foreground outline-none resize-none"
                   />
                 </div>
@@ -116,10 +118,10 @@ export default function PermissionRequestModal({ open, onClose }) {
                   className="w-full h-12 rounded-xl bg-primary text-primary-foreground font-bold flex items-center justify-center gap-2 disabled:opacity-40"
                 >
                   {submitting ? <Loader2 size={16} className="animate-spin" /> : <Send size={16} />}
-                  إرسال الطلب
+                  {t('permissionRequestModal.sendRequest')}
                 </button>
                 <p className="text-[10px] text-muted-foreground text-center">
-                  سيتم تنبيه المشرفين فوراً لمراجعة طلبك
+                  {t('permissionRequestModal.adminsNotified')}
                 </p>
               </div>
             )}

@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { Users, BookOpen, Eye, ScrollText, Inbox, Star } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
+import { useLang } from '../../lib/i18n';
 
 // Admin analytics dashboard: aggregates platform activity from the existing
 // entities (UserLibrary, WatchHistory, AuditLog, PermissionRequest, User) — no
 // new tracking entity needed. Shows headline stats, daily library activity,
 // and the most viewed/followed works.
 export default function AdminOverview() {
+  const { t, lang, dir } = useLang();
   const [data, setData] = useState(null);
   const [err, setErr] = useState(false);
 
@@ -47,7 +49,7 @@ export default function AdminOverview() {
           d.setHours(0, 0, 0, 0);
           d.setDate(d.getDate() - i);
           dayMap[d.toISOString().slice(0, 10)] = {
-            label: d.toLocaleDateString('ar', { day: 'numeric', month: 'short' }),
+            label: d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar', { day: 'numeric', month: 'short' }),
             count: 0,
           };
         }
@@ -62,21 +64,21 @@ export default function AdminOverview() {
         setErr(true);
       }
     })();
-  }, []);
+  }, [lang]);
 
   if (!data && !err) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin" /></div>;
-  if (err) return <p className="text-sm text-muted-foreground text-center py-10">تعذّر تحميل التحليلات</p>;
+  if (err) return <p className="text-sm text-muted-foreground text-center py-10">{t('adminOverview.loadFailed')}</p>;
 
   const stats = [
-    { icon: Users, label: 'المستخدمون', value: data.users.length, color: 'rgb(var(--neon-rgb))' },
-    { icon: BookOpen, label: 'عناوين المكتبة', value: data.lib.length, color: '#DC143C' },
-    { icon: Eye, label: 'سجل المشاهدة', value: data.hist.length, color: '#0A3D62' },
-    { icon: ScrollText, label: 'سجلات التدقيق', value: data.audit.length, color: '#FFD700' },
-    { icon: Inbox, label: 'طلبات معلّقة', value: data.pending, color: '#E63946' },
+    { icon: Users, label: t('adminOverview.users'), value: data.users.length, color: 'rgb(var(--neon-rgb))' },
+    { icon: BookOpen, label: t('adminOverview.libraryTitles'), value: data.lib.length, color: '#DC143C' },
+    { icon: Eye, label: t('adminOverview.watchHistory'), value: data.hist.length, color: '#0A3D62' },
+    { icon: ScrollText, label: t('adminOverview.auditLogs'), value: data.audit.length, color: '#FFD700' },
+    { icon: Inbox, label: t('adminOverview.pendingRequests'), value: data.pending, color: '#E63946' },
   ];
 
   return (
-    <div className="space-y-5" dir="rtl">
+    <div className="space-y-5" dir={dir}>
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-2">
         {stats.map(s => {
           const Icon = s.icon;
@@ -91,7 +93,7 @@ export default function AdminOverview() {
       </div>
 
       <div className="rounded-2xl bg-card border border-border/40 p-4">
-        <p className="text-sm font-bold text-foreground mb-3">نشاط المكتبة اليومي (14 يوماً)</p>
+        <p className="text-sm font-bold text-foreground mb-3">{t('adminOverview.dailyLibraryActivity')}</p>
         <div style={{ width: '100%', height: 200 }}>
           <ResponsiveContainer>
             <BarChart data={data.days}>
@@ -106,9 +108,9 @@ export default function AdminOverview() {
       </div>
 
       <div className="rounded-2xl bg-card border border-border/40 p-4">
-        <p className="text-sm font-bold text-foreground mb-3">الأكثر مشاهدة/متابعة</p>
+        <p className="text-sm font-bold text-foreground mb-3">{t('adminOverview.mostViewedFollowed')}</p>
         {data.top.length === 0 ? (
-          <p className="text-xs text-muted-foreground">لا توجد بيانات كافية</p>
+          <p className="text-xs text-muted-foreground">{t('adminOverview.notEnoughData')}</p>
         ) : (
           <div className="space-y-2">
             {data.top.map((t, i) => (

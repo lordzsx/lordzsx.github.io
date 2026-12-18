@@ -3,9 +3,12 @@ import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Loader2, X, Clock3, ChevronLeft } from 'lucide-react';
 import { getFranchise, franchiseKey } from '@/lib/anilistWork';
 import { addItem, getSection, updateItem } from '@/lib/storage';
+import { useLang } from '../../lib/i18n';
 
-const FORMAT_AR = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
-export const formatAr = (f) => FORMAT_AR[f] || f || '';
+const FORMAT_KEYS = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'MANGA', 'NOVEL', 'ONE_SHOT'];
+export const formatLabel = (f, t) => (FORMAT_KEYS.includes(f) ? t(`franchise.format.${f}`) : (f || ''));
+// Arabic-only format text persisted into stored library records — never localized (see i18n "never translate" rule for persisted fallbacks).
+const FORMAT_AR_PERSISTED = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
 
 export function useFranchise(type, malId) {
   const [list, setList] = useState(null);
@@ -21,17 +24,18 @@ export function useFranchise(type, malId) {
 /** Row on the work page: the other medium of the same series (manga ⇄ anime). */
 export function CrossMediaRow({ type, malId, list }) {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   const other = (list || []).filter(e => e.type !== type);
   if (!other.length) return null;
   return (
-    <section dir="rtl">
-      <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? 'المانجا والروايات من نفس السلسلة' : 'الأنمي والأفلام من نفس السلسلة'}</p>
+    <section dir={dir}>
+      <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
       <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
           <button key={`${e.type}-${e.malId}`} onClick={() => navigate(`/discover/${e.type}/${e.malId}`)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
             <span className="block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5">
               {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
-              <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatAr(e.format)}</span>
+              <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
             </span>
             <span className="block text-[11px] font-bold text-white/80 line-clamp-2 leading-tight" dir="auto">{e.title}</span>
           </button>
@@ -42,20 +46,20 @@ export function CrossMediaRow({ type, malId, list }) {
 }
 
 const BUCKETS = [
-  ['tv', 'الأنمي', (e) => e.type === 'anime' && ['TV', 'TV_SHORT', 'ONA'].includes(e.format)],
-  ['movie', 'الأفلام', (e) => e.type === 'anime' && e.format === 'MOVIE'],
-  ['ova', 'الأوفا والخاصة', (e) => e.type === 'anime' && !['TV', 'TV_SHORT', 'ONA', 'MOVIE'].includes(e.format)],
-  ['manga', 'المانجا والروايات', (e) => e.type === 'manga'],
+  ['tv', 'franchise.bucketAnime', (e) => e.type === 'anime' && ['TV', 'TV_SHORT', 'ONA'].includes(e.format)],
+  ['movie', 'franchise.bucketMovies', (e) => e.type === 'anime' && e.format === 'MOVIE'],
+  ['ova', 'franchise.bucketOvaSpecial', (e) => e.type === 'anime' && !['TV', 'TV_SHORT', 'ONA', 'MOVIE'].includes(e.format)],
+  ['manga', 'franchise.bucketMangaNovel', (e) => e.type === 'manga'],
 ];
 
-function FranchiseCard({ e, current, num, onOpen }) {
+function FranchiseCard({ e, current, num, onOpen, t }) {
   return (
     <button onClick={() => onOpen(e)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
       <span className={`block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5 ${current ? 'ring-2 ring-red-500' : ''}`}>
         {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
-        <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatAr(e.format)}</span>
+        <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
         {num != null && <span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center">{num}</span>}
-        {current && <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">أنت هنا</span>}
+        {current && <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">{t('franchise.youAreHere')}</span>}
       </span>
       <span className="block text-[11px] font-bold text-white/80 line-clamp-2 leading-tight" dir="auto">{e.title}</span>
       {e.year && <span className="block text-[10px] text-white/40 mt-0.5">{e.year}</span>}
@@ -66,39 +70,40 @@ function FranchiseCard({ e, current, num, onOpen }) {
 /** The whole series on the work page: grouped by type, or a right-to-left timeline by release year. */
 export function FranchiseSection({ type, malId, list }) {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   const [timeline, setTimeline] = useState(false);
   if (!list || list.length < 2) return null;
   const open = (e) => { if (!(e.type === type && e.malId === String(malId))) navigate(`/discover/${e.type}/${e.malId}`); };
   const isCur = (e) => e.type === type && e.malId === String(malId);
   const ordered = [...list].sort((a, b) => (a.year || 9999) - (b.year || 9999));
   return (
-    <section dir="rtl">
+    <section dir={dir}>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-bold text-red-400">أعمال متعلقة بالسلسلة</p>
+        <p className="text-xs font-bold text-red-400">{t('franchise.relatedWorks')}</p>
         <button onClick={() => setTimeline(v => !v)}
           className={`flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[10.5px] font-bold border transition-colors ${timeline ? 'bg-red-600 border-red-600 text-white' : 'border-white/15 text-white/70'}`}>
-          <Clock3 size={12} /> الترتيب الزمني
+          <Clock3 size={12} /> {t('franchise.timeline')}
         </button>
       </div>
       {timeline ? (
         <div className="flex items-start gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
           {ordered.map((e, i) => (
             <div key={`${e.type}-${e.malId}`} className="flex items-center gap-1 flex-shrink-0">
-              <FranchiseCard e={e} current={isCur(e)} num={i + 1} onOpen={open} />
+              <FranchiseCard e={e} current={isCur(e)} num={i + 1} onOpen={open} t={t} />
               {i < ordered.length - 1 && <ChevronLeft size={16} className="text-white/30 -mt-8" />}
             </div>
           ))}
         </div>
       ) : (
         <div className="space-y-4">
-          {BUCKETS.map(([k, label, test]) => {
+          {BUCKETS.map(([k, labelKey, test]) => {
             const items = list.filter(test);
             if (!items.length) return null;
             return (
               <div key={k}>
-                <p className="text-[11px] font-bold text-white/55 mb-2">{label} · {items.length}</p>
+                <p className="text-[11px] font-bold text-white/55 mb-2">{t(labelKey)} · {items.length}</p>
                 <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
-                  {items.map(e => <FranchiseCard key={`${e.type}-${e.malId}`} e={e} current={isCur(e)} onOpen={open} />)}
+                  {items.map(e => <FranchiseCard key={`${e.type}-${e.malId}`} e={e} current={isCur(e)} onOpen={open} t={t} />)}
                 </div>
               </div>
             );
@@ -118,6 +123,7 @@ const LATER = { anime: 'مشاهدة لاحقاً', manga: 'قراءة لاحق�
  * all of them share one franchise id so the library shows ONE series card.
  */
 export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
+  const { t, dir } = useLang();
   const [list, setList] = useState(null);
   const [sel, setSel] = useState(new Set());
   const [busy, setBusy] = useState(false);
@@ -156,7 +162,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       if (!sel.has(`${e.type}:${e.malId}`) || inLib(e)) continue;
       addItem(e.type, {
         title: e.title, imageUrl: e.cover || '', status: e.type === type && addedStatus === 'مكتمل' ? 'مكتمل' : LATER[e.type],
-        type: formatAr(e.format), malId: e.malId, franchiseId: key, notes: '', genre: '',
+        type: FORMAT_AR_PERSISTED[e.format] || e.format || '', malId: e.malId, franchiseId: key, notes: '', genre: '',
       });
     }
     setBusy(false);
@@ -164,18 +170,18 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   };
 
   const toggle = (k) => setSel(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  const groups = [['anime', 'الأنمي والأفلام'], ['manga', 'المانجا والروايات']];
+  const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupMangaNovels')]];
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir="rtl" onClick={() => onClose()}>
+    <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir={dir} onClick={() => onClose()}>
       <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#111317] border border-white/10" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <span className="w-10 h-10 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center"><Layers size={18} /></span>
           <div className="flex-1">
-            <p className="text-white font-black">أضف السلسلة كاملة؟</p>
-            <p className="text-white/55 text-[11px]">{rest.length} جزء آخر من نفس السلسلة — تُضاف إلى «لاحقاً» في قسمها</p>
+            <p className="text-white font-black">{t('franchise.addWholeSeries')}</p>
+            <p className="text-white/55 text-[11px]">{t('franchise.otherPartsHint', { n: rest.length })}</p>
           </div>
-          <button onClick={() => onClose()} aria-label="إغلاق" className="text-white/50"><X size={18} /></button>
+          <button onClick={() => onClose()} aria-label={t('franchise.close')} className="text-white/50"><X size={18} /></button>
         </div>
         <div className="overflow-y-auto px-5 pb-3 space-y-4">
           {groups.map(([g, label]) => {
@@ -195,7 +201,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                         <span className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 flex-shrink-0">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12.5px] font-bold text-white truncate" dir="auto">{e.title}</span>
-                          <span className="block text-[10.5px] text-white/50">{formatAr(e.format)}{e.year ? ` • ${e.year}` : ''}{have ? ' • في مكتبتك' : ''}</span>
+                          <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, t)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>
                         </span>
                         <span className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${on ? 'bg-red-600 text-white' : 'border border-white/25'}`}>{on && <Check size={13} />}</span>
                       </button>
@@ -208,9 +214,9 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
         </div>
         <div className="flex gap-2 p-4 border-t border-white/5" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
           <button onClick={approve} disabled={busy} className="flex-1 h-12 rounded-2xl bg-red-600 text-white font-black text-sm flex items-center justify-center gap-2">
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} موافق، أضف {sel.size} {sel.size === 1 ? 'جزء' : 'أجزاء'}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t('franchise.approveAddParts', { n: sel.size, unit: sel.size === 1 ? t('franchise.unitPartSingular') : t('franchise.unitPartPlural') })}
           </button>
-          <button onClick={() => onClose()} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">لاحقاً</button>
+          <button onClick={() => onClose()} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">{t('franchise.later')}</button>
         </div>
       </div>
     </div>

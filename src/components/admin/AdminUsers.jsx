@@ -2,12 +2,14 @@ import { useState, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { logAudit, roleRank } from '@/lib/auditLog';
 import { ROLES, PERMISSIONS, roleLabel } from '@/lib/adminPermissions';
+import { useLang } from '../../lib/i18n';
 
 // Permission management interface: list users, change their adminRole, toggle
 // granular permissions, and suspend/unsuspend accounts. Every change is logged
 // to the AuditLog. A client-side privilege guard prevents editing users of
 // equal or higher rank (full server-side enforcement requires Builder+).
 export default function AdminUsers() {
+  const { t, dir } = useLang();
   const [users, setUsers] = useState([]);
   const [me, setMe] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -27,7 +29,7 @@ export default function AdminUsers() {
 
   const apply = async (u, patch, actionCode, summary) => {
     if (me && u.id !== me.id && myRank() <= roleRank(u.adminRole || u.role)) {
-      alert('لا يمكنك تعديل مستخدم برتبة مساوية أو أعلى منك');
+      alert(t('adminUsers.cannotEditEqualOrHigher'));
       return;
     }
     setBusy(u.id);
@@ -41,28 +43,28 @@ export default function AdminUsers() {
       });
       await load();
     } catch (e) {
-      alert('فشل التحديث: ' + (e?.message || e));
+      alert(t('adminUsers.updateFailed', { err: e?.message || e }));
     }
     setBusy(null);
   };
 
   const setRole = (u, role) => {
     const builtIn = role === 'user' ? 'user' : 'admin';
-    apply(u, { adminRole: role, role: builtIn }, 'ROLE_CHANGED', `تغيير الدور إلى ${roleLabel(role)}`);
+    apply(u, { adminRole: role, role: builtIn }, 'ROLE_CHANGED', t('adminUsers.roleChangedTo', { role: roleLabel(role) }));
   };
   const togglePerm = (u, code) => {
     const perms = Array.isArray(u.permissions) ? u.permissions : [];
     const next = perms.includes(code) ? perms.filter(p => p !== code) : [...perms, code];
-    apply(u, { permissions: next }, 'PERMISSION_CHANGED', next.includes(code) ? `منح ${code}` : `إلغاء ${code}`);
+    apply(u, { permissions: next }, 'PERMISSION_CHANGED', next.includes(code) ? t('adminUsers.grantPermission', { code }) : t('adminUsers.revokePermission', { code }));
   };
   const toggleSuspend = (u) => {
-    apply(u, { suspended: !u.suspended }, 'USER_SUSPENDED', u.suspended ? 'إلغاء إيقاف الحساب' : 'إيقاف الحساب');
+    apply(u, { suspended: !u.suspended }, 'USER_SUSPENDED', u.suspended ? t('adminUsers.accountUnsuspended') : t('adminUsers.accountSuspended'));
   };
 
   if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin" /></div>;
 
   return (
-    <div className="space-y-2" dir="rtl">
+    <div className="space-y-2" dir={dir}>
       {users.map(u => {
         const isMe = me && u.id === me.id;
         const locked = !isMe && myRank() <= roleRank(u.adminRole || u.role);
@@ -74,13 +76,13 @@ export default function AdminUsers() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-bold text-foreground line-clamp-1">{u.email}</p>
-                <p className="text-[10px] text-muted-foreground">{roleLabel(u.adminRole)}{isMe ? ' · أنت' : ''}</p>
+                <p className="text-[10px] text-muted-foreground">{roleLabel(u.adminRole)}{isMe ? ` · ${t('adminUsers.you')}` : ''}</p>
               </div>
-              {u.suspended && <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">موقوف</span>}
+              {u.suspended && <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400">{t('adminUsers.suspended')}</span>}
             </div>
 
             <div className="flex items-center gap-2 mb-2">
-              <span className="text-[10px] text-muted-foreground w-10">الدور</span>
+              <span className="text-[10px] text-muted-foreground w-10">{t('adminUsers.roleLabel')}</span>
               <select
                 value={u.adminRole || 'user'}
                 disabled={locked || busy === u.id}
@@ -113,7 +115,7 @@ export default function AdminUsers() {
                 onClick={() => toggleSuspend(u)}
                 className={`text-[10px] font-bold px-3 py-1 rounded-lg border disabled:opacity-50 ${u.suspended ? 'border-primary/30 text-primary' : 'border-red-500/30 text-red-400'}`}
               >
-                {u.suspended ? 'إلغاء الإيقاف' : 'إيقاف الحساب'}
+                {u.suspended ? t('adminUsers.unsuspendAccount') : t('adminUsers.suspendAccount')}
               </button>
             )}
           </div>

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
+import { useLang } from '../../lib/i18n';
 
 const keyOf = (it) => String(it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
@@ -53,11 +54,12 @@ export default function LiveGrid({
   renderCard,
   cacheKey,
   refreshMs = 60000,
-  emptyTitle = 'لا توجد نتائج',
+  emptyTitle,
   emptyHint,
   emptyAction,
   clientFilter,
 }) {
+  const { t } = useLang();
   const cached = cacheKey ? readFeed(cacheKey)?.data : null;
   // The cache may have been written while the whitelisted session was unlocked.
   // Re-filter it on every read so closing the app hides those cards immediately.
@@ -105,7 +107,7 @@ export default function LiveGrid({
       // Never throw away cards that are already on screen: a background
       // refresh failure only shows a small retry bar.
       if (refresh || itemsRef.current.length > 0) setRefreshError(true);
-      else setError(err?.message || 'تعذّر تحميل البيانات — تحقق من الاتصال');
+      else setError(err?.message || t('liveGrid.loadFailed'));
     } finally {
       setLoading(false);
       busyRef.current = false;
@@ -139,7 +141,7 @@ export default function LiveGrid({
     if (!loading) return;
     const t = setTimeout(() => {
       setLoading(false);
-      if (!itemsRef.current.length) setError('تعذّر تحميل البيانات — تحقق من الاتصال');
+      if (!itemsRef.current.length) setError(t('liveGrid.loadFailed'));
     }, SKELETON_TIMEOUT);
     return () => clearTimeout(t);
   }, [loading]);
@@ -194,7 +196,7 @@ export default function LiveGrid({
             onClick={() => { setError(null); setLoading(true); loadFirst(); }}
             className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
           >
-            إعادة المحاولة
+            {t('liveGrid.retry')}
           </button>
         </div>
       );
@@ -202,7 +204,7 @@ export default function LiveGrid({
 
     return (
       <div className="flex flex-col items-center justify-center py-16 gap-2 text-center">
-        <p className="text-sm font-bold text-foreground">{emptyTitle}</p>
+        <p className="text-sm font-bold text-foreground">{emptyTitle || t('liveGrid.noResults')}</p>
         {emptyHint && <p className="text-[11px] text-muted-foreground/70 max-w-[250px] leading-relaxed">{emptyHint}</p>}
         {emptyAction}
       </div>
@@ -218,7 +220,7 @@ export default function LiveGrid({
           style={{ background: 'rgba(220,20,60,0.08)' }}
         >
           <RefreshCw size={11} />
-          تعذّر التحديث — إعادة المحاولة
+          {t('liveGrid.updateFailedRetry')}
         </button>
       )}
 
@@ -226,7 +228,7 @@ export default function LiveGrid({
         {shown.map((item, i) => renderCard(item, i))}
       </div>
       {clientFilter && shown.length === 0 && (
-        <p className="text-center text-xs text-muted-foreground py-8">{hasMore ? 'جارٍ البحث عن أعمال تطابق الفلتر…' : 'لا توجد أعمال تطابق الفلتر'}</p>
+        <p className="text-center text-xs text-muted-foreground py-8">{hasMore ? t('liveGrid.searchingFilterMatches') : t('liveGrid.noFilterMatches')}</p>
       )}
 
       <div ref={loaderRef} className="mt-3 min-h-[48px] flex items-center justify-center">
@@ -237,10 +239,10 @@ export default function LiveGrid({
             onClick={loadMore}
             className="px-5 py-2 rounded-xl text-[11px] font-bold border border-border/40 bg-white/[0.03] text-muted-foreground active:scale-95"
           >
-            تحميل المزيد
+            {t('liveGrid.loadMore')}
           </button>
         ) : (
-          <p className="text-[11px] text-muted-foreground/60">تم تحميل جميع النتائج</p>
+          <p className="text-[11px] text-muted-foreground/60">{t('liveGrid.allResultsLoaded')}</p>
         )}
       </div>
     </>

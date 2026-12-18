@@ -5,6 +5,7 @@ import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters } from '@/lib/mangadex';
+import { useLang } from '../../lib/i18n';
 
 /**
  * Page 1 — newest episodes (anime) / newest chapters (manga).
@@ -12,6 +13,7 @@ import { recentMangaChapters } from '@/lib/mangadex';
  * jumps back to the front with its updated number.
  */
 export default function LatestEpisodesPage({ mediaType, filter }) {
+  const { t } = useLang();
   const isAnime = mediaType === 'anime';
 
   const fetchFn = useCallback(
@@ -43,8 +45,8 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}
-      emptyTitle={isAnime ? 'لا توجد حلقات جديدة حالياً' : 'لا توجد فصول جديدة حالياً'}
-      emptyHint="يتم التحديث تلقائياً عند صدور أي حلقة أو فصل جديد"
+      emptyTitle={isAnime ? t('latestEpisodesPage.noNewEpisodes') : t('latestEpisodesPage.noNewChapters')}
+      emptyHint={t('latestEpisodesPage.autoUpdateHint')}
     />
   );
 }

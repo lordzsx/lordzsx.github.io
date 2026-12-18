@@ -3,11 +3,13 @@ import { base44 } from '@/api/base44Client';
 import { logAudit } from '@/lib/auditLog';
 import { roleLabel, permLabel } from '@/lib/adminPermissions';
 import { Check, X, Loader2, Inbox } from 'lucide-react';
+import { useLang } from '../../lib/i18n';
 
 // Permission-request review queue. Pending requests surface first. Approving a
 // request auto-grants the requested permission to the user's account. Every
 // review is logged to the AuditLog.
 export default function AdminRequests() {
+  const { t, lang, dir } = useLang();
   const [reqs, setReqs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(null);
@@ -45,40 +47,40 @@ export default function AdminRequests() {
       }
       await logAudit({
         action: 'REQUEST_REVIEWED', targetType: 'user', targetId: r.id, targetLabel: r.requesterEmail,
-        changes: `طلب صلاحية ${status}: ${r.requestedPermission}`, previousState: 'pending', newState: status,
+        changes: t('adminRequests.permissionRequestChanged', { status, perm: r.requestedPermission }), previousState: 'pending', newState: status,
         severity: status === 'approved' ? 'info' : 'warning',
       });
       await load();
     } catch (e) {
-      alert('فشلت المراجعة: ' + (e?.message || e));
+      alert(t('adminRequests.reviewFailed', { err: e?.message || e }));
     }
     setBusy(null);
   };
 
   if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin" /></div>;
   if (reqs.length === 0) return (
-    <div className="flex flex-col items-center justify-center py-20 gap-2" dir="rtl">
+    <div className="flex flex-col items-center justify-center py-20 gap-2" dir={dir}>
       <Inbox size={32} className="text-muted-foreground/20" />
-      <p className="text-sm text-muted-foreground">لا توجد طلبات</p>
+      <p className="text-sm text-muted-foreground">{t('adminRequests.noRequests')}</p>
     </div>
   );
 
   return (
-    <div className="space-y-2" dir="rtl">
+    <div className="space-y-2" dir={dir}>
       {reqs.map(r => (
         <div key={r.id} className="rounded-2xl bg-card border border-border/40 p-3">
           <div className="flex items-center gap-2 mb-1">
             <span className={`text-[9px] font-bold px-2 py-0.5 rounded-full ${r.status === 'pending' ? 'bg-yellow-500/20 text-yellow-400' : r.status === 'approved' ? 'bg-primary/20 text-primary' : 'bg-red-500/20 text-red-400'}`}>
-              {r.status === 'pending' ? 'قيد المراجعة' : r.status === 'approved' ? 'مقبول' : 'مرفوض'}
+              {r.status === 'pending' ? t('adminRequests.statusPending') : r.status === 'approved' ? t('adminRequests.statusApproved') : t('adminRequests.statusRejected')}
             </span>
             <p className="text-sm font-bold text-foreground flex-1">{r.requesterEmail}</p>
           </div>
           <p className="text-xs text-foreground/80">
-            طلب: <span className="font-bold">{permLabel(r.requestedPermission)}</span>
-            {r.requestedRole ? ` · دور: ${roleLabel(r.requestedRole)}` : ''}
+            {t('adminRequests.requested')} <span className="font-bold">{permLabel(r.requestedPermission)}</span>
+            {r.requestedRole ? ` · ${t('adminRequests.role', { role: roleLabel(r.requestedRole) })}` : ''}
           </p>
           {r.reason && <p className="text-[11px] text-muted-foreground mt-1 bg-muted/20 rounded-lg p-2">{r.reason}</p>}
-          <p className="text-[10px] text-muted-foreground/60 mt-1">{new Date(r.created_date).toLocaleString('ar')}</p>
+          <p className="text-[10px] text-muted-foreground/60 mt-1">{new Date(r.created_date).toLocaleString(lang === 'en' ? 'en-US' : 'ar')}</p>
           {r.status === 'pending' ? (
             <div className="flex gap-2 mt-2">
               <button
@@ -86,18 +88,18 @@ export default function AdminRequests() {
                 onClick={() => review(r, 'approved')}
                 className="flex-1 h-9 rounded-xl bg-primary text-primary-foreground text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-40"
               >
-                {busy === r.id ? <Loader2 size={14} className="animate-spin" /> : <><Check size={14} /> موافقة</>}
+                {busy === r.id ? <Loader2 size={14} className="animate-spin" /> : <><Check size={14} /> {t('adminRequests.approve')}</>}
               </button>
               <button
                 disabled={busy === r.id}
                 onClick={() => review(r, 'rejected')}
                 className="flex-1 h-9 rounded-xl border border-red-500/30 text-red-400 text-xs font-bold flex items-center justify-center gap-1 disabled:opacity-40"
               >
-                <X size={14} /> رفض
+                <X size={14} /> {t('adminRequests.reject')}
               </button>
             </div>
           ) : (
-            <p className="text-[10px] text-muted-foreground mt-1">راجع: {r.reviewedByEmail || '—'}</p>
+            <p className="text-[10px] text-muted-foreground mt-1">{t('adminRequests.reviewedBy', { email: r.reviewedByEmail || '—' })}</p>
           )}
         </div>
       ))}

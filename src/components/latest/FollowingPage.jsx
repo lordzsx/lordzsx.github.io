@@ -7,6 +7,7 @@ import ReleaseCard from './ReleaseCard';
 import { getSection } from '@/lib/storage';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters } from '@/lib/mangadex';
+import { useLang } from '../../lib/i18n';
 
 const WATCHING = {
   anime: ['يشاهد حالياً'],
@@ -20,6 +21,7 @@ const WATCHING = {
  */
 export default function FollowingPage({ mediaType, filter }) {
   const navigate = useNavigate();
+  const { t } = useLang();
   const isAnime = mediaType === 'anime';
 
   const fetchFn = useCallback(async () => {
@@ -84,17 +86,17 @@ export default function FollowingPage({ mediaType, filter }) {
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}
-      emptyTitle={isAnime ? 'لا يوجد أنمي قيد المشاهدة' : 'لا توجد مانجا قيد القراءة'}
+      emptyTitle={isAnime ? t('followingPage.noAnimeWatching') : t('followingPage.noMangaReading')}
       emptyHint={isAnime
-        ? 'أضف أعمالاً بحالة «يشاهد حالياً» لتظهر هنا'
-        : 'أضف أعمالاً بحالة «يقرأ حالياً» لتظهر هنا'}
+        ? t('followingPage.addAnimeWatchingHint')
+        : t('followingPage.addMangaReadingHint')}
       emptyAction={(
         <button
           onClick={() => navigate('/library')}
           className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95"
           style={{ background: '#DC143C' }}
         >
-          فتح المكتبة
+          {t('followingPage.openLibrary')}
         </button>
       )}
     />

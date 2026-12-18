@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X, LayoutGrid, List } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
+import { useLang } from '../../lib/i18n';
 
 /**
  * Episode list under the player: every AIRED episode (1 → latest), official
@@ -12,6 +13,7 @@ export default function EpisodeList({
   malId, aired, titles = {}, current, onPlay,
   sourceLoading = false, sourceStatus = '', onRetrySources,
 }) {
+  const { t, dir } = useLang();
   const [jikanTitles, setJikanTitles] = useState({});
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
   const [q, setQ] = useState('');
@@ -66,7 +68,7 @@ export default function EpisodeList({
     return () => ob.disconnect();
   }, [list.length]);
 
-  if (!aired) return <p className="text-center text-sm text-white/50 py-10">لم تُعرض أي حلقة بعد</p>;
+  if (!aired) return <p className="text-center text-sm text-white/50 py-10">{t('episodeList.noEpisodesYet')}</p>;
 
   const watchedCount = allNumbers.filter(n => marks.has(String(n))).length;
   const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
@@ -77,42 +79,42 @@ export default function EpisodeList({
   };
 
   const markButton = (n, seen, cls = '') => (
-    <button onClick={() => toggleMark('anime', malId, n)} aria-label={seen ? 'تمت المشاهدة' : 'لم تُشاهد'} title={seen ? 'تمت المشاهدة' : 'لم تُشاهد'}
+    <button onClick={() => toggleMark('anime', malId, n)} aria-label={seen ? t('episodeList.watched') : t('episodeList.notWatched')} title={seen ? t('episodeList.watched') : t('episodeList.notWatched')}
       className={`rounded-full flex items-center justify-center transition-colors ${seen ? 'bg-emerald-500 text-black' : 'border border-white/25 text-transparent hover:border-white/50'} ${cls}`}>
       <Check size={12} strokeWidth={3} />
     </button>
   );
 
   return (
-    <section dir="rtl" className="mt-5">
+    <section dir={dir} className="mt-5">
       <div className="flex items-center gap-1.5 mb-3">
         <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
           <Search size={14} className="text-white/50 flex-shrink-0" />
-          <input value={q} onChange={e => { setQ(e.target.value); setShown(40); }} inputMode="search" placeholder={`ابحث في ${aired} حلقة`}
+          <input value={q} onChange={e => { setQ(e.target.value); setShown(40); }} inputMode="search" placeholder={t('episodeList.searchPlaceholder', { n: aired })}
             className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
         </label>
         <button onClick={() => setDesc(v => !v)} className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
-          <ArrowUpDown size={13} /> {desc ? 'الأحدث' : 'الأقدم'}
+          <ArrowUpDown size={13} /> {desc ? t('episodeList.newest') : t('episodeList.oldest')}
         </button>
-        <button onClick={() => changeView(view === 'list' ? 'grid' : 'list')} aria-label={view === 'list' ? 'عرض شبكة' : 'عرض قائمة'}
-          title={view === 'list' ? 'عرض شبكة' : 'عرض قائمة'}
+        <button onClick={() => changeView(view === 'list' ? 'grid' : 'list')} aria-label={view === 'list' ? t('episodeList.gridView') : t('episodeList.listView')}
+          title={view === 'list' ? t('episodeList.gridView') : t('episodeList.listView')}
           className="w-10 h-10 rounded-xl bg-[#161616] border border-white/10 text-white/75 flex items-center justify-center flex-shrink-0 active:scale-95">
           {view === 'list' ? <LayoutGrid size={15} /> : <List size={15} />}
         </button>
       </div>
       <div className="flex items-center justify-between gap-2 mb-2 px-1">
         <p className="flex-1 min-w-0 text-[11px] text-white/45">
-          شاهدت <span className="text-white/80 font-black">{watchedCount}</span> من {aired}
-          {watchedCount >= aired && aired > 0 && <span className="mr-1 text-emerald-400 font-bold">• مكتمل</span>}
+          {t('episodeList.watchedOf', { watched: watchedCount, total: aired })}
+          {watchedCount >= aired && aired > 0 && <span className="mr-1 text-emerald-400 font-bold">• {t('episodeList.completed')}</span>}
         </p>
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <button onClick={() => onPlay(resume)} title={`متابعة الحلقة ${resume}`}
+          <button onClick={() => onPlay(resume)} title={t('episodeList.continueEpisode', { n: resume })}
             className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-primary/15 border border-primary/30 text-primary text-[10.5px] font-black active:scale-95">
-            <PlayCircle size={12} /> متابعة {resume}
+            <PlayCircle size={12} /> {t('episodeList.continue', { n: resume })}
           </button>
           <button onClick={() => { setBulkOpen(v => !v); setBulkNum(String(watchedCount || '')); }}
             className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
-            <ListChecks size={12} /> تحديد المشاهدة
+            <ListChecks size={12} /> {t('episodeList.markWatched')}
           </button>
         </div>
       </div>
@@ -120,30 +122,30 @@ export default function EpisodeList({
         <div className="mb-3 rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
           <div className="flex items-center gap-1.5">
             <input value={bulkNum} onChange={e => setBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
-              placeholder={`رقم الحلقة (1–${aired})`}
+              placeholder={t('episodeList.episodeNumberPlaceholder', { n: aired })}
               className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
             <button onClick={() => { if (bulkValue) markUpTo('anime', malId, allNumbers, bulkValue); setBulkOpen(false); }}
               disabled={!bulkValue}
               className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
-              تم حتى {bulkValue || '…'}
+              {t('episodeList.doneUpTo', { n: bulkValue || '…' })}
             </button>
-            <button onClick={() => setBulkOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center">
+            <button onClick={() => setBulkOpen(false)} aria-label={t('episodeList.close')} className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center">
               <X size={14} />
             </button>
           </div>
           <div className="flex gap-1.5">
             <button onClick={() => { markUpTo('anime', malId, allNumbers, aired); setBulkOpen(false); }}
-              className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">تمّت كل الحلقات</button>
+              className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">{t('episodeList.allEpisodesDone')}</button>
             <button onClick={() => { clearMarks('anime', malId); setBulkOpen(false); }}
-              className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">مسح الكل</button>
+              className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">{t('episodeList.clearAll')}</button>
           </div>
         </div>
       )}
       {(sourceLoading || sourceStatus) && (
         <div className="flex items-center gap-2 mb-2 px-1">
-          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || 'جاري تجهيز الحلقات…') : sourceStatus}</p>
+          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || t('episodeList.preparingEpisodes')) : sourceStatus}</p>
           {!sourceLoading && onRetrySources && (
-            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">تحديث</button>
+            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">{t('episodeList.refresh')}</button>
           )}
         </div>
       )}
@@ -164,7 +166,7 @@ export default function EpisodeList({
                     {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className={`block text-[12px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
+                    <span className={`block text-[12px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>{t('episodeList.episodeLabel', { n })}</span>
                     {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
                   </span>
                 </button>
@@ -190,7 +192,7 @@ export default function EpisodeList({
                     {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
                   </span>
                   <span className="block px-2 py-1.5">
-                    <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>الحلقة {n}</span>
+                    <span className={`block text-[11.5px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>{t('episodeList.episodeLabel', { n })}</span>
                     {t && <span className="block text-[10px] text-white/55 truncate" dir="auto">{t}</span>}
                   </span>
                 </button>

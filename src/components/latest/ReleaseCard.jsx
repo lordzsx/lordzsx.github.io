@@ -8,11 +8,7 @@ import { useNewBadge } from '@/lib/newBadge';
 import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
 import PosterCard from '@/components/media/PosterCard';
-
-const TYPE_AR = {
-  TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا',
-  SPECIAL: 'خاصة', MANGA: 'مانجا', MANHWA: 'مانهوا', MANHUA: 'مانها', NOVEL: 'رواية',
-};
+import { useLang } from '../../lib/i18n';
 
 /**
  * The card used by every Latest page (episodes, new works, following).
@@ -20,6 +16,7 @@ const TYPE_AR = {
  */
 export default function ReleaseCard({ item, section = 'anime', badge = null, badgeKey, index = 0, onClick }) {
   const navigate = useNavigate();
+  const { lang } = useLang();
   const malId = item.mal_id || item.malId;
   const image = getBestImage(item.images) || item.imageUrl;
   // A MangaDex cover that fails to load falls back to the Jikan/AniList cover
@@ -47,7 +44,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     }
   };
 
-  const meta = [typeLabelAr(item), item.year].filter(Boolean).join(' • ');
+  const meta = [typeLabelAr(item, lang), item.year].filter(Boolean).join(' • ');
 
   return (
     <PosterCard
