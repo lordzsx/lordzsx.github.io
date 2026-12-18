@@ -609,6 +609,10 @@ export const STRINGS = {
     'accounts.signIn': 'دخول',
     'accounts.addAnother': 'إضافة حساب آخر',
     'accounts.signOut': 'تسجيل الخروج من هذا الحساب',
+
+    // AccountHub (profile/dashboard tab bar)
+    'hub.tab.profile': 'الملف الشخصي',
+    'hub.tab.dashboard': 'الإحصائيات',
   },
   en: {
     'nav.home': 'Home',
@@ -1110,5 +1114,9 @@ export const STRINGS = {
     'accounts.signIn': 'Sign in',
     'accounts.addAnother': 'Add another account',
     'accounts.signOut': 'Sign out of this account',
+
+    // AccountHub (profile/dashboard tab bar)
+    'hub.tab.profile': 'Profile',
+    'hub.tab.dashboard': 'Stats',
   },
 };

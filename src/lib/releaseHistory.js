@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.37',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة سادسة عشرة من الترجمة: تبويب الملف الشخصي/الإحصائيات.',
+    features: [
+      'تسميات التبويبين «الملف الشخصي» و«الإحصائيات» في أعلى الصفحة المشتركة أصبحت تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.36',
     date: '2026-12-18',
     status: 'published',

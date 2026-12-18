@@ -3,23 +3,24 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { UserCircle, BarChart3 } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
+import { useLang } from '@/lib/i18n';
 
 const Profile = lazy(() => import('./Profile'));
 const Dashboard = lazy(() => import('./Dashboard'));
-
-const TABS = [
-  { path: '/profile', label: 'الملف الشخصي', Icon: UserCircle, C: Profile },
-  { path: '/dashboard', label: 'الإحصائيات', Icon: BarChart3, C: Dashboard },
-];
 
 /** Profile and statistics in one page with a tab bar. */
 export default function AccountHub() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const active = TABS.find(t => pathname.startsWith(t.path)) || TABS[0];
+  const { t, dir } = useLang();
+  const TABS = [
+    { path: '/profile', label: t('hub.tab.profile'), Icon: UserCircle, C: Profile },
+    { path: '/dashboard', label: t('hub.tab.dashboard'), Icon: BarChart3, C: Dashboard },
+  ];
+  const active = TABS.find(t2 => pathname.startsWith(t2.path)) || TABS[0];
   const Page = active.C;
   return (
-    <div dir="rtl">
+    <div dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
         <div className="page-x grid grid-cols-2 gap-1.5 py-2.5">
           {TABS.map(({ path, label, Icon }) => {
