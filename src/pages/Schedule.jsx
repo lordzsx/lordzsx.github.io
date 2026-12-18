@@ -9,15 +9,17 @@ import { checkNewEpisodes } from '../lib/episodeChecker';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
 import { filterItems } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
+// Static (key, labelKey, shortKey) rows -- translated with t() at render time.
 const DAYS = [
-  { key: 'sunday',    label: 'الأحد',    short: 'أحد' },
-  { key: 'monday',    label: 'الإثنين',  short: 'إثنين' },
-  { key: 'tuesday',   label: 'الثلاثاء', short: 'ثلاثاء' },
-  { key: 'wednesday', label: 'الأربعاء', short: 'أربعاء' },
-  { key: 'thursday',  label: 'الخميس',   short: 'خميس' },
-  { key: 'friday',    label: 'الجمعة',   short: 'جمعة' },
-  { key: 'saturday',  label: 'السبت',    short: 'سبت' },
+  { key: 'sunday',    labelKey: 'schedule.day.sunday',    shortKey: 'schedule.day.short.sunday' },
+  { key: 'monday',    labelKey: 'schedule.day.monday',    shortKey: 'schedule.day.short.monday' },
+  { key: 'tuesday',   labelKey: 'schedule.day.tuesday',   shortKey: 'schedule.day.short.tuesday' },
+  { key: 'wednesday', labelKey: 'schedule.day.wednesday', shortKey: 'schedule.day.short.wednesday' },
+  { key: 'thursday',  labelKey: 'schedule.day.thursday',  shortKey: 'schedule.day.short.thursday' },
+  { key: 'friday',    labelKey: 'schedule.day.friday',    shortKey: 'schedule.day.short.friday' },
+  { key: 'saturday',  labelKey: 'schedule.day.saturday',  shortKey: 'schedule.day.short.saturday' },
 ];
 
 const DAY_ABR = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -52,13 +54,13 @@ function msToNextMidnight(now) {
   return next.getTime() - now.getTime();
 }
 
-function convertToKSA(broadcastString) {
+function convertToKSA(broadcastString, t) {
   if (!broadcastString) return null;
   const match = broadcastString.match(/(\d{2}):(\d{2}) \(JST\)/);
   if (!match) return null;
   let h = parseInt(match[1]) - 6;
   if (h < 0) h += 24;
-  const ampm = h >= 12 ? 'م' : 'ص';
+  const ampm = h >= 12 ? t('schedule.pm') : t('schedule.am');
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${match[2]} ${ampm}`;
 }
@@ -75,6 +77,7 @@ function SkeletonGrid() {
 }
 
 export default function Schedule() {
+  const { t, dir } = useLang();
   const appearance = useAppearance();
   const navigate = useNavigate();
   useScrollRestoration('schedule');
@@ -123,18 +126,18 @@ export default function Schedule() {
   }, [activeDay]);
 
   return (
-    <div className="p-3 lg:p-5 pb-28 lg:pb-10" dir="rtl">
+    <div className="p-3 lg:p-5 pb-28 lg:pb-10" dir={dir}>
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <Calendar size={16} className="text-neon" />
-        <h2 className="text-base font-bold text-foreground">جدول البث</h2>
-        <span className="text-xs text-muted-foreground mr-auto">{items.length > 0 ? `${items.length} أنمي` : ''}</span>
+        <h2 className="text-base font-bold text-foreground">{t('schedule.title')}</h2>
+        <span className="text-xs text-muted-foreground mr-auto">{items.length > 0 ? t('schedule.animeCount', { n: items.length }) : ''}</span>
       </div>
 
       {/* Today banner */}
       <div className="mb-4 p-3 rounded-2xl border border-neon/30 bg-neon/5 flex items-center gap-2">
         <Calendar size={14} className="text-neon" />
-        <span className="text-xs font-bold text-neon">اليوم</span>
+        <span className="text-xs font-bold text-neon">{t('schedule.today')}</span>
         <span className="text-xs text-foreground/80 mr-auto" dir="ltr">{todayFullLabel}</span>
       </div>
 
@@ -156,9 +159,9 @@ export default function Schedule() {
               }`}
               style={isActive ? { background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 12px rgb(var(--neon-rgb) / 0.4)' } : {}}
             >
-              <span>{day.short}</span>
+              <span>{t(day.shortKey)}</span>
               <span className="text-[10px] font-medium opacity-70" dir="ltr">{dateLabel(weekDates[i])}</span>
-              {isToday && <span className="text-[8px] font-black opacity-80">اليوم</span>}
+              {isToday && <span className="text-[8px] font-black opacity-80">{t('schedule.today')}</span>}
             </button>
           );
         })}
@@ -170,7 +173,7 @@ export default function Schedule() {
       ) : items.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20">
           <Calendar size={40} className="text-muted-foreground/20 mb-3" />
-          <p className="text-muted-foreground text-sm">لا يوجد بث هذا اليوم</p>
+          <p className="text-muted-foreground text-sm">{t('schedule.noAiringToday')}</p>
         </div>
       ) : (
         <AnimatePresence initial={false}>
@@ -182,7 +185,7 @@ export default function Schedule() {
             className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}
           >
             {items.map((anime, i) => (
-              <ScheduleCard key={anime.mal_id} anime={anime} index={i} onClick={() => navigate(`/discover/anime/${anime.mal_id}`)} />
+              <ScheduleCard key={anime.mal_id} anime={anime} index={i} onClick={() => navigate(`/discover/anime/${anime.mal_id}`)} t={t} />
             ))}
           </motion.div>
         </AnimatePresence>
@@ -191,15 +194,15 @@ export default function Schedule() {
   );
 }
 
-function ScheduleCard({ anime, index }) {
-  const ksaTime = convertToKSA(anime.broadcast?.string);
-  const ep = anime.nextEpisode ? `الحلقة ${anime.nextEpisode}` : (anime.episodes ? `${anime.episodes} حلقة` : '');
+function ScheduleCard({ anime, index, t }) {
+  const ksaTime = convertToKSA(anime.broadcast?.string, t);
+  const ep = anime.nextEpisode ? t('schedule.episodeNumber', { n: anime.nextEpisode }) : (anime.episodes ? t('schedule.episodesCount', { n: anime.episodes }) : '');
   return (
     <WorkPoster
       item={anime}
       section="anime"
       index={index}
-      meta={[ksaTime ? `${ksaTime} مكة` : '', ep].filter(Boolean).join(' • ')}
+      meta={[ksaTime ? `${ksaTime} ${t('schedule.mecca')}` : '', ep].filter(Boolean).join(' • ')}
       topRight={ksaTime || null}
     />
   );

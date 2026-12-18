@@ -5,6 +5,7 @@ import { Newspaper } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 /**
  * News — anime / manga / movies / games news in Arabic.
@@ -24,17 +25,29 @@ const CAT_COLOR = {
   'ألعاب': '#22C55E',
 };
 
-function timeAgo(iso) {
+// Default `tr` (Arabic, matching the original strings) keeps every
+// existing caller working unchanged; pass useLang()'s `t` to translate.
+const defaultTr = (key, params) => {
+  const n = params?.n;
+  const AR = {
+    'news.timeAgo.now': 'الآن', 'news.timeAgo.minutes': `قبل ${n} دقيقة`, 'news.timeAgo.hour': 'قبل ساعة',
+    'news.timeAgo.twoHours': 'قبل ساعتين', 'news.timeAgo.hours': `قبل ${n} ساعات`, 'news.timeAgo.yesterday': 'أمس',
+    'news.timeAgo.twoDays': 'قبل يومين', 'news.timeAgo.days': `قبل ${n} أيام`,
+  };
+  return AR[key] || '';
+};
+
+function timeAgo(iso, tr = defaultTr) {
   const t = Date.parse(iso || '');
   if (!t) return '';
   const s = Math.max(0, (Date.now() - t) / 1000);
-  if (s < 60) return 'الآن';
+  if (s < 60) return tr('news.timeAgo.now');
   const m = Math.floor(s / 60);
-  if (m < 60) return `قبل ${m} دقيقة`;
+  if (m < 60) return tr('news.timeAgo.minutes', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return h === 1 ? 'قبل ساعة' : h === 2 ? 'قبل ساعتين' : `قبل ${h} ساعات`;
+  if (h < 24) return h === 1 ? tr('news.timeAgo.hour') : h === 2 ? tr('news.timeAgo.twoHours') : tr('news.timeAgo.hours', { n: h });
   const d = Math.floor(h / 24);
-  if (d < 30) return d === 1 ? 'أمس' : d === 2 ? 'قبل يومين' : `قبل ${d} أيام`;
+  if (d < 30) return d === 1 ? tr('news.timeAgo.yesterday') : d === 2 ? tr('news.timeAgo.twoDays') : tr('news.timeAgo.days', { n: d });
   return new Date(t).toLocaleDateString('ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
@@ -52,6 +65,7 @@ export function articleKey(a) {
 
 function NewsCard({ a, index }) {
   const navigate = useNavigate();
+  const { t } = useLang();
   const [imgOk, setImgOk] = useState(!!a.image_url);
   const color = CAT_COLOR[a.category] || '#8B5CF6';
   return (
@@ -73,7 +87,7 @@ function NewsCard({ a, index }) {
       )}
       <div className="px-4 pt-3 pb-3">
         <h2 className="text-[13.5px] font-bold text-white leading-[1.7]" dir="auto">{a.headline}</h2>
-        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at)}</p>
+        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at, t)}</p>
       </div>
     </motion.button>
   );
@@ -83,6 +97,7 @@ export const NEWS_CACHE_KEY = CACHE_KEY;
 export { timeAgo, CAT_COLOR };
 
 export default function News() {
+  const { t, dir } = useLang();
   const cached = readCache();
   const [data, setData] = useState(cached);
   const [loading, setLoading] = useState(!cached);
@@ -106,7 +121,7 @@ export default function News() {
       setData(j);
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch { /* full */ }
     } catch {
-      setError('تعذّر تحميل الأخبار. تحقق من الاتصال ثم حاول مجدداً.');
+      setError(t('news.loadFailed'));
     } finally {
       setLoading(false);
     }
@@ -145,7 +160,7 @@ export default function News() {
   }, [visibleArticles]);
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
         <div className="page-x flex gap-1.5 py-2.5 overflow-x-auto scrollbar-hide">
           {CATEGORIES.filter(c => c === 'الكل' || counts[c]).map((c) => {
@@ -184,12 +199,12 @@ export default function News() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <Newspaper size={36} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{error}</p>
-            <button onClick={() => load(true)} className="px-4 py-2 rounded-xl bg-primary/15 text-primary text-xs font-bold border border-primary/30">إعادة المحاولة</button>
+            <button onClick={() => load(true)} className="px-4 py-2 rounded-xl bg-primary/15 text-primary text-xs font-bold border border-primary/30">{t('news.retry')}</button>
           </div>
         ) : articles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">
             <Newspaper size={36} className="text-muted-foreground/30" />
-            <p className="text-sm text-muted-foreground">{q ? 'لا توجد أخبار تطابق بحثك' : 'لا توجد أخبار في هذا التصنيف حالياً'}</p>
+            <p className="text-sm text-muted-foreground">{q ? t('news.noSearchResults') : t('news.noCategoryResults')}</p>
           </div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
