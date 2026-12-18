@@ -13,7 +13,7 @@
  */
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { loadHls } from '../lib/loadHls';
-import { appLang } from '../lib/i18n';
+import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -39,6 +39,12 @@ const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
 const ACCENT = '#7c3aed';
+
+// Display label for a SUB_SIZES key -- the key itself (an Arabic word) is the
+// stored/matched value and must never change; only its on-screen label follows
+// the app language.
+const SUB_SIZE_LABEL_EN = { 'صغير': 'Small', 'متوسط': 'Medium', 'كبير': 'Large', 'كبير جداً': 'Extra large' };
+const subSizeLabel = (key, lang) => (lang === 'en' ? (SUB_SIZE_LABEL_EN[key] || key) : key);
 
 // ── Local storage helpers ────────────────────────────────────────────────────
 // Keep in sync with readMarks.js: same account-scoped key, so switching
@@ -106,6 +112,7 @@ export default function VideoPlayer({
   trailer = null,            // { id, site } — official trailer (YouTube)    // { ep, n } — open this episode (n changes on every request)
   onEpisodeChange,
 }) {
+  const { t, dir, lang } = useLang();
   const videoRef     = useRef(null);
   const hlsRef       = useRef(null);
   const playerRef    = useRef(null);
@@ -259,7 +266,7 @@ export default function VideoPlayer({
         if (s.text) addSubText(s.text, s.name || s.label || 'sub', s.lang);
         else if (s.url) fetch(s.url).then(r => r.text()).then(t => addSubText(t, s.name || s.label || 'sub.vtt', s.lang)).catch(() => {});
       }
-      setVideoUrl({ url: local.url, sourceLabel: 'ملف من جهازك' });
+      setVideoUrl({ url: local.url, sourceLabel: t('videoPlayer.localFile') });
       setLoadingVideo(false);
       return;
     }
@@ -323,7 +330,7 @@ export default function VideoPlayer({
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
         setQualities([{ id: -1, label: 'Auto' }, ...data.levels.map((l, i) => ({ id: i, label: l.height ? `${l.height}p` : `Level ${i}` }))]);
-        const subsList = (data.subtitleTracks || hls.subtitleTracks || []).map((t, i) => ({ id: `hls:${i}`, idx: i, lang: String(t.lang || '').toLowerCase(), label: t.name || t.lang || `ترجمة ${i + 1}` }));
+        const subsList = (data.subtitleTracks || hls.subtitleTracks || []).map((tr, i) => ({ id: `hls:${i}`, idx: i, lang: String(tr.lang || '').toLowerCase(), label: tr.name || tr.lang || t('videoPlayer.subtitleTrackN', { n: i + 1 }) }));
         setHlsSubs(subsList);
         const wanted = pref('zord_sub_lang', appLang());
         if (wanted !== 'off' && subsList.length) {
@@ -334,16 +341,16 @@ export default function VideoPlayer({
         autoStart();
       });
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
-        setAudioTracks((hls.audioTracks || []).map((t, i) => ({ id: i, label: t.name || t.lang || `صوت ${i + 1}`, lang: t.lang, active: i === hls.audioTrack })));
+        setAudioTracks((hls.audioTracks || []).map((tr, i) => ({ id: i, label: tr.name || tr.lang || t('videoPlayer.audioTrackN', { n: i + 1 }), lang: tr.lang, active: i === hls.audioTrack })));
       });
       hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) setFailure({ kind: 'error', message: 'تعذّر تشغيل هذا البث' });
+        if (data.fatal) setFailure({ kind: 'error', message: t('videoPlayer.streamError') });
       });
       hlsRef.current = hls;
     };
     // hls.js is fetched on demand; without MSE support it falls back to native playback.
     if (isHls) {
-      loadHls().then(attachHls).catch(() => { if (!cancelled) setFailure({ kind: 'error', message: 'تعذّر تشغيل هذا البث' }); });
+      loadHls().then(attachHls).catch(() => { if (!cancelled) setFailure({ kind: 'error', message: t('videoPlayer.streamError') }); });
     } else {
       video.src = url;
       autoStart();
@@ -356,7 +363,7 @@ export default function VideoPlayer({
       const at = video.audioTracks;
       if (at && at.length > 1) {
         const list = [];
-        for (let i = 0; i < at.length; i++) list.push({ id: i, label: at[i].label || at[i].language || `صوت ${i + 1}`, lang: at[i].language, active: at[i].enabled });
+        for (let i = 0; i < at.length; i++) list.push({ id: i, label: at[i].label || at[i].language || t('videoPlayer.audioTrackN', { n: i + 1 }), lang: at[i].language, active: at[i].enabled });
         setAudioTracks(list);
       }
     };
@@ -747,14 +754,14 @@ export default function VideoPlayer({
       <div className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 ${immersive ? `absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/85 to-transparent transition-opacity ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
 >
         {onBack && (
-          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label="رجوع" className="w-9 h-9 flex-shrink-0">
+          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0">
             <ArrowLeft size={22} />
           </IconBtn>
         )}
         <div className="min-w-0 flex-1">
           <p className="text-white text-[15px] font-bold leading-tight truncate" dir="auto">{animeTitle}</p>
-          <p className="text-white/60 text-[11.5px] truncate" dir="rtl" style={{ textAlign: 'left' }}>
-            {local ? 'ملف من جهازك' : `${epTitle ? `${epTitle} - ` : ''}الحلقة ${episode}`}
+          <p className="text-white/60 text-[11.5px] truncate" dir={dir} style={{ textAlign: 'left' }}>
+            {local ? t('videoPlayer.localFile') : `${epTitle ? `${epTitle} - ` : ''}${t('videoPlayer.episodeNumber', { n: episode })}`}
             {videoUrl?.sourceLabel && !local ? ` • ${videoUrl.sourceLabel}` : ''}
           </p>
         </div>
@@ -764,10 +771,10 @@ export default function VideoPlayer({
             <span className="hidden sm:inline">Nova</span>
           </button>
         )}
-        <IconBtn onTouch={touchUi} onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} label="الإعدادات" active={panel === 'settings'} className="w-9 h-9 flex-shrink-0">
+        <IconBtn onTouch={touchUi} onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} label={t('videoPlayer.settings')} active={panel === 'settings'} className="w-9 h-9 flex-shrink-0">
           <Settings size={19} />
         </IconBtn>
-        <IconBtn onTouch={touchUi} onClick={castVideo} label="العرض على التلفاز" className="w-9 h-9 flex-shrink-0 hidden sm:flex">
+        <IconBtn onTouch={touchUi} onClick={castVideo} label={t('videoPlayer.castToTv')} className="w-9 h-9 flex-shrink-0 hidden sm:flex">
           <Monitor size={19} />
         </IconBtn>
       </div>
@@ -779,12 +786,12 @@ export default function VideoPlayer({
         {loadingVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3">
             <div className="w-11 h-11 rounded-full border-[3px] animate-spin" style={{ borderColor: `${ACCENT}33`, borderTopColor: ACCENT }} />
-            <p className="text-white/50 text-xs" dir="rtl">جاري تحميل الحلقة...</p>
+            <p className="text-white/50 text-xs" dir={dir}>{t('videoPlayer.loadingEpisode')}</p>
           </div>
         )}
 
         {failure && !loadingVideo && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir="rtl">
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir={dir}>
             <span className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: `${ACCENT}1f` }}>
               {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} /> : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} /> : <AlertCircle size={30} style={{ color: ACCENT }} />}
             </span>
@@ -792,15 +799,15 @@ export default function VideoPlayer({
               <>
                 <p className="text-white/85 text-sm font-bold">{failure.message}</p>
                 <button onClick={() => resolveVideo(episode, true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
-                  <FolderOpen size={13} /> السماح بالوصول وتشغيل
+                  <FolderOpen size={13} /> {t('videoPlayer.allowAccessAndPlay')}
                 </button>
               </>
             ) : (
               <>
-                <p className="text-white/90 text-sm font-black">{failure.kind === 'error' ? failure.message : 'هذه الحلقة قيد التجهيز حالياً'}</p>
+                <p className="text-white/90 text-sm font-black">{failure.kind === 'error' ? failure.message : t('videoPlayer.episodePreparing')}</p>
                 {trailer?.site === 'youtube' && trailer?.id && (
                   <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
-                    <Play size={13} fill="currentColor" /> شاهد الإعلان الرسمي
+                    <Play size={13} fill="currentColor" /> {t('videoPlayer.watchOfficialTrailer')}
                   </button>
                 )}
               </>
@@ -828,9 +835,9 @@ export default function VideoPlayer({
 
         {showTrailer && trailer?.id && (
           <div className="absolute inset-0 z-20 bg-black">
-            <iframe title="الإعلان الرسمي" src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
+            <iframe title={t('videoPlayer.officialTrailer')} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
               className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-            <button onClick={() => setShowTrailer(false)} aria-label="إغلاق" className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><X size={15} /></button>
+            <button onClick={() => setShowTrailer(false)} aria-label={t('videoPlayer.close')} className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><X size={15} /></button>
           </div>
         )}
 
@@ -874,7 +881,7 @@ export default function VideoPlayer({
 
         {/* Big centre play when paused */}
         {!playing && !loadingVideo && !failure && (
-          <button onClick={(e) => { e.stopPropagation(); togglePlay(); }} aria-label="تشغيل"
+          <button onClick={(e) => { e.stopPropagation(); togglePlay(); }} aria-label={t('videoPlayer.play')}
             className="absolute inset-0 m-auto w-16 h-16 rounded-full flex items-center justify-center shadow-2xl z-10"
             style={{ background: `${ACCENT}e6` }}>
             <Play size={28} className="text-white translate-x-0.5" fill="currentColor" />
@@ -890,8 +897,8 @@ export default function VideoPlayer({
             touchUi();
           }}
             className="absolute right-4 z-20 flex items-center gap-1.5 h-10 px-4 rounded-xl bg-black/75 border border-white/25 text-white text-xs font-black backdrop-blur hover:bg-black/90"
-            style={{ bottom: immersive ? '22%' : '14%' }} dir="rtl">
-            <SkipForward size={14} /> {showSkipOutro ? 'تخطي النهاية' : `تخطي المقدمة (+${skipAmount}ث)`}
+            style={{ bottom: immersive ? '22%' : '14%' }} dir={dir}>
+            <SkipForward size={14} /> {showSkipOutro ? t('videoPlayer.skipOutro') : t('videoPlayer.skipIntroWithSeconds', { n: skipAmount })}
           </button>
         )}
 
@@ -899,7 +906,7 @@ export default function VideoPlayer({
         <AnimatePresence>
           {autoNextCountdown !== null && (
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-              className="absolute inset-0 z-30 flex items-center justify-center bg-black/70" dir="rtl">
+              className="absolute inset-0 z-30 flex items-center justify-center bg-black/70" dir={dir}>
               <div className="flex flex-col items-center gap-3 text-center px-6">
                 <div className="relative w-20 h-20">
                   <svg viewBox="0 0 36 36" className="w-20 h-20 -rotate-90">
@@ -909,10 +916,10 @@ export default function VideoPlayer({
                   </svg>
                   <span className="absolute inset-0 flex items-center justify-center text-white text-2xl font-black">{autoNextCountdown}</span>
                 </div>
-                <p className="text-white text-sm font-bold">الحلقة {nextEp} تبدأ تلقائياً</p>
+                <p className="text-white text-sm font-bold">{t('videoPlayer.nextEpisodeStartsAuto', { n: nextEp })}</p>
                 <div className="flex gap-2">
-                  <button onClick={() => setAutoNextCountdown(null)} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">إلغاء</button>
-                  <button onClick={() => { setAutoNextCountdown(null); if (nextEp != null) changeEpisode(nextEp); }} className="px-4 h-9 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>شغّل الآن</button>
+                  <button onClick={() => setAutoNextCountdown(null)} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">{t('videoPlayer.cancel')}</button>
+                  <button onClick={() => { setAutoNextCountdown(null); if (nextEp != null) changeEpisode(nextEp); }} className="px-4 h-9 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>{t('videoPlayer.playNow')}</button>
                 </div>
               </div>
             </motion.div>
@@ -924,7 +931,7 @@ export default function VideoPlayer({
       <div className={`px-3 sm:px-5 pt-3 pb-3 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
 >
         {/* progress */}
-        <div className="h-6 flex items-center cursor-pointer touch-none group mb-1" onPointerDown={onBarDown} role="slider" aria-label="التقدم"
+        <div className="h-6 flex items-center cursor-pointer touch-none group mb-1" onPointerDown={onBarDown} role="slider" aria-label={t('videoPlayer.progress')}
           aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(currentTime)}>
           <div className="relative w-full h-1.5 rounded-full bg-white/15">
             <div className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${bufferedPct}%` }} />
@@ -934,68 +941,68 @@ export default function VideoPlayer({
         </div>
 
         <div className="flex items-center gap-0.5 sm:gap-3">
-          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? 'إيقاف مؤقت' : 'تشغيل'} className="w-9 h-10 flex-shrink-0">
+          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-10 flex-shrink-0">
             {playing ? <Pause size={28} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={28} fill={ACCENT} style={{ color: ACCENT }} />}
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-30)} label="رجوع 30 ثانية" className="flex-shrink-0 hidden sm:flex"><SeekIcon n={30} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label="رجوع 10 ثوانٍ" className="flex-shrink-0"><SeekIcon n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label="تقديم 10 ثوانٍ" className="flex-shrink-0"><SeekIcon fwd n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(30)} label="تقديم 30 ثانية" className="flex-shrink-0 hidden sm:flex"><SeekIcon fwd n={30} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(-30)} label={t('videoPlayer.seekBack30')} className="flex-shrink-0 hidden sm:flex"><SeekIcon n={30} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0"><SeekIcon n={10} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0"><SeekIcon fwd n={10} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(30)} label={t('videoPlayer.seekFwd30')} className="flex-shrink-0 hidden sm:flex"><SeekIcon fwd n={30} /></IconBtn>
           <span className="text-white text-[11px] sm:text-sm font-semibold tabular-nums flex-shrink-0 ml-1" dir="ltr">{fmt(currentTime)} / {fmt(duration)}</span>
 
           <div className="flex-1" />
 
           <div className="hidden md:flex items-center gap-2 flex-shrink-0">
-            <IconBtn onTouch={touchUi} onClick={toggleMute} label="الصوت">
+            <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')}>
               {muted || volume === 0 ? <VolumeX size={21} style={{ color: ACCENT }} /> : <Volume2 size={21} style={{ color: ACCENT }} />}
             </IconBtn>
             <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume}
-              onChange={e => setVol(parseFloat(e.target.value))} aria-label="مستوى الصوت"
+              onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
               className="w-20 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
           </div>
-          <IconBtn onTouch={touchUi} onClick={toggleMute} label="الصوت" className="md:hidden flex-shrink-0 w-8 h-8">
+          <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="md:hidden flex-shrink-0 w-8 h-8">
             {muted || volume === 0 ? <VolumeX size={20} style={{ color: ACCENT }} /> : <Volume2 size={20} style={{ color: ACCENT }} />}
           </IconBtn>
           <button onClick={(e) => { e.stopPropagation(); setSettingsTab('play'); setPanel('settings'); touchUi(); }}
-            className="h-8 px-1.5 rounded-lg text-white/90 text-[11px] font-black tabular-nums hover:bg-white/10 flex-shrink-0" aria-label="سرعة التشغيل">{speed}x</button>
+            className="h-8 px-1.5 rounded-lg text-white/90 text-[11px] font-black tabular-nums hover:bg-white/10 flex-shrink-0" aria-label={t('videoPlayer.playbackSpeed')}>{speed}x</button>
           {(subs.length > 0 || hlsSubs.length > 0) && (
-            <IconBtn onTouch={touchUi} onClick={() => { setSettingsTab('subs'); setPanel('settings'); }} label="الترجمة" className="w-8 h-8 flex-shrink-0 hidden sm:flex">
+            <IconBtn onTouch={touchUi} onClick={() => { setSettingsTab('subs'); setPanel('settings'); }} label={t('videoPlayer.subtitles')} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
               <Captions size={19} style={{ color: currentSub || hlsSubs.length ? ACCENT : undefined }} />
             </IconBtn>
           )}
           {pipSupported && (
-            <IconBtn onTouch={touchUi} onClick={togglePip} label="صورة داخل صورة" active={pip} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
+            <IconBtn onTouch={touchUi} onClick={togglePip} label={t('videoPlayer.pip')} active={pip} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
               <PictureInPicture2 size={19} />
             </IconBtn>
           )}
           {!fullscreen && (
-            <IconBtn onTouch={touchUi} onClick={toggleTheater} label="وضع المسرح" active={theater} className="w-8 h-8 flex-shrink-0 hidden md:flex">
+            <IconBtn onTouch={touchUi} onClick={toggleTheater} label={t('videoPlayer.theaterMode')} active={theater} className="w-8 h-8 flex-shrink-0 hidden md:flex">
               <RectangleHorizontal size={19} />
             </IconBtn>
           )}
-          <IconBtn onTouch={touchUi} onClick={toggleFull} label="ملء الشاشة" className="w-8 h-8 flex-shrink-0">
+          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-8 h-8 flex-shrink-0">
             {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
           </IconBtn>
         </div>
 
         {/* episode strip */}
         {!local && (
-          <div className="flex items-center justify-between gap-2 mt-2.5" dir="rtl">
+          <div className="flex items-center justify-between gap-2 mt-2.5" dir={dir}>
             <button onClick={() => canPrev && changeEpisode(prevEp)} disabled={!canPrev}
               className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold disabled:opacity-30">
-              <ChevronRight size={14} /> السابقة
+              <ChevronRight size={14} /> {t('videoPlayer.previous')}
             </button>
             <button onClick={() => setPanel(p => (p === 'episodes' ? null : 'episodes'))} className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold">
-              <List size={13} /> الحلقات {epCount ? `(${episode}/${epCount})` : ''}
+              <List size={13} /> {epCount ? t('videoPlayer.episodesWithCount', { cur: episode, total: epCount }) : t('videoPlayer.episodesList')}
             </button>
-            <button onClick={() => setAutoPlay(!autoPlay)} title="التشغيل التلقائي للحلقة التالية"
+            <button onClick={() => setAutoPlay(!autoPlay)} title={t('videoPlayer.autoPlayToggleTitle')}
               className={`hidden sm:flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold ${autoPlay ? 'text-white border-transparent' : 'bg-white/10 border-white/10 text-white/60'}`}
               style={autoPlay ? { background: `${ACCENT}cc` } : {}}>
-              <Repeat size={12} /> تلقائي
+              <Repeat size={12} /> {t('videoPlayer.autoLabel')}
             </button>
             <button onClick={() => canNext && changeEpisode(nextEp)} disabled={!canNext}
               className="flex items-center gap-1 px-3 h-8 rounded-full text-white text-[11px] font-bold disabled:opacity-30" style={{ background: ACCENT }}>
-              التالية <ChevronLeft size={14} />
+              {t('videoPlayer.next')} <ChevronLeft size={14} />
             </button>
           </div>
         )}
@@ -1005,14 +1012,14 @@ export default function VideoPlayer({
       <AnimatePresence>
         {panel === 'settings' && (
           <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
-            className={`${immersive ? 'absolute right-3 top-16 z-40 w-[min(360px,92vw)] max-h-[75vh] overflow-y-auto rounded-2xl border border-white/10' : 'border-t border-white/10'} bg-[#0d0b14] px-4 py-4`} dir="rtl"
+            className={`${immersive ? 'absolute right-3 top-16 z-40 w-[min(360px,92vw)] max-h-[75vh] overflow-y-auto rounded-2xl border border-white/10' : 'border-t border-white/10'} bg-[#0d0b14] px-4 py-4`} dir={dir}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
-              <p className="text-white text-sm font-black">إعدادات المشغل</p>
-              <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label="إغلاق"><X size={15} /></button>
+              <p className="text-white text-sm font-black">{t('videoPlayer.playerSettings')}</p>
+              <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label={t('videoPlayer.close')}><X size={15} /></button>
             </div>
             <div className="flex gap-1 mb-4 bg-white/5 rounded-xl p-1">
-              {[['play', 'التشغيل', FastForward], ['subs', 'الترجمة', Subtitles], ['audio', 'الصوت', Volume2], ...(local ? [] : [['source', 'المصدر', FolderOpen]])].map(([k, l, I]) => (
+              {[['play', t('videoPlayer.tabPlay'), FastForward], ['subs', t('videoPlayer.tabSubs'), Subtitles], ['audio', t('videoPlayer.tabAudio'), Volume2], ...(local ? [] : [['source', t('videoPlayer.tabSource'), FolderOpen]])].map(([k, l, I]) => (
                 <button key={k} onClick={() => setSettingsTab(k)}
                   className={`flex-1 flex items-center justify-center gap-1 h-8 rounded-lg text-[11px] font-bold ${settingsTab === k ? 'text-white' : 'text-white/50'}`}
                   style={settingsTab === k ? { background: ACCENT } : {}}>
@@ -1024,14 +1031,14 @@ export default function VideoPlayer({
             {settingsTab === 'play' && (
               <div className="space-y-4">
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">السرعة</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.speed')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SPEEDS.map(sp => <Chip key={sp} active={speed === sp} onClick={() => setPlaybackSpeed(sp)}>{sp}x</Chip>)}
                   </div>
                 </div>
                 {qualities.length > 1 && (
                   <div>
-                    <p className="text-white/50 text-[11px] font-bold mb-1.5">الجودة</p>
+                    <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.quality')}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {qualities.map(q => {
                         const on = String(quality) === String(q.id === -1 ? 'auto' : q.id);
@@ -1042,29 +1049,29 @@ export default function VideoPlayer({
                 )}
                 <div className="flex items-center justify-between gap-3 pt-3 border-t border-white/10">
                   <div>
-                    <p className="text-white/80 text-xs font-bold">تشغيل الحلقة التالية تلقائياً</p>
-                    <p className="text-white/40 text-[10px]">عدّ تنازلي 5 ثوانٍ في نهاية الحلقة</p>
+                    <p className="text-white/80 text-xs font-bold">{t('videoPlayer.autoNextToggleLabel')}</p>
+                    <p className="text-white/40 text-[10px]">{t('videoPlayer.autoNextToggleDesc')}</p>
                   </div>
                   <Toggle on={autoPlay} onChange={setAutoPlay} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-white/80 text-xs font-bold">زر تخطي المقدمة</p>
+                  <p className="text-white/80 text-xs font-bold">{t('videoPlayer.skipIntroToggle')}</p>
                   <Toggle on={skipIntroOn} onChange={v => { setSkipIntroOn(v); setPref('zord_skip_intro', v); }} />
                 </div>
                 <div className="flex items-center justify-between gap-3">
-                  <p className="text-white/80 text-xs font-bold">زر تخطي النهاية</p>
+                  <p className="text-white/80 text-xs font-bold">{t('videoPlayer.skipOutroToggle')}</p>
                   <Toggle on={skipOutroOn} onChange={v => { setSkipOutroOn(v); setPref('zord_skip_outro', v); }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">مقدار تخطي المقدمة: {skipAmount} ثانية</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.skipIntroAmount', { n: skipAmount })}</p>
                   <input type="range" min={30} max={150} step={5} value={skipAmount}
                     onChange={e => { const v = Number(e.target.value); setSkipAmount(v); setPref('zord_skip_amount', v); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
                 </div>
 <div className="pt-3 border-t border-white/10">
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">اختصارات لوحة المفاتيح</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.keyboardShortcuts')}</p>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px]">
-                    {[['Space', 'تشغيل / إيقاف'], ['← →', '±10 ثوانٍ'], ['Shift + ← →', '±30 ثانية'], ['↑ ↓', 'الصوت'], ['F', 'ملء الشاشة'], ['M', 'كتم'], ['T', 'وضع المسرح'], ['P', 'صورة داخل صورة']].map(([k, l]) => (
+                    {[['Space', t('videoPlayer.shortcutPlayPause')], ['← →', t('videoPlayer.shortcutSeek10')], ['Shift + ← →', t('videoPlayer.shortcutSeek30')], ['↑ ↓', t('videoPlayer.volume')], ['F', t('videoPlayer.fullscreen')], ['M', t('videoPlayer.shortcutMute')], ['T', t('videoPlayer.theaterMode')], ['P', t('videoPlayer.pip')]].map(([k, l]) => (
                       <div key={k} className="flex items-center justify-between gap-2">
                         <span className="text-white/55">{l}</span>
                         <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-mono text-[10px]">{k}</kbd>
@@ -1078,32 +1085,32 @@ export default function VideoPlayer({
             {settingsTab === 'subs' && (
               <div className="space-y-4">
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">ملف الترجمة</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleFile')}</p>
                   <div className="flex flex-col gap-1.5">
-                    <button onClick={() => applySub('off')} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === 'off' ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === 'off' ? { background: ACCENT } : {}}>بدون ترجمة</button>
+                    <button onClick={() => applySub('off')} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === 'off' ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === 'off' ? { background: ACCENT } : {}}>{t('videoPlayer.noSubtitle')}</button>
                     {subs.map(s => (
                       <button key={s.id} onClick={() => applySub(s.id)} dir="auto"
                         className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold truncate ${currentSub?.id === s.id ? 'text-white' : 'bg-white/10 text-white/60'}`}
                         style={currentSub?.id === s.id ? { background: ACCENT } : {}}>{s.label}</button>
                     ))}
                     {hlsSubs.map(s => (
-                      <button key={s.id} onClick={() => applySub(s.id)} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === s.id ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === s.id ? { background: ACCENT } : {}}>{s.label} (من البث)</button>
+                      <button key={s.id} onClick={() => applySub(s.id)} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === s.id ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === s.id ? { background: ACCENT } : {}}>{s.label} {t('videoPlayer.fromStream')}</button>
                     ))}
                   </div>
                   <label className="mt-2 flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-white/10 text-white text-[11px] font-bold cursor-pointer">
-                    <Subtitles size={13} /> إضافة ملف ترجمة (.srt / .vtt / .ass)
+                    <Subtitles size={13} /> {t('videoPlayer.addSubtitleFile')}
                     <input type="file" accept=".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip" className="hidden"
                       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; loadSubFile(f); }} />
                   </label>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">حجم الخط</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.fontSize')}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    {Object.keys(SUB_SIZES).map(sz => <Chip key={sz} active={subSize === sz} onClick={() => { setSubSize(sz); setPref('zord_sub_size', sz); }}>{sz}</Chip>)}
+                    {Object.keys(SUB_SIZES).map(sz => <Chip key={sz} active={subSize === sz} onClick={() => { setSubSize(sz); setPref('zord_sub_size', sz); }}>{subSizeLabel(sz, lang)}</Chip>)}
                   </div>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">لون النص</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.textColor')}</p>
                   <div className="flex gap-2">
                     {SUB_COLORS.map(c => (
                       <button key={c} onClick={() => { setSubColor(c); setPref('zord_sub_color', c); }} aria-label={c}
@@ -1112,52 +1119,52 @@ export default function VideoPlayer({
                   </div>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">شفافية الخلفية: {Math.round(subBg * 100)}%</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.bgOpacity', { pct: Math.round(subBg * 100) })}</p>
                   <input type="range" min={0} max={1} step={0.05} value={subBg}
                     onChange={e => { const v = Number(e.target.value); setSubBg(v); setPref('zord_sub_bg_opacity', v); setPref('zord_sub_bg', v > 0); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">الارتفاع عن الأسفل: {subOffset}%</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.bottomOffset', { pct: subOffset })}</p>
                   <input type="range" min={0} max={40} step={1} value={subOffset}
                     onChange={e => { const v = Number(e.target.value); setSubOffset(v); setPref('zord_sub_offset', v); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">مزامنة الترجمة: {subDelay > 0 ? '+' : ''}{subDelay} ms</p>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleSync', { sign: subDelay > 0 ? '+' : '', ms: subDelay })}</p>
                   <div className="flex items-center gap-1.5" dir="ltr">
                     {[-500, -100, 100, 500].map(d => (
                       <button key={d} onClick={() => setSubDelay(x => x + d)} className="flex-1 h-8 rounded-lg bg-white/10 text-white/80 text-[11px] font-bold">{d > 0 ? '+' : ''}{d}</button>
                     ))}
                     <button onClick={() => setSubDelay(0)} className="px-2 h-8 rounded-lg bg-white/10 text-white/60 text-[11px] font-bold">0</button>
                   </div>
-                  <p className="text-white/35 text-[10px] mt-1">قيمة موجبة = تظهر الترجمة متأخرة</p>
+                  <p className="text-white/35 text-[10px] mt-1">{t('videoPlayer.syncHint')}</p>
                 </div>
               </div>
             )}
 
             {settingsTab === 'audio' && (
               <div className="space-y-2">
-                {audioTracks.length > 1 ? audioTracks.map(t => (
-                  <button key={t.id} onClick={() => setAudio(t.id)} dir="auto"
-                    className={`w-full text-right px-3 h-9 rounded-lg text-xs font-bold ${t.active ? 'text-white' : 'bg-white/10 text-white/60'}`}
-                    style={t.active ? { background: ACCENT } : {}}>{t.label}{t.lang ? ` (${t.lang})` : ''}</button>
+                {audioTracks.length > 1 ? audioTracks.map(tr => (
+                  <button key={tr.id} onClick={() => setAudio(tr.id)} dir="auto"
+                    className={`w-full text-right px-3 h-9 rounded-lg text-xs font-bold ${tr.active ? 'text-white' : 'bg-white/10 text-white/60'}`}
+                    style={tr.active ? { background: ACCENT } : {}}>{tr.label}{tr.lang ? ` (${tr.lang})` : ''}</button>
                 )) : (
-                  <p className="text-white/45 text-xs leading-relaxed">هذا الملف يحتوي مساراً صوتياً واحداً. تبديل المسارات يعمل مع البث (HLS) ومع ملفات MP4 متعددة المسارات في المتصفحات التي تدعم ذلك.</p>
+                  <p className="text-white/45 text-xs leading-relaxed">{t('videoPlayer.singleAudioTrack')}</p>
                 )}
               </div>
             )}
 
             {settingsTab === 'source' && !local && (
               <div className="space-y-2">
-                <p className="text-white/60 text-xs font-bold">رابط مباشر لهذه الحلقة</p>
+                <p className="text-white/60 text-xs font-bold">{t('videoPlayer.directLinkLabel')}</p>
                 <input value={directUrl} onChange={e => setDirectUrl(e.target.value)} dir="ltr" placeholder="https://example.com/episode.mp4"
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
-                <input value={subDraft.ar} onChange={e => setSubDraft(d => ({ ...d, ar: e.target.value }))} dir="ltr" placeholder="ترجمة عربية .vtt / .srt"
+                <input value={subDraft.ar} onChange={e => setSubDraft(d => ({ ...d, ar: e.target.value }))} dir="ltr" placeholder={t('videoPlayer.arSubPlaceholder')}
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
-                <input value={subDraft.en} onChange={e => setSubDraft(d => ({ ...d, en: e.target.value }))} dir="ltr" placeholder="English subtitles .vtt / .srt"
+                <input value={subDraft.en} onChange={e => setSubDraft(d => ({ ...d, en: e.target.value }))} dir="ltr" placeholder={t('videoPlayer.enSubPlaceholder')}
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
-                <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-white text-[11px] font-bold" style={{ background: ACCENT }}>حفظ وتشغيل</button>
+                <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-white text-[11px] font-bold" style={{ background: ACCENT }}>{t('videoPlayer.saveAndPlay')}</button>
               </div>
             )}
           </motion.div>
@@ -1168,11 +1175,11 @@ export default function VideoPlayer({
       <AnimatePresence>
         {panel === 'episodes' && (
           <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-            className={`${immersive ? 'absolute inset-x-0 bottom-0 z-40 max-h-[60vh] overflow-y-auto bg-black/95' : 'border-t border-white/10'} overflow-hidden`} dir="rtl">
+            className={`${immersive ? 'absolute inset-x-0 bottom-0 z-40 max-h-[60vh] overflow-y-auto bg-black/95' : 'border-t border-white/10'} overflow-hidden`} dir={dir}>
             <div className="px-4 py-3">
               <div className="flex items-center justify-between mb-3">
-                <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label="إغلاق"><X size={14} /></button>
-                <p className="text-xs text-white/60 font-bold">{loadingEps ? 'جاري التحميل...' : `${epCount} حلقة`}</p>
+                <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label={t('videoPlayer.close')}><X size={14} /></button>
+                <p className="text-xs text-white/60 font-bold">{loadingEps ? t('videoPlayer.loadingEllipsis') : t('videoPlayer.episodeCount', { n: epCount })}</p>
               </div>
               <EpisodeGrid
                 episodeList={episodeList}

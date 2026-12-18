@@ -14,7 +14,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { findNonStory, croppedPage } from '../lib/readerSmart';
 import { isEco } from '../lib/ecoMode';
-import { appLang } from '../lib/i18n';
+import { useLang } from '../lib/i18n';
 import {
   getPageTranslation, cachedPageTranslation,
   translationErrorMessage, isTranslatablePage,
@@ -44,17 +44,18 @@ function initialMode() {
 }
 
 const BACKGROUNDS = [
-  { value: '#000000', label: 'أسود AMOLED' },
-  { value: '#1c1c1e', label: 'رمادي داكن' },
-  { value: '#f2f2f2', label: 'فاتح' },
+  { value: '#000000', key: 'amoled' },
+  { value: '#1c1c1e', key: 'darkGray' },
+  { value: '#f2f2f2', key: 'light' },
 ];
-const SCROLL_SPEEDS = [{ v: 40, l: 'بطيء' }, { v: 80, l: 'متوسط' }, { v: 150, l: 'سريع' }];
+const SCROLL_SPEEDS = [{ v: 40, key: 'slow' }, { v: 80, key: 'medium' }, { v: 150, key: 'fast' }];
 
 // If a MangaDex page can't load directly, retry it once through our image relay.
 const IMG_RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
 const canRelay = (src) => /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//.test(src || '');
 
 function PageImg({ src, alt, style, className, eager, light, crop }) {
+  const { t } = useLang();
   const [cur, setCur] = useState(src);
   const [state, setState] = useState('loading'); // loading | ok | failed
   useEffect(() => { setCur(src); setState('loading'); }, [src]);
@@ -75,7 +76,7 @@ function PageImg({ src, alt, style, className, eager, light, crop }) {
         }} />
       {state !== 'ok' && (
         <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${light ? 'text-black/40' : 'text-white/30'}`}>
-          {state === 'failed' ? 'تعذّر تحميل هذه الصفحة' : <span className={`w-7 h-7 rounded-full border-2 animate-spin ${light ? 'border-black/15 border-t-black/60' : 'border-white/15 border-t-white/70'}`} />}
+          {state === 'failed' ? t('mangaReader.pageLoadFailed') : <span className={`w-7 h-7 rounded-full border-2 animate-spin ${light ? 'border-black/15 border-t-black/60' : 'border-white/15 border-t-white/70'}`} />}
         </div>
       )}
     </div>
@@ -201,12 +202,13 @@ function RailBtn({ icon: Icon, label, onClick, active }) {
 }
 
 function Modal({ title, onClose, children }) {
+  const { t, dir } = useLang();
   return (
     <div className="fixed inset-0 z-[170] flex items-center justify-center p-3 bg-black/60 backdrop-blur-[2px]" onClick={onClose}>
-      <div className={`w-full max-w-md max-h-[85dvh] flex flex-col rounded-2xl ${glass}`} onClick={(e) => e.stopPropagation()} dir="rtl">
+      <div className={`w-full max-w-md max-h-[85dvh] flex flex-col rounded-2xl ${glass}`} onClick={(e) => e.stopPropagation()} dir={dir}>
         <div className="flex items-center justify-between px-4 h-12 border-b border-white/[0.07] flex-shrink-0">
           <p className="text-white text-sm font-black">{title}</p>
-          <button onClick={onClose} aria-label="إغلاق" className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07]"><X size={16} /></button>
+          <button onClick={onClose} aria-label={t('mangaReader.close')} className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07]"><X size={16} /></button>
         </div>
         <div className="overflow-y-auto p-4">{children}</div>
       </div>
@@ -241,6 +243,7 @@ export default function MangaReader({
   loadNextChapter,           // async () => ({ number, pages, lang, listIndex }) | null
 }) {
   const navigate = useNavigate();
+  const { t, dir, lang } = useLang();
   const [skipNon, setSkipNonState] = useState(() => pref('zord_reader_skipnon', 'true') === 'true');
   const [cropOn, setCropState] = useState(() => pref('zord_reader_crop', 'true') === 'true');
   const [trim, setTrim] = useState({ key: '', head: 0, tail: 0 });   // pages dropped at the start / end
@@ -752,7 +755,7 @@ export default function MangaReader({
   };
 
   const credit = attribution
-    ? [attribution.source, attribution.group ? `ترجمة: ${attribution.group}` : null].filter(Boolean).join(' • ')
+    ? [attribution.source, attribution.group ? t('mangaReader.translationCreditPrefix', { group: attribution.group }) : null].filter(Boolean).join(' • ')
     : null;
 
   const visiblePages = paged ? (spreads[spreadIdx] || []) : [page];
@@ -839,15 +842,15 @@ export default function MangaReader({
     : (chapterNumber || '');
   const pill = (
     <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
-      style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir="rtl">
-      <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label="الفصل السابق"
+      style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir={dir}>
+      <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label={t('mangaReader.prevChapter')}
         className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
       <button onClick={(e) => { e.stopPropagation(); if (chapters?.length) setPanel('chapters'); }}
         className="px-2.5 h-full flex items-center gap-1 text-[12.5px] font-bold text-white tabular-nums hover:bg-white/[0.06]">
-        الفصل {pillNumber || currentChapter || ''}
+        {t('mangaReader.chapterNumber', { n: pillNumber || currentChapter || '' })}
         {lastChapterNumber ? <span className="text-white/40 font-medium">/ {lastChapterNumber}</span> : null}
       </button>
-      <button onClick={(e) => { e.stopPropagation(); onNextChapter?.(); }} disabled={!onNextChapter} aria-label="الفصل التالي"
+      <button onClick={(e) => { e.stopPropagation(); onNextChapter?.(); }} disabled={!onNextChapter} aria-label={t('mangaReader.nextChapter')}
         className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronLeft size={17} /></button>
     </div>
   );
@@ -857,13 +860,13 @@ export default function MangaReader({
   // No version exists in the account's preferred language: this chapter came
   // from a source in the other language. Say so plainly — with a note about
   // automatic translation when it's actually available for this source.
-  const effectiveChapterLang = chapterLang === 'ar' || chapterLang === 'en' ? chapterLang : appLang();
+  const effectiveChapterLang = chapterLang === 'ar' || chapterLang === 'en' ? chapterLang : lang;
   const langMismatch = !!chapterLangCode && chapterLangCode !== effectiveChapterLang
     && (effectiveChapterLang === 'ar' || effectiveChapterLang === 'en');
   const mismatchNote = langMismatch
     ? (canTranslate
-      ? (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل — تُعرض ترجمة آلية' : 'No English version — showing an automatic translation')
-      : (effectiveChapterLang === 'ar' ? 'لا توجد نسخة عربية لهذا الفصل، ولا تتوفر ترجمة آلية لهذا المصدر بعد' : 'No English version of this chapter, and automatic translation isn\u2019t available for this source yet'))
+      ? (effectiveChapterLang === 'ar' ? t('mangaReader.mismatchArTranslated') : t('mangaReader.mismatchEnTranslated'))
+      : (effectiveChapterLang === 'ar' ? t('mangaReader.mismatchArNoTranslation') : t('mangaReader.mismatchEnNoTranslation')))
     : null;
 
   // ── Language-mismatch notice (no chapter in the account's language) ──────
@@ -878,12 +881,12 @@ export default function MangaReader({
   // ── Non-story pages skipped (credit / promo cards) ────────────────────────
   const trimNotice = trimCount > 0 && trimNoticeOn && (
     <div className={`absolute z-30 left-3 right-3 max-w-md mx-auto flex items-center gap-1.5 h-8 px-3 rounded-lg transition-opacity ${glass} ${toolsFade}`}
-      style={{ top: `calc(var(--safe-top, 0px) + ${mismatchNote ? 92 : 56}px)` }} dir="rtl">
+      style={{ top: `calc(var(--safe-top, 0px) + ${mismatchNote ? 92 : 56}px)` }} dir={dir}>
       <Sparkles size={12} className="flex-shrink-0 text-white/55" />
       <p className="flex-1 min-w-0 text-[10.5px] font-bold text-white/70 truncate">
-        تم تخطي {trimCount} {trimCount === 1 ? 'صفحة ترويجية' : 'صفحات ترويجية'} تلقائياً (فريق الترجمة/إعلانات)
+        {t('mangaReader.skippedPagesNotice', { n: trimCount, noun: trimCount === 1 ? t('mangaReader.promoPageSingular') : t('mangaReader.promoPagePlural') })}
       </p>
-      <button onClick={(e) => { e.stopPropagation(); setTrimNoticeOn(false); }} aria-label="إخفاء" className="flex-shrink-0 text-white/40 hover:text-white/70">
+      <button onClick={(e) => { e.stopPropagation(); setTrimNoticeOn(false); }} aria-label={t('mangaReader.hide')} className="flex-shrink-0 text-white/40 hover:text-white/70">
         <X size={12} />
       </button>
     </div>
@@ -891,16 +894,16 @@ export default function MangaReader({
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
-      <RailBtn icon={Home} label="الرئيسية" onClick={() => { onClose?.(); navigate('/'); }} />
-      <RailBtn icon={BookOpen} label="صفحة العمل" onClick={onClose} />
-      {chapters?.length ? <RailBtn icon={List} label="قائمة الفصول" onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
-      <RailBtn icon={isFull ? Minimize2 : Maximize2} label="ملء الشاشة" onClick={toggleFull} />
-      <RailBtn icon={auto ? Pause : Play} label="تمرير تلقائي" onClick={() => setAuto(v => !v)} active={auto} />
+      <RailBtn icon={Home} label={t('mangaReader.home')} onClick={() => { onClose?.(); navigate('/'); }} />
+      <RailBtn icon={BookOpen} label={t('mangaReader.workPage')} onClick={onClose} />
+      {chapters?.length ? <RailBtn icon={List} label={t('mangaReader.chaptersList')} onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
+      <RailBtn icon={isFull ? Minimize2 : Maximize2} label={t('mangaReader.fullscreen')} onClick={toggleFull} />
+      <RailBtn icon={auto ? Pause : Play} label={t('mangaReader.autoScroll')} onClick={() => setAuto(v => !v)} active={auto} />
       {canTranslate && (
-        <RailBtn icon={Languages} label={showTr ? 'عرض النص الأصلي' : 'عرض الترجمة'} onClick={toggleTrView} active={showTr} />
+        <RailBtn icon={Languages} label={showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation')} onClick={toggleTrView} active={showTr} />
       )}
-      <RailBtn icon={Settings} label="الإعدادات" onClick={() => setPanel('settings')} active={panel === 'settings'} />
-      <RailBtn icon={HelpCircle} label="المساعدة" onClick={() => setPanel('help')} active={panel === 'help'} />
+      <RailBtn icon={Settings} label={t('mangaReader.settings')} onClick={() => setPanel('settings')} active={panel === 'settings'} />
+      <RailBtn icon={HelpCircle} label={t('mangaReader.help')} onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
   );
 
@@ -908,13 +911,13 @@ export default function MangaReader({
   const zoomCtl = pages.length > 0 && (
     <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl ${glass} transition-opacity ${toolsFade}`}
       style={{ bottom: 'calc(var(--safe-bottom, 0px) + 12px)' }} dir="ltr" onClick={(e) => e.stopPropagation()}>
-      <button onClick={cycleFit} aria-label="ملاءمة" title={paged ? (fit === 'width' ? 'ملاءمة العرض' : fit === 'height' ? 'ملاءمة الارتفاع' : 'الحجم الأصلي') : 'عرض كامل'}
+      <button onClick={cycleFit} aria-label={t('mangaReader.fitAria')} title={paged ? (fit === 'width' ? t('mangaReader.fitWidth') : fit === 'height' ? t('mangaReader.fitHeight') : t('mangaReader.fitOriginal')) : t('mangaReader.fitFull')}
         className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white border-r border-white/[0.07]">
         {paged && fit === 'height' ? <MoveVertical size={16} /> : paged && fit === 'original' ? <Expand size={15} /> : <MoveHorizontal size={16} />}
       </button>
-      <button onClick={() => zoomBy(0.8)} aria-label="تصغير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
+      <button onClick={() => zoomBy(0.8)} aria-label={t('mangaReader.zoomOut')} className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
       <span className="w-12 text-center text-[11.5px] font-bold text-white/85 tabular-nums">{zoomPct}%</span>
-      <button onClick={() => zoomBy(1.25)} aria-label="تكبير" className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
+      <button onClick={() => zoomBy(1.25)} aria-label={t('mangaReader.zoomIn')} className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
     </div>
   );
 
@@ -927,7 +930,7 @@ export default function MangaReader({
         const on = visiblePages.includes(i);
         const done = i < page;
         return (
-          <button key={i} onClick={() => jumpTo(i)} aria-label={`الصفحة ${i + 1}`} title={`${i + 1}`}
+          <button key={i} onClick={() => jumpTo(i)} aria-label={t('mangaReader.pageAria', { n: i + 1 })} title={`${i + 1}`}
             className="flex-1 min-h-[3px] w-full flex items-center justify-start pl-0.5 group">
             <span className="block h-[calc(100%-2px)] rounded-full transition-all group-hover:w-2.5"
               style={{ width: on ? 8 : 4, background: on ? ACCENT : done ? 'rgba(255,255,255,0.45)' : 'rgba(255,255,255,0.15)' }} />
@@ -971,18 +974,18 @@ export default function MangaReader({
   );
 
   const endCard = (
-    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" dir="rtl">
+    <div className="flex flex-col items-center justify-center gap-3 px-6 py-16 text-center" dir={dir}>
       <CheckCircle2 size={40} style={{ color: ACCENT }} />
-      <p className={`text-base font-black ${light ? 'text-black' : 'text-white'}`}>انتهى الفصل</p>
+      <p className={`text-base font-black ${light ? 'text-black' : 'text-white'}`}>{t('mangaReader.endOfChapter')}</p>
       {onNextChapter ? (
         <>
-          <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>{nextLabel ? `التالي: ${nextLabel}` : 'الفصل التالي جاهز'}</p>
-          <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }} className="px-6 h-11 rounded-xl text-white font-black text-sm" style={{ background: ACCENT }}>الفصل التالي</button>
+          <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>{nextLabel ? t('mangaReader.nextIsLabel', { label: nextLabel }) : t('mangaReader.nextChapterReady')}</p>
+          <button onClick={(e) => { e.stopPropagation(); onNextChapter(); }} className="px-6 h-11 rounded-xl text-white font-black text-sm" style={{ background: ACCENT }}>{t('mangaReader.nextChapter')}</button>
         </>
       ) : (
-        <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>هذا آخر فصل متاح</p>
+        <p className={`text-xs ${light ? 'text-black/60' : 'text-white/60'}`}>{t('mangaReader.lastChapterAvailable')}</p>
       )}
-      {paged && <button onClick={(e) => { e.stopPropagation(); setAtEnd(false); }} className={`text-xs font-bold ${light ? 'text-black/50' : 'text-white/50'}`}>العودة لآخر صفحة</button>}
+      {paged && <button onClick={(e) => { e.stopPropagation(); setAtEnd(false); }} className={`text-xs font-bold ${light ? 'text-black/50' : 'text-white/50'}`}>{t('mangaReader.backToLastPage')}</button>}
       {credit && (
         attribution?.url
           ? <a href={attribution.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()} className={`mt-2 text-[10.5px] ${light ? 'text-black/45' : 'text-white/40'} hover:underline`}>{credit}</a>
@@ -997,15 +1000,15 @@ export default function MangaReader({
     const list = (chDesc ? [...chapters].reverse() : chapters)
       .filter(c => !q || String(c.number).startsWith(q) || (c.title || '').toLowerCase().includes(q));
     return (
-      <Modal title="الفصول" onClose={() => setPanel(null)}>
+      <Modal title={t('mangaReader.chapters')} onClose={() => setPanel(null)}>
         <div className="flex items-center gap-1.5 mb-3">
           <label className="flex-1 min-w-0 flex items-center gap-2 h-9 px-3 rounded-lg bg-white/[0.06] border border-white/[0.07]">
             <Search size={13} className="text-white/50" />
-            <input value={chQuery} onChange={e => setChQuery(e.target.value)} placeholder="رقم الفصل أو عنوانه"
+            <input value={chQuery} onChange={e => setChQuery(e.target.value)} placeholder={t('mangaReader.chapterNumPlaceholder')}
               className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/40" />
           </label>
           <button onClick={() => setChDesc(v => !v)} className="flex items-center gap-1 h-9 px-3 rounded-lg bg-white/[0.06] border border-white/[0.07] text-white/80 text-[11px] font-bold">
-            <ArrowUpDown size={12} /> {chDesc ? 'الأحدث' : 'الأقدم'}
+            <ArrowUpDown size={12} /> {chDesc ? t('mangaReader.newest') : t('mangaReader.oldest')}
           </button>
         </div>
         <div className="flex flex-col gap-1">
@@ -1016,13 +1019,13 @@ export default function MangaReader({
                 onClick={() => { setPanel(null); onSelectChapter?.(c.key); }}
                 className={`flex items-center gap-3 h-11 px-3 rounded-lg text-right transition-colors ${cur ? 'text-white' : 'text-white/85 hover:bg-white/[0.06]'}`}
                 style={cur ? { background: `${ACCENT}33`, boxShadow: `inset 0 0 0 1px ${ACCENT}88` } : undefined}>
-                <span className="flex-shrink-0 text-[12.5px] font-black tabular-nums">الفصل {c.number}</span>
+                <span className="flex-shrink-0 text-[12.5px] font-black tabular-nums">{t('mangaReader.chapterNumber', { n: c.number })}</span>
                 <span className="flex-1 min-w-0 truncate text-[11.5px] text-white/55" dir="auto">{c.title}</span>
                 {c.external && <ExternalLink size={12} className="flex-shrink-0 text-white/35" />}
               </button>
             );
           })}
-          {list.length === 0 && <p className="text-center text-xs text-white/50 py-6">لا توجد نتائج</p>}
+          {list.length === 0 && <p className="text-center text-xs text-white/50 py-6">{t('mangaReader.noResults')}</p>}
         </div>
       </Modal>
     );
@@ -1035,105 +1038,105 @@ export default function MangaReader({
   };
 
   const settingsPanel = panel === 'settings' && (
-    <Modal title="إعدادات القارئ" onClose={() => setPanel(null)}>
+    <Modal title={t('mangaReader.readerSettingsTitle')} onClose={() => setPanel(null)}>
       <div className="space-y-4">
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-white/80 text-[11.5px] font-bold">الوضع الحالي</p>
-            <button onClick={resetReaderSettings} className="text-[10.5px] font-bold text-white/45 hover:text-white/80">إعادة الضبط</button>
+            <p className="text-white/80 text-[11.5px] font-bold">{t('mangaReader.currentMode')}</p>
+            <button onClick={resetReaderSettings} className="text-[10.5px] font-bold text-white/45 hover:text-white/80">{t('mangaReader.resetSettings')}</button>
           </div>
           <div className="flex flex-wrap gap-1.5 mt-1.5">
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{mode === 'vertical' ? 'ويبتون' : mode === 'rtl' ? 'يمين ← يسار' : 'يسار → يمين'}</span>
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{chapterLang === 'ar' ? 'عربي أولاً' : chapterLang === 'en' ? 'English first' : 'لغة تلقائية'}</span>
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{continuous ? 'فصول متواصلة' : 'فصل واحد'}</span>
-            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">سطوع {Math.round(bright * 100)}%</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{mode === 'vertical' ? t('mangaReader.modeWebtoon') : mode === 'rtl' ? t('mangaReader.modeRtl') : t('mangaReader.modeLtr')}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{chapterLang === 'ar' ? t('mangaReader.langArFirst') : chapterLang === 'en' ? t('mangaReader.langEnFirst') : t('mangaReader.autoLang')}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{continuous ? t('mangaReader.continuousChapters') : t('mangaReader.singleChapter')}</span>
+            <span className="px-2 py-0.5 rounded-full bg-white/[0.07] text-[9.5px] text-white/65">{t('mangaReader.brightnessPct', { pct: Math.round(bright * 100) })}</span>
           </div>
         </div>
-        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">القراءة والتنقل</p>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">{t('mangaReader.readingNav')}</p>
         <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5">طريقة القراءة</p>
-          <Seg value={mode} onChange={setMode} options={[['rtl', 'يمين ← يسار', BookOpen], ['ltr', 'يسار → يمين', BookOpen], ['vertical', 'ويبتون', Rows3]]} />
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.readingMethod')}</p>
+          <Seg value={mode} onChange={setMode} options={[['rtl', t('mangaReader.modeRtl'), BookOpen], ['ltr', t('mangaReader.modeLtr'), BookOpen], ['vertical', t('mangaReader.modeWebtoon'), Rows3]]} />
         </div>
         <label className="flex items-center justify-between gap-3 text-[12px] font-bold text-white/85">
-          تخطي صفحات المقدمات والنهايات تلقائياً
+          {t('mangaReader.skipIntroOutroAuto')}
           <input type="checkbox" checked={skipNon} onChange={(e) => setSkipNon(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
         </label>
         <label className="flex items-center justify-between gap-3 text-[12px] font-bold text-white/85">
-          قص الهوامش الفارغة تلقائياً
+          {t('mangaReader.autoCropMargins')}
           <input type="checkbox" checked={cropOn} onChange={(e) => setCrop(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
         </label>
-        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">العرض</p>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">{t('mangaReader.display')}</p>
         {paged ? (
           <>
             <div>
-              <p className="text-white/55 text-[11px] font-bold mb-1.5">عرض الصفحات</p>
-              <Seg value={spread} onChange={setSpread} options={[['single', 'صفحة واحدة', Square], ['double', 'صفحتان', Columns2]]} />
+              <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.pageDisplay')}</p>
+              <Seg value={spread} onChange={setSpread} options={[['single', t('mangaReader.singlePage'), Square], ['double', t('mangaReader.doublePage'), Columns2]]} />
             </div>
             <div>
-              <p className="text-white/55 text-[11px] font-bold mb-1.5">ملاءمة الصورة</p>
-              <Seg value={fit} onChange={setFit} options={[['width', 'العرض', MoveHorizontal], ['height', 'الارتفاع', MoveVertical], ['original', 'الأصلي', Expand]]} />
+              <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.imageFit')}</p>
+              <Seg value={fit} onChange={setFit} options={[['width', t('mangaReader.widthLabel'), MoveHorizontal], ['height', t('mangaReader.heightLabel'), MoveVertical], ['original', t('mangaReader.originalLabel'), Expand]]} />
             </div>
           </>
         ) : (
           <div>
-            <p className="text-white/55 text-[11px] font-bold mb-1.5">المسافة بين الصفحات: {gap}px</p>
+            <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.pageGap', { n: gap })}</p>
             <input type="range" min={0} max={48} step={2} value={gap} onChange={e => setGap(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
           </div>
         )}
-        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">اللغة والترجمة</p>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">{t('mangaReader.languageAndTranslation')}</p>
         {onChapterLangChange && (
           <div>
-            <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Languages size={11} /> لغة الفصول</p>
-            <Seg value={chapterLang || 'auto'} onChange={onChapterLangChange} options={[['auto', 'تلقائي'], ['ar', 'العربية'], ['en', 'English']]} />
-            <p className="text-white/35 text-[10px] mt-1">الافتراضي: العربية أولاً، وإن لم يتوفر فصل عربي يُعرض بالإنجليزية تلقائياً.</p>
+            <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Languages size={11} /> {t('mangaReader.chaptersLanguage')}</p>
+            <Seg value={chapterLang || 'auto'} onChange={onChapterLangChange} options={[['auto', t('mangaReader.autoOption')], ['ar', t('mangaReader.arabic')], ['en', t('mangaReader.english')]]} />
+            <p className="text-white/35 text-[10px] mt-1">{t('mangaReader.chapterLangDefaultNote')}</p>
           </div>
         )}
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <div className="flex items-start justify-between gap-2">
-            <p className="text-white/85 text-[11.5px] font-bold flex items-center gap-1"><Languages size={12} /> الترجمة التلقائية</p>
-            <span className="h-5 px-2 rounded-full text-[9.5px] font-bold flex items-center text-white" style={{ background: ACCENT }}>مفعّلة</span>
+            <p className="text-white/85 text-[11.5px] font-bold flex items-center gap-1"><Languages size={12} /> {t('mangaReader.autoTranslation')}</p>
+            <span className="h-5 px-2 rounded-full text-[9.5px] font-bold flex items-center text-white" style={{ background: ACCENT }}>{t('mangaReader.enabled')}</span>
           </div>
           <p className="text-white/45 text-[10px] leading-relaxed mt-1.5">
-            كل صفحة تُعرض بلغة الفصل المعاكسة: الإنجليزي بالعربية والعربي بالإنجليزية. النص يُرسم داخل الفقاعة نفسها بنفس حجمها ولونها، وبدون أي صناديق سوداء. زر الترجمة في الشريط الجانبي (تحت الموسيقى) يبدّل بين الترجمة والنص الأصلي.
+            {t('mangaReader.autoTranslationDesc')}
           </p>
           <label className="mt-2.5 flex items-center justify-between gap-3 text-[11px] font-bold text-white/80">
-            لوحة داكنة خلف النص
+            {t('mangaReader.darkPlateBehindText')}
             <input type="checkbox" checked={plate} onChange={(e) => setPlate(e.target.checked)} style={{ accentColor: ACCENT }} className="w-4.5 h-4.5" />
           </label>
           <p className="text-white/35 text-[10px] leading-relaxed mt-1">
-            مغلقة (الافتراضي): يُستخدم لون الفقاعة من الرسم نفسه. فعّلها فقط إذا كان النص غير واضح على خلفية مزدحمة.
+            {t('mangaReader.darkPlateDesc')}
           </p>
           {trErr && <p className="text-orange-300/85 text-[10px] leading-relaxed mt-1.5">{trErr}</p>}
         </div>
         <div className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-3">
           <label className="flex items-center justify-between gap-3 text-[11.5px] font-bold text-white/85">
-            التمرير المتواصل للفصول
+            {t('mangaReader.continuousScroll')}
             <input type="checkbox" checked={continuous} onChange={(e) => setContinuous(e.target.checked)} style={{ accentColor: ACCENT }} className="w-5 h-5" />
           </label>
           <p className="text-white/40 text-[10px] leading-relaxed mt-1">
-            مغلق (الافتراضي): عند نهاية الفصل تتوقف وتنتقل بزر «الفصل التالي» أو «السابق». مفعّل: يُضاف الفصل التالي أسفل الصفحة وتقرأ بلا توقف.
+            {t('mangaReader.continuousScrollDesc')}
           </p>
         </div>
-        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">التمرير والمؤثرات</p>
+        <p className="text-[10px] font-black uppercase tracking-wide text-white/30">{t('mangaReader.scrollingAndEffects')}</p>
         <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5">سرعة التمرير التلقائي</p>
-          <Seg value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, s.l])} />
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.autoScrollSpeed')}</p>
+          <Seg value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, t(`mangaReader.speed.${s.key}`)])} />
         </div>
         <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Sun size={11} /> السطوع: {Math.round(bright * 100)}%</p>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Sun size={11} /> {t('mangaReader.brightnessLabel', { pct: Math.round(bright * 100) })}</p>
           <input type="range" min={0.3} max={1} step={0.05} value={bright} onChange={e => setBright(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
         </div>
         <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Flame size={11} /> الدفء (حماية العين): {Math.round(warmth * 100)}%</p>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5 flex items-center gap-1"><Flame size={11} /> {t('mangaReader.warmthLabel', { pct: Math.round(warmth * 100) })}</p>
           <input type="range" min={0} max={0.6} step={0.05} value={warmth} onChange={e => setWarmth(Number(e.target.value))} className="w-full" style={{ accentColor: ACCENT }} />
         </div>
         <div>
-          <p className="text-white/55 text-[11px] font-bold mb-1.5">الخلفية</p>
+          <p className="text-white/55 text-[11px] font-bold mb-1.5">{t('mangaReader.background')}</p>
           <div className="flex gap-1.5">
             {BACKGROUNDS.map(b => (
               <button key={b.value} onClick={() => setBg(b.value)}
                 className="flex-1 h-9 rounded-lg text-[11px] font-bold border-2"
-                style={{ background: b.value, color: b.value === '#f2f2f2' ? '#111' : '#fff', borderColor: bg === b.value ? ACCENT : 'rgba(255,255,255,0.1)' }}>{b.label}</button>
+                style={{ background: b.value, color: b.value === '#f2f2f2' ? '#111' : '#fff', borderColor: bg === b.value ? ACCENT : 'rgba(255,255,255,0.1)' }}>{t(`mangaReader.bg.${b.key}`)}</button>
             ))}
           </div>
         </div>
@@ -1151,11 +1154,11 @@ export default function MangaReader({
   );
 
   const helpPanel = panel === 'help' && (
-    <Modal title="المساعدة" onClose={() => setPanel(null)}>
+    <Modal title={t('mangaReader.help')} onClose={() => setPanel(null)}>
       <div className="space-y-3 text-[11.5px] text-white/75">
-        <p>اضغط على وسط الشاشة لإظهار الأدوات أو إخفائها، وعلى الأطراف للتنقل بين الصفحات. اضغط مرتين للتكبير، أو استخدم إصبعين.</p>
+        <p>{t('mangaReader.helpIntro')}</p>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          {[['← →', 'الصفحة التالية / السابقة'], ['Space', 'التالي'], ['[ ]', 'الفصل السابق / التالي'], ['Home / End', 'أول / آخر صفحة'], ['F', 'ملء الشاشة'], ['A', 'تمرير تلقائي'], ['L', 'قائمة الفصول'], ['Ctrl + عجلة', 'تكبير وتصغير'], ['Esc', 'إغلاق']].map(([k, l]) => (
+          {[['← →', t('mangaReader.shortcutNextPrevPage')], ['Space', t('mangaReader.next')], ['[ ]', t('mangaReader.shortcutPrevNextChapter')], ['Home / End', t('mangaReader.shortcutFirstLastPage')], ['F', t('mangaReader.fullscreen')], ['A', t('mangaReader.autoScroll')], ['L', t('mangaReader.chaptersList')], [t('mangaReader.shortcutZoomKey'), t('mangaReader.shortcutZoom')], ['Esc', t('mangaReader.close')]].map(([k, l]) => (
             <div key={k} className="flex items-center justify-between gap-2">
               <span>{l}</span>
               <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-white/10 text-white/85 font-mono text-[10px]">{k}</kbd>
@@ -1195,20 +1198,20 @@ export default function MangaReader({
         {preparing
           ? <span className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: `${ACCENT}22` }}><Hourglass size={28} style={{ color: ACCENT }} /></span>
           : <AlertCircle size={34} className="text-orange-400" />}
-        <p className={`text-base font-black ${light ? 'text-black/85' : 'text-white/90'}`}>{error || 'لا توجد صفحات في هذا الفصل'}</p>
-        {preparing && <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>سيظهر هنا تلقائياً فور توفره. يمكنك متابعة الفصل التالي.</p>}
+        <p className={`text-base font-black ${light ? 'text-black/85' : 'text-white/90'}`}>{error || t('mangaReader.noPagesInChapter')}</p>
+        {preparing && <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>{t('mangaReader.chapterPreparingHint')}</p>}
         {externalUrl && !preparing && (
-          <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>هذا الفصل منشور رسمياً، والناشر لا يسمح بقراءته داخل التطبيق.</p>
+          <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>{t('mangaReader.officialPublisherNote')}</p>
         )}
         <div className="flex flex-wrap items-center justify-center gap-2">
           {externalUrl && (
             <a href={externalUrl} target="_blank" rel="noopener noreferrer"
               className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}>
-              <ExternalLink size={13} /> اقرأ على المنصة الرسمية
+              <ExternalLink size={13} /> {t('mangaReader.readOnOfficialPlatform')}
             </a>
           )}
-          {onRetry && !preparing && !externalUrl && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> إعادة المحاولة</button>}
-          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">الفصل التالي</button>}
+          {onRetry && !preparing && !externalUrl && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> {t('mangaReader.retry')}</button>}
+          {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">{t('mangaReader.nextChapter')}</button>}
         </div>
       </div>
     );
@@ -1241,16 +1244,16 @@ export default function MangaReader({
               className="w-full"
               style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? '60vh' : undefined }}>
               {r.group > 0 && r.idx === 0 && (
-                <div className={`flex items-center gap-2 py-4 px-5 text-[11px] font-black ${light ? 'text-black/55' : 'text-white/65'}`} dir="rtl">
+                <div className={`flex items-center gap-2 py-4 px-5 text-[11px] font-black ${light ? 'text-black/55' : 'text-white/65'}`} dir={dir}>
                   <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
-                  الفصل {r.number}
+                  {t('mangaReader.chapterNumber', { n: r.number })}
                   <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
                 </div>
               )}
               {!rowFar(r, idx)
                 ? (
                   <div className="relative">
-                    <PageImg src={r.src} alt={`صفحة ${r.idx + 1}`} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged && !trFor(r.src)} />
+                    <PageImg src={r.src} alt={t('mangaReader.pageAria', { n: r.idx + 1 })} className="w-full h-auto block" eager={idx < 3} light={light} crop={cropOn && !paged && !trFor(r.src)} />
                     {trFor(r.src) && <TranslatedLayer src={r.src} bubbles={trFor(r.src)} lang={trLangOf(r.src)} plate={plate} onOpen={(b) => setTrSheet({ ...b, lang: trLangOf(r.src) })} />}
                     {showTr && !trFor(r.src) && trLoading(r.src) && (
                       <span className={`absolute top-2 left-2 w-5 h-5 rounded-full border-2 border-t-transparent animate-spin ${light ? 'border-black/20' : 'border-white/25'}`} />
@@ -1263,7 +1266,7 @@ export default function MangaReader({
         </div>
         {(!continuous || !loadNextChapter || chainEnd) ? endCard : (
           <div className={`flex items-center justify-center gap-2 py-9 text-[11px] font-bold ${light ? 'text-black/45' : 'text-white/45'}`}>
-            <Loader2 size={14} className="animate-spin" /> جارٍ تحضير الفصل التالي…
+            <Loader2 size={14} className="animate-spin" /> {t('mangaReader.preparingNextChapter')}
           </div>
         )}
         <div ref={chainSentinel} className="w-full h-1" aria-hidden="true" />
@@ -1280,7 +1283,7 @@ export default function MangaReader({
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
           {visiblePages.map(i => (
             <div key={pages[i]} className="relative page-enter" style={fitStyle(visiblePages.length)}>
-              <PageImg src={pages[i]} alt={`صفحة ${i + 1}`} className="block select-none w-full h-full object-contain" eager light={light} />
+              <PageImg src={pages[i]} alt={t('mangaReader.pageAria', { n: i + 1 })} className="block select-none w-full h-full object-contain" eager light={light} />
               {trFor(pages[i]) && <TranslatedLayer src={pages[i]} bubbles={trFor(pages[i])} lang={trLangOf(pages[i])} plate={plate} onOpen={(b) => setTrSheet({ ...b, lang: trLangOf(pages[i]) })} />}
             </div>
           ))}
@@ -1290,7 +1293,7 @@ export default function MangaReader({
   }
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg }} dir="rtl">
+    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg }} dir={dir}>
       {body}
       {tools}
     </div>
