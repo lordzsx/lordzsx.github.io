@@ -23,6 +23,7 @@ import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotific
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
+import { useLang } from '../lib/i18n';
 
 // Heavy, on-demand parts of the work page load as separate chunks.
 const loadVideoPlayer = () => import('../components/VideoPlayer');
@@ -39,19 +40,19 @@ const OverlayFallback = () => (
 const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
 
 /** Text + artwork for the share card of a work page. */
-function buildShareOpts({ item, bundle, type, id, isAnime }) {
+function buildShareOpts({ item, bundle, type, id, isAnime, t }) {
   const score = item.score ? `⭐ ${Number(item.score).toFixed(1)}` : '';
   const count = isAnime
-    ? (item.episodes ? `${item.episodes} حلقة` : '')
-    : (item.chapters ? `${item.chapters} فصل` : '');
+    ? (item.episodes ? t('animeDetail.share.episodesCount', { n: item.episodes }) : '')
+    : (item.chapters ? t('animeDetail.share.chaptersCount', { n: item.chapters }) : '');
   return {
     title: getDisplayTitle(item),
     url: `${window.location.origin}/discover/${type}/${id}`,
     imageUrl: bundle?.coverImage?.extraLarge || getBestImage(item.images),
-    kindLabel: isAnime ? 'أنمي' : 'مانجا',
+    kindLabel: isAnime ? t('animeDetail.share.kindAnime') : t('animeDetail.share.kindManga'),
     meta: [score, count].filter(Boolean).join(' • '),
     genres: (item.genres || []).map((g) => g?.name || g).filter(Boolean),
-    hook: isAnime ? 'شاهده معي على My Zord 🎬' : 'اقرأه معي على My Zord 📖',
+    hook: isAnime ? t('animeDetail.share.hookAnime') : t('animeDetail.share.hookManga'),
   };
 }
 import { isBlocked, isAdultWork } from '../lib/contentFilter';
@@ -75,19 +76,29 @@ import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from
 import { orderSources, sourceChapterMap, sourceForChapter } from '../lib/sourcePick';
 import { BarChart3, Check, ListChecks, X } from 'lucide-react';
 
-// Release status in Arabic for both anime (Jikan "… Airing") and
-// manga / manhwa / manhua (Jikan "Publishing", "Finished", …).
-const STATUS_AR = {
-  'currently airing': 'مستمر', 'publishing': 'مستمر',
-  'finished airing': 'منتهي', 'finished': 'منتهي',
-  'not yet aired': 'قريباً', 'not yet published': 'قريباً', 'upcoming': 'قريباً',
-  'on hiatus': 'متوقف', 'hiatus': 'متوقف',
-  'discontinued': 'متخلى عنه', 'cancelled': 'متخلى عنه',
+// Release status label for both anime (Jikan "… Airing") and
+// manga / manhwa / manhua (Jikan "Publishing", "Finished", …). Pure display
+// mapping (never compared against anything) -- translated via t().
+const statusLabel = (s, t) => {
+  const dict = {
+    'currently airing': t('animeDetail.status.ongoing'), 'publishing': t('animeDetail.status.ongoing'),
+    'finished airing': t('animeDetail.status.finished'), 'finished': t('animeDetail.status.finished'),
+    'not yet aired': t('animeDetail.status.upcoming'), 'not yet published': t('animeDetail.status.upcoming'), 'upcoming': t('animeDetail.status.upcoming'),
+    'on hiatus': t('animeDetail.status.hiatus'), 'hiatus': t('animeDetail.status.hiatus'),
+    'discontinued': t('animeDetail.status.discontinued'), 'cancelled': t('animeDetail.status.discontinued'),
+  };
+  return dict[String(s || '').toLowerCase()] || s || null;
 };
-const statusAr = (s) => STATUS_AR[String(s || '').toLowerCase()] || s || null;
 const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
 const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : null);
-const DEMO_AR = { Shounen: 'شونين', Shoujo: 'شوجو', Seinen: 'سينين', Josei: 'جوسي', Kids: 'أطفال' };
+// Demographic label, also a pure display mapping -- translated via t().
+const demoLabel = (name, t) => {
+  const dict = {
+    Shounen: t('animeDetail.demo.shounen'), Shoujo: t('animeDetail.demo.shoujo'),
+    Seinen: t('animeDetail.demo.seinen'), Josei: t('animeDetail.demo.josei'), Kids: t('animeDetail.demo.kids'),
+  };
+  return dict[name] || name;
+};
 
 const GENRE_COLORS = [
   'bg-blue-500/20 text-blue-300 border-blue-500/30',
@@ -139,6 +150,7 @@ export default function AnimeDetail() {
   const location = useLocation();
   const isAnime = type === 'anime';
   const { user } = useAuth();
+  const { t, dir, lang } = useLang();
   const deepParams = new URLSearchParams(location.search);
   const deepEpisode = Number(deepParams.get('ep')) > 0 ? Number(deepParams.get('ep')) : null;
   const deepChapter = Number(deepParams.get('chapter')) > 0 ? Number(deepParams.get('chapter')) : null;
@@ -393,7 +405,7 @@ export default function AnimeDetail() {
     const titles = [work.title, work.title_english, ...(work.title_synonyms || []), work.title_japanese];
     findMangaDexForMal(id, titles)
       .then(match => {
-        if (!match) throw new Error('لم يُعثر على هذا العمل في MangaDex');
+        if (!match) throw new Error(t('animeDetail.chapters.notFoundError'));
         setMdxId(match.id);
         return getMangaDexChaptersAll(match.id, ['ar', 'en']).then(async (chapters) => {
           const readable = chapters.some(c => c.pages > 0 && !c.externalUrl);
@@ -410,7 +422,7 @@ export default function AnimeDetail() {
         });
       })
       .then(chapters => setMdxChapters(chapters))
-      .catch(err => setChaptersError(err.message || 'فشل تحميل الفصول'))
+      .catch(err => setChaptersError(err.message || t('animeDetail.chapters.loadFailed')))
       .finally(() => setLoadingChapters(false));
   }, [id]);
 
@@ -433,7 +445,7 @@ export default function AnimeDetail() {
     setSourceGroups([]);
     setSourceLoading(true);
     setSourcesReady(false);
-    setSourceStatus('جاري تجهيز القائمة…');
+    setSourceStatus(t('animeDetail.chapters.preparingList'));
     findSourceChapters({
       sources: otherSourcesFor(isAnime ? 'anime' : 'manga'),
       title: getDisplayTitle(item),
@@ -638,7 +650,7 @@ export default function AnimeDetail() {
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
-      setReaderError('هذا الفصل رسمي فقط ويُقرأ على منصة الناشر');
+      setReaderError(t('animeDetail.reader.officialOnly'));
       return;
     }
     // No readable MangaDex pages: use the source catalogue for this number.
@@ -651,7 +663,7 @@ export default function AnimeDetail() {
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
-      setReaderError('هذا الفصل غير متاح للقراءة حالياً');
+      setReaderError(t('animeDetail.reader.unavailable'));
       return;
     }
     setCurrentChapterIdx(idx);
@@ -687,14 +699,14 @@ export default function AnimeDetail() {
       if (req !== readerReqRef.current) return;
       if (!pages.length) {
         if (openSourceFallback(chapter)) return;
-        throw new Error('هذا الفصل غير متاح للقراءة حالياً');
+        throw new Error(t('animeDetail.reader.unavailable'));
       }
       setStartPage(toPage(pages.length));
       setReaderPages(pages);
     } catch (err) {
       if (req !== readerReqRef.current) return;
       if (openSourceFallback(chapter)) return;
-      setReaderError(err.message || 'فشل تحميل صفحات الفصل');
+      setReaderError(err.message || t('animeDetail.reader.loadFailed'));
     } finally {
       setReaderLoading(false);
     }
@@ -828,7 +840,7 @@ export default function AnimeDetail() {
         title_japanese: item.title_japanese || '',
         synonyms: (item.title_synonyms || []).join(','),
       });
-      addNotification({ message: `تمت إضافة «${getDisplayTitle(item)}» إلى قائمة "${status}"` });
+      addNotification({ message: t('animeDetail.toast.addedToList', { title: getDisplayTitle(item), status }) });
       // Offer the rest of the series (anime ⇄ manga ⇄ movies) right away
       setFranchiseAsk(status);
     }
@@ -895,15 +907,15 @@ export default function AnimeDetail() {
   // opens the share sheet instantly with the image attached.
   useEffect(() => {
     if (!item?.title) return undefined;
-    const t = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime })); } catch { /* ignore */ } }, 1500);
-    return () => clearTimeout(t);
-  }, [item, bundle, type, id, isAnime]);
+    const timer = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime, t })); } catch { /* ignore */ } }, 1500);
+    return () => clearTimeout(timer);
+  }, [item, bundle, type, id, isAnime, t]);
 
   if (loading) return (
     <div className="min-h-dvh pb-28 lg:pb-10">
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 bg-white/[0.03] animate-pulse" />
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-5" dir="rtl">
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-5" dir={dir}>
           <div className="flex gap-4 items-start mb-4">
             <div className="w-[140px] flex-shrink-0 rounded-2xl bg-white/[0.09] animate-pulse" style={{ aspectRatio: '2/3' }} />
             <div className="flex-1 min-w-0 pt-1 space-y-2.5">
@@ -920,7 +932,7 @@ export default function AnimeDetail() {
           </div>
         </div>
       </div>
-      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir="rtl">
+      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
         <div className="h-12 rounded-2xl bg-white/[0.05] animate-pulse mb-5" />
         <div className="space-y-2">
           <div className="h-3 w-24 rounded bg-white/[0.07] animate-pulse" />
@@ -933,20 +945,20 @@ export default function AnimeDetail() {
   );
 
   if (blocked) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir="rtl">
-      <p className="text-muted-foreground">هذا العمل مخفي حسب إعدادات المحتوى.</p>
-      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">رجوع</button>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
+      <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
+      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
     </div>
   );
 
   if (!item) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4">
-      <p className="text-muted-foreground">تعذّر تحميل البيانات</p>
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4" dir={dir}>
+      <p className="text-muted-foreground">{t('animeDetail.error.loadFailed')}</p>
       <div className="flex gap-3">
         <button onClick={() => { setItem(null); setLoading(true); setRetryKey(k => k + 1); }} className="px-4 py-2 rounded-xl bg-red-600/20 text-red-400 text-sm font-bold border border-red-500/30">
-          إعادة المحاولة
+          {t('animeDetail.retry')}
         </button>
-        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">رجوع</button>
+        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
       </div>
     </div>
   );
@@ -961,16 +973,16 @@ export default function AnimeDetail() {
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
 
   const TABS = [
-    { key: 'overview',   label: 'نظرة عامة', icon: Info },
-    ...(isAnime  ? [{ key: 'episodes', label: 'الحلقات', icon: Film }] : []),
-    ...(!isAnime ? [{ key: 'chapters', label: 'الفصول',  icon: BookOpen }] : []),
-    { key: 'characters', label: 'الشخصيات',  icon: Users },
-    { key: 'stats',      label: 'الإحصائيات', icon: BarChart3 },
+    { key: 'overview',   label: t('animeDetail.tabs.overview'), icon: Info },
+    ...(isAnime  ? [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }] : []),
+    ...(!isAnime ? [{ key: 'chapters', label: t('animeDetail.tabs.chapters'), icon: BookOpen }] : []),
+    { key: 'characters', label: t('animeDetail.tabs.characters'), icon: Users },
+    { key: 'stats',      label: t('animeDetail.tabs.stats'), icon: BarChart3 },
   ];
 
   const currentChapter = readingList[currentChapterIdx];
   const chapterTitle = currentChapter
-    ? `${getDisplayTitle(item)} • الفصل ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
+    ? `${getDisplayTitle(item)} • ${t('animeDetail.chapterWord')} ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
     : '';
 
   return (
@@ -978,10 +990,10 @@ export default function AnimeDetail() {
       <button
         onClick={async () => {
           if (!item) return;
-          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime }));
-          if (result === 'copied') toast({ title: 'تم نسخ رابط العمل' });
+          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime, t }));
+          if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
         }}
-        aria-label="مشاركة العمل"
+        aria-label={t('animeDetail.aria.share')}
         className="fixed left-4 z-50 p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
@@ -1002,7 +1014,7 @@ export default function AnimeDetail() {
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir="rtl">
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir={dir}>
           {/* Poster + Info side by side */}
           <div className="flex gap-4 items-start mb-4">
             {/* Poster */}
@@ -1030,7 +1042,7 @@ export default function AnimeDetail() {
                 onContextMenu={(e) => { e.preventDefault(); const txt = getDisplayTitle(item) || item.title || ''; try { navigator.clipboard?.writeText(txt); } catch {} setCopied(true); setTimeout(() => setCopied(false), 1500); }}
               >
                 {getDisplayTitle(item)}
-                {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">تم النسخ</span>}
+                {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">{t('animeDetail.copied')}</span>}
               </h1>
               {(item.title_english && item.title_english !== getDisplayTitle(item)) && (
                 <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2.5">
@@ -1050,7 +1062,7 @@ export default function AnimeDetail() {
                 )}
                 {item.type && (() => {
                   const k = !isAnime ? mangaKind(item) : null;
-                  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item)}</span>;
+                  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item, lang)}</span>;
                 })()}
                 {isAnime && item.season && item.year && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
@@ -1071,20 +1083,20 @@ export default function AnimeDetail() {
                 className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
-                  {hasProgress ? (isAnime ? 'تابع المشاهدة' : 'تابع القراءة') : (isAnime ? 'ابدأ المشاهدة' : 'ابدأ القراءة')}
-                  {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? 'الحلقة' : 'الفصل'} {contAll.number}</span>}
+                  {hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
+                  {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
                 </span>
                 {contAll?.pages > 0 && (
-                  <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir="rtl">
+                  <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir={dir}>
                     <span className="block h-full rounded-full bg-white" style={{ width: `${Math.min(100, Math.round(((contAll.page || 0) + 1) / contAll.pages * 100))}%` }} />
                   </span>
                 )}
               </motion.button>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label="المفضلة"
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
                 <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
               </motion.button>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif} aria-label="الإشعارات"
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')}
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
                 <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
               </motion.button>
@@ -1101,14 +1113,14 @@ export default function AnimeDetail() {
             />
             {notifOn && !notifEligible && (
               <p className="text-[10px] text-primary/70 leading-tight">
-                {workComingSoon ? 'سيُفعّل عند صدور العمل' : workFinished ? 'العمل منتهٍ — لا تنبيهات لحلقات جديدة' : 'يُفعّل عند بدء المشاهدة'}
+                {workComingSoon ? t('animeDetail.notifHint.comingSoon') : workFinished ? t('animeDetail.notifHint.finished') : t('animeDetail.notifHint.eligible')}
               </p>
             )}
           </div>
         </div>
       </div>
 
-      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir="rtl">
+      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
 
         {/* ── Tabs ── */}
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
@@ -1133,36 +1145,36 @@ export default function AnimeDetail() {
 
         {/* ── OVERVIEW ── */}
         {activeTab === 'overview' && (
-          <div dir="rtl" className="space-y-5">
+          <div dir={dir} className="space-y-5">
 
             {/* 1. Synopsis */}
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
               <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
-                <Info size={13} /> الملخص
+                <Info size={13} /> {t('animeDetail.synopsis.title')}
               </p>
               {(synopsis || item.synopsis) ? (
                 <>
                   {translating && !arabicSynopsis && (
                     <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
-                      <span className="w-3 h-3 border-2 border-muted border-t-red-500 rounded-full animate-spin" /> جاري الترجمة إلى العربية…
+                      <span className="w-3 h-3 border-2 border-muted border-t-red-500 rounded-full animate-spin" /> {t('animeDetail.synopsis.translating')}
                     </p>
                   )}
                   <p className={`text-sm leading-7 whitespace-pre-line ${translating && !arabicSynopsis ? 'text-white/45' : 'text-white/80'}`} dir="auto">{synopsisShort}</p>
                   <div className="flex items-center gap-4 mt-3">
                     {synopsis.length > 300 && (
                       <button onClick={() => setSynopsisExpanded(e => !e)} className="flex items-center gap-1 text-[11px] text-primary font-bold">
-                        {synopsisExpanded ? <><ChevronUp size={13} /> عرض أقل</> : <><ChevronDown size={13} /> عرض المزيد</>}
+                        {synopsisExpanded ? <><ChevronUp size={13} /> {t('animeDetail.synopsis.showLess')}</> : <><ChevronDown size={13} /> {t('animeDetail.synopsis.showMore')}</>}
                       </button>
                     )}
                     {arabicSynopsis && item.synopsis && (
                       <button onClick={() => setShowOriginal(v => !v)} className="text-[11px] text-muted-foreground font-bold hover:text-foreground">
-                        {showOriginal ? 'عرض الترجمة العربية' : 'عرض النص الأصلي'}
+                        {showOriginal ? t('animeDetail.synopsis.showTranslation') : t('animeDetail.synopsis.showOriginal')}
                       </button>
                     )}
                   </div>
                 </>
               ) : (
-                <p className="text-xs text-muted-foreground">لا يوجد ملخص</p>
+                <p className="text-xs text-muted-foreground">{t('animeDetail.synopsis.empty')}</p>
               )}
               {/* Genres */}
               {item.genres?.length > 0 && (
@@ -1180,32 +1192,32 @@ export default function AnimeDetail() {
 
             {/* 2. Information */}
             <div>
-              <p className="text-xs font-bold text-red-400 mb-3">المعلومات</p>
+              <p className="text-xs font-bold text-red-400 mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {(isAnime ? [
-                  { icon: Film,          label: 'النوع',       value: typeLabelAr(item) },
-                  { icon: CheckCircle2,  label: 'الحالة',      value: statusAr(item.status) },
-                  { icon: CalendarDays,  label: 'الموسم',      value: item.season ? `${item.season} ${item.year || ''}` : null },
-                  { icon: BookOpen,      label: 'المصدر',      value: item.source },
-                  { icon: Clapperboard,  label: 'الاستوديو',   value: studios.join(', ') || null },
-                  { icon: Clock3,        label: 'مدة الحلقة', value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
-                  { icon: Hash,          label: 'الحلقات',     value: item.episodes ? String(item.episodes) : null },
-                  { icon: ShieldHalf,    label: 'التصنيف',     value: item.rating },
-                  { icon: Trophy,        label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
-                  { icon: MessageCircle, label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
+                  { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
+                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: statusLabel(item.status, t) },
+                  { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
+                  { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
+                  { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
+                  { icon: Clock3,        label: t('animeDetail.info.episodeDuration'), value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
+                  { icon: Hash,          label: t('animeDetail.info.episodes'),  value: item.episodes ? String(item.episodes) : null },
+                  { icon: ShieldHalf,    label: t('animeDetail.info.rating'),    value: item.rating },
+                  { icon: Trophy,        label: t('animeDetail.info.rank'),      value: item.rank ? `#${item.rank}` : null },
+                  { icon: MessageCircle, label: t('animeDetail.info.members'),   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
                 ] : [
                   // Manga / manhwa / manhua have their own facts: author,
                   // chapters, volumes, publication years and magazine.
-                  { icon: Film,          label: 'النوع',       value: typeLabelAr(item) },
-                  { icon: CheckCircle2,  label: 'الحالة',      value: statusAr(item.status) },
-                  { icon: CalendarDays,  label: 'سنوات النشر', value: (() => { const a = yearOf(item.published?.from), b = yearOf(item.published?.to); return a ? (b && b !== a ? `${a} – ${b}` : (item.publishing ? `${a} – الآن` : String(a))) : null; })() },
-                  { icon: Users,         label: 'المؤلف',      value: studios.join('، ') || null },
-                  { icon: Hash,          label: 'الفصول',      value: item.chapters ? String(item.chapters) : (item.publishing ? 'مستمر' : null) },
-                  { icon: BookOpen,      label: 'المجلدات',    value: item.volumes ? String(item.volumes) : null },
-                  { icon: Clapperboard,  label: 'المجلة',      value: (item.serializations || []).map(x => x.name).join('، ') || null },
-                  { icon: ShieldHalf,    label: 'الفئة',       value: (item.demographics || []).map(d => DEMO_AR[d.name] || d.name).join('، ') || null },
-                  { icon: Trophy,        label: 'الرتبة',      value: item.rank ? `#${item.rank}` : null },
-                  { icon: MessageCircle, label: 'المتابعون',   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
+                  { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
+                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: statusLabel(item.status, t) },
+                  { icon: CalendarDays,  label: t('animeDetail.info.pubYears'),  value: (() => { const a = yearOf(item.published?.from), b = yearOf(item.published?.to); return a ? (b && b !== a ? `${a} – ${b}` : (item.publishing ? `${a} – ${t('animeDetail.info.ongoingYear')}` : String(a))) : null; })() },
+                  { icon: Users,         label: t('animeDetail.info.author'),    value: studios.join('، ') || null },
+                  { icon: Hash,          label: t('animeDetail.info.chapters'),  value: item.chapters ? String(item.chapters) : (item.publishing ? t('animeDetail.status.ongoing') : null) },
+                  { icon: BookOpen,      label: t('animeDetail.info.volumes'),   value: item.volumes ? String(item.volumes) : null },
+                  { icon: Clapperboard,  label: t('animeDetail.info.magazine'),  value: (item.serializations || []).map(x => x.name).join('، ') || null },
+                  { icon: ShieldHalf,    label: t('animeDetail.info.demographic'), value: (item.demographics || []).map(d => demoLabel(d.name, t)).join('، ') || null },
+                  { icon: Trophy,        label: t('animeDetail.info.rank'),      value: item.rank ? `#${item.rank}` : null },
+                  { icon: MessageCircle, label: t('animeDetail.info.members'),   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
                 ]).filter(r => r.value).map((row, i) => {
                   const Icon = row.icon;
                   return (
@@ -1265,12 +1277,12 @@ export default function AnimeDetail() {
             {notReleased(item.status) ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
-                <p className="text-muted-foreground text-sm">لم تُعرض الفصول بعد</p>
+                <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
             ) : loadingChapters ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3">
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
-                <p className="text-xs text-muted-foreground">جاري البحث عبر MangaDex...</p>
+                <p className="text-xs text-muted-foreground">{t('animeDetail.chapters.searchingMangaDex')}</p>
               </div>
             ) : chaptersError && sourceGroups.length === 0 && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 bg-card rounded-2xl border border-border/40">
@@ -1278,15 +1290,15 @@ export default function AnimeDetail() {
                 <p className="text-sm text-muted-foreground text-center px-6">{chaptersError}</p>
                 <button onClick={() => item && loadChapters(item)}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary/20 text-primary text-xs font-bold border border-primary/30">
-                  <RefreshCw size={12} /> إعادة المحاولة
+                  <RefreshCw size={12} /> {t('animeDetail.retry')}
                 </button>
-                <a href={`https://mangadex.org/search?q=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">البحث في MangaDex</a>
+                <a href={`https://mangadex.org/search?q=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{t('animeDetail.chapters.searchMangaDexLink')}</a>
               </div>
             ) : mdxChapters.length === 0 && sourceGroups.length === 0 && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
-                <p className="text-muted-foreground text-sm">لا توجد فصول متاحة لهذا العمل حالياً</p>
-                <p className="text-muted-foreground/60 text-xs mt-1">جرّب المنصات الرسمية في صفحة نظرة عامة</p>
+                <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.noneAvailable')}</p>
+                <p className="text-muted-foreground/60 text-xs mt-1">{t('animeDetail.chapters.tryOfficialTab')}</p>
               </div>
             ) : (() => {
               const cont = getContinueFor('manga', String(id));
@@ -1308,7 +1320,7 @@ export default function AnimeDetail() {
                     <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
                       <CheckCircle2 size={15} className="text-emerald-300 flex-shrink-0 mt-0.5" />
                       <p className="text-[11.5px] leading-relaxed text-emerald-100/90">
-                        الفصول المتاحة من المصادر العامة تعمل داخل قارئ My Zord. اضغط أي فصل ليُفتح مباشرة.
+                        {t('animeDetail.chapters.publicSourceNote')}
                       </p>
                     </div>
                   )}
@@ -1316,7 +1328,7 @@ export default function AnimeDetail() {
                     <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/10 border border-orange-500/25">
                       <AlertCircle size={15} className="text-orange-300 flex-shrink-0 mt-0.5" />
                       <p className="text-[11.5px] leading-relaxed text-orange-100/90">
-                        هذا العمل منشور رسمياً فقط، فلا توجد فصول للقراءة داخل التطبيق. اضغط أي فصل لعرض رابط الناشر الرسمي.
+                        {t('animeDetail.chapters.officialOnlyNote')}
                       </p>
                     </div>
                   )}
@@ -1325,20 +1337,20 @@ export default function AnimeDetail() {
                     <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
                       <Search size={14} className="text-white/50 flex-shrink-0" />
                       <input value={chSearch} onChange={e => { setChSearch(e.target.value); setChShown(80); }} inputMode="search"
-                        placeholder={`ابحث في ${readingList.length} فصل`}
+                        placeholder={t('animeDetail.chapters.searchPlaceholder', { n: readingList.length })}
                         className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
                     </label>
-                    <button onClick={() => setChNewestFirst(v => !v)} aria-label="ترتيب الفصول"
+                    <button onClick={() => setChNewestFirst(v => !v)} aria-label={t('animeDetail.aria.sortChapters')}
                       className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
-                      <ArrowUpDown size={13} /> {chNewestFirst ? 'الأحدث' : 'الأقدم'}
+                      <ArrowUpDown size={13} /> {chNewestFirst ? t('animeDetail.chapters.newest') : t('animeDetail.chapters.oldest')}
                     </button>
                   </div>
                   <div className="flex items-center justify-between gap-2 px-1">
-                    <p className="flex-1 min-w-0 text-[11px] text-white/45">قرأت <span className="text-white/80 font-black">{readCount}</span> من {readingList.length}</p>
+                    <p className="flex-1 min-w-0 text-[11px] text-white/45">{t('animeDetail.chapters.readCountOf', { read: readCount, total: readingList.length })}</p>
                     <div className="flex items-center gap-1.5 flex-shrink-0">
                       <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
                         className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
-                        <ListChecks size={12} /> تحديد القراءة
+                        <ListChecks size={12} /> {t('animeDetail.chapters.bulkMarkRead')}
                       </button>
                     </div>
                   </div>
@@ -1346,20 +1358,20 @@ export default function AnimeDetail() {
                     <div className="rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
                       <div className="flex items-center gap-1.5">
                         <input value={mangaBulkNum} onChange={e => setMangaBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
-                          placeholder={`رقم الفصل (${minCh}–${maxCh})`}
+                          placeholder={t('animeDetail.chapters.bulkPlaceholder', { min: minCh, max: maxCh })}
                           className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
                         <button onClick={() => { if (bulkValue) markUpTo('manga', id, readingList.map(c => c.chapter), bulkValue); setMangaBulkOpen(false); }}
                           disabled={!bulkValue}
                           className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
-                          تم حتى {bulkValue || '…'}
+                          {t('animeDetail.chapters.bulkDoneUpTo', { n: bulkValue || '…' })}
                         </button>
-                        <button onClick={() => setMangaBulkOpen(false)} aria-label="إغلاق" className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center"><X size={14} /></button>
+                        <button onClick={() => setMangaBulkOpen(false)} aria-label={t('animeDetail.aria.close')} className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center"><X size={14} /></button>
                       </div>
                       <div className="flex gap-1.5">
                         <button onClick={() => { markUpTo('manga', id, readingList.map(c => c.chapter), readingList[readingList.length - 1]?.chapter); setMangaBulkOpen(false); }}
-                          className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">تمّت كل الفصول</button>
+                          className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">{t('animeDetail.chapters.bulkAllDone')}</button>
                         <button onClick={() => { clearMarks('manga', id); setMangaBulkOpen(false); }}
-                          className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">مسح الكل</button>
+                          className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">{t('animeDetail.chapters.bulkClearAll')}</button>
                       </div>
                     </div>
                   )}
@@ -1378,17 +1390,17 @@ export default function AnimeDetail() {
                       return (
                         <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'}`}>
                           <button onClick={openRow} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
-                            <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>الفصل {ch.chapter ?? 'خاص'}</span>
+                            <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>{t('animeDetail.chapterWord')} {ch.chapter ?? t('animeDetail.chapters.specialLabel')}</span>
                             <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
                             {ch.externalUrl && !src && (
-                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">رسمي</span>
+                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">{t('animeDetail.chapters.officialBadge')}</span>
                             )}
                             {ch.lang && !['ar', 'en'].includes(ch.lang) && !ext && (
                               <span className="flex-shrink-0 px-1.5 h-4 rounded text-[9px] font-bold uppercase bg-white/10 text-white/70">{ch.lang}</span>
                             )}
                           </button>
                           {ch.chapter != null && (
-                            <button onClick={() => toggleMark('manga', id, ch.chapter)} aria-label={read ? 'مقروء' : 'غير مقروء'} title={read ? 'مقروء' : 'غير مقروء'}
+                            <button onClick={() => toggleMark('manga', id, ch.chapter)} aria-label={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')} title={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
                               className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${read ? 'bg-emerald-500 text-black' : 'border border-white/20 text-transparent hover:border-white/40'}`}>
                               <Check size={14} strokeWidth={3} />
                             </button>
@@ -1396,7 +1408,7 @@ export default function AnimeDetail() {
                         </div>
                       );
                     })}
-                    {filtered.length === 0 && <p className="text-center text-xs text-white/50 py-6">لا يوجد فصل بهذا الرقم</p>}
+                    {filtered.length === 0 && <p className="text-center text-xs text-white/50 py-6">{t('animeDetail.chapters.noChapterFound')}</p>}
                     {filtered.length > visible.length && <InfiniteSentinel onHit={() => setChShown(n => n + 150)} />}
                   </div>
                 </div>
@@ -1457,7 +1469,7 @@ export default function AnimeDetail() {
           activeChapterIndex={(readerActive ?? currentChapterIdx) + 1}
           chapterNumber={currentChapter?.chapter ?? ''}
           lastChapterNumber={readingList[readingList.length - 1]?.chapter ?? ''}
-          chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? 'خاص', title: c.title, external: !!(c.externalUrl || !c.pages) }))}
+          chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? t('animeDetail.chapters.specialLabel'), title: c.title, external: !!(c.externalUrl || !c.pages) }))}
           onSelectChapter={(i) => openChapter(i)}
           chapterLangCode={readerLang}
           onChapterChange={(i) => {
@@ -1500,7 +1512,7 @@ export default function AnimeDetail() {
               if (currentChapter.chapter != null) setMark('manga', id, currentChapter.chapter, true);
             }
           }}
-          nextLabel={readingList[currentChapterIdx + 1] ? `الفصل ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
+          nextLabel={readingList[currentChapterIdx + 1] ? `${t('animeDetail.chapterWord')} ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
           loadNextChapter={loadNextChapterForReader}
         />
         </Suspense>
@@ -1525,6 +1537,7 @@ function InfiniteSentinel({ onHit }) {
 
 function CharCard({ c }) {
   const navigate = useNavigate();
+  const { t } = useLang();
   const char = c.character;
   const va = c.voice_actors?.find(v => v.language === 'Japanese');
   const isMain = c.role === 'Main';
@@ -1542,7 +1555,7 @@ function CharCard({ c }) {
       <div className="flex-1 min-w-0 text-right">
         <p className="text-xs font-bold text-foreground line-clamp-1">{char.name}</p>
         <span className={`inline-block text-[9.5px] font-bold px-1.5 py-0.5 rounded-full mt-1 ${isMain ? 'bg-red-500/15 text-red-400' : 'bg-white/10 text-muted-foreground'}`}>
-          {isMain ? 'أساسي' : 'ثانوي'}
+          {isMain ? t('animeDetail.charCard.main') : t('animeDetail.charCard.support')}
         </span>
         {va && <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{va.person?.name}</p>}
       </div>

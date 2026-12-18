@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.40',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة تاسعة عشرة من الترجمة: صفحة تفاصيل العمل.',
+    features: [
+      'صفحة تفاصيل العمل (الأنمي والمانجا): التبويبات، قسم المعلومات، الملخص، قائمة الفصول والبحث والفرز، رسائل القارئ وMangaDex، المشاركة، زر المتابعة/القراءة الرئيسي، وتنبيهات الإشعار أصبحت كلها تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.39',
     date: '2026-12-18',
     status: 'published',
