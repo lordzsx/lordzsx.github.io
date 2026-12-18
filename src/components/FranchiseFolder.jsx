@@ -100,11 +100,20 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
   const { t, dir } = useLang();
   const [open, setOpen] = useState(false);
 
-  // Cover = the newest released part (official release date when known,
-  // otherwise the part added last).
-  const hasRelease = group.some(p => releaseMs(p) > 0);
+  // Cover = the newest released part of the series' MAIN line: a TV-based
+  // series shows its latest TV entry even if a side movie released more
+  // recently, and a movie-only series shows its latest movie. Side formats
+  // (OVA/special/ONA) never win the cover away from the main line; only a
+  // group with none of those falls back to ranking every part together.
+  const mainBucket = group.some(p => typeBucket(p.type, p.section || section) === 'tv')
+    ? 'tv'
+    : group.some(p => typeBucket(p.type, p.section || section) === 'movie')
+      ? 'movie'
+      : null;
+  const coverPool = mainBucket ? group.filter(p => typeBucket(p.type, p.section || section) === mainBucket) : group;
+  const hasRelease = coverPool.some(p => releaseMs(p) > 0);
   const coverRank = (p) => (hasRelease ? releaseMs(p) : ts(p));
-  const cover = group.reduce((a, b) => (coverRank(b) > coverRank(a) ? b : a), group[0]);
+  const cover = coverPool.reduce((a, b) => (coverRank(b) > coverRank(a) ? b : a), coverPool[0]);
   const coverImg = cover.imageUrl;
   const partsCount = group.length;
 

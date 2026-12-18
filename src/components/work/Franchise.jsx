@@ -163,6 +163,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       addItem(e.type, {
         title: e.title, imageUrl: e.cover || '', status: e.type === type && addedStatus === 'مكتمل' ? 'مكتمل' : LATER[e.type],
         type: FORMAT_AR_PERSISTED[e.format] || e.format || '', malId: e.malId, franchiseId: key, notes: '', genre: '',
+        releaseDate: e.year ? `${e.year}-01-01` : null,
       });
     }
     setBusy(false);
