@@ -168,7 +168,6 @@ export default function AnimeDetail() {
   const [blocked, setBlocked]               = useState(false);
   const [characters, setCharacters]         = useState([]);
   const [loading, setLoading]               = useState(true);
-  const [selectedStatus, setSelectedStatus] = useState(null);
   const [isFav, setIsFav]                   = useState(() => isFavorite(`mal_${id}`, type));
   const [notifOn, setNotifOn]               = useState(() => isNotifEnabled(`mal_${id}`, type));
   const [copied, setCopied]                 = useState(false);
@@ -249,7 +248,6 @@ export default function AnimeDetail() {
     setCharacters([]);
     setArabicSynopsis(null);
     setSynopsisExpanded(false);
-    setSelectedStatus(null);
     setIsFav(isFavorite(`mal_${id}`, type));
     setNotifOn(isNotifEnabled(`mal_${id}`, type));
     setShowOriginal(false);
@@ -322,11 +320,6 @@ export default function AnimeDetail() {
               .finally(() => setTranslating(false));
           }
         }
-
-        const section = isAnime ? 'anime' : 'manga';
-        const existing = getSection(section).find(i => i.malId === String(id));
-        if (existing) setSelectedStatus(existing.status);
-
 
         // ── MangaDex lookup for manga ──────────────────────────────────────────
         // Not released yet: never download or search for chapters, just say so.
@@ -810,9 +803,8 @@ export default function AnimeDetail() {
     const section = isAnime ? 'anime' : 'manga';
     const image = getBestImage(item.images);
     const existing = getSection(section).find(i => i.malId === String(id));
-    if (selectedStatus === status) {
-      if (existing) deleteItem(section, existing.id);
-      setSelectedStatus(null);
+    if (existing?.status === status) {
+      deleteItem(section, existing.id);
       return;
     }
     if (existing) {
@@ -841,7 +833,6 @@ export default function AnimeDetail() {
       // Offer the rest of the series (anime ⇄ manga ⇄ movies) right away
       setFranchiseAsk(status);
     }
-    setSelectedStatus(status);
   };
 
   const handleFav = () => {
@@ -865,6 +856,11 @@ export default function AnimeDetail() {
 
   // Notification eligibility — single source of truth (see lib/workState.js)
   const libItem = (id && type) ? getSection(type).find(i => i.malId === String(id)) : null;
+  // Derived straight from storage (not a separate useState) so the status
+  // picker can never drift out of sync with what's actually saved -- any
+  // library write anywhere re-renders this page via useLibraryVersion() above,
+  // and this just reads the fresh value each time.
+  const currentStatus = libItem?.status || null;
   const notifEligible = notifOn && !!libItem && getWorkNotifState(libItem).eligible;
   const workComingSoon = isComingSoon(libItem || { airingStatus: item?.status });
   const workFinished = !!libItem && !workComingSoon && !isAiringNow(libItem);
@@ -1095,13 +1091,13 @@ export default function AnimeDetail() {
               </motion.button>
             </div>
             <LibraryButton
-              selectedStatus={selectedStatus}
+              selectedStatus={currentStatus}
               section={isAnime ? 'anime' : 'manga'}
               onSelect={handleAddToList}
               onRemove={() => {
                 const section = isAnime ? 'anime' : 'manga';
                 const existing = getSection(section).find(i => i.malId === String(id));
-                if (existing) { deleteItem(section, existing.id); setSelectedStatus(null); }
+                if (existing) deleteItem(section, existing.id);
               }}
             />
             {notifOn && !notifEligible && (
