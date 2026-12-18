@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import logo from '@/assets/my-zord-ring-transparent.webp';
-import { APP_VERSION, SPLASH_NOTE } from '../lib/releaseNotes';
+import { APP_VERSION, splashNote } from '../lib/releaseNotes';
 import { useLang } from '../lib/i18n';
 
 /**
@@ -14,7 +14,7 @@ const MAX_MS = 2600;     // normal finish target once the page is ready
 const HARD_MAX_MS = 9000; // slow network: keep the ring alive, never hang forever
 
 export default function SplashScreen({ ready = false, onDone }) {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const [pct, setPct] = useState(1);
   const pctRef = useRef(1);
   const shownRef = useRef(1);
@@ -208,7 +208,7 @@ export default function SplashScreen({ ready = false, onDone }) {
           marginTop: 10, textAlign: 'center', color: 'rgba(255,255,255,.38)',
           fontSize: 10.5, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
         }}>
-          {t('splash.new')} {SPLASH_NOTE}
+          {t('splash.new')} {splashNote(lang)}
         </div>
       </div>
 

@@ -5,7 +5,7 @@ import ChangePassword from '@/components/ChangePassword';
 import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
-import { RELEASE_HISTORY } from '../lib/releaseHistory';
+import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import AnnouncePanel from '@/components/community/AnnouncePanel';
 import ClearWhatsAppPanel from '@/components/community/ClearWhatsAppPanel';
@@ -290,7 +290,7 @@ export default function Settings() {
   const [me, setMe] = useState(null);
   useEffect(() => { base44.auth.me().then(setMe).catch(() => {}); }, []);
   const [storageKB, setStorageKB] = useState(storageUsedKB);
-  const latest = RELEASE_HISTORY[0];
+  const latest = localizeEntry(RELEASE_HISTORY[0], lang);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 
   return (

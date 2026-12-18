@@ -5,9 +5,9 @@ import { getPendingUpdate, markVersionSeen } from '../lib/releaseHistory';
 import { useLang } from '../lib/i18n';
 
 export default function UpdatePopup() {
-  const { t, dir } = useLang();
-  const [open, setOpen] = useState(() => !!getPendingUpdate());
-  const [update, setUpdate] = useState(() => getPendingUpdate());
+  const { t, dir, lang } = useLang();
+  const [open, setOpen] = useState(() => !!getPendingUpdate(lang));
+  const [update, setUpdate] = useState(() => getPendingUpdate(lang));
   const onAuthPage = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname);
 
   const close = () => {

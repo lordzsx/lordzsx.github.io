@@ -6,9 +6,20 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.11.3';
+export const APP_VERSION = '2.11.4';
 export const APP_RELEASE_DATE = '2026-12-18';
-export const SPLASH_NOTE = 'إصلاح مشكلة عدم ظهور صفحة بعض أعمال المانجا (خصوصاً المانها الصينية) وفصولها عند فتحها من نتائج البحث';
+// Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
+// rather than reading this directly, so every surface follows account language.
+export const SPLASH_NOTE = {
+  ar: 'سجل التحديثات أصبح يتبع لغة حسابك تلقائياً بدل أن يكون عربياً دائماً',
+  en: "The changelog now follows your account's language instead of always showing Arabic",
+};
+
+/** SPLASH_NOTE in the given app language, with an Arabic fallback. */
+export function splashNote(lang) {
+  if (typeof SPLASH_NOTE === 'string') return SPLASH_NOTE; // legacy shape safety
+  return SPLASH_NOTE[lang] || SPLASH_NOTE.ar || SPLASH_NOTE.en || '';
+}
 
 // The changelog itself lives in releaseHistory.js so it is downloaded only by
 // the update popup and the Settings page, not with every app start.

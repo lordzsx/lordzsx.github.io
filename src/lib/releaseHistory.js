@@ -1,19 +1,54 @@
 // releaseHistory.js — the verified changelog (see releaseNotes.js for the rules).
 // Kept separate so it isn't part of the startup bundle.
-
-// Newest first. Each entry = one published version with only confirmed changes.
+//
+// From v2.11.3 on, every entry's summary/features/improvements/fixes must be
+// bilingual: { ar: [...], en: [...] } (or { ar: '...', en: '...' } for
+// summary). Older entries that predate this are left as plain Arabic
+// strings/arrays for history — they are never shown in the UI (only
+// RELEASE_HISTORY[0], the latest entry, is ever rendered) so they don't need
+// retroactive translation. Use localizeEntry(entry, lang) to read an entry —
+// never read summary/features/improvements/fixes directly — so both shapes
+// keep working.
 export const RELEASE_HISTORY = [
+  {
+    version: '2.11.4',
+    date: '2026-12-18',
+    status: 'published',
+    summary: {
+      ar: 'نافذة التحديثات وقسم "ما الجديد" في الإعدادات يتبعان لغة حسابك الآن بدل أن يكونا عربياً دائماً.',
+      en: 'The update popup and the "What\'s new" section in Settings now follow your account language instead of always showing Arabic.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'كل تحديث قادم سيُكتب بالعربية والإنجليزية معاً، فتظهر نافذة التحديث وقسم "ما الجديد" في الإعدادات دائماً بنفس لغة حسابك الحالية.',
+      ],
+      en: [
+        "Every future update is now written in both Arabic and English, so the update popup and the \"What's new\" section in Settings always match your current account language.",
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
   {
     version: '2.11.3',
     date: '2026-12-18',
     status: 'published',
-    summary: 'إصلاح صفحة العمل والفصول التي لا تظهر أبداً لبعض أعمال المانجا (خصوصاً المانها الصينية) عند فتحها من البحث.',
-    features: [],
-    improvements: [],
-    fixes: [
-      'عند فتح عمل من نتائج البحث، لم تكن بياناته الأساسية (العنوان والغلاف) تُحفظ مسبقاً كما يحدث في كل صفحات التطبيق الأخرى (المكتبة، الرئيسية، المواسم...). هذا كان يعني أنه لو تأخر أو فشل رد MyAnimeList لحظياً، ولم يكن لدى AniList ربط مباشر بمعرّف العمل (وهذا شائع تحديداً مع أعمال المانها الصينية التي لا ترتبط دائماً بصفحة MAL على AniList)، كانت صفحة العمل بأكملها — والفصول معها — تبقى فارغة بلا أي بديل، حتى بعد إعادة المحاولة. الآن تُحفظ بيانات البطاقة فور الضغط عليها من البحث، تماماً كبقية الصفحات، فتظهر صفحة العمل فوراً (ثم تُستكمل الفصول من المصادر المباشرة) حتى في حال تعذّر الاتصال بـ MyAnimeList أو AniList معاً.',
-      'إضافة "مانها" (Manhua) إلى قائمة ترتيب الأنواع في المكتبة — كانت مفقودة رغم وجود "مانها" و"Manhwa"، ما كان قد يضعها في ترتيب غير متوقع ضمن بطاقات السلاسل المختلطة.',
-    ],
+    summary: {
+      ar: 'إصلاح صفحة العمل والفصول التي لا تظهر أبداً لبعض أعمال المانجا (خصوصاً المانها الصينية) عند فتحها من البحث.',
+      en: "Fixed the work page and chapters never showing for some manga (especially Chinese manhua) opened from search.",
+    },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: [
+        'عند فتح عمل من نتائج البحث، لم تكن بياناته الأساسية (العنوان والغلاف) تُحفظ مسبقاً كما يحدث في كل صفحات التطبيق الأخرى (المكتبة، الرئيسية، المواسم...). هذا كان يعني أنه لو تأخر أو فشل رد MyAnimeList لحظياً، ولم يكن لدى AniList ربط مباشر بمعرّف العمل (وهذا شائع تحديداً مع أعمال المانها الصينية التي لا ترتبط دائماً بصفحة MAL على AniList)، كانت صفحة العمل بأكملها — والفصول معها — تبقى فارغة بلا أي بديل، حتى بعد إعادة المحاولة. الآن تُحفظ بيانات البطاقة فور الضغط عليها من البحث، تماماً كبقية الصفحات، فتظهر صفحة العمل فوراً (ثم تُستكمل الفصول من المصادر المباشرة) حتى في حال تعذّر الاتصال بـ MyAnimeList أو AniList معاً.',
+        'إضافة "مانها" (Manhua) إلى قائمة ترتيب الأنواع في المكتبة — كانت مفقودة رغم وجود "مانها" و"Manhwa"، ما كان قد يضعها في ترتيب غير متوقع ضمن بطاقات السلاسل المختلطة.',
+      ],
+      en: [
+        "When a work was opened from search results, its basic info (title, cover) wasn't pre-saved the way every other page in the app already does (Library, Home, Seasons...). So if MyAnimeList's live reply was briefly slow or failed, and AniList had no direct cross-reference for that work's id (common specifically for Chinese manhua, which aren't always linked to a MAL page on AniList), the whole work page — and its chapters with it — stayed blank with no fallback at all, even after retrying. The card's info is now saved the instant it's tapped from search, exactly like every other page, so the work page now shows instantly (with chapters then filling in from direct sources) even if both MyAnimeList and AniList are unreachable.",
+        'Added the missing "Manhua" to the library\'s type-ordering list — "Manhwa" was already there but "Manhua" wasn\'t, which could place it out of order inside mixed-type franchise cards.',
+      ],
+    },
   },
   {
     version: '2.11.2',
@@ -1348,15 +1383,40 @@ export function markVersionSeen(v) {
   try { localStorage.setItem(SEEN_KEY, v); } catch {}
 }
 
+// A field is either the legacy shape (a plain string/array, authored Arabic
+// only) or the bilingual shape ({ ar, en }) used from v2.11.3 on. This reads
+// either one in the requested language, falling back to Arabic.
+function pickLang(value, lang) {
+  if (value == null) return value;
+  if (Array.isArray(value) || typeof value === 'string') return value; // legacy shape
+  return value[lang] ?? value.ar ?? value.en ?? (Array.isArray(value.ar) ? [] : '');
+}
+
+/** A release-history entry with summary/features/improvements/fixes/other
+ * resolved to the given app language (falls back to Arabic for older,
+ * Arabic-only entries and for a missing translation). */
+export function localizeEntry(entry, lang = 'ar') {
+  if (!entry) return entry;
+  return {
+    ...entry,
+    summary: pickLang(entry.summary, lang),
+    features: pickLang(entry.features, lang) || [],
+    improvements: pickLang(entry.improvements, lang) || [],
+    fixes: pickLang(entry.fixes, lang) || [],
+    other: pickLang(entry.other, lang) || [],
+  };
+}
+
 // Latest release the user hasn't acknowledged yet, or null.
-export function getPendingUpdate() {
+export function getPendingUpdate(lang = 'ar') {
   const seen = getSeenVersion();
   const latest = RELEASE_HISTORY[0];
   if (!latest) return null;
   if (latest.version === seen) return null;
+  const localized = localizeEntry(latest, lang);
   // Only show if there's at least one confirmed change to display.
   const hasContent =
-    (latest.features?.length || 0) + (latest.improvements?.length || 0) +
-    (latest.fixes?.length || 0) + (latest.other?.length || 0) > 0;
-  return hasContent ? latest : null;
+    (localized.features?.length || 0) + (localized.improvements?.length || 0) +
+    (localized.fixes?.length || 0) + (localized.other?.length || 0) > 0;
+  return hasContent ? localized : null;
 }
