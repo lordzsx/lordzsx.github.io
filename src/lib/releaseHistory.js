@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.6',
+    date: '2026-12-18',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح فلتر السنة الذي كان يطابق سنوات خاطئة اعتمادًا على ملاحظاتك الشخصية أو العناصر بلا تاريخ معروف.',
+      en: "Fixed the year filter, which could match the wrong year based on your personal notes or items with no known date.",
+    },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: [
+        'فلتر السنة في المكتبة كان يبحث احتياطيًا داخل حقل "ملاحظاتك" الحر عندما لا يتوفر تاريخ إصدار، فأي رقم مشابه لسنة داخل ملاحظة شخصية (مثل تاريخ مشاهدتك أو عدد حلقة) كان يمكن أن يُطابق فلتر سنة خاطئ. لم يعد الفلتر يلمس الملاحظات إطلاقًا.',
+        'في صفحات أخرى (مثل "الأحدث")، كانت العناصر التي لا تحمل تاريخ إصدار معروف تُحسب تلقائيًا كأنها من سنة 1970 بدل أن تُستبعد من فلتر السنة بشكل صحيح.',
+      ],
+      en: [
+        'The library\'s year filter fell back to searching your freeform personal notes when no release date was available, so any year-like number in a note (a watch date, an episode count) could falsely match a year filter. The filter no longer touches notes at all.',
+        'On other pages (like Latest), items with no known release date were silently treated as if they were from 1970 instead of correctly being excluded from a year filter.',
+      ],
+    },
+  },
+  {
     version: '2.11.5',
     date: '2026-12-18',
     status: 'published',
