@@ -9,11 +9,12 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import AccountSheet from '@/components/accounts/AccountSheet';
 import ProfileShelves from '@/components/profile/ProfileShelves';
-
-const ROLE_LABELS = { admin: 'مدير', user: 'عضو' };
+import { useLang } from '@/lib/i18n';
 
 export default function Profile() {
   const navigate = useNavigate();
+  const { t, dir } = useLang();
+  const ROLE_LABELS = { admin: t('profile.role.admin'), user: t('profile.role.user') };
   useScrollRestoration('profile');
   const [user, setUser] = useState(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
@@ -39,36 +40,36 @@ export default function Profile() {
   // ─── إجراءات الحساب ────────────────────────────────────────────────────────
   const handleRename = async (name) => {
     const clean = String(name || '').trim().slice(0, 80);
-    if (!clean) { toast({ title: 'الاسم لا يمكن أن يكون فارغاً' }); return; }
+    if (!clean) { toast({ title: t('profile.nameEmptyError') }); return; }
     setUser(u => ({ ...u, full_name: clean })); // show the new name immediately
     try {
       await base44.auth.updateMe({ full_name: clean });
-      toast({ title: 'تم حفظ الاسم' });
+      toast({ title: t('profile.nameSaved') });
     } catch {
-      toast({ title: 'تعذّر حفظ الاسم، حاول مرة أخرى' });
+      toast({ title: t('profile.nameSaveFailed') });
     }
   };
 
   const handlePhoto = async (file) => {
     if (!file) return;
-    if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || '')) { toast({ title: 'اختر صورة (PNG أو JPG أو WEBP أو GIF)' }); return; }
-    if (file.size > 5 * 1024 * 1024) { toast({ title: 'الصورة أكبر من 5 ميغابايت' }); return; }
+    if (!/^image\/(png|jpe?g|webp|gif)$/i.test(file.type || '')) { toast({ title: t('profile.photoTypeError') }); return; }
+    if (file.size > 5 * 1024 * 1024) { toast({ title: t('profile.photoSizeError') }); return; }
     setUploadingPhoto(true);
     try {
       const { file_url } = await base44.integrations.Core.UploadPublicFile({ file });
       await base44.auth.updateMe({ profile_image: file_url });
       setUser(u => ({ ...u, profile_image: file_url }));
       setAccounts(rememberAccount({ ...user, profile_image: file_url }));
-      toast({ title: 'تم تحديث الصورة' });
+      toast({ title: t('profile.photoUpdated') });
     } catch {
-      toast({ title: 'تعذّر رفع الصورة، حاول مرة أخرى' });
+      toast({ title: t('profile.photoUploadFailed') });
     } finally {
       setUploadingPhoto(false);
     }
   };
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <ProfileHeader
         user={user}
         rank={rankInfo.rank}

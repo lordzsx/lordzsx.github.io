@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Trash2, Plus, X, ShieldCheck, LogIn } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { readAccounts, forgetAccount, switchToAccount } from '@/lib/accountsStore';
+import { useLang } from '@/lib/i18n';
 
 function initials(name) {
   return name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -12,6 +13,7 @@ function initials(name) {
  * جميع الحسابات التي سجّلت الدخول على هذا الجهاز — الضغط على حساب يبدّله فوراً.
  */
 export default function AccountSheet({ open, onClose, currentEmail }) {
+  const { t, dir } = useLang();
   const [accounts, setAccounts] = useState([]);
   const [switching, setSwitching] = useState(null);
 
@@ -45,7 +47,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
         <motion.div
           initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
           className="fixed inset-0 z-[85] flex items-end justify-center"
-          dir="rtl"
+          dir={dir}
         >
           <div className="absolute inset-0 bg-black/80" onClick={onClose} />
 
@@ -57,8 +59,8 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
           >
             <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-border/20">
               <div>
-                <p className="text-sm font-black text-white">الحسابات على هذا الجهاز</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">الضغط على أي حساب يبدّله فوراً</p>
+                <p className="text-sm font-black text-white">{t('accounts.title')}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5">{t('accounts.subtitle')}</p>
               </div>
               <button onClick={onClose} className="p-2 rounded-xl border border-border/30 text-muted-foreground active:scale-95">
                 <X size={15} />
@@ -67,7 +69,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
 
             <div className="max-h-[52vh] overflow-y-auto py-1">
               {accounts.length === 0 && (
-                <p className="text-center text-xs text-muted-foreground py-8">لا توجد حسابات محفوظة بعد</p>
+                <p className="text-center text-xs text-muted-foreground py-8">{t('accounts.empty')}</p>
               )}
 
               {accounts.map(account => {
@@ -99,7 +101,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                       {isCurrent ? (
                         <span className="flex items-center gap-1 text-[9px] font-black px-2 py-1 rounded-full flex-shrink-0"
                           style={{ background: 'rgba(220,20,60,0.15)', color: '#DC143C' }}>
-                          <Check size={9} /> الحالي
+                          <Check size={9} /> {t('accounts.current')}
                         </span>
                       ) : (
                         <span className="text-[9px] font-black px-2 py-1 rounded-full flex-shrink-0 flex items-center gap-1"
@@ -108,7 +110,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                             color: account.token ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)',
                           }}>
                           {account.token ? <ShieldCheck size={9} /> : <LogIn size={9} />}
-                          {account.token ? 'جاهز' : 'دخول'}
+                          {account.token ? t('accounts.ready') : t('accounts.signIn')}
                         </span>
                       )}
                     </button>
@@ -133,14 +135,14 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                 className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl text-xs font-black text-black active:scale-[0.99] transition-transform"
                 style={{ background: 'rgb(var(--neon-rgb))' }}
               >
-                <Plus size={14} /> إضافة حساب آخر
+                <Plus size={14} /> {t('accounts.addAnother')}
               </button>
               {currentEmail && (
                 <button
                   onClick={() => handleSignOut(currentEmail)}
                   className="w-full py-2.5 rounded-2xl text-[11px] font-bold text-red-400 border border-red-500/20 bg-red-500/5 active:scale-[0.99] transition-transform"
                 >
-                  تسجيل الخروج من هذا الحساب
+                  {t('accounts.signOut')}
                 </button>
               )}
             </div>

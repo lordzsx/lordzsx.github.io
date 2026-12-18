@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass } from 'lucide-react';
 import { getFavorites } from '@/lib/storage';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
+import { useLang } from '@/lib/i18n';
 
 function readActivity() {
   try {
@@ -10,15 +11,15 @@ function readActivity() {
   } catch { return []; }
 }
 
-function timeAgo(ts) {
+function timeAgo(ts, t) {
   if (!ts) return '';
   const m = Math.floor((Date.now() - ts) / 60000);
-  if (m < 1) return 'الآن';
-  if (m < 60) return `منذ ${m} د`;
+  if (m < 1) return t('profile.timeAgo.now');
+  if (m < 60) return t('profile.timeAgo.minutes', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `منذ ${h} س`;
+  if (h < 24) return t('profile.timeAgo.hours', { n: h });
   const d = Math.floor(h / 24);
-  return d < 30 ? `منذ ${d} يوم` : `منذ ${Math.floor(d / 30)} شهر`;
+  return d < 30 ? t('profile.timeAgo.days', { n: d }) : t('profile.timeAgo.months', { n: Math.floor(d / 30) });
 }
 
 const workPath = (section, malId) => `/discover/${section === 'manga' ? 'manga' : 'anime'}/${String(malId).replace(/^mal_/, '')}`;
@@ -62,6 +63,7 @@ function Cover({ item, sub, onClick }) {
  */
 export default function ProfileShelves({ anime, manga }) {
   const navigate = useNavigate();
+  const { t } = useLang();
 
   const watching = [
     ...anime.filter(a => a.status === 'يشاهد حالياً').map(a => ({ ...a, section: 'anime' })),
@@ -74,10 +76,10 @@ export default function ProfileShelves({ anime, manga }) {
   const progressLabel = (w) => {
     if (w.section === 'anime') {
       const ep = w.currentEpisode || w.progress || w.watchedEpisodes;
-      return ep ? `الحلقة ${ep}${w.episodes ? ` من ${w.episodes}` : ''}` : (w.episodes ? `${w.episodes} حلقة` : 'أنمي');
+      return ep ? (w.episodes ? t('profile.episodeOf', { n: ep, total: w.episodes }) : t('profile.episode', { n: ep })) : (w.episodes ? t('profile.episodesCount', { n: w.episodes }) : t('profile.anime'));
     }
     const ch = w.currentChapter || w.progress;
-    return ch ? `الفصل ${ch}` : 'مانجا';
+    return ch ? t('profile.chapter', { n: ch }) : t('profile.manga');
   };
 
   const emptyBox = (text, cta) => (
@@ -85,17 +87,17 @@ export default function ProfileShelves({ anime, manga }) {
       <p className="text-xs text-muted-foreground">{text}</p>
       {cta && (
         <button onClick={() => navigate('/discover')} className="flex-shrink-0 flex items-center gap-1 text-[11px] font-black text-neon">
-          <Compass size={13} /> استكشف
+          <Compass size={13} /> {t('profile.explore')}
         </button>
       )}
     </div>
   );
 
   const links = [
-    { icon: Library, label: 'المكتبة', path: '/library' },
-    { icon: Heart, label: 'المفضلة', path: '/favorites' },
-    { icon: History, label: 'سجل النشاط', path: '/activity' },
-    { icon: Settings, label: 'الإعدادات', path: '/settings' },
+    { icon: Library, label: t('profile.link.library'), path: '/library' },
+    { icon: Heart, label: t('profile.link.favorites'), path: '/favorites' },
+    { icon: History, label: t('profile.link.activityLog'), path: '/activity' },
+    { icon: Settings, label: t('profile.link.settings'), path: '/settings' },
   ];
 
   return (
@@ -113,8 +115,8 @@ export default function ProfileShelves({ anime, manga }) {
         ))}
       </div>
 
-      <Shelf title="أتابع الآن" icon={Play} action={watching.length ? 'المكتبة' : null} onAction={() => navigate('/library')}
-        empty={!watching.length && emptyBox('لم تبدأ مشاهدة أو قراءة أي عمل بعد', true)}>
+      <Shelf title={t('profile.watching')} icon={Play} action={watching.length ? t('profile.library') : null} onAction={() => navigate('/library')}
+        empty={!watching.length && emptyBox(t('profile.watchingEmpty'), true)}>
         <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1">
           {watching.map(w => (
             <Cover key={`${w.section}-${w.id}`} item={w} sub={progressLabel(w)} onClick={() => w.malId && navigate(workPath(w.section, w.malId))} />
@@ -122,18 +124,18 @@ export default function ProfileShelves({ anime, manga }) {
         </div>
       </Shelf>
 
-      <Shelf title="المفضلة" icon={Heart} action={favorites.length ? 'عرض الكل' : null} onAction={() => navigate('/favorites')}
-        empty={!favorites.length && emptyBox('اضغط على القلب في صفحة أي عمل لإضافته هنا')}>
+      <Shelf title={t('profile.favorites')} icon={Heart} action={favorites.length ? t('profile.viewAll') : null} onAction={() => navigate('/favorites')}
+        empty={!favorites.length && emptyBox(t('profile.favoritesEmpty'))}>
         <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1">
           {favorites.map(f => (
-            <Cover key={`${f.type}-${f.originalId}`} item={f} sub={f.type === 'manga' ? 'مانجا' : 'أنمي'}
+            <Cover key={`${f.type}-${f.originalId}`} item={f} sub={f.type === 'manga' ? t('profile.manga') : t('profile.anime')}
               onClick={() => navigate(workPath(f.type, f.originalId))} />
           ))}
         </div>
       </Shelf>
 
-      <Shelf title="آخر النشاط" icon={History} action={activity.length ? 'السجل' : null} onAction={() => navigate('/activity')}
-        empty={!activity.length && emptyBox('الأعمال التي تفتحها ستظهر هنا')}>
+      <Shelf title={t('profile.recentActivity')} icon={History} action={activity.length ? t('profile.activityLog') : null} onAction={() => navigate('/activity')}
+        empty={!activity.length && emptyBox(t('profile.activityEmpty'))}>
         <div className="space-y-1">
           {activity.map(a => (
             <button key={a.id} onClick={() => a.malId && navigate(workPath(a.section, a.malId))}
@@ -145,7 +147,7 @@ export default function ProfileShelves({ anime, manga }) {
                 <p className="text-xs font-bold text-foreground truncate" dir="auto">{a.title}</p>
                 <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                   {a.section === 'manga' ? <BookOpen size={10} /> : <Play size={10} />}
-                  {a.section === 'manga' ? 'مانجا' : 'أنمي'} • {timeAgo(a.openedAt)}
+                  {a.section === 'manga' ? t('profile.manga') : t('profile.anime')} • {timeAgo(a.openedAt, t)}
                 </p>
               </div>
               <ChevronLeft size={14} className="text-muted-foreground/40 flex-shrink-0" />

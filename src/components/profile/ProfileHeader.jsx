@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { Camera, Check, Edit2, X, ChevronLeft, Users, Trophy, ShieldCheck } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 function initials(name) {
   return (name || '').split(/[\s@._-]+/).filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() || 'Z';
@@ -12,6 +13,7 @@ export default function ProfileHeader({
   user, rank, levelLabel, roleLabel, accountsCount, accounts,
   onOpenAccounts, onRename, onUploadPhoto, uploadingPhoto,
 }) {
+  const { t } = useLang();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.full_name || '');
   const [saving, setSaving] = useState(false);
@@ -91,7 +93,7 @@ export default function ProfileHeader({
               </div>
             ) : (
               <div className="flex items-center gap-1.5">
-                <h2 className="text-lg font-black text-white truncate">{user?.full_name || 'مستخدم My Zord'}</h2>
+                <h2 className="text-lg font-black text-white truncate">{user?.full_name || t('profile.defaultName')}</h2>
                 <button onClick={() => { setName(user?.full_name || ''); setEditing(true); }} className="text-white/35 active:scale-90 transition-transform">
                   <Edit2 size={12} />
                 </button>
@@ -141,9 +143,9 @@ export default function ProfileHeader({
           </div>
 
           <div className="flex-1 min-w-0 text-right">
-            <p className="text-[11px] font-black text-white">الحسابات</p>
+            <p className="text-[11px] font-black text-white">{t('profile.accounts')}</p>
             <p className="text-[9.5px] text-muted-foreground">
-              {accountsCount > 1 ? `${accountsCount} حسابات · تبديل فوري` : 'حساب واحد · أضف حساباً'}
+              {accountsCount > 1 ? t('profile.accountsMulti', { n: accountsCount }) : t('profile.accountsSingle')}
             </p>
           </div>
 
