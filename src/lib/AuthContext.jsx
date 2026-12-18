@@ -5,6 +5,7 @@ import { initUserStore } from '@/lib/userStore';
 import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
+import { hydrateLangFromAccount } from '@/lib/i18n';
 
 const AuthContext = createContext();
 
@@ -30,6 +31,7 @@ export const AuthProvider = ({ children }) => {
         syncSectionFromCloud('manga'),
         syncFavoritesFromCloud(),
         hydrateContinueFromCloud(),
+        hydrateLangFromAccount(),
       ]).catch(() => {});
     };
     try {

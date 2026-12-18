@@ -1,6 +1,8 @@
 // App language (Arabic / English) — same pattern as appearance.js: stored on
 // this device, applied instantly to <html dir/lang>, with a custom event so
-// every open page re-renders without a reload.
+// every open page re-renders without a reload. It is also attached to the
+// signed-in account (see hydrateLangFromAccount below), so the same language
+// follows the user across devices instead of being reset on each one.
 //
 // This is phase 1 of the bilingual system: the engine (getLang/setLang/useLang/t)
 // plus the direction flip (dir="rtl" for Arabic, dir="ltr" for English) are
@@ -10,9 +12,13 @@
 // over to t() incrementally. A string requested through t() that has no
 // translation yet falls back to Arabic, so nothing ever renders blank.
 import { useEffect, useState } from 'react';
+import { getCurrentUserId, getPreference, setPreference } from './userStore';
 
 const KEY = 'zord_lang';
 const EVENT = 'zord_lang_changed';
+// Key this app language is stored under in UserPreferences (see userStore.js),
+// so it syncs to the account the same way continueStore/appearance prefs do.
+const CLOUD_PREF_KEY = 'app_lang';
 
 export const LANGS = [
   { id: 'ar', label: 'العربية', nativeLabel: 'العربية' },
@@ -21,12 +27,33 @@ export const LANGS = [
 
 const DEFAULT_LANG = 'ar';
 
+// Only 'ar' and 'en' are supported, so any non-Arabic device/browser locale
+// maps to English; an Arabic locale (any region, e.g. ar-SA/ar-EG) maps to
+// Arabic. Falls back to DEFAULT_LANG if the locale can't be read at all.
+function detectDeviceLang() {
+  try {
+    const locales = (navigator.languages && navigator.languages.length) ? navigator.languages : [navigator.language];
+    for (const loc of locales) {
+      if (!loc) continue;
+      const base = String(loc).toLowerCase().split('-')[0];
+      if (base === 'ar') return 'ar';
+      if (base) return 'en';
+    }
+  } catch { /* ignore */ }
+  return DEFAULT_LANG;
+}
+
 export function getLang() {
   try {
     const v = localStorage.getItem(KEY);
     if (v === 'ar' || v === 'en') return v;
   } catch { /* ignore */ }
-  return DEFAULT_LANG;
+  // No explicit choice saved on this device yet — default to the device's
+  // own language instead of always starting in Arabic, and persist that
+  // choice so it stays stable on future visits/reads.
+  const detected = detectDeviceLang();
+  try { localStorage.setItem(KEY, detected); } catch { /* storage full/unavailable */ }
+  return detected;
 }
 
 // Pre-existing name kept for the modules that already read the app language
@@ -49,7 +76,37 @@ export function setLang(lang) {
   try { localStorage.setItem(KEY, lang); } catch { /* storage full/unavailable */ }
   applyLang(lang);
   window.dispatchEvent(new Event(EVENT));
+  // Best-effort: keep the signed-in account's saved language in step with
+  // whatever was just chosen on this device. Silently does nothing for a
+  // guest (getCurrentUserId() is null) or if the write fails offline.
+  if (getCurrentUserId()) setPreference(CLOUD_PREF_KEY, lang).catch(() => {});
   return lang;
+}
+
+/**
+ * Call once after sign-in (see AuthContext). Attaches the UI language to the
+ * account instead of leaving it purely per-device:
+ *  - if the account already has a saved language (set from another device,
+ *    or earlier on this one), it wins, so the user sees the same language
+ *    everywhere they sign in;
+ *  - otherwise this device's current language (an explicit prior choice, or
+ *    the device-language default from getLang() above) becomes the
+ *    account's saved language, so the next device to sign in inherits it.
+ */
+export async function hydrateLangFromAccount() {
+  if (!getCurrentUserId()) return;
+  try {
+    const cloudLang = await getPreference(CLOUD_PREF_KEY, null);
+    if (cloudLang === 'ar' || cloudLang === 'en') {
+      if (cloudLang !== getLang()) {
+        try { localStorage.setItem(KEY, cloudLang); } catch { /* storage full/unavailable */ }
+        applyLang(cloudLang);
+        window.dispatchEvent(new Event(EVENT));
+      }
+    } else {
+      setPreference(CLOUD_PREF_KEY, getLang()).catch(() => {});
+    }
+  } catch { /* best effort only — local language still works */ }
 }
 
 /** React hook: { lang, dir, setLang, t }. Re-renders when the language changes. */

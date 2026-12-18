@@ -12,8 +12,12 @@
  * own slot, and switching back to an earlier account finds its data intact.
  *
  * Catalogue/official data (works, releases, content classification, app
- * appearance, UI language, …) is deliberately NOT run through this helper:
- * that data is the same for everyone, or is a device setting, by design.
+ * appearance, …) is deliberately NOT run through this helper: that data is
+ * the same for everyone, or is a device setting, by design. UI language is
+ * the one exception — it starts as a device setting (see i18n.js's
+ * detectDeviceLang()) but is also attached to the signed-in account
+ * (i18n.js's hydrateLangFromAccount()/setLang()) through its own
+ * UserPreferences row, independent of this per-device scoping helper.
  */
 import { getCurrentUserId } from './userStore';
 
