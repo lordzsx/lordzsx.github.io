@@ -10,37 +10,43 @@ import { expandSearchTerm } from '../lib/searchAliases';
 import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
 import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
+import { useLang } from '../lib/i18n';
 
 const JIKAN_LIMIT = 25; // Jikan's max per page
 const QUICK_LIMIT = 50;  // AniList can return 50 per page
 
+// This quick-filter grid's own (id, ar, en) genre list -- these ids feed the
+// discover page's genreId filter and are independent of lib/genres.js.
 const GENRES_LIST = [
-  { id: 1, name: 'اكشن' }, { id: 2, name: 'مغامرات' }, { id: 4, name: 'كوميديا' },
-  { id: 6, name: 'مصاص دماء' }, { id: 7, name: 'غموض' }, { id: 8, name: 'دراما' },
-  { id: 9, name: 'إيتشي' }, { id: 10, name: 'فانتازيا' }, { id: 11, name: 'لعبة' },
-  { id: 13, name: 'تاريخي' }, { id: 14, name: 'رعب' }, { id: 16, name: 'خارق للطبيعة' },
-  { id: 17, name: 'فنون قتالية' }, { id: 18, name: 'موسيقى' }, { id: 19, name: 'سامواري' },
-  { id: 20, name: 'أبطال خارقون' }, { id: 21, name: 'شيطاني' }, { id: 22, name: 'رومانسي' },
-  { id: 23, name: 'مدرسي' }, { id: 24, name: 'خيال علمي' }, { id: 25, name: 'نبلاء' },
-  { id: 27, name: 'سحر' }, { id: 30, name: 'رياضي' }, { id: 32, name: 'فضاء' },
-  { id: 33, name: 'شريحة من الحياة' }, { id: 34, name: 'بناء مملكة' }, { id: 35, name: 'حريم' },
-  { id: 36, name: 'شونين' }, { id: 38, name: 'عسكري' }, { id: 40, name: 'نفسي' },
-  { id: 41, name: 'قراصنة' }, { id: 44, name: 'تنانين' }, { id: 45, name: 'أشباح' },
-  { id: 46, name: 'جوسي' }, { id: 47, name: 'عودة بالزمن' }, { id: 48, name: 'محاكاة ساخرة' },
-  { id: 50, name: 'مأساة' }, { id: 51, name: 'بطل مضاد' }, { id: 52, name: 'عبقري' },
-  { id: 54, name: 'سياسة' }, { id: 56, name: 'زواج مدبر' }, { id: 57, name: 'مثلث حب' },
-  { id: 62, name: 'ايسيكاي' }, { id: 63, name: 'جريمة' },
-].sort((a, b) => a.name.localeCompare(b.name, 'ar'));
+  { id: 1, ar: 'اكشن', en: 'Action' }, { id: 2, ar: 'مغامرات', en: 'Adventure' }, { id: 4, ar: 'كوميديا', en: 'Comedy' },
+  { id: 6, ar: 'مصاص دماء', en: 'Vampire' }, { id: 7, ar: 'غموض', en: 'Mystery' }, { id: 8, ar: 'دراما', en: 'Drama' },
+  { id: 9, ar: 'إيتشي', en: 'Ecchi' }, { id: 10, ar: 'فانتازيا', en: 'Fantasy' }, { id: 11, ar: 'لعبة', en: 'Game' },
+  { id: 13, ar: 'تاريخي', en: 'Historical' }, { id: 14, ar: 'رعب', en: 'Horror' }, { id: 16, ar: 'خارق للطبيعة', en: 'Supernatural' },
+  { id: 17, ar: 'فنون قتالية', en: 'Martial Arts' }, { id: 18, ar: 'موسيقى', en: 'Music' }, { id: 19, ar: 'سامواري', en: 'Samurai' },
+  { id: 20, ar: 'أبطال خارقون', en: 'Super Power' }, { id: 21, ar: 'شيطاني', en: 'Demons' }, { id: 22, ar: 'رومانسي', en: 'Romance' },
+  { id: 23, ar: 'مدرسي', en: 'School' }, { id: 24, ar: 'خيال علمي', en: 'Sci-Fi' }, { id: 25, ar: 'نبلاء', en: 'Nobles' },
+  { id: 27, ar: 'سحر', en: 'Magic' }, { id: 30, ar: 'رياضي', en: 'Sports' }, { id: 32, ar: 'فضاء', en: 'Space' },
+  { id: 33, ar: 'شريحة من الحياة', en: 'Slice of Life' }, { id: 34, ar: 'بناء مملكة', en: 'Kingdom Building' }, { id: 35, ar: 'حريم', en: 'Harem' },
+  { id: 36, ar: 'شونين', en: 'Shounen' }, { id: 38, ar: 'عسكري', en: 'Military' }, { id: 40, ar: 'نفسي', en: 'Psychological' },
+  { id: 41, ar: 'قراصنة', en: 'Pirates' }, { id: 44, ar: 'تنانين', en: 'Dragons' }, { id: 45, ar: 'أشباح', en: 'Ghosts' },
+  { id: 46, ar: 'جوسي', en: 'Josei' }, { id: 47, ar: 'عودة بالزمن', en: 'Time Travel' }, { id: 48, ar: 'محاكاة ساخرة', en: 'Parody' },
+  { id: 50, ar: 'مأساة', en: 'Tragedy' }, { id: 51, ar: 'بطل مضاد', en: 'Anti-Hero' }, { id: 52, ar: 'عبقري', en: 'Genius' },
+  { id: 54, ar: 'سياسة', en: 'Politics' }, { id: 56, ar: 'زواج مدبر', en: 'Arranged Marriage' }, { id: 57, ar: 'مثلث حب', en: 'Love Triangle' },
+  { id: 62, ar: 'ايسيكاي', en: 'Isekai' }, { id: 63, ar: 'جريمة', en: 'Crime' },
+];
 
 // Hentai + Erotica: normal genres for the whitelisted account only.
 const ADULT_GENRES = [
-  { id: 12, name: 'هنتاي' }, { id: 49, name: 'إيروتيكا' },
+  { id: 12, ar: 'هنتاي', en: 'Hentai' }, { id: 49, ar: 'إيروتيكا', en: 'Erotica' },
 ];
-const visibleGenres = () => (canViewAdult()
-  ? [...GENRES_LIST, ...ADULT_GENRES].sort((a, b) => a.name.localeCompare(b.name, 'ar'))
-  : GENRES_LIST);
+const genreName = (g, lang) => (lang === 'en' ? g.en : g.ar);
+const visibleGenres = (lang) => {
+  const list = canViewAdult() ? [...GENRES_LIST, ...ADULT_GENRES] : GENRES_LIST;
+  return [...list].sort((a, b) => genreName(a, lang).localeCompare(genreName(b, lang), lang === 'en' ? 'en' : 'ar'));
+};
 
 export default function GlobalSearch({ open, onClose }) {
+  const { t, lang, dir } = useLang();
   const navigate = useNavigate();
   const libIndex = useLibraryIndex();
   const [query, setQuery] = useState('');
@@ -195,9 +201,9 @@ export default function GlobalSearch({ open, onClose }) {
                   ref={inputRef}
                   value={query}
                   onChange={e => handleSearch(e.target.value)}
-                  placeholder="ابحث عن أنمي، مانجا، شخصية..."
+                  placeholder={t('search.placeholder')}
                   className="flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground/40"
-                  dir="rtl"
+                  dir={dir}
                   autoComplete="off"
                   autoCorrect="off"
                   spellCheck={false}
@@ -209,12 +215,12 @@ export default function GlobalSearch({ open, onClose }) {
                   type="button"
                   onPointerDown={e => e.preventDefault()}
                   onClick={() => goTo('/discover')}
-                  aria-label="الانتقال إلى صفحة الاستكشاف"
+                  aria-label={t('search.discoverAria')}
                   className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black
                              text-primary border border-primary/40 bg-primary/10
                              hover:bg-primary/20 active:scale-95 transition-all touch-manipulation"
                 >
-                  اكتشف
+                  {t('search.discover')}
                 </button>
                 <button
                   type="button"
@@ -226,13 +232,13 @@ export default function GlobalSearch({ open, onClose }) {
               </div>
             </form>
 
-            <div className="overflow-y-auto flex-1 pb-6" dir="rtl">
+            <div className="overflow-y-auto flex-1 pb-6" dir={dir}>
               {query ? (
                 <div className="px-4 pt-4 space-y-5">
                   <LibraryLegend className="-mt-1" />
                   {alias && alias.toLowerCase() !== query.trim().toLowerCase() && (
                     <div className="flex items-center gap-1.5 -mt-1 text-[11px] text-muted-foreground">
-                      <span className="text-primary font-bold">بحث ذكي:</span>
+                      <span className="text-primary font-bold">{t('search.smartSearch')}</span>
                       <span dir="auto">{alias}</span>
                     </div>
                   )}
@@ -241,11 +247,11 @@ export default function GlobalSearch({ open, onClose }) {
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <Tv size={12} className="text-primary" />
-                        <p className="text-[11px] font-bold text-primary">أنمي</p>
+                        <p className="text-[11px] font-bold text-primary">{t('search.anime')}</p>
                       </div>
                       <div className="space-y-1">
                         {animeResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="anime" onGo={goTo}
+                          <ResultRow key={item.mal_id} item={item} type="anime" onGo={goTo} t={t}
                             entry={libIndex.get(libraryKey('anime', item.mal_id))} />
                         ))}
                       </div>
@@ -253,7 +259,7 @@ export default function GlobalSearch({ open, onClose }) {
                         onClick={() => goTo(`/discover?type=anime&q=${encodeURIComponent(query.trim())}`)}
                         className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-primary border border-primary/20 bg-primary/5 active:scale-[0.99]"
                       >
-                        عرض كل نتائج الأنمي ←
+                        {t('search.viewAllAnime')}
                       </button>
                     </section>
                   )}
@@ -263,11 +269,11 @@ export default function GlobalSearch({ open, onClose }) {
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <BookOpen size={12} className="text-blue-400" />
-                        <p className="text-[11px] font-bold text-blue-400">مانجا / مانهوا / مانها</p>
+                        <p className="text-[11px] font-bold text-blue-400">{t('search.manga')}</p>
                       </div>
                       <div className="space-y-1">
                         {mangaResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="manga" onGo={goTo}
+                          <ResultRow key={item.mal_id} item={item} type="manga" onGo={goTo} t={t}
                             entry={libIndex.get(libraryKey('manga', item.mal_id))} />
                         ))}
                       </div>
@@ -275,7 +281,7 @@ export default function GlobalSearch({ open, onClose }) {
                         onClick={() => goTo(`/discover?type=manga&q=${encodeURIComponent(query.trim())}`)}
                         className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-blue-400 border border-blue-400/20 bg-blue-400/5 active:scale-[0.99]"
                       >
-                        عرض كل نتائج المانجا ←
+                        {t('search.viewAllManga')}
                       </button>
                     </section>
                   )}
@@ -285,7 +291,7 @@ export default function GlobalSearch({ open, onClose }) {
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <User size={12} className="text-yellow-400" />
-                        <p className="text-[11px] font-bold text-yellow-400">شخصيات</p>
+                        <p className="text-[11px] font-bold text-yellow-400">{t('search.characters')}</p>
                       </div>
                       <div className="flex gap-3 overflow-x-auto pb-1">
                         {charResults.map(c => (
@@ -297,18 +303,18 @@ export default function GlobalSearch({ open, onClose }) {
 
                   {!loading && error && (
                     <div className="flex flex-col items-center gap-2 py-6">
-                      <p className="text-center text-sm text-muted-foreground">تعذّر البحث — إعادة المحاولة</p>
+                      <p className="text-center text-sm text-muted-foreground">{t('search.failed')}</p>
                       <button
                         onClick={() => handleSearch(query)}
                         className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
                       >
-                        إعادة المحاولة
+                        {t('search.retry')}
                       </button>
                     </div>
                   )}
 
                   {!loading && !error && !hasResults && (
-                    <p className="text-center text-sm text-muted-foreground py-6">لا توجد نتائج</p>
+                    <p className="text-center text-sm text-muted-foreground py-6">{t('search.noResults')}</p>
                   )}
 
                   {/* The per-section "view all" buttons above open the full
@@ -316,15 +322,15 @@ export default function GlobalSearch({ open, onClose }) {
                 </div>
               ) : (
                 <div className="px-4 pt-4">
-                  <p className="text-[11px] text-muted-foreground font-bold mb-3">التصنيفات</p>
+                  <p className="text-[11px] text-muted-foreground font-bold mb-3">{t('search.categories')}</p>
                   <div className="grid grid-cols-3 gap-2">
-                    {visibleGenres().map(g => (
+                    {visibleGenres(lang).map(g => (
                       <button
                         key={g.id}
                         onClick={() => goTo(`/discover?type=anime&genreId=${g.id}`)}
                         className="py-2.5 px-2 rounded-xl text-xs font-bold text-foreground border border-border/30 bg-muted/10 hover:border-primary/40 hover:text-primary transition-all active:scale-95 line-clamp-1 touch-manipulation"
                       >
-                        {g.name}
+                        {genreName(g, lang)}
                       </button>
                     ))}
                   </div>
@@ -338,11 +344,11 @@ export default function GlobalSearch({ open, onClose }) {
   );
 }
 
-function ResultRow({ item, type, onGo, entry }) {
+function ResultRow({ item, type, onGo, entry, t }) {
   const image = item.images?.webp?.large_image_url || item.images?.jpg?.large_image_url || item.images?.jpg?.image_url;
   const typeLabel = type === 'manga'
-    ? (item.type === 'Manhwa' ? 'مانهوا' : item.type === 'Manhua' ? 'مانها' : 'مانجا')
-    : item.type || 'أنمي';
+    ? (item.type === 'Manhwa' ? t('search.type.manhwa') : item.type === 'Manhua' ? t('search.type.manhua') : t('search.type.manga'))
+    : item.type || t('search.type.animeDefault');
   return (
     <button
       onClick={() => onGo(`/discover/${type}/${item.mal_id}`)}

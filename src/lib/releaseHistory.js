@@ -4,6 +4,17 @@
 // Newest first. Each entry = one published version with only confirmed changes.
 export const RELEASE_HISTORY = [
   {
+    version: '2.10.29',
+    date: '2026-12-18',
+    status: 'published',
+    summary: 'مرحلة ثامنة من الترجمة: صندوق البحث الشامل.',
+    features: [
+      'صندوق البحث الشامل (الذي يفتح من الهيدر): خانة البحث، زر «اكتشف»، تسمية «بحث ذكي»، عناوين أقسام النتائج (أنمي، مانجا/مانهوا/مانها، شخصيات)، أزرار «عرض كل النتائج»، رسائل الخطأ وعدم وجود نتائج، وشبكة التصنيفات الافتراضية (أكشن، مغامرات، كوميديا...) أصبحت كلها تتبع اللغة المختارة.',
+    ],
+    improvements: [],
+    fixes: [],
+  },
+  {
     version: '2.10.28',
     date: '2026-12-18',
     status: 'published',
