@@ -38,6 +38,17 @@ export const GENRES = [
 ].map(([group, id, en, ar]) => ({ group, id, en, ar }));
 
 export const genreById = (id) => GENRES.find(g => g.id === id);
+
+/** A genre's display name in the given app language -- every entry already
+ * carries both (`en`/`ar`), so this is just picking the right one. */
+export const genreLabel = (g, lang = 'ar') => (g ? (lang === 'en' ? g.en : g.ar) : '');
+
+/** GENRE_GROUPS' own labels, translated -- pass the current app language. */
+export const GENRE_GROUP_LABELS_EN = { genre: 'Genres', theme: 'Themes', demo: 'Demographic' };
+export const genreGroupLabel = (groupKey, lang = 'ar') => {
+  if (lang === 'en') return GENRE_GROUP_LABELS_EN[groupKey] || groupKey;
+  return GENRE_GROUPS.find(g => g.key === groupKey)?.label || groupKey;
+};
 /** Does a library item's "Action, Comedy" string contain this genre? */
 export const itemHasGenre = (item, g) => {
   const s = String(item?.genre || '').toLowerCase();

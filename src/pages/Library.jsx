@@ -15,6 +15,7 @@ import { motion } from 'framer-motion';
 import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
+import { useLang } from '@/lib/i18n';
 
 const ANIME_STATUSES = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
 const MANGA_STATUSES = ['الكل', 'يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
@@ -49,13 +50,13 @@ function mapStatusForSection(status, sec) {
 
 // Unified My Zord sorting — six standardized methods, no "آخر تحديث".
 const SORTS = [
-  { key: 'type', label: 'حسب النوع' },
-  { key: 'recent', label: 'الأحدث إضافة' },
-  { key: 'oldest', label: 'الأقدم إضافة' },
-  { key: 'az', label: 'A-Z' },
-  { key: 'za', label: 'Z-A' },
-  { key: 'rating', label: 'التقييم' },
-  { key: 'popularity', label: 'الشعبية' },
+  { key: 'type', labelKey: 'library.sort.type' },
+  { key: 'recent', labelKey: 'library.sort.recent' },
+  { key: 'oldest', labelKey: 'library.sort.oldest' },
+  { key: 'az', labelKey: null, label: 'A-Z' },
+  { key: 'za', labelKey: null, label: 'Z-A' },
+  { key: 'rating', labelKey: 'library.sort.rating' },
+  { key: 'popularity', labelKey: 'library.sort.popularity' },
 ];
 
 // Automatic type grouping: works are ordered by how they are shown (TV, movie,
@@ -131,6 +132,7 @@ function useSmartSearch(section, searchQuery) {
 export default function Library() {
   const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
+  const { t, dir } = useLang();
   useScrollRestoration('library');
   const [savedLib] = useState(() => loadPageState('library') || {});
   const [section, setSection] = useState(['anime', 'manga'].includes(savedLib.section) ? savedLib.section : 'anime');
@@ -316,7 +318,7 @@ export default function Library() {
 
 
   return (
-    <div className="min-h-screen pb-28 lg:pb-10" dir="rtl">
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
 
       {/* Smart Sticky Header */}
       <motion.div
@@ -328,8 +330,8 @@ export default function Library() {
         {/* Unified section switch: All / Anime / Manga */}
         <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1">
           {[
-            { key: 'anime', label: 'الأنمي', icon: Tv, count: animeItems.length },
-            { key: 'manga', label: 'المانجا', icon: BookOpen, count: mangaItems.length },
+            { key: 'anime', label: t('library.tab.anime'), icon: Tv, count: animeItems.length },
+            { key: 'manga', label: t('library.tab.manga'), icon: BookOpen, count: mangaItems.length },
           ].map(t => {
             const Icon = t.icon;
             const active = section === t.key;
@@ -354,7 +356,7 @@ export default function Library() {
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
-              placeholder="بحث بأي اسم رسمي..."
+              placeholder={t('library.search.placeholder')}
               className="w-full bg-[#1a1a1a] border border-border/30 rounded-xl pr-9 pl-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
             />
             {searching && (
@@ -369,7 +371,7 @@ export default function Library() {
           <FilterTrigger value={lf} onOpen={() => setAdvOpen(true)} defaultSort="type" className="h-auto" />
         </div>
 
-        <FilterChips value={lf} onChange={setLf} defaultSort="type" options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }} />
+        <FilterChips value={lf} onChange={setLf} defaultSort="type" options={{ sort: SORTS.map(x => ({ value: x.key, label: x.labelKey ? t(x.labelKey) : x.label })), type: availableTypes.map(ty => ({ value: ty, label: ty })) }} />
 
         {/* Sticky status bar with live counts */}
         <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
@@ -401,8 +403,8 @@ export default function Library() {
         {/* Result count */}
         <div className="flex items-center mb-3">
           <span className="text-xs text-muted-foreground">
-            {filtered.length} عنوان
-            {searching && <span className="text-primary mr-1">· يبحث...</span>}
+            {t('library.resultCount', { n: filtered.length })}
+            {searching && <span className="text-primary mr-1">· {t('library.searching')}</span>}
           </span>
         </div>
 
@@ -415,9 +417,9 @@ export default function Library() {
                 : <BookOpen size={22} className="text-muted-foreground/40" />}
             </div>
             <div>
-              <p className="text-sm font-bold text-foreground">{search ? 'لا نتائج مطابقة' : 'مكتبتك فارغة هنا'}</p>
+              <p className="text-sm font-bold text-foreground">{search ? t('library.noResults') : t('library.emptyHere')}</p>
               <p className="text-[11px] text-muted-foreground/60 mt-1">
-                {search ? 'جرب اسماً أو مرادفاً آخر' : 'أضف أعمالاً من صفحة الاستكشاف لتظهر هنا'}
+                {search ? t('library.tryAnotherName') : t('library.emptyHint')}
               </p>
             </div>
             {!search && (
@@ -426,7 +428,7 @@ export default function Library() {
                 className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
                 style={{ background: '#DC143C' }}
               >
-                استكشف الأعمال
+                {t('library.exploreWorks')}
               </button>
             )}
           </div>
@@ -478,7 +480,7 @@ export default function Library() {
               onClick={() => setVisibleCount(count => Math.min(count + LIB_PAGE_SIZE, grouped.length))}
               className="px-5 py-2.5 rounded-xl text-xs font-black text-white border border-border/40 bg-muted/20 active:scale-95 transition-transform"
             >
-              عرض المزيد ({grouped.length - visibleCount})
+              {t('library.showMore', { n: grouped.length - visibleCount })}
             </button>
           </div>
         )}
