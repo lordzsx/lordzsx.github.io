@@ -130,9 +130,43 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
  * Find the MangaDex entry for a work. Prefers the result whose MyAnimeList
  * link matches the work's MAL id, so similarly named series are not confused.
  */
+// Loose title normalisation for a same-work sanity check: lowercase, strip
+// punctuation/diacritics-ish noise, collapse whitespace. Two titles that
+// normalise to the same string (or one containing the other, for subtitle
+// differences like "Season 2" or a colon suffix) are almost certainly the
+// same work; this is deliberately looser than an exact match but still
+// rejects a same-genre-different-series mismatch.
+function normTitle(s) {
+  return String(s || '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+function candidateTitles(m) {
+  const t = m?.attributes?.title || {};
+  const alt = m?.attributes?.altTitles || [];
+  return [...Object.values(t), ...alt.flatMap(o => Object.values(o || {}))].filter(Boolean);
+}
+
+function sameWork(candidate, searchedTitles) {
+  const cTitles = candidateTitles(candidate).map(normTitle).filter(Boolean);
+  if (!cTitles.length) return false;
+  for (const raw of searchedTitles) {
+    const s = normTitle(raw);
+    if (!s || s.length < 2) continue;
+    for (const c of cTitles) {
+      if (c === s || c.includes(s) || s.includes(c)) return true;
+    }
+  }
+  return false;
+}
+
 export async function findMangaDexForMal(malId, titles = []) {
+  const titleList = titles.filter(Boolean);
   const tried = new Set();
-  for (const t of titles.filter(Boolean)) {
+  for (const t of titleList) {
     const key = t.toLowerCase().trim();
     if (tried.has(key)) continue;
     tried.add(key);
@@ -143,12 +177,21 @@ export async function findMangaDexForMal(malId, titles = []) {
     const list = json.data || [];
     const exact = malId ? list.find(m => String(m.attributes?.links?.mal || '') === String(malId)) : null;
     if (exact) return exact;
+    // No MAL-linked result -- MangaDex's own relevance ranking is not proof
+    // of a correct match (a common/short title can rank an unrelated work
+    // first), so only accept the top hit if its title actually matches the
+    // one we searched for.
+    const plausible = list.find(m => sameWork(m, titleList));
+    if (plausible) return plausible;
     if (!malId && list[0]) return list[0];
   }
-  // last resort: first result of the first title
+  // Last resort: a dedicated search on the primary title, still gated by
+  // the same title-similarity check -- never trust rank #1 blindly, that's
+  // how a work ends up showing another work's chapters entirely.
   try {
-    const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titles[0] || '')}&limit=1&order[relevance]=desc`);
-    return json.data?.[0] || null;
+    const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titleList[0] || '')}&limit=5&order[relevance]=desc`);
+    const list = json.data || [];
+    return list.find(m => sameWork(m, titleList)) || null;
   } catch { return null; }
 }
 

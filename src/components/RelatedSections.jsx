@@ -61,7 +61,12 @@ export default function RelatedSections({ malId, type, relations, genres }) {
   const rawRelated = (relations || [])
     .filter(r =>
       r.relation !== 'Sequel' && r.relation !== 'Prequel' &&
-      r.relation !== 'Alternative version' && r.relation !== 'Side story'
+      r.relation !== 'Alternative version' && r.relation !== 'Side story' &&
+      // MAL's own "Character" and "Other" relations mostly link unrelated
+      // crossover cameos / same-studio promos, not an actually-connected
+      // work -- keeping them here is what made this row show works with
+      // no real connection to the one being viewed.
+      r.relation !== 'Character' && r.relation !== 'Other'
     )
     .flatMap(r => (r.entry || []).map(e => ({ ...e, relation: r.relation })))
     .filter(e => e.type === (type === 'manga' ? 'manga' : 'anime'))
