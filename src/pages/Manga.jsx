@@ -35,11 +35,18 @@ function statusTabLabel(status, t) {
 }
 
 
+// Group parts of one franchise. Works added through the "whole series" popup
+// (or the library's franchise backfill) carry a franchiseId from AniList's
+// own relation graph (prequel/sequel/side-story edges), which is reliable
+// across title changes a text heuristic can't follow (different subtitle,
+// a romanized vs. official name, etc.) -- this matches Library.jsx's
+// grouping. Older items with no franchiseId yet still fall back to the
+// title-based key so they aren't left ungrouped.
 function groupByFranchise(items) {
   const groups = {};
   const order = [];
   items.forEach(item => {
-    const key = normalizeTitle(item.title || '');
+    const key = item.franchiseId ? `fr|${item.franchiseId}` : normalizeTitle(item.title || '');
     if (!groups[key]) { groups[key] = []; order.push(key); }
     groups[key].push(item);
   });

@@ -10,6 +10,20 @@ export const formatLabel = (f, t) => (FORMAT_KEYS.includes(f) ? t(`franchise.for
 // Arabic-only format text persisted into stored library records — never localized (see i18n "never translate" rule for persisted fallbacks).
 const FORMAT_AR_PERSISTED = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
 
+// Tag every part of this franchise that is already in the library with the
+// same franchiseId, derived from AniList's own relation graph (prequel/
+// sequel/side-story edges). This is cheap (no new items added) and safe to
+// run unconditionally -- it's what lets the library/Anime/Manga pages group
+// a franchise correctly even for a user who never explicitly asks to add
+// the rest of the series, instead of relying on fragile title matching.
+function tagExistingWithFranchise(list) {
+  const key = franchiseKey(list);
+  for (const e of list) {
+    const existing = getSection(e.type).find(i => String(i.malId) === e.malId);
+    if (existing && existing.franchiseId !== key) updateItem(e.type, existing.id, { franchiseId: key });
+  }
+}
+
 export function useFranchise(type, malId) {
   const [list, setList] = useState(null);
   useEffect(() => {
@@ -136,8 +150,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       const rest = l.filter(e => !(e.type === type && e.malId === String(malId)));
       if (!rest.length) { onClose(); return; }
       if (rest.every(inLib)) {
-        const k = franchiseKey(l);
-        for (const e of l) { const ex = getSection(e.type).find(i => String(i.malId) === e.malId); if (ex && ex.franchiseId !== k) updateItem(e.type, ex.id, { franchiseId: k }); }
+        tagExistingWithFranchise(l);
         onClose(); return;
       }
       setList(l);
@@ -151,13 +164,15 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   const rest = list.filter(e => !(e.type === type && e.malId === String(malId)));
   const inLib = (e) => getSection(e.type).some(i => String(i.malId) === e.malId);
 
+  // Tag the just-added work (and any siblings already in the library) with
+  // the franchiseId regardless of whether the user adds more parts now --
+  // declining the popup should not mean the library keeps grouping this
+  // work by fragile title matching forever.
+  const dismiss = () => { tagExistingWithFranchise(list); onClose(); };
+
   const approve = () => {
     setBusy(true);
-    // tag the work that was just added and every part that is already in the library
-    for (const e of list) {
-      const existing = getSection(e.type).find(i => String(i.malId) === e.malId);
-      if (existing && existing.franchiseId !== key) updateItem(e.type, existing.id, { franchiseId: key });
-    }
+    tagExistingWithFranchise(list);
     for (const e of rest) {
       if (!sel.has(`${e.type}:${e.malId}`) || inLib(e)) continue;
       addItem(e.type, {
@@ -174,7 +189,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupMangaNovels')]];
 
   return (
-    <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir={dir} onClick={() => onClose()}>
+    <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir={dir} onClick={dismiss}>
       <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#111317] border border-white/10" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
           <span className="w-10 h-10 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center"><Layers size={18} /></span>
@@ -182,7 +197,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
             <p className="text-white font-black">{t('franchise.addWholeSeries')}</p>
             <p className="text-white/55 text-[11px]">{t('franchise.otherPartsHint', { n: rest.length })}</p>
           </div>
-          <button onClick={() => onClose()} aria-label={t('franchise.close')} className="text-white/50"><X size={18} /></button>
+          <button onClick={dismiss} aria-label={t('franchise.close')} className="text-white/50"><X size={18} /></button>
         </div>
         <div className="overflow-y-auto px-5 pb-3 space-y-4">
           {groups.map(([g, label]) => {
@@ -217,7 +232,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
           <button onClick={approve} disabled={busy} className="flex-1 h-12 rounded-2xl bg-red-600 text-white font-black text-sm flex items-center justify-center gap-2">
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t('franchise.approveAddParts', { n: sel.size, unit: sel.size === 1 ? t('franchise.unitPartSingular') : t('franchise.unitPartPlural') })}
           </button>
-          <button onClick={() => onClose()} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">{t('franchise.later')}</button>
+          <button onClick={dismiss} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">{t('franchise.later')}</button>
         </div>
       </div>
     </div>

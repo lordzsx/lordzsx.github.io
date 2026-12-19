@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.10',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح جذري لتفتت السلاسل في المكتبة: التجميع الآن يعتمد على بيانات العلاقات الحقيقية من AniList بدل مطابقة النص.',
+      en: 'Root-cause fix for library series fragmentation: grouping now relies on real AniList relation data instead of text matching.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'صفحتا الأنمي والمانجا المنفصلتان كانتا تجمّعان أجزاء السلسلة بمطابقة نصية هشة لعنوان العمل فقط (وليس بمعرّف السلسلة الحقيقي كما في المكتبة الموحدة) — الآن تستخدمان نفس معرّف السلسلة (franchiseId) المبني على علاقات AniList الفعلية (تتابع/جزء سابق/قصة جانبية)، فيجتمع الجزء الأول والموسم الأخير مثلاً في بطاقة واحدة حتى لو اختلفت صياغة العنوانين تمامًا.',
+        'نافذة "إضافة باقي السلسلة" التي تظهر عند إضافة عمل جديد كانت تضع معرّف السلسلة فقط عند الموافقة الصريحة على إضافة بقية الأجزاء — أما عند التجاهل أو الإغلاق أو اختيار "لاحقاً" فكان العمل يبقى بلا معرّف سلسلة، معتمدًا على مطابقة النص إلى الأبد. الآن يتم وسم العمل (وأي أجزاء أخرى موجودة أصلاً في المكتبة) بمعرّف السلسلة الصحيح فورًا بغض النظر عن قرار المستخدم بإضافة البقية أو تجاهلها.',
+      ],
+      en: [
+        'The separate Anime and Manga pages were grouping a series\' parts by a fragile text match on the title only (not the real franchise id used by the unified Library) — they now share the same franchiseId built from AniList\'s actual relation graph (sequel/prequel/side-story), so a first season and a final season group into one card even when their titles look nothing alike.',
+        'The "add the rest of the series" popup shown after adding a new work previously only tagged the franchise id on explicit approval -- dismissing it, closing it, or choosing "later" left the work with no franchise id, relying on text matching forever. It now tags the work (and any siblings already in the library) with the correct franchise id immediately, regardless of whether the user chooses to add the rest right now.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.11.9',
     date: '2026-12-19',
     status: 'published',
