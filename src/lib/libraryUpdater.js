@@ -18,6 +18,7 @@ import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from '.
 import { isAiringNow, WATCHING_STATUSES } from './workState';
 import { dispatch } from './notificationService';
 import { detailPathFor, isMalWorkId, parseWorkId, aniListWorkId } from './workId';
+import { getMangaDexMangaMany } from './mangadex';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
@@ -129,12 +130,14 @@ export async function updateLibraryOnce() {
       processed++;
       stale.push(item);
     }
-    // Two lookups: a numeric malId refreshes by MAL id (the ~100% existing
+    // Three lookups: a numeric malId refreshes by MAL id (the ~100% existing
     // case), an al:<id> item (no MAL page -- see workId.js) refreshes by
-    // AniList's own id instead. Both populate the same `media` map, keyed by
+    // AniList's own id, and an md:<uuid> item (MangaDex-only) refreshes from
+    // MangaDex's chapter count. All populate the same `media` map, keyed by
     // item.malId either way, so every line below this is unaware of the split.
     const malItems = stale.filter(it => isMalWorkId(it.malId));
-    const alItems = stale.filter(it => !isMalWorkId(it.malId));
+    const alItems = stale.filter(it => parseWorkId(it.malId).source === 'al');
+    const mdItems = stale.filter(it => parseWorkId(it.malId).source === 'md');
     const media = new Map();
     for (let i = 0; i < malItems.length; i += BATCH_SIZE) {
       const chunk = malItems.slice(i, i + BATCH_SIZE);
@@ -152,6 +155,18 @@ export async function updateLibraryOnce() {
         got.forEach((m, k) => media.set(k, m));
       } catch {
         // keep existing data for this chunk
+      }
+    }
+    if (mdItems.length) {
+      try {
+        const got = await getMangaDexMangaMany(mdItems.map((it) => parseWorkId(it.malId).id));
+        for (const item of mdItems) {
+          const m = got.get(parseWorkId(item.malId).id);
+          const ch = Number(m?.attributes?.lastChapter);
+          if (Number.isFinite(ch) && ch > 0) media.set(String(item.malId), { chapters: ch });
+        }
+      } catch {
+        // keep existing data for md items
       }
     }
     const pending = new Map();

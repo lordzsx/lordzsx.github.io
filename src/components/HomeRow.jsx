@@ -23,13 +23,13 @@ export default function HomeRow({
   loading, error, onRetry, onViewAll,
 }) {
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, dir } = useLang();
   const list = items || [];
   const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
 
   const open = (it) => {
     if (onClick) return onClick(it);
-    const mid = it.mal_id || it.malId;
+    const mid = it.workId || it.mal_id || it.malId;
     if (mid) {
       navigate(detailPathFor(typeOf(it), mid), {
         state: { autoTab: it.latestChapter ? 'chapters' : 'episodes' },
@@ -46,7 +46,7 @@ export default function HomeRow({
     return (
       <HScrollRow>
         {list.map((it, i) => {
-          const mid = it.mal_id || it.malId;
+          const mid = it.workId || it.mal_id || it.malId;
           return (
             <PosterCard
               key={`${mid || i}-${i}`}
@@ -79,7 +79,7 @@ export default function HomeRow({
   };
 
   return (
-    <section className="mb-6" dir="rtl">
+    <section className="mb-6" dir={dir}>
       <SectionHeader emoji={emoji} title={title} subtitle={subtitle} onViewAll={onViewAll} />
       {body()}
     </section>

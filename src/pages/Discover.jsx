@@ -16,6 +16,7 @@ import { genreById, genreLabel } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
 import { mangaTypeFilters } from '../lib/workKind';
 import { expandSearchTerm } from '../lib/searchAliases';
+import { refineSearchResults } from '../lib/searchCatalog';
 import { useLang } from '../lib/i18n';
 
 // Static (value, labelKey) pairs -- translated with t() at render time.
@@ -90,6 +91,8 @@ export default function Discover() {
   const urlQ = urlParams.get('q') || '';
 
   const _s = loadDiscoverState();
+  const typeChanged = !!(urlType && _s.type && urlType !== _s.type);
+  const saved = typeChanged ? {} : _s;
   const [type, setType] = useState(urlType || _s.type || 'anime');
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -97,8 +100,8 @@ export default function Discover() {
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [totalResults, setTotalResults] = useState(null);
-  const [search, setSearch] = useState(urlQ || _s.search || '');
-  const [searchInput, setSearchInput] = useState(urlQ || _s.search || '');
+  const [search, setSearch] = useState(urlQ || saved.search || '');
+  const [searchInput, setSearchInput] = useState(urlQ || saved.search || '');
   const [showFilters, setShowFilters] = useState(false);
   const loaderRef = useRef(null);
   const [moreFailed, setMoreFailed] = useState(false);
@@ -115,27 +118,39 @@ export default function Discover() {
     const params = new URLSearchParams(location.search);
     const q = params.get('q') || '';
     const nextType = params.get('type');
-    if (nextType && nextType !== type) setType(nextType);
-    if (q) { setSearch(q); setSearchInput(q); }
+    if (nextType && nextType !== type) { setType(nextType); resetFilters(); }
+    setSearch(q);
+    setSearchInput(q);
   }, [location.search, type]);
 
   // Filters (all inside the sheet) — restored from session unless URL overrides
-  const [filterYear, setFilterYear] = useState(_s.filterYear || '');
-  const [filterSeason, setFilterSeason] = useState(_s.filterSeason || '');
-  const [filterStatus, setFilterStatus] = useState(_s.filterStatus || '');
-  const [filterAnimeType, setFilterAnimeType] = useState(_s.filterAnimeType || '');
-  const [filterRating, setFilterRating] = useState(_s.filterRating || '');
-  const [filterMinScore, setFilterMinScore] = useState(_s.filterMinScore || '');
+  const [filterYear, setFilterYear] = useState(saved.filterYear || '');
+  const [filterSeason, setFilterSeason] = useState(saved.filterSeason || '');
+  const [filterStatus, setFilterStatus] = useState(saved.filterStatus || '');
+  const [filterAnimeType, setFilterAnimeType] = useState(saved.filterAnimeType || '');
+  const [filterRating, setFilterRating] = useState(saved.filterRating || '');
+  const [filterMinScore, setFilterMinScore] = useState(saved.filterMinScore || '');
   const [filterGenres, setFilterGenres] = useState(() => {
-    const base = urlGenreId ? [urlGenreId] : (_s.filterGenres || []);
+    const base = urlGenreId ? [urlGenreId] : (saved.filterGenres || []);
     return canViewAdult() ? base : base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
   });
   const [blockedGenres, setBlockedGenres] = useState(() => {
-    const base = urlGenreId ? ADULT_GENRE_IDS.filter(id => id !== urlGenreId) : (_s.blockedGenres || [...ADULT_GENRE_IDS]);
+    const base = urlGenreId ? ADULT_GENRE_IDS.filter(id => id !== urlGenreId) : (saved.blockedGenres || [...ADULT_GENRE_IDS]);
     if (!canViewAdult()) return [...new Set([...ADULT_GENRE_IDS, ...base])];
     return base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
   });
-  const [sortBy, setSortBy] = useState(_s.sortBy || 'popularity');
+  const [sortBy, setSortBy] = useState(saved.sortBy || 'popularity');
+
+  // A saved anime type/status must not leak into manga (and vice versa).
+  useEffect(() => {
+    const animeTypes = ['tv', 'movie', 'ova', 'ona', 'special'];
+    const mangaTypes = ['manga', 'manhwa', 'manhua', 'lightnovel'];
+    if (filterAnimeType && ((type === 'manga' && animeTypes.includes(filterAnimeType)) || (type === 'anime' && mangaTypes.includes(filterAnimeType)))) {
+      setFilterAnimeType('');
+    }
+    const validStatuses = type === 'anime' ? ['airing', 'complete', 'upcoming'] : ['publishing', 'complete', 'hiatus', 'upcoming'];
+    if (filterStatus && !validStatuses.includes(filterStatus)) setFilterStatus('');
+  }, [type, filterAnimeType, filterStatus]);
 
   // Persist the active filter set across in-app navigation (cleared on full reload)
   useEffect(() => {
@@ -164,10 +179,10 @@ export default function Discover() {
   const fetchSearchPage = useCallback(async (page, signal) => {
     const term = expandSearchTerm(search) || search;
     const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
-    const jikanOpts = { signal, allowFallback: false, timeoutMs: 6000, maxAttempts: 1 };
+    const jikanOpts = { signal, allowFallback: false, timeoutMs: 4000, maxAttempts: 1 };
     const jikanPage = async () => {
       let lastError;
-      for (let attempt = 0; attempt < 2; attempt += 1) {
+      for (let attempt = 0; attempt < 1; attempt += 1) {
         try {
           return await jikanList(path, jikanOpts);
         } catch (err) {
@@ -191,11 +206,11 @@ export default function Discover() {
       // Text search must paginate from Jikan itself. Letting the AniList
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
-      timed(jikanPage(), 8000),
+      timed(jikanPage(), 4500),
       // includeNonMal: surface a work AniList knows but MAL never listed
       // (e.g. "Magic Emperor") instead of silently dropping it from search.
-      timed(searchAllNamesIncludingNonMal(term, type, 50, page), 7000),
-      timed(searchKitsuPage(term, type, page, 24, signal), 7000),
+      timed(searchAllNamesIncludingNonMal(term, type, 50, page), 5000),
+      timed(searchKitsuPage(term, type, page, 20, signal), 5000),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
@@ -203,13 +218,18 @@ export default function Discover() {
     const k = kitsu.status === 'fulfilled' ? kitsu.value : null;
     if (!j && !a && !k) throw (jikan.reason || anilist.reason || kitsu.reason || new Error('search failed'));
     const total = j?.total ?? k?.total ?? a?.total ?? null;
+    const merged = filterItems([...(k?.items || []), ...(a?.items || []), ...(j?.items || [])]);
+    const refined = refineSearchResults(term, merged);
+    // refineSearchResults intentionally drops unrelated fuzzy matches. When it
+    // narrows the page, the provider's raw total (often dozens of noise hits)
+    // no longer describes what the user sees. Stop at the narrowed page when
+    // it is short, otherwise keep paginating for more exact matches.
+    const narrowed = refined.length !== merged.length;
+    const providerHasNext = !!(j?.hasNext || a?.hasNext || k?.hasNext || (total != null && total > page * 24));
     return {
-      items: filterItems([...(k?.items || []), ...(a?.items || []), ...(j?.items || [])]),
-      // A provider can report no next page after a rate-limit while its total
-      // still has thousands of matches. Keep paginating until that total is
-      // reached instead of stopping the search after the first few batches.
-      hasNext: !!(j?.hasNext || a?.hasNext || k?.hasNext || (total != null && total > page * 24)),
-      total,
+      items: refined,
+      hasNext: refined.length === 0 ? false : narrowed ? refined.length >= 20 : providerHasNext,
+      total: narrowed ? refined.length : total,
       jikanUnavailable: !j,
     };
   }, [search, type]);
@@ -286,7 +306,7 @@ export default function Discover() {
         setTotalResults(total ?? null);
         setCurrentPage(2);
         // Jikan being down must not freeze the other providers' pagination.
-        setMoreFailed(!!jikanUnavailable && !hasNext);
+        setMoreFailed(!!jikanUnavailable && hasNext);
         setLoading(false);
       })
       .catch(err => {
@@ -324,12 +344,13 @@ export default function Discover() {
       });
       if (newItems.length) setItems(prev => [...prev, ...newItems]);
       else if (!items.length) {
+        if (!hasNext) { setHasMore(false); setMoreFailed(false); return; }
         // Keep the same page so the retry button asks for it again.
         setMoreFailed(true);
         return;
       }
       if (total != null) setTotalResults(prev => (prev == null ? total : Math.max(prev, total)));
-      if (jikanUnavailable && !hasNext) {
+      if (jikanUnavailable && hasNext) {
         // Keep currentPage so the retry asks for the same page from Jikan.
         setMoreFailed(true);
         return;

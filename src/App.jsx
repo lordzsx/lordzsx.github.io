@@ -184,7 +184,8 @@ const AuthenticatedApp = () => {
           <Route path="/dashboard" element={<AccountHub />} />
           <Route path="/discover" element={<Discover />} />
           <Route path="/discover/section/:mode" element={<DiscoverSectionPage />} />
-          <Route path="/discover/:type/al/:id" element={<ExternalWorkDetail />} />
+          <Route path="/discover/:type/al/:id" element={<ExternalWorkDetail source="al" />} />
+          <Route path="/discover/:type/md/:id" element={<ExternalWorkDetail source="md" />} />
           <Route path="/discover/:type/:id" element={<AnimeDetail />} />
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/activity" element={<ActivityLog />} />

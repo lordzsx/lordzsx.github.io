@@ -6,7 +6,7 @@ import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
 import { mangaKind, typeLabelAr } from '@/lib/workKind';
 import { isBlocked } from '@/lib/contentFilter';
-import { isMalWorkId } from '@/lib/workId';
+import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 
 const ANIME_TYPE_AR = { TV: 'مسلسل', Movie: 'فلم', OVA: 'OVA', ONA: 'ONA', Special: 'خاصة', Music: 'موسيقى', 'TV Special': 'خاصة' };
@@ -29,6 +29,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
   if (!item || isBlocked(item)) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
   const kind = type === 'manga' ? mangaKind(item) : null;
+  const workId = item.workId || item.mal_id || item.malId;
   return (
     <PosterCard
       image={getBestImage(item.images)}
@@ -41,19 +42,15 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       newLabel={newLabel}
       overlayTitle={overlayTitle}
       index={index}
-      onPointerDown={() => { if (item.mal_id) prefetchDetail(type, item.mal_id, item); }}
+      onPointerDown={() => { if (workId && /^\d+$/.test(String(workId))) prefetchDetail(type, workId, item); }}
       onLongPress={() => openQuickActions(item, type)}
       selectItem={item}
       selectSection={type}
-      libraryId={item.mal_id || item.malId}
+      libraryId={workId}
       librarySection={type}
       onClick={onClick || (() => {
-        if (item.mal_id) { navigate(`/discover/${type}/${item.mal_id}`); return; }
-        // A work with no MAL page (item.workId === 'al:<id>') still gets a
-        // detail page, sourced from AniList/MangaDex directly.
-        if (item.workId && !isMalWorkId(item.workId) && item.aniListId) {
-          navigate(`/discover/${type}/al/${item.aniListId}`);
-        }
+        if (workId) { navigate(detailPathFor(type, workId)); return; }
+        if (item.aniListId) navigate(`/discover/${type}/al/${item.aniListId}`);
       })}
     />
   );

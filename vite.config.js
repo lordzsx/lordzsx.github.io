@@ -25,6 +25,7 @@ export default defineConfig({
   logLevel: 'error',
   plugins: [react(), versionFile()],
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
+  server: { allowedHosts: ['.prod-runtime.all-hands.dev', 'localhost'] },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   build: {
     chunkSizeWarningLimit: 1500,

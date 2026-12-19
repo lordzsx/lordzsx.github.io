@@ -55,7 +55,7 @@ const WORK_FIELDS = `
   averageScore meanScore popularity favourites
   nextAiringEpisode{ episode airingAt }
   trailer{ id site thumbnail }
-  streamingEpisodes{ title thumbnail }
+  streamingEpisodes{ title thumbnail url site }
   stats{ scoreDistribution{ score amount } statusDistribution{ status amount } }
   relations{ edges{ relationType node{ id idMal type format status title{ romaji english } coverImage{ large } startDate{ year } episodes chapters isAdult } } }
 `;
@@ -107,7 +107,7 @@ export function episodeTitles(bundle) {
   const out = {};
   for (const e of bundle?.streamingEpisodes || []) {
     const m = String(e.title || '').match(/Episode\s+(\d+)\s*[-–:]\s*(.+)$/i);
-    if (m) out[Number(m[1])] = { title: m[2].trim(), thumb: e.thumbnail || null };
+    if (m) out[Number(m[1])] = { title: m[2].trim(), thumb: e.thumbnail || null, url: e.url || null, site: e.site || null };
   }
   return out;
 }

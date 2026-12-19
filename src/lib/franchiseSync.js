@@ -1,5 +1,6 @@
 import { getSection, addItem, updateItem, addNotification } from './storage';
 import { getFranchise, franchiseKey } from './anilistWork';
+import { isMalWorkId } from './workId';
 
 const FLAG = 'zord_franchise_backfill_v1';
 const COVERED = 'zord_franchise_bf_covered';
@@ -33,7 +34,7 @@ export async function runFranchiseBackfill() {
   let added = 0, fails = 0, completed = true;
   try {
     for (const sec of ['anime', 'manga']) {
-      const seeds = getSection(sec).filter(i => i.malId).map(i => String(i.malId));
+      const seeds = getSection(sec).filter(i => i.malId && isMalWorkId(i.malId)).map(i => String(i.malId));
       for (const malId of seeds) {
         const ck = `${sec}:${malId}`;
         if (covered.has(ck)) continue;

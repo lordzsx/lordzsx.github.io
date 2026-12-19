@@ -18,7 +18,7 @@ import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Settings, Monitor, Play, Pause, RotateCcw,
-  Volume2, VolumeX, Maximize, Minimize, AlertCircle,
+  Volume2, VolumeX, Maximize, Minimize,
   ChevronLeft, ChevronRight, List, X, Sparkles, PictureInPicture2,
   RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
   FolderOpen, CloudOff, Repeat,
@@ -792,8 +792,11 @@ export default function VideoPlayer({
 
         {failure && !loadingVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir={dir}>
-            <span className="w-16 h-16 rounded-full flex items-center justify-center" style={{ background: `${ACCENT}1f` }}>
-              {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} /> : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} /> : <AlertCircle size={30} style={{ color: ACCENT }} />}
+            <span className={`rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035]' : 'w-16 h-16'}`}
+              style={failure.kind === 'none' ? undefined : { background: `${ACCENT}1f` }}>
+              {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} />
+                : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} />
+                  : <Play size={40} className="text-white/25" />}
             </span>
             {failure.kind === 'permission' ? (
               <>

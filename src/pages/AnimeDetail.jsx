@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } fro
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang } from '../lib/mangadex';
+import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
@@ -61,20 +61,22 @@ import { getDisplayTitle } from '../lib/titleSystem';
 import { otherSourcesFor } from '../lib/sources';
 import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
-import { Search, ArrowUpDown } from 'lucide-react';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import { scopedMigrate } from '../lib/accountScope';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
+import ChapterPanel from '../components/work/ChapterPanel';
+import WorkTitles from '../components/work/WorkTitles';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
 import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
-import { BarChart3, Check, ListChecks, X } from 'lucide-react';
+import { BarChart3 } from 'lucide-react';
+import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
 
 // Release status label for both anime (Jikan "… Airing") and
 // manga / manhwa / manhua (Jikan "Publishing", "Finished", …). Pure display
@@ -199,6 +201,7 @@ export default function AnimeDetail() {
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
+  const [seasonNumber, setSeasonNumber]     = useState(null);   // anime season number (for finale labels)
   const [marks, setMarksState]              = useState(() => getMarks(type, id));
   const [franchiseAsk, setFranchiseAsk]     = useState(null);   // status just chosen → popup
   const [curEp, setCurEp]                   = useState(deepEpisode || 1);
@@ -210,17 +213,13 @@ export default function AnimeDetail() {
 
   // ── Manga reader state ──────────────────────────────────────────────────────
   const [mdxId, setMdxId]                   = useState(null);      // MangaDex UUID
+  const [mdxTitle, setMdxTitle]             = useState('');        // MangaDex's popular English title
   const [mdxChapters, setMdxChapters]       = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [chaptersError, setChaptersError]   = useState(null);
   const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
   // Chapter language: chosen inside the reader / Settings; "auto" follows the app language.
   const [chLang, setChLang] = useState(chapterLang);
-  const [chSearch, setChSearch] = useState('');
-  const [chNewestFirst, setChNewestFirst] = useState(true);
-  const [chShown, setChShown] = useState(80);
-  const [mangaBulkOpen, setMangaBulkOpen] = useState(false);
-  const [mangaBulkNum, setMangaBulkNum] = useState('');
   const [startPage, setStartPage] = useState(0);
   const [readerPages, setReaderPages]       = useState([]);
   const [readerOpen, setReaderOpen]         = useState(false);
@@ -265,10 +264,9 @@ export default function AnimeDetail() {
     setTranslating(false);
     setReaderOpen(false);
     setCurrentChapterIdx(0);
-    setChSearch('');
-    setChShown(80);
     setRelations([]);
     setMdxId(null);
+    setMdxTitle('');
     setMdxChapters([]);
     setChaptersError(null);
 
@@ -386,8 +384,32 @@ export default function AnimeDetail() {
     item?.title, item?.title_english, item?.title_romaji,
     ...(Array.isArray(item?.title_synonyms) ? item.title_synonyms : []),
     ...(Array.isArray(bundle?.synonyms) ? bundle.synonyms : []),
-    getDisplayTitle(item || {}), item?.title_japanese,
-  ].filter(Boolean))], [item, bundle]);
+    getDisplayTitle(item || {}, { mangaDexTitle: mdxTitle }), item?.title_japanese,
+  ].filter(Boolean))], [item, bundle, mdxTitle]);
+
+  // Merge AniList's authoritative titles into the MAL record before display,
+  // so a Chinese/Korean work always shows its English/popular name while the
+  // MAL title stays available as an alternate.
+  const titleItem = useMemo(() => (item ? {
+    ...item,
+    title: bundle?.title?.romaji || item.title,
+    title_english: bundle?.title?.english || item.title_english,
+    title_romaji: bundle?.title?.romaji || item.title_romaji,
+    title_japanese: bundle?.title?.native || item.title_japanese,
+    title_synonyms: [...new Set([...(item.title_synonyms || []), ...(bundle?.synonyms || [])])],
+    countryOfOrigin: bundle?.countryOfOrigin || item.countryOfOrigin || item._country,
+    type: bundle?.type === 'MANGA'
+      ? (bundle?.countryOfOrigin === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(bundle?.countryOfOrigin) ? 'Manhua' : item.type)
+      : item.type,
+  } : item), [item, bundle]);
+
+  useEffect(() => {
+    let on = true;
+    setSeasonNumber(null);
+    if (!isAnime || !bundle) return () => { on = false; };
+    resolveSeasonNumber(bundle).then(n => { if (on) setSeasonNumber(n); }).catch(() => {});
+    return () => { on = false; };
+  }, [isAnime, bundle]);
 
   useEffect(() => {
     if (isAnime || !item?.title || notReleased(item.status)) return;
@@ -407,6 +429,7 @@ export default function AnimeDetail() {
       .then(match => {
         if (!match) throw new Error(t('animeDetail.chapters.notFoundError'));
         setMdxId(match.id);
+        setMdxTitle(mangaTitles(match.attributes).primary);
         return getMangaDexChaptersAll(match.id, ['ar', 'en']).then(async (chapters) => {
           const readable = chapters.some(c => c.pages > 0 && !c.externalUrl);
           if (readable) return chapters;
@@ -448,7 +471,7 @@ export default function AnimeDetail() {
     setSourceStatus(t('animeDetail.chapters.preparingList'));
     findSourceChapters({
       sources: otherSourcesFor(isAnime ? 'anime' : 'manga'),
-      title: getDisplayTitle(item),
+      title: getDisplayTitle(titleItem),
       titles: sourceTitles,
       kind: isAnime ? 'anime' : 'manga',
       signal: ctrl.signal,
@@ -827,7 +850,7 @@ export default function AnimeDetail() {
       updateItem(section, existing.id, { status });
     } else {
       addItem(section, {
-        title: getDisplayTitle(item),
+        title: getDisplayTitle(titleItem),
         type: item.type || (isAnime ? 'تلفاز' : 'مانجا'),
         score: item.score || null,
         imageUrl: image,
@@ -845,7 +868,7 @@ export default function AnimeDetail() {
         title_japanese: item.title_japanese || '',
         synonyms: (item.title_synonyms || []).join(','),
       });
-      addNotification({ message: t('animeDetail.toast.addedToList', { title: getDisplayTitle(item), status }) });
+      addNotification({ message: t('animeDetail.toast.addedToList', { title: getDisplayTitle(titleItem), status }) });
       // Offer the rest of the series (anime ⇄ manga ⇄ movies) right away
       setFranchiseAsk(status);
     }
@@ -884,7 +907,7 @@ export default function AnimeDetail() {
   // Long-press the title → copy it to the clipboard with a tiny "Copied" hint.
   const startCopyTitle = () => {
     copyTimer.current = setTimeout(() => {
-      const txt = getDisplayTitle(item) || item.title || '';
+      const txt = getDisplayTitle(titleItem) || item.title || '';
       try { navigator.clipboard?.writeText(txt); } catch {}
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
@@ -977,6 +1000,29 @@ export default function AnimeDetail() {
   const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || '';
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
 
+  // Finale / prologue labels are computed from verified numbers only.
+  const hasSequel = hasSequelRelation(bundle);
+  const chapterTotal = Number(bundle?.chapters) || Number(item.chapters) || 0;
+  const chapterLabels = !isAnime
+    ? buildChapterLabels({ chapters: readingList, total: chapterTotal, status: bundle?.status || item.status, hasSequel })
+    : new Map();
+  const airedCount = isAnime
+    ? (airedEpisodes(bundle, item.status === 'Finished Airing' ? item.episodes : 0)
+      || (item.status === 'Finished Airing' ? item.episodes || 0 : 0))
+    : 0;
+  const episodeTotal = Number(bundle?.episodes) || Number(item.episodes) || airedCount;
+  const episodeLabels = isAnime
+    ? buildEpisodeLabels({
+      total: episodeTotal,
+      status: bundle?.status || item.status,
+      seasonNumber,
+      hasSequel,
+      titles: episodeTitles(bundle),
+    })
+    : {};
+  const cont = !isAnime ? getContinueFor('manga', String(id)) : null;
+
+
   const TABS = [
     { key: 'overview',   label: t('animeDetail.tabs.overview'), icon: Info },
     ...(isAnime  ? [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }] : []),
@@ -987,7 +1033,7 @@ export default function AnimeDetail() {
 
   const currentChapter = readingList[currentChapterIdx];
   const chapterTitle = currentChapter
-    ? `${getDisplayTitle(item)} • ${t('animeDetail.chapterWord')} ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
+    ? `${getDisplayTitle(titleItem)} • ${t('animeDetail.chapterWord')} ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
     : '';
 
   return (
@@ -1039,23 +1085,22 @@ export default function AnimeDetail() {
             {/* Right side: title + meta + actions */}
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
               className="flex-1 min-w-0 pt-1">
-              <h1 dir="auto"
-                className="text-xl font-black text-white leading-snug mb-1 no-callout tracking-tight"
+              <div
+                className="mb-2.5 no-callout"
                 style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
                 onTouchStart={startCopyTitle} onTouchEnd={cancelCopyTitle} onTouchMove={cancelCopyTitle}
                 onMouseDown={startCopyTitle} onMouseUp={cancelCopyTitle} onMouseLeave={cancelCopyTitle}
-                onContextMenu={(e) => { e.preventDefault(); const txt = getDisplayTitle(item) || item.title || ''; try { navigator.clipboard?.writeText(txt); } catch {} setCopied(true); setTimeout(() => setCopied(false), 1500); }}
+                onContextMenu={(e) => {
+                  e.preventDefault();
+                  const txt = getDisplayTitle(titleItem) || item.title || '';
+                  try { navigator.clipboard?.writeText(txt); } catch { /* clipboard unavailable */ }
+                  setCopied(true);
+                  setTimeout(() => setCopied(false), 1500);
+                }}
               >
-                {getDisplayTitle(item)}
-                {copied && <span className="mr-2 text-[10px] font-bold text-primary align-middle">{t('animeDetail.copied')}</span>}
-              </h1>
-              {(item.title_english && item.title_english !== getDisplayTitle(item)) && (
-                <div className="flex flex-wrap gap-x-2 gap-y-0.5 mb-2.5">
-                  {item.title_english && item.title_english !== getDisplayTitle(item) && (
-                    <span className="text-[11px] text-white/40">{item.title_english}</span>
-                  )}
-                </div>
-              )}
+                <WorkTitles item={titleItem} type={type} mangaDexTitle={mdxTitle} titleClassName="text-xl" />
+                {copied && <span className="text-[10px] font-bold text-primary">{t('animeDetail.copied')}</span>}
+              </div>
 
               {/* Score + badges */}
               <div className="flex items-center gap-1.5 flex-wrap mb-3.5">
@@ -1248,14 +1293,14 @@ export default function AnimeDetail() {
 
         {/* ── EPISODES (Anime) ── */}
         {activeTab === 'episodes' && isAnime && (() => {
-          const aired = airedEpisodes(bundle, item.status === 'Finished Airing' ? item.episodes : 0) || (item.status === 'Finished Airing' ? item.episodes || 0 : 0);
+          const aired = airedCount;
           return (
             <div className="mb-8">
               <div id="zord-player-anchor" className="rounded-3xl shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
                 <Suspense fallback={<PlayerFallback />}>
                 <VideoPlayer
                   malId={String(id)}
-                  animeTitle={item.title}
+                  animeTitle={getDisplayTitle(titleItem)}
                   genre={item.genres?.map(g => g.name).join(', ') || item.genre || ''}
                   imageUrl={image}
                   totalEpisodes={aired || item.episodes || null}
@@ -1267,11 +1312,11 @@ export default function AnimeDetail() {
                 />
                 </Suspense>
               </div>
-              <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} current={curEp}
+              <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                 onPlay={openEpisode}
                 sourceLoading={sourceLoading} sourceStatus={sourceStatus}
                 onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
-              <OfficialWatch malId={String(id)} title={getDisplayTitle(item)} episodeCount={aired || item.episodes || null} />
+              <OfficialWatch malId={String(id)} title={getDisplayTitle(titleItem)} episodeCount={aired || item.episodes || null} />
             </div>
           );
         })()}
@@ -1305,120 +1350,26 @@ export default function AnimeDetail() {
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.noneAvailable')}</p>
                 <p className="text-muted-foreground/60 text-xs mt-1">{t('animeDetail.chapters.tryOfficialTab')}</p>
               </div>
-            ) : (() => {
-              const cont = getContinueFor('manga', String(id));
-              const q = chSearch.trim().toLowerCase();
-              const ordered = chNewestFirst ? [...readingList].reverse() : readingList;
-              const filtered = q ? ordered.filter(c => String(c.chapter ?? '').startsWith(q) || (c.title || '').toLowerCase().includes(q)) : ordered;
-              const visible = filtered.slice(0, chShown);
-              const anyReadable = readingList.some(c => c.pages > 0 && !c.externalUrl && !c.gap);
-              const hasPublicSource = mangaSourceMap.size > 0;
-              const readCount = readingList.filter(c => c.chapter != null && marks.has(String(c.chapter))).length;
-              const contIdx = cont ? readingList.findIndex(c => c.id === cont.chapterId || (c.chapter != null && String(c.chapter) === String(cont.number))) : -1;
-              const chapterNums = readingList.map(c => Number(c.chapter)).filter(Number.isFinite);
-              const minCh = chapterNums.length ? Math.min(...chapterNums) : 1;
-              const maxCh = chapterNums.length ? Math.max(...chapterNums) : 1;
-              const bulkValue = Math.max(0, parseInt(mangaBulkNum, 10) || 0);
-              return (
-                <div className="space-y-3">
-                  {!anyReadable && hasPublicSource && (
-                    <div className="flex items-start gap-2 p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/25">
-                      <CheckCircle2 size={15} className="text-emerald-300 flex-shrink-0 mt-0.5" />
-                      <p className="text-[11.5px] leading-relaxed text-emerald-100/90">
-                        {t('animeDetail.chapters.publicSourceNote')}
-                      </p>
-                    </div>
-                  )}
-                  {!anyReadable && !hasPublicSource && (
-                    <div className="flex items-start gap-2 p-3 rounded-xl bg-orange-500/10 border border-orange-500/25">
-                      <AlertCircle size={15} className="text-orange-300 flex-shrink-0 mt-0.5" />
-                      <p className="text-[11.5px] leading-relaxed text-orange-100/90">
-                        {t('animeDetail.chapters.officialOnlyNote')}
-                      </p>
-                    </div>
-                  )}
-                  {/* One bar: search + order + start */}
-                  <div className="flex items-center gap-1.5">
-                    <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
-                      <Search size={14} className="text-white/50 flex-shrink-0" />
-                      <input value={chSearch} onChange={e => { setChSearch(e.target.value); setChShown(80); }} inputMode="search"
-                        placeholder={t('animeDetail.chapters.searchPlaceholder', { n: readingList.length })}
-                        className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
-                    </label>
-                    <button onClick={() => setChNewestFirst(v => !v)} aria-label={t('animeDetail.aria.sortChapters')}
-                      className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
-                      <ArrowUpDown size={13} /> {chNewestFirst ? t('animeDetail.chapters.newest') : t('animeDetail.chapters.oldest')}
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between gap-2 px-1">
-                    <p className="flex-1 min-w-0 text-[11px] text-white/45">{t('animeDetail.chapters.readCountOf', { read: readCount, total: readingList.length })}</p>
-                    <div className="flex items-center gap-1.5 flex-shrink-0">
-                      <button onClick={() => { setMangaBulkOpen(v => !v); setMangaBulkNum(String(readCount || '')); }}
-                        className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
-                        <ListChecks size={12} /> {t('animeDetail.chapters.bulkMarkRead')}
-                      </button>
-                    </div>
-                  </div>
-                  {mangaBulkOpen && (
-                    <div className="rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
-                      <div className="flex items-center gap-1.5">
-                        <input value={mangaBulkNum} onChange={e => setMangaBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
-                          placeholder={t('animeDetail.chapters.bulkPlaceholder', { min: minCh, max: maxCh })}
-                          className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
-                        <button onClick={() => { if (bulkValue) markUpTo('manga', id, readingList.map(c => c.chapter), bulkValue); setMangaBulkOpen(false); }}
-                          disabled={!bulkValue}
-                          className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
-                          {t('animeDetail.chapters.bulkDoneUpTo', { n: bulkValue || '…' })}
-                        </button>
-                        <button onClick={() => setMangaBulkOpen(false)} aria-label={t('animeDetail.aria.close')} className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center"><X size={14} /></button>
-                      </div>
-                      <div className="flex gap-1.5">
-                        <button onClick={() => { markUpTo('manga', id, readingList.map(c => c.chapter), readingList[readingList.length - 1]?.chapter); setMangaBulkOpen(false); }}
-                          className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">{t('animeDetail.chapters.bulkAllDone')}</button>
-                        <button onClick={() => { clearMarks('manga', id); setMangaBulkOpen(false); }}
-                          className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">{t('animeDetail.chapters.bulkClearAll')}</button>
-                      </div>
-                    </div>
-                  )}
-
-                  <div className="grid grid-cols-1 gap-1.5">
-                    {visible.map((ch) => {
-                      const idx = readingList.indexOf(ch);
-                      const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
-                      const ext = !ch.pages && !ch.externalUrl && !src;
-                      const isCont = cont && (cont.chapterId === ch.id || (ch.chapter != null && String(ch.chapter) === String(cont.number)));
-                      const read = ch.chapter != null && marks.has(String(ch.chapter));
-                      const openRow = () => {
-                        if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);
-                        else openChapter(idx);
-                      };
-                      return (
-                        <div key={ch.id} className={`flex items-center gap-2 pr-4 pl-2 h-12 rounded-xl bg-[#161616] border transition-colors ${isCont ? 'border-red-500/60' : 'border-white/5'}`}>
-                          <button onClick={openRow} className="flex-1 min-w-0 h-full flex items-center gap-3 text-right">
-                            <span className={`flex-shrink-0 text-[13px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white'}`}>{t('animeDetail.chapterWord')} {ch.chapter ?? t('animeDetail.chapters.specialLabel')}</span>
-                            <span className={`flex-1 min-w-0 truncate text-[12px] ${read ? 'text-white/35' : 'text-white/60'}`} dir="auto">{ch.title || ''}</span>
-                            {ch.externalUrl && !src && (
-                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[8.5px] font-bold bg-white/10 text-white/65">{t('animeDetail.chapters.officialBadge')}</span>
-                            )}
-                            {ch.lang && !['ar', 'en'].includes(ch.lang) && !ext && (
-                              <span className="flex-shrink-0 px-1.5 h-4 rounded text-[9px] font-bold uppercase bg-white/10 text-white/70">{ch.lang}</span>
-                            )}
-                          </button>
-                          {ch.chapter != null && (
-                            <button onClick={() => toggleMark('manga', id, ch.chapter)} aria-label={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')} title={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
-                              className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 transition-colors ${read ? 'bg-emerald-500 text-black' : 'border border-white/20 text-transparent hover:border-white/40'}`}>
-                              <Check size={14} strokeWidth={3} />
-                            </button>
-                          )}
-                        </div>
-                      );
-                    })}
-                    {filtered.length === 0 && <p className="text-center text-xs text-white/50 py-6">{t('animeDetail.chapters.noChapterFound')}</p>}
-                    {filtered.length > visible.length && <InfiniteSentinel onHit={() => setChShown(n => n + 150)} />}
-                  </div>
-                </div>
-              );
-            })()}
+            ) : (
+              <ChapterPanel
+                chapters={readingList}
+                marks={marks}
+                labels={chapterLabels}
+                continueChapter={cont}
+                latestNumber={latestCh || null}
+                workTitle={getDisplayTitle(titleItem)}
+                cover={image}
+                emptyText={t('animeDetail.chapters.noChapterFound')}
+                onOpen={(ch, idx) => {
+                  const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
+                  if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);
+                  else openChapter(idx);
+                }}
+                onToggleMark={(ch) => toggleMark('manga', id, ch.chapter)}
+                onBulkUpTo={(n) => markUpTo('manga', id, readingList.map(c => c.chapter), n)}
+                onClearMarks={() => clearMarks('manga', id)}
+              />
+            )}
           </div>
         )}
 
@@ -1430,7 +1381,7 @@ export default function AnimeDetail() {
       </div>
 
       {/* ── Modals ── */}
-      <ImageViewer images={gallery} title={getDisplayTitle(item)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
+      <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
       {sourceOpen && (
@@ -1445,7 +1396,7 @@ export default function AnimeDetail() {
           chapters={sourceOpen.chapters || []}
           kind={isAnime ? 'anime' : 'manga'}
           preferLang={chLang}
-          title={getDisplayTitle(item)}
+          title={getDisplayTitle(titleItem)}
           titles={sourceTitles}
           malId={String(id)}
           imageUrl={image}
@@ -1468,7 +1419,7 @@ export default function AnimeDetail() {
           loading={readerLoading}
           error={readerError}
           externalUrl={readerExternal}
-          workTitle={getDisplayTitle(item)}
+          workTitle={getDisplayTitle(titleItem)}
           chapterTitle={chapterTitle}
           totalChapters={readingList.length}
           currentChapter={currentChapterIdx + 1}
@@ -1487,7 +1438,7 @@ export default function AnimeDetail() {
             if (prev?.chapter != null) setMark('manga', id, prev.chapter, true);
             if (next) {
               try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
-              saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
+              saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
                 unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1 });
             }
           }}
@@ -1504,7 +1455,7 @@ export default function AnimeDetail() {
             if (!currentChapter) return;
             if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
             try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
-            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(item), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
+            saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
           }}
           onClose={closeReader}

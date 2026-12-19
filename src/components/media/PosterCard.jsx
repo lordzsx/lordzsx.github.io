@@ -35,6 +35,7 @@ export default function PosterCard({
   onPointerDown,
   onImageError,
   overlayTitle = false,
+  release = null,
   libraryId = null,
   librarySection = 'anime',
   className = '',
@@ -139,6 +140,23 @@ export default function PosterCard({
             </div>
           ) : null}
 
+          {release?.number !== null && release?.number !== undefined && release?.number !== '' ? (
+            <div className="absolute bottom-1.5 right-1.5 flex flex-col items-end gap-1 max-w-[80%]">
+              {release.label ? (
+                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black leading-none backdrop-blur-sm border ${
+                  release.tone === 'finale' ? 'bg-amber-400/90 text-black border-amber-300'
+                    : release.tone === 'prologue' ? 'bg-red-500/90 text-white border-red-400'
+                      : 'bg-black/70 text-white border-white/20'
+                }`}>
+                  {release.label}
+                </span>
+              ) : null}
+              <span className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/80 backdrop-blur-sm text-white border border-white/15">
+                {release.unit} {release.number}
+              </span>
+            </div>
+          ) : null}
+
           {bottomRight ? (
             <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-black leading-none bg-black/70 backdrop-blur-sm text-white">
               {bottomRight}
@@ -156,6 +174,11 @@ export default function PosterCard({
           <div data-card-title className="pt-1.5 px-0.5">
             <p className="text-[11.5px] font-bold text-foreground leading-snug line-clamp-2" dir="auto">{label}</p>
             {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
+            {release?.date ? (
+              <p className="text-[9.5px] text-muted-foreground/65 mt-0.5 truncate">
+                {release.date}{release.relative ? ` • ${release.relative}` : ''}
+              </p>
+            ) : null}
           </div>
         )}
       </motion.button>

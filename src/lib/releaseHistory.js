@@ -11,6 +11,55 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.1',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'صفحة Latest مكتملة للمانجا، أسماء بديلة قابلة للفتح لكل عمل، تسميات تلقائية للمقدمة ونهاية الموسم/العمل، وقائمة حلقات للأعمال غير المدرجة في MAL.',
+      en: 'A complete manga Latest feed, expandable alternate titles for every work, automatic prologue/season-finale/series-finale labels, and episode lists for works with no MAL page.',
+    },
+    features: {
+      ar: [
+        'كل عمل أصبح له اسم رئيسي واسم ثانوي صغير تحته؛ الضغط عليه يعرض كل أسماء العمل (الإنجليزية، الروماجي، الأصلية، المرادفات) مع دمجها كلها في البحث.',
+        'تسميات ذكية على الفصل/الحلقة: Prologue أو Trailer للفصل 0، Season 3 finale لنهاية الموسم، Series finale لنهاية العمل، بالإضافة إلى Recap وExtra وEpilogue عند توفر الدلائل.',
+        'صفحة Latest تعرض فصول المانجا فعلياً، مع رقم آخر فصل على الغلاف وتاريخ نزوله والوقت المنقضي منذ نزوله.',
+        'صفحة الحلقات أصبحت بعرضين: شبكة أرقام مضغوطة وقائمة تفصيلية، مع الحلقة الحالية وأزرار السابق/التالي والبحث والفلاتر.',
+        'الأعمال الموجودة في AniList فقط أصبح لها قائمة حلقات كاملة، وروابط الحلقات الرسمية عند توفرها.',
+        'تحسين تخطيط صفحة Latest وتبويباتها وتوحيد شكلها مع بقية التطبيق.',
+      ],
+      en: [
+        'Every work now has a primary title with a smaller alternate title beneath it; tapping it opens the full list of names (English, romaji, native, synonyms), all merged into search.',
+        'Automatic chapter/episode labels: Prologue or Trailer for chapter 0, Season 3 finale for a season ending, Series finale for a work ending, plus Recap, Extra and Epilogue when the data supports it.',
+        'The Latest page now actually shows manga chapters, with the newest chapter number stamped on the cover plus its release date and relative age.',
+        'The episode page has two views: a compact number grid and a detailed list, with the current episode, previous/next controls, search and filters.',
+        'AniList-only works now get a full episode list and official episode links when available.',
+        'Polish for the Latest page layout, tabs and overall consistency with the rest of the app.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'التمرير أصبح محفوظاً عند التنقل بين الصفحات، وعند تحديث الصفحة، وعند الرجوع إلى الموقع بعد الخروج منه.',
+        'البحث في Discover أصبح أدق: لا يظهر إجمالي وهمي، ولا زر Retry أو مؤشر تحميل لا نهائي بعد نتيجة بحث مطابقة.',
+      ],
+      en: [
+        'Scroll position is now kept across page navigation, page refreshes and returning to the site after leaving it.',
+        'Discover search is more accurate: no false result totals and no stray Retry button or endless spinner after an exact search result.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'أغلفة المانجا الفاشلة من MangaDex تنتقل تلقائياً إلى MAL ثم AniList بدل بقاء بطاقة فارغة.',
+        'إصلاح اتجاه صفوف الصفحة الرئيسية في الواجهة الإنجليزية، ودعم فتح الأعمال غير المدرجة في MAL من تلك الصفوف.',
+        'إزالة تكرار بطاقات Latest ومنع ظهور أرقام/تواريخ خاطئة للأعمال بدون MAL.',
+      ],
+      en: [
+        'Failed MangaDex manga covers now fall back to MAL and then AniList instead of leaving an empty card.',
+        'Fixed Home row direction in the English UI and enabled opening no-MAL works from those rows.',
+        'Removed duplicate Latest cards and prevented incorrect numbers/dates for works without a MAL id.',
+      ],
+    },
+  },
+  {
     version: '2.12.0',
     date: '2026-12-19',
     status: 'published',

@@ -17,6 +17,7 @@
  */
 
 import { canViewAdult } from './contentFilter';
+import { aniListWorkId } from './workId';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 
@@ -375,12 +376,21 @@ function recentItemsFrom(all) {
   const seen = new Set();
   const items = [];
   for (const s of ordered) {
-    if (!s.media || (!canViewAdult() && s.media.isAdult) || !s.media.idMal) continue; // need a MAL id
+    if (!s.media || (!canViewAdult() && s.media.isAdult)) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item) continue;
+    // A work AniList knows but MAL never listed still has a real episode
+    // release. Give it an al:<id> workId (see workId.js) instead of dropping
+    // it from Latest; ReleaseCard routes that to ExternalWorkDetail.
+    if (!item.mal_id) {
+      item.mal_id = aniListWorkId(s.media.id);
+      item.malId = item.mal_id;
+      item.workId = item.mal_id;
+    }
     item.nextEpisode = s.episode; // the episode that just aired (verified)
     item._airedAt = s.airingAt;
+    item.releasedAt = new Date(s.airingAt * 1000).toISOString();
     seen.add(s.media.id);
     items.push(item);
   }

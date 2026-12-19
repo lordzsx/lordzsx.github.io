@@ -1,5 +1,4 @@
 import { useCallback } from 'react';
-import { Play, BookMarked } from 'lucide-react';
 import LiveGrid from './LiveGrid';
 import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
@@ -22,17 +21,17 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
   );
 
   const renderCard = (item, i) => {
-    const num = isAnime ? (item.nextEpisode || item.episodes) : (item.latestChapter || item.chapters);
+    const num = isAnime
+      ? (item.nextEpisode ?? null)
+      : (item.latestChapter ?? item.releaseChapter ?? null);
+    const workKey = item.workId || item.mal_id || item.malId || item.id;
     return (
       <ReleaseCard
-        key={String(item.mal_id)}
+        key={String(workKey)}
         item={item}
         index={i}
         section={mediaType}
-        badgeKey={isAnime ? `ep_${item.mal_id}_${num || 0}` : `ch_${item.mal_id}_${num || 0}`}
-        badge={isAnime
-          ? <><Play size={9} className="text-crimson" fill="currentColor" /><span className="text-[10px] font-bold text-crimson">{num ? `EP ${num}` : 'EP'}</span></>
-          : <><BookMarked size={9} className="text-crimson" /><span className="text-[10px] font-bold text-crimson">{num ? `CH ${num}` : 'CH'}</span></>}
+        badgeKey={isAnime ? `ep_${workKey}_${num || 0}` : `ch_${workKey}_${num || 0}`}
       />
     );
   };
@@ -41,7 +40,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     <LiveGrid
       key={`eps-${mediaType}`}
       clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
-      cacheKey={`latest:eps:${mediaType}`}
+      cacheKey={`latest:eps:${mediaType}:v2`}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

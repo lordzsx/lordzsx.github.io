@@ -15,6 +15,7 @@ import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
 const ANIME_TYPE_KEY = { TV: 'anime.type.tv', MOVIE: 'anime.type.movie', OVA: 'anime.type.ova', ONA: 'anime.type.ona', SPECIAL: 'anime.type.special', TV_SHORT: 'anime.type.tvshort' };
 const formatMeta = (it, t) => {
@@ -179,6 +180,7 @@ function FeaturedHero({ items }) {
 // ─── Home page ───────────────────────────────────────────────────────────────
 export default function Home() {
   const { t, dir } = useLang();
+  useScrollRestoration('home');
   const sel = useBulkSelection();
   const [heroItems, setHeroItems] = useState([]);
   const [newEps, setNewEps] = useState([]);

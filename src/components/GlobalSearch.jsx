@@ -5,7 +5,7 @@ import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
 import { filterItems, canViewAdult, adultGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { searchCatalogBoth } from '../lib/searchCatalog';
-import { isMalWorkId } from '../lib/workId';
+import { detailPathFor } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { expandSearchTerm } from '../lib/searchAliases';
 import { prefetchDetail } from '../lib/prefetch';
@@ -97,7 +97,10 @@ export default function GlobalSearch({ open, onClose }) {
         // knows but MAL never listed (tagged al:<id>) instead of dropping it.
         // Adult genres stay excluded until the authorized account unlocks them.
         const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
-        const { anime, manga } = await searchCatalogBoth(v, { extraJikanQuery: safeQ });
+        const { anime, manga } = await Promise.race([
+          searchCatalogBoth(v, { extraJikanQuery: safeQ }),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 5500)),
+        ]);
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
         setAnimeResults(filterItems(anime));
         setMangaResults(filterItems(manga));
@@ -115,6 +118,7 @@ export default function GlobalSearch({ open, onClose }) {
         if (reqIdRef.current !== reqId) return;
         // A network failure is not "no results" — show a retry instead.
         setAnimeResults([]); setMangaResults([]); setCharResults([]);
+        console.error('GlobalSearch failed', err);
         setError(true);
         setLoading(false);
       }
@@ -233,7 +237,7 @@ export default function GlobalSearch({ open, onClose }) {
                       <div className="space-y-1">
                         {animeResults.map(item => (
                           <ResultRow key={item.workId} item={item} type="anime" onGo={goTo} t={t}
-                            entry={libIndex.get(libraryKey('anime', item.mal_id))} />
+                            entry={libIndex.get(libraryKey('anime', item.workId || item.mal_id))} />
                         ))}
                       </div>
                       <button
@@ -255,7 +259,7 @@ export default function GlobalSearch({ open, onClose }) {
                       <div className="space-y-1">
                         {mangaResults.map(item => (
                           <ResultRow key={item.workId} item={item} type="manga" onGo={goTo} t={t}
-                            entry={libIndex.get(libraryKey('manga', item.mal_id))} />
+                            entry={libIndex.get(libraryKey('manga', item.workId || item.mal_id))} />
                         ))}
                       </div>
                       <button
@@ -332,8 +336,11 @@ function ResultRow({ item, type, onGo, entry, t }) {
     : item.type || t('search.type.animeDefault');
   return (
     <button
-      onPointerDown={() => { if (item.mal_id) prefetchDetail(type, item.mal_id, item); }}
-      onClick={() => onGo(isMalWorkId(item.workId) ? `/discover/${type}/${item.mal_id}` : `/discover/${type}/al/${item.aniListId}`)}
+      onPointerDown={() => {
+        const numeric = item.mal_id && /^\d+$/.test(String(item.mal_id));
+        if (numeric) prefetchDetail(type, item.mal_id, item);
+      }}
+      onClick={() => onGo(detailPathFor(type, item.workId || item.mal_id))}
       className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/20 transition-colors text-right touch-manipulation"
     >
       <div className="w-10 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20">

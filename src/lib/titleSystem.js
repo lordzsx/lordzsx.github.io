@@ -26,39 +26,110 @@ function titleLang() {
 }
 if (typeof window !== 'undefined') window.addEventListener('zord_appearance', () => { _titleLang = null; });
 
-export function getDisplayTitle(item = {}) {
-  item = item || {};
-  // Non-Japanese comics (manhwa / manhua) always show their English name
+/**
+ * A small, verified override table for Chinese/Korean works whose most-famous
+ * English name differs from the one MAL/AniList stores as `title_english`.
+ * AniList's English title for "Magic Emperor" is still "The Devil Butler";
+ * MangaDex and every reader community call it "Magic Emperor". Keeping the
+ * popular name first and the official one as an alternate is what Comix does.
+ * Keys are normalised (lowercase, punctuation-free).
+ */
+const POPULAR_TITLE_OVERRIDES = {
+  'the devil butler': 'Magic Emperor',
+  'devil butler': 'Magic Emperor',
+  'mo huang da guanjia': 'Magic Emperor',
+  'magic emperor': 'Magic Emperor',
+  'housekeeper is the magic emperor': 'Magic Emperor',
+  'demon king steward': 'Magic Emperor',
+  'demonic emperor': 'Magic Emperor',
+};
+
+const normalizeTitleKey = (s = '') => String(s)
+  .toLowerCase()
+  .normalize('NFKD')
+  .replace(/[\u0300-\u036f]/g, '')
+  .replace(/[^\p{L}\p{N}\s]/gu, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
+function isAsianComic(item = {}) {
   const kind = String(item.type || '').toLowerCase();
   const country = String(item.countryOfOrigin || item._country || '').toUpperCase();
-  if (kind === 'manhwa' || kind === 'manhua' || ['KR', 'CN', 'TW'].includes(country)) {
-    const en = (item.title_english || '').trim();
-    if (en) return en;
+  return kind === 'manhwa' || kind === 'manhua' || ['KR', 'CN', 'TW'].includes(country);
+}
+
+/** Popular English name for a known Chinese/Korean work, or ''. */
+export function popularTitleOverride(item = {}) {
+  for (const t of collectSearchTitles(item)) {
+    const hit = POPULAR_TITLE_OVERRIDES[normalizeTitleKey(t)];
+    if (hit) return hit;
   }
-  const pref = titleLang();
-  if (pref === 'english') { const en = (item.title_english || '').trim(); if (en) return en; }
-  // MAL's `title` is the curated primary name — the official / most-famous one.
-  // For Japanese works this is Romaji or English (whichever MAL ranks primary);
-  // for Korean manhwa / Chinese manhua it is already the English name.
-  // Fallback to the official English title, then the native Japanese name.
-  const main = (item.title || '').trim();
-  if (main) return main;
-  const en = (item.title_english || '').trim();
-  if (en) return en;
-  return (item.title_romaji || '').trim() || (item.title_japanese || '').trim() || '';
+  return '';
+}
+
+export function getDisplayTitle(item = {}, opts = {}) {
+  return getTitleInfo(item, opts).primary;
+}
+
+/**
+ * The primary name plus the best "second name" for the detail-page header
+ * (the alternate/English/native name readers also know the work by).
+ */
+export function getTitleInfo(item = {}, opts = {}) {
+  item = item || {};
+  const all = collectSearchTitles(item);
+  const extra = [opts.mangaDexTitle, item.popularTitle].filter(Boolean);
+  for (const t of extra) if (!all.some(x => normalizeTitleKey(x) === normalizeTitleKey(t))) all.unshift(t);
+
+  let primary = '';
+  if (isAsianComic(item)) {
+    // English name first (never the Chinese/Korean native title), and the
+    // most-famous English name when we have verified data for it.
+    primary = popularTitleOverride(item)
+      || (opts.mangaDexTitle || '').trim()
+      || (item.popularTitle || '').trim()
+      || (item.title_english || '').trim()
+      || (item.title || '').trim();
+  } else {
+    const pref = titleLang();
+    if (pref === 'english') { primary = (item.title_english || '').trim(); }
+    if (!primary) primary = (item.title || '').trim();
+    if (!primary) primary = (item.title_english || '').trim();
+    if (!primary) primary = (item.title_romaji || '').trim() || (item.title_japanese || '').trim();
+  }
+  if (!primary) primary = all[0] || '';
+
+  const key = normalizeTitleKey(primary);
+  const secondary = all.find(t => normalizeTitleKey(t) !== key) || '';
+  const ordered = [primary, ...all.filter(t => normalizeTitleKey(t) !== key)].filter(Boolean);
+  return { primary, secondary, all: ordered.length ? ordered : [primary].filter(Boolean) };
+}
+
+/** The second name shown under the main title (empty when there is none). */
+export function getSecondaryTitle(item = {}, opts = {}) {
+  return getTitleInfo(item, opts).secondary;
+}
+
+/** Every known name, primary first, deduped case/punctuation-insensitively. */
+export function getAllTitles(item = {}, opts = {}) {
+  return getTitleInfo(item, opts).all;
 }
 
 // All known names for a work — used for search matching.
 export function collectSearchTitles(item = {}) {
+  const alt = Array.isArray(item.altTitles)
+    ? item.altTitles.flatMap(t => (t && typeof t === 'object') ? Object.values(t) : [t])
+    : [];
   const titles = [
-    item.title,
+    item.popularTitle,
     item.title_english,
+    item.title,
     item.title_japanese,
     item.title_romaji,
     ...(Array.isArray(item.title_synonyms) ? item.title_synonyms : []),
     // Local library items may store a comma-separated synonyms string
     ...(item.synonyms ? String(item.synonyms).split(',').map(s => s.trim()) : []),
-    ...(Array.isArray(item.altTitles) ? item.altTitles : []),
+    ...alt,
   ];
   return Array.from(new Set(titles.map(t => (t || '').trim()).filter(Boolean)));
 }

@@ -78,5 +78,7 @@ export function prefetchDetail(type, id, item) {
   }
   if (_warmed.has(key)) return;
   _warmed.add(key);
-  jikanGet(`/${t}/${id}`).catch(() => {});
+  // A non-MAL work's id is al:<id> / md:<uuid>; Jikan cannot resolve it, so
+  // warming that endpoint would only produce a guaranteed 404.
+  if (/^\d+$/.test(String(id))) jikanGet(`/${t}/${id}`).catch(() => {});
 }

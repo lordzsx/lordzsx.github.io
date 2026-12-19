@@ -4,6 +4,7 @@
  */
 
 import { canViewAdult } from './contentFilter';
+import { mangaDexWorkId } from './workId';
 
 const BASE = 'https://api.mangadex.org';
 const TIMEOUT_MS = 8000;
@@ -47,17 +48,23 @@ async function mdFetchJson(url) {
 }
 
 /**
- * Recently-published manga chapters (verified) — for the "Most Recent" feed.
- * Ordered by publish time desc, one card per work (most recent chapter kept),
- * with the real chapter number that just released. Only works carrying a MAL
- * id are returned (the app routes detail pages by MAL id), and content is
- * limited to safe/suggestive English scanlations. Never guesses a chapter
- * number — the value comes straight from MangaDex's chapter record.
+ * Recently-published manga chapters — for the "Most Recent" feed.
+ *
+ * MangaDex orders by publishAt by default, and publishers schedule official
+ * chapters years ahead (the feed's first page was literally 2037 rows with
+ * zero pages), which made the Latest page look permanently empty. We order by
+ * readableAt instead, then drop anything still in the future, anything with no
+ * pages and no external link, and keep one card per work (newest first).
+ *
+ * A work with no MAL cross-reference is still a real work: it gets an
+ * `md:<uuid>` workId and its own detail page instead of being thrown away.
  */
 export async function recentMangaChapters(perPage = 24, page = 1) {
   const limit = 100; // wide window; dedup by manga to one card per work
   const offset = (page - 1) * limit;
-  const url = `${BASE}/chapter?limit=${limit}&offset=${offset}&order[publishAt]=desc&translatedLanguage[]=en&contentRating[]=safe&contentRating[]=suggestive&includes[]=manga`;
+  // Arabic readers are the primary audience: an English-only feed made
+  // Arabic scanlation releases invisible on the Latest page.
+  const url = `${BASE}/chapter?limit=${limit}&offset=${offset}&order[readableAt]=desc&translatedLanguage[]=ar&translatedLanguage[]=en&contentRating[]=safe&contentRating[]=suggestive&includes[]=manga`;
   let json;
   try {
     json = await mdFetchJson(url);
@@ -65,57 +72,90 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     throw new Error('تعذّر تحميل الفصول من MangaDex — تحقق من الاتصال ثم أعد المحاولة');
   }
 
+  const now = Date.now();
   const order = []; // mangaId (most recent first, deduped)
-  const meta = new Map(); // mangaId -> { malId, title, latestChapter, originalLanguage }
+  const meta = new Map(); // mangaId -> { malId, title, latestChapter, releasedAt, ... }
   for (const ch of (json.data || [])) {
+    const a = ch.attributes || {};
+    if (a.isUnavailable) continue;
+    const releasedAt = a.readableAt || a.publishAt;
+    const ts = releasedAt ? new Date(releasedAt).getTime() : 0;
+    if (!ts || ts > now) continue; // scheduled for the future — not a release yet
+    if (!(a.pages > 0) && !a.externalUrl) continue; // no readable page and no official link
+
     const manga = (ch.relationships || []).find(r => r.type === 'manga');
     if (!manga) continue;
     const mangaId = manga.id;
     if (meta.has(mangaId)) continue; // one card per work
-    const malId = manga.attributes?.links?.mal;
-    if (!malId) continue; // app routes to MAL-based detail pages
-    const title = manga.attributes?.title?.en
-      || Object.values(manga.attributes?.title || {})[0]
-      || (manga.attributes?.altTitles || []).map(o => o.en || Object.values(o)[0]).find(Boolean)
-      || 'Untitled';
+    const attrs = manga.attributes || {};
+    const malId = attrs.links?.mal ? String(attrs.links.mal) : null;
+    const titles = mangaTitles(attrs);
+    // The uploaded chapter is the release event; `lastChapter` is the highest
+    // chapter the work has reached. Use the latter for the cover number so an
+    // older chapter uploaded late can never make the card look out of date.
+    const knownLast = Number(attrs.lastChapter);
+    const latestChapter = Number.isFinite(knownLast) && knownLast > 0
+      ? String(attrs.lastChapter)
+      : (a.chapter || null);
     meta.set(mangaId, {
       malId,
-      title,
-      latestChapter: ch.attributes?.chapter || null,
-      originalLanguage: manga.attributes?.originalLanguage,
+      title: titles.primary,
+      altTitles: titles.all,
+      latestChapter,
+      releaseChapter: a.chapter || null,
+      lang: a.translatedLanguage || null,
+      releasedAt,
+      originalLanguage: attrs.originalLanguage || null,
+      year: attrs.year || null,
+      status: attrs.status || null,
+      description: attrs.description?.en || Object.values(attrs.description || {})[0] || null,
     });
     order.push(mangaId);
     if (order.length >= perPage) break;
   }
 
-  // Batch-fetch cover filenames for the collected manga (single request).
+  // Batch-fetch covers through /manga?ids[]=...&includes[]=cover_art.
+  // The dedicated /cover endpoint silently truncates large manga[] lists,
+  // which left most Latest chapter cards as letter placeholders.
   const coverMap = new Map();
-  if (order.length) {
+  for (let i = 0; i < order.length; i += 50) {
+    const chunk = order.slice(i, i + 50);
     try {
-      const coverUrl = `${BASE}/cover?limit=100&${order.map(id => `manga[]=${id}`).join('&')}`;
+      const coverUrl = `${BASE}/manga?limit=100&includes[]=cover_art&${chunk.map(id => `ids[]=${id}`).join('&')}`;
       const cjson = await mdFetchJson(coverUrl);
-      for (const c of (cjson.data || [])) {
-        const mid = (c.relationships || []).find(r => r.type === 'manga')?.id;
-        if (mid) coverMap.set(mid, c.attributes?.fileName);
+      for (const m of (cjson.data || [])) {
+        const file = (m.relationships || []).find(r => r.type === 'cover_art')?.attributes?.fileName;
+        if (file) coverMap.set(m.id, file);
       }
-    } catch {}
+    } catch { /* keep placeholders for this chunk */ }
   }
 
   const items = order.map(mangaId => {
     const m = meta.get(mangaId);
-    const coverFile = coverMap.get(mangaId);
-    const coverUrl = coverFile
-      ? `https://uploads.mangadex.org/covers/${mangaId}/${coverFile}.512.jpg`
-      : null;
+    const coverUrl = coverMap.get(mangaId) ? mdCoverUrl(mangaId, coverMap.get(mangaId)) : null;
+    const workId = m.malId || mangaDexWorkId(mangaId);
     return {
-      mal_id: m.malId,
+      mal_id: workId,
+      malId: workId,
+      workId,
+      mangaDexId: mangaId,
       id: mangaId,
       title: m.title,
+      title_english: m.title,
+      title_synonyms: m.altTitles,
+      countryOfOrigin: m.originalLanguage === 'ko' ? 'KR' : (m.originalLanguage === 'zh' || m.originalLanguage === 'zh-hk') ? 'CN' : (m.originalLanguage === 'ja' ? 'JP' : null),
+      _country: m.originalLanguage === 'ko' ? 'KR' : (m.originalLanguage === 'zh' || m.originalLanguage === 'zh-hk') ? 'CN' : null,
       images: coverUrl
         ? { jpg: { large_image_url: coverUrl, image_url: coverUrl }, webp: { large_image_url: coverUrl, image_url: coverUrl } }
         : { jpg: {}, webp: {} },
       latestChapter: m.latestChapter,
-      type: m.originalLanguage === 'ko' ? 'Manhwa' : m.originalLanguage === 'zh' ? 'Manhua' : 'Manga',
+      releaseChapter: m.releaseChapter,
+      chapterLang: m.lang,
+      releasedAt: m.releasedAt,
+      year: m.year,
+      status: m.status,
+      description: m.description,
+      type: m.originalLanguage === 'ko' ? 'Manhwa' : (m.originalLanguage === 'zh' || m.originalLanguage === 'zh-hk') ? 'Manhua' : 'Manga',
       score: null,
     };
   });
@@ -123,6 +163,83 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
   const hasNext = (json.data || []).length >= limit;
   return { items, hasNext };
 }
+
+/** English/primary title plus every known title for a MangaDex manga object. */
+export function mangaTitles(attrs = {}) {
+  const t = attrs.title || {};
+  const alt = attrs.altTitles || [];
+  const altEn = alt.map(o => o.en).find(Boolean);
+  const primary = t.en || altEn || Object.values(t)[0] || alt.flatMap(o => Object.values(o || {}))[0] || 'Untitled';
+  const all = [...new Set([t.en, ...Object.values(t), ...alt.flatMap(o => Object.values(o || {}))].filter(Boolean))];
+  return { primary, all };
+}
+
+export function mdCoverUrl(mangaId, fileName, size = 512) {
+  return `https://uploads.mangadex.org/covers/${mangaId}/${fileName}${size ? `.${size}.jpg` : ''}`;
+}
+
+/** Normalise a MangaDex manga record to the AniList/Jikan shape the app uses. */
+function mapMangaDexManga(m, coverFile) {
+  if (!m) return null;
+  const a = m.attributes || {};
+  const titles = mangaTitles(a);
+  const cover = coverFile ? mdCoverUrl(m.id, coverFile) : null;
+  const originalLanguage = a.originalLanguage || null;
+  const country = originalLanguage === 'ko' ? 'KR' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'CN' : (originalLanguage === 'ja' ? 'JP' : null);
+  const isAdult = ['erotica', 'pornographic'].includes(a.contentRating);
+  return {
+    id: m.id,
+    mangaDexId: m.id,
+    workId: mangaDexWorkId(m.id),
+    title: titles.primary,
+    title_english: titles.primary,
+    title_romaji: Object.values(a.title || {})[0] || null,
+    title_japanese: a.title?.ja || null,
+    title_synonyms: titles.all.filter(t => t !== titles.primary),
+    altTitles: titles.all,
+    description: a.description?.en || Object.values(a.description || {})[0] || null,
+    coverImage: { extraLarge: cover, large: cover, medium: cover },
+    bannerImage: null,
+    countryOfOrigin: country,
+    _country: country,
+    status: a.status || null,
+    year: a.year || null,
+    chapters: a.lastChapter ? Number(a.lastChapter) || null : null,
+    volumes: a.volumes ? Number(a.volumes) || null : null,
+    genres: (a.tags || [])
+      .filter(t => t.attributes?.group === 'genre')
+      .map(t => t.attributes?.name?.en)
+      .filter(Boolean),
+    averageScore: null,
+    isAdult,
+    type: originalLanguage === 'ko' ? 'Manhwa' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'Manhua' : 'Manga',
+    format: 'MANGA',
+  };
+}
+
+/** One MangaDex work by UUID (cover + synopsis + counts), for the md: detail page. */
+export async function getMangaDexManga(mangaId) {
+  const json = await mdFetchJson(`${BASE}/manga/${mangaId}?includes[]=cover_art`);
+  const m = json?.data;
+  if (!m) return null;
+  const coverFile = (m.relationships || []).find(r => r.type === 'cover_art')?.attributes?.fileName || null;
+  return mapMangaDexManga(m, coverFile);
+}
+
+/** Batch lookup used by the library refresher (md:<uuid> items only). */
+export async function getMangaDexMangaMany(ids = []) {
+  const out = new Map();
+  const clean = [...new Set(ids.filter(Boolean))];
+  for (let i = 0; i < clean.length; i += 100) {
+    const chunk = clean.slice(i, i + 100);
+    try {
+      const json = await mdFetchJson(`${BASE}/manga?limit=100&${chunk.map(id => `ids[]=${id}`).join('&')}`);
+      for (const m of (json?.data || [])) out.set(m.id, m);
+    } catch { /* keep existing data for this chunk */ }
+  }
+  return out;
+}
+
 
 // ─── Arabic + English chapters with scanlation groups ────────────────────────
 
@@ -190,7 +307,8 @@ export async function findMangaDexForMal(malId, titles = []) {
     const nonErotica = list.filter(m => m.attributes?.contentRating !== 'erotica');
     const plausible = nonErotica.find(m => sameWork(m, titleList));
     if (plausible) return plausible;
-    if (!malId && nonErotica[0]) return nonErotica[0];
+    // No verified match in this query: try the next known title. Returning
+    // rank #1 here used to attach a completely different work's chapters.
   }
   // Last resort: a dedicated search on the primary title, still gated by
   // the same title-similarity check -- never trust rank #1 blindly, that's
@@ -260,7 +378,7 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
     out.push({
       id: ch.id,
       chapter: a.chapter ?? null,
-      num: a.chapter != null ? parseFloat(a.chapter) : -1,
+      num: a.chapter != null ? parseFloat(a.chapter) : null,
       title: a.title || '',
       lang: a.translatedLanguage,
       group,
@@ -269,7 +387,7 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
       externalUrl: a.externalUrl || null,
     });
   }
-  return out.sort((x, y) => (y.num - x.num) || String(y.publishAt).localeCompare(String(x.publishAt)));
+  return out.sort((x, y) => ((y.num ?? -1) - (x.num ?? -1)) || String(y.publishAt).localeCompare(String(x.publishAt)));
 }
 
 /** Page URLs for a chapter (full quality or data-saver). */

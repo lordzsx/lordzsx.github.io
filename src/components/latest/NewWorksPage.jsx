@@ -63,7 +63,7 @@ export default function NewWorksPage({ mediaType, filter }) {
     const seen = new Set();
     const merged = [];
     items.forEach((it) => {
-      const key = String(it.mal_id ?? it.malId ?? '');
+      const key = String(it.workId ?? it.mal_id ?? it.malId ?? '');
       if (!key || seen.has(key)) return;
       seen.add(key);
       merged.push(it);
@@ -76,11 +76,11 @@ export default function NewWorksPage({ mediaType, filter }) {
     const soon = isUpcoming(item);
     return (
       <ReleaseCard
-        key={String(item.mal_id)}
+        key={String(item.workId ?? item.mal_id)}
         item={item}
         index={i}
         section={mediaType}
-        badgeKey={`new_${item.mal_id}`}
+        badgeKey={`new_${item.workId ?? item.mal_id}`}
         badge={soon
           ? <span className="text-[10px] font-bold text-neon">{t('newWorksPage.comingSoon')}</span>
           : item.year
@@ -93,7 +93,7 @@ export default function NewWorksPage({ mediaType, filter }) {
   return (
     <LiveGrid
       key={`new-${mediaType}`}
-      cacheKey={`latest:new4:${mediaType}`}
+      cacheKey={`latest:new5:${mediaType}`}
       clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
       fetchFn={fetchFn}
       refreshMs={180000}

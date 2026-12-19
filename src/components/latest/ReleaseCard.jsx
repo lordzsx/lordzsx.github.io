@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { typeLabelAr } from '@/lib/workKind';
 import { useNavigate } from 'react-router-dom';
 import { getBestImage } from '@/lib/imageUtils';
@@ -10,61 +10,126 @@ import { prefetchDetail } from '@/lib/prefetch';
 import PosterCard from '@/components/media/PosterCard';
 import { useLang } from '../../lib/i18n';
 import { detailPathFor } from '@/lib/workId';
+import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
+import { labelForRelease, labelText } from '@/lib/releaseLabels';
+
+async function anilistCoverFor(item, section) {
+  const title = getDisplayTitle(item) || (typeof item.title === 'string' ? item.title : '');
+  if (!title) return null;
+  const [{ searchAllNamesIncludingNonMal }, { collectSearchTitles, normalizeForSearch }] = await Promise.all([
+    import('@/lib/anilistWork'),
+    import('@/lib/titleSystem'),
+  ]);
+  const res = await searchAllNamesIncludingNonMal(title, section, 5, 1);
+  const target = normalizeForSearch(title);
+  const hit = (res?.items || []).find(it => collectSearchTitles(it).some(t => normalizeForSearch(t) === target))
+    || res?.items?.[0];
+  return getBestImage(hit?.images)
+    || (typeof hit?.cover === 'string' ? hit.cover : null)
+    || null;
+}
 
 /**
  * The card used by every Latest page (episodes, new works, following).
- * It is the shared PosterCard, so it looks identical to Home / Discover / Seasons.
+ * It is the shared PosterCard, so it looks identical to Home / Discover / Seasons,
+ * with the latest chapter/episode number stamped on the cover and the release
+ * date + age under the title.
  */
 export default function ReleaseCard({ item, section = 'anime', badge = null, badgeKey, index = 0, onClick }) {
   const navigate = useNavigate();
   const { lang } = useLang();
-  const malId = item.mal_id || item.malId;
+  const workId = item.workId || item.mal_id || item.malId;
   const image = getBestImage(item.images) || item.imageUrl;
-  // A MangaDex cover that fails to load falls back to the Jikan/AniList cover
-  // looked up by the work's MAL id.
+  // MangaDex's image host sometimes refuses the request (or the feed row has
+  // no cover at all), so each failed image walks a chain of alternate sources:
+  // MAL/Jikan -> MangaDex by id -> AniList title search. The tried set stops
+  // the chain from retrying a URL that already failed.
   const [imgSrc, setImgSrc] = useState(image);
-  const fallbackRef = useRef(false);
-  useEffect(() => { setImgSrc(image); fallbackRef.current = false; }, [image]);
-  const handleImgError = async () => {
-    // A non-MAL work's "malId" is an al:<id> workId, not something Jikan can
-    // look up -- skip the doomed network call and just keep the placeholder.
-    if (fallbackRef.current || !malId || !/^\d+$/.test(String(malId))) return;
-    fallbackRef.current = true;
-    try {
-      const json = await jikanGet(`/${section === 'manga' ? 'manga' : 'anime'}/${malId}`);
-      const fb = getBestImage(json?.data?.images);
-      if (fb) setImgSrc(fb);
-    } catch { /* keep the letter placeholder */ }
-  };
+  const triedRef = useRef(new Set(image ? [image] : []));
+  useEffect(() => {
+    setImgSrc(image);
+    triedRef.current = new Set(image ? [image] : []);
+  }, [image]);
+
+  const tryFallback = useCallback(async () => {
+    const accept = (url) => {
+      if (!url || triedRef.current.has(url)) return false;
+      triedRef.current.add(url);
+      setImgSrc(url);
+      return true;
+    };
+    if (/^\d+$/.test(String(workId || ''))) {
+      try {
+        const json = await jikanGet(`/${section === 'manga' ? 'manga' : 'anime'}/${workId}`);
+        if (accept(getBestImage(json?.data?.images))) return;
+      } catch { /* next source */ }
+    }
+    if (item.mangaDexId) {
+      try {
+        const { getMangaDexManga } = await import('@/lib/mangadex');
+        const m = await getMangaDexManga(item.mangaDexId);
+        if (accept(m?.coverImage?.extraLarge || m?.coverImage?.large)) return;
+      } catch { /* next source */ }
+    }
+    try { accept(await anilistCoverFor(item, section)); } catch { /* keep placeholder */ }
+  }, [item, section, workId]);
+
+  useEffect(() => {
+    if (!image) tryFallback();
+  }, [image, tryFallback]);
+
   const isNew = useNewBadge(badgeKey);
 
   const open = () => {
     if (onClick) return onClick(item);
-    if (malId) {
-      navigate(detailPathFor(section, malId), {
+    if (workId) {
+      navigate(detailPathFor(section, workId), {
         state: { autoTab: section === 'anime' ? 'episodes' : 'chapters' },
       });
     }
   };
 
   const meta = [typeLabelAr(item, lang), item.year].filter(Boolean).join(' • ');
+  const releasedAt = item.releasedAt
+    || item.publishAt
+    || item.readableAt
+    || item.airedAt
+    || (item._airedAt ? item._airedAt * 1000 : null);
+  const number = item.nextEpisode ?? item.latestChapter ?? item.chapter ?? null;
+  // A chapter 0 / episode 0 is almost always an introduction or trailer, so
+  // it gets a label even on the Latest card. Finale labels need the total and
+  // sequel state, which only the detail page has, so they are added there.
+  const specialLabel = number != null && Number(number) === 0
+    ? labelForRelease({ unit: section === 'anime' ? 'episode' : 'chapter', number: 0 })
+    : null;
+  const release = number != null && number !== ''
+    ? {
+      unit: section === 'anime' ? (lang === 'en' ? 'EP' : 'ح') : (lang === 'en' ? 'CH' : 'ف'),
+      number,
+      date: formatReleaseDate(releasedAt, lang),
+      relative: formatRelativeTime(releasedAt, lang),
+      label: item.releaseLabel || labelText(specialLabel, lang),
+      tone: item.releaseTone || specialLabel?.tone || '',
+    }
+    : (releasedAt ? { date: formatReleaseDate(releasedAt, lang), relative: formatRelativeTime(releasedAt, lang) } : null);
 
   return (
     <PosterCard
       index={index}
       image={imgSrc}
-      onImageError={handleImgError}
+      onImageError={tryFallback}
       title={getDisplayTitle(item) || item.title}
       meta={meta}
       score={item.score}
       topRight={badge}
+      release={release}
       isNew={isNew}
-      onPointerDown={() => { if (malId) prefetchDetail(section, malId); }}
+      onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}
       onClick={open}
       onLongPress={() => openQuickActions(item, section)}
       selectItem={item}
       selectSection={section}
-      libraryId={malId}
+      libraryId={workId}
       librarySection={section}
     />
   );

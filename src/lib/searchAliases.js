@@ -62,6 +62,12 @@ export const ACRONYMS = {
   tls: 'The Last Summoner',
   tcf2: 'Trash of the Count’s Family',
   ptr: 'Player Who Returned 10,000 Years Later',
+  // Popular English names for Chinese/Korean works (MAL sometimes lists a
+  // literal translation instead of the name readers actually use).
+  'the devil butler': 'Magic Emperor',
+  'devil butler': 'Magic Emperor',
+  'mo huang da guanjia': 'Magic Emperor',
+  'demon king steward': 'Magic Emperor',
   // Arabic community names → official English title
   'ون بيس': 'One Piece',
   'هجوم العملاق': 'Attack on Titan',

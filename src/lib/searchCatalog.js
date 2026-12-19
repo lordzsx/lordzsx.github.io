@@ -21,8 +21,10 @@
 
 import { jikanGet } from './jikan';
 import { searchAllNamesIncludingNonMal } from './anilistWork';
-import { expandSearchTerm } from './searchAliases';
-import { workIdFor } from './workId';
+import { searchKitsuPage } from './kitsu';
+import { expandSearchTerm, bestTitleScore } from './searchAliases';
+import { workIdFor, isMalWorkId } from './workId';
+import { collectSearchTitles, normalizeForSearch } from './titleSystem';
 
 const JIKAN_LIMIT = 25;   // Jikan's max per page
 const ANILIST_LIMIT = 50; // AniList can return up to 50 per page
@@ -40,24 +42,79 @@ export async function searchCatalog(query, type, { limit = JIKAN_LIMIT, extraJik
   const raw = String(query || '').trim();
   if (!raw) return [];
   const q = expandSearchTerm(raw) || raw;
-  const safe = (p) => p.then(v => v, () => null);
+  // A stalled provider must not hold the whole search sheet open: the other
+  // two sources usually already have the answer.
+  const safe = (p, ms = 4000) => new Promise((resolve) => {
+    const timer = setTimeout(() => resolve(null), ms);
+    p.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      () => { clearTimeout(timer); resolve(null); },
+    );
+  });
 
-  const [jikanJson, aniList] = await Promise.all([
+  const [jikanJson, aniList, kitsu] = await Promise.all([
     safe(jikanGet(`/${type}?q=${encodeURIComponent(q)}&limit=${JIKAN_LIMIT}${extraJikanQuery}`)),
     safe(searchAllNamesIncludingNonMal(q, type, ANILIST_LIMIT)),
+    safe(searchKitsuPage(q, type, 1, 20)),
   ]);
-  if (jikanJson === null && aniList === null) throw new Error('searchCatalog: both sources unreachable');
+  if (jikanJson === null && aniList === null && kitsu === null) throw new Error('searchCatalog: all sources unreachable');
 
   const jikanItems = jikanJson?.data || [];
   const merged = new Map();
+  const titleOwner = new Map(); // normalized title -> workId, only for mixed MAL/non-MAL dedupe
   // AniList first: it matches every official name (English/Romaji/native/
   // synonyms) and is the only source that can return a non-MAL work.
-  for (const it of [...(aniList || []), ...jikanItems]) {
+  for (const it of [...(aniList || []), ...(kitsu?.items || []), ...jikanItems]) {
     const workId = it.workId || workIdFor(it);
     if (!workId || merged.has(workId)) continue;
+    const titles = collectSearchTitles(it).map(normalizeForSearch).filter(Boolean);
+    // The same work can arrive twice when MAL lists a literal translation and
+    // AniList/MangaDex use the popular English name (Magic Emperor / The Devil
+    // Butler). Merge those only when exactly one side is non-MAL, so different
+    // seasons that share a base title are never collapsed.
+    const owner = titles.map((t) => titleOwner.get(t)).find(Boolean);
+    if (owner && isMalWorkId(owner) !== isMalWorkId(workId)) {
+      const prev = merged.get(owner);
+      const keep = isMalWorkId(workId) ? workId : owner;
+      const drop = keep === workId ? owner : workId;
+      const keepItem = keep === workId ? it : prev;
+      const dropItem = keep === workId ? prev : it;
+      merged.delete(drop);
+      merged.set(keep, {
+        ...dropItem,
+        ...keepItem,
+        workId: keep,
+        title_synonyms: [...new Set([...(dropItem?.title_synonyms || []), ...(keepItem?.title_synonyms || [])])],
+      });
+      for (const t of titles) titleOwner.set(t, keep);
+      continue;
+    }
     merged.set(workId, { ...it, workId });
+    for (const t of titles) if (!titleOwner.has(t)) titleOwner.set(t, workId);
   }
-  return [...merged.values()].slice(0, limit);
+  return refineSearchResults(raw, [...merged.values()]).slice(0, limit);
+}
+
+/**
+ * Drop fuzzy provider noise when the query has at least one real title match.
+ * AniList's SEARCH_MATCH returns "Magic Emperor" plus two unrelated works
+ * about a "Thunder Emperor" at a magic academy; Jikan does the same. When a
+ * result actually matches the query (or its canonical alias), keep only the
+ * matching ones. Broad queries with no strong match keep every result.
+ */
+export function refineSearchResults(query, items = []) {
+  const raw = String(query || '').trim();
+  if (!raw) return items;
+  const q = expandSearchTerm(raw) || raw;
+  const scored = items.map((item) => {
+    const titles = collectSearchTitles(item);
+    return { item, score: Math.max(bestTitleScore(raw, titles), bestTitleScore(q, titles)) };
+  });
+  // 74 means the query appears as a contiguous phrase in a title. The looser
+  // 60 score only means every word appears somewhere, which is exactly how
+  // unrelated "magic academy / thunder emperor" works slipped through.
+  if (!scored.some((s) => s.score >= 74)) return items;
+  return scored.filter((s) => s.score >= 74).map((s) => s.item);
 }
 
 /**

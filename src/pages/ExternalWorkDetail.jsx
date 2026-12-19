@@ -1,17 +1,23 @@
-import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
+import { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowRight, BookOpen, Heart, Bell } from 'lucide-react';
-import { getWorkBundleByAniListId } from '../lib/anilistWork';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages } from '../lib/mangadex';
+import { Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink } from 'lucide-react';
+import { getWorkBundleByAniListId, airedEpisodes, episodeTitles } from '../lib/anilistWork';
+import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, getMangaDexManga } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
-import { aniListWorkId } from '../lib/workId';
+import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
+import { getDisplayTitle } from '../lib/titleSystem';
 import {
   addItem, getSection, updateItem, deleteItem,
   toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
 } from '../lib/storage';
 import { isAdultWork } from '../lib/contentFilter';
 import LibraryButton from '../components/LibraryButton';
-import { ensureContinue, saveContinue } from '../lib/continueStore';
+import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
+import { getMarks, toggleMark, markUpTo, clearMarks, markMany } from '../lib/readMarks';
+import { buildChapterLabels, hasSequelRelation } from '../lib/releaseLabels';
+import ChapterPanel from '../components/work/ChapterPanel';
+import EpisodeGrid from '../components/EpisodeGrid';
+import WorkTitles from '../components/work/WorkTitles';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
 
@@ -19,29 +25,65 @@ const MangaReader = lazy(() => import('../components/MangaReader'));
 // entries; strip simple markup so it reads as plain text in the UI.
 function cleanDescription(desc) {
   if (!desc) return '';
-  return desc.replace(/<br\s*\/?>/gi, '\n').replace(/<\/?i>/gi, '').replace(/<[^>]+>/g, '').trim();
+  return desc
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<\/?i>/gi, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 function workTitle(bundle) {
   if (!bundle) return '';
-  const asian = bundle.type === 'MANGA' && ['KR', 'CN', 'TW'].includes(String(bundle.countryOfOrigin || ''));
-  return (asian && bundle.title?.english) || bundle.title?.romaji || bundle.title?.english || bundle.title?.native || '';
+  const country = String(bundle.countryOfOrigin || '');
+  const type = country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga';
+  return getDisplayTitle({
+    title: bundle.title?.romaji || bundle.title,
+    title_english: bundle.title?.english,
+    title_romaji: bundle.title?.romaji,
+    title_japanese: bundle.title?.native,
+    title_synonyms: bundle.synonyms || [],
+    altTitles: bundle.synonyms || [],
+    type,
+    countryOfOrigin: country,
+  });
+}
+
+function titleItemFrom(bundle, isManga) {
+  if (!bundle) return {};
+  const country = bundle.countryOfOrigin || '';
+  const type = isManga
+    ? (country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga')
+    : 'Anime';
+  return {
+    title: bundle.title?.romaji || bundle.title || '',
+    title_english: bundle.title?.english || bundle.title_english || '',
+    title_romaji: bundle.title?.romaji || '',
+    title_japanese: bundle.title?.native || '',
+    title_synonyms: bundle.synonyms || [],
+    altTitles: bundle.synonyms || [],
+    countryOfOrigin: country,
+    type,
+  };
 }
 
 /**
- * Read-only detail page for a work AniList knows about but MyAnimeList never
- * listed at all (e.g. "Magic Emperor" / "Mo Huang Da Guanjia") -- every
- * other detail page in the app (AnimeDetail.jsx) is keyed by a MAL id and
- * can't show these at all. Sourced directly from AniList (cover, synopsis,
- * counts) and, for manga, MangaDex (real chapter list + reading). No library
- * add, notifications, or continue-watching yet -- that's a later stage; this
- * page exists so the work can be found and actually read/seen at all.
+ * Detail page for a work that has no MyAnimeList id:
+ *   source="al" -- AniList-only (e.g. "Magic Emperor" / Mo Huang Da Guanjia)
+ *   source="md" -- MangaDex-only (surfaced by the Latest chapter feed)
+ *
+ * It shares the same chapter browser, read marks, continue-reading, library,
+ * favorites and notifications as MAL-backed works; the only difference is
+ * where the metadata comes from.
  */
-export default function ExternalWorkDetail() {
-  const { type, id } = useParams(); // type: 'anime' | 'manga', id: AniList id
+export default function ExternalWorkDetail({ source = 'al' }) {
+  const { type, id } = useParams(); // type: 'anime' | 'manga'
   const navigate = useNavigate();
   const { t, dir } = useLang();
   const isManga = type === 'manga';
+  const isMangaDex = source === 'md';
 
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -56,48 +98,63 @@ export default function ExternalWorkDetail() {
   const [readerLoading, setReaderLoading] = useState(false);
   const [readerError, setReaderError] = useState(null);
 
-  // The canonical workId (al:<AniList id>) doubles as this item's stored
-  // `malId` in the library/favorites/notifications stores -- see workId.js
-  // for why every `/discover/...` path-builder in the app now goes through
-  // detailPathFor() instead of assuming malId is numeric.
   const section = isManga ? 'manga' : 'anime';
-  const workId = aniListWorkId(id);
+  const workId = isMangaDex ? mangaDexWorkId(id) : aniListWorkId(id);
   const favId = `mal_${workId}`;
-  useLibraryVersion(); // re-render when storage.js's local cache changes (add/remove/fav/notif)
+  useLibraryVersion();
   const currentStatus = getSection(section).find(i => i.malId === workId)?.status || null;
   const isFav = isFavorite(favId, section);
   const notifOn = isNotifEnabled(favId, section);
 
+  const [marks, setMarks] = useState(() => getMarks('manga', workId));
+  const [animeMarks, setAnimeMarks] = useState(() => getMarks('anime', workId));
+  const [epNotice, setEpNotice] = useState(false);
+  useEffect(() => {
+    setMarks(getMarks('manga', workId));
+    setAnimeMarks(getMarks('anime', workId));
+    setEpNotice(false);
+  }, [workId]);
+
   useEffect(() => {
     let on = true;
     setLoading(true); setError(false); setBundle(null); setChapters(null);
-    getWorkBundleByAniListId(type, id).then(b => {
+    const request = isMangaDex
+      ? getMangaDexManga(id).then((m) => (m ? {
+        ...m,
+        title: { english: m.title_english, romaji: m.title, native: m.title_japanese },
+        synonyms: m.title_synonyms || [],
+        format: 'MANGA',
+        averageScore: null,
+        startDate: { year: m.year || null },
+        episodes: null,
+      } : null))
+      : getWorkBundleByAniListId(type, id);
+    request.then((b) => {
       if (!on) return;
       if (!b) { setError(true); setLoading(false); return; }
       setBundle(b);
       setLoading(false);
     }).catch(() => { if (on) { setError(true); setLoading(false); } });
     return () => { on = false; };
-  }, [type, id]);
+  }, [type, id, isMangaDex]);
 
-  // For manga, resolve the matching MangaDex entry by title and pull its
-  // real chapter list -- no MAL id needed, same title-similarity matching
-  // findMangaDexForMal() already uses for MAL-backed works.
   useEffect(() => {
-    if (!isManga || !bundle) return;
+    if (!isManga || !bundle) return undefined;
     let on = true;
-    const titles = [bundle.title?.romaji, bundle.title?.english, bundle.title?.native, ...(bundle.synonyms || [])].filter(Boolean);
     setChaptersLoading(true);
-    findMangaDexForMal(null, titles).then(async match => {
+    const load = isMangaDex
+      ? getMangaDexChaptersAll(id)
+      : (() => {
+        const titles = [bundle.title?.romaji, bundle.title?.english, bundle.title?.native, ...(bundle.synonyms || [])].filter(Boolean);
+        return findMangaDexForMal(null, titles).then((match) => (match ? getMangaDexChaptersAll(match.id) : []));
+      })();
+    load.then((list) => {
       if (!on) return;
-      if (!match) { setChapters([]); setChaptersLoading(false); return; }
-      const list = await getMangaDexChaptersAll(match.id);
-      if (!on) return;
-      setChapters(list);
+      setChapters(list || []);
       setChaptersLoading(false);
     }).catch(() => { if (on) { setChapters([]); setChaptersLoading(false); } });
     return () => { on = false; };
-  }, [isManga, bundle]);
+  }, [isManga, bundle, isMangaDex, id]);
 
   const handleAddToList = useCallback((status) => {
     if (!bundle) return;
@@ -172,6 +229,33 @@ export default function ExternalWorkDetail() {
     });
   }, [chapters, readerIdx, bundle, workId, readerPages.length]);
 
+  const titleItem = useMemo(() => titleItemFrom(bundle, isManga), [bundle, isManga]);
+  const chapterLabels = useMemo(() => (isManga
+    ? buildChapterLabels({ chapters: chapters || [], total: bundle?.chapters || 0, status: bundle?.status || '', hasSequel: hasSequelRelation(bundle) })
+    : new Map()), [isManga, chapters, bundle]);
+  const latestNumber = useMemo(() => {
+    const nums = (chapters || []).map(c => Number(c.chapter ?? c.num)).filter(Number.isFinite);
+    return nums.length ? Math.max(...nums) : null;
+  }, [chapters]);
+  const cont = isManga ? getContinueFor('manga', workId) : null;
+  const epAired = !isManga ? airedEpisodes(bundle) : 0;
+  const epMeta = useMemo(() => (!isManga ? episodeTitles(bundle) : {}), [isManga, bundle]);
+  const episodeList = useMemo(() => (
+    !isManga
+      ? Array.from({ length: epAired }, (_, i) => {
+        const n = i + 1;
+        const meta = epMeta[n] || {};
+        return { mal_id: n, title: meta.title || '', url: meta.url || null, site: meta.site || null };
+      })
+      : []
+  ), [isManga, epAired, epMeta]);
+
+  const openAnimeEpisode = useCallback((n) => {
+    const meta = epMeta[n] || {};
+    if (meta.url) { window.open(meta.url, '_blank', 'noopener,noreferrer'); return; }
+    setEpNotice(true);
+  }, [epMeta]);
+
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>;
   }
@@ -186,7 +270,8 @@ export default function ExternalWorkDetail() {
 
   const title = workTitle(bundle);
   const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large;
-  const year = bundle.title && bundle.startDate?.year;
+  const year = bundle.startDate?.year;
+  const sourceUrl = isMangaDex ? `https://mangadex.org/title/${id}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${id}`;
 
   if (readerOpen) {
     return (
@@ -213,18 +298,33 @@ export default function ExternalWorkDetail() {
   return (
     <div className="min-h-screen bg-background pb-24" dir={dir}>
       <div className="relative">
-        {cover && <div className="h-56 w-full overflow-hidden"><img src={cover} alt="" className="w-full h-full object-cover opacity-40" decoding="async" /></div>}
-        <button onClick={() => navigate(-1)} className="absolute top-4 start-4 w-10 h-10 rounded-full bg-black/50 backdrop-blur flex items-center justify-center text-white">
+        {cover && (
+          <div className="relative h-64 sm:h-80 w-full overflow-hidden">
+            <img src={cover} alt="" className="w-full h-full object-cover opacity-45" decoding="async" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-transparent" />
+          </div>
+        )}
+        <button onClick={() => navigate(-1)} className="absolute top-4 start-4 w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center text-white active:scale-95">
           <ArrowRight size={18} className="rtl:rotate-180" />
         </button>
       </div>
-      <div className="px-4 -mt-16 relative flex gap-3 items-end">
-        {cover && <img src={cover} alt="" className="w-28 h-40 rounded-xl object-cover border border-white/10 flex-shrink-0" decoding="async" />}
-        <div className="pb-1 min-w-0">
-          <h1 className="text-white font-black text-lg leading-tight" dir="auto">{title}</h1>
+      <div className={`px-4 relative flex gap-3 items-end ${cover ? '-mt-20 sm:-mt-24' : 'mt-4'}`}>
+        {cover && <img src={cover} alt="" className="w-28 h-40 sm:w-32 sm:h-44 rounded-xl object-cover border border-white/15 shadow-2xl flex-shrink-0" decoding="async" />}
+        <div className="pb-1 min-w-0 flex-1">
+          <WorkTitles item={titleItem} type={section} titleClassName="text-lg sm:text-xl" />
           <p className="text-white/50 text-xs mt-1">{[bundle.format, year].filter(Boolean).join(' • ')}</p>
         </div>
       </div>
+
+      <div className="px-4 mt-3 flex items-center gap-2 text-[10px] font-bold text-white/45">
+        <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-1">
+          {isMangaDex ? t('externalWork.sourceMangaDex') : t('externalWork.sourceAniList')}
+        </span>
+        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary/90">
+          <ExternalLink size={11} /> {t('externalWork.openSource')}
+        </a>
+      </div>
+
       <p className="px-4 mt-3 text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 mx-4">{t('externalWork.noMalNotice')}</p>
       <div className="px-4 mt-3 flex items-center gap-2">
         <div className="flex-1"><LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} /></div>
@@ -242,26 +342,58 @@ export default function ExternalWorkDetail() {
       )}
       {isManga && (
         <div className="px-4 mt-5">
-          <div className="flex items-center gap-2 mb-2">
-            <BookOpen size={14} className="text-white/50" />
-            <p className="text-white/80 text-sm font-bold">{t('animeDetail.tabs.chapters')}</p>
-          </div>
           {chaptersLoading && <Loader2 className="animate-spin text-white/40 mx-auto my-6" size={22} />}
           {!chaptersLoading && chapters?.length === 0 && <p className="text-white/40 text-xs py-4">{t('externalWork.noChapters')}</p>}
           {!chaptersLoading && chapters?.length > 0 && (
-            <div className="space-y-1.5">
-              {chapters.map((c, i) => (
-                <button key={c.id} onClick={() => openChapter(i)} className="w-full flex items-center justify-between p-2.5 rounded-xl bg-white/[0.03] border border-white/5 text-start">
-                  <span className="text-white text-xs font-bold">{t('animeDetail.chapterWord')} {c.chapter ?? c.num ?? i + 1}</span>
-                  {c.title && <span className="text-white/40 text-[11px] truncate max-w-[50%]">{c.title}</span>}
-                </button>
-              ))}
-            </div>
+            <ChapterPanel
+              chapters={chapters}
+              marks={marks}
+              labels={chapterLabels}
+              continueChapter={cont}
+              latestNumber={latestNumber}
+              workTitle={title}
+              cover={cover}
+              emptyText={t('externalWork.noChapters')}
+              onOpen={(_ch, i) => openChapter(i)}
+              onToggleMark={(ch) => {
+                toggleMark('manga', workId, ch.chapter);
+                setMarks(getMarks('manga', workId));
+              }}
+              onBulkUpTo={(n) => {
+                markUpTo('manga', workId, chapters.map(c => c.chapter), n);
+                setMarks(getMarks('manga', workId));
+              }}
+              onClearMarks={() => {
+                clearMarks('manga', workId);
+                setMarks(getMarks('manga', workId));
+              }}
+            />
           )}
         </div>
       )}
       {!isManga && (
-        <p className="px-4 mt-6 text-white/40 text-xs">{t('externalWork.animeComingSoon')}</p>
+        <div className="px-4 mt-5">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-black text-white/85">{t('externalWork.episodes')}</p>
+            <p className="text-[10px] font-bold text-white/40 tabular-nums">{epAired} {t('animeDetail.episodeWord')}</p>
+          </div>
+          {epAired === 0
+            ? <p className="text-white/40 text-xs py-4">{t('externalWork.noEpisodes')}</p>
+            : <EpisodeGrid
+              episodeList={episodeList}
+              totalEpisodes={epAired}
+              watchedEps={[...animeMarks].map(Number)}
+              onSelect={openAnimeEpisode}
+              onMarkAllWatched={(ids) => {
+                markMany('anime', workId, ids);
+                setAnimeMarks(getMarks('anime', workId));
+              }}
+            />}
+          <p className="mt-3 flex items-center gap-1.5 text-white/40 text-[11px]">
+            <BookOpen size={13} /> {t('externalWork.animeComingSoon')}
+          </p>
+          {epNotice && <p className="mt-1.5 text-[11px] font-bold text-amber-300/90">{t('externalWork.episodeAired')}: {t('externalWork.openSource')}</p>}
+        </div>
       )}
     </div>
   );

@@ -64,14 +64,24 @@ export default function LatestReleases() {
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       {/* Sticky header: the three pages + the anime/manga switch */}
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x grid grid-cols-3 gap-2 pt-3">
+        <div className="page-x flex items-center justify-between gap-3 pt-3">
+          <div className="min-w-0">
+            <h1 className="text-lg font-black text-white leading-none">{t('latest.title')}</h1>
+            <p className="text-[10.5px] text-muted-foreground/65 mt-1 truncate">{t('latest.subtitle')}</p>
+          </div>
+          <span className="flex-shrink-0 flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9.5px] font-black text-white/70">
+            <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: activeTab.accent }} />
+            {t('latest.live')}
+          </span>
+        </div>
+        <div className="page-x flex flex-wrap items-center gap-2 pt-2">
           {TABS.map(({ key, labelKey, Icon, accent }) => {
             const active = tab === key;
             return (
               <button
                 key={key}
                 onClick={() => changeTab(key)}
-                className={`relative flex flex-col items-center gap-1 py-2 rounded-xl border transition-colors active:scale-95 ${
+                className={`relative flex items-center gap-1.5 h-9 px-3.5 rounded-full border transition-colors active:scale-95 ${
                   active ? 'border-transparent' : 'border-white/[0.07] text-muted-foreground'
                 }`}
               >
@@ -79,12 +89,12 @@ export default function LatestReleases() {
                   <motion.span
                     layoutId="latest-tab"
                     transition={indicatorTransition}
-                    className="absolute inset-0 rounded-xl"
-                    style={{ background: `${accent}22`, border: `1px solid ${accent}88` }}
+                    className="absolute inset-0 rounded-full"
+                    style={{ background: `${accent}20`, border: `1px solid ${accent}88` }}
                   />
                 )}
-                <Icon size={13} className="relative" style={{ color: active ? accent : undefined }} />
-                <span className="relative text-[11px] font-black" style={{ color: active ? accent : undefined }}>{t(labelKey)}</span>
+                <Icon size={13} className="relative flex-shrink-0" style={{ color: active ? accent : undefined }} />
+                <span className="relative text-[11px] font-black whitespace-nowrap" style={{ color: active ? accent : undefined }}>{t(labelKey)}</span>
               </button>
             );
           })}

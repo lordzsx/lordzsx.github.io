@@ -6,6 +6,7 @@
  *
  *   mal:<id>   -- has a MAL id (every work already in production)
  *   al:<id>    -- AniList-only (no MAL cross-reference)
+ *   md:<uuid>  -- MangaDex-only (surfaced by the Latest chapter feed)
  *
  * Existing storage, routes and every malId-keyed feature (library,
  * notifications, franchise grouping) are untouched: their workId is simply
@@ -20,7 +21,11 @@ export function aniListWorkId(aniListId) {
   return `al:${aniListId}`;
 }
 
-/** { source: 'mal'|'al', id: string } -- a bare numeric id is treated as a legacy MAL id. */
+export function mangaDexWorkId(mangaDexId) {
+  return `md:${mangaDexId}`;
+}
+
+/** { source: 'mal'|'al'|'md', id: string } -- a bare numeric id is treated as a legacy MAL id. */
 export function parseWorkId(workId) {
   const s = String(workId ?? '');
   const i = s.indexOf(':');
@@ -36,9 +41,11 @@ export function isMalWorkId(workId) {
 export function workIdFor(item) {
   if (!item) return null;
   const malId = item.mal_id ?? item.malId;
-  if (malId) return malWorkId(malId);
+  if (malId) return String(malId).includes(':') ? String(malId) : malWorkId(malId);
   const aniListId = item.aniListId ?? item.al_id;
   if (aniListId) return aniListWorkId(aniListId);
+  const mangaDexId = item.mangaDexId ?? item.mdId ?? item.md_id;
+  if (mangaDexId) return mangaDexWorkId(mangaDexId);
   return null;
 }
 
@@ -52,5 +59,7 @@ export function workIdFor(item) {
  */
 export function detailPathFor(section, malId) {
   const { source, id } = parseWorkId(malId);
-  return source === 'al' ? `/discover/${section}/al/${id}` : `/discover/${section}/${id}`;
+  if (source === 'al') return `/discover/${section}/al/${id}`;
+  if (source === 'md') return `/discover/${section}/md/${id}`;
+  return `/discover/${section}/${id}`;
 }

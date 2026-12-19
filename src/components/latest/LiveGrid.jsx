@@ -3,11 +3,12 @@ import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
+import { formatRelativeTime } from '@/lib/relativeTime';
 
-const keyOf = (it) => String(it.mal_id ?? it.malId ?? it.id);
+const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
 const relNum = (it) =>
-  Number(it.nextEpisode ?? it.latestChapter ?? it.episodes ?? it.chapters ?? 0) || 0;
+  Number(it.nextEpisode ?? it.latestChapter ?? it.releaseChapter ?? 0) || 0;
 
 // A grid must never sit on skeletons longer than this.
 const SKELETON_TIMEOUT = 10000;
@@ -59,7 +60,7 @@ export default function LiveGrid({
   emptyAction,
   clientFilter,
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const cached = cacheKey ? readFeed(cacheKey)?.data : null;
   // The cache may have been written while the whitelisted session was unlocked.
   // Re-filter it on every read so closing the app hides those cards immediately.
@@ -70,6 +71,7 @@ export default function LiveGrid({
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
   const [refreshError, setRefreshError] = useState(false);
+  const [lastUpdated, setLastUpdated] = useState(null);
 
   const pageRef = useRef(1);
   const seenRef = useRef(new Set(safeCached.map(keyOf)));
@@ -95,13 +97,14 @@ export default function LiveGrid({
           throw secondErr || firstErr;
         }
       }
-      const fresh = filterItems(res.items || []).filter((it) => it.mal_id || it.malId);
+      const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId);
       fresh.forEach((it) => seenRef.current.add(keyOf(it)));
       setItems((prev) => mergeRelease(prev, fresh));
       setHasMore(!!res.hasNext);
       pageRef.current = 2;
       setError(null);
       setRefreshError(false);
+      setLastUpdated(new Date());
       if (cacheKey) writeFeed(cacheKey, fresh);
     } catch (err) {
       // Never throw away cards that are already on screen: a background
@@ -120,7 +123,7 @@ export default function LiveGrid({
     try {
       const res = await fetchRef.current(pageRef.current);
       const more = filterItems(res.items || []).filter(
-        (it) => (it.mal_id || it.malId) && !seenRef.current.has(keyOf(it)),
+        (it) => (it.workId || it.mal_id || it.malId) && !seenRef.current.has(keyOf(it)),
       );
       more.forEach((it) => seenRef.current.add(keyOf(it)));
       if (more.length) setItems((prev) => [...prev, ...more]);
@@ -213,6 +216,27 @@ export default function LiveGrid({
 
   return (
     <>
+      <div className="flex items-center justify-between gap-2 mb-2">
+        <span className="text-[10.5px] font-bold text-muted-foreground/70">
+          {t('latest.worksCount', { n: shown.length })}
+        </span>
+        <div className="flex items-center gap-2">
+          {lastUpdated && (
+            <span className="text-[10px] text-muted-foreground/55">
+              {t('latest.updatedAt', { time: formatRelativeTime(lastUpdated, lang) })}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={() => loadFirst({ refresh: true })}
+            aria-label={t('latest.refresh')}
+            className="w-7 h-7 rounded-lg border border-white/10 bg-white/[0.03] text-white/55 flex items-center justify-center active:scale-95"
+          >
+            <RefreshCw size={12} />
+          </button>
+        </div>
+      </div>
+
       {refreshError && (
         <button
           onClick={() => { setRefreshError(false); loadFirst({ refresh: true }); }}

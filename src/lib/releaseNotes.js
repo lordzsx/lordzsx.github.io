@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.0';
+export const APP_VERSION = '2.12.1';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'يمكنك الآن إضافة أعمال AniList غير المدرجة في MAL لمكتبتك مع إشعارات الحلقات/الفصول، وفلتر التقييم صار يعمل في اكتشف',
-  en: 'You can now add AniList-only (no-MAL) works to your library with episode/chapter notifications, and the rating filter now works on Discover',
+  ar: 'أسماء بديلة لكل عمل، تسميات المقدمة ونهاية الموسم/العمل، وقائمة حلقات كاملة للأعمال غير المدرجة في MAL — مع صفحة Latest محسّنة',
+  en: 'Alternate work titles, prologue and season/series finale labels, full episode lists for no-MAL works, and a faster, complete Latest page',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
