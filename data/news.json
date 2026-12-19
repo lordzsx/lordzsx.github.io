@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-19T19:49:40+03:00",
-  "last_checked": "2026-12-19T19:49:40+03:00",
+  "last_updated": "2026-12-20T00:03:22+03:00",
+  "last_checked": "2026-12-20T00:03:22+03:00",
   "articles": [
     {
       "headline": "أنمي جديد معلن عنه: Boku no Hero Academia Movie (Provisional Title)",
@@ -28,6 +28,20 @@
         "malId": "65785",
         "type": "anime",
         "title": "Akari The Final Boss Girl"
+      }
+    },
+    {
+      "headline": "إطلاق مجموعة بطاقات جديدة لأنمي Demon Slayer بتصاميم هولوغرافية",
+      "summary": "أعلنت شركة EPOCH عن إطلاق مجموعة بطاقات تداول جديدة لسلسلة Demon Slayer تحت اسم Galaxy Edition. تتضمن التشكيلة الجديدة بطاقات حصرية وتصاميم هولوغرافية نادرة موجهة لهواة جمع المقتنيات ومحبي الأنمي الشهير.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/demon-slayer-gets-new-galaxy-edition-trading-card-collection-featuring-holographic-and-one-of-a-kind-cards-by-epoch/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
+      "published_at": "2026-12-19T16:55:00+00:00",
+      "work": {
+        "malId": "38000",
+        "type": "anime",
+        "title": "Demon Slayer: Kimetsu no Yaiba"
       }
     },
     {
@@ -2391,20 +2405,6 @@
         "malId": "65603",
         "type": "anime",
         "title": "Detective Conan: The Two Great Detectives"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Jump+ SHORTS",
-      "summary": "أُعلن رسمياً عن تحويل Utsurou Kanojotachi إلى أنمي بعنوان Jump+ SHORTS. الموعد المتوقع: 2027. الاستوديو: Production I.G.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220597",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220597-hbecjlNuojRt.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65617",
-        "type": "anime",
-        "title": "Jump+ SHORTS"
       }
     }
   ]
