@@ -1,4 +1,4 @@
-import { searchAllNamesPage } from '../lib/anilistWork';
+import { searchAllNamesIncludingNonMal } from '../lib/anilistWork';
 import { searchKitsuPage } from '../lib/kitsu';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
@@ -191,7 +191,9 @@ export default function Discover() {
       // fallback answer page 2 used to end the search after 26 works even
       // though Jikan had thousands of matches.
       timed(jikanPage(), 8000),
-      timed(searchAllNamesPage(term, type, 50, page), 7000),
+      // includeNonMal: surface a work AniList knows but MAL never listed
+      // (e.g. "Magic Emperor") instead of silently dropping it from search.
+      timed(searchAllNamesIncludingNonMal(term, type, 50, page), 7000),
       timed(searchKitsuPage(term, type, page, 24, signal), 7000),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
@@ -261,7 +263,7 @@ export default function Discover() {
       .then(({ items, hasNext, total, jikanUnavailable }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
-          const key = item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
+          const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
           if (seenIdsRef.current.has(key)) return false;
           seenIdsRef.current.add(key);
           return true;
@@ -301,7 +303,7 @@ export default function Discover() {
       }
       const { items, hasNext, total, jikanUnavailable } = result;
       const newItems = filterItems(items).filter(item => {
-        const key = item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
+        const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
         if (seenIdsRef.current.has(key)) return false;
         seenIdsRef.current.add(key);
         return true;

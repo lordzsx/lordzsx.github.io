@@ -4,7 +4,8 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
 import { filterItems, canViewAdult, adultGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
-import { searchAllNames } from '../lib/anilistWork';
+import { searchCatalogBoth } from '../lib/searchCatalog';
+import { isMalWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { expandSearchTerm } from '../lib/searchAliases';
 import { prefetchDetail } from '../lib/prefetch';
@@ -12,9 +13,6 @@ import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
 import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
 import { useLang } from '../lib/i18n';
-
-const JIKAN_LIMIT = 25; // Jikan's max per page
-const QUICK_LIMIT = 50;  // AniList can return 50 per page
 
 // This quick-filter grid's own (id, ar, en) genre list -- these ids feed the
 // discover page's genreId filter and are independent of lib/genres.js.
@@ -83,7 +81,9 @@ export default function GlobalSearch({ open, onClose }) {
     clearTimeout(debounceRef.current);
     const v = val.trim();
     // Acronyms, Arabic community names and near-typos ("op", "ون بيس",
-    // "jujutsu kaisn") resolve to the real title before the request.
+    // "jujutsu kaisn") resolve to the real title before the request
+    // (searchCatalog applies this itself; q here is only for the character
+    // lookup below, which doesn't go through searchCatalog).
     const q = expandSearchTerm(v) || v;
     // Every search owns an id: only the newest one may apply its results.
     const reqId = ++reqIdRef.current;
@@ -92,35 +92,15 @@ export default function GlobalSearch({ open, onClose }) {
     setError(false);
     debounceRef.current = setTimeout(async () => {
       try {
-        // Anime/Manga via the unified client (retry + AniList fallback) so search
-        // keeps working during Jikan outages. Supports partial + alt-title matching.
-        // MyAnimeList + AniList together: AniList matches every official name
-        // (English, Romaji, Japanese, alternative names), so any of them finds the work.
-        const safe = (p) => p.then(j => j, () => null);
+        // One shared search for anime+manga (see searchCatalog.js): queries
+        // Jikan + AniList, merges by workId, and surfaces a work AniList
+        // knows but MAL never listed (tagged al:<id>) instead of dropping it.
         // Adult genres stay excluded until the authorized account unlocks them.
         const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
-        const [animeJson, mangaJson, alA, alM] = await Promise.all([
-          safe(jikanGet(`/anime?q=${encodeURIComponent(q)}&limit=${JIKAN_LIMIT}${safeQ}`)),
-          safe(jikanGet(`/manga?q=${encodeURIComponent(q)}&limit=${JIKAN_LIMIT}${safeQ}`)),
-          safe(searchAllNames(q, 'anime', QUICK_LIMIT)),
-          safe(searchAllNames(q, 'manga', QUICK_LIMIT)),
-        ]);
+        const { anime, manga } = await searchCatalogBoth(v, { extraJikanQuery: safeQ });
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
-        if (!animeJson && !mangaJson && !alA && !alM) throw new Error('offline');
-        const merge = (a, b) => {
-          const seen = new Set();
-          const out = [];
-          // AniList first when it found an exact/alternative-name match the MAL search missed
-          for (const it of [...(b || []), ...(a || [])]) {
-            const k = String(it.mal_id);
-            if (!it.mal_id || seen.has(k)) continue;
-            seen.add(k);
-            out.push(it);
-          }
-          return out;
-        };
-        setAnimeResults(filterItems(merge(animeJson?.data, alA)));
-        setMangaResults(filterItems(merge(mangaJson?.data, alM)));
+        setAnimeResults(filterItems(anime));
+        setMangaResults(filterItems(manga));
         setLoading(false);
         // Characters load only after anime+manga are on screen, through the
         // same client (cache + retries + AniList fallback).
@@ -252,7 +232,7 @@ export default function GlobalSearch({ open, onClose }) {
                       </div>
                       <div className="space-y-1">
                         {animeResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="anime" onGo={goTo} t={t}
+                          <ResultRow key={item.workId} item={item} type="anime" onGo={goTo} t={t}
                             entry={libIndex.get(libraryKey('anime', item.mal_id))} />
                         ))}
                       </div>
@@ -274,7 +254,7 @@ export default function GlobalSearch({ open, onClose }) {
                       </div>
                       <div className="space-y-1">
                         {mangaResults.map(item => (
-                          <ResultRow key={item.mal_id} item={item} type="manga" onGo={goTo} t={t}
+                          <ResultRow key={item.workId} item={item} type="manga" onGo={goTo} t={t}
                             entry={libIndex.get(libraryKey('manga', item.mal_id))} />
                         ))}
                       </div>
@@ -353,7 +333,7 @@ function ResultRow({ item, type, onGo, entry, t }) {
   return (
     <button
       onPointerDown={() => { if (item.mal_id) prefetchDetail(type, item.mal_id, item); }}
-      onClick={() => onGo(`/discover/${type}/${item.mal_id}`)}
+      onClick={() => onGo(isMalWorkId(item.workId) ? `/discover/${type}/${item.mal_id}` : `/discover/${type}/al/${item.aniListId}`)}
       className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/20 transition-colors text-right touch-manipulation"
     >
       <div className="w-10 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20">

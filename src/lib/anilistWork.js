@@ -12,6 +12,7 @@
  */
 
 import { canViewAdult } from './contentFilter';
+import { malWorkId, aniListWorkId } from './workId';
 
 const URL = 'https://graphql.anilist.co';
 const TTL = 6 * 60 * 60 * 1000;       // 6 h — counts and covers stay fresh
@@ -47,9 +48,9 @@ function writeCache(key, data) {
   try { localStorage.setItem(key, JSON.stringify(v)); } catch { /* full: memory only */ }
 }
 
-const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){
+const WORK_FIELDS = `
   id idMal type format status episodes chapters volumes countryOfOrigin isAdult
-  title{ romaji english native } synonyms
+  title{ romaji english native } synonyms description(asHtml:false)
   coverImage{ extraLarge large color } bannerImage
   averageScore meanScore popularity favourites
   nextAiringEpisode{ episode airingAt }
@@ -57,7 +58,11 @@ const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){
   streamingEpisodes{ title thumbnail }
   stats{ scoreDistribution{ score amount } statusDistribution{ status amount } }
   relations{ edges{ relationType node{ id idMal type format status title{ romaji english } coverImage{ large } startDate{ year } episodes chapters isAdult } } }
-} }`;
+`;
+const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){ ${WORK_FIELDS} } }`;
+// Same bundle, keyed by AniList's own id instead of a MAL id -- for a work
+// AniList has no MAL cross-reference for at all (see workId.js).
+const WORK_Q_BY_AL_ID = `query($id:Int,$type:MediaType){ Media(id:$id, type:$type){ ${WORK_FIELDS} } }`;
 
 /** One work's AniList bundle (cached 6 h). type: 'anime' | 'manga'. */
 export async function getWorkBundle(type, malId, { fresh = false, allowStale = false } = {}) {
@@ -67,6 +72,23 @@ export async function getWorkBundle(type, malId, { fresh = false, allowStale = f
     if (c) return c.data;
   }
   const d = await gql(WORK_Q, { id: Number(malId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
+  const m = d?.Media || null;
+  if (m) writeCache(key, m);
+  return m;
+}
+
+/**
+ * Same as getWorkBundle(), but for a work with no MAL page at all -- keyed
+ * by AniList's own id (the al:<id> side of workId.js). Used by the non-MAL
+ * detail page (ExternalWorkDetail.jsx).
+ */
+export async function getWorkBundleByAniListId(type, aniListId, { fresh = false, allowStale = false } = {}) {
+  const key = `zord_al_work_byid_${type}_${aniListId}`;
+  if (!fresh) {
+    const c = readCache(key, allowStale);
+    if (c) return c.data;
+  }
+  const d = await gql(WORK_Q_BY_AL_ID, { id: Number(aniListId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
   const m = d?.Media || null;
   if (m) writeCache(key, m);
   return m;
@@ -205,7 +227,7 @@ export function cachedCover(type, malId) {
 
 // ── Search across every official name ────────────────────────────────────
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
-  idMal type format status countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
+  id idMal type format status countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
 const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');
 
@@ -214,6 +236,8 @@ function mapSearchMedia(m) {
   const asian = isManga && ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
   return {
     mal_id: m.idMal,
+    aniListId: m.id,
+    workId: m.idMal ? malWorkId(m.idMal) : aniListWorkId(m.id),
     _country: m.countryOfOrigin || null,
     // English first for Korean manhwa / Chinese manhua, otherwise the primary name.
     title: (asian && m.title?.english) || m.title?.romaji || m.title?.english,
@@ -232,14 +256,20 @@ function mapSearchMedia(m) {
   };
 }
 
-async function searchAllNamesRaw(q, type, perPage, page) {
+async function searchAllNamesRaw(q, type, perPage, page, { includeNonMal = false } = {}) {
   const d = await gql(canViewAdult() ? SEARCH_Q_ADULT : SEARCH_Q, {
     q,
     type: type === 'manga' ? 'MANGA' : 'ANIME',
     page: Math.max(1, page),
     perPage: Math.min(Math.max(1, perPage), 50),
   });
-  const media = (d?.Page?.media || []).filter(m => m.idMal);
+  // Every existing caller (GlobalSearch, Discover, franchise code, ...) keys
+  // results by mal_id, so the default stays MAL-only for them. searchCatalog()
+  // (the new unified search) passes includeNonMal to also surface a work
+  // AniList knows but MAL never listed -- tagged with an al:<id> workId
+  // instead of being silently dropped (this was the root cause of works like
+  // "Magic Emperor" never showing up in search at all).
+  const media = (d?.Page?.media || []).filter(m => includeNonMal || m.idMal);
   return {
     items: media.map(mapSearchMedia),
     hasNext: !!d?.Page?.pageInfo?.hasNextPage,
@@ -255,4 +285,15 @@ export async function searchAllNames(q, type, perPage = 20, page = 1) {
 /** Same search with pagination metadata, so a provider outage cannot end the result list early. */
 export async function searchAllNamesPage(q, type, perPage = 20, page = 1) {
   return searchAllNamesRaw(q, type, perPage, page);
+}
+
+/**
+ * Same search, but also surfaces a work AniList knows about with no MAL
+ * cross-reference (tagged with an al:<id> workId instead of being dropped).
+ * Used only by the unified searchCatalog() -- every other caller keeps
+ * getting MAL-only results via searchAllNames()/searchAllNamesPage() above,
+ * unchanged.
+ */
+export async function searchAllNamesIncludingNonMal(q, type, perPage = 20, page = 1) {
+  return searchAllNamesRaw(q, type, perPage, page, { includeNonMal: true });
 }

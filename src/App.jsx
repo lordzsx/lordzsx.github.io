@@ -45,6 +45,7 @@ const Manga = lazy(() => import('./pages/Manga.jsx'));
 const Discover = lazy(() => import('./pages/Discover'));
 const DiscoverSectionPage = lazy(() => import('./pages/DiscoverSectionPage'));
 const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
+const ExternalWorkDetail = lazy(() => import('./pages/ExternalWorkDetail.jsx'));
 const Favorites = lazy(() => import('./pages/Favorites'));
 const Schedule = lazy(() => import('./pages/Schedule'));
 const ActivityLog = lazy(() => import('./pages/ActivityLog'));
@@ -183,6 +184,7 @@ const AuthenticatedApp = () => {
           <Route path="/dashboard" element={<AccountHub />} />
           <Route path="/discover" element={<Discover />} />
           <Route path="/discover/section/:mode" element={<DiscoverSectionPage />} />
+          <Route path="/discover/:type/al/:id" element={<ExternalWorkDetail />} />
           <Route path="/discover/:type/:id" element={<AnimeDetail />} />
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/activity" element={<ActivityLog />} />

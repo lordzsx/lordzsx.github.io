@@ -11,6 +11,34 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.11',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إعادة بناء البحث: الآن يشمل أعمالاً موجودة في AniList وغير مدرجة إطلاقاً في MyAnimeList، مع صفحة تفاصيل وقراءة فصول لها.',
+      en: 'Rebuilt search: now surfaces works AniList knows about that were never listed on MyAnimeList at all, with a detail page and chapter reading for them.',
+    },
+    features: {
+      ar: [
+        'عمل مثل "Magic Emperor" (Mo Huang Da Guanjia) موجود في AniList لكن بلا صفحة MAL إطلاقاً — سابقاً كان يختفي تماماً من نتائج البحث (في البحث السريع وصفحة Discover) لأن كل مصدر كان يشترط وجود ربط MAL. الآن يظهر في النتائج، وله صفحة تفاصيل مستقلة (غلاف، قصة، نوع)، وللمانجا منها قائمة فصول حقيقية من MangaDex يمكن قراءتها داخل التطبيق.',
+        'هذا الحل إضافي بالكامل: كل عمل موجود أصلاً على MAL يعمل تماماً كما كان (نفس الروابط، نفس بيانات المكتبة) — لا توجد مخاطرة على البيانات الحالية. إضافة هذه الأعمال للمكتبة والإشعارات لم تُفعّل بعد (مرحلة لاحقة).',
+      ],
+      en: [
+        'A work like "Magic Emperor" (Mo Huang Da Guanjia) exists on AniList but has no MAL page at all -- previously it vanished completely from search (both quick search and the Discover page) because every source required a MAL cross-reference. It now appears in results, gets its own detail page (cover, synopsis, format), and for manga gets a real MangaDex chapter list readable inside the app.',
+        'This is a fully additive fix: every work that already has a MAL page behaves exactly as before (same links, same library data) -- no risk to existing data. Adding these works to the library or notifications isn\'t enabled yet (a later stage).',
+      ],
+    },
+    improvements: {
+      ar: [
+        'البحث الموحد الجديد يستعلم من Jikan وAniList بالتوازي ويدمج النتائج، ولا يعتبر البحث فاشلاً إلا إذا تعطّل المصدران معاً -- إصلاح لمشكلة ظهور "لا نتائج" أحياناً رغم وجود نتائج من أحد المصدرين.',
+      ],
+      en: [
+        'The new unified search queries Jikan and AniList in parallel and merges the results, only treating the search as failed if BOTH sources are unreachable -- fixes an issue where search sometimes falsely showed no results even though one source had them.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.11.10',
     date: '2026-12-19',
     status: 'published',
