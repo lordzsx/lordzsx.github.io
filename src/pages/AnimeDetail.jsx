@@ -73,7 +73,7 @@ import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork'
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
 import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
-import { orderSources, sourceChapterMap, sourceForChapter } from '../lib/sourcePick';
+import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
 import { BarChart3, Check, ListChecks, X } from 'lucide-react';
 
 // Release status label for both anime (Jikan "… Airing") and
@@ -456,9 +456,14 @@ export default function AnimeDetail() {
       onGroup: (group) => {
         if (!on) return;
         setSourceGroups((prev) => {
-          const next = [...prev.filter((g) => g.source.key !== group.source.key), group]
-            .sort((a, b) => (a.source.priority || 99) - (b.source.priority || 99));
-          return next;
+          const next = [...prev.filter((g) => g.source.key !== group.source.key), group];
+          // Keep the live-fetch display order consistent with the rest of the
+          // page: the account's preferred language first, then each source's
+          // own priority -- not raw priority alone, which ignored chLang.
+          return next.sort((a, b) => (
+            langRank(a.source?.lang, chLang) - langRank(b.source?.lang, chLang)
+            || (a.source?.priority || 99) - (b.source?.priority || 99)
+          ));
         });
         setSourceLoading(false);
         setSourceStatus('');

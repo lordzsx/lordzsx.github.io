@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.8',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح أمان: فتح وضع المحتوى للبالغين كان يمكن أن يجعل عملاً عاديًا يعرض فصول عمل بالغين غير مرتبط بالخطأ.',
+      en: 'Safety fix: unlocking adult content could make a normal work show an unrelated adult work\'s chapters by mistake.',
+    },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: [
+        'عند تفعيل وضع المحتوى للبالغين، كان البحث عن فصول المانجا يوسّع نتائجه لتشمل أعمالاً مصنّفة "erotica"، وكانت مطابقة العنوان المرنة (تحقق تطابق جزئي) يمكن أن تطابق بالخطأ عملاً للبالغين يحتوي اسم السلسلة الأصلية داخل عنوانه (كما يحدث غالبًا في أعمال المحاكاة الساخرة) — فتُعرض فصول ذلك العمل غير المرتبط بدلاً من فصول العمل الصحيح. أصبحت المطابقة المرنة الآن تتجاهل نتائج "erotica" تمامًا، ولا تُستخدم إلا عند تطابق دقيق عبر رقم MAL.',
+        'رتّبت قائمة المصادر أثناء جلبها الحي حسب لغة القراءة المفضلة للحساب (العربية أولاً), مثل باقي أجزاء صفحة العمل، بدلاً من ترتيبها بأولوية المصدر وحدها.',
+      ],
+      en: [
+        'When adult content was unlocked, the manga-chapter search widened its results to include "erotica"-rated works, and the loose title-matching check (partial match) could wrongly match an adult work whose title happened to contain the real series\' name (common with parody works) — showing that unrelated work\'s chapters instead of the correct one\'s. The loose match now ignores "erotica" results entirely and only trusts them via an exact MAL-id match.',
+        'The source list shown while it is still being fetched live now sorts by the account\'s preferred reading language (Arabic first), matching the rest of the work page, instead of by raw source priority alone.',
+      ],
+    },
+  },
+  {
     version: '2.11.7',
     date: '2026-12-19',
     status: 'published',
