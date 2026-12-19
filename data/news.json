@@ -1,7 +1,142 @@
 {
-  "last_updated": "2026-12-19T00:48:46+03:00",
-  "last_checked": "2026-12-19T00:48:46+03:00",
+  "last_updated": "2026-12-19T07:37:48+03:00",
+  "last_checked": "2026-12-19T07:37:48+03:00",
   "articles": [
+    {
+      "headline": "الكشف عن العرض التشويقي وطاقم الأصوات لأنمي Girl Meets Rock",
+      "summary": "كشف القائمون على مشروع أنمي Girl Meets Rock عن مقطع تشويقي جديد يعرض لمحات أولى من السلسلة المنتظرة. كما تم الإعلان عن انضمام مؤدية الأصوات آكي تويوساكي إلى طاقم العمل الرئيسي.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/girl-meets-rock-anime-reveals-teaser-trailer-main-cast/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220957-Des2cUWhZ0Am.png",
+      "published_at": "2026-12-19T04:07:15+00:00",
+      "work": {
+        "malId": "65712",
+        "type": "anime",
+        "title": "Futsuu no Keionbu"
+      }
+    },
+    {
+      "headline": "الموسم الثاني من أنمي Oblivion Battery يكشف عن ملصق ترويجي وأصوات جديدة",
+      "summary": "أعلن حدث جمب فيستا عن انضمام أربعة مؤدي أصوات جدد إلى الموسم الثاني من أنمي كرة القاعدة Oblivion Battery، مع طرح ملصق ترويجي جديد. ومن المقرر أن يبدأ عرض الموسم في أبريل 2027 عبر شاشة تلفزيون طوكيو.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069199?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797652538-e757b505728cc0be0e357d08aefc004c.jpeg",
+      "published_at": "2026-12-19T03:56:20+00:00",
+      "work": {
+        "malId": "42829",
+        "type": "anime",
+        "title": "Boukyaku Battery"
+      }
+    },
+    {
+      "headline": "أنمي Kagurabachi يكشف عن أول عرض ترويجي وموعد انطلاقه في أبريل 2027",
+      "summary": "كشف جناح جمب فيستا لسلسلة Kagurabachi عن أول عرض ترويجي وملصق تشويقي جديد للأنمي المقتبس من مانغا الفانتازيا والحركة لتاكيرو هوكازونو. وتحدد موعد انطلاق العرض الرسمي في 3 أبريل 2027 ضمن فقرة DoAni الجديدة.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069182?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797651830-61b1526001a7c7dcaa96b07d219af2f7.jpeg",
+      "published_at": "2026-12-19T03:44:04+00:00",
+      "work": {
+        "malId": "64058",
+        "type": "anime",
+        "title": "Kagurabachi"
+      }
+    },
+    {
+      "headline": "أنمي Phantom Busters يستعرض شخصياته الرئيسية بمقاطع صوتية وملصقات جديدة",
+      "summary": "شهد حدث جمب فيستا استعراض الأنمي المقتبس من مانغا Phantom Busters لنيوشوكو عبر مقطع تشويقي لأصوات الأبطال الأربعة الرئيسيين. كما شارك الحساب الرسمي ملصقات وتصاميم فنية للشخصيات قبل عرضه المرتقب في 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/phantom-busters-anime-character-voice-trailer-key-art",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/34fc212a74/phantom-busters-character-reveal-trailer.png",
+      "published_at": "2026-12-19T03:23:00+00:00",
+      "work": {
+        "malId": "65052",
+        "type": "anime",
+        "title": "Phantom Busters"
+      }
+    },
+    {
+      "headline": "تحديد موعد عرض أنمي Ultimate Exorcist Kiyoshi في عام 2028",
+      "summary": "أعلنت توهو أنيميشن عبر قناتها الرسمية عن طرح أول مقطع تشويقي للأنمي المتلفز Ultimate Exorcist Kiyoshi المقتبس من مانغا شوتشي أوسوي. وأكد العرض الترويجي جدولة بث السلسلة في عام 2028 مع إسناد دور البطل للممثل كاكيرو هاتانو.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/ultimate-exorcist-kiyoshi-tv-anime-2028-premiere-teaser-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/34ebebfc91/ultimate-exorcist-kiyoshi-teaser-trailer.png",
+      "published_at": "2026-12-19T02:29:00+00:00",
+      "work": {
+        "malId": "65737",
+        "type": "anime",
+        "title": "Exorcist no Kiyoshi-kun"
+      }
+    },
+    {
+      "headline": "سلسلة SPY x FAMILY تكشف عن ملصقات ترويجية خاصة بمدينة الملاهي",
+      "summary": "أزاح فريق عمل أنمي SPY x FAMILY الستار عن ثلاثة ملصقات دعائية مميزة تجسد عائلة فورجر في أجواء مدينة الملاهي قبيل فعاليات جمب فيستا. وتستعرض الرسوم شخصيات العمل بأزياء مرحة خاصة بهذا الحدث الترويجي.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/spy-x-family-unveils-amusement-park-visuals/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx140960-Kb6R5nYQfjmP.jpg",
+      "published_at": "2026-12-19T02:15:20+00:00",
+      "work": {
+        "malId": "50265",
+        "type": "anime",
+        "title": "SPY x FAMILY"
+      }
+    },
+    {
+      "headline": "أنمي RILAKKUMA يؤكد حصوله على حلقات جديدة بعرض وملصق ترويجي",
+      "summary": "أعلنت السلسلة القصيرة RILAKKUMA المقتبسة من شخصيات سان-إكس الشهيرة عن استمرارها بحلقات إضافية ضمن موسمها الرابع. وطُرح مقطع دعائي رابع مع ملصق فني جديد لمرافقة العرض المستمر حالياً عبر المنصات العالمية.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/rilakkuma-anime-confirms-more-episodes-with-new-trailer-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/633e784145/rilakkuma_header4.jpg",
+      "published_at": "2026-12-19T01:23:00+00:00",
+      "work": {
+        "malId": "60153",
+        "type": "anime",
+        "title": "RILAKKUMA"
+      }
+    },
+    {
+      "headline": "أنمي جديد لسلسلة KochiKame في أبريل 2027 بمناسبة الذكرى الخمسين",
+      "summary": "أعلن الموقع الرسمي لسلسلة KochiKame عن مشروع أنمي جديد مكوّن من 12 حلقة سيبدأ عرضه في أبريل 2027 احتفالاً بالذكرى الخمسين للمانغا الأصلية. سيتولى أكيوتارو دايتشي الإخراج في استوديو غالوب، مع أغنية بداية تؤديها فرقة ALI.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/new-kochikame-anime-april-2027-premiere-ali-opening-theme-song",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/740b9a2bc9/new-kochikame-tokyo-beat-cops.jpg",
+      "published_at": "2026-12-19T01:14:00+00:00",
+      "work": {
+        "malId": "3546",
+        "type": "anime",
+        "title": "Kochira Katsushikaku Kameari Kouenmae Hashutsujo"
+      }
+    },
+    {
+      "headline": "فيلم الحركة الحية MASHLE يطرح ملصقه الدعائي وموعد عرضه في السينما",
+      "summary": "كشف الموقع الرسمي لفيلم الأكشن الواقعي المقتبس من مانغا MASHLE: MAGIC AND MUSCLES عن ملصق ترويجي يضم 17 ممثلاً رئيسياً. ويجسد ماكينيو مايدا شخصية ماش بيرنديد، تمهيداً لانطلاق العرض في دور السينما اليابانية في 19 مارس 2027.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/mashle-magic-and-muscles-live-action-movie-poster-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/f4b843c408/mashle-live-action-poster-visual-header.jpg",
+      "published_at": "2026-12-19T01:07:00+00:00"
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي لمانغا الويب Last Boss Shoujo Akari",
+      "summary": "أعلن جناح جامبتون خلال فعاليات جمب فيستا عن تحويل مانغا الويب Last Boss Shoujo Akari إلى مسلسل أنمي تلفزيوني من إنتاج استوديو ليدين فيلمز. وتؤدي يوشينو أوياما دور البطولة أكاري ياماماتو، مع تأكيد عرضه عالمياً عبر كرانشي رول.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75068788?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797642053-a5125e5e0b139d29641f374e2d8800f1.jpeg",
+      "published_at": "2026-12-19T01:01:41+00:00",
+      "work": {
+        "malId": "174292",
+        "type": "manga",
+        "title": "Last Boss Shoujo Akari: Watashi yori Tsuyoi Yatsu no Ai ni Gendai ni Iku"
+      }
+    },
     {
       "headline": "أنمي بوكيمون هورايزون يكشف عن عرض ترويجي جديد لموسم أكتوبر 2027",
       "summary": "كشف طاقم أنمي بوكيمون هورايزون عن عرض ترويجي جديد يستعرض لمحات تشويقية لما ينتظر المشاهدين في الموسم القادم المقرر عرضه في أكتوبر 2027. يأتي هذا الإعلان بالتزامن مع اقتراب نهاية آرك وندر فويج ليمنح المعجبين نظرة أولية على الأحداث القادمة.",
@@ -10,6 +145,15 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/18/pokemon-horizons-anime-teaser-october-2027-season",
       "image_url": "https://a.storyblok.com/f/178900/1919x1079/5a7d7068dd/pokemon-teaser-hero.png",
       "published_at": "2026-12-18T16:20:00+00:00"
+    },
+    {
+      "headline": "أنمي Magical Sisters Lulutto Lilly يطلق فيديو موسيقياً لشارة البداية",
+      "summary": "احتفالاً باختتام حلقاته، أصدر أنمي الفتيات الساحرات Magical Sisters Lulutto Lilly من استوديو بيرو فيديو كليب خاص يستعرض أبرز لقطات العمل. وجاء المقطع الموسيقي مصحوباً بأغنية البداية Swingin' Magic التي غنتها فرقة ILLIT.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/18/magical-sisters-lulutto-lilly-anime-opening-theme-song-music-video",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/eb09cf73fe/magical-sisters-lulutto-lilly-swingin-magic.png",
+      "published_at": "2026-12-18T15:53:00+00:00"
     },
     {
       "headline": "أنمي TOUGEN ANKI يكشف عن ملصق جديد وموعد عرض النصف الثاني",
@@ -26,6 +170,15 @@
       }
     },
     {
+      "headline": "فيلم الأنمي Witch on the Holy Night يكشف عن رابع ملصقاته الدعائية",
+      "summary": "طرح القائمون على فيلم الأنمي القادم Witch on the Holy Night من تايب-مون ملصقاً ترويجياً رابعاً يسبق عرضه في صالات السينما الأمريكية الشمالية في 29 يناير. ويأتي هذا العمل الفني بتوقيع استوديو يوفوتيبل مع استعراض العوالم السحرية المميزة للسلسلة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/18/witch-on-the-holy-night-anime-film-fourth-key-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/b60b56821f/witch-on-the-holy-night-kv4.jpg",
+      "published_at": "2026-12-18T15:36:00+00:00"
+    },
+    {
       "headline": "فرقة SiM تطلق فيديو موسيقياً خاصاً لشارة بداية أنمي Tank Chair",
       "summary": "احتفالاً بعرض الحلقة الجديدة من أنمي Tank Chair، أصدرت فرقة الروك SiM فيديو موسيقياً خاصاً يجمع لقطات حصرية من السلسلة. الأغنية هي شارة البداية الرسمية للعمل المقتبس من مانغا الأكشن الشهيرة.",
       "category": "أنمي",
@@ -37,6 +190,34 @@
         "malId": "63751",
         "type": "anime",
         "title": "TANK CHAIR"
+      }
+    },
+    {
+      "headline": "الموسم الثالث من أنمي The Apothecary Diaries يطرح إعلاناً لنصفه الثاني",
+      "summary": "كشف الأنمي الشهير The Apothecary Diaries عن مقطع تشويقي جديد للنصف الثاني من موسمه الثالث. ويقدم العرض المقتضب لمحات من الأحداث والغموض المستمر في القصر الإمبراطوري مع ترقب الجمهور لاستكمال الحلقات.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/the-apothecary-diaries-season-3-cour-2-reveals-teaser-trailer/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx161645-QLbzHXiYRgV2.jpg",
+      "published_at": "2026-12-18T15:09:45+00:00",
+      "work": {
+        "malId": "54492",
+        "type": "anime",
+        "title": "The Apothecary Diaries"
+      }
+    },
+    {
+      "headline": "عرض تشويقي جديد للأنمي الفرعي Welcome to Demon School! Iruma-kun: IruMafia",
+      "summary": "كشف الأنمي الفرعي المشتق IruMafia لسلسلة فانتيزيا الكوميديا الشهيرة إروما-كن عن مقطع ترويجي جديد يستعرض الأجواء المافياوية البديلة. وتأخذ هذه النسخة شخصيات العمل المألوفة إلى صراعات العصابات بأسلوب كرتوني مميز.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/welcome-to-demon-school-iruma-kun-irumafia-edition-anime-reveals-trailer/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx107693-A9bSSFAMxA6j.jpg",
+      "published_at": "2026-12-18T14:45:27+00:00",
+      "work": {
+        "malId": "39196",
+        "type": "anime",
+        "title": "Welcome to Demon School! Iruma-kun"
       }
     },
     {
@@ -56,6 +237,20 @@
       "source_url": "https://animecorner.me/chainsaw-man-devil-crush-mobile-game-reveals-key-visual/",
       "image_url": "https://static.animecorner.me/2026/12/1797582508-c25db8e27bec86442bb0595c187d9a1f-1024x576.png",
       "published_at": "2026-12-18T11:12:58+00:00"
+    },
+    {
+      "headline": "الموسم الثاني من أنمي Everyday Host يكشف عن موعد عرضه في شتاء 2027",
+      "summary": "أعلن الموقع الرسمي للأنمي القصير Everyday Host عن عودة السلسلة بموسم ثانٍ سيبدأ بثه في 14 يناير 2027 عبر تلفزيون طوكيو. وتضمن الإعلان طرح الملصق الرئيسي ومقطعاً دعائياً كشف عن أغنية الشارة وممثلين جدد انضموا لطاقم الأصوات.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75066938?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797588269-b5b86f84e013fe9d060a5d4522e9a10c.jpeg",
+      "published_at": "2026-12-18T10:06:13+00:00",
+      "work": {
+        "malId": "60535",
+        "type": "anime",
+        "title": "Everyday Host"
+      }
     },
     {
       "headline": "أنمي Bride of the Barrier Master يكشف عن ملصق وعرض ترويجي جديدين",
@@ -201,6 +396,29 @@
       }
     },
     {
+      "headline": "إتاحة الدبلجة الفرنسية لأنمي Dragon Ball Daima عبر منصة Molotov",
+      "summary": "أعلنت منصة مولوتوف عن توفير الدبلجة الفرنسية الأولى لأنمي Dragon Ball Daima المكوّن من 20 حلقة للمشاهدة المباشرة والإعادة بالتعاون مع قناة غولي. ويتيح هذا الطرح للمشاهدين الناطقين بالفرنسية متابعة أحدث مغامرات غوكو وأصدقائه بأصوات محلية.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/press-release/2026-12-17/molotov-announces-dragon-ball-daima-in-french-live-and-on-replay-through-gulli/.244448",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170083-GTwRrhTApcLR.png",
+      "published_at": "2026-12-17T14:05:00+00:00",
+      "work": {
+        "malId": "56894",
+        "type": "anime",
+        "title": "Dragon Ball DAIMA"
+      }
+    },
+    {
+      "headline": "عودة طاقم الدبلجة الإنجليزية الأصلي لفيلم Gundam Seed FREEDOM ZERO",
+      "summary": "أعلنت مصادر الإنتاج لفيلم Gundam Seed FREEDOM ZERO عن عودة مؤدي الأصوات الإنجليز المخضرمين مات هيل وصامويل فنسنت وماثيو إريكسون لإعادة تأدية أدوارهم الأيقونية. وعبّر الفريق في لقاء صحفي عن حماستهم للعودة إلى هذا العالم بعد سنوات طويلة.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/convention/2026/all-the-news-and-reviews-from-new-york-comic-con/getting-the-dub-cast-back-together-for-gundam-seed-freedom-zero/.243537",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gOD/cms/interview/243537/04-mobile-suit-gundam-seed-freedom-zero-at-nycc.png.jpg",
+      "published_at": "2026-12-17T14:00:00+00:00"
+    },
+    {
       "headline": "الكشف عن العرض الترويجي وفريق العمل لأنمي Monogatari Series: Off & Monster Season",
       "summary": "طرح الموقع الرسمي لأنمي Monogatari Series: Off & Monster Season العرض الترويجي الثاني وتفاصيل طاقم الإنتاج لحلقة Wazamonogatari: Karen Ogre. تُعرض الحلقة الخاصة في 31 ديسمبر القادم، وتتميز بأغنية بداية من أداء المؤدية الصوتية إيري كيتامورا.",
       "category": "أنمي",
@@ -304,6 +522,20 @@
       "source_url": "https://www.animenewsnetwork.com/interest/2026-12-16/galaxy-express-999-celebrated-with-next-film-visual-and-godiego-rock-band-cover/.244679",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gY5/cms/interest.3/244679/galaxy-express-999-visual-2026.jpg",
       "published_at": "2026-12-17T04:59:00+00:00"
+    },
+    {
+      "headline": "أنمي Omae, Tanuki ni Naranee ka? يعلن عن أبطاله وموعد عرضه في صيف 2027",
+      "summary": "كشف الموقع الرسمي لاقتباس أنمي مانغا Omae, Tanuki ni Naranee ka? عن أول ملصق ترويجي إلى جانب تأكيد انطلاق عرضه في يوليو 2027. كما كشف الإعلان عن تولي شوغو يانو وسايومي سوزوشيرو أداء الأدوار الرئيسية للعمل.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75063379?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797481927-014ad02bc5683e92ec81ea8c83853de3.jpeg",
+      "published_at": "2026-12-17T04:32:39+00:00",
+      "work": {
+        "malId": "141434",
+        "type": "manga",
+        "title": "Omae, Tanuki ni Naranee ka?"
+      }
     },
     {
       "headline": "التعاون المشترك بين لعبة Street Fighter 6 وأنمي Star Detective Precure",
@@ -2129,173 +2361,6 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/10/chiikawa-the-movie-the-secret-of-the-mermaid-island-anime-film-international-film-festival-rotterdam",
       "image_url": "https://a.storyblok.com/f/178900/960x519/23a4ddb4d9/chiikawa-the-movie.jpg",
       "published_at": "2026-12-10T04:19:00+00:00"
-    },
-    {
-      "headline": "الإعلان رسمياً عن اقتباس سلسلة الروايات الخفيفة Maydare Tensei Monogatari إلى أنمي",
-      "summary": "أعلنت دار النشر كادوكاوا رسمياً عن بدء إنتاج أنمي مقتبس من سلسلة الروايات الخفيفة Maydare Tensei Monogatari للمؤلفة ميدوري يوما. كما تم نشر ملصق ترويجي خاص بهذه المناسبة من رسم رسام الرواية الأصلية.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/10/tales-of-reincarnation-in-maydare-this-worlds-worst-witch-anime-adaptation-announced",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/30ba27290a/tales-of-reincarnation-in-maydare-this-worlds-worst-with.jpg",
-      "published_at": "2026-12-10T04:03:00+00:00"
-    },
-    {
-      "headline": "الإعلان رسمياً عن تحويل رواية Maydare Tensei Monogatari إلى أنمي",
-      "summary": "أعلنت شركة كادوكاوا عن بدء إنتاج اقتباس أنمي متلفز مأخوذ عن سلسلة الروايات الخفيفة Maydare Tensei Monogatari للمؤلفة ميدوري يوما. ونشرت الشركة رسماً احتفالياً خاصاً من الرسام إيسورا أماتشي بمناسبة هذا الإعلان الذي لاقى تفاعلاً إيجابياً من محبي الرواية.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75040162?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796875126-ab514073c8accb1b8aaf6798464b784d.jpeg",
-      "published_at": "2026-12-10T04:00:39+00:00"
-    },
-    {
-      "headline": "رسامة مانغا The Apothecary Diaries تطلق رسمة خاصة احتفالاً بالفيلم",
-      "summary": "شاركت رسامة المانغا نيكوكوراجي رسمة دافعة خاصة لدعم فيلم الأنمي The Apothecary Diaries: The Late Lady’s Treasure. وتأتي هذه الرسمة الترويجية للاحتفال بقرب انطلاق عرض الفيلم في الصالات السينمائية.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/the-apothecary-diaries-manga-artist-nekokurage-draws-special-illustration-ahead-of-movie-premiere/",
-      "image_url": "https://static.animecorner.me/2026/12/1796872261-caff4d54ff156ceec8c4a09c078cb6f1.png",
-      "published_at": "2026-12-10T03:11:28+00:00"
-    },
-    {
-      "headline": "استوديو MAPPA يكشف عن العرض الافتتاحي للعبة Attack on Titan 3",
-      "summary": "أطلقت شركة كوي تيكمو مقطع الرسوم المتحركة الافتتاحي الكامل للعبة Attack on Titan 3 من إنتاج استوديو MAPPA. وتضمن المقطع مشاهد معاد رسمها بأنيميشن جديد تزامناً مع الإطلاق العالمي للعبة.",
-      "category": "ألعاب",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/attack-on-titan-3-game-reveals-full-new-opening-animation-by-mappa-with-reanimated-scenes/",
-      "image_url": "https://static.animecorner.me/2026/12/1796869276-adecf63b3f32c307c362d083f49a73d9-1024x576.png",
-      "published_at": "2026-12-10T02:28:23+00:00"
-    },
-    {
-      "headline": "فرنشايز JoJo’s Bizarre Adventure يعلن عن مشروع الذكرى الـ15 للسلسلة",
-      "summary": "أعلنت شركة وارنر بروس اليابان عن إطلاق مشروع خاص بمناسبة الذكرى الـ15 لسلسلة أنمي JoJo’s Bizarre Adventure المخطط لها في عام 2027. وتم الكشف عن مقطع تشويقي وشعار رسمي للاحتفالية مع الوعود بنشر المزيد من التفاصيل لاحقاً.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/10/jojos-bizarre-adventure-anime-15th-anniversary-project-teaser-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/43b7fadcab/jojo-bizarre-adventure-anime-15th-anniversary-logo.png",
-      "published_at": "2026-12-10T02:02:00+00:00"
-    },
-    {
-      "headline": "مجتمع الأنمي يقدم التعازي إثر رحيل الكاتب الشهير جون مايدا",
-      "summary": "توالت رسائل التعزية والوداع من الكُتّاب والفنانين والجماهير إثر الإعلان عن رحيل الكاتب جون مايدا. ويُعد الراحل من أبرز كُتاب الروايات المرئية والأنمي حيث قدم أعمالاً كلاسيكية شهيرة مثل Clannad وAir وKanon.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-09/anime-world-offers-condolences-after-kanon-air-clannad-writer-jun-maeda-death-part-ii/.244625",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG7/cms/interest.3/244622/maeda-jun-may-2018.jpg",
-      "published_at": "2026-12-10T02:00:00+00:00"
-    },
-    {
-      "headline": "أنمي KERORO☆ يكشف عن مقطع الن نصف الثاني وشارة النهاية الجديدة",
-      "summary": "أعلن الموقع الرسمي لأنمي KERORO☆ الجديد عن اختيار فرقة الروك Oisicle Melonpan لأداء شارة النهاية للنصف الثاني من المسلسل. كما تم إطلاق مقطع ترويجي يستعرض تفاصيل النصف القادم من العمل.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/10/keroro-anime-cour-2-announcement-video-oisicle-melonpan-ending-song",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/353f169573/keroro-second-cour-trailer.png",
-      "published_at": "2026-12-10T01:04:00+00:00"
-    },
-    {
-      "headline": "منصة emaqi تعلن عن ستة أعمال مانغا حصرية لشهر ديسمبر 2026",
-      "summary": "كشفت منصة المانغا الرقمية emaqi عن قائمة العناوين الحصرية المخطط إطلاقها خلال شهر ديسمبر 2026. وتتضمن القائمة ست سلاسل مانغا جديدة، تنضم أربعة منها مباشرة إلى خدمة الاشتراك المدفوع.",
-      "category": "مانغا",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/emaqi-announces-six-exclusive-manga-titles-for-december-2026-four-joining-premium-subscription/",
-      "image_url": "https://static.animecorner.me/2026/12/1796864369-38341c002c4419e1eded9524ae599b9b-1024x576.png",
-      "published_at": "2026-12-10T01:00:20+00:00"
-    },
-    {
-      "headline": "الإعلان عن أنمي Tsumiki Ogami's Not-So-Ordinary Life وتحديد موعد عرضه",
-      "summary": "تم الكشف رسمياً عن اقتباس مانغا Tsumiki Ogami's Not-So-Ordinary Life إلى مسلسل أنمي متلفز سينطلق عرضه في عام 2027. وسيتولى استوديو A-1 Pictures عملية الإنتاج تحت إخراج يوسوكي شيباتا.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/tsumiki-ogamis-not-so-ordinary-life-tv-anime-2027-premiere",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/769d3e910f/tsumiki-ogami-s-not-so-ordinary-life.jpg",
-      "published_at": "2026-12-09T23:37:00+00:00"
-    },
-    {
-      "headline": "مانغا Strategic Lovers تنتهي رسمياً مع صدور المجلد الثالث عشر",
-      "summary": "تصل مانغا الرومانسية والاستراتيجية Strategic Lovers إلى نهايتها الختامية مع طرح المجلد الثالث عشر. وكانت السلسلة قد بدأت نشرها في عام 2021 وصدر مجلدها الثاني عشر مؤخراً.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-09/strategic-lovers-manga-ends-with-13th-volume/.244635",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH5/cms/news.7/207927/strategic-lovers.jpg",
-      "published_at": "2026-12-09T23:30:00+00:00"
-    },
-    {
-      "headline": "مانغا Ogami Tsumiki to Kinichijou تحصل على أنمي في 2027",
-      "summary": "أعلنت شركة أنيبلكس رسمياً عن حصول مانغا الكوميديا والخوارق Ogami Tsumiki to Kinichijou على مسلسل أنمي متلفز قادم في عام 2027. كما كشف الموقع الرسمي عن أول ملصق ترويجي ومقطع تشويقي بالإضافة إلى الإعلان عن مؤدي الأصوات الرئيسيين للعمل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75039391?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796858422-9527b356cca4092897d1346ef176c883.jpeg",
-      "published_at": "2026-12-09T23:23:36+00:00",
-      "work": {
-        "malId": "65680",
-        "type": "anime",
-        "title": "Ogami Tsumiki to Kinichijou."
-      }
-    },
-    {
-      "headline": "الإعلان رسمياً عن إنتاج أنمي مقتبس من مانغا Yancha Gal no Anjou-san",
-      "summary": "أُعلن رسمياً عن بدء إنتاج أنمي مقتبس من مانغا الكوميديا والرومانسية Yancha Gal no Anjou-san للمانغاكا يويتشي كاتو. وتدور القصة حول العلاقات اليومية بين طالب مدرسي وهادئ وزمليته الجريئة والمرحة في الفصل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75038780?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796848519-95f5ab4f668a01952ff11de11cc4c323.jpeg",
-      "published_at": "2026-12-09T20:38:43+00:00"
-    },
-    {
-      "headline": "دار J-Novel Club تصدر عدة أعمال مانغا وروايات ورقية في يوليو 2027",
-      "summary": "أعلنت دار النشر J-Novel Club عن عزمها نقل أربعة أعمال رقمية إلى نسخ ورقية مطبوعة في يوليو 2027. تشمل القائمة رواية خفيفة واحدة وثلاث سلاسل مانغا من بينها A Wild Last Boss Appeared! حيث ستصدر في مجلدات فردية.",
-      "category": "مانغا",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/j-novel-club-print-titles-july-2027",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/942bcbae6b/a-wild-last-boss-appeared.jpg",
-      "published_at": "2026-12-09T20:00:00+00:00"
-    },
-    {
-      "headline": "مهرجان Animation First 2027 يحتضن العرض الأمريكي الأول لفيلم A New Dawn",
-      "summary": "أعلنت إدارة مهرجان Animation First بنيويورك عن استضافة العرض الأول في الولايات المتحدة لفيلم الأنمي A New Dawn في 6 فبراير. وسيعرض الفيلم السينمائي بالترجمة الإنجليزية في مسرح فلورنس غولد الشهير.",
-      "category": "أفلام",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-09/lalliance-new-york-animation-first-2027-fest-screens-u.s-premiere-of-a-new-dawn-anime-film-on-/.244630",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJB/cms/news.8/229800/hanarokusho_kv.jpg",
-      "published_at": "2026-12-09T18:00:21+00:00"
-    },
-    {
-      "headline": "تحديد موعد إطلاق توسعة Genesis Maidens للعبة Echoes of Aincrad",
-      "summary": "أعلنت شركة بانداي نامكو عن موعد طرح توسعة Genesis Maidens للعبة Echoes of Aincrad في 18 ديسمبر. وتتضمن التوسعة الجديدة خطاً قصصياً إضافياً ومهام جانبية إلى جانب انضمام الشخصية الحليفة ميتو.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/echoes-of-aincrad-sword-art-online-genesis-maidens-dlc-dated",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/d7e93f7673/sword-art-online-echoes-of-aincrad-dlc.jpeg",
-      "published_at": "2026-12-09T17:22:00+00:00"
-    },
-    {
-      "headline": "تحديد موعد عرض النصف الثاني لأنمي Magic Knight Rayearth مع ملصق جديد",
-      "summary": "كشف القائمون على أنمي Magic Knight Rayearth عن ملصق ترويجي جديد وتاريخ انطلاق النصف الثاني في 6 يناير، وذلك عقب اختتام النصف الأول بالحلقة العاشرة. وكانت السلسلة قد حُددت مسبقاً للعرض على مدار موسمين متتاليين.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/magic-knight-rayearth-anime-cour-2-premiere-date-visual",
-      "image_url": "https://a.storyblok.com/f/178900/960x538/7b8e03ce58/rayearth-ep10.jpg",
-      "published_at": "2026-12-09T15:34:00+00:00"
-    },
-    {
-      "headline": "الموسم الثاني لأنمي The Fable يستعرض شارة البداية في مقطع ترويجي",
-      "summary": "طرح أنمي The Fable عرضاً دعائياً جديداً للموسم الثاني يستعرض أرك ياماوكا القادم وأغنية البداية الرسمية بعنوان NOIR من أداء المغنية Reol. ومن المقرر أن يبدأ بث الحلقات الجديدة في 9 يناير.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/the-fable-season-2-anime-trailer-opening-theme-song-reol",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/a1b793c8d3/the-fable-season-2-trailer.png",
-      "published_at": "2026-12-09T15:19:00+00:00"
-    },
-    {
-      "headline": "العرض الأول لفيلم Sonic the Hedgehog 4 يكشف عن السفر عبر الزمن",
-      "summary": "كشفت شركة باراماونت عن العرض الدعائي الأول لفيلم Sonic the Hedgehog 4 الحي، والذي يستعرض قصة تعتمد على السفر عبر الزمن مع ظهور شخصيتي إيمي وميتال سونيك. وتقرر بدء عرض الفيلم في صالات السينما في 19 مارس.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/9/sonic-the-hedgehog-4-first-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/12b451c6e9/sonic-4-1st-trailer.jpg",
-      "published_at": "2026-12-09T15:03:00+00:00"
     }
   ]
 }
