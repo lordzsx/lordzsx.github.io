@@ -1,7 +1,99 @@
 {
-  "last_updated": "2026-12-19T07:37:48+03:00",
-  "last_checked": "2026-12-19T07:37:48+03:00",
+  "last_updated": "2026-12-19T14:44:31+03:00",
+  "last_checked": "2026-12-19T14:44:31+03:00",
   "articles": [
+    {
+      "headline": "أنمي Gokigen You Ikkyoku Ikaga يكشف عن ملصق وعرض تشويقي",
+      "summary": "أعلن الموقع الرسمي لاقتباس أنمي شريحة الحياة Gokigen You Ikkyoku Ikaga عن طاقم الأصوات الرئيسي وفريق العمل بالتزامن مع طرح ملصق وعرض تشويقيين. ومن المقرر أن يبدأ عرض الأنمي التلفزيوني رسميًا خلال عام 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069736?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797672043-39b84ab99ddd559fd73b58661fd632bb.jpeg",
+      "published_at": "2026-12-19T09:22:56+00:00"
+    },
+    {
+      "headline": "الإعلان عن مانغا جديدة بعنوان Naruto Shadow Rising في 2027",
+      "summary": "كشفت مجلة شونين جمب خلال فعاليات حدث Jump Festa 2027 عن إطلاق مانغا جديدة كليًا بعنوان Naruto Shadow Rising من تأليف ماساشي كيشيموتو في عام 2027. يأتي هذا العمل ضمن مشروع الذكرى الموسع الخاص بسلسلة ناروتو.",
+      "category": "مانغا",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/naruto-shadow-rising-manga-2027-release-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1491x836/4ace8164e2/naruto-shadow-rising-manga-teaser.png",
+      "published_at": "2026-12-19T08:58:00+00:00"
+    },
+    {
+      "headline": "الإعلان عن الفيلم الخامس لأنمي Boku no Hero Academia",
+      "summary": "أعلنت منصة أنمي Boku no Hero Academia في حدث Jump Festa 2027 عن دخول الفيلم السينمائي الخامس للسلسلة مرحلة الإنتاج رسميًا، مع كشف طاقم العمل ومقطع إعلاني قصير. يشرف مؤلف المانغا كوهي هوريكوشي على المشروع بصفته مشرفًا تنفيذيًا عامًا.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069606?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797668490-e4f2619f5c9f687936b280a0cd6e4ec7.jpeg",
+      "published_at": "2026-12-19T08:18:52+00:00"
+    },
+    {
+      "headline": "الموسم الرابع من أنمي Jujutsu Kaisen ينطلق في أكتوبر 2027",
+      "summary": "كشف القائمون على أنمي Jujutsu Kaisen في حدث Jump Festa 2027 عن أول مقطع ترويجي للجزء الثاني من آرك لعبة الإبادة ضمن الموسم الرابع المرتقب. وحدد الإعلان شهر أكتوبر من عام 2027 موعدًا لبدء عرض الحلقات الجديدة.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069587?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797666641-6ce455a34ffa902f189a4bee4f32bf2e.jpeg",
+      "published_at": "2026-12-19T07:51:50+00:00",
+      "work": {
+        "malId": "40748",
+        "type": "anime",
+        "title": "JUJUTSU KAISEN"
+      }
+    },
+    {
+      "headline": "أنمي Nue no Onmyouji يكشف عن عرض ترويجي وأصوات إضافية",
+      "summary": "استعرض أنمي الإثارة الخارقة للطبيعة Nue no Onmyouji مقطعًا تشويقيًا جديدًا خلال فعاليات Jump Festa 2027، إلى جانب الإعلان عن ممثلين إضافيين لطاقم الأصوات. ومن المقرر أن يبدأ عرض العمل على الشاشات اليابانية في صيف 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75069499?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797663954-67d0fa56beaa913dad7a559bc01055e9.jpeg",
+      "published_at": "2026-12-19T07:07:18+00:00",
+      "work": {
+        "malId": "65180",
+        "type": "anime",
+        "title": "Nue no Onmyouji"
+      }
+    },
+    {
+      "headline": "الموسم الثاني من Sakamoto Days يطرح عرضاً ترويجياً جديداً",
+      "summary": "طرح أنمي Sakamoto Days العرض الترويجي الثاني لموسمه الثاني مستعرضًا أغنية شارة النهاية MARK من أداء الفنان WurtS. وأكد الإعلان انطلاق بث الموسم الجديد رسميًا في 18 يناير 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/sakamoto-days-season-2-anime-new-trailer-wurts-ending-song",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/1e6f5cd5c8/sakamoto-days-saeason-2-main-trailer-2.png",
+      "published_at": "2026-12-19T06:56:00+00:00",
+      "work": {
+        "malId": "58939",
+        "type": "anime",
+        "title": "SAKAMOTO DAYS"
+      }
+    },
+    {
+      "headline": "فيلم الأنمي Kaiju No. 8 The Final Mission يستعرض شخصياته",
+      "summary": "كشف حدث Jump Festa 2027 عن ملصق ترويجي يستعرض الشخصيات الرئيسية لفيلم الأنمي المرتقب Kaiju No. 8: The Final Mission بأزيائهم القتالية المطورة. ومن المقرر أن يبدأ عرض الفيلم في صالات السينما اليابانية خلال عام 2027.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/kaiju-no-8-the-final-mission-anime-film-character-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/47d2260403/kaiju-no-8-season-2.jpg",
+      "published_at": "2026-12-19T05:41:00+00:00"
+    },
+    {
+      "headline": "مشروع إعادة إنتاج أنمي World Trigger يُعرض في أكتوبر 2027",
+      "summary": "أعلن استوديو Toei Animation خلال حدث Jump Festa عن تحديد شهر أكتوبر 2027 موعدًا لبدء عرض مشروع إعادة إنتاج الأنمي الشهير World Trigger تحت عنوان الموسم الأول. يتولى المخرج موريو هاتانو قيادة العمل على هذا الاقتباس الجديد.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/world-trigger-anime-reboot-october-2027-premiere",
+      "image_url": "https://a.storyblok.com/f/178900/1492x839/afe79ba0f0/world-trigger-reboot.png",
+      "published_at": "2026-12-19T05:32:00+00:00",
+      "work": {
+        "malId": "24405",
+        "type": "anime",
+        "title": "World Trigger"
+      }
+    },
     {
       "headline": "الكشف عن العرض التشويقي وطاقم الأصوات لأنمي Girl Meets Rock",
       "summary": "كشف القائمون على مشروع أنمي Girl Meets Rock عن مقطع تشويقي جديد يعرض لمحات أولى من السلسلة المنتظرة. كما تم الإعلان عن انضمام مؤدية الأصوات آكي تويوساكي إلى طاقم العمل الرئيسي.",
@@ -368,6 +460,20 @@
       "published_at": "2026-12-17T16:31:00+00:00"
     },
     {
+      "headline": "أنمي Giant Ojosama يكشف عن مؤدي أصوات وشارة النهاية",
+      "summary": "كشف أنمي Giant Ojosama عن انضمام هيروكي توتشي إلى طاقم التمثيل الصوتي لتأدية شخصية أوريهيتو فوجيدو، بجانب الكشف عن تفاصيل أغنية شارة النهاية. ومن المقرر أن يبدأ بث المسلسل رسميًا في 11 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/giant-ojosama-anime-reveals-cast-member-ending-theme-song/.244926",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx187303-WjiSJzIFrNff.jpg",
+      "published_at": "2026-12-17T16:18:31+00:00",
+      "work": {
+        "malId": "61135",
+        "type": "anime",
+        "title": "Giant Ojosama"
+      }
+    },
+    {
       "headline": "أنمي جديد معلن عنه: Window between us",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Window between us. الموعد المتوقع: 2027. الاستوديو: CoMix Wave.",
       "category": "أنمي",
@@ -379,6 +485,20 @@
         "malId": "65775",
         "type": "anime",
         "title": "Window between us"
+      }
+    },
+    {
+      "headline": "الموسم الثاني من أنمي The Fable يستعرض شارة النهاية",
+      "summary": "أطلق القائمون على الموسم الثاني لأنمي The Fable العرض الترويجي الثاني الذي يكشف عن أغنية شارة النهاية DIAMOND من أداء فرقة OKAMOTO'S. يستكمل العمل أحداث القاتل المأجور الأسطوري ومحاولاته المستمرة للعيش كشخص عادي.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-fable-season-2-anime-2nd-promo-video-reveals-ending-theme-song/.244929",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx166910-wI4LacRXICtI.png",
+      "published_at": "2026-12-17T15:35:33+00:00",
+      "work": {
+        "malId": "55911",
+        "type": "anime",
+        "title": "The Fable"
       }
     },
     {
@@ -461,6 +581,20 @@
       }
     },
     {
+      "headline": "الموسم الثاني من The Wrong Way to Use Healing Magic قادم بيوليو 2027",
+      "summary": "كشف الموسم الثاني لأنمي The Wrong Way to Use Healing Magic عن ملصق وعرض تشويقيين مع تحديد موعد العرض في يوليو 2027. كما أعلن عن تولي كيكوكو إينوي تأدية دور روز خلفًا للراحلة أتسوكو تاناكا.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-wrong-way-to-use-healing-magic-season-2-anime-unveils-teaser-trailer-visual-july-2027-premiere/.244870",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137908-50af3lKVbst2.jpg",
+      "published_at": "2026-12-17T11:00:00+00:00",
+      "work": {
+        "malId": "49613",
+        "type": "anime",
+        "title": "The Wrong Way to Use Healing Magic"
+      }
+    },
+    {
       "headline": "تحديد موعد عرض فيلم الأنمي Cherry and Virgin في مارس 2027",
       "summary": "كشف العرض الترويجي الجديد لفيلم الأنمي سينمائي Cherry and Virgin عن انطلاق عرضه في الصالات اليابانية بتاريخ 19 مارس. يذكر أن الفيلم حصد جوائز سابقة في مهرجانات سينمائية دولية.",
       "category": "أفلام",
@@ -477,6 +611,20 @@
       "source_url": "https://myanimelist.net/news/75063822?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797500574-8b86536714fff59b737aeac67915cc11.jpeg",
       "published_at": "2026-12-17T09:43:37+00:00"
+    },
+    {
+      "headline": "حلقة جديدة لأنمي Monogatari Off and Monster Season بنهاية ديسمبر",
+      "summary": "كشف استوديو الإنتاج عن مقطع استعراضي للحلقة الخاصة الجديدة من أنمي Monogatari Series Off & Monster Season والمقرر بثها في 31 ديسمبر. وتؤدي الفنانة إيري كيتامورا أغنية شارة البداية الخاصة بالحلقة المرتقبة.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/monogatari-off-and-monster-season-anime-new-episode-previewed-in-video/.244920",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx173533-9DN3nHtT2FBm.png",
+      "published_at": "2026-12-17T09:06:11+00:00",
+      "work": {
+        "malId": "57864",
+        "type": "anime",
+        "title": "MONOGATARI Series: OFF & MONSTER Season"
+      }
     },
     {
       "headline": "أنمي Mera Death يكشف عن مؤدي أغنية النهاية",
@@ -504,6 +652,15 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-apothecary-diaries-anime-film-opens-at-no.2-godzilla-minus-zero-stays-at-no.3/.244810",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKA/cms/news.9/239226/the-apothecary-diaries-movie.jpg",
       "published_at": "2026-12-17T07:58:58+00:00"
+    },
+    {
+      "headline": "المخرج ماكوتو شينكاي يعلن عن فيلمه الأنمي الجديد Mado",
+      "summary": "أعلن المخرج الشهير ماكوتو شينكاي خلال مؤتمر صحفي في طوكيو عن مشروعه السينمائي الجديد بعنوان Mado، والمقرر طرحه في دور العرض اليابانية في عام 2027. كما دشنت شركة توهو الموقع الرسمي للفيلم كاشفة عن الملصق الترويجي الأول وطاقم التمثيل الرئيسي.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75063464?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797486327-ad1cbb5eef5db6e60c8cfbd106eabc26.jpeg",
+      "published_at": "2026-12-17T05:46:32+00:00"
     },
     {
       "headline": "فيلم أنمي جديد للمخرج ماكوتو شينكاي بعنوان Window between us في 2027",
@@ -2244,123 +2401,6 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/11/new-ace-attorney-game-officially-in-development",
       "image_url": "https://a.storyblok.com/f/178900/960x540/cb16fe77e3/wright-new-game.jpg",
       "published_at": "2026-12-11T04:17:00+00:00"
-    },
-    {
-      "headline": "كابكوم تكشف رسمياً عن ريميك لعبة Resident Evil Code: Veronica",
-      "summary": "استعرضت شركة كابكوم خلال حفل جوائز الألعاب المقطع الترويجي الأول لنسخة الريميك الكاملة من لعبة الرعب الكلاسيكية Resident Evil - Code: Veronica. وتضمن العرض مشاهد سينمائية ومقتطفات من أسلوب اللعب، مع تأكيد موعد الإصدار في خريف 2027.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/resident-evil-veronica-game-awards-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x537/b93a371e96/re-veronica.jpg",
-      "published_at": "2026-12-11T03:49:00+00:00"
-    },
-    {
-      "headline": "استوديو FromSoftware يكشف عن لعبة الآكشن Armored Core: Prisoner’s Vigil",
-      "summary": "أعلن استوديو FromSoftware رسمياً عن لعبة الآكشن الجديدة Armored Core: Prisoner’s Vigil القادمة في عام 2027. ستتوفر اللعبة على أجهزة بلايستيشن 5 وإكس بوكس سيريس والحاسب الشخصي مع دعم اللعب المشترك.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/fromsoftware-reveals-armored-core-prisoners-vigil-for-2027",
-      "image_url": "https://a.storyblok.com/f/178900/960x539/273dfbf9e9/armored-core-prisoners-vigil.jpg",
-      "published_at": "2026-12-11T03:33:00+00:00"
-    },
-    {
-      "headline": "الكشف عن تفاصيل أنمي الرومانسية Sumida Penguin Renai Hakusho لعام 2027",
-      "summary": "تم الإعلان رسمياً عن إنتاج مسلسل أنمي تلفزيوني بعنوان Sumida Penguin Renai Hakusho مستوحى من العلاقات الحقيقية لبطريق ماجلان في حوض سمك سوميدا. يبدأ عرض العمل على قناة TOKYO MX في شهر أبريل من عام 2027.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/sumida-penguin-renai-hakusho-anime-announced-for-april-2027",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/3b98dd6629/sumida_penguin_renai_hakusho_header.jpg",
-      "published_at": "2026-12-11T03:19:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن أنمي مختارات ريزدنت إيفل من استوديوهات ضخمة",
-      "summary": "تم الإعلان عن سلسلة أنمي مختارات جديدة بعنوان Resident Evil Fragments من إنتاج تسع حلقات ستتوفر منها الحلقات الثلاث الأولى مع نسخة الذكرى السنوية للعبة Resident Evil Requiem. يشمل المشروع مشاركة استوديوهات بارزة مثل MAPPA وWit Studio وOrange.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-10/resident-evil-fragments-animated-anthology-series-announced-featuring-episodes-by-mappa-wit-studio-/.244676",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gF5/youtube/jr-8PezlJ2c.jpg",
-      "published_at": "2026-12-11T03:16:11+00:00"
-    },
-    {
-      "headline": "أنمي الخيال The Alchemist يحدد موعد عرضه الأول في 2027",
-      "summary": "كشف الموقع الرسمي لأنمي المغامرات الخيالي The Fake Alchemist عن ملصق رئيسي جديد وموعد عرضه المقرر في عام 2027. يتولى استوديو Passione إنتاج العمل الذي يتابع مغامرات الشخصيتين الرئيسيتين في عالم قاس.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/the-fake-alchemist-anime-2027-release-date-main-visual",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/3442e845b3/the-fake-alchemist.jpg",
-      "published_at": "2026-12-11T03:01:00+00:00"
-    },
-    {
-      "headline": "نتفليكس تكشف عن عرض فيلم الأنمي الأصلي GROTESQQQUE من استوديو CloverWorks",
-      "summary": "أعلن استوديو CloverWorks والمخرج أتسوشي نيشيغوري عن فيلم الأنمي الأصلي GROTESQQQUE القادم من إنتاجهم. ستتولى منصة نتفليكس عرض الفيلم حصرياً حول العالم بتاريخ 25 ديسمبر 2026.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/grotesqqque-original-anime-movie-by-cloverworks-reveals-netflix-trailer-december-25-worldwide-release/",
-      "image_url": "https://static.animecorner.me/2026/12/1796920712-4526d83f25ffbc4e1508a0fed7c967ae.png",
-      "published_at": "2026-12-10T16:39:55+00:00"
-    },
-    {
-      "headline": "أنمي Futsutsuka na Akujo dewa Gozaimasu ga يكشف تفاصيل قسمه الثاني",
-      "summary": "أعلن الموقع الرسمي لأنمي الرومانسية الخيالية Futsutsuka na Akujo dewa Gozaimasu ga عن تفاصيل القسم الثاني، ناشراً العرض الترويجي الرئيسي وشارة البداية الجديدة. كما شهد الإعلان انضمام شخصيات جديدة للأحداث المقتبسة من سلسلة الروايات الخفيفة للكاتبة ساتسوكي ناكامورا.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75040837?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796899349-78c7eda9cc1927978b662c3992deeac9.jpeg",
-      "published_at": "2026-12-10T10:47:17+00:00"
-    },
-    {
-      "headline": "أنمي الطبخ Nabe ni Tama wo Ukenagara يحدد موعد عرضه في يناير",
-      "summary": "كشف طاقم عمل الأنمي المقتبس من مانغا Nabe ni Tama wo Ukenagara عن الملصق الترويجي الرئيسي والمقطع الدعائي مع تفاصيل شارات الأغاني والممثلين الإضافيين. وسينطلق عرض العمل على شاشة Nippon TV بدءاً من السادس من يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75040710?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796895193-6cf8568e076c4c77b7bb5a00a0049172.jpeg",
-      "published_at": "2026-12-10T09:33:54+00:00"
-    },
-    {
-      "headline": "كينشي يونيزو يرسم شخصية ماوماو بنفسه لغلاف أغنية فيلم The Apothecary Diaries",
-      "summary": "قام المغني والملحن كينشي يونيزو برسم شخصية ماوماو بنفسه لتزيين غلاف الأغنية الرئيسية التي يكتبها ويؤديها لفيلم الأنمي المرتقب The Apothecary Diaries: The Late Lady’s Treasure. وتأتي هذه الرسمة الخاصة تزامناً مع الاستعدادات لاطلاق الفيلم سينمائياً.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/kenshi-yonezu-personally-draws-maomao-for-his-the-apothecary-diaries-movie-theme-song/",
-      "image_url": "https://static.animecorner.me/2026/12/1796892242-92acbb3ecec0592e7bff410a39a44def-1024x576.png",
-      "published_at": "2026-12-10T08:46:10+00:00"
-    },
-    {
-      "headline": "الكشف عن العرض الترويجي للفيلم الثالث من مشروع أنمي Patlabor EZY",
-      "summary": "تم الكشف عن مقطع ترويجي جديد للفيلم الثالث من مشروع Patlabor EZY، والذي يحتوي على الحلقات الأخيرة المتبقية من العمل. وتقرر بدء عرض الفيلم في دور السينما اليابانية يوم 5 مارس المقبل.",
-      "category": "أفلام",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-10/patlabor-ezy-anime-file-3-film-reveals-trailer/.244649",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKG/youtube/EZOw6Qd_HdA.jpg",
-      "published_at": "2026-12-10T08:43:43+00:00"
-    },
-    {
-      "headline": "أنمي One Punch Man يستعرض أوفا جديدة قصتها من ابتكار الكاتب ONE",
-      "summary": "كشف الموسم الثالث من أنمي One Punch Man عن نظرة خاطفة على حلقة أوفا أصيلة جديدة بالكامل. وتستند هذه الحلقة الخفيفة إلى فكرة وقصة أصليتين من كتابة مؤلف المانغا الأصلي ONE.",
-      "category": "أنمي",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/one-punch-man-season-3-reveals-sneak-peek-at-new-original-ova-written-based-on-story-by-one/",
-      "image_url": "https://static.animecorner.me/2026/12/1796881583-b4eda7ad1b2417c0bbbf9d392f8cb1ab-1024x576.png",
-      "published_at": "2026-12-10T05:50:31+00:00"
-    },
-    {
-      "headline": "مؤلف مانغا Cherry Magic يطلق مانغا جديدة في يناير 2027",
-      "summary": "أعلن الكاتب يو تويوتا، مبتكر مانغا Cherry Magic، عن إطلاق عمله المانغا الجديد في شهر يناير 2027. وتدور قصة المانغا الجديدة حول فكرة عودة قصة الحب بين رجل في الأربعين وحبيبه السابق.",
-      "category": "مانغا",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75040348?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796879492-fbe35335642194611b269106a3336157.jpeg",
-      "published_at": "2026-12-10T05:12:31+00:00"
-    },
-    {
-      "headline": "فيلم الأنمي Chiikawa يترشح للعرض في مهرجان روتردام السينمائي الدولي",
-      "summary": "تم اختيار فيلم الأنمي Chiikawa the Movie: The Secret of the Mermaid Island للعرض ضمن فعاليات مهرجان روتردام السينمائي الدولي. ويأتي هذا بعد أن حقق الفيلم إيرادات ضخمة تجاوزت 19.36 مليار ين في الصالات اليابانية.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/10/chiikawa-the-movie-the-secret-of-the-mermaid-island-anime-film-international-film-festival-rotterdam",
-      "image_url": "https://a.storyblok.com/f/178900/960x519/23a4ddb4d9/chiikawa-the-movie.jpg",
-      "published_at": "2026-12-10T04:19:00+00:00"
     }
   ]
 }
