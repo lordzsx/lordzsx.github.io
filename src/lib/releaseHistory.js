@@ -15,17 +15,19 @@ export const RELEASE_HISTORY = [
     date: '2026-12-19',
     status: 'published',
     summary: {
-      ar: 'إصلاح خطأ فتح المشغل بعد التحديث عندما تحاول صفحة قديمة تحميل ملفات بناء لم تعد موجودة.',
-      en: 'Fixed the player failing after an update when an older tab tried to load build chunks that no longer existed.',
+      ar: 'إصلاح خطأ فتح المشغل بعد التحديث، وإصلاح تعذر الاتصال بالخادم عند تسجيل الدخول.',
+      en: 'Fixed the player failing after an update and the login connection error.',
     },
     improvements: {
       ar: [
         'الاحتفاظ بملفات البناء السابقة على الموقع، حتى تعمل الصفحات المفتوحة قبل التحديث دون أخطاء.',
         'عند فشل تحميل أي جزء من التطبيق بعد تحديث، يتم تحديث الصفحة تلقائياً مرة واحدة بدل إظهار رسالة الخطأ.',
+        'البناء الإنتاجي أصبح متصلاً بخادم الإنتاج الصحيح بدل رابط التطوير المحلي، لذلك تسجيل الدخول يعمل مرة أخرى.',
       ],
       en: [
         'Previous build chunks are kept on the site so tabs opened before a deploy keep working.',
         'If any app chunk fails to load after a deploy, the page reloads once automatically instead of showing an error.',
+        'Production builds now use the real production backend instead of the local dev proxy, so login works again.',
       ],
     },
   },

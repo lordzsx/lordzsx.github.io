@@ -1,5 +1,5 @@
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, loadEnv } from 'vite'
 import path from 'node:path'
 import fs from 'node:fs'
 
@@ -21,7 +21,17 @@ function versionFile() {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ command, mode }) => {
+  // A production build must never ship the local dev proxy as the backend URL:
+  // that silently breaks login for every user ("could not reach the server").
+  if (command === 'build') {
+    const env = loadEnv(mode, __dirname, '');
+    const supabaseUrl = process.env.VITE_SUPABASE_URL || env.VITE_SUPABASE_URL || '';
+    if (!supabaseUrl || supabaseUrl.includes('prod-runtime.all-hands.dev')) {
+      throw new Error('Refusing to build: VITE_SUPABASE_URL points at the local dev proxy. Run `npm run build:prod`.');
+    }
+  }
+  return {
   logLevel: 'error',
   plugins: [react(), versionFile()],
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
@@ -31,4 +41,5 @@ export default defineConfig({
     chunkSizeWarningLimit: 1500,
     rollupOptions: { input: { index: path.resolve(__dirname, 'index.source.html') } },
   },
+  };
 })

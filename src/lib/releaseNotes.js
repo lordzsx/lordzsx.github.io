@@ -11,8 +11,8 @@ export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح فتح المشغل بعد التحديث: صفحات قديمة كانت تطلب ملفات بناء محذوفة، والآن تُحدَّث تلقائياً دون رسالة خطأ',
-  en: 'Player fix after updates: stale tabs requesting deleted build chunks now refresh themselves instead of showing an error',
+  ar: 'إصلاح تسجيل الدخول وتعذر الاتصال بالخادم، وإصلاح المشغل في الصفحات القديمة بعد التحديث',
+  en: 'Login connection fix, plus old tabs recovering cleanly after an update',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
