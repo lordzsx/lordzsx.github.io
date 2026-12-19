@@ -17,6 +17,7 @@
 import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
 import { isAiringNow, WATCHING_STATUSES } from './workState';
 import { dispatch } from './notificationService';
+import { detailPathFor, isMalWorkId, parseWorkId, aniListWorkId } from './workId';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
@@ -62,6 +63,27 @@ async function fetchAniListBatch(idMals, type) {
   return out;
 }
 
+/**
+ * Same refresh, but for a work with no MAL page (item.malId is an al:<id>
+ * workId -- see workId.js). Looked up by AniList's own id instead of idMal.
+ * Returns a Map keyed by the al:<id> string so the caller can look items up
+ * by item.malId exactly like fetchAniListBatch()'s idMal-keyed map.
+ */
+async function fetchAniListBatchByAlId(aniListIds, type) {
+  const q = `query($ids:[Int]){ Page(page:1, perPage:${BATCH_SIZE}){ media(id_in:$ids, type:${type}){ id ${FIELDS} } } }`;
+  const res = await fetch(ANILIST_URL, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ query: q, variables: { ids: aniListIds } }),
+  });
+  if (!res.ok) throw new Error(`anilist ${res.status}`);
+  const j = await res.json();
+  if (j.errors && !j.data) throw new Error(j.errors[0]?.message || 'anilist error');
+  const out = new Map();
+  for (const m of j.data?.Page?.media || []) if (m?.id) out.set(aniListWorkId(m.id), m);
+  return out;
+}
+
 function loadSent() { try { return JSON.parse(localStorage.getItem(SENT_KEY) || '{}'); } catch { return {}; } }
 function saveSent(s) { localStorage.setItem(SENT_KEY, JSON.stringify(s)); }
 
@@ -73,7 +95,7 @@ function fireNotif(item, section, number, label) {
     imageUrl: item.imageUrl,
     number,
     message: section === 'anime' ? `الحلقة ${number} متاحة الآن 🔥` : `الفصل ${number} متاح الآن 📖`,
-    path: `/discover/${section}/${item.malId}?${section === 'anime' ? 'ep' : 'chapter'}=${number}`,
+    path: `${detailPathFor(section, item.malId)}?${section === 'anime' ? 'ep' : 'chapter'}=${number}`,
   });
   // Discord + Telegram channels on new episode/chapter detection
   dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, true).catch(() => {});
@@ -100,18 +122,33 @@ export async function updateLibraryOnce() {
     const type = section === 'anime' ? 'ANIME' : 'MANGA';
     const stale = [];
     for (const item of getSection(section)) {
-      if (!item.malId || !/^\d+$/.test(String(item.malId))) continue;
+      if (!item.malId) continue;
       const last = item.lastUpdated ? new Date(item.lastUpdated).getTime() : 0;
       if (now - last < STALE_MS) continue;
       if (processed >= MAX_PER_RUN) break;
       processed++;
       stale.push(item);
     }
+    // Two lookups: a numeric malId refreshes by MAL id (the ~100% existing
+    // case), an al:<id> item (no MAL page -- see workId.js) refreshes by
+    // AniList's own id instead. Both populate the same `media` map, keyed by
+    // item.malId either way, so every line below this is unaware of the split.
+    const malItems = stale.filter(it => isMalWorkId(it.malId));
+    const alItems = stale.filter(it => !isMalWorkId(it.malId));
     const media = new Map();
-    for (let i = 0; i < stale.length; i += BATCH_SIZE) {
-      const chunk = stale.slice(i, i + BATCH_SIZE);
+    for (let i = 0; i < malItems.length; i += BATCH_SIZE) {
+      const chunk = malItems.slice(i, i + BATCH_SIZE);
       try {
         const got = await fetchAniListBatch([...new Set(chunk.map((it) => Number(it.malId)))], type);
+        got.forEach((m, k) => media.set(k, m));
+      } catch {
+        // keep existing data for this chunk
+      }
+    }
+    for (let i = 0; i < alItems.length; i += BATCH_SIZE) {
+      const chunk = alItems.slice(i, i + BATCH_SIZE);
+      try {
+        const got = await fetchAniListBatchByAlId([...new Set(chunk.map((it) => Number(parseWorkId(it.malId).id)))], type);
         got.forEach((m, k) => media.set(k, m));
       } catch {
         // keep existing data for this chunk

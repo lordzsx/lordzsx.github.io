@@ -9,6 +9,7 @@ import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
 import PosterCard from '@/components/media/PosterCard';
 import { useLang } from '../../lib/i18n';
+import { detailPathFor } from '@/lib/workId';
 
 /**
  * The card used by every Latest page (episodes, new works, following).
@@ -25,7 +26,9 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   const fallbackRef = useRef(false);
   useEffect(() => { setImgSrc(image); fallbackRef.current = false; }, [image]);
   const handleImgError = async () => {
-    if (fallbackRef.current || !malId) return;
+    // A non-MAL work's "malId" is an al:<id> workId, not something Jikan can
+    // look up -- skip the doomed network call and just keep the placeholder.
+    if (fallbackRef.current || !malId || !/^\d+$/.test(String(malId))) return;
     fallbackRef.current = true;
     try {
       const json = await jikanGet(`/${section === 'manga' ? 'manga' : 'anime'}/${malId}`);
@@ -38,7 +41,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   const open = () => {
     if (onClick) return onClick(item);
     if (malId) {
-      navigate(`/discover/${section}/${malId}`, {
+      navigate(detailPathFor(section, malId), {
         state: { autoTab: section === 'anime' ? 'episodes' : 'chapters' },
       });
     }

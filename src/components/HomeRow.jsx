@@ -9,6 +9,7 @@ import { isNewRelease } from '@/lib/newBadge';
 import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor } from '@/lib/workId';
 
 const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
 
@@ -30,7 +31,7 @@ export default function HomeRow({
     if (onClick) return onClick(it);
     const mid = it.mal_id || it.malId;
     if (mid) {
-      navigate(`/discover/${typeOf(it)}/${mid}`, {
+      navigate(detailPathFor(typeOf(it), mid), {
         state: { autoTab: it.latestChapter ? 'chapters' : 'episodes' },
       });
     }

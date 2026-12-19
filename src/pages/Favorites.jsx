@@ -10,6 +10,7 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
 import { useLang } from '../lib/i18n';
+import { detailPathFor } from '../lib/workId';
 
 export default function Favorites() {
   const { t } = useLang();
@@ -57,7 +58,7 @@ export default function Favorites() {
       ) : (
         <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
           {filtered.map((item, i) => (
-            <FavCard key={item.id} item={item} i={i} t={t} onRemove={() => handleRemove(item)} onClick={() => navigate(`/discover/${item.type || "anime"}/${String(item.originalId || "").replace(/^mal_/, "")}`)} />
+            <FavCard key={item.id} item={item} i={i} t={t} onRemove={() => handleRemove(item)} onClick={() => navigate(detailPathFor(item.type || 'anime', String(item.originalId || '').replace(/^mal_/, '')))} />
           ))}
         </div>
       )}

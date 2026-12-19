@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.11.11';
+export const APP_VERSION = '2.12.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'البحث الآن يعرض أعمالاً من AniList غير مدرجة في MyAnimeList (مثل Magic Emperor) مع صفحة وقراءة فصول',
-  en: 'Search now surfaces AniList works with no MAL page (like Magic Emperor), with a detail page and chapter reading',
+  ar: 'يمكنك الآن إضافة أعمال AniList غير المدرجة في MAL لمكتبتك مع إشعارات الحلقات/الفصول، وفلتر التقييم صار يعمل في اكتشف',
+  en: 'You can now add AniList-only (no-MAL) works to your library with episode/chapter notifications, and the rating filter now works on Discover',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

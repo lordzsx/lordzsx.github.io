@@ -9,6 +9,7 @@ import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
 import { useLang } from '../lib/i18n';
+import { detailPathFor } from '../lib/workId';
 
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
@@ -151,7 +152,7 @@ export default function QuickActionsHost() {
 
   const doDetails = () => {
     close();
-    if (norm.malId) navigate(`/discover/${section}/${norm.malId}`);
+    if (norm.malId) navigate(detailPathFor(section, norm.malId));
   };
 
   const display = getDisplayStatus(existing || norm);

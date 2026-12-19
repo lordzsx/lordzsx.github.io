@@ -50,8 +50,8 @@ function writeCache(key, data) {
 
 const WORK_FIELDS = `
   id idMal type format status episodes chapters volumes countryOfOrigin isAdult
-  title{ romaji english native } synonyms description(asHtml:false)
-  coverImage{ extraLarge large color } bannerImage
+  title{ romaji english native } synonyms description(asHtml:false) genres
+  startDate{ year } coverImage{ extraLarge large color } bannerImage
   averageScore meanScore popularity favourites
   nextAiringEpisode{ episode airingAt }
   trailer{ id site thumbnail }

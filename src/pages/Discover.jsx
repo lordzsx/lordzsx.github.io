@@ -125,6 +125,7 @@ export default function Discover() {
   const [filterStatus, setFilterStatus] = useState(_s.filterStatus || '');
   const [filterAnimeType, setFilterAnimeType] = useState(_s.filterAnimeType || '');
   const [filterRating, setFilterRating] = useState(_s.filterRating || '');
+  const [filterMinScore, setFilterMinScore] = useState(_s.filterMinScore || '');
   const [filterGenres, setFilterGenres] = useState(() => {
     const base = urlGenreId ? [urlGenreId] : (_s.filterGenres || []);
     return canViewAdult() ? base : base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
@@ -138,20 +139,20 @@ export default function Discover() {
 
   // Persist the active filter set across in-app navigation (cleared on full reload)
   useEffect(() => {
-    saveDiscoverState({ type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterGenres, blockedGenres, sortBy });
-  }, [type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterGenres, blockedGenres, sortBy]);
+    saveDiscoverState({ type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterMinScore, filterGenres, blockedGenres, sortBy });
+  }, [type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterMinScore, filterGenres, blockedGenres, sortBy]);
 
-  const hasActiveFilters = filterYear || filterSeason || filterStatus || filterAnimeType || filterRating || filterGenres.length > 0 || blockedGenres.length !== ADULT_GENRE_IDS.length;
+  const hasActiveFilters = filterYear || filterSeason || filterStatus || filterAnimeType || filterRating || filterMinScore || filterGenres.length > 0 || blockedGenres.length !== ADULT_GENRE_IDS.length;
   const aliasHint = search.trim() ? expandSearchTerm(search.trim()) : '';
 
   // The unified filter works on one value object; these map it onto the page state
   const fv = {
     sort: sortBy, types: filterAnimeType ? [filterAnimeType] : [], status: filterStatus, year: filterYear, season: filterSeason,
-    rating: filterRating, minScore: '', genres: filterGenres, exclude: blockedGenres.filter(id => !ADULT_GENRE_IDS.includes(id)),
+    rating: filterRating, minScore: filterMinScore, genres: filterGenres, exclude: blockedGenres.filter(id => !ADULT_GENRE_IDS.includes(id)),
   };
   const setFv = (v) => {
     setSortBy(v.sort || 'popularity'); setFilterAnimeType(v.types[0] || ''); setFilterStatus(v.status); setFilterYear(v.year);
-    setFilterSeason(v.season); setFilterRating(v.rating); setFilterGenres(v.genres);
+    setFilterSeason(v.season); setFilterRating(v.rating); setFilterMinScore(v.minScore); setFilterGenres(v.genres);
     setBlockedGenres([...ADULT_GENRE_IDS, ...v.exclude]);
   };
 
@@ -245,6 +246,17 @@ export default function Discover() {
 
   const seenIdsRef = useRef(new Set());
 
+  // minScore is applied client-side (like Library.jsx's libraryMatches) rather
+  // than as a query param: results here are merged from Jikan+AniList+Kitsu,
+  // and only Jikan supports a min_score param, so a server-side-only filter
+  // would apply inconsistently across providers. Every merged item already
+  // carries a normalized `score` out of 10 (see anilistWork.js/jikan.js).
+  const passesMinScore = useCallback((item) => {
+    if (!filterMinScore) return true;
+    const s = parseFloat(item.score);
+    return Number.isFinite(s) && s >= parseFloat(filterMinScore);
+  }, [filterMinScore]);
+
   // Initial fetch — reset on filter/search change
   useEffect(() => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
@@ -263,6 +275,7 @@ export default function Discover() {
       .then(({ items, hasNext, total, jikanUnavailable }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
+          if (!passesMinScore(item)) return false;
           const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
           if (seenIdsRef.current.has(key)) return false;
           seenIdsRef.current.add(key);
@@ -281,7 +294,7 @@ export default function Discover() {
         setLoadError(true);
         setLoading(false);
       });
-  }, [buildUrl, fetchSearchPage, retryTick, search]);
+  }, [buildUrl, fetchSearchPage, retryTick, search, filterMinScore, passesMinScore]);
 
   // Load more pages for infinite scroll
   const loadMore = useCallback(async (force = false) => {
@@ -303,6 +316,7 @@ export default function Discover() {
       }
       const { items, hasNext, total, jikanUnavailable } = result;
       const newItems = filterItems(items).filter(item => {
+        if (!passesMinScore(item)) return false;
         const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
         if (seenIdsRef.current.has(key)) return false;
         seenIdsRef.current.add(key);
@@ -330,7 +344,7 @@ export default function Discover() {
     } finally {
       setLoadingMore(false);
     }
-  }, [buildUrl, currentPage, fetchSearchPage, hasMore, loadingMore, moreFailed, search]);
+  }, [buildUrl, currentPage, fetchSearchPage, hasMore, loadingMore, moreFailed, search, passesMinScore]);
 
   // Intersection observer for infinite scroll
   useEffect(() => {
@@ -368,6 +382,7 @@ export default function Discover() {
     filterStatus ? labelOf([...ANIME_STATUSES, ...MANGA_STATUSES].find(x => x.value === filterStatus)) : '',
     filterYear ? String(filterYear) : '',
     filterSeason ? labelOf(SEASONS.find(x => x.value === filterSeason)) : '',
+    filterMinScore ? `★ ${filterMinScore}+` : '',
     ...filterGenres.map(id => genreLabel(genreById(id), lang)),
   ].filter(Boolean).join(' • ');
 
@@ -397,7 +412,7 @@ export default function Discover() {
 
   const resetFilters = () => {
     setFilterYear(''); setFilterSeason(''); setFilterStatus('');
-    setFilterAnimeType(''); setFilterRating(''); setFilterGenres([]);
+    setFilterAnimeType(''); setFilterRating(''); setFilterMinScore(''); setFilterGenres([]);
     setBlockedGenres(ADULT_GENRE_IDS); setSortBy('popularity');
   };
 
@@ -529,7 +544,7 @@ export default function Discover() {
       <UnifiedFilter
         open={showFilters} onClose={() => setShowFilters(false)}
         value={fv} onChange={setFv} defaultSort="popularity"
-        facets={['sort', 'type', 'status', 'year', ...(type === 'anime' ? ['season', 'rating'] : []), 'genres']}
+        facets={['sort', 'type', 'status', 'year', ...(type === 'anime' ? ['season', 'rating'] : []), 'score', 'genres']}
         options={{ sort: SORT_OPTIONS, type: type === 'anime' ? ANIME_TYPES : mangaTypeFilters(lang), status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES }}
         allowExclude presets={PRESETS.map(p => ({ label: p.label, apply: {
           sort: p.apply.sortBy || 'popularity', status: p.apply.filterStatus || '', types: p.apply.filterAnimeType ? [p.apply.filterAnimeType] : [],

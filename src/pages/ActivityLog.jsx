@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor } from '@/lib/workId';
 
 const MAX_LOG = 30;
 
@@ -40,7 +41,7 @@ export default function ActivityLog() {
 
   const handleOpen = (item) => {
     if (item.malId) {
-      navigate(`/discover/${item.section === 'manga' ? 'manga' : 'anime'}/${item.malId}`);
+      navigate(detailPathFor(item.section === 'manga' ? 'manga' : 'anime', item.malId));
     }
   };
 

@@ -4,6 +4,7 @@ import { X, Play, BookOpen } from 'lucide-react';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor } from '@/lib/workId';
 
 function Shelf({ title, icon, items, navigate, onRemove }) {
   const { t } = useLang();
@@ -22,7 +23,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
-                onClick={() => navigate(`/discover/${isEpisode ? 'anime' : 'manga'}/${it.malId}`)}
+                onClick={() => navigate(detailPathFor(isEpisode ? 'anime' : 'manga', it.malId))}
                 className="block w-full text-right"
               >
                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">

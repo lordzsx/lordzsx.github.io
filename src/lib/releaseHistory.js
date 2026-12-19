@@ -11,6 +11,41 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إكمال دعم أعمال AniList غير المدرجة في MAL: إضافة للمكتبة، مفضلة، إشعارات حلقات/فصول جديدة، وتتبّع تقدّم القراءة — بالإضافة لإصلاح فلتر التقييم في اكتشف.',
+      en: 'Completed support for AniList-only (no-MAL) works: library add, favorites, new-episode/chapter notifications, and reading-progress tracking -- plus a fix for the rating filter on Discover.',
+    },
+    features: {
+      ar: [
+        'عمل مثل "Magic Emperor" الموجود في AniList بلا صفحة MAL يمكن الآن إضافته للمكتبة، تفضيله، وتفعيل إشعاراته من صفحة تفاصيله مباشرة، تماماً كأي عمل آخر.',
+        'التطبيق يفحص هذه الأعمال في الخلفية تلقائياً ويرسل إشعاراً عند صدور حلقة أو فصل جديد، بنفس آلية الأعمال المدرجة في MAL.',
+        'قراءة فصول المانجا لهذه الأعمال تُحفظ الآن في "متابعة القراءة" مثل أي عمل آخر.',
+      ],
+      en: [
+        'A work like "Magic Emperor" that exists on AniList with no MAL page can now be added to the library, favorited, and have its notifications toggled directly from its detail page, exactly like any other work.',
+        'The app now automatically checks these works in the background and sends a notification when a new episode or chapter is released, the same as MAL-listed works.',
+        'Manga reading progress for these works is now saved to Continue Reading like any other work.',
+      ],
+    },
+    improvements: {
+      ar: [],
+      en: [],
+    },
+    fixes: {
+      ar: [
+        'فلتر الحد الأدنى للتقييم (★6+/7+/8+/9+) لم يكن يعمل إطلاقاً في صفحة اكتشف تحديداً رغم ظهوره في بقية الصفحات -- تم إصلاحه وأصبح يعمل هناك أيضاً.',
+        'إصلاح روابط التفاصيل المبنية يدوياً في أكثر من 10 أماكن بالتطبيق (المكتبة، المفضلة، الإشعارات، متابعة المشاهدة...) بحيث لا تنكسر عند التعامل مع أعمال AniList غير المدرجة في MAL.',
+      ],
+      en: [
+        'The minimum-rating filter (★6+/7+/8+/9+) was silently dead specifically on the Discover page, even though every other page already had it -- fixed, now works there too.',
+        'Fixed hand-built detail-page links in over 10 places across the app (Library, Favorites, notifications, Continue Watching...) so they no longer break for AniList-only (no-MAL) works.',
+      ],
+    },
+  },
+  {
     version: '2.11.11',
     date: '2026-12-19',
     status: 'published',

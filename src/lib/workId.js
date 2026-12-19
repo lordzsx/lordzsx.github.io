@@ -41,3 +41,16 @@ export function workIdFor(item) {
   if (aniListId) return aniListWorkId(aniListId);
   return null;
 }
+
+/**
+ * The one correct `/discover/...` path for a library item, given its stored
+ * `malId` field -- which, for a non-MAL work added to the library, holds an
+ * `al:<id>` workId (see storage.js) rather than a numeric MAL id. Every call
+ * site that used to build `/discover/${section}/${malId}` by hand must use
+ * this instead: that pattern silently produces a broken link
+ * (`/discover/anime/al:123`, not a route the app defines) for a non-MAL item.
+ */
+export function detailPathFor(section, malId) {
+  const { source, id } = parseWorkId(malId);
+  return source === 'al' ? `/discover/${section}/al/${id}` : `/discover/${section}/${id}`;
+}

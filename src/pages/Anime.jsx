@@ -11,6 +11,7 @@ import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../comp
 import { libraryMatches } from '../lib/libraryFilter';
 import LibraryContextMenu from '../components/LibraryContextMenu';
 import { useLang } from '../lib/i18n';
+import { detailPathFor } from '../lib/workId';
 
 const STATUS_TABS = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const STATUS_COLORS = {
@@ -155,7 +156,7 @@ export default function Anime() {
                 selectionMode={selectionMode}
                 selectedIds={selectedIds}
                 onSelect={handleSelect}
-                onClick={(item) => item.malId && navigate(`/discover/anime/${item.malId}`)}
+                onClick={(item) => item.malId && navigate(detailPathFor('anime', item.malId))}
                 onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, 'anime'); setRefresh(r => r + 1); }}
               />
             ) : (
@@ -167,7 +168,7 @@ export default function Anime() {
                   selectionMode={selectionMode}
                   selected={selectedIds.includes(group[0].id)}
                   onSelect={handleSelect}
-                  onClick={() => group[0].malId && navigate(`/discover/anime/${group[0].malId}`)}
+                  onClick={() => group[0].malId && navigate(detailPathFor('anime', group[0].malId))}
                   onFavorite={() => { toggleFavorite({ id: `mal_${group[0].malId}`, title: group[0].title, imageUrl: group[0].imageUrl, score: group[0].score }, 'anime'); setRefresh(r => r + 1); }}
                 />
               </LibraryContextMenu>

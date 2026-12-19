@@ -1,9 +1,17 @@
 import { useState, useEffect, useCallback, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowRight, BookOpen } from 'lucide-react';
+import { Loader2, ArrowRight, BookOpen, Heart, Bell } from 'lucide-react';
 import { getWorkBundleByAniListId } from '../lib/anilistWork';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
+import { aniListWorkId } from '../lib/workId';
+import {
+  addItem, getSection, updateItem, deleteItem,
+  toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
+} from '../lib/storage';
+import { isAdultWork } from '../lib/contentFilter';
+import LibraryButton from '../components/LibraryButton';
+import { ensureContinue, saveContinue } from '../lib/continueStore';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
 
@@ -48,6 +56,18 @@ export default function ExternalWorkDetail() {
   const [readerLoading, setReaderLoading] = useState(false);
   const [readerError, setReaderError] = useState(null);
 
+  // The canonical workId (al:<AniList id>) doubles as this item's stored
+  // `malId` in the library/favorites/notifications stores -- see workId.js
+  // for why every `/discover/...` path-builder in the app now goes through
+  // detailPathFor() instead of assuming malId is numeric.
+  const section = isManga ? 'manga' : 'anime';
+  const workId = aniListWorkId(id);
+  const favId = `mal_${workId}`;
+  useLibraryVersion(); // re-render when storage.js's local cache changes (add/remove/fav/notif)
+  const currentStatus = getSection(section).find(i => i.malId === workId)?.status || null;
+  const isFav = isFavorite(favId, section);
+  const notifOn = isNotifEnabled(favId, section);
+
   useEffect(() => {
     let on = true;
     setLoading(true); setError(false); setBundle(null); setChapters(null);
@@ -79,16 +99,78 @@ export default function ExternalWorkDetail() {
     return () => { on = false; };
   }, [isManga, bundle]);
 
+  const handleAddToList = useCallback((status) => {
+    if (!bundle) return;
+    const existing = getSection(section).find(i => i.malId === workId);
+    if (existing?.status === status) { deleteItem(section, existing.id); return; }
+    if (existing) { updateItem(section, existing.id, { status }); return; }
+    const genre = (bundle.genres || []).join(', ');
+    addItem(section, {
+      title: workTitle(bundle),
+      type: bundle.format ? bundle.format.charAt(0) + bundle.format.slice(1).toLowerCase().replace('_', ' ') : (isManga ? 'مانجا' : 'تلفاز'),
+      score: bundle.averageScore ? +(bundle.averageScore / 10).toFixed(2) : null,
+      imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
+      genre,
+      rating: null,
+      isAdult: isAdultWork({ isAdult: bundle.isAdult, genre }),
+      status, notes: '',
+      episodes: bundle.episodes || null,
+      chapters: bundle.chapters || null,
+      volumes: bundle.volumes || null,
+      malId: workId,
+      airingStatus: bundle.status || null,
+      releaseDate: bundle.startDate?.year ? `${bundle.startDate.year}-01-01` : null,
+      title_english: bundle.title?.english || '',
+      title_japanese: bundle.title?.native || '',
+      synonyms: (bundle.synonyms || []).join(','),
+    });
+    addNotification({ message: t('animeDetail.toast.addedToList', { title: workTitle(bundle), status }) });
+  }, [bundle, section, workId, isManga, t]);
+
+  const handleRemove = useCallback(() => {
+    const existing = getSection(section).find(i => i.malId === workId);
+    if (existing) deleteItem(section, existing.id);
+  }, [section, workId]);
+
+  const handleFav = useCallback(() => {
+    if (!bundle) return;
+    toggleFavorite({
+      id: favId,
+      title: workTitle(bundle),
+      genre: (bundle.genres || []).join(', '),
+      rating: null,
+      isAdult: isAdultWork({ isAdult: bundle.isAdult }),
+      imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
+      score: bundle.averageScore ? +(bundle.averageScore / 10).toFixed(2) : null,
+    }, section);
+  }, [bundle, favId, section]);
+
+  const handleNotif = useCallback(() => toggleNotifEnabled(favId, section), [favId, section]);
+
   const openChapter = useCallback(async (idx) => {
     const ch = chapters?.[idx];
-    if (!ch) return;
+    if (!ch || !bundle) return;
     setReaderIdx(idx); setReaderOpen(true); setReaderLoading(true); setReaderError(null); setReaderPages([]);
+    const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large || null;
+    const title = workTitle(bundle);
+    ensureContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: 1 });
     try {
       const pages = await getChapterPages(ch.id);
       if (!pages.length) { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); return; }
       setReaderPages(pages); setReaderLoading(false);
+      saveContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: pages.length });
     } catch { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); }
-  }, [chapters, t]);
+  }, [chapters, t, bundle, workId]);
+
+  const onReaderPageChange = useCallback((page) => {
+    const ch = chapters?.[readerIdx];
+    if (!ch || !bundle) return;
+    saveContinue({
+      type: 'manga', malId: workId, title: workTitle(bundle),
+      imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
+      unit: 'chapter', number: ch.chapter ?? ch.num, page, pages: readerPages.length || 1,
+    });
+  }, [chapters, readerIdx, bundle, workId, readerPages.length]);
 
   if (loading) {
     return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>;
@@ -122,6 +204,7 @@ export default function ExternalWorkDetail() {
           onNextChapter={readerIdx > 0 ? () => openChapter(readerIdx - 1) : undefined}
           onPrevChapter={readerIdx < (chapters?.length || 0) - 1 ? () => openChapter(readerIdx + 1) : undefined}
           onRetry={() => openChapter(readerIdx)}
+          onPageChange={onReaderPageChange}
         />
       </Suspense>
     );
@@ -143,6 +226,17 @@ export default function ExternalWorkDetail() {
         </div>
       </div>
       <p className="px-4 mt-3 text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 mx-4">{t('externalWork.noMalNotice')}</p>
+      <div className="px-4 mt-3 flex items-center gap-2">
+        <div className="flex-1"><LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} /></div>
+        <button onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
+          className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
+          <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
+        </button>
+        <button onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')}
+          className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
+          <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
+        </button>
+      </div>
       {bundle.description && (
         <p className="px-4 mt-3 text-sm text-white/70 leading-relaxed whitespace-pre-line">{cleanDescription(bundle.description)}</p>
       )}

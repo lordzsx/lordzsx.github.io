@@ -3,6 +3,7 @@ import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass
 import { getFavorites } from '@/lib/storage';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor } from '@/lib/workId';
 
 function readActivity() {
   try {
@@ -22,7 +23,7 @@ function timeAgo(ts, t) {
   return d < 30 ? t('profile.timeAgo.days', { n: d }) : t('profile.timeAgo.months', { n: Math.floor(d / 30) });
 }
 
-const workPath = (section, malId) => `/discover/${section === 'manga' ? 'manga' : 'anime'}/${String(malId).replace(/^mal_/, '')}`;
+const workPath = (section, malId) => detailPathFor(section === 'manga' ? 'manga' : 'anime', String(malId).replace(/^mal_/, ''));
 
 function Shelf({ title, icon: Icon, action, onAction, children, empty }) {
   return (

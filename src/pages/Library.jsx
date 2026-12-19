@@ -16,6 +16,7 @@ import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor } from '../lib/workId';
 
 const ANIME_STATUSES = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
 const MANGA_STATUSES = ['الكل', 'يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
@@ -470,7 +471,7 @@ export default function Library() {
                     selectionMode={selectionMode}
                     selectedIds={selectedIds}
                     onSelect={handleSelect}
-                    onClick={(item) => item.malId && navigate(`/discover/${item.section || groupSection}/${item.malId}`)}
+                    onClick={(item) => item.malId && navigate(detailPathFor(item.section || groupSection, item.malId))}
                     onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section || groupSection); setRefresh(r => r + 1); }}
                     onLongPress={(item) => { setSelectionMode(true); handleSelect(item.id); }}
                   />
@@ -487,7 +488,7 @@ export default function Library() {
                   selectionMode={selectionMode}
                   selected={selectedIds.includes(item.id)}
                   onSelect={handleSelect}
-                  onClick={() => item.malId && navigate(`/discover/${item.section}/${item.malId}`)}
+                  onClick={() => item.malId && navigate(detailPathFor(item.section, item.malId))}
                   onFavorite={() => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section); setRefresh(r => r + 1); }}
                   onLongPress={() => { setSelectionMode(true); handleSelect(item.id); }}
                 />

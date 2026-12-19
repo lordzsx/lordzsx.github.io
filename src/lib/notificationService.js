@@ -5,6 +5,7 @@
 
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
 import { isQuietNow } from './notifPrefs';
+import { detailPathFor } from './workId';
 
 const KEYS = {
   PUSH_ON: 'zord_push_on',
@@ -85,7 +86,10 @@ async function sendPush({ title, number, type, malId, imageUrl }) {
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
     workImage: imageUrl || undefined,
-    data: { url: `/discover/${type}/${malId}?${type === 'anime' ? 'ep' : 'chapter'}=${number}`, path: `/discover/${type}/${malId}?${type === 'anime' ? 'ep' : 'chapter'}=${number}` },
+    data: (() => {
+      const p = `${detailPathFor(type, malId)}?${type === 'anime' ? 'ep' : 'chapter'}=${number}`;
+      return { url: p, path: p };
+    })(),
   });
 }
 

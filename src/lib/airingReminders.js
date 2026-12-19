@@ -12,6 +12,7 @@ import { getSection, addNotification, isNotifEnabled } from './storage';
 import { WATCHING_STATUSES } from './workState';
 import { showNotificationSW } from './notificationService';
 import { getNotifPrefs, isQuietNow, minutesAr } from './notifPrefs';
+import { detailPathFor } from './workId';
 
 const SENT_KEY = 'zord_reminders_sent';
 const HORIZON_MS = 6 * 3600 * 1000;
@@ -49,7 +50,7 @@ function fire(item, key) {
   saveSent(sent);
 
   const { title, body } = reminderText(item.title, item.nextEpisode, prefs.leadMinutes);
-  const path = `/discover/anime/${item.malId}`;
+  const path = detailPathFor('anime', item.malId);
   addNotification({ type: 'anime', malId: String(item.malId), title: item.title, imageUrl: item.imageUrl, number: item.nextEpisode, message: title, path });
   showNotificationSW(title, {
     body,
