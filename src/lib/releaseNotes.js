@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.11.8';
+export const APP_VERSION = '2.11.9';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح احتمال عرض فصول عمل آخر عند تفعيل وضع المحتوى للبالغين',
-  en: 'Fixed a possible wrong-work chapter mix-up when adult content is unlocked',
+  ar: 'زر تبديل اللغة داخل القارئ/المشغل الآن يعمل للحلقات أيضًا، مع البقاء عند نفس الموضع',
+  en: 'The reader/player\'s language-switch button now works for episodes too, resuming at the same spot',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

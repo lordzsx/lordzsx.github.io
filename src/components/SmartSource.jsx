@@ -10,7 +10,7 @@ import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
   ChevronLeft, Film, Loader2, RefreshCw, Search,
-  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink,
+  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -51,7 +51,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null }) {
   const { t } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
@@ -61,10 +61,18 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete }) {
     if (!el || media.kind !== 'video') return undefined;
     let completed = false;
     let lastSaved = 0;
+    let seeked = false;
     const finish = () => {
       if (completed) return;
       completed = true;
       onComplete?.();
+    };
+    // After a mid-playback language switch, resume at the position the
+    // viewer was at instead of restarting the episode from zero.
+    const onLoadedMeta = () => {
+      if (seeked || !initialTime) return;
+      seeked = true;
+      try { el.currentTime = Math.min(initialTime, Math.max(0, (el.duration || initialTime) - 1)); } catch { /* ignore */ }
     };
     const onTime = () => {
       const d = el.duration;
@@ -75,6 +83,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete }) {
       if (el.currentTime / d >= 0.92 || (d > 300 && el.currentTime >= d - 90)) finish();
     };
     const onEnded = () => finish();
+    el.addEventListener('loadedmetadata', onLoadedMeta);
     el.addEventListener('timeupdate', onTime);
     el.addEventListener('ended', onEnded);
     let hls;
@@ -94,14 +103,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete }) {
     }
     return () => {
       cancelled = true;
+      el.removeEventListener('loadedmetadata', onLoadedMeta);
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('ended', onEnded);
       hls?.destroy();
     };
-  }, [media, onProgress, onComplete]);
+  }, [media, onProgress, onComplete, initialTime]);
 
   return (
-    <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack}>
+    <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}>
       <div className="flex-1 flex items-center justify-center bg-black p-2">
         {error ? (
           <div className="text-center px-6">
@@ -255,7 +265,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, onClose, onFallback, onComplete }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, onClose, onFallback, onComplete, onLangChange }) {
   const { t } = useLang();
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
@@ -284,6 +294,29 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   chaptersRef.current = chapters;
   onCloseRef.current = onClose;
 
+  // Where the viewer was (video time / manga page) just before a language
+  // switch, so re-resolving in the other language can reopen at the same
+  // spot instead of restarting from the beginning. Cleared whenever the
+  // target episode/chapter itself changes (a deliberate new pick), kept
+  // only across a preferLang-only change (the language-switch button).
+  const resumeRef = useRef({ time: 0, page: 0 });
+  const lastTimeRef = useRef(0);
+  const lastPageRef = useRef(0);
+  const prevKeyRef = useRef({ target, preferLang });
+  useEffect(() => {
+    const prev = prevKeyRef.current;
+    const sameTarget = prev.target === target;
+    const langOnlyChange = sameTarget && prev.preferLang !== preferLang;
+    if (!langOnlyChange) resumeRef.current = { time: 0, page: 0 };
+    prevKeyRef.current = { target, preferLang };
+  }, [target, preferLang]);
+
+  const switchLang = useCallback((lang) => {
+    const next = lang === 'ar' || lang === 'en' ? lang : (preferLang === 'ar' ? 'en' : 'ar');
+    resumeRef.current = { time: lastTimeRef.current, page: lastPageRef.current };
+    onLangChange?.(next);
+  }, [preferLang, onLangChange]);
+
   const isManga = kind !== 'anime';
   const searchUrl = useMemo(() => (activeSource ? activeSource.url(title) : ''), [activeSource, title]);
   const sourceList = useMemo(() => (sources.length ? sources : (source ? [source] : [])), [sources, source]);
@@ -297,6 +330,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [isManga, onComplete, target]);
 
   const saveMangaProgress = useCallback((page, total, chapter) => {
+    lastPageRef.current = page;
     if (!malId) return;
     const number = chapter?.number ?? chapters[chapterIndex]?.number ?? target;
     saveContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number, page, pages: total });
@@ -314,6 +348,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [open, target, isManga, malId, title, imageUrl, episodeDuration]);
 
   const saveEpisodeProgress = useCallback((time, duration) => {
+    lastTimeRef.current = time;
     if (!malId) return;
     saveContinue({
       type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode',
@@ -644,6 +679,9 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         onPageChange={(pg, total) => saveMangaProgress(pg, total, reader.chapter)}
         onComplete={() => markComplete(reader.chapter?.number ?? chapters[chapterIndex]?.number ?? target)}
         attribution={null}
+        initialPage={resumeRef.current.page}
+        chapterLang={preferLang}
+        onChapterLangChange={onLangChange ? switchLang : undefined}
       />
     );
   }
@@ -678,7 +716,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
           onClose={() => { setMedia(null); setStep('chapters'); }}
           onPageChange={(pg, total) => saveMangaProgress(pg, total, chapters[chapterIndex])}
           onComplete={() => markComplete(chapters[chapterIndex]?.number ?? target)}
-          attribution={null} />
+          attribution={null}
+          initialPage={resumeRef.current.page}
+          chapterLang={preferLang}
+          onChapterLangChange={onLangChange ? switchLang : undefined} />
       );
     }
     if (shownMedia.kind === 'embed') {
@@ -691,7 +732,14 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return <SmartExternal media={shownMedia} title={mediaTitle} target={target} onBack={back} onClose={onClose} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
-      onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)} />;
+      onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)}
+      initialTime={resumeRef.current.time}
+      langButton={onLangChange ? (
+        <button onClick={() => switchLang()} aria-label={preferLang === 'ar' ? t('smartSource.switchToEnglish') : t('smartSource.switchToArabic')}
+          className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white/70 flex-shrink-0">
+          <Languages size={16} />
+        </button>
+      ) : null} />;
   }
 
   const filtered = chapters.filter((c) => !chQuery || `${c.label} ${c.number ?? ''}`.toLowerCase().includes(chQuery.toLowerCase()));

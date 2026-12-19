@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.11.9',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إضافة زر تبديل اللغة أثناء مشاهدة حلقة أو قراءة فصل من مصدر خارجي، مع البقاء عند نفس الموضع.',
+      en: 'Added a language-switch button while watching an episode or reading an externally-sourced chapter, resuming at the same spot.',
+    },
+    features: {
+      ar: [
+        'زر تبديل اللغة/المصدر أصبح متاحًا الآن أثناء مشاهدة حلقة أنمي (وليس فقط لفصول المانجا من MangaDex كما كان سابقًا) — يبدّل المصدر فورًا للغة الأخرى ويحاول استئناف الفيديو من نفس اللحظة تقريبًا بدلاً من البدء من الصفر.',
+        'الفصول المقروءة من مصادر خارجية (غير MangaDex) أصبحت تستخدم نفس قائمة لغة القارئ وزر التبديل الموجودين في قارئ المانجا، بدلاً من عدم وجود أي خيار تبديل لغة إطلاقًا.',
+      ],
+      en: [
+        'The language/source-switch button is now available while watching an anime episode too (previously only MangaDex-hosted manga chapters had it) — it swaps to the other language\'s source right away and tries to resume the video near the same moment instead of restarting from zero.',
+        'Chapters read from external (non-MangaDex) sources now use the same reader language menu and switch button as MangaDex chapters, instead of having no language-switch option at all.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.11.8',
     date: '2026-12-19',
     status: 'published',

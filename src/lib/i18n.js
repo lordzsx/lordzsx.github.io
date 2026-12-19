@@ -1073,6 +1073,8 @@ export const STRINGS = {
     // SmartSource component
     'smartSource.back': 'رجوع',
     'smartSource.close': 'إغلاق',
+    'smartSource.switchToArabic': 'التبديل إلى مصدر عربي',
+    'smartSource.switchToEnglish': 'التبديل إلى مصدر إنجليزي',
     'smartSource.cannotPlayLinkInApp': 'تعذّر تشغيل هذا الرابط داخل التطبيق.',
     'smartSource.browserUnsupportedStream': 'المتصفح لا يدعم هذا النوع من البث.',
     'smartSource.playerInAppSubtitle': 'المشغل داخل My Zord — بدون واجهة الموقع',
@@ -2692,6 +2694,8 @@ export const STRINGS = {
 
     // SmartSource component
     'smartSource.back': 'Back',
+    'smartSource.switchToArabic': 'Switch to an Arabic source',
+    'smartSource.switchToEnglish': 'Switch to an English source',
     'smartSource.close': 'Close',
     'smartSource.cannotPlayLinkInApp': 'Could not play this link inside the app.',
     'smartSource.browserUnsupportedStream': 'The browser does not support this type of stream.',

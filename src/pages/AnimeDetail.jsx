@@ -1455,6 +1455,7 @@ export default function AnimeDetail() {
             setMark(unit, id, number, true);
             finishItem(unit, id, number);
           }}
+          onLangChange={changeChapterLang}
           onClose={() => setSourceOpen(null)}
         />
         </Suspense>
