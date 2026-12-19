@@ -9,6 +9,21 @@ import { applyLang } from '@/lib/i18n'
 try { applyAppearance() } catch { /* ignore */ }
 try { applyLang() } catch { /* ignore */ }
 
+// A tab opened before a deploy can still reference the previous hashed chunk
+// names. Vite reports the failed dynamic import here; reload once so the tab
+// picks up the new index instead of showing an error screen. The timestamp
+// guard prevents a reload loop if the chunk is genuinely unavailable.
+const CHUNK_RELOAD_KEY = 'zord_chunk_reload_at';
+window.addEventListener('vite:preloadError', (event) => {
+  event.preventDefault();
+  try {
+    const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (Date.now() - last < 30000) return;
+    sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch { /* sessionStorage unavailable: reload without the guard */ }
+  window.location.reload();
+});
+
 // PWA shell: offline start + instant repeat loads. Failures are silent.
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   window.addEventListener('load', () => {

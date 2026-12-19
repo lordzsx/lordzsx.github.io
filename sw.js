@@ -3,8 +3,8 @@
  *  - navigation: network first, falls back to the cached shell when offline
  *  - same-origin hashed assets: cache first (they are immutable)
  *  - version.json / API / cross-origin: never cached (force-update must work)
- *  - on activate: drop every cached asset the current index.html no longer
- *    references, so old builds cannot pile up on the device.
+ *  - hashed assets are never pruned: a tab opened before a deploy may still
+ *    import them after the live index.html has moved on.
  */
 const SHELL = 'zord-shell-v1';
 const PRECACHE = ['/', '/manifest.json', '/icon-192-v3.png'];
@@ -17,30 +17,11 @@ self.addEventListener('install', (event) => {
   );
 });
 
-// Keep only the assets the live index.html points at.
-let pruneScheduled = false;
-async function pruneStaleAssets() {
-  try {
-    const cache = await caches.open(SHELL);
-    const shell = await cache.match('/');
-    if (!shell) return;
-    const html = await shell.text();
-    const keep = new Set();
-    for (const m of html.matchAll(/\/assets\/[^"'\s>]+/g)) keep.add(new URL(m[0], self.location.origin).pathname);
-    keep.add('/manifest.json');
-    for (const req of await cache.keys()) {
-      const { pathname } = new URL(req.url);
-      if (pathname.startsWith('/assets/') && !keep.has(pathname)) await cache.delete(req);
-    }
-  } catch { /* cache is best-effort */ }
-}
-
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
       .then((keys) => Promise.all(keys.filter((k) => k.startsWith('zord-shell-') && k !== SHELL).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
-      .then(pruneStaleAssets)
   );
 });
 
@@ -62,12 +43,8 @@ self.addEventListener('fetch', (event) => {
           const ct = res?.headers?.get('content-type') || '';
           if (res && /text\/html/i.test(ct)) {
             const copy = res.clone();
-            // Refresh the shell, then (once per SW lifetime) drop assets the
-            // new build no longer references. This is what keeps a deploy from
-            // leaving old bundles behind on the device.
             caches.open(SHELL)
               .then((c) => c.put('/', copy))
-              .then(() => (pruneScheduled ? undefined : (pruneScheduled = true, pruneStaleAssets())))
               .catch(() => undefined);
           }
           return res;

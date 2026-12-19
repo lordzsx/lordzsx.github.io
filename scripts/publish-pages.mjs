@@ -1,4 +1,4 @@
-import { cp, copyFile, mkdir, readdir, rm, writeFile } from 'node:fs/promises'
+import { cp, copyFile, mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -8,21 +8,9 @@ const distAssets = path.join(dist, 'assets')
 const distIndex = path.join(dist, 'index.source.html')
 const publishedAssets = path.join(root, 'assets')
 
-const builtAssets = await readdir(distAssets)
-const builtAssetNames = new Set(builtAssets)
-const currentAssets = await readdir(publishedAssets, { withFileTypes: true })
-
-for (const asset of currentAssets) {
-  if (
-    asset.isFile() &&
-    /\.(?:js|css)$/.test(asset.name) &&
-    /^[\w.-]+-[\w-]{8}\.(?:js|css)$/.test(asset.name) &&
-    !builtAssetNames.has(asset.name)
-  ) {
-    await rm(path.join(publishedAssets, asset.name))
-  }
-}
-
+// Old hashed chunks are intentionally kept. A tab that loaded the previous
+// index still lazy-imports those chunk names after a deploy; deleting them
+// turns a normal update into "Failed to fetch dynamically imported module".
 await mkdir(publishedAssets, { recursive: true })
 await cp(distAssets, publishedAssets, { recursive: true, force: true })
 await copyFile(distIndex, path.join(dist, 'index.html'))

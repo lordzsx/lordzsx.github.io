@@ -11,6 +11,25 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.2',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح خطأ فتح المشغل بعد التحديث عندما تحاول صفحة قديمة تحميل ملفات بناء لم تعد موجودة.',
+      en: 'Fixed the player failing after an update when an older tab tried to load build chunks that no longer existed.',
+    },
+    improvements: {
+      ar: [
+        'الاحتفاظ بملفات البناء السابقة على الموقع، حتى تعمل الصفحات المفتوحة قبل التحديث دون أخطاء.',
+        'عند فشل تحميل أي جزء من التطبيق بعد تحديث، يتم تحديث الصفحة تلقائياً مرة واحدة بدل إظهار رسالة الخطأ.',
+      ],
+      en: [
+        'Previous build chunks are kept on the site so tabs opened before a deploy keep working.',
+        'If any app chunk fails to load after a deploy, the page reloads once automatically instead of showing an error.',
+      ],
+    },
+  },
+  {
     version: '2.12.1',
     date: '2026-12-19',
     status: 'published',

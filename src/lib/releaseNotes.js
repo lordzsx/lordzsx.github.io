@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.1';
+export const APP_VERSION = '2.12.2';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'أسماء بديلة لكل عمل، تسميات المقدمة ونهاية الموسم/العمل، وقائمة حلقات كاملة للأعمال غير المدرجة في MAL — مع صفحة Latest محسّنة',
-  en: 'Alternate work titles, prologue and season/series finale labels, full episode lists for no-MAL works, and a faster, complete Latest page',
+  ar: 'إصلاح فتح المشغل بعد التحديث: صفحات قديمة كانت تطلب ملفات بناء محذوفة، والآن تُحدَّث تلقائياً دون رسالة خطأ',
+  en: 'Player fix after updates: stale tabs requesting deleted build chunks now refresh themselves instead of showing an error',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
