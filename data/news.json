@@ -1,7 +1,86 @@
 {
-  "last_updated": "2026-12-19T14:44:31+03:00",
-  "last_checked": "2026-12-19T14:44:31+03:00",
+  "last_updated": "2026-12-19T19:49:40+03:00",
+  "last_checked": "2026-12-19T19:49:40+03:00",
   "articles": [
+    {
+      "headline": "أنمي جديد معلن عنه: Boku no Hero Academia Movie (Provisional Title)",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Boku no Hero Academia Movie (Provisional Title). الاستوديو: bones film.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221311",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221311-vY4rvkd7FxSO.jpg",
+      "published_at": "2026-12-19T19:47:59+03:00",
+      "work": {
+        "malId": "65786",
+        "type": "anime",
+        "title": "Boku no Hero Academia Movie (Provisional Title)"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Akari The Final Boss Girl",
+      "summary": "أُعلن رسمياً عن تحويل Last Boss Shoujo Akari: Watashi yori Tsuyoi Yatsu no Ai ni Gendai ni Iku إلى أنمي بعنوان Akari The Final Boss Girl. الاستوديو: LIDENFILMS.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221308",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221308-vAKQHWKVofMr.jpg",
+      "published_at": "2026-12-19T19:47:59+03:00",
+      "work": {
+        "malId": "65785",
+        "type": "anime",
+        "title": "Akari The Final Boss Girl"
+      }
+    },
+    {
+      "headline": "أنمي Black Clover يطرح ملصقاً قتالياً للموسم الثاني",
+      "summary": "كشف طاقم أنمي Black Clover عن ملصق ترويجي قتالي جديد ومقطع خاص للموسم الثاني، مسلطاً الضوء على المواجهة الحامية التي تجمع يامي ونخت ضد لوسيفيرو. يستعرض المقطع أبرز اللقطات الحماسية للمعارك المنتظرة في الموسم المرتقب.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/black-clover-season-2-anime-yami-nacht-fierce-battle-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/3fd3118ce4/black-clover-s2-pv.jpg",
+      "published_at": "2026-12-19T15:20:00+00:00",
+      "work": {
+        "malId": "34572",
+        "type": "anime",
+        "title": "Black Clover"
+      }
+    },
+    {
+      "headline": "الإعلان عن طاقم فيلم الحركة الحية المقتبس من SHIROBAKO",
+      "summary": "كشف فيلم الحركة الحية المقتبس من أنمي SHIROBAKO عن تولي خمس عضوات من فرقة Nogizaka46 الأدوار الرئيسية، ومن بينهن هاروكا كاكي في دور البطلة أوي مياموري. ومن المقرر عرض الفيلم في صالات السينما اليابانية في 23 أبريل 2027.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/19/shirobako-live-action-film-cast-nogizaka46-premiere-date",
+      "image_url": "https://a.storyblok.com/f/178900/1460x973/b8976428ec/shirobako_haruka.jpeg",
+      "published_at": "2026-12-19T13:38:00+00:00"
+    },
+    {
+      "headline": "أنمي Love Live! Hasunosora يكشف عن عرض تشويقي لقصته",
+      "summary": "أطلق مشروع أنمي Love Live! Hasunosora Girls High School Idol Club عرضاً تشويقياً جديداً يستعرض لمحات مشوقة من قصة العمل. يركز الأنمي على فتيات ثانوية هاسونوسورا وسعيهن في عالم نوادي نجمات الغناء والآيدول.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/love-live-hasunosora-anime-releases-story-teaser-trailer/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx210157-imNeWrCSUsez.jpg",
+      "published_at": "2026-12-19T13:02:50+00:00",
+      "work": {
+        "malId": "63851",
+        "type": "anime",
+        "title": "Love Live! Hasunosora Jogakuin School Idol Club"
+      }
+    },
+    {
+      "headline": "أنمي Seven Sleeping Beauties يطلق ملصقاً وعرضاً تشويقياً",
+      "summary": "كشف فريق إنتاج أنمي Seven Sleeping Beauties رسمياً عن ملصق تشويقي ومقطع ترويجي أول يستعرض أجواء العمل وشخصياته. يقدم هذا الكشف نظرة أولى للجمهور على تفاصيل المشروع الجديد المنتظر.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/seven-sleeping-beauties-reveals-teaser-visual-and-trailer/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213929-Bdnd6nUcLlFU.jpg",
+      "published_at": "2026-12-19T11:58:32+00:00",
+      "work": {
+        "malId": "64569",
+        "type": "anime",
+        "title": "7-nin no Nemuri Hime"
+      }
+    },
     {
       "headline": "أنمي Gokigen You Ikkyoku Ikaga يكشف عن ملصق وعرض تشويقي",
       "summary": "أعلن الموقع الرسمي لاقتباس أنمي شريحة الحياة Gokigen You Ikkyoku Ikaga عن طاقم الأصوات الرئيسي وفريق العمل بالتزامن مع طرح ملصق وعرض تشويقيين. ومن المقرر أن يبدأ عرض الأنمي التلفزيوني رسميًا خلال عام 2027.",
@@ -345,6 +424,20 @@
       }
     },
     {
+      "headline": "أنمي Kekkaishi no Ichirinka يكشف عن عرضه الترويجي الثاني",
+      "summary": "كشف الموقع الرسمي لأنمي Kekkaishi no Ichirinka عن العرض الترويجي الثاني والملصق الدعائي بالإضافة إلى مؤدي الأصوات الإضافيين وأغنية النهاية. يقتبس العمل رواية رومانسية خوارقية شهيرة، ومن المقرر انطلاق عرضه في 6 يناير القادم.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75066917?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797587139-0b93399556fe069ad10990379e361f54.jpeg",
+      "published_at": "2026-12-18T09:46:52+00:00",
+      "work": {
+        "malId": "62311",
+        "type": "anime",
+        "title": "Bride of the Barrier Master"
+      }
+    },
+    {
       "headline": "أنمي Bride of the Barrier Master يكشف عن ملصق وعرض ترويجي جديدين",
       "summary": "كشف طاقم عمل أنمي Bride of the Barrier Master عن ملصق ترويجي رئيسي وعرض تشويقي جديد. كما أعلن العرض عن تفاصيل أغنية النهاية وانضمام ممثلين صوتيين إضافيين إلى طاقم العمل.",
       "category": "أنمي",
@@ -611,6 +704,20 @@
       "source_url": "https://myanimelist.net/news/75063822?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797500574-8b86536714fff59b737aeac67915cc11.jpeg",
       "published_at": "2026-12-17T09:43:37+00:00"
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي لمانغا Star Tripper في 2027",
+      "summary": "أُعلن رسمياً عن حصول مانغا الخيال العلمي Star Tripper للمؤلفة ساكانا ساكاتسوكي على اقتباس أنمي تلفزيوني سيعرض في عام 2027. وسيتولى استوديو Ajiado مهمة الإنتاج مع تأكيد أداء الممثلة ميغومي هان لدور البطولة.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/sakana-sakatsuki-star-tripper-manga-gets-tv-anime-in-2027/.244922",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx158684-81Ohl6ZxnJOg.png",
+      "published_at": "2026-12-17T09:40:47+00:00",
+      "work": {
+        "malId": "156601",
+        "type": "manga",
+        "title": "Hoshitabi Shounen"
+      }
     },
     {
       "headline": "حلقة جديدة لأنمي Monogatari Off and Monster Season بنهاية ديسمبر",
@@ -2299,108 +2406,6 @@
         "type": "anime",
         "title": "Jump+ SHORTS"
       }
-    },
-    {
-      "headline": "الإعلان عن تعاون ضخم بين فانتسي 7 ريميك ولعبة Honkai: Star Rail",
-      "summary": "أعلنت شركة HoYoverse عن تعاون مرتقب يجمع بين لعبة المغامرات الفضائية Honkai: Star Rail وسلسلة Final Fantasy VII Remake الشهيرة. ومن المنتظر أن يقدم هذا الحدث المشترك محتوى خاصاً وشخصيات مميزة داخل اللعبة لإمتاع جماهير السلسلتين.",
-      "category": "ألعاب",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/honkai-star-rail-x-final-fantasy-vii-remake-series-collaboration-announced/",
-      "image_url": "https://static.animecorner.me/2026/12/1796986479-3fdae4d24bfb1f8934ec9caa06acf883.png",
-      "published_at": "2026-12-11T10:56:58+00:00"
-    },
-    {
-      "headline": "أنمي Gacha Girls Corps يستعرض شارة النهاية وموعد العرض القادم",
-      "summary": "أطلق القائمون على أنمي الفانتازيا Gacha Girls Corps المقطع الترويجي الثاني الذي يكشف عن أغنية النهاية المؤداة بواسطة طاقم ممثلات الأصوات الرئيسيات. وأكدت كرانشي رول عرض المسلسل عبر منصتها بالتزامن مع بثه التلفزيوني المقرر في 7 يناير.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/gacha-girls-corps-anime-ending-theme-song-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/110087a3ab/gacha-girls-corps.jpg",
-      "published_at": "2026-12-11T10:06:00+00:00",
-      "work": {
-        "malId": "61756",
-        "type": "anime",
-        "title": "Gacha wo Mawashite Nakama wo Fuyasu: Saikyou no Bishoujo Gundan wo Tsukuriagero"
-      }
-    },
-    {
-      "headline": "أنمي Ore to Yuu-nii يستعرض العرض الترويجي وموعد العرض الرسمي",
-      "summary": "كشف القائمون على الأنمي التلفزيوني Ore to Yuu-nii! عن الملصق الترويجي الرئيسي ومقطع دعائي يستعرض شارة البداية من أداء ماسايوشي أويشي بالتعاون مع رينو. ومن المقرر أن يبدأ عرض العمل على الشاشات اليابانية في العاشر من يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75043911?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796981991-5ba7ac96c53af8ce9cb46147660d747c.jpeg",
-      "published_at": "2026-12-11T09:41:49+00:00",
-      "work": {
-        "malId": "61282",
-        "type": "anime",
-        "title": "Ore to Yuu-nii!"
-      }
-    },
-    {
-      "headline": "مانغا الكوميديا Black Night Parade تحصل على اقتباس أنمي لعام 2027",
-      "summary": "أعلنت شركة Good Smile Company عن تحويل مانغا الكوميديا Black Night Parade للكاتبة هيكارو ناكامورا إلى مسلسل أنمي تلفزيوني سيعرض في 2027. ونشر المشروع أول ملصق ومقطع تشويقي مع الكشف عن تولي كازوكي أورا ويويتشي ناكامورا أدوار البطولة.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75043889?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796980749-28da98f957da811f6882f53e8001750a.jpeg",
-      "published_at": "2026-12-11T09:20:14+00:00",
-      "work": {
-        "malId": "102565",
-        "type": "manga",
-        "title": "Black Night Parade"
-      }
-    },
-    {
-      "headline": "الإعلان رسمياً عن تحويل مانغا A Reincarnated Witch Spells Doom إلى أنمي",
-      "summary": "كشفت كادوكاوا عن مشروع اقتباس أنمي تلفزيوني مأخوذ عن مانغا Tensei Majo wa Horobi wo Tsugeru والمقرر عرضه خلال عام 2027. وترافق الإعلان مع تدشين الموقع الرسمي ونشر أول ملصق ترويجي، بالإضافة إلى الكشف عن طاقم الإنتاج الرئيسي بقيادة المخرج ميتشيهيرو ساتو.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75043506?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796966918-b16ae4c2cf6983ead559012d4140b7a6.jpeg",
-      "published_at": "2026-12-11T09:00:03+00:00",
-      "work": {
-        "malId": "120521",
-        "type": "manga",
-        "title": "A Reincarnated Witch Spells Doom"
-      }
-    },
-    {
-      "headline": "الإعلان عن الموسم الثامن عشر ولعبة حاسوب لسلسلة أنمي الرعب Yamishibai",
-      "summary": "أعلنت قناة تي في طوكيو عن إنتاج الموسم الثامن عشر من سلسلة الرعب القصيرة Yamishibai تحت موضوع \"التعليم\"، حيث ينطلق عرضه في 10 يناير. وسيرافق الموسم الجديد إطلاق لعبة فيديو مجانية فرعية عبر منصة ستيم في اليابان.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75043839?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1796978387-10e766d20e35d8d63de8d4113164cd46.jpeg",
-      "published_at": "2026-12-11T08:41:56+00:00",
-      "work": {
-        "malId": "19383",
-        "type": "anime",
-        "title": "Theatre of Darkness: Yamishibai"
-      }
-    },
-    {
-      "headline": "أنمي Shugo Chara يحتفل بمرور 20 عاماً بمقطع فيديو خاص",
-      "summary": "أطلق الموقع الرسمي لسلسلة الشوجو Shugo Chara مقطع فيديو تذكارياً بمناسبة الذكرى السنوية العشرين لانطلاق السلسلة المقتبسة من أعمال الثنائي PEACH-PIT. ويستعرض الفيديو لقطات بارزة من الأنمي التلفزيوني على أنغام أغنية البداية الكلاسيكية للموسم الأول.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/shugo-chara-anime-20th-anniversary-special-video",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/45ae88593e/shugo-chara-anime-20th-anniversary-video.jpg",
-      "published_at": "2026-12-11T04:42:00+00:00",
-      "work": {
-        "malId": "2923",
-        "type": "anime",
-        "title": "Shugo Chara!"
-      }
-    },
-    {
-      "headline": "الإعلان رسمياً عن تطوير جزء جديد كلياً من سلسلة ألعاب المحاماة الشهيرة Ace Attorney",
-      "summary": "كشفت شركة كابكوم عن العمل على جزء جديد من سلسلة الألعاب الشهيرة تحت عنوان مبدئي Ace Attorney: Next Chapter. سيشرف مبتكر السلسلة شو تاكومي على الإخراج وكتابة القصة بالكامل لهذا الإصدار المنتظر.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/new-ace-attorney-game-officially-in-development",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/cb16fe77e3/wright-new-game.jpg",
-      "published_at": "2026-12-11T04:17:00+00:00"
     }
   ]
 }
