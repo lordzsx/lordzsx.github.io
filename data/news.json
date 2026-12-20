@@ -1,7 +1,21 @@
 {
-  "last_updated": "2026-12-20T20:04:39+03:00",
-  "last_checked": "2026-12-20T20:04:39+03:00",
+  "last_updated": "2026-12-21T00:20:43+03:00",
+  "last_checked": "2026-12-21T00:20:43+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Black Night Parade",
+      "summary": "أُعلن رسمياً عن تحويل Black Night Parade إلى أنمي بعنوان Black Night Parade. الموعد المتوقع: 2027. الاستوديو: LIDENFILMS.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220874",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220874-FnhnFm6xKt6r.jpg",
+      "published_at": "2026-12-21T00:19:09+03:00",
+      "work": {
+        "malId": "65694",
+        "type": "anime",
+        "title": "Black Night Parade"
+      }
+    },
     {
       "headline": "الإعلان عن جزء جديد: TANK CHAIR: Sensha Isu Season 2",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة TANK CHAIR بعنوان TANK CHAIR: Sensha Isu Season 2. الموعد المتوقع: 2027.",
@@ -222,6 +236,15 @@
       }
     },
     {
+      "headline": "أنمي Love Live! Hasunosora Jyogakuin يستعرض قصته بعرض تشويقي جديد",
+      "summary": "كشف طاقم إنتاج الأنمي التلفزيوني Love Live! Hasunosora Jyogakuin School Idol Club عن عرض تشويقي جديد يلقي الضوء على أحداث القصة. واستعرض المقطع عضوات فرقة الأيدول في مشاهد جديدة، تمهيداً لانطلاق عرض المسلسل في 10 يناير المقبل.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/love-live-hasunosora-jyogakuin-school-idol-club-anime-story-teaser",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/4616ae1da8/love-live-hasunosora.png",
+      "published_at": "2026-12-20T13:30:00+00:00"
+    },
+    {
       "headline": "أنمي Though I Am an Inept Villainess يطرح عرضاً جديداً",
       "summary": "كشف القائمون على أنمي Though I Am an Inept Villainess عن عرض ترويجي جديد للنصف الثاني من المسلسل. واستعرض الفيديو شارة النهاية الجديدة من أداء الفنان رين غوتشو، حيث من المقرر انطلاق بث هذا الجزء في 10 يناير المقبل.",
       "category": "أنمي",
@@ -338,6 +361,15 @@
       }
     },
     {
+      "headline": "فيلم Haikyuu!! الثاني يكشف عن مؤدي أصوات جديدين وموعد العرض",
+      "summary": "أعلن حدث جامب فيستا 2027 عن انضمام مؤدي أصوات إضافيين للفيلم الثاني من مشروع أفلام Haikyuu!!، وطرح العرض التشويقي الثالث. ومن المقرر أن يبدأ عرض الفيلم السينمائي في دور العرض اليابانية يوم 4 يونيو 2027.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75072432?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797749258-a9763fc7deb6e88f6dd2debfb41d5b99.jpeg",
+      "published_at": "2026-12-20T06:51:10+00:00"
+    },
+    {
       "headline": "الأنمي المقتبس من مانغا Mr. Clice يكشف عن ملصق جديد",
       "summary": "كشفت منصة عرض KochiKame و Mr. Clice في حدث Jump Festa 2027 عن ملصق ترويجي جديد لأنمي Mr. Clice المقتبس من مانغا التجسس الكوميدية للمؤلف أسامو أكيموتو. ولا تزال التفاصيل الخاصة بفريق الإنتاج وموعد العرض قيد التكتم.",
       "category": "أنمي",
@@ -359,6 +391,20 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/witch-watch-season-2-anime-october-2027-premiere-teaser-trailer",
       "image_url": "https://a.storyblok.com/f/178900/960x540/9e987386c3/witch-watch-season-2-teaser-trailer.png",
       "published_at": "2026-12-20T06:04:00+00:00",
+      "work": {
+        "malId": "59597",
+        "type": "anime",
+        "title": "WITCH WATCH"
+      }
+    },
+    {
+      "headline": "أنمي Witch Watch يحدد موعد عرض موسمه الثاني في أكتوبر 2027",
+      "summary": "كشف حدث جامب فيستا 2027 عن عرض تشويقي جديد للموسم الثاني من أنمي Witch Watch. وتحدد موعد انطلاق بث الموسم الجديد من السلسلة رسمياً في شهر أكتوبر من عام 2027.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/witch-watch-season-2-reveals-teaser-trailer-october-2027-premiere-date/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx180367-GlRuB2lG7Kaa.jpg",
+      "published_at": "2026-12-20T05:33:13+00:00",
       "work": {
         "malId": "59597",
         "type": "anime",
@@ -391,6 +437,20 @@
         "malId": "44511",
         "type": "anime",
         "title": "Chainsaw Man"
+      }
+    },
+    {
+      "headline": "أنمي Chainsaw Man: Assassins Arc يكشف عن مؤدي أصوات وتاريخ العرض",
+      "summary": "أُطلق العرض التشويقي الثالث لأنمي Chainsaw Man: Shikaku-hen خلال حدث جامب فيستا 2027، إلى جانب الكشف عن خمسة من مؤدي الأصوات الجدد. ومن المقرر أن يبدأ عرض الأنمي المقتبس من مانغا تاتسوكي فوجيموتو خلال صيف عام 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75072092?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797738580-923217571310d091ca0be934c73f8754.jpeg",
+      "published_at": "2026-12-20T03:50:25+00:00",
+      "work": {
+        "malId": "63143",
+        "type": "anime",
+        "title": "Chainsaw Man: Shikaku-hen"
       }
     },
     {
@@ -2366,66 +2426,6 @@
       "source_url": "https://myanimelist.net/news/75047616?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797065152-4e93c24ce1b97b09fcab6e337596f703.jpeg",
       "published_at": "2026-12-12T08:48:30+00:00"
-    },
-    {
-      "headline": "إطلاق العرض الترويجي الرئيسي للموسم الثاني من أنمي YAIBA",
-      "summary": "كشف الموقع الرسمي للأنمي المعاد إنتاجه YAIBA: Samurai Legend عن العرض الدعائي الرئيسي للموسم الثاني مستعرضاً معارك حماسية لأرك كاغويا. ويبدأ عرض السلسلة في التاسع من يناير، مع تأكيد تعاون فرقة HoneyWorks مع أوسادا بيكورا في شارة النهاية.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/yaiba-samurai-legend-season-2-anime-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/0f94e9009e/yaiba-samurai-legend-season-2.jpg",
-      "published_at": "2026-12-12T07:00:00+00:00",
-      "work": {
-        "malId": "58812",
-        "type": "anime",
-        "title": "YAIBA: Samurai Legend"
-      }
-    },
-    {
-      "headline": "شخصيات سلسلة Final Fantasy VII تصل رسمياً إلى لعبة فورتنايت",
-      "summary": "أعلنت شركة إيبك غيمز عن تعاون جديد يجمع بين لعبة فورتنايت وعالم Final Fantasy VII Remake ابتداءً من شهر يناير المقبل. وسيشهد التحديث هبوط الشخصية الأسطورية سيفيروث ذو الجناح الواحد ليشارك في مواجهات جزيرة الباتل رويال الشهيرة.",
-      "category": "ألعاب",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-11/final-fantasy-vii-remake-joins-fortnite-in-january/.244693",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG0/youtube/2rB675svEGA.jpg",
-      "published_at": "2026-12-12T04:59:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن سلسلة أنمي مختارات جديدة بعنوان Resident Evil: Fragments",
-      "summary": "أعلنت شركة كابكوم خلال حفل جوائز الألعاب عن سلسلة أنمي مختارات جديدة تحمل اسم Resident Evil: Fragments والمقرر عرضها في عام 2027. ستشارك عدة استوديوهات بارزة في إنتاج الحلقات المتنوعة للعمل المنتظر.",
-      "category": "أفلام",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75046665?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797042957-231cc6e264c6fca3e96e231fb7cc56b5.jpeg",
-      "published_at": "2026-12-12T02:38:07+00:00"
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
-      "summary": "أُعلن رسمياً عن تحويل A Reincarnated Witch Spells Doom إلى أنمي بعنوان Tensei Majo wa Horobi wo Tsugeru. الاستوديو: Atelier Peuplier.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220876",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220876-mCg4KLavD4zN.jpg",
-      "published_at": "2026-12-12T02:06:49+03:00",
-      "work": {
-        "malId": "65693",
-        "type": "anime",
-        "title": "Tensei Majo wa Horobi wo Tsugeru"
-      }
-    },
-    {
-      "headline": "الإعلان عن جزء جديد: Yami Shibai 18",
-      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Yami Shibai 17 بعنوان Yami Shibai 18. الموعد المتوقع: 2027/1. الاستوديو: ILCA.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220875",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220875-Ip8ELtWlhtkT.jpg",
-      "published_at": "2026-12-12T02:06:49+03:00",
-      "work": {
-        "malId": "65692",
-        "type": "anime",
-        "title": "Yami Shibai 18"
-      }
     }
   ]
 }
