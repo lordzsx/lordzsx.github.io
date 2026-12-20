@@ -26,6 +26,8 @@ export const RELEASE_HISTORY = [
         'نظرة عامة بنفس بطاقة القصة وبطاقات المعلومات والشعارات وروابط التصنيفات.',
         'نفس قواعد المحتوى للبالغين، ونفس تخزين التقدم والعلامات، ونفس صفحة القارئ.',
         'صفحات الحلقات تستخدم نفس قائمة الحلقات الأصلية، وصفحات الفصول تستخدم نفس لوحة الفصول.',
+        'الصفحة تفتح بملء الشاشة بدون شريط التنقل العام، مثل الصفحات الأصلية تماماً.',
+        'تبويب الإحصائيات يعرض حالة فارغة واضحة بدل رسالة خطأ للأعمال غير المدرجة في MAL.',
       ],
       en: [
         'The same poster, blurred backdrop, title placement and badges.',
@@ -34,6 +36,8 @@ export const RELEASE_HISTORY = [
         'An overview with the same synopsis card, information cards, genre chips and source card.',
         'The same adult-content rules, progress/read-mark storage and reader page.',
         'Episode pages use the original episode list, and chapter pages use the original chapter panel.',
+        'The page opens fullscreen without the global header, exactly like the original pages.',
+        'The Statistics tab shows a clear empty state instead of an error for works with no MAL id.',
       ],
     },
   },

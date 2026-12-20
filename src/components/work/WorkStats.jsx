@@ -9,6 +9,7 @@ const fmt = (n) => Number(n || 0).toLocaleString('en-US');
 /** Statistics tab: ratings and lists of this app's own users. */
 export default function WorkStats({ type, malId, item }) {
   const { t, dir } = useLang();
+  const sourceLabel = t('workStats.myZordUsers');
   const isAnime = type === 'anime';
   const [data, setData] = useState(null);
   const [state, setState] = useState('loading');
@@ -16,20 +17,42 @@ export default function WorkStats({ type, malId, item }) {
   useEffect(() => {
     let on = true;
     setState('loading');
+    const applyStats = (st, scores) => {
+      const sum = (...k) => k.reduce((a, x) => a + (st[x] || 0), 0);
+      const lists = [['plan', sum('مشاهدة لاحقاً', 'قراءة لاحقاً')], ['completed', sum('مكتمل')], ['current', sum('يشاهد حالياً', 'يقرأ حالياً')], ['paused', sum('معلّق')], ['dropped', sum('متروك')]];
+      if (on) { setData({ scores, lists, favorites: null, source: sourceLabel }); setState('ok'); }
+    };
+    // Non-MAL works use ids such as al:116353 / md:<uuid>, which the
+    // numeric-only aggregate RPC cannot take; read the visible rows instead.
+    const fromRows = async () => {
+      const { data: rows, error } = await supabase
+        .from('user_library')
+        .select('status,score')
+        .eq('section', type)
+        .eq('mal_id', String(malId));
+      if (error) throw error;
+      const st = {};
+      const scores = Array(10).fill(0);
+      for (const row of rows || []) {
+        if (row.status) st[row.status] = (st[row.status] || 0) + 1;
+        const s = Math.round(Number(row.score));
+        if (s >= 1 && s <= 10) scores[s - 1] += 1;
+      }
+      applyStats(st, scores);
+    };
     (async () => {
       // Statistics of this app's own users (aggregated on the server, no personal data)
       try {
+        if (!/^\d+$/.test(String(malId))) { applyStats({}, Array(10).fill(0)); return; }
         const { data: r, error } = await supabase.rpc('work_stats', { p_section: type, p_mal_id: String(malId) });
         if (error) throw error;
-        const st = r?.status || {};
-        const sum = (...k) => k.reduce((a, x) => a + (st[x] || 0), 0);
-        const lists = [['plan', sum('مشاهدة لاحقاً', 'قراءة لاحقاً')], ['completed', sum('مكتمل')], ['current', sum('يشاهد حالياً', 'يقرأ حالياً')], ['paused', sum('معلّق')], ['dropped', sum('متروك')]];
-        const scores = Array.from({ length: 10 }, (_, k) => Number(r?.scores?.[k]) || 0);
-        if (on) { setData({ scores, lists, favorites: null, source: t('workStats.myZordUsers') }); setState('ok'); }
-      } catch { if (on) setState('error'); }
+        applyStats(r?.status || {}, Array.from({ length: 10 }, (_, k) => Number(r?.scores?.[k]) || 0));
+      } catch {
+        try { await fromRows(); } catch { if (on) setState('error'); }
+      }
     })();
     return () => { on = false; };
-  }, [type, malId]);  
+  }, [type, malId, sourceLabel]);
 
   if (state === 'loading') return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-white/40" /></div>;
   if (state !== 'ok' || !data) return <p className="text-center text-sm text-white/50 py-16">{t('workStats.loadFailed')}</p>;

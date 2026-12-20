@@ -1,28 +1,36 @@
 import { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink } from 'lucide-react';
-import { getWorkBundleByAniListId, airedEpisodes, episodeTitles } from '../lib/anilistWork';
+import { motion } from 'framer-motion';
+import {
+  Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
+  BarChart3, PlayCircle, Star, Tag, CheckCircle2, CalendarDays, Hash,
+  MessageCircle, ChevronDown, ChevronUp, Share2, ShieldHalf,
+} from 'lucide-react';
+import { getWorkBundleByAniListId, airedEpisodes, episodeTitles, getAniListCharacters } from '../lib/anilistWork';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, getMangaDexManga } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
 import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { GENRE_COLORS } from '../lib/genreColors';
+import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import {
   addItem, getSection, updateItem, deleteItem,
   toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
 } from '../lib/storage';
-import { isAdultWork } from '../lib/contentFilter';
+import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import LibraryButton from '../components/LibraryButton';
+import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
-import { getMarks, toggleMark, markUpTo, clearMarks, markMany } from '../lib/readMarks';
-import { buildChapterLabels, hasSequelRelation } from '../lib/releaseLabels';
+import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
+import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation } from '../lib/releaseLabels';
 import ChapterPanel from '../components/work/ChapterPanel';
-import EpisodeGrid from '../components/EpisodeGrid';
+import EpisodeList from '../components/work/EpisodeList';
 import WorkTitles from '../components/work/WorkTitles';
+import WorkStats from '../components/work/WorkStats';
+import CharactersTab from '../components/work/CharactersTab';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
 
-// AniList's description(asHtml:false) still leaves stray <br> tags in some
-// entries; strip simple markup so it reads as plain text in the UI.
 function cleanDescription(desc) {
   if (!desc) return '';
   return desc
@@ -42,11 +50,6 @@ function descriptionParagraphs(desc) {
     .filter(Boolean);
 }
 
-/**
- * MangaDex returns one row per (chapter, language), plus duplicate uploads
- * from different scanlation groups. Keep one readable row per chapter number,
- * preferring Arabic, then English, then any other language.
- */
 function dedupeChapters(list = []) {
   const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100)
     + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
@@ -65,6 +68,23 @@ function dedupeChapters(list = []) {
     return an - bn;
   });
 }
+
+const STATUS_LABEL = (status, t) => {
+  const key = String(status || '').toUpperCase();
+  if (key === 'RELEASING') return t('animeDetail.status.ongoing');
+  if (key === 'FINISHED') return t('animeDetail.status.finished');
+  if (key === 'NOT_YET_RELEASED') return t('animeDetail.status.upcoming');
+  if (key === 'HIATUS') return t('animeDetail.status.hiatus');
+  if (key === 'CANCELLED') return t('animeDetail.status.discontinued');
+  return status || null;
+};
+
+const COUNTRY_LABEL = (code, lang) => ({
+  JP: lang === 'en' ? 'Japan' : 'اليابان',
+  CN: lang === 'en' ? 'China' : 'الصين',
+  KR: lang === 'en' ? 'Korea' : 'كوريا',
+  TW: lang === 'en' ? 'Taiwan' : 'تايوان',
+}[code] || code || null);
 
 function workTitle(bundle) {
   if (!bundle) return '';
@@ -107,27 +127,28 @@ function titleItemFrom(bundle, isManga) {
 }
 
 /**
- * Detail page for a work that has no MyAnimeList id:
- *   source="al" -- AniList-only (e.g. "Magic Emperor" / Mo Huang Da Guanjia)
- *   source="md" -- MangaDex-only (surfaced by the Latest chapter feed)
- *
- * It shares the same chapter browser, read marks, continue-reading, library,
- * favorites and notifications as MAL-backed works; the only difference is
- * where the metadata comes from.
+ * Detail page for a work that has no MyAnimeList id. It uses the same hero,
+ * action row, tabs, synopsis/info cards, chapter browser and read marks as
+ * MAL-backed pages; only the metadata source differs.
  */
 export default function ExternalWorkDetail({ source = 'al' }) {
-  const { type, id } = useParams(); // type: 'anime' | 'manga'
+  const { type, id } = useParams();
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const isManga = type === 'manga';
   const isMangaDex = source === 'md';
 
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [activeTab, setActiveTab] = useState('overview');
+  const [posterBroken, setPosterBroken] = useState(false);
+  const [imageViewerOpen, setImageViewerOpen] = useState(false);
+  const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
-  const [chapters, setChapters] = useState(null); // null = not loaded yet, [] = none found
+  const [chapters, setChapters] = useState(null);
   const [chaptersLoading, setChaptersLoading] = useState(false);
+  const [charData, setCharData] = useState({ characters: [], staff: [] });
 
   const [readerOpen, setReaderOpen] = useState(false);
   const [readerIdx, setReaderIdx] = useState(0);
@@ -146,15 +167,31 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [marks, setMarks] = useState(() => getMarks('manga', workId));
   const [animeMarks, setAnimeMarks] = useState(() => getMarks('anime', workId));
   const [epNotice, setEpNotice] = useState(false);
+
   useEffect(() => {
-    setMarks(getMarks('manga', workId));
-    setAnimeMarks(getMarks('anime', workId));
+    setActiveTab('overview');
+    setPosterBroken(false);
+    setSynopsisExpanded(false);
+  }, [type, id, source]);
+
+  useEffect(() => {
+    const refresh = () => {
+      setMarks(getMarks('manga', workId));
+      setAnimeMarks(getMarks('anime', workId));
+    };
+    refresh();
     setEpNotice(false);
+    window.addEventListener(MARKS_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(MARKS_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
   }, [workId]);
 
   useEffect(() => {
     let on = true;
-    setLoading(true); setError(false); setBundle(null); setChapters(null);
+    setLoading(true); setError(false); setBundle(null); setChapters(null); setCharData({ characters: [], staff: [] });
     const request = isMangaDex
       ? getMangaDexManga(id).then((m) => (m ? {
         ...m,
@@ -170,6 +207,9 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     request.then((b) => {
       if (!on) return;
       if (!b) { setError(true); setLoading(false); return; }
+      if (isBlocked({ ...b, title: workTitle(b), genres: b.genres })) {
+        setError(true); setLoading(false); return;
+      }
       setBundle(b);
       setLoading(false);
     }).catch(() => { if (on) { setError(true); setLoading(false); } });
@@ -194,6 +234,15 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     }).catch(() => { if (on) { setChapters([]); setChaptersLoading(false); } });
     return () => { on = false; };
   }, [isManga, bundle, isMangaDex, id]);
+
+  useEffect(() => {
+    if (!bundle || isMangaDex) { setCharData({ characters: [], staff: [] }); return undefined; }
+    let on = true;
+    getAniListCharacters(section, bundle.id)
+      .then((data) => { if (on) setCharData(data); })
+      .catch(() => { if (on) setCharData({ characters: [], staff: [] }); });
+    return () => { on = false; };
+  }, [bundle, isMangaDex, section]);
 
   const handleAddToList = useCallback((status) => {
     if (!bundle) return;
@@ -230,12 +279,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   const handleFav = useCallback(() => {
     if (!bundle) return;
+    const genre = (bundle.genres || []).join(', ');
     toggleFavorite({
       id: favId,
       title: workTitle(bundle),
-      genre: (bundle.genres || []).join(', '),
+      genre,
       rating: null,
-      isAdult: isAdultWork({ isAdult: bundle.isAdult }),
+      isAdult: isAdultWork({ isAdult: bundle.isAdult, genre }),
       imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
       score: bundle.averageScore ? +(bundle.averageScore / 10).toFixed(2) : null,
     }, section);
@@ -279,15 +329,14 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const cont = isManga ? getContinueFor('manga', workId) : null;
   const epAired = !isManga ? airedEpisodes(bundle) : 0;
   const epMeta = useMemo(() => (!isManga ? episodeTitles(bundle) : {}), [isManga, bundle]);
-  const episodeList = useMemo(() => (
-    !isManga
-      ? Array.from({ length: epAired }, (_, i) => {
-        const n = i + 1;
-        const meta = epMeta[n] || {};
-        return { mal_id: n, title: meta.title || '', url: meta.url || null, site: meta.site || null };
-      })
-      : []
-  ), [isManga, epAired, epMeta]);
+  const episodeLabels = useMemo(() => (!isManga
+    ? buildEpisodeLabels({
+      total: epAired || bundle?.episodes || 0,
+      status: bundle?.status || '',
+      hasSequel: hasSequelRelation(bundle),
+      titles: epMeta,
+    })
+    : {}), [isManga, epAired, bundle, epMeta]);
 
   const openAnimeEpisode = useCallback((n) => {
     const meta = epMeta[n] || {};
@@ -295,12 +344,39 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     setEpNotice(true);
   }, [epMeta]);
 
+  const lastWatchedEpisode = useMemo(() => {
+    const nums = [...animeMarks].map(Number).filter(Number.isFinite);
+    return nums.length ? Math.max(...nums) : 0;
+  }, [animeMarks]);
+
+  const handlePrimary = useCallback(() => {
+    if (!isManga) {
+      setActiveTab('episodes');
+      if (epAired) openAnimeEpisode(Math.min(epAired, lastWatchedEpisode + 1 || 1));
+      return;
+    }
+    if (!chapters?.length) { setActiveTab('chapters'); return; }
+    const idx = cont?.number != null
+      ? chapters.findIndex(c => String(c.chapter ?? c.num) === String(cont.number))
+      : -1;
+    openChapter(idx >= 0 ? idx : 0);
+  }, [isManga, chapters, cont, epAired, lastWatchedEpisode, openAnimeEpisode, openChapter]);
+
+  const handleShare = useCallback(async () => {
+    const url = window.location.href;
+    const title = workTitle(bundle);
+    try {
+      if (navigator.share) await navigator.share({ title, url });
+      else await navigator.clipboard?.writeText(url);
+    } catch { /* user cancelled */ }
+  }, [bundle]);
+
   if (loading) {
-    return <div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>;
+    return <div className="min-h-dvh flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>;
   }
   if (error || !bundle) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3 bg-background text-white/70 px-6 text-center" dir={dir}>
+      <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-background text-white/70 px-6 text-center" dir={dir}>
         <p>{t('externalWork.notFound')}</p>
         <button onClick={() => navigate(-1)} className="text-primary text-sm font-bold">{t('franchise.close')}</button>
       </div>
@@ -308,13 +384,44 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }
 
   const title = workTitle(bundle);
-  const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large;
+  const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large || bundle.coverImage?.medium;
   const year = bundle.startDate?.year;
   const sourceUrl = isMangaDex ? `https://mangadex.org/title/${id}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${id}`;
+  const paragraphs = descriptionParagraphs(bundle.description);
+  const synopsis = paragraphs.join('\n\n');
+  const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? `${synopsis.slice(0, 300).trim()}...` : synopsis;
+  const score = bundle.averageScore ? (bundle.averageScore / 10).toFixed(1) : null;
+  const kind = !isManga ? null : mangaKind(titleItem);
+  const hasProgress = isManga ? cont?.number != null : lastWatchedEpisode > 0;
+  const progressChapter = isManga ? cont?.number : (lastWatchedEpisode || null);
+  const progressPct = isManga && cont?.pages > 0
+    ? Math.min(100, Math.round(((cont.page || 0) + 1) / cont.pages * 100))
+    : 0;
+  const notReleased = /NOT_YET_RELEASED/i.test(String(bundle.status || ''));
+
+  const TABS = [
+    { key: 'overview', label: t('animeDetail.tabs.overview'), icon: Info },
+    ...(isManga
+      ? [{ key: 'chapters', label: t('animeDetail.tabs.chapters'), icon: BookOpen }]
+      : [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }]),
+    { key: 'characters', label: t('animeDetail.tabs.characters'), icon: Users },
+    { key: 'stats', label: t('animeDetail.tabs.stats'), icon: BarChart3 },
+  ];
+
+  const infoRows = [
+    { icon: Film, label: t('animeDetail.info.type'), value: typeLabelAr(titleItem, lang) },
+    { icon: CheckCircle2, label: t('animeDetail.info.status'), value: STATUS_LABEL(bundle.status, t) },
+    { icon: CalendarDays, label: t('animeDetail.info.pubYears'), value: year ? String(year) : null },
+    { icon: Hash, label: isManga ? t('animeDetail.info.chapters') : t('animeDetail.info.episodes'), value: isManga ? (bundle.chapters || latestNumber || null) : (epAired || bundle.episodes || null) },
+    { icon: BookOpen, label: t('animeDetail.info.volumes'), value: bundle.volumes ? String(bundle.volumes) : null },
+    { icon: Star, label: t('animeDetail.info.score'), value: score },
+    { icon: ShieldHalf, label: t('animeDetail.info.country'), value: COUNTRY_LABEL(bundle.countryOfOrigin, lang) },
+    { icon: MessageCircle, label: t('animeDetail.info.members'), value: bundle.popularity ? `${Math.round(bundle.popularity / 1000)}k` : null },
+  ].filter((row) => row.value);
 
   if (readerOpen) {
     return (
-      <Suspense fallback={<div className="min-h-screen flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>}>
+      <Suspense fallback={<div className="min-h-dvh flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>}>
         <MangaReader
           pages={readerPages}
           loading={readerLoading}
@@ -335,121 +442,286 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24" dir={dir}>
-      <div className="relative">
+    <div className="min-h-dvh pb-28 lg:pb-10">
+      <button
+        onClick={handleShare}
+        aria-label={t('animeDetail.aria.share')}
+        className="fixed left-4 z-50 p-2"
+        style={{ top: 'calc(var(--safe-top) + 12px)' }}
+      >
+        <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
+      </button>
+      <button onClick={() => navigate(-1)} className="fixed right-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+        <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
+      </button>
+
+      <div className="relative overflow-hidden">
         {cover && (
-          <div className="relative h-64 sm:h-80 w-full overflow-hidden">
-            <img src={cover} alt="" className="w-full h-full object-cover opacity-45" decoding="async" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/45 to-transparent" />
+          <>
+            <img decoding="async" src={cover} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
+            <div className="absolute inset-0 bg-gradient-to-t from-red-950/25 via-transparent to-transparent" />
+          </>
+        )}
+        {!cover && <div className="absolute inset-0 bg-background" />}
+
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir={dir}>
+          <div className="flex gap-4 items-start mb-4">
+            <motion.button
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+              onClick={() => cover && setImageViewerOpen(true)}
+              className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
+              style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
+            >
+              {cover && !posterBroken
+                ? <img decoding="async" src={cover} alt={title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
+                : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{title?.charAt(0)}</span></div>
+              }
+              <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
+            </motion.button>
+
+            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
+              className="flex-1 min-w-0 pt-1">
+              <div className="mb-2.5">
+                <WorkTitles item={titleItem} type={section} titleClassName="text-xl" />
+              </div>
+              <div className="flex items-center gap-1.5 flex-wrap mb-3.5">
+                {score && (
+                  <div className="flex items-center gap-1 bg-yellow-500/15 border border-yellow-500/20 rounded-full px-2 py-0.5">
+                    <Star size={11} className="text-yellow-400" fill="currentColor" />
+                    <span className="text-xs font-black text-yellow-400">{score}</span>
+                  </div>
+                )}
+                {titleItem.type && (
+                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${kind ? KIND_BADGE[kind] : 'text-white/60 bg-white/10'}`}>
+                    {typeLabelAr(titleItem, lang)}
+                  </span>
+                )}
+                {year && (
+                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">{year}</span>
+                )}
+              </div>
+            </motion.div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              <motion.button whileTap={{ scale: 0.97 }}
+                onClick={handlePrimary}
+                disabled={notReleased}
+                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
+                <span className="flex items-center gap-2 text-sm">
+                  {isManga ? <BookOpen size={16} /> : <PlayCircle size={17} className="fill-white/15" />}
+                  {hasProgress
+                    ? (isManga ? t('animeDetail.primary.continueReading') : t('animeDetail.primary.continueWatching'))
+                    : (isManga ? t('animeDetail.primary.startReading') : t('animeDetail.primary.startWatching'))}
+                  {progressChapter != null && (
+                    <span className="text-[11px] font-bold text-white/85">• {isManga ? t('animeDetail.chapterWord') : t('animeDetail.episodeWord')} {progressChapter}</span>
+                  )}
+                </span>
+                {isManga && progressPct > 0 && (
+                  <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir={dir}>
+                    <span className="block h-full rounded-full bg-white" style={{ width: `${progressPct}%` }} />
+                  </span>
+                )}
+              </motion.button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
+                className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
+                <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
+              </motion.button>
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')}
+                className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
+                <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
+              </motion.button>
+            </div>
+            <LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} />
+          </div>
+        </div>
+      </div>
+
+      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
+        <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
+          {TABS.map((tab) => {
+            const Icon = tab.icon;
+            const active = activeTab === tab.key;
+            return (
+              <button key={tab.key} onClick={() => setActiveTab(tab.key)}
+                className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
+                  active ? 'text-white' : 'text-muted-foreground hover:text-white/70'
+                }`}
+              >
+                {active && (
+                  <motion.span layoutId="external-work-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-red-600 to-red-700 shadow-[0_6px_16px_-6px_rgba(220,38,38,0.7)]" />
+                )}
+                <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activeTab === 'overview' && (
+          <div className="space-y-5">
+            <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                <Info size={13} /> {t('animeDetail.synopsis.title')}
+              </p>
+              {synopsis ? (
+                <>
+                  <p className="text-sm leading-7 whitespace-pre-line text-white/80" dir="auto">{synopsisShort}</p>
+                  {synopsis.length > 300 && (
+                    <button onClick={() => setSynopsisExpanded((v) => !v)} className="flex items-center gap-1 text-[11px] text-primary font-bold mt-3">
+                      {synopsisExpanded ? <><ChevronUp size={13} /> {t('animeDetail.synopsis.showLess')}</> : <><ChevronDown size={13} /> {t('animeDetail.synopsis.showMore')}</>}
+                    </button>
+                  )}
+                </>
+              ) : (
+                <p className="text-xs text-muted-foreground">{t('animeDetail.synopsis.empty')}</p>
+              )}
+              {bundle.genres?.length > 0 && (
+                <div className="mt-4 pt-4 border-t border-white/5 flex flex-wrap gap-1.5">
+                  {bundle.genres.map((g, i) => (
+                    <button key={g} onClick={() => navigate(`/discover?type=${section}&q=${encodeURIComponent(g)}`)}
+                      className={`flex items-center gap-1 text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
+                      <Tag size={9} /> {g}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div>
+              <p className="text-xs font-bold text-red-400 mb-3">{t('animeDetail.info.title')}</p>
+              <div className="grid grid-cols-2 gap-2">
+                {infoRows.map((row, i) => {
+                  const Icon = row.icon;
+                  return (
+                    <div key={i} className="flex items-center gap-2.5 rounded-xl bg-[#161616] border border-white/5 px-3 py-2.5 min-w-0">
+                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+                        <Icon size={14} />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block text-[10px] text-muted-foreground leading-none mb-1">{row.label}</span>
+                        <span className="block text-xs text-white/85 font-bold leading-none truncate">{row.value}</span>
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-2">
+                <ExternalLink size={13} /> {t('externalWork.sourceTitle')}
+              </p>
+              <p className="text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 px-3 leading-relaxed">{t('externalWork.noMalNotice')}</p>
+              <div className="mt-3 flex items-center justify-between gap-2">
+                <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-1 text-[10px] font-bold text-white/55">
+                  {isMangaDex ? t('externalWork.sourceMangaDex') : t('externalWork.sourceAniList')}
+                </span>
+                <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[11px] font-bold text-primary">
+                  <ExternalLink size={11} /> {t('externalWork.openSource')}
+                </a>
+              </div>
+            </div>
           </div>
         )}
-        <button onClick={() => navigate(-1)} className="absolute top-4 start-4 w-10 h-10 rounded-full bg-black/55 backdrop-blur flex items-center justify-center text-white active:scale-95">
-          <ArrowRight size={18} className="rtl:rotate-180" />
-        </button>
-      </div>
-      <div className={`px-4 relative flex gap-3 items-end ${cover ? '-mt-20 sm:-mt-24' : 'mt-4'}`}>
-        {cover && <img src={cover} alt="" className="w-28 h-40 sm:w-32 sm:h-44 rounded-xl object-cover border border-white/15 shadow-2xl flex-shrink-0" decoding="async" />}
-        <div className="pb-1 min-w-0 flex-1">
-          <WorkTitles item={titleItem} type={section} titleClassName="text-lg sm:text-xl" />
-          <p className="text-white/50 text-xs mt-1">{[bundle.format, year].filter(Boolean).join(' • ')}</p>
-        </div>
-      </div>
 
-      <div className="px-4 mt-3 flex items-center gap-2 text-[10px] font-bold text-white/45">
-        <span className="rounded-full bg-white/[0.06] border border-white/10 px-2 py-1">
-          {isMangaDex ? t('externalWork.sourceMangaDex') : t('externalWork.sourceAniList')}
-        </span>
-        <a href={sourceUrl} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-primary/90">
-          <ExternalLink size={11} /> {t('externalWork.openSource')}
-        </a>
-      </div>
-
-      <p className="mt-3 text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 px-3 mx-4">{t('externalWork.noMalNotice')}</p>
-      <div className="px-4 mt-3 flex items-center gap-2">
-        <div className="flex-1"><LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} /></div>
-        <button onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
-          className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
-          <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
-        </button>
-        <button onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')}
-          className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
-          <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
-        </button>
-      </div>
-      {bundle.description && (
-        <div className="px-4 mt-3 space-y-2 text-sm text-white/70 leading-relaxed" dir="auto">
-          {descriptionParagraphs(bundle.description).map((paragraph, i) => (
-            <p key={i}>{paragraph}</p>
-          ))}
-        </div>
-      )}
-      {isManga && (
-        <div className="px-4 mt-5">
-          {chaptersLoading && <Loader2 className="animate-spin text-white/40 mx-auto my-6" size={22} />}
-          {!chaptersLoading && chapters?.length === 0 && (
-            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-center">
-              <p className="text-white/60 text-xs">{t('externalWork.noChapters')}</p>
-              <p className="text-white/35 text-[11px] mt-1 leading-relaxed">{t('externalWork.noChaptersHint')}</p>
-              <a
-                href={`https://mangadex.org/search?q=${encodeURIComponent(title)}`}
-                target="_blank" rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 mt-3 text-[11px] font-bold text-primary border border-primary/30 rounded-full px-3 py-1.5"
-              >
-                <ExternalLink size={11} /> {t('externalWork.searchMangaDex')}
-              </a>
-            </div>
-          )}
-          {!chaptersLoading && chapters?.length > 0 && (
-            <ChapterPanel
-              chapters={chapters}
-              marks={marks}
-              labels={chapterLabels}
-              continueChapter={cont}
-              latestNumber={latestNumber}
-              workTitle={title}
-              cover={cover}
-              emptyText={t('externalWork.noChapters')}
-              onOpen={(_ch, i) => openChapter(i)}
-              onToggleMark={(ch) => {
-                toggleMark('manga', workId, ch.chapter);
-                setMarks(getMarks('manga', workId));
-              }}
-              onBulkUpTo={(n) => {
-                markUpTo('manga', workId, chapters.map(c => c.chapter), n);
-                setMarks(getMarks('manga', workId));
-              }}
-              onClearMarks={() => {
-                clearMarks('manga', workId);
-                setMarks(getMarks('manga', workId));
-              }}
-            />
-          )}
-        </div>
-      )}
-      {!isManga && (
-        <div className="px-4 mt-5">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-black text-white/85">{t('externalWork.episodes')}</p>
-            <p className="text-[10px] font-bold text-white/40 tabular-nums">{epAired} {t('animeDetail.episodeWord')}</p>
+        {activeTab === 'chapters' && isManga && (
+          <div className="mb-8">
+            {notReleased ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
+                <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
+              </div>
+            ) : chaptersLoading ? (
+              <div className="flex flex-col items-center justify-center py-12 gap-3">
+                <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
+                <p className="text-xs text-muted-foreground">{t('animeDetail.chapters.searchingMangaDex')}</p>
+              </div>
+            ) : chapters?.length === 0 ? (
+              <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center">
+                <BookOpen size={30} className="text-white/15 mx-auto mb-2" />
+                <p className="text-white/60 text-xs">{t('externalWork.noChapters')}</p>
+                <p className="text-white/35 text-[11px] mt-1 leading-relaxed">{t('externalWork.noChaptersHint')}</p>
+                <a
+                  href={`https://mangadex.org/search?q=${encodeURIComponent(title)}`}
+                  target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1.5 mt-3 text-[11px] font-bold text-primary border border-primary/30 rounded-full px-3 py-1.5"
+                >
+                  <ExternalLink size={11} /> {t('externalWork.searchMangaDex')}
+                </a>
+              </div>
+            ) : (
+              <ChapterPanel
+                chapters={chapters}
+                marks={marks}
+                labels={chapterLabels}
+                continueChapter={cont}
+                latestNumber={latestNumber}
+                workTitle={title}
+                cover={cover}
+                emptyText={t('externalWork.noChapters')}
+                onOpen={(_ch, i) => openChapter(i)}
+                onToggleMark={(ch) => {
+                  toggleMark('manga', workId, ch.chapter);
+                  setMarks(getMarks('manga', workId));
+                }}
+                onBulkUpTo={(n) => {
+                  markUpTo('manga', workId, chapters.map(c => c.chapter), n);
+                  setMarks(getMarks('manga', workId));
+                }}
+                onClearMarks={() => {
+                  clearMarks('manga', workId);
+                  setMarks(getMarks('manga', workId));
+                }}
+              />
+            )}
           </div>
-          {epAired === 0
-            ? <p className="text-white/40 text-xs py-4">{t('externalWork.noEpisodes')}</p>
-            : <EpisodeGrid
-              episodeList={episodeList}
-              totalEpisodes={epAired}
-              watchedEps={[...animeMarks].map(Number)}
-              onSelect={openAnimeEpisode}
-              onMarkAllWatched={(ids) => {
-                markMany('anime', workId, ids);
-                setAnimeMarks(getMarks('anime', workId));
-              }}
-            />}
-          <p className="mt-3 flex items-center gap-1.5 text-white/40 text-[11px]">
-            <BookOpen size={13} /> {t('externalWork.animeComingSoon')}
-          </p>
-          {epNotice && <p className="mt-1.5 text-[11px] font-bold text-amber-300/90">{t('externalWork.episodeAired')}: {t('externalWork.openSource')}</p>}
-        </div>
-      )}
+        )}
+
+        {activeTab === 'episodes' && !isManga && (
+          <div className="mb-8">
+            {epAired === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16 text-center">
+                <Film size={36} className="text-muted-foreground/20 mb-3" />
+                <p className="text-muted-foreground text-sm">{t('externalWork.noEpisodes')}</p>
+              </div>
+            ) : (
+              <>
+                <EpisodeList
+                  malId={workId}
+                  aired={epAired}
+                  titles={epMeta}
+                  labels={episodeLabels}
+                  current={lastWatchedEpisode || 0}
+                  onPlay={openAnimeEpisode}
+                />
+                <p className="mt-3 flex items-center gap-1.5 text-white/40 text-[11px]">
+                  <BookOpen size={13} /> {t('externalWork.animeComingSoon')}
+                </p>
+                {epNotice && <p className="mt-1.5 text-[11px] font-bold text-amber-300/90">{t('externalWork.episodeAired')}: {t('externalWork.openSource')}</p>}
+              </>
+            )}
+          </div>
+        )}
+
+        {activeTab === 'characters' && (
+          <CharactersTab
+            type={section}
+            malId={null}
+            characters={charData.characters}
+            staff={charData.staff}
+            item={titleItem}
+          />
+        )}
+
+        {activeTab === 'stats' && (
+          <WorkStats type={section} malId={workId} item={titleItem} />
+        )}
+      </div>
+
+      <ImageViewer images={cover ? [cover] : []} title={title} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
     </div>
   );
 }
