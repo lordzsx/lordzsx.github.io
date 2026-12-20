@@ -94,6 +94,48 @@ export async function getWorkBundleByAniListId(type, aniListId, { fresh = false,
   return m;
 }
 
+const CHARACTERS_Q = `query($id:Int,$type:MediaType){ Media(id:$id, type:$type){
+  characters(sort:[ROLE,RELEVANCE], perPage:25){ edges{ role node{ id name{ full native } image{ large } siteUrl } } }
+  staff(perPage:25){ edges{ role node{ id name{ full } image{ large } siteUrl } } }
+} }`;
+
+/**
+ * Characters + staff for a work that only exists on AniList. Shaped like the
+ * Jikan records CharactersTab already renders, so both page types share one
+ * characters UI.
+ */
+export async function getAniListCharacters(type, aniListId, { fresh = false } = {}) {
+  const key = `zord_al_chars_byid_${type}_${aniListId}`;
+  if (!fresh) {
+    const c = readCache(key);
+    if (c) return c.data;
+  }
+  const d = await gql(CHARACTERS_Q, { id: Number(aniListId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
+  const media = d?.Media;
+  if (!media) return { characters: [], staff: [] };
+  const characters = (media.characters?.edges || []).map((e) => ({
+    role: e.role === 'MAIN' ? 'Main' : 'Supporting',
+    favorites: null,
+    character: {
+      mal_id: null,
+      name: e.node?.name?.full || e.node?.name?.native || '',
+      url: e.node?.siteUrl || null,
+      images: { jpg: { image_url: e.node?.image?.large || '' } },
+    },
+    voice_actors: [],
+  })).filter((c) => c.character.name);
+  const staff = (media.staff?.edges || []).map((e) => ({
+    id: e.node?.id || null,
+    name: e.node?.name?.full || '',
+    img: e.node?.image?.large || '',
+    sub: e.role || '',
+    url: e.node?.siteUrl || null,
+  })).filter((s) => s.name);
+  const data = { characters, staff };
+  writeCache(key, data);
+  return data;
+}
+
 /** Number of episodes that have actually aired (for the episode list). */
 export function airedEpisodes(bundle, fallbackTotal = 0) {
   if (!bundle) return fallbackTotal || 0;

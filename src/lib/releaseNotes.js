@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.3';
+export const APP_VERSION = '2.12.4';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح صفحات الأعمال غير المدرجة في MAL: ترتيب الفصول، النصوص المكررة، وروابط البحث عند غياب الفصول',
-  en: 'Fixes for works with no MAL page: chapter order, duplicate chapters, synopsis layout, and a search link when no chapters exist',
+  ar: 'توحيد تصميم صفحات الأعمال غير المدرجة في MAL مع التصميم الأصلي: نفس الغلاف والأزرار والتبويبات وبطاقات المعلومات',
+  en: 'Works with no MAL page now use the original work-page design: same hero, actions, tabs and information cards',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

@@ -34,24 +34,33 @@ function Row({ title, count, expanded, onMore, children, t }) {
 }
 
 /** Characters tab: every character (main + supporting) and the staff. */
-export default function CharactersTab({ type, malId, characters, item }) {
+export default function CharactersTab({ type, malId, characters = [], item, staff: staffProp = null }) {
   const navigate = useNavigate();
   const { t, dir } = useLang();
-  const [staff, setStaff] = useState([]);
+  const [staff, setStaff] = useState(() => staffProp || []);
   const [open, setOpen] = useState({ support: false, staff: false });
 
   useEffect(() => {
     let on = true;
+    // AniList-only works have no MAL id and no Jikan staff endpoint; their
+    // staff comes from the caller instead.
+    if (!malId) { setStaff(staffProp || []); return () => { on = false; }; }
     setStaff([]);
     const path = type === 'anime' ? `/anime/${malId}/staff` : `/manga/${malId}/staff`;
     jikanGet(path).then(j => { if (on) setStaff(Array.isArray(j?.data) ? j.data : []); }).catch(() => {});
     return () => { on = false; };
-  }, [type, malId]);
+  }, [type, malId, staffProp]);
 
   const main = characters.filter(c => c.role === 'Main');
   const support = characters.filter(c => c.role !== 'Main');
   const staffList = [
-    ...staff.map(s => ({ id: s.person?.mal_id, name: s.person?.name, img: pic(s.person), sub: (s.positions || []).slice(0, 2).join('، '), url: s.person?.url })),
+    ...staff.map(s => ({
+      id: s.id || s.person?.mal_id,
+      name: s.name || s.person?.name,
+      img: s.img || pic(s.person),
+      sub: s.sub || (s.positions || []).slice(0, 2).join('، '),
+      url: s.url || s.person?.url,
+    })),
     ...(item?.authors || []).map(a => ({ id: a.mal_id, name: a.name, img: '', sub: a.type === 'people' ? t('charactersTab.author') : '', url: a.url })),
   ].filter((person, i, list) => person.name && list.findIndex(p => p.name === person.name) === i);
 
@@ -66,8 +75,13 @@ export default function CharactersTab({ type, malId, characters, item }) {
 
   const charCard = (c, wide) => {
     const va = c.voice_actors?.find(v => v.language === 'Japanese');
-    return <Card key={c.character?.mal_id} wide={wide} name={c.character?.name} img={pic(c.character)} sub={va?.person?.name}
-      onClick={() => navigate(`/character/${c.character.mal_id}`)} />;
+    const malId = c.character?.mal_id;
+    const url = c.character?.url;
+    return <Card key={malId || c.character?.name} wide={wide} name={c.character?.name} img={pic(c.character)} sub={va?.person?.name}
+      onClick={() => {
+        if (malId) navigate(`/character/${malId}`);
+        else if (url) window.open(url, '_blank', 'noopener,noreferrer');
+      }} />;
   };
 
   return (

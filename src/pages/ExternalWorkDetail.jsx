@@ -69,7 +69,9 @@ function dedupeChapters(list = []) {
 function workTitle(bundle) {
   if (!bundle) return '';
   const country = String(bundle.countryOfOrigin || '');
-  const type = country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga';
+  const type = bundle.type === 'ANIME'
+    ? 'Anime'
+    : country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga';
   return getDisplayTitle({
     title: bundle.title?.romaji || bundle.title,
     title_english: bundle.title?.english,
@@ -85,9 +87,13 @@ function workTitle(bundle) {
 function titleItemFrom(bundle, isManga) {
   if (!bundle) return {};
   const country = bundle.countryOfOrigin || '';
+  const animeType = {
+    TV: 'TV', TV_SHORT: 'TV Short', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA',
+    SPECIAL: 'Special', MUSIC: 'Music',
+  }[bundle.format] || 'TV';
   const type = isManga
     ? (country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga')
-    : 'Anime';
+    : animeType;
   return {
     title: bundle.title?.romaji || bundle.title || '',
     title_english: bundle.title?.english || bundle.title_english || '',
@@ -154,6 +160,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         ...m,
         title: { english: m.title_english, romaji: m.title, native: m.title_japanese },
         synonyms: m.title_synonyms || [],
+        type: 'MANGA',
         format: 'MANGA',
         averageScore: null,
         startDate: { year: m.year || null },

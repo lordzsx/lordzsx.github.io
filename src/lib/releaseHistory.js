@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.4',
+    date: '2026-12-20',
+    status: 'published',
+    summary: {
+      ar: 'صفحات الأعمال غير المدرجة في MAL أصبحت بنفس تصميم وقواعد الصفحات الأصلية.',
+      en: 'Works with no MAL page now follow the same design and rules as the original work pages.',
+    },
+    improvements: {
+      ar: [
+        'نفس الغلاف والغلاف الخلفي الضبابي، ونفس مكان الملصق والعنوان والشارات.',
+        'نفس صف الأزرار: متابعة القراءة/المشاهدة، المفضلة، الإشعارات، ثم زر المكتبة بالعرض الكامل.',
+        'نفس التبويبات: نظرة عامة، الفصول/الحلقات، الشخصيات، الإحصائيات.',
+        'نظرة عامة بنفس بطاقة القصة وبطاقات المعلومات والشعارات وروابط التصنيفات.',
+        'نفس قواعد المحتوى للبالغين، ونفس تخزين التقدم والعلامات، ونفس صفحة القارئ.',
+        'صفحات الحلقات تستخدم نفس قائمة الحلقات الأصلية، وصفحات الفصول تستخدم نفس لوحة الفصول.',
+      ],
+      en: [
+        'The same poster, blurred backdrop, title placement and badges.',
+        'The same action row: continue reading/watching, favorite, notifications, then the full-width library button.',
+        'The same tabs: Overview, Chapters/Episodes, Characters, Statistics.',
+        'An overview with the same synopsis card, information cards, genre chips and source card.',
+        'The same adult-content rules, progress/read-mark storage and reader page.',
+        'Episode pages use the original episode list, and chapter pages use the original chapter panel.',
+      ],
+    },
+  },
+  {
     version: '2.12.3',
     date: '2026-12-19',
     status: 'published',
