@@ -47,10 +47,12 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   const [imgSrc, setImgSrc] = useState(image);
   const imgSrcRef = useRef(image);
   const triedRef = useRef(new Set(image ? [image] : []));
+  const retriedMdRef = useRef(false);
   useEffect(() => {
     setImgSrc(image);
     imgSrcRef.current = image;
     triedRef.current = new Set(image ? [image] : []);
+    retriedMdRef.current = false;
   }, [image]);
 
   const tryFallback = useCallback(async () => {
@@ -69,6 +71,18 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       current.replace(/\.512\.jpg$/i, ''),
     ]) {
       if (variant !== current && accept(variant)) return;
+    }
+    // The MangaDex CDN rate-limits bursts of cover requests from a feed page.
+    // Retry the original once after the burst before switching to a slower
+    // metadata lookup.
+    if (!retriedMdRef.current && current.includes('uploads.mangadex.org')) {
+      retriedMdRef.current = true;
+      setTimeout(() => {
+        const retry = `${current}${current.includes('?') ? '&' : '?'}retry=${Date.now()}`;
+        imgSrcRef.current = retry;
+        setImgSrc(retry);
+      }, 1200);
+      return;
     }
     if (/^\d+$/.test(String(workId || ''))) {
       try {

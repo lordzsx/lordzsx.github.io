@@ -11,6 +11,25 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.6',
+    date: '2026-12-20',
+    status: 'published',
+    summary: {
+      ar: 'تحسين تحميل أغلفة بطاقات Latest عند ضغط طلبات الصور على خادم MangaDex.',
+      en: 'Improved Latest card cover loading when MangaDex rate-limits a burst of image requests.',
+    },
+    fixes: {
+      ar: [
+        'إعادة محاولة تحميل غلاف MangaDex مرة واحدة بعد انتهاء دفعة الطلبات قبل الانتقال إلى مصدر آخر.',
+        'تجربة حجم غلاف أصغر أو الملف الأصلي عند غياب نسخة 512 بكسل.',
+      ],
+      en: [
+        'MangaDex covers are retried once after the request burst finishes before falling back to another source.',
+        'A smaller cover size or the original file is tried when the 512px version is missing.',
+      ],
+    },
+  },
+  {
     version: '2.12.5',
     date: '2026-12-20',
     status: 'published',
