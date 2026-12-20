@@ -1,7 +1,128 @@
 {
-  "last_updated": "2026-12-20T07:27:34+03:00",
-  "last_checked": "2026-12-20T07:27:34+03:00",
+  "last_updated": "2026-12-20T14:54:47+03:00",
+  "last_checked": "2026-12-20T14:54:47+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Aoashi 2nd Season Part 2",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Aoashi Season 2 بعنوان Aoashi 2nd Season Part 2. الموعد المتوقع: 2027/4. الاستوديو: TMS Entertainment.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221350",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221350-hmQWMqWWKQdH.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65766",
+        "type": "anime",
+        "title": "Aoashi 2nd Season Part 2"
+      }
+    },
+    {
+      "headline": "أنمي جديد معلن عنه: SPY×FAMILY THE MOVIE 2",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: SPY×FAMILY THE MOVIE 2. الموعد المتوقع: 2027. الاستوديو: CloverWorks.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221348",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221348-YRNXw64pcL4o.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65351",
+        "type": "anime",
+        "title": "SPY×FAMILY THE MOVIE 2"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Dandadan Movie",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة DAN DA DAN Season 3 بعنوان Dandadan Movie. الموعد المتوقع: 2028. الاستوديو: Science SARU.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221347",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221347-wNJe2uFxCCoq.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65794",
+        "type": "anime",
+        "title": "Dandadan Movie"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Katekyou Hitman REBORN! (Shin Anime)",
+      "summary": "أُعلن رسمياً عن تحويل Reborn! إلى أنمي بعنوان Katekyou Hitman REBORN! (Shin Anime).",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221343",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221343-BEBMZUOx6sDc.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65793",
+        "type": "anime",
+        "title": "Katekyou Hitman REBORN! (Shin Anime)"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Douluo Dalu 3: Longwang Chuanshuo",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Douluo Dalu: Shenjie Chuanshuo بعنوان Douluo Dalu 3: Longwang Chuanshuo. الاستوديو: Original Force.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220698",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220698-ozmRYczY0UIk.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65641",
+        "type": "anime",
+        "title": "Douluo Dalu 3: Longwang Chuanshuo"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Onegai AiPri 2",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Onegai AiPri بعنوان Onegai AiPri 2.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220665",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220665-rqGaZabDnIp0.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65658",
+        "type": "anime",
+        "title": "Onegai AiPri 2"
+      }
+    },
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Sotsugyou Album no Kanojotachi",
+      "summary": "أُعلن رسمياً عن تحويل Sotsugyou Album no Kanojotachi إلى أنمي بعنوان Sotsugyou Album no Kanojotachi.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220625",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220625-UBuQ7v0v48mS.jpg",
+      "published_at": "2026-12-20T14:51:31+03:00",
+      "work": {
+        "malId": "65622",
+        "type": "anime",
+        "title": "Sotsugyou Album no Kanojotachi"
+      }
+    },
+    {
+      "headline": "توقف مانغاتي Egao no Taenai Shokuba desu و Amayo no Tsuki مؤقتاً",
+      "summary": "أعلن الحساب الرسمي للمانغاكا كوزوشيرو عن توقف سلسلتي المانغا الشهيرتين Egao no Taenai Shokuba desu و Amayo no Tsuki بشكل مؤقت. يأتي هذا القرار بسبب وعكة صحية ألمت بالمؤلف، مما استدعى تعليق نشر الفصول الجديدة حتى إشعار آخر.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75072839?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797760062-93e1c096ab8849b4037cdbeb7d6a01d2.jpeg",
+      "published_at": "2026-12-20T09:49:57+00:00",
+      "work": {
+        "malId": "123086",
+        "type": "manga",
+        "title": "Egao no Taenai Shokuba Desu."
+      }
+    },
+    {
+      "headline": "الإعلان عن فيلم الأنمي القادم One Piece Film God Valley",
+      "summary": "أعلنت فعالية Jump Festa 2027 عن فيلم الأنمي الجديد المرتقب One Piece Film God Valley، مع تحديد موعد عرضه في صالات السينما اليابانية في السادس من أغسطس عام 2027. كما تم الكشف عن عرض تشويقي خاص وملصق بصري برفقة طاقم العمل الرئيسي للفيلم.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/one-piece-film-god-valley-anime-film-august-6-2027-release-japan-teaser-trailer-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1948x1096/dc30f8d623/one-piece-film-god-valley-anime-film-teaser.png",
+      "published_at": "2026-12-20T09:28:00+00:00"
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Jump+ SHORTS",
       "summary": "أُعلن رسمياً عن تحويل Utsurou Kanojotachi إلى أنمي بعنوان Jump+ SHORTS. الموعد المتوقع: 2027. الاستوديو: Production I.G.",
@@ -14,6 +135,20 @@
         "malId": "65617",
         "type": "anime",
         "title": "Jump+ SHORTS"
+      }
+    },
+    {
+      "headline": "رواية Bleach الفرعية تحصل على اقتباس مانغا في ربيع 2027",
+      "summary": "شهدت فعالية Jump Festa 2027 الإعلان عن تحويل رواية بليتش المدرسية الفرعية المعنونة باسم DON'T BLEACH MY FIST إلى مانغا. من المقرر أن تبدأ عملية نشر المانغا عبر منصة Shonen Jump+ خلال فصل الربيع من عام 2027 بقلم ريوهغو ناريتا ورسوم كينتو ماتسورا.",
+      "category": "مانغا",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/bleach-spin-off-dont-bleach-my-fist-manga-adaptation-spring-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/e1c138d5e1/dont-bleach-my-fist.png",
+      "published_at": "2026-12-20T07:10:00+00:00",
+      "work": {
+        "malId": "12",
+        "type": "manga",
+        "title": "Bleach"
       }
     },
     {
@@ -2276,131 +2411,6 @@
       "source_url": "https://animecorner.me/valorant-gets-animated-short-film-operation-nightfall-by-arcane-studio-fortiche-reveals-trailer/",
       "image_url": "https://static.animecorner.me/2026/12/1796998111-608ba19d9c247dda974b7aeea58d696a-1024x576.png",
       "published_at": "2026-12-11T14:28:17+00:00"
-    },
-    {
-      "headline": "فيلم الأنمي Witch on the Holy Night يكشف عن طاقم الدبلجة الإنجليزية",
-      "summary": "كشفت شركتا كرانشي رول وسوني بيكتشرز عن العرض الترويجي للدبلجة الإنجليزية لفيلم الأنمي Witch on the Holy Night مع إعلان قائمة طاقم الأصوات. وسينطلق عرض الفيلم في صالات السينما بالولايات المتحدة وكندا في 29 يناير 2027 باللغتين اليابانية والإنجليزية.",
-      "category": "أفلام",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/witch-on-the-holy-night-anime-movie-english-dub-cast-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/f7d648fed1/witch-on-the-holy-night.png",
-      "published_at": "2026-12-11T14:00:00+00:00"
-    },
-    {
-      "headline": "تحديد موعد إطلاق التحديث 4.8 للعبة Honkai Star Rail",
-      "summary": "أعلنت شركة هويوفيرس رسمياً عن إطلاق النسخة 4.8 من لعبة Honkai: Star Rail في الثالث والعشرين من شهر ديسمبر الجاري. سيقدم التحديث الجديد للاعبين تجارب ومغامرات إضافية تدور حول عالم السينما إلى جانب فعاليات ومكافآت جديدة كلياً داخل اللعبة.",
-      "category": "ألعاب",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/honkai-star-rail-version-4-8-traveler-from-the-film-reel-launches-on-december-23/",
-      "image_url": "https://static.animecorner.me/2026/12/1796995077-81754d1df175843702b34f77ff879097-1024x576.jpg",
-      "published_at": "2026-12-11T13:26:12+00:00"
-    },
-    {
-      "headline": "الموسم الثاني لأنمي I Got a Cheat Skill يحدد موعد عرضه في يناير",
-      "summary": "أصدر الموقع الرسمي للموسم الثاني من أنمي الفانتازيا I Got a Cheat Skill in Another World مقطعاً دعائياً جديداً يعلن فيه انطلاق العرض في 12 يناير. كما كشف المقطع عن شارتي البداية والنهاية الجديدتين للعمل من غناء ليو إييري والمغنية ريم.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/11/i-got-a-cheat-skill-in-another-world-season-2-anime-premiere-date-theme-songs-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/850x478/904783a373/i_got_a_cheat_skill_in_another_world_episode13_header.jpg",
-      "published_at": "2026-12-11T13:05:00+00:00",
-      "work": {
-        "malId": "56906",
-        "type": "anime",
-        "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too (Special) - The Legendary Dragon—Awakens"
-      }
-    },
-    {
-      "headline": "عرض ترويجي جديد للعبة Kingdom Hearts IV يستعرض عوالم متنوعة",
-      "summary": "أزاحت شركة سكوير إينكس بالتعاون مع ديزني الستار عن مقطع دعائي جديد للعبة المنتظرة Kingdom Hearts IV. وأظهر المقطع مشاهد جديدة تدمج بين عوالم سينمائية مثل Haunted Mansion وZootopia إلى جانب ظهور شخصية فنسنت فالنتاين من سلسلة فاينل فانتسي.",
-      "category": "ألعاب",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/kingdom-hearts-iv-reveals-new-trailer-featuring-haunted-mansion-zootopia-and-final-fantasys-vincent-valentine/",
-      "image_url": "https://static.animecorner.me/2026/12/1796992553-1ae8deff5c7f91852de256c2c4265a76.png",
-      "published_at": "2026-12-11T12:39:45+00:00"
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Maydare Tensei Monogatari",
-      "summary": "أُعلن رسمياً عن تحويل Maydare Tensei Monogatari: Kono Sekai de Ichiban Warui Majo إلى أنمي بعنوان Maydare Tensei Monogatari.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220835",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220835-Ag6mQ6vBkAE2.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65682",
-        "type": "anime",
-        "title": "Maydare Tensei Monogatari"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Ogami Tsumiki to Kinichijou.",
-      "summary": "أُعلن رسمياً عن تحويل Tsumiki Ogami's Not-So-Ordinary Life إلى أنمي بعنوان Ogami Tsumiki to Kinichijou.. الموعد المتوقع: 2027. الاستوديو: A-1 Pictures.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220827",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220827-KydCapwUCCBb.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65680",
-        "type": "anime",
-        "title": "Ogami Tsumiki to Kinichijou."
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Yancha Gal no Anjou-san",
-      "summary": "أُعلن رسمياً عن تحويل Anjo the Mischievous Gal إلى أنمي بعنوان Yancha Gal no Anjou-san.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220817",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220817-TMToZbywPfeG.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65675",
-        "type": "anime",
-        "title": "Yancha Gal no Anjou-san"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni",
-      "summary": "أُعلن رسمياً عن تحويل Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni إلى أنمي بعنوان Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220760",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220760-5mVlKTybcGYQ.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65663",
-        "type": "anime",
-        "title": "Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Hinekure Kishi to Fuwafuwa Hime-sama: Kojou Gurashi to Chiisana Ouchi",
-      "summary": "أُعلن رسمياً عن تحويل The Cynical Knight and Gentle Princess: Building Fairy Homes and a Life Together إلى أنمي بعنوان Hinekure Kishi to Fuwafuwa Hime-sama: Kojou Gurashi to Chiisana Ouchi.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220733",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220733-eFqqcVGyRi5a.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65653",
-        "type": "anime",
-        "title": "Hinekure Kishi to Fuwafuwa Hime-sama: Kojou Gurashi to Chiisana Ouchi"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Kuru Hi mo Neko Me~waku",
-      "summary": "أُعلن رسمياً عن تحويل Kuru Hi mo Neko Me~waku إلى أنمي بعنوان Kuru Hi mo Neko Me~waku. الموعد المتوقع: 2027/4.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220722",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220722-k5wYFdaS7oGK.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65608",
-        "type": "anime",
-        "title": "Kuru Hi mo Neko Me~waku"
-      }
     }
   ]
 }
