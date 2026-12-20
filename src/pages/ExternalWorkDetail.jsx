@@ -252,7 +252,10 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     const genre = (bundle.genres || []).join(', ');
     addItem(section, {
       title: workTitle(bundle),
-      type: bundle.format ? bundle.format.charAt(0) + bundle.format.slice(1).toLowerCase().replace('_', ' ') : (isManga ? 'مانجا' : 'تلفاز'),
+      type: {
+        TV: 'TV', TV_SHORT: 'TV Short', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA',
+        SPECIAL: 'Special', MUSIC: 'Music', MANGA: 'Manga', ONE_SHOT: 'One-shot',
+      }[bundle.format] || (isManga ? 'Manga' : 'TV'),
       score: bundle.averageScore ? +(bundle.averageScore / 10).toFixed(2) : null,
       imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
       genre,
