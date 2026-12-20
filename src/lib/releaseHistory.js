@@ -11,6 +11,39 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.7',
+    date: '2026-12-20',
+    status: 'published',
+    summary: {
+      ar: 'علامات المشاهدة والقراءة أصبحت مرتبطة بالحساب نفسه، واختصارات EP/CH والأرقام بقيت بالإنجليزية دائماً.',
+      en: 'Watched/read marks now belong to the account itself, and EP/CH labels plus numbers always stay in English.',
+    },
+    features: {
+      ar: [
+        'علامة «تمت المشاهدة» وعلامة «تمت القراءة» تُحفظ الآن في حسابك، فتظهر على أي جهاز تسجّل الدخول منه بدل أن تبقى محلية على هذا المتصفح فقط.',
+        'عند تسجيل الدخول يتم دمج علامات هذا الجهاز مع علامات الحساب بدون فقدان تقدم أي منهما، ثم تُرفع العلامات المحلية القديمة إلى الحساب.',
+        'مزامنة تلقائية بعد كل تعديل، مع الاحتفاظ بنسخة محلية فورية حتى تعمل العلامات بدون إنترنت ثم تُرفع عند عودة الاتصال.',
+      ],
+      en: [
+        'The watched and read marks are now saved to your account, so they appear on any device you sign in from instead of staying only in this browser.',
+        'Signing in merges this device\'s marks with the account marks without losing either side, then uploads any older local marks to the account.',
+        'Marks sync automatically after every change, while an immediate local copy keeps them working offline and uploads when the connection returns.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'اختصارات بطاقات Latest أصبحت EP وCH بالإنجليزية دائماً بدل «ح» و«ف» في الواجهة العربية.',
+        'كل الأرقام في الواجهة العربية تُعرض الآن بالأرقام الإنجليزية (0-9) في التواريخ والوقت النسبي والإحصائيات، مع بقاء الكلمات عربية.',
+        'شارة رقم الفصل/الحلقة على الغلاف تُعرض باتجاه LTR حتى لا ينقلب ترتيب EP/CH مع الرقم داخل الصفحة العربية.',
+      ],
+      en: [
+        'Latest card labels now always read EP and CH in English instead of switching to Arabic abbreviations.',
+        'Every number in the Arabic interface now uses Western digits (0-9) in dates, relative time and statistics, while the surrounding words stay Arabic.',
+        'The chapter/episode badge on covers is rendered LTR so EP/CH and the number never reorder inside an RTL page.',
+      ],
+    },
+  },
+  {
     version: '2.12.6',
     date: '2026-12-20',
     status: 'published',

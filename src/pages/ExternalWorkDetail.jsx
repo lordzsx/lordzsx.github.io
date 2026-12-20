@@ -21,7 +21,7 @@ import { isBlocked, isAdultWork } from '../lib/contentFilter';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
-import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
+import { getMarks, hydrateMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation } from '../lib/releaseLabels';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
@@ -196,6 +196,8 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     refresh();
     setEpNotice(false);
     window.addEventListener(MARKS_EVENT, refresh);
+    hydrateMarks('manga', workId).catch(() => {});
+    hydrateMarks('anime', workId).catch(() => {});
     window.addEventListener('storage', refresh);
     return () => {
       window.removeEventListener(MARKS_EVENT, refresh);

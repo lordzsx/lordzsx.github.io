@@ -29,7 +29,7 @@ import EpisodeGrid from './EpisodeGrid';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
-import { scopedMigrate } from '../lib/accountScope';
+import { getMarks, setMarks, MARKS_EVENT } from '../lib/readMarks';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -47,14 +47,10 @@ const SUB_SIZE_LABEL_EN = { 'صغير': 'Small', 'متوسط': 'Medium', 'كبي
 const subSizeLabel = (key, lang) => (lang === 'en' ? (SUB_SIZE_LABEL_EN[key] || key) : key);
 
 // ── Local storage helpers ────────────────────────────────────────────────────
-// Keep in sync with readMarks.js: same account-scoped key, so switching
-// accounts never mixes one account's watched episodes into another's.
-const wKey  = id => scopedMigrate(`zord_watched_${id}`);
-const loadW = id => { try { return JSON.parse(localStorage.getItem(wKey(id)) || '[]'); } catch { return []; } };
-const saveW = (id, arr) => {
-  try { localStorage.setItem(wKey(id), JSON.stringify(arr)); } catch { /* full */ }
-  try { window.dispatchEvent(new CustomEvent('zord_marks_changed', { detail: { type: 'anime', malId: String(id) } })); } catch { /* ignore */ }
-};
+// Read/watched marks live in readMarks.js so they are account-scoped and
+// mirrored to the signed-in account (not just this browser).
+const loadW = id => [...getMarks('anime', id)].map(Number);
+const saveW = (id, arr) => setMarks('anime', id, arr);
 
 const pKey  = (id, ep) => `zord_pos_${id}_${ep}`;
 const loadP = (id, ep) => { try { return parseFloat(localStorage.getItem(pKey(id, ep)) || '0'); } catch { return 0; } };
@@ -128,6 +124,17 @@ export default function VideoPlayer({
   const [episodeList, setEpisodeList] = useState([]);
   const [loadingEps, setLoadingEps]   = useState(!!malId);
   const [watchedEps, setWatchedEps]   = useState(() => loadW(malId));
+
+  useEffect(() => {
+    if (!malId) return;
+    const sync = () => setWatchedEps(loadW(malId));
+    window.addEventListener(MARKS_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(MARKS_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, [malId]);
 
   // Source
   const [videoUrl, setVideoUrl]         = useState(null);   // { url, sourceLabel, offline? }

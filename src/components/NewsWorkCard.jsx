@@ -35,7 +35,7 @@ function seasonLabel(season, t) {
 
 function fmtDate(iso, lang) {
   if (!iso) return null;
-  try { return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar', { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return null; }
+  try { return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn', { year: 'numeric', month: 'long', day: 'numeric' }); } catch { return null; }
 }
 
 /** Kunaiu-style "about the work" card shown under an anime/manga news article. */

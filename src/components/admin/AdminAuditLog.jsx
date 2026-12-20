@@ -66,7 +66,7 @@ export default function AdminAuditLog() {
                 <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${sevColor[l.severity] || 'text-muted-foreground'}`}>{l.severity || 'info'}</span>
                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-muted/30 text-foreground/80">{l.action}</span>
                 <span className={`text-[9px] font-bold ${l.result === 'success' ? 'text-primary' : 'text-red-400'}`}>{l.result === 'success' ? t('adminAuditLog.success') : t('adminAuditLog.failure')}</span>
-                <span className="text-[10px] text-muted-foreground/60 mr-auto" dir="ltr">{new Date(l.created_date).toLocaleString(lang === 'en' ? 'en-US' : 'ar')}</span>
+                <span className="text-[10px] text-muted-foreground/60 mr-auto" dir="ltr">{new Date(l.created_date).toLocaleString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn')}</span>
               </div>
               <p className="text-xs text-foreground/90">
                 <span className="font-bold">{l.actorEmail}</span>{l.actorRole ? ` (${l.actorRole})` : ''}

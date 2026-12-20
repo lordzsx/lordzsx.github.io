@@ -17,7 +17,7 @@ export function formatReleaseDate(value, lang = 'ar') {
   const d = toDate(value);
   if (!d) return '';
   try {
-    return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar', {
+    return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-u-nu-latn', {
       day: 'numeric', month: 'short', year: 'numeric',
     }).format(d);
   } catch {
@@ -49,7 +49,7 @@ export function formatRelativeTime(value, lang = 'ar') {
   else { amount = Math.round(diffMs / year); unit = 'year'; }
 
   try {
-    return new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'ar', { numeric: 'auto' }).format(amount, unit);
+    return new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'ar-u-nu-latn', { numeric: 'auto' }).format(amount, unit);
   } catch {
     return formatReleaseDate(d, lang);
   }

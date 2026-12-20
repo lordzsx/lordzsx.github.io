@@ -130,7 +130,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     : null;
   const release = number != null && number !== ''
     ? {
-      unit: section === 'anime' ? (lang === 'en' ? 'EP' : 'ح') : (lang === 'en' ? 'CH' : 'ف'),
+      unit: section === 'anime' ? 'EP' : 'CH',
       number,
       date: formatReleaseDate(releasedAt, lang),
       relative: formatRelativeTime(releasedAt, lang),

@@ -74,7 +74,7 @@ import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../component
 import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
-import { getMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
+import { getMarks, hydrateMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
 import { BarChart3 } from 'lucide-react';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
@@ -374,6 +374,7 @@ export default function AnimeDetail() {
     window.addEventListener('focus', refreshBundle);
     const onMarks = (e) => { if (!e.detail || (e.detail.type === type && String(e.detail.malId) === String(id))) setMarksState(getMarks(type, id)); };
     window.addEventListener(MARKS_EVENT, onMarks);
+    hydrateMarks(type, id).catch(() => {});
     return () => {
       on = false;
       clearInterval(timer);

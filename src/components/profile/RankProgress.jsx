@@ -19,7 +19,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
             <p className="text-sm font-black" style={{ color: rank.color }}>
               {rank.label} {levelLabel && `· ${t('rankProgress.level')} ${levelLabel}`}
             </p>
-            <p className="text-[10px] text-muted-foreground mt-0.5">{totalXP.toLocaleString()} XP</p>
+            <p className="text-[10px] text-muted-foreground mt-0.5">{totalXP.toLocaleString('en-US')} XP</p>
           </div>
           <button
             onClick={() => setShowGallery(s => !s)}
@@ -44,7 +44,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
               />
             </div>
             <div className="flex justify-between text-[10px] text-muted-foreground">
-              <span>{xpInRank.toLocaleString()} / {xpForNext.toLocaleString()} XP</span>
+              <span>{xpInRank.toLocaleString('en-US')} / {xpForNext.toLocaleString('en-US')} XP</span>
               <span>{t('rankProgress.next')}: {nextRank?.label}</span>
             </div>
 
@@ -53,7 +53,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
                 <div>
                   <div className="flex justify-between text-[9.5px] mb-1">
                     <span className="text-muted-foreground">{t('rankProgress.xpPoints')}</span>
-                    <span style={{ color: rank.color }}>{Math.min(totalXP, nextRank.xpRequired).toLocaleString()}</span>
+                    <span style={{ color: rank.color }}>{Math.min(totalXP, nextRank.xpRequired).toLocaleString('en-US')}</span>
                   </div>
                   <div className="h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
                     <div className="h-full rounded-full" style={{ width: `${Math.min(100, (totalXP / nextRank.xpRequired) * 100)}%`, background: rank.color }} />
@@ -98,7 +98,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
                       {r.label} {current && levelLabel && `· ${levelLabel}`}
                     </p>
                     <p className="text-[8.5px] text-muted-foreground/50">
-                      {r.noLevels ? t('rankProgress.noInternalLevels') : 'I · II · III · IV · V'} — {r.xpRequired.toLocaleString()} XP
+                      {r.noLevels ? t('rankProgress.noInternalLevels') : 'I · II · III · IV · V'} — {r.xpRequired.toLocaleString('en-US')} XP
                     </p>
                   </div>
                   {current && (

@@ -119,7 +119,7 @@ export default function TopBar() {
               ) : notifications.map(n => (
                 <div key={n.id} className="px-4 py-3 border-b border-border/20 last:border-0">
                   <p className="text-xs text-foreground">{n.message}</p>
-                  <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(n.createdAt).toLocaleDateString('ar')}</p>
+                  <p className="text-[10px] text-muted-foreground mt-0.5">{new Date(n.createdAt).toLocaleDateString('ar-u-nu-latn')}</p>
                 </div>
               ))}
             </div>

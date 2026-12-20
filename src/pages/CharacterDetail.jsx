@@ -128,7 +128,7 @@ export default function CharacterDetail() {
         {/* Favorites count */}
         {char.favorites > 0 && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="text-red-400 font-bold">♥ {char.favorites?.toLocaleString()}</span>
+            <span className="text-red-400 font-bold">♥ {char.favorites?.toLocaleString('en-US')}</span>
             <span>{t('characterDetail.fans')}</span>
           </div>
         )}

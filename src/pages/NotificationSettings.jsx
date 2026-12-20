@@ -225,7 +225,7 @@ export default function NotificationSettings() {
                   {errors.map((e, i) => (
                     <div key={i} className="text-[10px] p-2 rounded-lg bg-orange-500/5 border border-orange-500/10">
                       <div className="flex items-center justify-between mb-0.5">
-                        <span className="text-muted-foreground">{new Date(e.time).toLocaleString(lang === 'en' ? 'en-US' : 'ar')}</span>
+                        <span className="text-muted-foreground">{new Date(e.time).toLocaleString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn')}</span>
                         <span className="text-orange-400 font-bold">{e.channel}</span>
                       </div>
                       <p className="text-red-300/70 font-mono">{e.error}</p>

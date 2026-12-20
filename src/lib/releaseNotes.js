@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.6';
+export const APP_VERSION = '2.12.7';
 export const APP_RELEASE_DATE = '2026-12-20';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'قوائم الفصول والحلقات أصبحت كاملة، وتتحدث تلقائياً عند نزول فصل أو حلقة جديدة',
-  en: 'Chapter and episode lists are now complete and refresh automatically when a new release appears',
+  ar: 'علامات المشاهدة والقراءة أصبحت مرتبطة بالحساب وتظهر على كل أجهزتك',
+  en: 'Watched and read marks now follow your account on every device',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

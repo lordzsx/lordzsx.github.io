@@ -18,7 +18,7 @@ function timeAgo(iso, t) {
   const d = Math.floor(h / 24);
   if (d === 1) return t('notif.timeAgo.yesterday');
   if (d < 7) return t('notif.timeAgo.days', { n: d });
-  return new Date(iso).toLocaleDateString('ar');
+  return new Date(iso).toLocaleDateString('ar-u-nu-latn');
 }
 
 export default function NotificationsBell() {

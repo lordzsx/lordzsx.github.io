@@ -151,7 +151,7 @@ export default function PosterCard({
                   {release.label}
                 </span>
               ) : null}
-              <span className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/80 backdrop-blur-sm text-white border border-white/15">
+              <span dir="ltr" className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/80 backdrop-blur-sm text-white border border-white/15">
                 {release.unit} {release.number}
               </span>
             </div>

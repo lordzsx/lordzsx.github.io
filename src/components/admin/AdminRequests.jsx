@@ -80,7 +80,7 @@ export default function AdminRequests() {
             {r.requestedRole ? ` · ${t('adminRequests.role', { role: roleLabel(r.requestedRole) })}` : ''}
           </p>
           {r.reason && <p className="text-[11px] text-muted-foreground mt-1 bg-muted/20 rounded-lg p-2">{r.reason}</p>}
-          <p className="text-[10px] text-muted-foreground/60 mt-1">{new Date(r.created_date).toLocaleString(lang === 'en' ? 'en-US' : 'ar')}</p>
+          <p className="text-[10px] text-muted-foreground/60 mt-1">{new Date(r.created_date).toLocaleString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn')}</p>
           {r.status === 'pending' ? (
             <div className="flex gap-2 mt-2">
               <button

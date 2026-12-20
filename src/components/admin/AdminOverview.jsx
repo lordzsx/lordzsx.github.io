@@ -49,7 +49,7 @@ export default function AdminOverview() {
           d.setHours(0, 0, 0, 0);
           d.setDate(d.getDate() - i);
           dayMap[d.toISOString().slice(0, 10)] = {
-            label: d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar', { day: 'numeric', month: 'short' }),
+            label: d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-u-nu-latn', { day: 'numeric', month: 'short' }),
             count: 0,
           };
         }

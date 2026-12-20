@@ -6,6 +6,7 @@ import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
 import { hydrateLangFromAccount } from '@/lib/i18n';
+import { hydrateMarksFromAccount } from '@/lib/readMarks';
 
 const AuthContext = createContext();
 
@@ -32,6 +33,7 @@ export const AuthProvider = ({ children }) => {
         syncFavoritesFromCloud(),
         hydrateContinueFromCloud(),
         hydrateLangFromAccount(),
+        hydrateMarksFromAccount(),
       ]).catch(() => {});
     };
     try {
