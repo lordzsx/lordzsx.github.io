@@ -1,7 +1,72 @@
 {
-  "last_updated": "2026-12-20T00:03:22+03:00",
-  "last_checked": "2026-12-20T00:03:22+03:00",
+  "last_updated": "2026-12-20T07:27:34+03:00",
+  "last_checked": "2026-12-20T07:27:34+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Jump+ SHORTS",
+      "summary": "أُعلن رسمياً عن تحويل Utsurou Kanojotachi إلى أنمي بعنوان Jump+ SHORTS. الموعد المتوقع: 2027. الاستوديو: Production I.G.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220597",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220597-hbecjlNuojRt.jpg",
+      "published_at": "2026-12-20T07:25:29+03:00",
+      "work": {
+        "malId": "65617",
+        "type": "anime",
+        "title": "Jump+ SHORTS"
+      }
+    },
+    {
+      "headline": "الموسم الثالث من أنمي MASHLE يطرح عرضاً ترويجياً جديداً",
+      "summary": "كشف القائمون على أنمي MASHLE: MAGIC AND MUSCLES عن عرض ترويجي جديد للموسم الثالث يستعرض شارتي البداية والنهاية، تمهيداً لانطلاق عرضه الرسمي في التاسع من يناير المقبل، وسط ترقب كبير من جمهور السلسلة لمواصلة مغامرات ماش بيرنديد الخارقة.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/mashle-season-3-reveals-new-trailer-featuring-theme-songs-ahead-of-january-9-premiere/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151801-XxVf22Le6C8o.png",
+      "published_at": "2026-12-20T04:21:32+00:00",
+      "work": {
+        "malId": "52211",
+        "type": "anime",
+        "title": "MASHLE: MAGIC AND MUSCLES"
+      }
+    },
+    {
+      "headline": "تحديد موعد عرض آرك القتلة لأنمي Chainsaw Man صيف 2027",
+      "summary": "أعلن القائمون على أنمي Chainsaw Man خلال فعاليات جمب فيستا عن عرض تشويقي جديد لآرك القتلة المرتقب، مؤكدين انطلاق بث العمل في صيف عام 2027 في اليابان، بالإضافة إلى الكشف عن خمسة مؤدي أصوات جدد انضموا رسمياً إلى طاقم الشخصيات.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/chainsaw-man-assassins-arc-tv-anime-summer-2027-premiere-teaser-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1507x796/b38312dc0d/chainsaw-man-assassins-arc.png",
+      "published_at": "2026-12-20T03:59:00+00:00",
+      "work": {
+        "malId": "44511",
+        "type": "anime",
+        "title": "Chainsaw Man"
+      }
+    },
+    {
+      "headline": "فيلم Haikyu!! القادم يكشف عن موعد عرضه في يونيو 2027",
+      "summary": "كشف حدث جمب فيستا الخاص بسلسلة Haikyu!! عن عرض تشويقي يحدد تاريخ 4 يونيو 2027 موعداً لافتتاح فيلم HAIKYU!!: VS The Little Giant في صالات السينما اليابانية، إلى جانب استعراض مقطع ترويجي وأصوات جديدة للحلقة الخاصة المرتقبة.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/haikyu-vs-the-little-giant-anime-film-haikyu-where-monsters-go-special-teaser-trailer-2027-release",
+      "image_url": "https://a.storyblok.com/f/178900/1507x848/c1fbd351ff/haikyu-vs-the-little-giant-anime-film-teaser.png",
+      "published_at": "2026-12-20T03:46:00+00:00"
+    },
+    {
+      "headline": "الإعلان رسمياً عن مشروع أنمي جديد لسلسلة Katekyou Hitman Reborn!",
+      "summary": "أعلن رسمياً خلال منصة جمب فيستا بمناسبة الذكرى العشرين لسلسلة Katekyou Hitman Reborn! عن بدء إنتاج مشروع أنمي جديد مقتبس من مانغا الكاتبة أكيرا أمانو، لتعود السلسلة المحبوبة مجدداً بعد سنوات طويلة من الغياب، بانتظار الكشف عن تفاصيل الطاقم وموعد العرض لاحقاً.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/reborn-new-anime-project-announced",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/ce28e80a0e/reborn.jpg",
+      "published_at": "2026-12-20T03:17:00+00:00",
+      "work": {
+        "malId": "1604",
+        "type": "anime",
+        "title": "REBORN!"
+      }
+    },
     {
       "headline": "أنمي جديد معلن عنه: Boku no Hero Academia Movie (Provisional Title)",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Boku no Hero Academia Movie (Provisional Title). الاستوديو: bones film.",
@@ -2335,76 +2400,6 @@
         "malId": "65608",
         "type": "anime",
         "title": "Kuru Hi mo Neko Me~waku"
-      }
-    },
-    {
-      "headline": "الإعلان عن جزء جديد: Douluo Dalu 3: Longwang Chuanshuo",
-      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Douluo Dalu: Shenjie Chuanshuo بعنوان Douluo Dalu 3: Longwang Chuanshuo. الاستوديو: Original Force.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220698",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220698-ozmRYczY0UIk.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65641",
-        "type": "anime",
-        "title": "Douluo Dalu 3: Longwang Chuanshuo"
-      }
-    },
-    {
-      "headline": "الإعلان عن جزء جديد: Onegai AiPri 2",
-      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Onegai AiPri بعنوان Onegai AiPri 2.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220665",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220665-rqGaZabDnIp0.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65658",
-        "type": "anime",
-        "title": "Onegai AiPri 2"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Sotsugyou Album no Kanojotachi",
-      "summary": "أُعلن رسمياً عن تحويل Sotsugyou Album no Kanojotachi إلى أنمي بعنوان Sotsugyou Album no Kanojotachi.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220625",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220625-UBuQ7v0v48mS.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65622",
-        "type": "anime",
-        "title": "Sotsugyou Album no Kanojotachi"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Toushin Tenseiki",
-      "summary": "أُعلن رسمياً عن تحويل Doom Breaker إلى أنمي بعنوان Toushin Tenseiki. الموعد المتوقع: 2027. الاستوديو: Sublimation.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220612",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220612-6qrPe5czsRFx.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65620",
-        "type": "anime",
-        "title": "Toushin Tenseiki"
-      }
-    },
-    {
-      "headline": "أنمي جديد معلن عنه: Detective Conan: The Two Great Detectives",
-      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Detective Conan: The Two Great Detectives. الموعد المتوقع: 2027/4. الاستوديو: TMS Entertainment.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220599",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220599-4VpQYfxUmCSr.jpg",
-      "published_at": "2026-12-11T11:31:20+03:00",
-      "work": {
-        "malId": "65603",
-        "type": "anime",
-        "title": "Detective Conan: The Two Great Detectives"
       }
     }
   ]
