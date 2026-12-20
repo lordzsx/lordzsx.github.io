@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.5',
+    date: '2026-12-20',
+    status: 'published',
+    summary: {
+      ar: 'قوائم الفصول والحلقات أصبحت كاملة لكل الأعمال، وتتحدث تلقائياً عند نزول فصل أو حلقة جديدة.',
+      en: 'Chapter and episode lists are now complete for every work and refresh automatically when a new release appears.',
+    },
+    improvements: {
+      ar: [
+        'صفحات الأعمال غير المدرجة في MAL تعرض الآن كل أرقام الفصول حتى العدد الرسمي للعمل، مع تمييز الفصول غير المتوفرة بدل إخفائها.',
+        'تحديث تلقائي للفصول كل دقيقتين وعند الرجوع إلى التطبيق، بدون إظهار شاشة تحميل أو حذف القائمة الحالية.',
+        'تحديث تلقائي لعدد الحلقات والفصول وحالة العمل من AniList كل خمس دقائق وعند العودة للتطبيق.',
+        'تقليل مدة الاحتفاظ المؤقت لبيانات AniList إلى 10 دقائق وعدد الفصول الأخير إلى 30 دقيقة، حتى تظهر الإضافات الجديدة بسرعة.',
+        'قائمة حلقات الأنمي تجلب عناوين الحلقات لعدد أكبر من الصفحات، بما يشمل الأعمال الطويلة مثل One Piece.',
+        'تحسين غلاف بطاقات Latest: عند فشل صورة MangaDex يتم تجربة أحجام أخرى قبل الانتقال إلى مصدر بديل.',
+      ],
+      en: [
+        'Works with no MAL page now show every chapter number up to the official total, with unavailable chapters marked instead of hidden.',
+        'Chapters refresh automatically every two minutes and whenever the app becomes visible again, without a loading screen or clearing the current list.',
+        'AniList episode/chapter counts and status refresh every five minutes and when the app becomes visible again.',
+        'AniList data is cached for 10 minutes instead of 6 hours, and the latest chapter number for 30 minutes, so new releases appear faster.',
+        'The anime episode list loads titles for more pages, including long-running works such as One Piece.',
+        'Latest card covers now try other MangaDex sizes before falling back to another source when an image fails.',
+      ],
+    },
+  },
+  {
     version: '2.12.4',
     date: '2026-12-20',
     status: 'published',

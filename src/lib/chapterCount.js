@@ -1,15 +1,15 @@
 // The true latest chapter number of a manga / manhwa / manhua:
 // the highest of AniList's count, MangaUpdates' latest chapter (via our "mu"
-// relay) and the newest chapter found on MangaDex. Cached on the device 6 h.
+// relay) and the newest chapter found on MangaDex. Cached on the device 30 min.
 const URL = import.meta.env.VITE_SUPABASE_URL;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
-const TTL = 6 * 3600 * 1000;
+const TTL = 30 * 60 * 1000;
 
-export async function latestChapterNumber({ malId, titles = [], year = null, anilistCount = 0 }) {
+export async function latestChapterNumber({ malId, titles = [], year = null, anilistCount = 0, fresh = false }) {
   const key = `zord_latest_ch_${malId}`;
   try {
     const c = JSON.parse(localStorage.getItem(key) || 'null');
-    if (c && Date.now() - c.at < TTL) return Math.max(c.n || 0, anilistCount || 0);
+    if (!fresh && c && Date.now() - c.at < TTL) return Math.max(c.n || 0, anilistCount || 0);
   } catch { /* ignore */ }
   let mu = 0;
   try {

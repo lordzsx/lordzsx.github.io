@@ -15,7 +15,7 @@ import { canViewAdult } from './contentFilter';
 import { malWorkId, aniListWorkId } from './workId';
 
 const URL = 'https://graphql.anilist.co';
-const TTL = 6 * 60 * 60 * 1000;       // 6 h — counts and covers stay fresh
+const TTL = 10 * 60 * 1000;          // 10 min — counts stay fresh for airing works
 const mem = new Map();
 
 async function gql(query, variables, signal) {
@@ -35,7 +35,11 @@ async function gql(query, variables, signal) {
 }
 
 function readCache(key, allowStale = false) {
-  if (mem.has(key)) return mem.get(key);
+  const cached = mem.get(key);
+  if (cached) {
+    if (allowStale || Date.now() - cached.at < TTL) return cached;
+    mem.delete(key);
+  }
   try {
     const v = JSON.parse(localStorage.getItem(key) || 'null');
     if (v && (allowStale || Date.now() - v.at < TTL)) { mem.set(key, v); return v; }

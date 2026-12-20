@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo, Suspense, lazy } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
@@ -104,6 +104,20 @@ function workTitle(bundle) {
   });
 }
 
+function mangaDexBundle(m) {
+  if (!m) return null;
+  return {
+    ...m,
+    title: { english: m.title_english, romaji: m.title, native: m.title_japanese },
+    synonyms: m.title_synonyms || [],
+    type: 'MANGA',
+    format: 'MANGA',
+    averageScore: null,
+    startDate: { year: m.year || null },
+    episodes: null,
+  };
+}
+
 function titleItemFrom(bundle, isManga) {
   if (!bundle) return {};
   const country = bundle.countryOfOrigin || '';
@@ -193,16 +207,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     let on = true;
     setLoading(true); setError(false); setBundle(null); setChapters(null); setCharData({ characters: [], staff: [] });
     const request = isMangaDex
-      ? getMangaDexManga(id).then((m) => (m ? {
-        ...m,
-        title: { english: m.title_english, romaji: m.title, native: m.title_japanese },
-        synonyms: m.title_synonyms || [],
-        type: 'MANGA',
-        format: 'MANGA',
-        averageScore: null,
-        startDate: { year: m.year || null },
-        episodes: null,
-      } : null))
+      ? getMangaDexManga(id).then(mangaDexBundle)
       : getWorkBundleByAniListId(type, id);
     request.then((b) => {
       if (!on) return;
@@ -217,9 +222,31 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }, [type, id, isMangaDex]);
 
   useEffect(() => {
-    if (!isManga || !bundle) return undefined;
+    if (!bundle) return undefined;
     let on = true;
-    setChaptersLoading(true);
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      const request = isMangaDex
+        ? getMangaDexManga(id).then(mangaDexBundle)
+        : getWorkBundleByAniListId(type, id, { fresh: true });
+      request.then((b) => { if (on && b) setBundle((prev) => ({ ...prev, ...b })); }).catch(() => {});
+    };
+    const timer = setInterval(refresh, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      on = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [bundle?.id, id, type, isMangaDex]);
+
+  const chaptersReqRef = useRef(0);
+  const loadChapters = useCallback(({ silent = false } = {}) => {
+    if (!isManga || !bundle) return;
+    const req = ++chaptersReqRef.current;
+    if (!silent) setChaptersLoading(true);
     const load = isMangaDex
       ? getMangaDexChaptersAll(id)
       : (() => {
@@ -228,12 +255,34 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           .then((match) => (match ? getMangaDexChaptersAll(match.id) : []));
       })();
     load.then((list) => {
-      if (!on) return;
+      if (req !== chaptersReqRef.current) return;
       setChapters(dedupeChapters(list || []));
-      setChaptersLoading(false);
-    }).catch(() => { if (on) { setChapters([]); setChaptersLoading(false); } });
-    return () => { on = false; };
+    }).catch(() => {
+      if (req === chaptersReqRef.current && !silent) setChapters([]);
+    }).finally(() => {
+      if (req === chaptersReqRef.current && !silent) setChaptersLoading(false);
+    });
   }, [isManga, bundle, isMangaDex, id]);
+
+  useEffect(() => {
+    if (!isManga || !bundle || chapters !== null) return;
+    loadChapters();
+  }, [isManga, bundle, chapters, loadChapters]);
+
+  useEffect(() => {
+    if (!isManga || !bundle) return undefined;
+    const refresh = () => {
+      if (document.visibilityState === 'visible') loadChapters({ silent: true });
+    };
+    const timer = setInterval(refresh, 2 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isManga, bundle, loadChapters]);
 
   useEffect(() => {
     if (!bundle || isMangaDex) { setCharData({ characters: [], staff: [] }); return undefined; }
@@ -296,10 +345,43 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   const handleNotif = useCallback(() => toggleNotifEnabled(favId, section), [favId, section]);
 
+  // One row per chapter number. MangaDex often has fewer uploads than the
+  // work's official chapter count (missing translations, DMCA gaps), so the
+  // list is padded up to the authoritative total; the reader reports those
+  // rows as unavailable instead of silently hiding the gap.
+  const readingList = useMemo(() => {
+    const byNum = new Map();
+    const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
+    for (const c of chapters || []) {
+      const key = c.chapter ?? `x-${c.id}`;
+      const cur = byNum.get(key);
+      if (!cur || rank(c) < rank(cur)) byNum.set(key, c);
+    }
+    const known = [...byNum.values()];
+    const maxNum = Math.max(0, Number(bundle?.chapters) || 0,
+      ...known.map(c => (Number.isFinite(Number(c.num ?? c.chapter)) ? Math.floor(Number(c.num ?? c.chapter)) : 0)));
+    const have = new Set(known.filter(c => Number.isFinite(Number(c.num ?? c.chapter))).map(c => Math.floor(Number(c.num ?? c.chapter))));
+    if (maxNum <= 5000) {
+      for (let n = 1; n <= maxNum; n++) {
+        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, gap: true });
+      }
+    }
+    return known.sort((a, b) => {
+      const an = Number(a.num ?? a.chapter);
+      const bn = Number(b.num ?? b.chapter);
+      return (Number.isFinite(an) ? an : 1e9) - (Number.isFinite(bn) ? bn : 1e9);
+    });
+  }, [chapters, bundle?.chapters]);
+
   const openChapter = useCallback(async (idx) => {
-    const ch = chapters?.[idx];
+    const ch = readingList[idx];
     if (!ch || !bundle) return;
     setReaderIdx(idx); setReaderOpen(true); setReaderLoading(true); setReaderError(null); setReaderPages([]);
+    if (ch.gap || !ch.pages || ch.externalUrl) {
+      setReaderError(t('animeDetail.reader.unavailable'));
+      setReaderLoading(false);
+      return;
+    }
     const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large || null;
     const title = workTitle(bundle);
     ensureContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: 1 });
@@ -309,26 +391,27 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       setReaderPages(pages); setReaderLoading(false);
       saveContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: pages.length });
     } catch { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); }
-  }, [chapters, t, bundle, workId]);
+  }, [readingList, t, bundle, workId]);
 
   const onReaderPageChange = useCallback((page) => {
-    const ch = chapters?.[readerIdx];
+    const ch = readingList?.[readerIdx];
     if (!ch || !bundle) return;
     saveContinue({
       type: 'manga', malId: workId, title: workTitle(bundle),
       imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
       unit: 'chapter', number: ch.chapter ?? ch.num, page, pages: readerPages.length || 1,
     });
-  }, [chapters, readerIdx, bundle, workId, readerPages.length]);
+  }, [readingList, readerIdx, bundle, workId, readerPages.length]);
 
   const titleItem = useMemo(() => titleItemFrom(bundle, isManga), [bundle, isManga]);
   const chapterLabels = useMemo(() => (isManga
-    ? buildChapterLabels({ chapters: chapters || [], total: bundle?.chapters || 0, status: bundle?.status || '', hasSequel: hasSequelRelation(bundle) })
-    : new Map()), [isManga, chapters, bundle]);
+    ? buildChapterLabels({ chapters: readingList, total: bundle?.chapters || 0, status: bundle?.status || '', hasSequel: hasSequelRelation(bundle) })
+    : new Map()), [isManga, readingList, bundle]);
   const latestNumber = useMemo(() => {
-    const nums = (chapters || []).map(c => Number(c.chapter ?? c.num)).filter(Number.isFinite);
-    return nums.length ? Math.max(...nums) : null;
-  }, [chapters]);
+    const nums = readingList.map(c => Number(c.chapter ?? c.num)).filter(Number.isFinite);
+    const known = nums.length ? Math.max(...nums) : 0;
+    return Math.max(known, Number(bundle?.chapters) || 0) || null;
+  }, [readingList, bundle?.chapters]);
   const cont = isManga ? getContinueFor('manga', workId) : null;
   const epAired = !isManga ? airedEpisodes(bundle) : 0;
   const epMeta = useMemo(() => (!isManga ? episodeTitles(bundle) : {}), [isManga, bundle]);
@@ -358,12 +441,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       if (epAired) openAnimeEpisode(Math.min(epAired, lastWatchedEpisode + 1 || 1));
       return;
     }
-    if (!chapters?.length) { setActiveTab('chapters'); return; }
-    const idx = cont?.number != null
-      ? chapters.findIndex(c => String(c.chapter ?? c.num) === String(cont.number))
+    if (!readingList.length) { setActiveTab('chapters'); return; }
+    const found = cont?.number != null
+      ? readingList.findIndex(c => String(c.chapter ?? c.num) === String(cont.number))
       : -1;
-    openChapter(idx >= 0 ? idx : 0);
-  }, [isManga, chapters, cont, epAired, lastWatchedEpisode, openAnimeEpisode, openChapter]);
+    const firstReadable = readingList.findIndex(c => !c.gap && c.pages > 0 && !c.externalUrl);
+    openChapter(found >= 0 && !readingList[found]?.gap ? found : (firstReadable >= 0 ? firstReadable : 0));
+  }, [isManga, readingList, cont, epAired, lastWatchedEpisode, openAnimeEpisode, openChapter]);
 
   const handleShare = useCallback(async () => {
     const url = window.location.href;
@@ -429,13 +513,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           pages={readerPages}
           loading={readerLoading}
           error={readerError}
-          chapterNumber={chapters?.[readerIdx]?.chapter ?? chapters?.[readerIdx]?.num ?? ''}
-          chapters={(chapters || []).map(c => ({ key: c.id, number: c.chapter ?? c.num, title: c.title || '' }))}
+          chapterNumber={readingList?.[readerIdx]?.chapter ?? readingList?.[readerIdx]?.num ?? ''}
+          chapters={readingList.map(c => ({ key: c.id, number: c.chapter ?? c.num, title: c.title || '' }))}
           currentChapter={readerIdx + 1}
           onSelectChapter={(i) => openChapter(i)}
           attribution={{ source: 'MangaDex' }}
           onClose={() => setReaderOpen(false)}
-          onNextChapter={readerIdx < (chapters?.length || 0) - 1 ? () => openChapter(readerIdx + 1) : undefined}
+          onNextChapter={readerIdx < readingList.length - 1 ? () => openChapter(readerIdx + 1) : undefined}
           onPrevChapter={readerIdx > 0 ? () => openChapter(readerIdx - 1) : undefined}
           onRetry={() => openChapter(readerIdx)}
           onPageChange={onReaderPageChange}
@@ -642,7 +726,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
                 <p className="text-xs text-muted-foreground">{t('animeDetail.chapters.searchingMangaDex')}</p>
               </div>
-            ) : chapters?.length === 0 ? (
+            ) : readingList.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center">
                 <BookOpen size={30} className="text-white/15 mx-auto mb-2" />
                 <p className="text-white/60 text-xs">{t('externalWork.noChapters')}</p>
@@ -657,7 +741,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               </div>
             ) : (
               <ChapterPanel
-                chapters={chapters}
+                chapters={readingList}
                 marks={marks}
                 labels={chapterLabels}
                 continueChapter={cont}
@@ -671,7 +755,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                   setMarks(getMarks('manga', workId));
                 }}
                 onBulkUpTo={(n) => {
-                  markUpTo('manga', workId, chapters.map(c => c.chapter), n);
+                  markUpTo('manga', workId, readingList.map(c => c.chapter), n);
                   setMarks(getMarks('manga', workId));
                 }}
                 onClearMarks={() => {

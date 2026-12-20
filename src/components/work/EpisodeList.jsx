@@ -44,7 +44,7 @@ export default function EpisodeList({
     (async () => {
       const out = {};
       const fillers = new Set();
-      for (let page = 1; page <= 10; page++) {
+      for (let page = 1; page <= 20; page++) {
         try {
           const j = await jikanGet(`/anime/${malId}/episodes?page=${page}`);
           (j?.data || []).forEach(e => {
@@ -54,6 +54,7 @@ export default function EpisodeList({
           });
           if (on) { setJikanTitles({ ...out }); setFillerSet(new Set(fillers)); }
           if (!j?.pagination?.has_next_page) break;
+          await new Promise(r => setTimeout(r, 120));
         } catch { break; }
       }
     })();

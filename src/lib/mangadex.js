@@ -352,7 +352,7 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   const all = [];
   let offset = 0;
   const lq = langs.map(l => `translatedLanguage[]=${l}`).join('&');
-  for (let page = 0; page < 30; page++) {
+  for (let page = 0; page < 60; page++) {
     const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
       + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive${canViewAdult() ? '&contentRating[]=erotica' : ''}`;
     let json = null;

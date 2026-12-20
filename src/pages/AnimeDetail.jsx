@@ -365,9 +365,22 @@ export default function AnimeDetail() {
       const urls = (Array.isArray(j?.data) ? j.data : []).map(p => p?.jpg?.large_image_url || p?.webp?.large_image_url || p?.jpg?.image_url).filter(Boolean);
       setPictures(urls.reverse()); // MyAnimeList lists the oldest first
     }).catch(() => {});
+    const refreshBundle = () => {
+      if (document.visibilityState !== 'visible') return;
+      getWorkBundle(type, id, { fresh: true }).then(b => { if (on && b) setBundle(b); }).catch(() => {});
+    };
+    const timer = setInterval(refreshBundle, 5 * 60 * 1000);
+    document.addEventListener('visibilitychange', refreshBundle);
+    window.addEventListener('focus', refreshBundle);
     const onMarks = (e) => { if (!e.detail || (e.detail.type === type && String(e.detail.malId) === String(id))) setMarksState(getMarks(type, id)); };
     window.addEventListener(MARKS_EVENT, onMarks);
-    return () => { on = false; window.removeEventListener(MARKS_EVENT, onMarks); };
+    return () => {
+      on = false;
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refreshBundle);
+      window.removeEventListener('focus', refreshBundle);
+      window.removeEventListener(MARKS_EVENT, onMarks);
+    };
   }, [type, id]);
 
   const sourceTitles = useMemo(() => [...new Set([
@@ -411,8 +424,8 @@ export default function AnimeDetail() {
   }, [isAnime, id, item?.title, bundle?.chapters]);  
 
   // ── MangaDex chapters (Arabic + English) ───────────────────────────────────
-  const loadChapters = useCallback((work) => {
-    setLoadingChapters(true);
+  const loadChapters = useCallback((work, { silent = false } = {}) => {
+    if (!silent) setLoadingChapters(true);
     setChaptersError(null);
     const titles = [work.title, work.title_english, ...(work.title_synonyms || []), work.title_japanese];
     findMangaDexForMal(id, titles)
@@ -435,9 +448,35 @@ export default function AnimeDetail() {
         });
       })
       .then(chapters => setMdxChapters(chapters))
-      .catch(err => setChaptersError(err.message || t('animeDetail.chapters.loadFailed')))
-      .finally(() => setLoadingChapters(false));
+      .catch(err => { if (!silent) setChaptersError(err.message || t('animeDetail.chapters.loadFailed')); })
+      .finally(() => { if (!silent) setLoadingChapters(false); });
   }, [id]);
+
+  // New chapters can appear while the page stays open. Refresh silently on a
+  // timer and whenever the tab becomes visible again; never replace the list
+  // with a spinner or an error once the reader is already browsing it.
+  useEffect(() => {
+    if (isAnime || !item?.title || notReleased(item.status)) return undefined;
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      loadChapters(item, { silent: true });
+      latestChapterNumber({
+        malId: id,
+        titles: [item.title_english, item.title, ...(item.title_synonyms || [])],
+        year: item.published?.from ? new Date(item.published.from).getFullYear() : null,
+        anilistCount: bundle?.chapters || item.chapters || 0,
+        fresh: true,
+      }).then(n => setLatestCh(prev => Math.max(prev || 0, n || 0))).catch(() => {});
+    };
+    const timer = setInterval(refresh, 2 * 60 * 1000);
+    document.addEventListener('visibilitychange', refresh);
+    window.addEventListener('focus', refresh);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', refresh);
+      window.removeEventListener('focus', refresh);
+    };
+  }, [isAnime, item, bundle?.chapters, id, loadChapters]);
 
   // ── Source catalogue: chapters/episodes exactly as the source sites list them ──
   // Not released yet: never search public sources, just say so.
@@ -535,7 +574,7 @@ export default function AnimeDetail() {
     }
     const known = [...byNum.values()];
     const sourceNums = [...mangaSourceMap.keys()];
-    const maxNum = Math.max(0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums,
+    const maxNum = Math.max(0, Number(bundle?.chapters) || 0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums,
       ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
     const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
     if (maxNum <= 5000) {
@@ -553,7 +592,7 @@ export default function AnimeDetail() {
       }
     }
     return known.sort((a, b) => (a.num - b.num));
-  }, [mdxChapters, chLang, item?.chapters, latestCh, mangaSourceMap]);
+  }, [mdxChapters, chLang, bundle?.chapters, item?.chapters, latestCh, mangaSourceMap]);
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.

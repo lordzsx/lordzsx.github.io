@@ -290,7 +290,7 @@ export default function ChapterPanel({
                     {ch?.title && released && <span className="flex-shrink-0 opacity-60" title={formatReleaseDate(released, lang)}>• {formatReleaseDate(released, lang)}</span>}
                     {ch?.lang && !['ar', 'en'].includes(ch.lang) && <span className="flex-shrink-0 uppercase rounded bg-white/10 px-1">{ch.lang}</span>}
                     {ch?.externalUrl && <span className="flex-shrink-0 rounded bg-white/10 px-1">{t('animeDetail.chapters.officialBadge')}</span>}
-                    {ch?.gap && <span className="flex-shrink-0 text-white/25">{t('animeDetail.chapters.noDate')}</span>}
+                    {ch?.gap && <span className="flex-shrink-0 text-white/25">{t('animeDetail.chapters.notAvailable')}</span>}
                   </span>
                 </span>
               </button>

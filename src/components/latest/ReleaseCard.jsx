@@ -45,9 +45,11 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   // MAL/Jikan -> MangaDex by id -> AniList title search. The tried set stops
   // the chain from retrying a URL that already failed.
   const [imgSrc, setImgSrc] = useState(image);
+  const imgSrcRef = useRef(image);
   const triedRef = useRef(new Set(image ? [image] : []));
   useEffect(() => {
     setImgSrc(image);
+    imgSrcRef.current = image;
     triedRef.current = new Set(image ? [image] : []);
   }, [image]);
 
@@ -55,9 +57,19 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     const accept = (url) => {
       if (!url || triedRef.current.has(url)) return false;
       triedRef.current.add(url);
+      imgSrcRef.current = url;
       setImgSrc(url);
       return true;
     };
+    // MangaDex sometimes has no .512 cover even though .256 or the original
+    // file exists; walk those variants before switching to a different source.
+    const current = String(imgSrcRef.current || '');
+    for (const variant of [
+      current.replace(/\.512\.jpg$/i, '.256.jpg'),
+      current.replace(/\.512\.jpg$/i, ''),
+    ]) {
+      if (variant !== current && accept(variant)) return;
+    }
     if (/^\d+$/.test(String(workId || ''))) {
       try {
         const json = await jikanGet(`/${section === 'manga' ? 'manga' : 'anime'}/${workId}`);

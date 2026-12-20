@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.4';
-export const APP_RELEASE_DATE = '2026-12-19';
+export const APP_VERSION = '2.12.5';
+export const APP_RELEASE_DATE = '2026-12-20';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'توحيد تصميم صفحات الأعمال غير المدرجة في MAL مع التصميم الأصلي: نفس الغلاف والأزرار والتبويبات وبطاقات المعلومات',
-  en: 'Works with no MAL page now use the original work-page design: same hero, actions, tabs and information cards',
+  ar: 'قوائم الفصول والحلقات أصبحت كاملة، وتتحدث تلقائياً عند نزول فصل أو حلقة جديدة',
+  en: 'Chapter and episode lists are now complete and refresh automatically when a new release appears',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
