@@ -35,6 +35,37 @@ function cleanDescription(desc) {
     .trim();
 }
 
+function descriptionParagraphs(desc) {
+  return cleanDescription(desc)
+    .split(/\n{2,}/)
+    .map((p) => p.replace(/\s+/g, ' ').trim())
+    .filter(Boolean);
+}
+
+/**
+ * MangaDex returns one row per (chapter, language), plus duplicate uploads
+ * from different scanlation groups. Keep one readable row per chapter number,
+ * preferring Arabic, then English, then any other language.
+ */
+function dedupeChapters(list = []) {
+  const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100)
+    + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
+  const byNumber = new Map();
+  for (const c of list) {
+    const key = c.chapter ?? `x-${c.id}`;
+    const cur = byNumber.get(key);
+    if (!cur || rank(c) < rank(cur)) byNumber.set(key, c);
+  }
+  return [...byNumber.values()].sort((a, b) => {
+    const an = Number(a.num ?? a.chapter);
+    const bn = Number(b.num ?? b.chapter);
+    if (!Number.isFinite(an) && !Number.isFinite(bn)) return 0;
+    if (!Number.isFinite(an)) return 1;
+    if (!Number.isFinite(bn)) return -1;
+    return an - bn;
+  });
+}
+
 function workTitle(bundle) {
   if (!bundle) return '';
   const country = String(bundle.countryOfOrigin || '');
@@ -146,11 +177,12 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       ? getMangaDexChaptersAll(id)
       : (() => {
         const titles = [bundle.title?.romaji, bundle.title?.english, bundle.title?.native, ...(bundle.synonyms || [])].filter(Boolean);
-        return findMangaDexForMal(null, titles).then((match) => (match ? getMangaDexChaptersAll(match.id) : []));
+        return findMangaDexForMal(null, titles, { aniListId: bundle.id })
+          .then((match) => (match ? getMangaDexChaptersAll(match.id) : []));
       })();
     load.then((list) => {
       if (!on) return;
-      setChapters(list || []);
+      setChapters(dedupeChapters(list || []));
       setChaptersLoading(false);
     }).catch(() => { if (on) { setChapters([]); setChaptersLoading(false); } });
     return () => { on = false; };
@@ -286,8 +318,8 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           onSelectChapter={(i) => openChapter(i)}
           attribution={{ source: 'MangaDex' }}
           onClose={() => setReaderOpen(false)}
-          onNextChapter={readerIdx > 0 ? () => openChapter(readerIdx - 1) : undefined}
-          onPrevChapter={readerIdx < (chapters?.length || 0) - 1 ? () => openChapter(readerIdx + 1) : undefined}
+          onNextChapter={readerIdx < (chapters?.length || 0) - 1 ? () => openChapter(readerIdx + 1) : undefined}
+          onPrevChapter={readerIdx > 0 ? () => openChapter(readerIdx - 1) : undefined}
           onRetry={() => openChapter(readerIdx)}
           onPageChange={onReaderPageChange}
         />
@@ -325,7 +357,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         </a>
       </div>
 
-      <p className="px-4 mt-3 text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 mx-4">{t('externalWork.noMalNotice')}</p>
+      <p className="mt-3 text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 px-3 mx-4">{t('externalWork.noMalNotice')}</p>
       <div className="px-4 mt-3 flex items-center gap-2">
         <div className="flex-1"><LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} /></div>
         <button onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
@@ -338,12 +370,28 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         </button>
       </div>
       {bundle.description && (
-        <p className="px-4 mt-3 text-sm text-white/70 leading-relaxed whitespace-pre-line">{cleanDescription(bundle.description)}</p>
+        <div className="px-4 mt-3 space-y-2 text-sm text-white/70 leading-relaxed" dir="auto">
+          {descriptionParagraphs(bundle.description).map((paragraph, i) => (
+            <p key={i}>{paragraph}</p>
+          ))}
+        </div>
       )}
       {isManga && (
         <div className="px-4 mt-5">
           {chaptersLoading && <Loader2 className="animate-spin text-white/40 mx-auto my-6" size={22} />}
-          {!chaptersLoading && chapters?.length === 0 && <p className="text-white/40 text-xs py-4">{t('externalWork.noChapters')}</p>}
+          {!chaptersLoading && chapters?.length === 0 && (
+            <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-5 text-center">
+              <p className="text-white/60 text-xs">{t('externalWork.noChapters')}</p>
+              <p className="text-white/35 text-[11px] mt-1 leading-relaxed">{t('externalWork.noChaptersHint')}</p>
+              <a
+                href={`https://mangadex.org/search?q=${encodeURIComponent(title)}`}
+                target="_blank" rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 mt-3 text-[11px] font-bold text-primary border border-primary/30 rounded-full px-3 py-1.5"
+              >
+                <ExternalLink size={11} /> {t('externalWork.searchMangaDex')}
+              </a>
+            </div>
+          )}
           {!chaptersLoading && chapters?.length > 0 && (
             <ChapterPanel
               chapters={chapters}

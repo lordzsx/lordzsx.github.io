@@ -51,10 +51,25 @@ export default function ChapterPanel({
   const total = chapters.length;
   const pct = total ? Math.min(100, Math.round((readCount / total) * 100)) : 0;
 
+  // Sort by chapter number first: some sources return newest-first, others
+  // oldest-first. Relying on the caller's order made "Newest" show chapter 0
+  // at the top on AniList/MangaDex-only pages.
+  const indexedChapters = useMemo(() => {
+    return chapters
+      .map((ch, i) => ({ ch, i }))
+      .sort((a, b) => {
+        const an = chapterNum(a.ch);
+        const bn = chapterNum(b.ch);
+        if (an == null && bn == null) return a.i - b.i;
+        if (an == null) return 1;
+        if (bn == null) return -1;
+        return an - bn || a.i - b.i;
+      });
+  }, [chapters]);
+
   const filtered = useMemo(() => {
     const needle = q.trim().toLowerCase();
-    const indexed = chapters.map((ch, i) => ({ ch, i }));
-    const ordered = newestFirst ? [...indexed].reverse() : indexed;
+    const ordered = newestFirst ? [...indexedChapters].reverse() : indexedChapters;
     return ordered.filter(({ ch }) => {
       const n = chapterNum(ch);
       const read = ch?.chapter != null && marks.has(String(ch.chapter));
@@ -65,7 +80,7 @@ export default function ChapterPanel({
         || (ch?.title || '').toLowerCase().includes(needle)
         || (labels.get(String(ch?.chapter)) ? labelText(labels.get(String(ch?.chapter)), lang).toLowerCase().includes(needle) : false);
     });
-  }, [chapters, newestFirst, q, readFilter, marks, labels, lang]);
+  }, [indexedChapters, newestFirst, q, readFilter, marks, labels, lang]);
 
   useEffect(() => {
     const el = sentinel.current;

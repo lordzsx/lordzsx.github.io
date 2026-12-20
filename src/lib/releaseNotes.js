@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.2';
+export const APP_VERSION = '2.12.3';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح تسجيل الدخول وتعذر الاتصال بالخادم، وإصلاح المشغل في الصفحات القديمة بعد التحديث',
-  en: 'Login connection fix, plus old tabs recovering cleanly after an update',
+  ar: 'إصلاح صفحات الأعمال غير المدرجة في MAL: ترتيب الفصول، النصوص المكررة، وروابط البحث عند غياب الفصول',
+  en: 'Fixes for works with no MAL page: chapter order, duplicate chapters, synopsis layout, and a search link when no chapters exist',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

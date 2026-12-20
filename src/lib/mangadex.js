@@ -280,7 +280,7 @@ function sameWork(candidate, searchedTitles) {
   return false;
 }
 
-export async function findMangaDexForMal(malId, titles = []) {
+export async function findMangaDexForMal(malId, titles = [], { aniListId = null } = {}) {
   const titleList = titles.filter(Boolean);
   const tried = new Set();
   for (const t of titleList) {
@@ -292,7 +292,11 @@ export async function findMangaDexForMal(malId, titles = []) {
     let json;
     try { json = await mdFetchJson(url); } catch { continue; }
     const list = json.data || [];
-    const exact = malId ? list.find(m => String(m.attributes?.links?.mal || '') === String(malId)) : null;
+    const exact = list.find((m) => {
+      const links = m.attributes?.links || {};
+      return (malId && String(links.mal || '') === String(malId))
+        || (aniListId && String(links.al || '') === String(aniListId));
+    });
     if (exact) return exact;
     // No MAL-linked result -- MangaDex's own relevance ranking is not proof
     // of a correct match (a common/short title can rank an unrelated work
@@ -318,7 +322,12 @@ export async function findMangaDexForMal(malId, titles = []) {
   try {
     const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titleList[0] || '')}&limit=5&order[relevance]=desc`);
     const list = json.data || [];
-    return list.find(m => sameWork(m, titleList)) || null;
+    return list.find((m) => {
+      const links = m.attributes?.links || {};
+      if (malId && String(links.mal || '') === String(malId)) return true;
+      if (aniListId && String(links.al || '') === String(aniListId)) return true;
+      return sameWork(m, titleList);
+    }) || null;
   } catch { return null; }
 }
 

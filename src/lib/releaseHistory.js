@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.3',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح صفحات الأعمال غير المدرجة في MyAnimeList، بما فيها ترتيب الفصول وتكرارها وعرض القصة.',
+      en: 'Fixes for works that have no MyAnimeList page, including chapter ordering, duplicate chapters, and synopsis layout.',
+    },
+    fixes: {
+      ar: [
+        'ترتيب الفصول أصبح صحيحاً دائماً: زر «الأحدث» يعرض آخر فصل في الأعلى مهما كان ترتيب المصدر.',
+        'إزالة تكرار الفصل نفسه عند توفره بأكثر من لغة أو من أكثر من فريق ترجمة.',
+        'إصلاح عرض القصة: لا فراغات كبيرة بين الأسطر، واتجاه النص الإنجليزي صحيح.',
+        'زر السابق/التالي داخل قارئ الأعمال غير المدرجة في MAL أصبح بالاتجاه الصحيح.',
+        'عند عدم توفر فصول على MangaDex تظهر رسالة واضحة مع زر للبحث في MangaDex بدل صفحة فارغة.',
+        'مطابقة أدق بين عمل AniList وفصول MangaDex باستخدام معرّف AniList وليس الاسم فقط.',
+      ],
+      en: [
+        'Chapter order is always correct: the Newest button shows the latest chapter at the top regardless of the source order.',
+        'Removed duplicate chapters when the same chapter exists in multiple languages or from multiple scanlation groups.',
+        'Fixed synopsis layout: no huge gaps between lines, and English text now renders in the correct direction.',
+        'Previous/Next inside the reader for works with no MAL page now go in the correct direction.',
+        'When MangaDex has no chapters, a clear message and a MangaDex search button appear instead of an empty page.',
+        'More accurate AniList-to-MangaDex matching using the AniList id, not only the title.',
+      ],
+    },
+  },
+  {
     version: '2.12.2',
     date: '2026-12-19',
     status: 'published',
