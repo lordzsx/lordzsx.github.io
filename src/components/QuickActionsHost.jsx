@@ -3,7 +3,7 @@ import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Heart, Trash2, ArrowLeft, Info } from 'lucide-react';
-import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites } from '../lib/storage';
+import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites, useLibraryVersion } from '../lib/storage';
 import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -55,6 +55,7 @@ function normalizeItem(rawItem, section) {
 
 export default function QuickActionsHost() {
   const { t, dir } = useLang();
+  useLibraryVersion();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [payload, setPayload] = useState(null);

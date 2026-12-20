@@ -2,7 +2,7 @@ import { askFranchise } from '@/lib/franchiseSync';
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Eye, CheckCircle, Clock, Pause, Trash2, Heart, X } from 'lucide-react';
-import { addItem, updateItem, deleteItem, toggleFavorite, getSection } from '../lib/storage';
+import { addItem, updateItem, deleteItem, toggleFavorite, getSection, useLibraryVersion } from '../lib/storage';
 import { useLang } from '../lib/i18n';
 
 const ANIME_ACTIONS = [
@@ -38,6 +38,7 @@ function statusLabel(status, t) {
 
 export default function LibraryContextMenu({ children, malId, title, imageUrl, score, section = 'anime' }) {
   const { t, dir } = useLang();
+  useLibraryVersion();
   const [open, setOpen] = useState(false);
   const [pos, setPos] = useState({ x: 0, y: 0 });
   const timerRef = useRef(null);

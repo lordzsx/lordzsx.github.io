@@ -2,7 +2,7 @@ import { askFranchise } from '@/lib/franchiseSync';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye } from 'lucide-react';
-import { addItem, toggleFavorite, getSection } from '../lib/storage';
+import { addItem, toggleFavorite, getSection, useLibraryVersion } from '../lib/storage';
 import { getDisplayTitle } from '../lib/titleSystem';
 
 const ANIME_ACTIONS = [
@@ -22,6 +22,7 @@ function alreadyInList(malId, type) {
 }
 
 export default function AnimeDetailModal({ item, onClose }) {
+  useLibraryVersion();
   const [added, setAdded] = useState(null);
   const [favDone, setFavDone] = useState(false);
 

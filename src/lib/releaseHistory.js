@@ -15,16 +15,22 @@ export const RELEASE_HISTORY = [
     date: '2026-12-20',
     status: 'published',
     summary: {
-      ar: 'علامات المشاهدة والقراءة أصبحت مرتبطة بالحساب نفسه، واختصارات EP/CH والأرقام بقيت بالإنجليزية دائماً.',
-      en: 'Watched/read marks now belong to the account itself, and EP/CH labels plus numbers always stay in English.',
+      ar: 'تغيير حالة العمل في المكتبة أصبح فورياً في كل الصفحات، وعلامات المشاهدة والقراءة أصبحت مرتبطة بالحساب نفسه.',
+      en: 'Library status changes are now instant everywhere, and watched/read marks belong to the account itself.',
     },
     features: {
       ar: [
+        'تغيير حالة العمل في المكتبة أصبح فورياً في كل الأماكن: المكتبة، صفحة العمل، بطاقات Latest، المتابعة، والإحصائيات، بدون إعادة تحميل.',
+        'الحالة الجديدة تُحفظ في حسابك أولاً وتُرسل للسحابة في الخلفية، وإذا وصل تحديث قديم أثناء الكتابة لا يستطيع إرجاع الحالة السابقة.',
+        'مزامنة لحظية لتغييرات المكتبة بين الأجهزة عند توفر Realtime، ومزامنة تلقائية عند العودة إلى التطبيق أو عودة الاتصال.',
         'علامة «تمت المشاهدة» وعلامة «تمت القراءة» تُحفظ الآن في حسابك، فتظهر على أي جهاز تسجّل الدخول منه بدل أن تبقى محلية على هذا المتصفح فقط.',
         'عند تسجيل الدخول يتم دمج علامات هذا الجهاز مع علامات الحساب بدون فقدان تقدم أي منهما، ثم تُرفع العلامات المحلية القديمة إلى الحساب.',
         'مزامنة تلقائية بعد كل تعديل، مع الاحتفاظ بنسخة محلية فورية حتى تعمل العلامات بدون إنترنت ثم تُرفع عند عودة الاتصال.',
       ],
       en: [
+        'Changing a work\'s library status is now instant everywhere: Library, work page, Latest cards, Following and statistics, with no reload.',
+        'The new status is saved to your account first and written to the cloud in the background; a slower old read can no longer restore the previous status.',
+        'Library changes sync live between devices when Realtime is available, and automatically when the app regains focus or the connection returns.',
         'The watched and read marks are now saved to your account, so they appear on any device you sign in from instead of staying only in this browser.',
         'Signing in merges this device\'s marks with the account marks without losing either side, then uploads any older local marks to the account.',
         'Marks sync automatically after every change, while an immediate local copy keeps them working offline and uploads when the connection returns.',

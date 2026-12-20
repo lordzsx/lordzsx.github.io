@@ -3,7 +3,7 @@ import { base44, supabase } from '@/api/base44Client';
 import { setCurrentUserEmail, clearAdultUnlock } from '@/lib/contentFilter';
 import { initUserStore } from '@/lib/userStore';
 import { rememberAccount } from '@/lib/accountsStore';
-import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData } from '@/lib/storage';
+import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData, applyRemoteLibraryChange } from '@/lib/storage';
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
 import { hydrateLangFromAccount } from '@/lib/i18n';
 import { hydrateMarksFromAccount } from '@/lib/readMarks';
@@ -70,6 +70,41 @@ export const AuthProvider = ({ children }) => {
       if (seq === authSeq.current) setIsLoadingAuth(false);
     }
   }, []);
+
+  // Realtime + focus sync: a status changed on another device/tab should show
+  // here immediately, and returning to the tab should never leave stale rows.
+  useEffect(() => {
+    if (!user?.id) return undefined;
+    let channel = null;
+    try {
+      channel = supabase.channel(`zord-library-${user.id}`)
+        .on('postgres_changes', {
+          event: '*',
+          schema: 'public',
+          table: 'user_library',
+          filter: `user_id=eq.${user.id}`,
+        }, applyRemoteLibraryChange)
+        .subscribe();
+    } catch { channel = null; }
+
+    let lastSync = Date.now();
+    const sync = () => {
+      const now = Date.now();
+      if (now - lastSync < 15000) return;
+      lastSync = now;
+      syncSectionFromCloud('anime');
+      syncSectionFromCloud('manga');
+      syncFavoritesFromCloud();
+    };
+    const onVisibility = () => { if (document.visibilityState === 'visible') sync(); };
+    window.addEventListener('focus', sync);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('focus', sync);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (channel) supabase.removeChannel(channel);
+    };
+  }, [user?.id]);
 
   useEffect(() => {
     checkUserAuth();

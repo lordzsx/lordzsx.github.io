@@ -13,7 +13,7 @@ import { isBlockedStorageItem, isBlockedNotification } from './contentFilter';
 import {
   getLibrarySection, addLibraryItem, updateLibraryItem, deleteLibraryItem,
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
-  saveWatchProgress, getWatchProgress, clearAccountCache,
+  saveWatchProgress, getWatchProgress, clearAccountCache, dbItemToLocal,
 } from './userStore';
 import { scopedMigrate } from './accountScope';
 
@@ -63,8 +63,15 @@ export function useLibraryVersion() {
   const [v, setV] = React.useState(0);
   React.useEffect(() => {
     const bump = () => setV((x) => x + 1);
+    const onStorage = (e) => {
+      if (!e.key || e.key.includes('myzord_data') || e.key.includes('zord_status_pending')) bump();
+    };
     window.addEventListener('zord_data_changed', bump);
-    return () => window.removeEventListener('zord_data_changed', bump);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('zord_data_changed', bump);
+      window.removeEventListener('storage', onStorage);
+    };
   }, []);
   return v;
 }
@@ -101,6 +108,80 @@ export function getSection(section) {
   return (data[section] || []).filter(item => !isBlockedStorageItem(item));
 }
 
+// ─── Status writes that must not be undone by a slower cloud read ────────────
+// The local cache is updated first (so every screen changes immediately), then
+// the cloud write follows. If a sync lands while that write is in flight, or
+// the write fails, the pending status below wins until the cloud accepts it.
+
+function statusPendingKey(section, itemOrId) {
+  const id = itemOrId && typeof itemOrId === 'object'
+    ? (itemOrId.malId || itemOrId.mal_id || itemOrId.id)
+    : itemOrId;
+  return `${section}|${id ?? ''}`;
+}
+
+function readStatusPending() {
+  try { return JSON.parse(localStorage.getItem(scopedMigrate('zord_status_pending')) || '{}'); }
+  catch { return {}; }
+}
+
+function writeStatusPending(p) {
+  try { localStorage.setItem(scopedMigrate('zord_status_pending'), JSON.stringify(p)); } catch { /* ignore */ }
+}
+
+function markStatusPending(section, item, status) {
+  if (!status) return;
+  const key = statusPendingKey(section, item);
+  if (!key.endsWith('|')) {
+    const p = readStatusPending();
+    p[key] = { status, at: Date.now() };
+    writeStatusPending(p);
+  }
+}
+
+function clearStatusPending(section, itemOrId, status) {
+  const p = readStatusPending();
+  const key = statusPendingKey(section, itemOrId);
+  if (!p[key] || (status && p[key].status !== status)) return;
+  delete p[key];
+  writeStatusPending(p);
+}
+
+function pendingStatusFor(section, item) {
+  const p = readStatusPending();
+  return p[statusPendingKey(section, item)]?.status || null;
+}
+
+const _flushingStatus = new Set();
+
+async function flushStatusPending(section) {
+  if (!_useCloud || _flushingStatus.has(section)) return;
+  _flushingStatus.add(section);
+  try {
+    const pending = readStatusPending();
+    const items = loadLocalData()[section] || [];
+    for (const [key, entry] of Object.entries(pending)) {
+      if (!key.startsWith(`${section}|`) || !entry?.status) continue;
+      const id = key.slice(section.length + 1);
+      const item = items.find((i) => String(i.id) === id || String(i.malId ?? i.mal_id ?? '') === id);
+      if (!item?.id) continue;
+      try {
+        await updateLibraryItem(section, item.id, { status: entry.status });
+        clearStatusPending(section, item, entry.status);
+      } catch { /* stays pending for the next online/sync pass */ }
+    }
+  } finally {
+    _flushingStatus.delete(section);
+  }
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => {
+    flushStatusPending('anime');
+    flushStatusPending('manga');
+  });
+}
+
 // ─── Async cloud sync — call on page load to hydrate local cache ──────────────
 
 export async function syncSectionFromCloud(section) {
@@ -108,10 +189,45 @@ export async function syncSectionFromCloud(section) {
   try {
     const items = await getLibrarySection(section);
     const data = loadLocalData();
-    data[section] = items;
+    // A local status tap is newer than the row this read may have fetched.
+    data[section] = items.map((item) => {
+      const status = pendingStatusFor(section, item);
+      return status ? { ...item, status } : item;
+    });
     saveData(data);
-    return items;
+    flushStatusPending(section);
+    return data[section];
   } catch {}
+}
+
+/** Apply a Supabase Realtime row so a status change on another device is visible here. */
+export function applyRemoteLibraryChange(payload) {
+  if (!payload) return;
+  const eventType = payload.eventType;
+  const row = payload.new || payload.old;
+  if (!row) return;
+  const data = loadLocalData();
+  if (eventType === 'DELETE') {
+    const sections = row.section ? [row.section] : ['anime', 'manga'];
+    sections.forEach((section) => {
+      const removed = (data[section] || []).find((item) => item.id === row.id);
+      data[section] = (data[section] || []).filter((item) => item.id !== row.id);
+      if (removed) clearStatusPending(section, removed);
+    });
+    saveData(data);
+    return;
+  }
+  const section = row.section;
+  if (!section) return;
+  const item = dbItemToLocal(row);
+  const list = data[section] || [];
+  const index = list.findIndex((i) => i.id === item.id);
+  const status = pendingStatusFor(section, item);
+  const next = status ? { ...item, status } : item;
+  if (index >= 0) list[index] = { ...list[index], ...next };
+  else list.unshift(next);
+  data[section] = list;
+  saveData(data);
 }
 
 // Favorites toggled locally whose cloud write may still be in flight.
@@ -173,9 +289,15 @@ export function addItem(section, item) {
 
 export function updateItem(section, id, updates) {
   const data = loadLocalData();
+  const current = (data[section] || []).find(item => item.id === id);
   data[section] = (data[section] || []).map(item => item.id === id ? { ...item, ...updates } : item);
+  if (updates?.status) markStatusPending(section, current || id, updates.status);
   saveData(data);
-  if (_useCloud) updateLibraryItem(section, id, updates).catch(() => {});
+  if (_useCloud) {
+    updateLibraryItem(section, id, updates)
+      .then(() => { if (updates?.status) clearStatusPending(section, current || id, updates.status); })
+      .catch(() => {});
+  }
 }
 
 /**
@@ -186,14 +308,21 @@ export function updateItem(section, id, updates) {
 export function updateItemsBatch(section, updatesById) {
   if (!updatesById || !updatesById.size) return;
   const data = loadLocalData();
+  const current = new Map((data[section] || []).map(item => [item.id, item]));
   data[section] = (data[section] || []).map(item => (updatesById.has(item.id) ? { ...item, ...updatesById.get(item.id) } : item));
+  updatesById.forEach((updates, id) => {
+    if (updates?.status) markStatusPending(section, current.get(id) || id, updates.status);
+  });
   saveData(data);
   if (!_useCloud) return;
   const queue = [...updatesById.entries()];
   const worker = async () => {
     while (queue.length) {
       const [id, updates] = queue.shift();
-      try { await updateLibraryItem(section, id, updates); } catch { /* keep local data */ }
+      try {
+        await updateLibraryItem(section, id, updates);
+        if (updates?.status) clearStatusPending(section, current.get(id) || id, updates.status);
+      } catch { /* keep local data */ }
     }
   };
   for (let i = 0; i < Math.min(4, queue.length); i++) worker();
@@ -203,16 +332,24 @@ export function updateItemsBatch(section, updatesById) {
 
 export function bulkUpdateItems(section, ids, updates) {
   const data = loadLocalData();
+  const current = new Map((data[section] || []).map(item => [item.id, item]));
   data[section] = (data[section] || []).map(item => ids.includes(item.id) ? { ...item, ...updates } : item);
+  if (updates?.status) ids.forEach(id => markStatusPending(section, current.get(id) || id, updates.status));
   saveData(data);
-  if (_useCloud) bulkUpdateLibraryItems(section, ids, updates).catch(() => {});
+  if (_useCloud) {
+    bulkUpdateLibraryItems(section, ids, updates)
+      .then(() => { if (updates?.status) ids.forEach(id => clearStatusPending(section, current.get(id) || id, updates.status)); })
+      .catch(() => {});
+  }
 }
 
 // ─── Delete item ──────────────────────────────────────────────────────────────
 
 export function deleteItem(section, id) {
   const data = loadLocalData();
+  const removed = (data[section] || []).find(item => item.id === id);
   data[section] = (data[section] || []).filter(item => item.id !== id);
+  if (removed) clearStatusPending(section, removed);
   saveData(data);
   if (_useCloud) deleteLibraryItem(section, id).catch(() => {});
 }

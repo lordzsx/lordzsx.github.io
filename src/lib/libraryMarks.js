@@ -62,7 +62,7 @@ function refresh() {
 if (typeof window !== 'undefined') {
   window.addEventListener('zord_data_changed', refresh);
   window.addEventListener('storage', (event) => {
-    if (!event.key || event.key === 'myzord_data') refresh();
+    if (!event.key || event.key.includes('myzord_data') || event.key.includes('zord_status_pending')) refresh();
   });
 }
 

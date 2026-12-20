@@ -81,9 +81,19 @@ export async function addLibraryItem(section, item) {
   return dbItemToLocal(created);
 }
 
-export async function updateLibraryItem(section, id, updates) {
-  await base44.entities.UserLibrary.update(id, updates);
-  writeCache(`library_${section}`, null);
+const _updateChains = new Map();
+
+export function updateLibraryItem(section, id, updates) {
+  // Serialize writes for one row so a rapid A → B → C status change cannot
+  // reach the server out of order and leave A as the final value.
+  const key = `${section}|${id}`;
+  const prev = _updateChains.get(key) || Promise.resolve();
+  const run = prev.catch(() => {}).then(() => base44.entities.UserLibrary.update(id, updates));
+  _updateChains.set(key, run);
+  run.finally(() => {
+    if (_updateChains.get(key) === run) _updateChains.delete(key);
+  }).catch(() => {});
+  return run.then(() => { writeCache(`library_${section}`, null); });
 }
 
 export async function deleteLibraryItem(section, id) {
@@ -92,16 +102,16 @@ export async function deleteLibraryItem(section, id) {
 }
 
 export async function bulkUpdateLibraryItems(section, ids, updates) {
-  await Promise.all(ids.map(id => base44.entities.UserLibrary.update(id, updates)));
+  await Promise.all(ids.map(id => updateLibraryItem(section, id, updates)));
   writeCache(`library_${section}`, null);
 }
 
-function dbItemToLocal(item) {
+export function dbItemToLocal(item) {
   return {
     id: item.id,
-    malId: item.malId,
+    malId: item.malId ?? item.mal_id,
     title: item.title,
-    imageUrl: item.imageUrl,
+    imageUrl: item.imageUrl || item.image_url || '',
     status: item.status,
     score: item.score,
     genre: item.genre,
@@ -113,10 +123,10 @@ function dbItemToLocal(item) {
     title_english: item.title_english || '',
     title_japanese: item.title_japanese || '',
     synonyms: item.synonyms || '',
-    airingStatus: item.airing_status || null,
-    releaseDate: item.release_date || null,
+    airingStatus: item.airing_status || item.airingStatus || null,
+    releaseDate: item.release_date || item.releaseDate || null,
     franchiseId: item.franchise_id || item.franchiseId || null,
-    createdAt: item.created_date,
+    createdAt: item.created_date || item.createdAt || null,
   };
 }
 

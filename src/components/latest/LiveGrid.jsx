@@ -4,6 +4,7 @@ import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
 import { formatRelativeTime } from '@/lib/relativeTime';
+import { useLibraryVersion } from '@/lib/storage';
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
@@ -61,6 +62,7 @@ export default function LiveGrid({
   clientFilter,
 }) {
   const { t, lang } = useLang();
+  const libVersion = useLibraryVersion();
   const cached = cacheKey ? readFeed(cacheKey)?.data : null;
   // The cache may have been written while the whitelisted session was unlocked.
   // Re-filter it on every read so closing the app hides those cards immediately.
@@ -138,6 +140,15 @@ export default function LiveGrid({
 
   // first load
   useEffect(() => { loadFirst(); }, [loadFirst]);
+
+  // A library status edit can add or remove a work from "Following" while the
+  // grid is already on screen; refresh it with the new membership immediately.
+  const libVersionRef = useRef(libVersion);
+  useEffect(() => {
+    if (libVersionRef.current === libVersion) return;
+    libVersionRef.current = libVersion;
+    loadFirst({ refresh: true });
+  }, [libVersion, loadFirst]);
 
   // skeletons can never outlive the timeout — after that, the error + retry
   useEffect(() => {
