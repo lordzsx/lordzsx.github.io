@@ -11,6 +11,37 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.1',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'القارئ يخفي كل القوائم والأدوات (HUD) بضغطة مزدوجة، ويعيدها بضغطة مزدوجة أخرى، مع بقاء شريط رقم الفصل جزءاً من الواجهة المخفية.',
+      en: 'The reader hides every menu and HUD control with a double tap and restores them with another double tap, including the chapter pill.',
+    },
+    features: {
+      ar: [
+        'الضغط مرتين في أي مكان داخل القارئ يخفي كل HUD: شريط الفصل، شريط الأدوات، التكبير، شريط الصفحات، وشريط التقدم.',
+        'الضغط مرتين مرة أخرى يعيد كل الأدوات، وتبقى مخفية حتى تختار إظهارها بدل أن تعود تلقائياً عند تحريك المؤشر أو التمرير.',
+        'في وضع الصفحات، الضغطة الواحدة ما زالت تقلب الصفحة، والضغطة المزدوجة تلغي قلب الصفحة وتتحكم في HUD.',
+      ],
+      en: [
+        'Double-tapping anywhere in the reader hides every HUD element: the chapter pill, tool rail, zoom control, page rail, and progress bar.',
+        'Another double tap restores everything. The HUD now stays hidden until you choose to show it instead of reappearing on pointer movement or scroll.',
+        'In paged mode, a single tap still turns the page, while a double tap cancels that page turn and toggles the HUD.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'شريط رقم الفصل أصبح يختفي مع بقية HUD بدل أن يبقى ظاهراً دائماً.',
+        'إغلاق أي قائمة أو نافذة مفتوحة عند إخفاء الواجهة.',
+      ],
+      en: [
+        'The chapter pill now hides with the rest of the HUD instead of staying permanently visible.',
+        'Any open panel or translation sheet closes when the HUD is hidden.',
+      ],
+    },
+  },
+  {
     version: '2.13.0',
     date: '2026-12-21',
     status: 'published',

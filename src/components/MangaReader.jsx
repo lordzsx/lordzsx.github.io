@@ -283,12 +283,7 @@ export default function MangaReader({
   // actively dragging/tapping it, holding the page that drag position maps
   // to. null the rest of the time, when the bar just tracks `page` live.
   const [scrubPage, setScrubPage] = useState(null);
-  // Reading stays clean: tools fade away by themselves, and come back on tap.
-  useEffect(() => {
-    if (!ui || panel) return undefined;
-    const t = setTimeout(() => setUi(false), 3200);
-    return () => clearTimeout(t);
-  }, [ui, panel, page, mode]);
+  // HUD visibility is explicit: a double tap hides or shows every control.
   const [zoom, setZoom] = useState({ s: 1, x: 0, y: 0 });
   const [auto, setAuto] = useState(false);
   const [isFull, setIsFull] = useState(false);
@@ -320,6 +315,37 @@ export default function MangaReader({
   const [trBusy, setTrBusy] = useState({});
   const [trErr, setTrErr] = useState(null);
   const [trSheet, setTrSheet] = useState(null);
+  const hudTap = useRef({ last: 0, timer: null });
+  const toggleHud = useCallback(() => {
+    if (hudTap.current.timer) {
+      clearTimeout(hudTap.current.timer);
+      hudTap.current.timer = null;
+    }
+    hudTap.current.last = 0;
+    setPanel(null);
+    setTrSheet(null);
+    setUi(v => !v);
+  }, []);
+  // A single tap still turns the page in paged mode. Wait briefly so the
+  // second tap of a double tap can cancel that turn and toggle the HUD.
+  const registerTap = useCallback((singleAction) => {
+    const now = Date.now();
+    const state = hudTap.current;
+    if (now - state.last < 280) {
+      toggleHud();
+      return;
+    }
+    state.last = now;
+    if (!singleAction) return;
+    if (state.timer) clearTimeout(state.timer);
+    state.timer = setTimeout(() => {
+      state.timer = null;
+      singleAction();
+    }, 280);
+  }, [toggleHud]);
+  useEffect(() => () => {
+    if (hudTap.current.timer) clearTimeout(hudTap.current.timer);
+  }, []);
   // Dark plate behind translated words: user option only, off by default.
   const [plate, setPlateState] = useState(() => pref('zord_tr_plate', 'off') === 'on');
   const setPlate = (v) => { setPlateState(v); setPref('zord_tr_plate', v ? 'on' : 'off'); };
@@ -336,7 +362,6 @@ export default function MangaReader({
   const trReq = useRef(new Set());
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
-  const lastScrollTop = useRef(0);
   const pageRefs = useRef([]);
   const completedRef = useRef(false);
 
@@ -672,12 +697,12 @@ export default function MangaReader({
     return () => window.removeEventListener('keydown', h);
   }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter, toggleChapters]);
 
-  // ── Zoom: pinch, Ctrl+wheel, buttons, double-tap; drag to pan when zoomed ─
+  // ── Zoom: pinch, Ctrl+wheel, buttons; drag to pan when zoomed ─────────────
   const pointers = useRef(new Map());
   const pinch = useRef(null);
   const pan = useRef(null);
-  const lastTap = useRef(0);
   const tapStart = useRef(null);
+  const stripTap = useRef(null);
   const clampZoom = (z) => ({ ...z, s: Math.max(1, Math.min(4, z.s)) });
 
   // Webtoon zoom = strip width as a share of the screen (fit = min(screen, 800px)).
@@ -696,6 +721,8 @@ export default function MangaReader({
   };
 
   const onDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.target?.closest?.('button,a,input,textarea,select,[role="button"]')) return;
     pointers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.current.size === 2) {
       const [a, b] = [...pointers.current.values()];
@@ -725,19 +752,25 @@ export default function MangaReader({
     const t = tapStart.current;
     tapStart.current = null;
     if (!t || wasPan || Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10 || Date.now() - t.t > 400) return;
-    if (Date.now() - lastTap.current < 280) {
-      lastTap.current = 0;
-      setZoom(z => (z.s > 1 ? { s: 1, x: 0, y: 0 } : { s: 2.5, x: 0, y: 0 }));
-      return;
-    }
-    lastTap.current = Date.now();
-    if (zoom.s > 1) return;
-    // tap zones: outer thirds turn the page, the middle shows / hides the tools
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
-    if (x > 0.3 && x < 0.7) { setUi(v => !v); return; }
+    // Double tap anywhere toggles every HUD control. A single tap keeps the
+    // page-turn zones, but is delayed until the double-tap window expires.
+    if (zoom.s > 1 || (x > 0.3 && x < 0.7)) { registerTap(); return; }
     const leftSide = x <= 0.3;
-    if (rtl ? leftSide : !leftSide) next(); else prev();
+    registerTap(() => { if (rtl ? leftSide : !leftSide) next(); else prev(); });
+  };
+  const onStripDown = (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    if (e.pointerType === 'touch' && !e.isPrimary) { stripTap.current = null; return; }
+    if (e.target?.closest?.('button,a,input,textarea,select,[role="button"]')) return;
+    stripTap.current = { x: e.clientX, y: e.clientY, t: Date.now() };
+  };
+  const onStripUp = (e) => {
+    const t = stripTap.current;
+    stripTap.current = null;
+    if (!t || Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10 || Date.now() - t.t > 400) return;
+    registerTap();
   };
   const onWheel = (e) => {
     if (!e.ctrlKey) return;
@@ -845,7 +878,7 @@ export default function MangaReader({
     ? chain[activeGroup - 1].number
     : (chapterNumber || '');
   const pill = (
-    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden ${glass}`}
+    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir={dir}>
       <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label={t('mangaReader.prevChapter')}
         className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
@@ -1222,13 +1255,9 @@ export default function MangaReader({
   } else if (!paged) {
     body = (
       <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain"
-        onClick={() => setUi(v => !v)}
-        onPointerMove={() => { if (!ui) setUi(true); }}
-        onScroll={(e) => {
-          const top = e.currentTarget.scrollTop;
-          if (top < lastScrollTop.current - 8) setUi(true);
-          lastScrollTop.current = top;
-        }}
+        onPointerDown={onStripDown}
+        onPointerUp={onStripUp}
+        onPointerCancel={() => { stripTap.current = null; }}
         onWheel={onStripWheel}
         onTouchStart={(e) => {
           if (auto) setAuto(false);
@@ -1285,12 +1314,16 @@ export default function MangaReader({
       </div>
     );
   } else if (atEnd) {
-    body = <div className="absolute inset-0 flex items-center justify-center" onClick={() => setUi(v => !v)} onPointerMove={() => { if (!ui) setUi(true); }}>{endCard}</div>;
+    body = (
+      <div className="absolute inset-0 flex items-center justify-center"
+        onPointerDown={onStripDown} onPointerUp={onStripUp}
+        onPointerCancel={() => { stripTap.current = null; }}>{endCard}</div>
+    );
   } else {
     body = (
       <div className={`absolute inset-0 ${fit === 'original' || zoom.s > 1 ? 'overflow-auto' : 'overflow-hidden'} touch-none`}
         onPointerDown={onDown}
-        onPointerMove={(e) => { onMove(e); if (!ui) setUi(true); }}
+        onPointerMove={onMove}
         onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
         {/* dir=ltr so that RTL spreads put the earlier page on the RIGHT (manga order) */}
         <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
@@ -1307,7 +1340,7 @@ export default function MangaReader({
   }
 
   return (
-    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg }} dir={dir}>
+    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg, touchAction: 'manipulation' }} dir={dir}>
       {body}
       {tools}
     </div>
