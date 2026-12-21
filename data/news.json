@@ -1,7 +1,90 @@
 {
-  "last_updated": "2026-12-21T07:55:35+03:00",
-  "last_checked": "2026-12-21T07:55:35+03:00",
+  "last_updated": "2026-12-21T17:41:58+03:00",
+  "last_checked": "2026-12-21T17:41:58+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Crayon Shin-chan: Kikikaikai! Ora no Youkai Vacation بعنوان Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World. الموعد المتوقع: 2027. الاستوديو: Shin-Ei Animation.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220953",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220953-U9xvlve7YG68.jpg",
+      "published_at": "2026-12-21T17:41:39+03:00",
+      "work": {
+        "malId": "65703",
+        "type": "anime",
+        "title": "Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World"
+      }
+    },
+    {
+      "headline": "أنمي Magical Buffs يكشف عن ثلاثة ممثلي أصوات جدد",
+      "summary": "كشف أنمي الخيال الجديد Magical Buffs: The Support Caster is Stronger Than He Realized عن انضمام ثلاثة ممثلي أصوات جدد إلى طاقم العمل. ومن المقرر أن يبدأ بث المسلسل في اليابان خلال شهر يناير 2027 مع عرضه عبر منصة كرانشي رول.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/magical-buffs-anime-adds-cast-additions",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/30519c335b/magical_buffs_heidemarie_header.jpg",
+      "published_at": "2026-12-21T13:52:00+00:00",
+      "work": {
+        "malId": "63763",
+        "type": "anime",
+        "title": "Magical Buffs: The Support Caster is Stronger Than He Realized!"
+      }
+    },
+    {
+      "headline": "محرر Chainsaw Man وDandadan يطلق منصة مانغا جديدة باسم 6B",
+      "summary": "أعلن محرر المانغا الشهير شيهاي لين، المعروف بعمله على أعمال بارزة مثل تشيزو مان وداندا دان وسبي إكس فاميلي، عن إطلاق منصته الجديدة للمانغا تحت اسم 6B مع تضمينها لـ11 عملًا أصلياً عند الإطلاق.",
+      "category": "مانغا",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/chainsaw-man-dandadan-and-spy-x-family-editor-shihei-lin-launches-new-manga-platform-6b-with-11-original-titles/",
+      "image_url": "https://static.animecorner.me/2026/12/1797859702-4772bd7b67ff61b73a7ad66fe28e5dc0.png",
+      "published_at": "2026-12-21T13:33:20+00:00"
+    },
+    {
+      "headline": "فيلم The Apothecary Diaries يتجاوز حاجز 2.14 مليار ين في 10 أيام",
+      "summary": "حقق فيلم الأنمي السينمائي المقتبس من روايات مذكرات الصيدلانية نجاحاً مذهلاً متجاوزاً 2.14 مليار ين في شباك التذاكر الياباني خلال أول عشرة أيام فقط من عرضه في دور السينما.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/the-apothecary-diaries-movie-surpasses-2-14-billion-yen-in-10-days-reveals-guide-video-and-new-theater-bonuses/",
+      "image_url": "https://static.animecorner.me/2026/12/1797857369-c1c1114c5b34dff76c1c073d7f164ed5.png",
+      "published_at": "2026-12-21T12:52:02+00:00"
+    },
+    {
+      "headline": "الكشف عن طاقم الأصوات والعرض الرئيسي لنصف الثاني من أنمي Magic Knight Rayearth",
+      "summary": "كشف الموقع الرسمي لأنمي Magic Knight Rayearth الجديد عن طاقم الأصوات المساعد، وأغاني العمل، والعرض الترويجي الرئيسي للنصف الثاني. ومن المقرر أن يبدأ عرض النصف الثاني في السادس من يناير 2027 عبر فقرة IMAnimation W في قناة تفه أساهي.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75076797?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797857229-3105a5864009173a6c45f338f0588907.jpeg",
+      "published_at": "2026-12-21T12:47:58+00:00",
+      "work": {
+        "malId": "435",
+        "type": "anime",
+        "title": "Magic Knight Rayearth"
+      }
+    },
+    {
+      "headline": "إطلاق إعلانات تجارية للجزء المكمل لأنمي MyGO وAve Mujica",
+      "summary": "طرحت سلسلة BanG Dream! إعلانين تجاريين جديدين يستعرضان لمحات من الجزء المكمل لأنمي MyGO وAve Mujica القادم، وسط ترقب واسع من محبي السلسلة الموسيقية لمعرفة تفاصيل القصة الجديدة.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/mygo-and-ave-mujica-anime-sequel-releases-two-commercials/",
+      "image_url": "https://static.animecorner.me/2026/12/1797849582-3d39c42d85aca2c87bb5f62e03fb47f1.png",
+      "published_at": "2026-12-21T10:41:17+00:00"
+    },
+    {
+      "headline": "الإعلان عن أعضاء جدد في طاقم تمثيل أنمي Sudachi no Maoujou",
+      "summary": "أعلن الموقع الرسمي لأنمي Sudachi no Maoujou عن انضمام شخصيات جديدة وطاقم تمثيل إضافي للمسلسل. سيبدأ عرض الأنمي المرتقب في الرابع من يناير على قنوات Tokyo MX و BS11 ومن ثم عبر منصة MBS.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75076478?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797845323-1df9521fef029e85a3ed2c3c4dc12ce3.jpeg",
+      "published_at": "2026-12-21T09:30:50+00:00",
+      "work": {
+        "malId": "64467",
+        "type": "anime",
+        "title": "The Fledgling Demon Lord's Starter Shop"
+      }
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
       "summary": "أُعلن رسمياً عن تحويل A Reincarnated Witch Spells Doom إلى أنمي بعنوان Tensei Majo wa Horobi wo Tsugeru. الموعد المتوقع: 2027. الاستوديو: Atelier Peuplier.",
@@ -180,6 +263,15 @@
       }
     },
     {
+      "headline": "الكشف عن العرض التشويقي وطاقم العمل لفيلم One Piece Film: God Valley",
+      "summary": "شهد مهرجان جمب فيستا 2027 الكشف عن الطاقم الرئيسي والعرض التشويقي لفيلم ون بيس المرتقب One Piece Film: God Valley. ومن المقرر أن يطرح الفيلم السينمائي الجديد في دور السينما اليابانية ابتداءً من السادس من أغسطس 2027.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75073792?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797786297-c43b3bbba56b6c65c7c284fb355af29e.jpeg",
+      "published_at": "2026-12-20T17:06:00+00:00"
+    },
+    {
       "headline": "مؤلف مانغا Black Torch يطلق مانغاه الجديدة VATZ",
       "summary": "أعلن المانغاكا تسويوشي تاكاكي مؤلف مانغا Black Torch عن إطلاق عمله الجديد بعنوان VATZ عبر منصة 6B. تأتي هذه السلسلة الجديدة بعد النجاح الذي حققه المؤلف في أعماله القتالية السابقة المطبوعة لدى دار نشر شويشا.",
       "category": "مانغا",
@@ -333,6 +425,20 @@
       "published_at": "2026-12-20T13:11:00+00:00"
     },
     {
+      "headline": "الكشف عن تفاصيل موعد بث النصف الثاني للموسم الثاني من أنمي Aoashi",
+      "summary": "أعلن فريق العمل لأنمي كرة القدم الرياضي Aoashi أن النصف الثاني من الموسم الثاني سيتألف من 12 حلقة وسيبدأ بثه على قناة NHK E TV في شهر أبريل من عام 2027، وسط ترقب المواجهة الحساسة القادمة.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/aoashi-season-2-part-2-anime-april-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/814c57ffda/aoashi_season2_part1_header.jpg",
+      "published_at": "2026-12-20T12:47:00+00:00",
+      "work": {
+        "malId": "49052",
+        "type": "anime",
+        "title": "Aoashi"
+      }
+    },
+    {
       "headline": "توقف مانغاتي Egao no Taenai Shokuba desu و Amayo no Tsuki مؤقتاً",
       "summary": "أعلن الحساب الرسمي للمانغاكا كوزوشيرو عن توقف سلسلتي المانغا الشهيرتين Egao no Taenai Shokuba desu و Amayo no Tsuki بشكل مؤقت. يأتي هذا القرار بسبب وعكة صحية ألمت بالمؤلف، مما استدعى تعليق نشر الفصول الجديدة حتى إشعار آخر.",
       "category": "مانغا",
@@ -377,6 +483,20 @@
       "source_url": "https://myanimelist.net/news/75072631?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797754658-e70bc3bba4465fcc384131451b940e26.jpeg",
       "published_at": "2026-12-20T08:18:19+00:00",
+      "work": {
+        "malId": "52505",
+        "type": "anime",
+        "title": "Dark Gathering"
+      }
+    },
+    {
+      "headline": "الكشف عن العرض التشويقي وموعد عرض الموسم الثاني لأنمي Dark Gathering",
+      "summary": "كشفت فعالية Dark Gathering ضمن مهرجان جمب فيستا 2027 عن عرض تشويقي وموعد العرض الرسمي للموسم الثاني المعنون بـ Kyoto Operation Bellflower Regicide Arc. ومن المقرر أن يبدأ عرض الحلقات الجديدة في شهر يوليو 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/dark-gathering-season-2-kyoto-operation-bellflower-regicide-arc-anime-july-2027-premiere-teaser-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/7e6d1775bb/dark-gathering-season-2-teaser-trailer.png",
+      "published_at": "2026-12-20T08:14:00+00:00",
       "work": {
         "malId": "52505",
         "type": "anime",
@@ -438,6 +558,15 @@
         "type": "manga",
         "title": "Bleach"
       }
+    },
+    {
+      "headline": "الإعلان عن اقتباس مانغا لرواية BLEACH الفرعية في ربيع 2027",
+      "summary": "أُعلن خلال فعاليات جمب فيستا 2027 عن حصول رواية بليتش المدرسية الفرعية المعنونة بـ DON'T BLEACH MY FIST على اقتباس مانغا رسمي جديد من المقرر انطلاقها في ربيع عام 2027.",
+      "category": "مانغا",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/bleach-high-school-spin-off-dont-bleach-my-fist-gets-manga-adaptation-in-spring-2027/",
+      "image_url": "https://static.animecorner.me/2026/12/1797749501-aceedf02dfa3286c3c8229ca2e757b3d-1024x576.png",
+      "published_at": "2026-12-20T06:52:08+00:00"
     },
     {
       "headline": "فيلم Haikyuu!! الثاني يكشف عن مؤدي أصوات جديدين وموعد العرض",
@@ -502,6 +631,20 @@
         "malId": "59597",
         "type": "anime",
         "title": "WITCH WATCH"
+      }
+    },
+    {
+      "headline": "الإعلان عن موعد عرض الموسم الثالث وفيلم جديد لأنمي Dandadan",
+      "summary": "أُعلن خلال فعالية جمب فيستا 2027 عن موعد إطلاق الموسم الثالث لأنمي Dandadan في صيف 2027، إلى جانب الكشف عن فيلم سينمائي جديد مكمل للقصة مقرر عرضه في عام 2028. يستند العمل إلى مانغا الكوميديا الخارقة للطبيعة الشهيرة.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75072236?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797742984-61b44fbcfd55597b0a9977199e25eaf6.jpeg",
+      "published_at": "2026-12-20T05:06:24+00:00",
+      "work": {
+        "malId": "57334",
+        "type": "anime",
+        "title": "DAN DA DAN"
       }
     },
     {
@@ -577,6 +720,20 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/reborn-new-anime-project-announced",
       "image_url": "https://a.storyblok.com/f/178900/960x540/ce28e80a0e/reborn.jpg",
       "published_at": "2026-12-20T03:17:00+00:00",
+      "work": {
+        "malId": "1604",
+        "type": "anime",
+        "title": "REBORN!"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن مشروع أنمي جديد لسلسلة Katekyou Hitman REBORN!",
+      "summary": "احتفالاً بالذكرى العشرين لسلسلة أنمي Katekyou Hitman REBORN!، أُعلن رسمياً عن مشروع أنمي جديد مقتبس من مانغا الكوميديا والأكشن الشهيرة للكاتبة أكيرا أمانو، وذلك خلال فقرة خاصة أقيمت في فعالية جمب فيستا.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75072027?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797736478-fc55eb2c02f007d5f3a887d4d3f74cef.jpeg",
+      "published_at": "2026-12-20T03:16:43+00:00",
       "work": {
         "malId": "1604",
         "type": "anime",
@@ -2263,168 +2420,6 @@
         "malId": "63573",
         "type": "anime",
         "title": "Zeikin de Katta Hon"
-      }
-    },
-    {
-      "headline": "أنمي The World's Finest Assassin يطلق مقطعاً قتالياً لشخصية تارت",
-      "summary": "أطلق الحساب الرسمي للموسم الثاني من أنمي The World's Finest Assassin مقطعاً دعائياً جديداً يركز على المهارات القتالية لمساعدة بطل القصة تارت. يمهد هذا العرض لانطلاق الموسم الجديد في يناير القادم ليستكمل مسار الإثارة والاغتيالات في العالم الخيالي.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2-anime-tarte-battle-edition-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/1278x718/a187608c6f/the_worlds_finest_assassin_gets_reincarnated_in_another_world_as_an_aristocrat_season2_tarte_header.jpg",
-      "published_at": "2026-12-13T13:07:00+00:00",
-      "work": {
-        "malId": "47790",
-        "type": "anime",
-        "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
-      }
-    },
-    {
-      "headline": "انضمام ممثلين صوتيين جدد للموسم الثاني من أنمي Ramen Akaneko",
-      "summary": "أعلن الموقع الرسمي لأنمي Ramen Akaneko عن انضمام شو هايامي وشيوري إيزاوا إلى طاقم التمثيل الصوتي في الموسم الثاني لتأدية شخصيتي أوشيميتسومارو وتيترا. ومن المقرر أن يبدأ عرض العمل الكوميدي الذي يدور حول قطط تدير مطعم رامن على الشاشات اليابانية في 10 يناير.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/ramen-akaneko-season-2-anime-adds-two-new-cast-members",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/0c54b6068f/ramen-cast.jpg",
-      "published_at": "2026-12-13T12:57:00+00:00",
-      "work": {
-        "malId": "57325",
-        "type": "anime",
-        "title": "Ramen Akaneko"
-      }
-    },
-    {
-      "headline": "روايات Yaebuki Kikan لكاتب 86 تحصل على اقتباس مانغا",
-      "summary": "أُعلن رسمياً عن حصول سلسلة الروايات الخفيفة Yaebuki Kikan للكاتب أسانو أسانو، مؤلف العمل الشهير 86، على اقتباس مانغا رسمي. سيتولى الفنان موناغا إيوازو مهمة رسم الفصول التي ستنطلق رسمياً في 25 ديسمبر الجاري.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-13/asato-asato-yaebuki-kikan-novels-get-manga-adaptation/.244739",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI5/cms/news.10/244739/senmanjo.webp",
-      "published_at": "2026-12-13T11:15:00+00:00"
-    },
-    {
-      "headline": "الموسم الثاني من أنمي Ramen Akaneko يكشف عن انضمام أصوات جديدة وموعد عرضه",
-      "summary": "أعلن الموقع الرسمي للأنمي المتكوميديا الحيوانية Ramen Akaneko عن انضمام أداء صوتي جديد للموسم الثاني. يبدأ عرض الموسم الجديد في العاشر من يناير عبر شبكة تليفزيون طوكيو وقنوات أخرى.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75051511?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797155819-00cc159d88230d39a6319e03ec0a1fce.jpeg",
-      "published_at": "2026-12-13T09:58:26+00:00",
-      "work": {
-        "malId": "57325",
-        "type": "anime",
-        "title": "Ramen Akaneko"
-      }
-    },
-    {
-      "headline": "مانغا A Girl & Her Guard Dog تستأنف نشرها في يناير المقبل",
-      "summary": "أعلنت مجلة النشر عن عودة مانغا الرومانسية A Girl & Her Guard Dog بفصول جديدة بدءاً من 13 يناير القادم بعد فترة توقف دامت منذ ديسمبر 2023. وتدور القصة حول فتاة مراهقة تعيش تحت وصاية حارسها الشخصي المخلص بعد وفاة والديها من عائلة الياكوزا.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-13/a-girl-and-her-guard-dog-manga-resumes-on-january-13/.244736",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx106315-meaCqUVF8nGm.png",
-      "published_at": "2026-12-13T09:15:00+00:00",
-      "work": {
-        "malId": "119440",
-        "type": "manga",
-        "title": "A Girl & Her Guard Dog"
-      }
-    },
-    {
-      "headline": "الكشف عن موعد انطلاق أنمي Isshiki-san Wants to Know About Love",
-      "summary": "كشف الموقع الرسمي لأنمي الكوميديا الرومانسية Isshiki-san Wants to Know About Love عن تحديد موعد بدء البث في 7 يناير 2027 عبر الشاشات اليابانية. كما تضمن الإعلان طرح ملصق شتوي جديد، وتأكيد تولي المغنية أساكا أداء أغنية شارة النهاية.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/isshiki-san-wants-to-know-about-love-anime-january-7-2027-release-date-christmas-visual-ending-theme-song",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/8da6cafc7d/isshiki-san-wants-to-know-about-love.jpg",
-      "published_at": "2026-12-13T09:05:00+00:00",
-      "work": {
-        "malId": "62808",
-        "type": "anime",
-        "title": "Isshiki-san wa Koi wo Shiritai."
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: Futsuu no Keionbu",
-      "summary": "أُعلن رسمياً عن تحويل Girl meets Rock! إلى أنمي بعنوان Futsuu no Keionbu. الموعد المتوقع: 2027/7. الاستوديو: A-1 Pictures.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220957",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220957-Des2cUWhZ0Am.png",
-      "published_at": "2026-12-13T08:53:14+03:00",
-      "work": {
-        "malId": "65712",
-        "type": "anime",
-        "title": "Futsuu no Keionbu"
-      }
-    },
-    {
-      "headline": "الكشف عن موعد عرض أنمي Tales of Matsurika ومقطع جديد",
-      "summary": "كشف طاقم إنتاج أنمي Tales of Matsurika: The Girl Who Never Forgets عن ملصق ترويجي جديد ومقطع دعائي يحدد موعد انطلاق العرض في الخامس من يناير. يستعرض المقطع الترويجي لمحات مشوقة من أحداث الأنمي الفانتازي القادم في مطلع العام الجديد.",
-      "category": "أنمي",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/tales-of-matsurika-anime-reveals-new-visual-trailer-january-5-premiere/",
-      "image_url": "https://static.animecorner.me/2026/12/1797140399-333ace0722f6ca876f88d21734b6b704.png",
-      "published_at": "2026-12-13T05:43:48+00:00"
-    },
-    {
-      "headline": "عالم المحقق كونان يصل إلى يونيفرسال ستوديوز اليابان عام 2027",
-      "summary": "أعلنت مدينة ملاهي يونيفرسال ستوديوز اليابان عن استضافة تجربة ترفيهية تفاعلية جديدة مستوحاة من سلسلة المحقق كونان في عام 2027. وستتيح هذه الفعالية للزوار حل ثلاثة ألغاز تحقيق غامضة داخل المنتزه في أجواء تحاكي عالم الأنمي الشهير.",
-      "category": "أنمي",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-12/experience-the-world-of-detective-conan-at-universal-studios-japan-in-2027/.244719",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx235-MyYT7K3chBdO.jpg",
-      "published_at": "2026-12-13T04:59:00+00:00",
-      "work": {
-        "malId": "235",
-        "type": "anime",
-        "title": "Detective Conan"
-      }
-    },
-    {
-      "headline": "دار تايتان مانغا تعيد ترجمة وطباعة The Five Star Stories",
-      "summary": "أعلنت دار النشر تايتان مانغا عن إلغاء طبعتها السابقة لمانغا The Five Star Stories واستبدالها بنسخة جديدة كلياً معاد ترجمتها في خريف العام القادم. وجاء هذا القرار استجابة لملاحظات القراء والمخاوف التي أثيرت حول جودة الترجمة السابقة للعمل الكلاسيكي.",
-      "category": "مانغا",
-      "source_name": "Anime News Network",
-      "source_url": "https://www.animenewsnetwork.com/news/2026-12-12/titan-manga-replaces-its-initial-five-star-stories-run-with-retranslated-edition-next-fall/.244726",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx31659-QaZ462h8o6M3.jpg",
-      "published_at": "2026-12-13T01:20:00+00:00",
-      "work": {
-        "malId": "1659",
-        "type": "manga",
-        "title": "The Five Star Stories"
-      }
-    },
-    {
-      "headline": "مشروع Witch on the Holy Night السينمائي يأتي على جزأين",
-      "summary": "كشف استوديو يوفوتيبل عن العرض الترويجي الرسمي وطاقم الدبلجة الإنجليزية لفيلم Witch on the Holy Night، مؤكداً تقديم الاقتباس على هيئة فيلمين سينمائيين. وسينطلق عرض الجزء الأول في صالات السينما الأمريكية الشمالية بتاريخ 29 يناير 2027.",
-      "category": "أفلام",
-      "source_name": "Anime Corner",
-      "source_url": "https://animecorner.me/witch-on-the-holy-night-reveals-english-dub-cast-and-trailer-confirmed-as-two-part-movie-series/",
-      "image_url": "https://static.animecorner.me/2026/12/1797100068-426a02f569f71241b10ffcac971f002d-1024x576.png",
-      "published_at": "2026-12-12T18:32:48+00:00"
-    },
-    {
-      "headline": "عرض قصة جديد للمحتوى الإضافي من لعبة Digimon Story",
-      "summary": "شاركت شركة بانداي نامكو عرضاً ترويجياً جديداً يركز على قصة المحتوى الإضافي القادم بعنوان A Hero’s Eternal Legacy للعبة Digimon Story Time Stranger. من المقرر أن يقدم التوسع الجديد محتوى قصصياً إضافياً للاعبين عند إطلاقه خلال عام 2027.",
-      "category": "ألعاب",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/digimon-story-time-stranger-a-heros-eternal-legacy-story-trailer",
-      "image_url": "https://a.storyblok.com/f/178900/960x547/734f04563c/digimon-story-time-stranger-hero-legacy-dlc.jpg",
-      "published_at": "2026-12-12T17:46:00+00:00"
-    },
-    {
-      "headline": "الكشف عن طاقم الشخصيات المساعدة لأنمي فرسان مملكة مارونييه السبعة",
-      "summary": "كشف الحساب الرسمي للأنمي المتلفز Marronnier Oukoku no Shichinin no Kishi عن انضمام مؤدي أصوات إضافيين لطاقم الشخصيات المساعدة. يأتي هذا الإعلان بينما يواصل الأنمي المقتبس من مانغا ناو إيواموتو عرضه المستمر عبر شاشة NHK التعليمية.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75048919?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797097203-78da810f46c7a8ec3bd34e30a0e7c963.jpeg",
-      "published_at": "2026-12-12T17:41:11+00:00",
-      "work": {
-        "malId": "64326",
-        "type": "anime",
-        "title": "The Seven Knights of the Marronnier Kingdom"
       }
     }
   ]
