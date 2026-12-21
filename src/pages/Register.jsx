@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44, isAuthProviderEnabled } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { useLang } from "@/lib/i18n";
+import CaptchaField, { captchaConfigured } from "@/components/CaptchaField";
 
 import { toast } from "@/components/ui/use-toast";
 
@@ -31,6 +32,8 @@ export default function Register() {
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [showOtp, setShowOtp] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const captchaRef = useRef(null);
   const [otpCode, setOtpCode] = useState("");
 
   const handleSubmit = async (e) => {
@@ -46,11 +49,16 @@ export default function Register() {
     }
     setLoading(true);
     try {
-      const res = await base44.auth.register({ email, password });
+      let token = captchaToken;
+      if (captchaConfigured && !token) token = await captchaRef.current?.execute();
+      if (captchaConfigured && !token) throw new Error(t("login.captchaPending"));
+      const res = await base44.auth.register({ email, password, captchaToken: token });
       if (res?.access_token) { window.location.href = "/"; return; }
       setShowOtp(true);
     } catch (err) {
       setError(err.message || t("register.createFailed"));
+      captchaRef.current?.reset?.();
+      setCaptchaToken("");
     } finally {
       setLoading(false);
     }
@@ -233,6 +241,7 @@ export default function Register() {
             />
           </div>
         </div>
+        <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? (
             <>

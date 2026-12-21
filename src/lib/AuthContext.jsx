@@ -109,11 +109,25 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     checkUserAuth();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') clearAdultUnlock();
+      // Supabase can emit SIGNED_OUT while a token refresh is racing a
+      // resume. Re-read the persisted session once before treating it as a
+      // real sign-out, so a transient network failure never kicks the user
+      // out of the reader/player.
+      if (event === 'SIGNED_OUT') {
+        setTimeout(async () => {
+          try {
+            const { data } = await supabase.auth.getSession();
+            if (data.session?.user) { checkUserAuth(); return; }
+          } catch { /* offline: keep the current UI until the next check */ return; }
+          clearAdultUnlock();
+          checkUserAuth();
+        }, 800);
+        return;
+      }
       // Supabase holds its auth lock while dispatching this callback. Calling
       // getSession()/me() synchronously from here can deadlock sign-in on some
       // browsers, so let the event finish before touching the auth client.
-      if (event === 'SIGNED_IN' || event === 'SIGNED_OUT' || event === 'USER_UPDATED') {
+      if (event === 'SIGNED_IN' || event === 'USER_UPDATED') {
         setTimeout(() => checkUserAuth(), 0);
       }
       if (event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') {

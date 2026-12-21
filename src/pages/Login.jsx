@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44, isAuthProviderEnabled } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { LogIn, Mail, Lock, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import GoogleIcon from "@/components/GoogleIcon";
 import { useLang } from "@/lib/i18n";
+import CaptchaField, { captchaConfigured } from "@/components/CaptchaField";
 
 const SOCIAL_PROVIDERS = [
   { key: "google", label: "Google", Icon: GoogleIcon },
@@ -26,13 +27,18 @@ export default function Login() {
   }, []);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const captchaRef = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     setLoading(true);
     try {
-      await base44.auth.loginViaEmailPassword(email, password);
+      let token = captchaToken;
+      if (captchaConfigured && !token) token = await captchaRef.current?.execute();
+      if (captchaConfigured && !token) throw new Error(t("login.captchaPending"));
+      await base44.auth.loginViaEmailPassword(email, password, token);
       // Supabase persists the session before resolving, but verify it before
       // leaving the form so a storage/network hiccup cannot look like success.
       if (!(await base44.auth.isAuthenticated())) {
@@ -52,7 +58,11 @@ export default function Login() {
         ? t("login.networkError")
         : /quota|storage|localstorage|sessionstorage/i.test(message)
           ? t("login.storageError")
-          : message);
+          : /captcha|security check|تحقق الأمان/i.test(message)
+            ? t("login.captchaFailed")
+            : message);
+      captchaRef.current?.reset?.();
+      setCaptchaToken("");
     } finally {
       setLoading(false);
     }
@@ -141,6 +151,7 @@ export default function Login() {
             />
           </div>
         </div>
+        <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
         <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
           {loading ? (
             <>

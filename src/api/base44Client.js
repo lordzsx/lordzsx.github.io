@@ -158,7 +158,10 @@ const ERRORS_AR = {
   'User already registered': 'هذا البريد مسجّل مسبقاً',
   'Email not confirmed': 'لم يتم تأكيد البريد بعد',
 };
-const ar = (m) => ERRORS_AR[m] || m;
+const CAPTCHA_RE = /captcha|no captcha_token/i;
+const ar = (m) => (CAPTCHA_RE.test(String(m || ''))
+  ? 'تحقق الأمان لم يكتمل. أكمل التحقق الظاهر ثم أعد المحاولة.'
+  : (ERRORS_AR[m] || m));
 
 const auth = {
   async me() {
@@ -195,12 +198,16 @@ const auth = {
     if (patch.full_name) await supabase.auth.updateUser({ data: { full_name: patch.full_name } });
     return auth.me();
   },
-  async loginViaEmailPassword(email, password) {
-    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+  async loginViaEmailPassword(email, password, captchaToken = '') {
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+      ...(captchaToken ? { options: { captchaToken } } : {}),
+    });
     if (error) throw authError(ar(error.message), 400);
     return { access_token: data.session?.access_token, user: data.user };
   },
-  async register({ email, password, full_name }) {
+  async register({ email, password, full_name, captchaToken = '' }) {
     // Supabase's signUp() does not switch the active session to the account
     // being created when the browser already holds a different one (another
     // account's session just stays active after a "successful" sign-up) —
@@ -210,7 +217,11 @@ const auth = {
     try { await supabase.auth.signOut({ scope: 'local' }); } catch { /* no session to clear */ }
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(), password,
-      options: { data: { full_name: full_name || '' }, emailRedirectTo: `${window.location.origin}/` },
+      options: {
+        data: { full_name: full_name || '' },
+        emailRedirectTo: `${window.location.origin}/`,
+        ...(captchaToken ? { captchaToken } : {}),
+      },
     });
     if (error) throw authError(ar(error.message), 400);
     return { access_token: data.session?.access_token || null, needs_verification: !data.session };
