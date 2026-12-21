@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { ExternalLink, Tv, Sparkles, Play, BookOpen } from 'lucide-react';
 import { otherSourcesFor } from '../lib/sources';
+import OverlayBoundary, { OverlayLoading } from './OverlayBoundary';
 const SmartSource = lazy(() => import('./SmartSource'));
 
 // Official streaming / reading platforms for a work (from AniList, by MAL id)
@@ -86,21 +87,23 @@ export default function WhereToWatch({ malId, isAnime, title = '', target = null
       )}
 
       {smartOpen && (
-        <Suspense fallback={<div className="fixed inset-0 z-[90] bg-black" />}>
-        <SmartSource
-          open
-          auto
-          sources={others}
-          target={target}
-          kind={isAnime ? 'anime' : 'manga'}
-          title={title}
-          malId={String(malId || '')}
-          imageUrl={imageUrl}
-          episodeDuration={episodeDuration}
-          preferLang={preferLang}
-          onComplete={onComplete}
-          onClose={() => setSmartOpen(false)}
-        />
+        <Suspense fallback={<OverlayLoading onClose={() => setSmartOpen(false)} />}>
+          <OverlayBoundary resetKey={`${malId}:${target}`} onClose={() => setSmartOpen(false)}>
+            <SmartSource
+              open
+              auto
+              sources={others}
+              target={target}
+              kind={isAnime ? 'anime' : 'manga'}
+              title={title}
+              malId={String(malId || '')}
+              imageUrl={imageUrl}
+              episodeDuration={episodeDuration}
+              preferLang={preferLang}
+              onComplete={onComplete}
+              onClose={() => setSmartOpen(false)}
+            />
+          </OverlayBoundary>
         </Suspense>
       )}
     </div>

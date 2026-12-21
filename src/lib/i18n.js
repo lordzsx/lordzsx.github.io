@@ -1258,6 +1258,7 @@ export const STRINGS = {
     'smartSource.preparingEpisodeChapter': 'جاري تجهيز الحلقة/الفصل…',
     'smartSource.noOpenableVersionFound': 'لم نجد نسخة قابلة للفتح الآن. أعد المحاولة بعد قليل.',
     'smartSource.autoSourceFailed': 'تعذّر تجهيز المصدر تلقائياً.',
+    'smartSource.autoTimeout': 'استغرق البحث وقتاً طويلاً. جرّب مصدراً آخر أو الصق رابطاً مباشراً.',
     'smartSource.chapterWord': 'الفصل',
     'smartSource.episodeWord': 'الحلقة',
     'smartSource.chaptersWord': 'الفصول',
@@ -1885,6 +1886,14 @@ export const STRINGS = {
     'rankProgress.rankPath': 'مسار الرتب',
     'rankProgress.noInternalLevels': 'لا مستويات داخلية',
     'rankProgress.current': 'الحالية',
+
+    // OverlayBoundary / lazy player fallback
+    'overlay.loading': 'جارٍ تحميل المشغّل…',
+    'overlay.close': 'إغلاق',
+    'overlay.errorTitle': 'تعذّر فتح المشغّل',
+    'overlay.errorMessage': 'حدث خطأ أثناء تحميل المشغّل أو القارئ. أغلق النافذة وأعد المحاولة.',
+    'overlay.retry': 'إعادة المحاولة',
+    'overlay.reload': 'إعادة التحميل',
 
     // PageErrorBoundary
     'pageErrorBoundary.title': 'تعذّر عرض هذه الصفحة',
@@ -3037,6 +3046,7 @@ export const STRINGS = {
     'smartSource.preparingEpisodeChapter': 'Preparing the episode/chapter…',
     'smartSource.noOpenableVersionFound': 'No openable version was found right now. Try again shortly.',
     'smartSource.autoSourceFailed': 'Could not prepare the source automatically.',
+    'smartSource.autoTimeout': 'The search took too long. Try another source or paste a direct link.',
     'smartSource.chapterWord': 'Chapter',
     'smartSource.episodeWord': 'Episode',
     'smartSource.chaptersWord': 'chapters',
@@ -3664,6 +3674,14 @@ export const STRINGS = {
     'rankProgress.rankPath': 'Rank path',
     'rankProgress.noInternalLevels': 'No internal levels',
     'rankProgress.current': 'Current',
+
+    // OverlayBoundary / lazy player fallback
+    'overlay.loading': 'Loading the player…',
+    'overlay.close': 'Close',
+    'overlay.errorTitle': 'Could not open the player',
+    'overlay.errorMessage': 'The player or reader failed to load. Close this window and try again.',
+    'overlay.retry': 'Try again',
+    'overlay.reload': 'Reload',
 
     // PageErrorBoundary
     'pageErrorBoundary.title': 'This page could not be displayed',

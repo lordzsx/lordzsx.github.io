@@ -495,9 +495,18 @@ export default function VideoPlayer({
 
   // ── Fullscreen / theater / PiP ────────────────────────────────────────────
   useEffect(() => {
-    const onChange = () => setFullscreen(document.fullscreenElement === playerRef.current);
+    const player = playerRef.current;
+    const onChange = () => setFullscreen(document.fullscreenElement === player);
     document.addEventListener('fullscreenchange', onChange);
-    return () => document.removeEventListener('fullscreenchange', onChange);
+    return () => {
+      document.removeEventListener('fullscreenchange', onChange);
+      // Leaving the page while the player owns native fullscreen can leave a
+      // black fullscreen surface with no app UI on top of it.
+      const fs = document.fullscreenElement;
+      if (fs && player?.contains(fs)) {
+        try { document.exitFullscreen?.(); } catch { /* ignore */ }
+      }
+    };
   }, []);
 
   useEffect(() => {

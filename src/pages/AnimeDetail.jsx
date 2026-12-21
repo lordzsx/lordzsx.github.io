@@ -8,6 +8,7 @@ import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import OfficialWatch from '../components/OfficialWatch';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
+import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
 import { getPreview } from '../lib/prefetch';
@@ -36,11 +37,7 @@ const VideoPlayer = lazy(loadVideoPlayer);
 const MangaReader = lazy(loadMangaReader);
 const SmartSource = lazy(loadSmartSource);
 const YouTubePlayer = lazy(loadYouTubePlayer);
-const OverlayFallback = () => (
-  <div className="fixed inset-0 z-[90] bg-black flex items-center justify-center">
-    <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
-  </div>
-);
+const OverlayFallback = ({ onClose }) => <OverlayLoading onClose={onClose} />;
 const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
 
 /** Text + artwork for the share card of a work page. */
@@ -1570,7 +1567,8 @@ export default function AnimeDetail({ immersive = null }) {
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
       {ytIndex != null && officialEpisodes[ytIndex] && (
-        <Suspense fallback={<OverlayFallback />}>
+        <Suspense fallback={<OverlayFallback onClose={() => setYtIndex(null)} />}>
+          <OverlayBoundary resetKey={`yt:${id}:${ytIndex}`} onClose={() => setYtIndex(null)}>
           <YouTubePlayer
             episodes={officialEpisodes}
             index={ytIndex}
@@ -1590,11 +1588,19 @@ export default function AnimeDetail({ immersive = null }) {
             }}
             onClose={() => setYtIndex(null)}
           />
+          </OverlayBoundary>
         </Suspense>
       )}
 
       {sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
-        <Suspense fallback={<OverlayFallback />}>
+        <Suspense fallback={<OverlayFallback onClose={() => {
+          setSourceOpen(null);
+          if (immersive) navigate(detailPath, { replace: true });
+        }} />}>
+        <OverlayBoundary resetKey={`src:${id}:${sourceOpen.target}:${sourceOpen.chapterUrl || ''}`} onClose={() => {
+          setSourceOpen(null);
+          if (immersive) navigate(detailPath, { replace: true });
+        }}>
         <SmartSource
           open
           auto
@@ -1621,6 +1627,7 @@ export default function AnimeDetail({ immersive = null }) {
             if (immersive) navigate(detailPath, { replace: true });
           }}
         />
+        </OverlayBoundary>
         </Suspense>
       ) : sourceOpen ? (
         <PlaybackUnavailable
@@ -1635,7 +1642,8 @@ export default function AnimeDetail({ immersive = null }) {
       ) : null}
 
       {readerOpen && (
-        <Suspense fallback={<OverlayFallback />}>
+        <Suspense fallback={<OverlayFallback onClose={closeReader} />}>
+        <OverlayBoundary resetKey={`reader:${id}:${currentChapterIdx}:${readerLang}`} onClose={closeReader}>
         <MangaReader
           pages={readerLoading ? [] : readerPages}
           loading={readerLoading}
@@ -1694,6 +1702,7 @@ export default function AnimeDetail({ immersive = null }) {
           nextLabel={readingList[currentChapterIdx + 1] ? `${t('animeDetail.chapterWord')} ${readingList[currentChapterIdx + 1].chapter ?? ''}` : undefined}
           loadNextChapter={loadNextChapterForReader}
         />
+        </OverlayBoundary>
         </Suspense>
       )}
 

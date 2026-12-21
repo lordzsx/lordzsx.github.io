@@ -11,6 +11,29 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.1',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح الشاشة السوداء عند فتح حلقة أو فصل: أصبح لكل نافذة تحميل زر إغلاق واضح، ومهلة آمنة، وحدود أخطاء تمنع تعليق التطبيق، مع تنظيف تلقائي لوضع ملء الشاشة وتحديث فوري لتغذية المانجا في صفحة الأحدث.',
+      en: 'Fixed the black screen when opening an episode or chapter: every loading overlay now has a clear close button, a safe timeout and an error boundary, with automatic fullscreen cleanup and a fresh manga feed on the Latest page.',
+    },
+    fixes: {
+      ar: [
+        'نافذة تحميل المشغّل/القارئ لم تعد شاشة سوداء بلا مخرج: زر إغلاق ظاهر، ودعم Escape، وحدود أخطاء تعرض إعادة المحاولة أو إعادة التحميل.',
+        'مهلة 30 ثانية لأي بحث تلقائي عن مصدر، وإلغاء الطلبات القديمة عند الإغلاق أو تغيير الحلقة، حتى لا يبقى التحميل معلقاً.',
+        'الخروج من وضع ملء الشاشة تلقائياً عند إغلاق المشغّل أو مغادرة الصفحة، لمنع بقاء سطح أسود فوق التطبيق.',
+        'إبطال ذاكرة تغذية «الأحدث» القديمة حتى تظهر فصول المانجا الجديدة فوراً بدل الاعتماد على نسخة فارغة محفوظة.',
+      ],
+      en: [
+        'The player/reader loader can no longer be a dead black screen: a visible close button, Escape support and an error boundary with retry or reload.',
+        'A 30-second timeout for automatic source searches, plus cancellation of stale requests on close or episode change, so loading cannot hang forever.',
+        'Native fullscreen is exited automatically when the player closes or the page is left, preventing a black fullscreen surface from covering the app.',
+        'The old Latest feed cache is invalidated so new manga chapters appear immediately instead of a stale empty snapshot.',
+      ],
+    },
+  },
+  {
     version: '2.15.0',
     date: '2026-12-19',
     status: 'published',

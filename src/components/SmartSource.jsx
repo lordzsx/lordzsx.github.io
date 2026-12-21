@@ -22,16 +22,37 @@ const ACCENT = '#DC143C';
 
 function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
   const { t, dir } = useLang();
+  const rootRef = useRef(null);
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
+
+  useEffect(() => {
+    const root = rootRef.current;
+    const onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      closeRef.current?.();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => {
+      window.removeEventListener('keydown', onKey);
+      const fs = document.fullscreenElement;
+      if (fs && root?.contains(fs)) {
+        try { document.exitFullscreen?.(); } catch { /* ignore */ }
+      }
+    };
+  }, []);
+
   return (
-    <div className="fixed inset-0 z-[175] flex flex-col bg-black" dir={dir}>
+    <div ref={rootRef} className="fixed inset-0 z-[175] flex flex-col bg-black" dir={dir}>
       <div className="flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0"
         style={{ paddingTop: 'var(--safe-top)' }}>
         {onBack ? (
-          <button onClick={onBack} aria-label={t('smartSource.back')} className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white flex-shrink-0">
+          <button onClick={onBack} aria-label={t('smartSource.back')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
             <ChevronLeft size={18} />
           </button>
         ) : (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white flex-shrink-0">
+          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
             <X size={18} />
           </button>
         )}
@@ -41,7 +62,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
         </div>
         {extra}
         {onBack && onClose && (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white flex-shrink-0">
+          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
             <X size={18} />
           </button>
         )}
@@ -284,6 +305,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const [chShown, setChShown] = useState(120);
   const alive = useRef(true);
   const runId = useRef(0);
+  const autoAbortRef = useRef(null);
   const resolveAutoRef = useRef(null);
   const stepRef = useRef(step);
   const chaptersRef = useRef(chapters);
@@ -530,6 +552,9 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
 
   const resolveAuto = useCallback(async () => {
     if (!sourceList.length) return;
+    autoAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    autoAbortRef.current = ctrl;
     setAutoLoading(true);
     setAutoError('');
     setError('');
@@ -546,6 +571,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         target,
         preferLang,
         onStatus: (message) => { if (alive.current) setAutoStatus(message); },
+        signal: ctrl.signal,
       });
       if (!alive.current) return;
       if (!result) {
@@ -564,13 +590,26 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       }
       return true;
     } catch (e) {
-      if (alive.current) setAutoError(e?.message || t('smartSource.autoSourceFailed'));
+      if (alive.current && !ctrl.signal.aborted) setAutoError(e?.message || t('smartSource.autoSourceFailed'));
       return false;
     } finally {
+      if (autoAbortRef.current === ctrl) autoAbortRef.current = null;
       if (alive.current) setAutoLoading(false);
     }
   }, [sourceList, title, titles, kind, target, preferLang]);
   resolveAutoRef.current = resolveAuto;
+
+  // A source that never answers must not leave the player as a dead black
+  // screen. Stop the spinner and show the normal retry/manual-link actions.
+  useEffect(() => {
+    if (!autoLoading) return undefined;
+    const id = window.setTimeout(() => {
+      if (!alive.current) return;
+      setAutoLoading(false);
+      setAutoError((prev) => prev || t('smartSource.autoTimeout'));
+    }, 30000);
+    return () => window.clearTimeout(id);
+  }, [autoLoading, t]);
 
   // One open = one history entry. On /read or /watch the route already is
   // that entry, so adding another marker would make Back need two presses.
@@ -636,7 +675,12 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       setActiveSource(source);
       resolveSearch(source);
     }
-    return () => { alive.current = false; runId.current += 1; };
+    return () => {
+      alive.current = false;
+      runId.current += 1;
+      autoAbortRef.current?.abort();
+      autoAbortRef.current = null;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, sourceKey, title, kind, auto, target, chapterUrl, preferLang]);
 
@@ -689,6 +733,21 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
           : t('smartSource.playerOrReaderOnly');
 
   const mediaTitle = target != null ? `${title || ''} • ${unitWord} ${target}` : (title || '');
+  if (step === 'media' && !shownMedia) {
+    return (
+      <StageShell title={headerTitle} subtitle={subtitle} onClose={onClose} onBack={back}>
+        <div className="flex-1 flex flex-col items-center justify-center gap-3 px-6 text-center">
+          <TriangleAlert size={26} className="text-amber-400" />
+          <p className="text-sm font-bold text-white">{t('smartSource.cannotOpenThisPart')}</p>
+          <p className="text-[11px] leading-relaxed text-white/50">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
+          <button onClick={back} className="h-10 px-4 rounded-xl bg-white/10 border border-white/15 text-white text-xs font-bold">
+            {t('smartSource.back')}
+          </button>
+        </div>
+      </StageShell>
+    );
+  }
+
   if (step === 'media' && shownMedia) {
     if (shownMedia.kind === 'pages') {
       return (
