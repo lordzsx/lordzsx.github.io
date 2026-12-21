@@ -336,6 +336,7 @@ export default function MangaReader({
   const trReq = useRef(new Set());
   const rootRef = useRef(null);
   const scrollRef = useRef(null);
+  const lastScrollTop = useRef(0);
   const pageRefs = useRef([]);
   const completedRef = useRef(false);
 
@@ -1220,7 +1221,15 @@ export default function MangaReader({
     );
   } else if (!paged) {
     body = (
-      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain" onClick={() => setUi(v => !v)} onWheel={onStripWheel}
+      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain"
+        onClick={() => setUi(v => !v)}
+        onPointerMove={() => { if (!ui) setUi(true); }}
+        onScroll={(e) => {
+          const top = e.currentTarget.scrollTop;
+          if (top < lastScrollTop.current - 8) setUi(true);
+          lastScrollTop.current = top;
+        }}
+        onWheel={onStripWheel}
         onTouchStart={(e) => {
           if (auto) setAuto(false);
           if (e.touches.length === 2) {
@@ -1276,11 +1285,13 @@ export default function MangaReader({
       </div>
     );
   } else if (atEnd) {
-    body = <div className="absolute inset-0 flex items-center justify-center" onClick={() => setUi(v => !v)}>{endCard}</div>;
+    body = <div className="absolute inset-0 flex items-center justify-center" onClick={() => setUi(v => !v)} onPointerMove={() => { if (!ui) setUi(true); }}>{endCard}</div>;
   } else {
     body = (
       <div className={`absolute inset-0 ${fit === 'original' || zoom.s > 1 ? 'overflow-auto' : 'overflow-hidden'} touch-none`}
-        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
+        onPointerDown={onDown}
+        onPointerMove={(e) => { onMove(e); if (!ui) setUi(true); }}
+        onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
         {/* dir=ltr so that RTL spreads put the earlier page on the RIGHT (manga order) */}
         <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
           style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>

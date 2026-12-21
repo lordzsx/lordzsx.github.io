@@ -7,7 +7,7 @@ const PREFIX = 'zord_scroll_';
  * render the first screenful. The loop stops as soon as the document is tall
  * enough and the saved offset is reached.
  */
-const RESTORE_MS = 6000;
+const RESTORE_MS = 10000;
 const RESTORE_STEP_MS = 120;
 
 /**

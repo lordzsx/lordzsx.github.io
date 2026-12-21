@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    --font-cairo: 'Cairo', sans-serif;
+    --font-cairo: 'Cairo', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', 'Microsoft YaHei', sans-serif;
     --neon-rgb: 57 255 20;
     --background: 0 0% 0%;
     --foreground: 0 0% 95%;

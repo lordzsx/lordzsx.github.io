@@ -42,7 +42,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     <LiveGrid
       key={`eps-${mediaType}`}
       clientFilter={filter ? clientFilter : undefined}
-      cacheKey={`latest:eps:${mediaType}:v2`}
+      cacheKey={`latest:eps:${mediaType}:v3`}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

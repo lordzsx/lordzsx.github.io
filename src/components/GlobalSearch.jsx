@@ -99,7 +99,7 @@ export default function GlobalSearch({ open, onClose }) {
         const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
         const { anime, manga } = await Promise.race([
           searchCatalogBoth(v, { extraJikanQuery: safeQ }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 5500)),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 4500)),
         ]);
         if (reqIdRef.current !== reqId) return; // a newer search owns the screen
         setAnimeResults(filterItems(anime));
@@ -114,7 +114,7 @@ export default function GlobalSearch({ open, onClose }) {
         } catch {
           if (reqIdRef.current === reqId) setCharResults([]);
         }
-      } catch {
+      } catch (err) {
         if (reqIdRef.current !== reqId) return;
         // A network failure is not "no results" — show a retry instead.
         setAnimeResults([]); setMangaResults([]); setCharResults([]);
@@ -122,7 +122,7 @@ export default function GlobalSearch({ open, onClose }) {
         setError(true);
         setLoading(false);
       }
-    }, 350);
+    }, 250);
   }, []);
 
   const handleSubmit = (e) => {

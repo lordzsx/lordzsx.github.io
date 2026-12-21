@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X, LayoutGrid, List } from 'lucide-react';
+import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X, LayoutGrid, List, ExternalLink, Bell } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
 import { labelText } from '@/lib/releaseLabels';
@@ -20,6 +20,7 @@ const LABEL_TONE = {
 export default function EpisodeList({
   malId, aired, titles = {}, labels = {}, current, onPlay,
   sourceLoading = false, sourceStatus = '', onRetrySources,
+  availability = null, onOfficial = null, onNotify = null,
 }) {
   const { t, dir, lang } = useLang();
   const [jikanTitles, setJikanTitles] = useState({});
@@ -94,6 +95,7 @@ export default function EpisodeList({
   const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
   const resume = Math.min(aired, Math.max(1, current || watchedCount + 1));
   const activeEpisode = current || resume;
+  const availabilityFor = (n) => availability?.get?.(n) || availability?.[n] || null;
   const changeView = (next) => {
     setView(next);
     try { localStorage.setItem('zord_ep_view', next); } catch { /* ignore */ }
@@ -193,8 +195,36 @@ export default function EpisodeList({
                       {label && <span className={`flex-shrink-0 rounded border px-1 py-0.5 text-[8.5px] font-black ${LABEL_TONE[label.tone] || LABEL_TONE.special}`}>{labelText(label, lang)}</span>}
                     </span>
                     {epTitle && <span className="block text-[10px] text-white/55 truncate" dir="auto">{epTitle}</span>}
+                    {availabilityFor(n) && (
+                      <span className={`mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded border px-1 py-0.5 text-[8px] font-black ${
+                        availabilityFor(n).state === 'official'
+                          ? 'border-blue-400/25 bg-blue-500/10 text-blue-300'
+                          : availabilityFor(n).state === 'unavailable'
+                            ? 'border-amber-400/20 bg-amber-400/10 text-amber-300/80'
+                            : 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300/80'
+                      }`}>
+                        {availabilityFor(n).state === 'official'
+                          ? (availabilityFor(n).officialLabel || t('episodeList.official'))
+                          : availabilityFor(n).state === 'unavailable'
+                            ? t('episodeList.notAvailableYet')
+                            : t('episodeList.inApp')}
+                      </span>
+                    )}
                   </span>
                 </button>
+                {availabilityFor(n)?.state === 'official' && availabilityFor(n).officialUrl && (
+                  <a href={availabilityFor(n).officialUrl} target="_blank" rel="noopener noreferrer"
+                    aria-label={t('episodeList.watchOfficial')} title={t('episodeList.watchOfficial')}
+                    className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-400/25 text-blue-300 flex items-center justify-center flex-shrink-0">
+                    <ExternalLink size={12} />
+                  </a>
+                )}
+                {availabilityFor(n)?.state === 'unavailable' && onNotify && (
+                  <button onClick={() => onNotify(n)} aria-label={t('episodeList.notifyMe')} title={t('episodeList.notifyMe')}
+                    className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 flex items-center justify-center flex-shrink-0">
+                    <Bell size={12} />
+                  </button>
+                )}
                 {markButton(n, seen, 'w-8 h-8 flex-shrink-0')}
               </div>
             );
@@ -248,6 +278,12 @@ export default function EpisodeList({
             </div>
           </div>
         </div>
+      )}
+      {list.length > shown && (
+        <button type="button" onClick={() => setShown((n) => n + 40)}
+          className="mt-3 w-full h-9 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] font-bold text-white/60">
+          {t('liveGrid.loadMore')}
+        </button>
       )}
       <div ref={sentinel} className="h-4" />
     </section>

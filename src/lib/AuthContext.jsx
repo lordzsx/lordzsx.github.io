@@ -16,6 +16,7 @@ export const AuthProvider = ({ children }) => {
   const [isLoadingAuth, setIsLoadingAuth] = useState(true);
   const [authError, setAuthError] = useState(null);
   const authSeq = useRef(0);
+  const hadUserRef = useRef(false);
 
   const checkUserAuth = useCallback(async () => {
     const seq = ++authSeq.current;
@@ -23,6 +24,7 @@ export const AuthProvider = ({ children }) => {
       if (seq !== authSeq.current) return;
       setUser(currentUser);
       setIsAuthenticated(true);
+      hadUserRef.current = true;
       setAuthError(null);
       setCurrentUserEmail(currentUser?.email || null);
       initUserStore(currentUser?.id, currentUser?.email);
@@ -60,6 +62,10 @@ export const AuthProvider = ({ children }) => {
           role: u.user_metadata?.role || 'user',
           created_date: u.created_at,
         });
+      } else if (typeof navigator !== 'undefined' && navigator.onLine === false && hadUserRef.current) {
+        // Offline resume: keep the last signed-in UI instead of bouncing to
+        // /login because a network call could not run.
+        setAuthError(null);
       } else {
         setUser(null);
         setIsAuthenticated(false);
@@ -115,13 +121,22 @@ export const AuthProvider = ({ children }) => {
       // out of the reader/player.
       if (event === 'SIGNED_OUT') {
         setTimeout(async () => {
-          try {
-            const { data } = await supabase.auth.getSession();
-            if (data.session?.user) { checkUserAuth(); return; }
-          } catch { /* offline: keep the current UI until the next check */ return; }
+          // Token refresh and resume can race; retry the persisted session a
+          // few times before treating this as a real sign-out.
+          for (let attempt = 0; attempt < 3; attempt += 1) {
+            try {
+              const { data } = await supabase.auth.getSession();
+              if (data.session?.user) { checkUserAuth(); return; }
+            } catch {
+              // Offline: keep the current UI until the next online check.
+              if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+            }
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
           clearAdultUnlock();
           checkUserAuth();
-        }, 800);
+        }, 500);
         return;
       }
       // Supabase holds its auth lock while dispatching this callback. Calling
@@ -136,6 +151,27 @@ export const AuthProvider = ({ children }) => {
     });
     return () => sub.subscription.unsubscribe();
   }, [checkUserAuth]);
+
+  // Returning to the tab should silently keep the session fresh. This never
+  // signs the user out on failure; it only refreshes a still-valid token.
+  useEffect(() => {
+    let last = 0;
+    const onVisible = async () => {
+      if (document.visibilityState !== 'visible' || !user?.id) return;
+      if (Date.now() - last < 60000) return;
+      last = Date.now();
+      try {
+        const { data } = await supabase.auth.refreshSession();
+        if (data?.session) checkUserAuth();
+      } catch { /* offline or transient: leave the session untouched */ }
+    };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', onVisible);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', onVisible);
+    };
+  }, [user?.id, checkUserAuth]);
 
   const logout = (shouldRedirect = true) => {
     setUser(null);

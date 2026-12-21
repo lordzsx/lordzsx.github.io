@@ -181,7 +181,10 @@ export function labelForRelease({ unit = 'chapter', number, title = '', total = 
 
 /** Map keyed by the chapter's display number → label object. */
 export function buildChapterLabels({ chapters = [], total = 0, status = '', hasSequel = false }) {
-  const numbers = chapters.map((c) => Number(c?.chapter ?? c?.num)).filter(Number.isFinite);
+  const numbers = chapters
+    .filter((c) => !c?.gap && c?.availability !== 'unavailable')
+    .map((c) => Number(c?.chapter ?? c?.num))
+    .filter(Number.isFinite);
   // MangaDex/AniList often omit the total chapter count while still listing
   // every chapter. The highest listed chapter is then the true last one, so
   // "Series finale" / "Part finale" can still be emitted reliably.

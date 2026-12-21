@@ -11,6 +11,43 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.0',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'صفحة الأحدث أعيد تصميمها بالكامل، وكل أسماء العمل تظهر في صفحته، وتسميات المقدمة والخاتمة أصبحت تلقائية، والبحث يجد الأعمال بأي اسم.',
+      en: 'Latest is fully redesigned, every work name is available on its page, prologue/finale labels are automatic, and search finds works by any name.',
+    },
+    features: {
+      ar: [
+        'بطاقات الأحدث تعرض رقم آخر فصل أو حلقة على الغلاف، وتاريخ الإضافة وكم مضى عليه.',
+        'صفحة الأحدث تجمع الآن فصول المانجا وتحديثاتها، مع فلترة وترتيب أوضح وتصميم متناسق مع بقية التطبيق.',
+        'صفحة العمل تعرض الاسم الرئيسي وتحته الاسم الثاني، وبالضغط عليه تظهر كل الأسماء (إنجليزي، روماجي، أصلي، مترادفات) مع بحث فوري بأي اسم.',
+        'تسميات تلقائية ذكية للفصول: المقدمة / الفصل 0، الخاتمة، نهاية الموسم، ونهاية العمل، مع أسماء عربية وإنجليزية.',
+        'الأعمال الصينية والكورية تعرض الاسم الإنجليزي أولاً، والاسم الأصلي يبقى متاحاً ضمن كل الأسماء.',
+      ],
+      en: [
+        'Latest cards show the last chapter/episode number on the cover plus the release date and how long ago it was added.',
+        'Latest now includes manga chapter updates alongside anime, with clearer filtering, sorting, and a design that matches the rest of the app.',
+        'The work page shows the main title with a second name underneath; tapping it lists every known name (English, romaji, native, synonyms) with instant search by any of them.',
+        'Automatic smart chapter labels: prologue / chapter 0, finale, season finale, and series finale, in Arabic and English.',
+        'Chinese and Korean works show the English name first while the native title stays available in the full name list.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'زر المتابعة يفتح دائماً فصلاً متاحاً، ولا يعلق على فصل محذوف أو غير متاح.',
+        'العودة إلى الموقع تحافظ على الصفحة ومكان التمرير بدل القفز إلى الأعلى.',
+        'إصلاحات في البحث والأحدث وتحميل فصول MangaDex والأداء العام.',
+      ],
+      en: [
+        'Continue always opens an available chapter instead of getting stuck on a removed or unavailable one.',
+        'Returning to the site keeps the page and scroll position instead of jumping to the top.',
+        'Search, Latest, MangaDex chapter loading, and general performance fixes.',
+      ],
+    },
+  },
+  {
     version: '2.12.8',
     date: '2026-12-21',
     status: 'published',

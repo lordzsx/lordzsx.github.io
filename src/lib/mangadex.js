@@ -61,12 +61,14 @@ async function mdFetchJson(url) {
  */
 export async function recentMangaChapters(perPage = 24, page = 1) {
   const limit = 100; // wide window; dedup by manga to one card per work
-  const offset = (page - 1) * limit;
+  // Page steps by the caller's page size, not by the wide window, otherwise
+  // works between perPage and limit would never appear on page 2.
+  const offset = (page - 1) * Math.max(1, Number(perPage) || limit);
   // Arabic readers are the primary audience: an English-only feed made
   // Arabic scanlation releases invisible on the Latest page.
-  const feedUrl = (langs) => {
+  const feedUrl = (langs, at = offset) => {
     const p = new URLSearchParams({
-      limit: String(limit), offset: String(offset), 'order[readableAt]': 'desc',
+      limit: String(limit), offset: String(at), 'order[readableAt]': 'desc',
       'contentRating[]': 'safe', 'includes[]': 'manga',
     });
     // MangaDex accepts repeated array keys; URLSearchParams.append preserves
@@ -75,11 +77,24 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     for (const lang of langs) p.append('translatedLanguage[]', lang);
     return `${BASE}/chapter?${p.toString()}`;
   };
-  let json;
+  // Some MangaDex windows are entirely scheduled/DMCA rows with no pages.
+  // Walk a few windows before declaring the manga feed empty.
+  let json = null;
+  let hasNext = false;
   try {
-    json = await mdFetchJson(feedUrl(['ar', 'en']));
-    // A temporary empty language slice must not make the manga tab look dead.
-    if (!(json?.data || []).length) json = await mdFetchJson(feedUrl([]));
+    let cursor = offset;
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      json = await mdFetchJson(feedUrl(['ar', 'en'], cursor));
+      if (!(json?.data || []).length && attempt === 0) json = await mdFetchJson(feedUrl([], cursor));
+      const batch = json?.data || [];
+      hasNext = batch.length >= limit;
+      if (batch.some((ch) => {
+        const a = ch.attributes || {};
+        return !a.isUnavailable && (a.pages > 0 || a.externalUrl);
+      })) break;
+      if (!hasNext) break;
+      cursor += limit;
+    }
   } catch {
     throw new Error('تعذّر تحميل الفصول من MangaDex — تحقق من الاتصال ثم أعد المحاولة');
   }
@@ -102,13 +117,10 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     const attrs = manga.attributes || {};
     const malId = attrs.links?.mal ? String(attrs.links.mal) : null;
     const titles = mangaTitles(attrs);
-    // The uploaded chapter is the release event; `lastChapter` is the highest
-    // chapter the work has reached. Use the latter for the cover number so an
-    // older chapter uploaded late can never make the card look out of date.
+    // The card is a release event, so its number must be the chapter that was
+    // actually uploaded — `lastChapter` can run ahead of translated releases.
     const knownLast = Number(attrs.lastChapter);
-    const latestChapter = Number.isFinite(knownLast) && knownLast > 0
-      ? String(attrs.lastChapter)
-      : (a.chapter || null);
+    const latestChapter = a.chapter || (Number.isFinite(knownLast) && knownLast > 0 ? String(attrs.lastChapter) : null);
     meta.set(mangaId, {
       malId,
       title: titles.primary,
@@ -172,7 +184,6 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     };
   });
 
-  const hasNext = (json.data || []).length >= limit;
   return { items, hasNext };
 }
 

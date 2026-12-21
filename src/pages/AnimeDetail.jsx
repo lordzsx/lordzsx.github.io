@@ -73,7 +73,11 @@ import EpisodeList from '../components/work/EpisodeList';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
-import { getWorkBundle, airedEpisodes, episodeTitles } from '../lib/anilistWork';
+import { getWorkBundle, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
+import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
+import { buildEpisodeAvailability } from '../lib/episodeAvailability';
+import { cachedOfficial, resolveOfficialEpisodes, getYtKey } from '../lib/officialAnime';
+import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
 import { getMarks, hydrateMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
@@ -223,6 +227,8 @@ export default function AnimeDetail({ immersive = null }) {
   const [mdxChapters, setMdxChapters]       = useState([]);
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [chaptersError, setChaptersError]   = useState(null);
+  const [officialEpisodes, setOfficialEpisodes] = useState([]);
+  const [officialLinks, setOfficialLinks] = useState([]);
   const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
   // Chapter language: chosen inside the reader / Settings; "auto" follows the app language.
   const [chLang, setChLang] = useState(chapterLang);
@@ -574,34 +580,24 @@ export default function AnimeDetail({ immersive = null }) {
     || (chapter?.lang !== chLang && src.group?.source?.lang === chLang)
   );
 
-  // One entry per chapter number, oldest → newest. Only units that an
-  // authorized source can actually open are listed: a chapter row that leads
-  // to a dead end is worse than an honest "not available" count.
+  // One entry per chapter number, oldest → newest. Every number in the
+  // official run stays in the list: a chapter with no in-app upload becomes an
+  // explicit "official link" or "not available yet" row, never a silent gap.
   const chapterStats = useMemo(() => {
-    const other = chLang === 'ar' ? 'en' : 'ar';
-    const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === chLang ? 0 : c.lang === other ? 1 : 3);
-    const byNum = new Map();
-    for (const c of mdxChapters) {
-      if (!(Number(c.pages) > 0) || c.externalUrl) continue;
-      const k = c.chapter ?? `x-${c.id}`;
-      const cur = byNum.get(k);
-      if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
-    }
-    const known = [...byNum.values()];
-    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
+    const sourceRows = [];
     for (const [n, source] of mangaSourceMap) {
-      if (have.has(Number(n))) continue;
-      known.push({
+      sourceRows.push({
         id: `src-${source.group.source.key}-${n}`, chapter: String(n), num: Number(n), title: '',
         pages: 0, externalUrl: null, gap: false, sourceGroup: source.group, sourceChapter: source.chapter,
       });
-      have.add(Number(n));
     }
     const sourceNums = [...mangaSourceMap.keys()];
-    const maxNum = Math.max(0, Number(bundle?.chapters) || 0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums,
-      ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
-    const missing = Math.max(0, maxNum - have.size);
-    return { list: known.sort((a, b) => (a.num - b.num)), missing };
+    const maxNum = Math.max(0, Number(bundle?.chapters) || 0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums);
+    return buildFullChapterList({
+      chapters: [...mdxChapters, ...sourceRows],
+      maxChapter: maxNum,
+      preferredLang: chLang,
+    });
   }, [mdxChapters, chLang, bundle?.chapters, item?.chapters, latestCh, mangaSourceMap]);
   const readingList = chapterStats.list;
   const missingChapterCount = chapterStats.missing;
@@ -659,13 +655,20 @@ export default function AnimeDetail({ immersive = null }) {
     const sources = match?.group?.source
       ? [match.group.source, ...ordered.filter(s => s.key !== match.group.source.key)]
       : ordered;
-    setSourceOpen({
-      source: match?.group?.source || null,
-      sources,
-      target: n,
-      chapterUrl: match?.chapter?.url || '',
-      chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
-    });
+    if (sources.length || match?.chapter?.url) {
+      setSourceOpen({
+        source: match?.group?.source || null,
+        sources,
+        target: n,
+        chapterUrl: match?.chapter?.url || '',
+        chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
+      });
+    } else {
+      // No licensed source: keep the normal player mounted. It shows the
+      // official-platform action (or the notify action) for this episode
+      // instead of replacing the page with an empty source overlay.
+      setSourceOpen(null);
+    }
   }, [animeSourceMap, chLang, id, navigate, immersive]);
 
   useEffect(() => {
@@ -724,11 +727,12 @@ export default function AnimeDetail({ immersive = null }) {
       openSourceChapter(sourceMatch.group, sourceMatch.chapter);
       return;
     }
-    if (chapter.externalUrl) {
+    const officialChapterUrl = chapter.externalUrl || chapter.officialUrl || null;
+    if (officialChapterUrl) {
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       setReaderLang(chapter.lang || chLang);
-      setReaderExternal(chapter.externalUrl);
+      setReaderExternal(officialChapterUrl);
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
@@ -1018,6 +1022,30 @@ export default function AnimeDetail({ immersive = null }) {
       || (item?.status === 'Finished Airing' ? item?.episodes || 0 : 0))
     : 0), [isAnime, bundle, item?.status, item?.episodes]);
   const episodeTotal = Number(bundle?.episodes) || Number(item?.episodes) || airedCount;
+
+  // Licensed in-app episodes (official YouTube channels) plus the exact
+  // official platform page per episode. Both are optional; the list stays
+  // complete either way and every row gets an action.
+  useEffect(() => {
+    if (!isAnime || !id) return undefined;
+    let on = true;
+    const cached = cachedOfficial(id);
+    setOfficialEpisodes(cached?.episodes?.length ? cached.episodes : []);
+    getOfficialPlatformLinks(id, 'anime').then((links) => { if (on) setOfficialLinks(links); }).catch(() => {});
+    if (getYtKey()) {
+      resolveOfficialEpisodes({ malId: id, title: getDisplayTitle(titleItem), episodeCount: episodeTotal })
+        .then((res) => { if (on && res?.status === 'ok') setOfficialEpisodes(res.episodes || []); })
+        .catch(() => {});
+    }
+    return () => { on = false; };
+  }, [isAnime, id, titleItem?.title, episodeTotal]);
+
+  const episodeAvailability = useMemo(() => buildEpisodeAvailability({
+    total: episodeTotal,
+    officialEpisodes,
+    platformEpisodes: episodeSources(bundle),
+    platformLinks: officialLinks,
+  }), [episodeTotal, officialEpisodes, bundle, officialLinks]);
   const episodeLabels = useMemo(() => (
     isAnime
       ? buildEpisodeLabels({
@@ -1093,6 +1121,22 @@ export default function AnimeDetail({ immersive = null }) {
 
   const cont = !isAnime ? getContinueFor('manga', String(id)) : null;
 
+  // The Continue button must always do something visible. If the saved
+  // chapter disappeared from the list, open the nearest usable chapter and
+  // say so; if the saved chapter is official-only, open its official page.
+  const openContinue = () => {
+    const action = resolveContinueChapter({
+      chapters: readingList,
+      savedNumber: cont?.number,
+      savedPage: cont?.page || 0,
+    });
+    if (!action.chapter) {
+      toast({ title: t('animeDetail.chapters.continueFallback') });
+      return;
+    }
+    if (action.reason === 'nearest') toast({ title: t('animeDetail.chapters.continueFallback') });
+    openChapter(action.index, action.page || 0);
+  };
 
   const TABS = [
     { key: 'overview',   label: t('animeDetail.tabs.overview'), icon: Info },
@@ -1378,6 +1422,9 @@ export default function AnimeDetail({ immersive = null }) {
                   episodeDuration={item.duration ? parseInt(item.duration) || 24 : 24}
                   trailer={bundle?.trailer || null}
                   requestedEpisode={requestedEp}
+                  officialUrl={episodeAvailability.byNumber.get(Number(curEp))?.officialUrl || null}
+                  officialLabel={episodeAvailability.byNumber.get(Number(curEp))?.officialLabel || ''}
+                  onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
                   onEpisodeChange={setCurEp}
                   onBack={() => setActiveTab('overview')}
                 />
@@ -1385,6 +1432,9 @@ export default function AnimeDetail({ immersive = null }) {
               </div>
               <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                 onPlay={openEpisode}
+                availability={episodeAvailability.byNumber}
+                onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
+                onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
                 sourceLoading={sourceLoading} sourceStatus={sourceStatus}
                 onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
               <OfficialWatch malId={String(id)} title={getDisplayTitle(titleItem)} episodeCount={aired || item.episodes || null} />
@@ -1432,6 +1482,7 @@ export default function AnimeDetail({ immersive = null }) {
                 cover={image}
                 emptyText={t('animeDetail.chapters.noChapterFound')}
                 missingCount={missingChapterCount}
+                onContinue={openContinue}
                 onOpen={(ch, idx) => {
                   const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
                   if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);

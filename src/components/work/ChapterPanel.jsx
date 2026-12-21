@@ -26,6 +26,7 @@ export default function ChapterPanel({
   marks = new Set(),
   labels = new Map(),
   onOpen,
+  onContinue,
   onToggleMark,
   onBulkUpTo,
   onClearMarks,
@@ -135,8 +136,15 @@ export default function ChapterPanel({
             <button
               type="button"
               onClick={() => {
-                const idx = chapters.findIndex((c) => String(c?.chapter) === String(contNum));
-                if (idx >= 0) openChapter(chapters[idx], idx);
+                if (onContinue) { onContinue(); return; }
+                const idx = chapters.findIndex((c) => String(c?.chapter ?? c?.num) === String(contNum));
+                if (idx >= 0) { openChapter(chapters[idx], idx); return; }
+                // The saved number is gone from the list: never leave the tap
+                // doing nothing. Open the nearest usable chapter instead.
+                const fallback = chapters.find((c) => c?.availability === 'in-app' && !c?.gap)
+                  ? chapters.findIndex((c) => c?.availability === 'in-app' && !c?.gap)
+                  : chapters.length ? 0 : -1;
+                if (fallback >= 0) openChapter(chapters[fallback], fallback);
               }}
               className="flex-1 h-9 rounded-xl bg-primary text-black text-[11.5px] font-black flex items-center justify-center gap-1.5 active:scale-[0.99]"
             >
@@ -164,8 +172,8 @@ export default function ChapterPanel({
       {missingCount > 0 && (
         <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[10.5px] leading-relaxed text-amber-200/80">
           {lang === 'en'
-            ? `${missingCount} chapter${missingCount === 1 ? '' : 's'} are not available from an authorized source. They are not listed as broken rows.`
-            : `${missingCount} فصل غير متاح من مصدر مرخّص. لا نعرضها كصفوف مكسورة.`}
+            ? `${missingCount} chapter${missingCount === 1 ? '' : 's'} have no in-app source yet. They stay in the list with an official link or a notify option.`
+            : `${missingCount} فصل لا يملك مصدراً داخل التطبيق بعد. يبقى في القائمة مع رابط رسمي أو خيار التنبيه.`}
         </p>
       )}
 
@@ -268,7 +276,7 @@ export default function ChapterPanel({
           const isLatest = latestNumber != null && String(num) === String(latestNumber);
           const released = ch?.publishAt || ch?.releasedAt || ch?.readableAt;
           const hasPages = ch?.pages > 0 && !ch?.externalUrl;
-          const ext = !hasPages && !ch?.sourceGroup;
+          const availability = ch?.availability || (hasPages ? 'in-app' : ch?.externalUrl ? 'official' : 'unavailable');
           return (
             <div
               key={ch?.id ?? `${num}-${i}`}
@@ -298,8 +306,16 @@ export default function ChapterPanel({
                     {ch?.title && released && <span className="flex-shrink-0">{formatRelativeTime(released, lang)}</span>}
                     {ch?.title && released && <span className="flex-shrink-0 opacity-60" title={formatReleaseDate(released, lang)}>• {formatReleaseDate(released, lang)}</span>}
                     {ch?.lang && !['ar', 'en'].includes(ch.lang) && <span className="flex-shrink-0 uppercase rounded bg-white/10 px-1">{ch.lang}</span>}
-                    {ch?.externalUrl && <span className="flex-shrink-0 rounded bg-white/10 px-1">{t('animeDetail.chapters.officialBadge')}</span>}
-                    {ch?.gap && <span className="flex-shrink-0 text-white/25">{t('animeDetail.chapters.notAvailable')}</span>}
+                    {availability === 'official' && (
+                      <span className="flex-shrink-0 rounded bg-blue-500/15 border border-blue-400/25 px-1 text-blue-300">
+                        {ch?.officialLabel || t('animeDetail.chapters.officialBadge')}
+                      </span>
+                    )}
+                    {availability === 'unavailable' && (
+                      <span className="flex-shrink-0 rounded bg-amber-400/10 border border-amber-400/20 px-1 text-amber-300/80">
+                        {t('animeDetail.chapters.notAvailableYet')}
+                      </span>
+                    )}
                   </span>
                 </span>
               </button>

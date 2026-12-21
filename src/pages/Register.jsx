@@ -56,7 +56,8 @@ export default function Register() {
       if (res?.access_token) { window.location.href = "/"; return; }
       setShowOtp(true);
     } catch (err) {
-      setError(err.message || t("register.createFailed"));
+      const message = err?.message || "";
+      setError(/captcha|security check|تحقق الأمان/i.test(message) ? t("login.captchaFailed") : (message || t("register.createFailed")));
       captchaRef.current?.reset?.();
       setCaptchaToken("");
     } finally {

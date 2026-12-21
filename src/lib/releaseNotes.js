@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.8';
+export const APP_VERSION = '2.13.0';
 export const APP_RELEASE_DATE = '2026-12-21';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'قائمة الفصول تُفتح بضغطة واحدة، وقسم المكتبة في الأحدث يعرض كل ما تتابعه حالياً',
-  en: 'The chapter list opens with one tap, and the Latest library tab shows everything you follow',
+  ar: 'أسماء الأعمال كاملة في صفحة العمل، وتسميات ذكية للمقدمة والخاتمة، وتحديث الأحدث يعرض تاريخ كل فصل',
+  en: 'Every work name on the detail page, smart prologue/finale labels, and dated chapters on Latest',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

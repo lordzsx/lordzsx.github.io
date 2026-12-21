@@ -1,7 +1,17 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 
-const TURNSTILE_KEY = import.meta.env.VITE_TURNSTILE_SITE_KEY || '';
-const HCAPTCHA_KEY = import.meta.env.VITE_HCAPTCHA_SITE_KEY || '';
+function runtimeCaptcha() {
+  try {
+    const raw = window.__ZORD_CAPTCHA__ || localStorage.getItem('zord_captcha');
+    const cfg = typeof raw === 'string' ? JSON.parse(raw) : raw;
+    if (cfg?.siteKey && (cfg.provider === 'turnstile' || cfg.provider === 'hcaptcha')) return cfg;
+  } catch { /* ignore malformed override */ }
+  return null;
+}
+
+const override = typeof window !== 'undefined' ? runtimeCaptcha() : null;
+const TURNSTILE_KEY = override?.provider === 'turnstile' ? override.siteKey : (import.meta.env.VITE_TURNSTILE_SITE_KEY || '');
+const HCAPTCHA_KEY = override?.provider === 'hcaptcha' ? override.siteKey : (import.meta.env.VITE_HCAPTCHA_SITE_KEY || '');
 const PROVIDER = TURNSTILE_KEY ? 'turnstile' : HCAPTCHA_KEY ? 'hcaptcha' : null;
 const SITE_KEY = TURNSTILE_KEY || HCAPTCHA_KEY;
 

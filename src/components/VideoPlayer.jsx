@@ -21,7 +21,7 @@ import {
   Volume2, VolumeX, Maximize, Minimize,
   ChevronLeft, ChevronRight, List, X, Sparkles, PictureInPicture2,
   RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
-  FolderOpen, CloudOff, Repeat,
+  FolderOpen, CloudOff, Repeat, Bell, ExternalLink,
 } from 'lucide-react';
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
@@ -106,6 +106,10 @@ export default function VideoPlayer({
   malId, animeTitle, totalEpisodes, onBack, imageUrl, local, onWatchOfficial, genre = '',
   requestedEpisode = null,
   trailer = null,            // { id, site } — official trailer (YouTube)    // { ep, n } — open this episode (n changes on every request)
+  officialUrl = null,        // rights-holder page for this exact episode
+  officialLabel = '',
+  unavailableMessage = null,
+  onNotify,
   onEpisodeChange,
 }) {
   const { t, dir, lang } = useLang();
@@ -814,9 +818,23 @@ export default function VideoPlayer({
               </>
             ) : (
               <>
-                <p className="text-white/90 text-sm font-black">{failure.kind === 'error' ? failure.message : t('videoPlayer.episodePreparing')}</p>
+                <p className="text-white/90 text-sm font-black">
+                  {failure.kind === 'error'
+                    ? failure.message
+                    : unavailableMessage || (officialUrl ? t('videoPlayer.officialOnly') : t('videoPlayer.notAvailableYet'))}
+                </p>
+                {officialUrl ? (
+                  <a href={officialUrl} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                    <ExternalLink size={13} /> {t('videoPlayer.watchOnOfficial', { platform: officialLabel || t('videoPlayer.officialPlatform') })}
+                  </a>
+                ) : onNotify ? (
+                  <button onClick={() => onNotify(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                    <Bell size={13} /> {t('videoPlayer.notifyMe')}
+                  </button>
+                ) : null}
                 {trailer?.site === 'youtube' && trailer?.id && (
-                  <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                  <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: 'rgba(255,255,255,0.12)' }}>
                     <Play size={13} fill="currentColor" /> {t('videoPlayer.watchOfficialTrailer')}
                   </button>
                 )}

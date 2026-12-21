@@ -19,7 +19,19 @@ const SKELETON_TIMEOUT = 10000;
  * number (top-right in RTL). Cards that did not change keep their position and
  * only get their info refreshed — so the grid never jumps while updating.
  */
-function mergeRelease(prev, fresh) {
+function mergeRelease(prev, fresh, { reorder = true } = {}) {
+  if (!reorder && prev.length) {
+    const freshById = new Map(fresh.map((it) => [keyOf(it), it]));
+    const prevKeys = new Set(prev.map(keyOf));
+    const merged = prev.map((it) => {
+      const next = freshById.get(keyOf(it));
+      return next ? { ...it, ...next } : it;
+    });
+    const additions = fresh.filter((it) => !prevKeys.has(keyOf(it)));
+    // Appending (not prepending) keeps the card under the reader's eyes still.
+    return [...merged, ...additions];
+  }
+
   const byId = new Map(prev.map((it) => [keyOf(it), it]));
   const bumped = [];
 
@@ -117,7 +129,7 @@ export default function LiveGrid({
       }
       const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId || it.id);
       fresh.forEach((it) => seenRef.current.add(keyOf(it)));
-      setItems((prev) => mergeRelease(prev, fresh));
+      setItems((prev) => mergeRelease(prev, fresh, { reorder: window.scrollY < 160 }));
       setHasMore(!!res.hasNext);
       pageRef.current = 2;
       setError(null);

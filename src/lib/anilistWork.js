@@ -159,6 +159,20 @@ export function episodeTitles(bundle) {
   return out;
 }
 
+/** Exact official episode page per number, for the availability action. */
+export function episodeSources(bundle) {
+  const out = {};
+  for (const e of bundle?.streamingEpisodes || []) {
+    const m = String(e.title || '').match(/Episode\s+(\d+)\b/i);
+    if (!m || !e?.url) continue;
+    const n = Number(m[1]);
+    if (Number.isFinite(n) && !out[n]) {
+      out[n] = { url: e.url, site: e.site || '', title: e.title || '', thumb: e.thumbnail || null };
+    }
+  }
+  return out;
+}
+
 const FRANCHISE_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'ADAPTATION', 'SOURCE', 'SPIN_OFF', 'ALTERNATIVE', 'SUMMARY', 'COMPILATION', 'CONTAINS']);
 const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
   id idMal type format status isAdult title{ romaji english } coverImage{ large extraLarge } startDate{ year }

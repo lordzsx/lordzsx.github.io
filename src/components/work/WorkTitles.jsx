@@ -11,7 +11,7 @@ import { useLang } from '@/lib/i18n';
  * Comix readers expect.
  */
 export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', className = '', titleClassName = '' }) {
-  const { t, lang, dir } = useLang();
+  const { t, dir } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const info = useMemo(() => getTitleInfo(item || {}, { mangaDexTitle }), [item, mangaDexTitle]);
