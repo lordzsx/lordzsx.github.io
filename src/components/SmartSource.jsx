@@ -593,8 +593,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (alive.current && !ctrl.signal.aborted) setAutoError(e?.message || t('smartSource.autoSourceFailed'));
       return false;
     } finally {
-      if (autoAbortRef.current === ctrl) autoAbortRef.current = null;
-      if (alive.current) setAutoLoading(false);
+      if (autoAbortRef.current === ctrl) {
+        autoAbortRef.current = null;
+        if (alive.current) setAutoLoading(false);
+      }
     }
   }, [sourceList, title, titles, kind, target, preferLang]);
   resolveAutoRef.current = resolveAuto;
