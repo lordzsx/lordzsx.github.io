@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper,
@@ -40,8 +40,10 @@ function isActivePath(pathname, path) {
 
 export default function ContentNav() {
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const { t } = useLang();
   const [moreOpen, setMoreOpen] = useState(false);
+  const navSeq = useRef(0);
 
   useEffect(() => { setMoreOpen(false); }, [pathname]);
 
@@ -60,6 +62,17 @@ export default function ContentNav() {
   const activeFor = (item) => (
     item.more ? moreActive : isActivePath(pathname, item.path)
   );
+
+  // The bar is a persistent layer above the route outlet, so a tap only
+  // remounts/refreshes the page below it. The navigation nonce is part of
+  // the outlet key in Layout; tapping the page you are already on refreshes
+  // it too instead of doing nothing.
+  const go = (path) => {
+    navSeq.current += 1;
+    const same = pathname === path;
+    navigate(path, { replace: same, state: { zordNav: `${Date.now()}-${navSeq.current}` } });
+    if (same) window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   const renderTab = (item) => {
     const active = activeFor(item);
@@ -112,15 +125,17 @@ export default function ContentNav() {
     }
 
     return (
-      <Link
+      <button
         key={item.path}
-        to={item.path}
+        type="button"
+        onClick={() => go(item.path)}
         aria-current={active ? 'page' : undefined}
+        aria-label={t(item.key)}
         className={className}
         style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
       >
         {content}
-      </Link>
+      </button>
     );
   };
 
@@ -171,11 +186,12 @@ export default function ContentNav() {
               const active = isActivePath(pathname, item.path);
               const Icon = item.icon;
               return (
-                <Link
+                <button
                   key={item.path}
-                  to={item.path}
+                  type="button"
+                  onClick={() => go(item.path)}
                   aria-current={active ? 'page' : undefined}
-                  className="group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition-transform duration-150 active:scale-[0.985]"
+                  className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border p-3 text-start transition-transform duration-150 active:scale-[0.985]"
                   style={{
                     background: active
                       ? `linear-gradient(135deg, ${item.accent}26, rgba(255,255,255,0.03))`
@@ -202,7 +218,7 @@ export default function ContentNav() {
                     </span>
                   </span>
                   <ChevronLeft size={14} style={{ color: active ? item.accent : 'rgba(255,255,255,0.22)' }} />
-                </Link>
+                </button>
               );
             })}
           </div>
