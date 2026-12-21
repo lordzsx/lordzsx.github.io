@@ -136,3 +136,35 @@ export async function searchCatalogBoth(query, opts = {}) {
     manga: mangaR.status === 'fulfilled' ? mangaR.value : [],
   };
 }
+
+/**
+ * One card per work, even when Jikan, AniList and Kitsu each return it under a
+ * different id/title. Merges aliases instead of showing duplicate cards.
+ */
+export function dedupeSearchItems(items = []) {
+  const byKey = new Map();
+  const byTitle = new Map();
+  for (const item of items) {
+    if (!item) continue;
+    const workId = item.workId || workIdFor(item);
+    const titles = collectSearchTitles(item).map(normalizeForSearch).filter(Boolean);
+    const typeYear = `${item.type || ''}|${item.year || item.startDate?.year || ''}`;
+    const titleKeys = titles.map((title) => `${typeYear}|${title}`);
+    const key = workId || titleKeys[0];
+    const existingKey = byKey.has(key) ? key : titleKeys.map((k) => byTitle.get(k)).find(Boolean);
+    if (!existingKey) {
+      byKey.set(key, { ...item, workId: workId || item.workId });
+      for (const k of titleKeys) byTitle.set(k, key);
+      continue;
+    }
+    const prev = byKey.get(existingKey);
+    const merged = { ...prev, ...item, workId: prev.workId || item.workId };
+    merged.title_synonyms = [...new Set([
+      ...(prev.title_synonyms || []),
+      ...(item.title_synonyms || []),
+    ])];
+    byKey.set(existingKey, merged);
+    for (const k of titleKeys) byTitle.set(k, existingKey);
+  }
+  return [...byKey.values()];
+}

@@ -2,7 +2,7 @@ import { searchAllNamesIncludingNonMal } from '../lib/anilistWork';
 import { searchKitsuPage } from '../lib/kitsu';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
 import { filterItems, adultGenreIds, canViewAdult } from '../lib/contentFilter';
@@ -16,7 +16,8 @@ import { genreById, genreLabel } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
 import { mangaTypeFilters } from '../lib/workKind';
 import { expandSearchTerm } from '../lib/searchAliases';
-import { refineSearchResults } from '../lib/searchCatalog';
+import { refineSearchResults, dedupeSearchItems } from '../lib/searchCatalog';
+import { discoverStateFromParams, discoverStateToParams } from '../lib/searchUrl';
 import { useLang } from '../lib/i18n';
 
 // Static (value, labelKey) pairs -- translated with t() at render time.
@@ -84,13 +85,16 @@ export default function Discover() {
   const ADULT_GENRE_IDS = adultGenreIds();
   useScrollRestoration('discover');
 
-  // قراءة معاملات URL (genreId و type و q)
-  const urlParams = new URLSearchParams(window.location.search);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // URL is the source of truth for shareable search/filter state.
+  const urlParams = new URLSearchParams(location.search);
+  const urlState = discoverStateFromParams(location.search);
+  const urlHas = (key) => urlParams.has(key);
   const urlGenreId = urlParams.get('genreId') ? parseInt(urlParams.get('genreId')) : null;
-  const urlType = urlParams.get('type');
-  const urlQ = urlParams.get('q') || '';
 
   const _s = loadDiscoverState();
+  const urlType = urlHas('type') ? urlState.type : null;
   const typeChanged = !!(urlType && _s.type && urlType !== _s.type);
   const saved = typeChanged ? {} : _s;
   const [type, setType] = useState(urlType || _s.type || 'anime');
@@ -100,14 +104,13 @@ export default function Discover() {
   const [currentPage, setCurrentPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [totalResults, setTotalResults] = useState(null);
-  const [search, setSearch] = useState(urlQ || saved.search || '');
-  const [searchInput, setSearchInput] = useState(urlQ || saved.search || '');
+  const [search, setSearch] = useState(urlHas('q') ? urlState.q : (saved.search || ''));
+  const [searchInput, setSearchInput] = useState(urlHas('q') ? urlState.q : (saved.search || ''));
   const [showFilters, setShowFilters] = useState(false);
   const loaderRef = useRef(null);
   const [moreFailed, setMoreFailed] = useState(false);
   const [loadError, setLoadError] = useState(false);
   const [retryTick, setRetryTick] = useState(0);
-  const location = useLocation();
   const lastUrlRef = useRef('');
 
   // The global search's "view all" navigates to /discover?type=…&q=… while
@@ -115,31 +118,41 @@ export default function Discover() {
   useEffect(() => {
     if (location.search === lastUrlRef.current) return;
     lastUrlRef.current = location.search;
-    const params = new URLSearchParams(location.search);
-    const q = params.get('q') || '';
-    const nextType = params.get('type');
-    if (nextType && nextType !== type) { setType(nextType); resetFilters(); }
-    setSearch(q);
-    setSearchInput(q);
+    const next = discoverStateFromParams(location.search);
+    if (urlHas('type') && next.type !== type) { setType(next.type); resetFilters(); }
+    if (urlHas('q')) { setSearch(next.q); setSearchInput(next.q); }
   }, [location.search, type]);
 
-  // Filters (all inside the sheet) — restored from session unless URL overrides
-  const [filterYear, setFilterYear] = useState(saved.filterYear || '');
-  const [filterSeason, setFilterSeason] = useState(saved.filterSeason || '');
-  const [filterStatus, setFilterStatus] = useState(saved.filterStatus || '');
-  const [filterAnimeType, setFilterAnimeType] = useState(saved.filterAnimeType || '');
-  const [filterRating, setFilterRating] = useState(saved.filterRating || '');
-  const [filterMinScore, setFilterMinScore] = useState(saved.filterMinScore || '');
+  // Filters (URL wins over the in-session copy so a shared link is exact).
+  const [filterYear, setFilterYear] = useState(urlHas('year') ? urlState.year : (saved.filterYear || ''));
+  const [filterSeason, setFilterSeason] = useState(urlHas('season') ? urlState.season : (saved.filterSeason || ''));
+  const [filterStatus, setFilterStatus] = useState(urlHas('status') ? urlState.status : (saved.filterStatus || ''));
+  const [filterAnimeType, setFilterAnimeType] = useState(urlHas('format') ? urlState.format : (saved.filterAnimeType || ''));
+  const [filterRating, setFilterRating] = useState(urlHas('rating') ? urlState.rating : (saved.filterRating || ''));
+  const [filterMinScore, setFilterMinScore] = useState(urlHas('minScore') ? urlState.minScore : (saved.filterMinScore || ''));
   const [filterGenres, setFilterGenres] = useState(() => {
-    const base = urlGenreId ? [urlGenreId] : (saved.filterGenres || []);
+    const base = urlHas('genres') ? urlState.genres : urlGenreId ? [urlGenreId] : (saved.filterGenres || []);
     return canViewAdult() ? base : base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
   });
   const [blockedGenres, setBlockedGenres] = useState(() => {
-    const base = urlGenreId ? ADULT_GENRE_IDS.filter(id => id !== urlGenreId) : (saved.blockedGenres || [...ADULT_GENRE_IDS]);
+    const extra = urlHas('exclude') ? urlState.exclude : (saved.blockedGenres || []);
+    const base = [...ADULT_GENRE_IDS, ...extra.filter(id => !ADULT_GENRE_IDS.includes(id))];
     if (!canViewAdult()) return [...new Set([...ADULT_GENRE_IDS, ...base])];
     return base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
   });
-  const [sortBy, setSortBy] = useState(saved.sortBy || 'popularity');
+  const [sortBy, setSortBy] = useState(urlHas('sort') ? urlState.sort : (saved.sortBy || 'popularity'));
+
+  // Keep the address bar shareable without adding a history entry per keystroke.
+  useEffect(() => {
+    const params = discoverStateToParams({
+      type, q: search, sort: sortBy, status: filterStatus, format: filterAnimeType,
+      year: filterYear, season: filterSeason, rating: filterRating, minScore: filterMinScore,
+      genres: filterGenres, exclude: blockedGenres.filter(id => !ADULT_GENRE_IDS.includes(id)),
+    });
+    const next = params.toString();
+    const current = location.search.replace(/^\?/, '');
+    if (next !== current) navigate(`/discover${next ? `?${next}` : ''}`, { replace: true });
+  }, [type, search, sortBy, filterStatus, filterAnimeType, filterYear, filterSeason, filterRating, filterMinScore, filterGenres, blockedGenres, location.search, navigate]);
 
   // A saved anime type/status must not leak into manga (and vice versa).
   useEffect(() => {
@@ -218,7 +231,7 @@ export default function Discover() {
     const k = kitsu.status === 'fulfilled' ? kitsu.value : null;
     if (!j && !a && !k) throw (jikan.reason || anilist.reason || kitsu.reason || new Error('search failed'));
     const total = j?.total ?? k?.total ?? a?.total ?? null;
-    const merged = filterItems([...(k?.items || []), ...(a?.items || []), ...(j?.items || [])]);
+    const merged = dedupeSearchItems(filterItems([...(j?.items || []), ...(a?.items || []), ...(k?.items || [])]));
     const refined = refineSearchResults(term, merged);
     // refineSearchResults intentionally drops unrelated fuzzy matches. When it
     // narrows the page, the provider's raw total (often dozens of noise hits)
@@ -384,7 +397,7 @@ export default function Discover() {
   useEffect(() => {
     const q = searchInput.trim();
     if (q === search) return;
-    const t = setTimeout(() => setSearch(q), 450);
+    const t = setTimeout(() => setSearch(q), 250);
     return () => clearTimeout(t);
   }, [searchInput]);  
 

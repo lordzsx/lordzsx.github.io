@@ -58,6 +58,9 @@ function isAsianComic(item = {}) {
   return kind === 'manhwa' || kind === 'manhua' || ['KR', 'CN', 'TW'].includes(country);
 }
 
+/** Latin-script title (English/Romaji), never a CJK/Hangul native title. */
+const isLatinTitle = (s = '') => /[A-Za-z]/.test(s) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s);
+
 /** Popular English name for a known Chinese/Korean work, or ''. */
 export function popularTitleOverride(item = {}) {
   for (const t of collectSearchTitles(item)) {
@@ -85,11 +88,14 @@ export function getTitleInfo(item = {}, opts = {}) {
   if (isAsianComic(item)) {
     // English name first (never the Chinese/Korean native title), and the
     // most-famous English name when we have verified data for it.
-    primary = popularTitleOverride(item)
-      || (opts.mangaDexTitle || '').trim()
-      || (item.popularTitle || '').trim()
-      || (item.title_english || '').trim()
-      || (item.title || '').trim();
+    const asianCandidates = [
+      popularTitleOverride(item),
+      opts.mangaDexTitle,
+      item.popularTitle,
+      item.title_english,
+      item.title,
+    ].map(v => String(v || '').trim()).filter(Boolean);
+    primary = asianCandidates.find(isLatinTitle) || asianCandidates[0] || '';
   } else {
     const pref = titleLang();
     if (pref === 'english') { primary = (item.title_english || '').trim(); }
