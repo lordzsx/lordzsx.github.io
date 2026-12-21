@@ -195,19 +195,6 @@ export default function GlobalSearch({ open, onClose }) {
                   spellCheck={false}
                 />
                 {loading && <Loader2 size={16} className="text-primary animate-spin flex-shrink-0" />}
-                {/* Discover lives inside the search sheet: one tap from search
-                    straight into browsing, without leaving the sheet half-open. */}
-                <button
-                  type="button"
-                  onPointerDown={e => e.preventDefault()}
-                  onClick={() => goTo('/discover')}
-                  aria-label={t('search.discoverAria')}
-                  className="flex-shrink-0 px-3 py-1.5 rounded-full text-[11px] font-black
-                             text-primary border border-primary/40 bg-primary/10
-                             hover:bg-primary/20 active:scale-95 transition-all touch-manipulation"
-                >
-                  {t('search.discover')}
-                </button>
                 <button
                   type="button"
                   onPointerDown={e => { e.preventDefault(); handleClose(); }}

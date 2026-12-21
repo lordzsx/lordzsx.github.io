@@ -3,6 +3,7 @@ import { Menu, Search } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import GlobalSearch from './GlobalSearch';
 import NotificationsBell from './NotificationsBell';
+import BrandLogo from './BrandLogo';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
@@ -114,12 +115,7 @@ export default function ZordHeader() {
           onClick={onLogoClick}
           onContextMenu={(e) => e.preventDefault()}
         >
-          <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" width={38} height={38} draggable={false}
-            style={{ borderRadius: 11, boxShadow: '0 0 14px rgba(220,20,60,0.45)', border: '1px solid rgba(220,20,60,0.35)' }} />
-          <span className="font-black select-none" style={{ fontSize: 19, letterSpacing: 0.5, lineHeight: 1 }}>
-            <span style={{ color: '#ffffff' }}>My </span>
-            <span style={{ color: '#DC143C' }}>Zord</span>
-          </span>
+          <BrandLogo size={38} />
         </a>
 
         {/* Buttons far right: [Q] [Nova] [≡] */}

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Check, Layers, Loader2, X, Clock3, ChevronLeft } from 'lucide-react';
+import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
 import { getFranchise, franchiseKey } from '@/lib/anilistWork';
 import { addItem, getSection, updateItem } from '@/lib/storage';
 import { useLang } from '../../lib/i18n';
@@ -59,6 +59,18 @@ export function CrossMediaRow({ type, malId, list }) {
   );
 }
 
+// Story order first (AniList's prequel/sequel timeline), then official
+// release year, then title. Works with no timeline index fall back to year.
+function orderPart(a, b) {
+  const ta = Number(a.timelineIndex);
+  const tb = Number(b.timelineIndex);
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
+  if (Number.isFinite(ta) && !Number.isFinite(tb)) return -1;
+  if (!Number.isFinite(ta) && Number.isFinite(tb)) return 1;
+  return (a.year || 9999) - (b.year || 9999)
+    || String(a.title || '').localeCompare(String(b.title || ''));
+}
+
 const BUCKETS = [
   ['tv', 'franchise.bucketAnime', (e) => e.type === 'anime' && ['TV', 'TV_SHORT', 'ONA'].includes(e.format)],
   ['movie', 'franchise.bucketMovies', (e) => e.type === 'anime' && e.format === 'MOVIE'],
@@ -103,23 +115,23 @@ export function FranchiseSection({ type, malId, list }) {
         </button>
       </div>
       {timeline ? (
-        <div className="flex items-start gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+        <div dir="ltr" className="flex items-start gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
           {ordered.map((e, i) => (
             <div key={`${e.type}-${e.malId}`} className="flex items-center gap-1 flex-shrink-0">
               <FranchiseCard e={e} current={isCur(e)} num={i + 1} onOpen={open} t={t} />
-              {i < ordered.length - 1 && <ChevronLeft size={16} className="text-white/30 -mt-8" />}
+              {i < ordered.length - 1 && <ChevronRight size={16} className="text-white/30 -mt-8" />}
             </div>
           ))}
         </div>
       ) : (
         <div className="space-y-4">
           {BUCKETS.map(([k, labelKey, test]) => {
-            const items = list.filter(test);
+            const items = list.filter(test).sort(orderPart);
             if (!items.length) return null;
             return (
               <div key={k}>
                 <p className="text-[11px] font-bold text-white/55 mb-2">{t(labelKey)} · {items.length}</p>
-                <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+                <div dir="ltr" className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
                   {items.map(e => <FranchiseCard key={`${e.type}-${e.malId}`} e={e} current={isCur(e)} onOpen={open} t={t} />)}
                 </div>
               </div>

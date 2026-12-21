@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useCallback, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Bell, Trash2, CheckCheck } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -25,11 +25,23 @@ export default function NotificationsBell() {
   const { t, dir } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState([]);
+  const [items, setItems] = useState(() => getNotifications().filter(n => !isBlockedNotification(n)));
   const ref = useRef(null);
 
-  const refresh = () => setItems(getNotifications().filter(n => !isBlockedNotification(n)));
-  useEffect(() => { if (open) refresh(); }, [open]);
+  const refresh = useCallback(() => {
+    setItems(getNotifications().filter(n => !isBlockedNotification(n)));
+  }, []);
+  useEffect(() => {
+    refresh();
+    const onChanged = () => refresh();
+    window.addEventListener('zord_notifications_changed', onChanged);
+    window.addEventListener('storage', onChanged);
+    return () => {
+      window.removeEventListener('zord_notifications_changed', onChanged);
+      window.removeEventListener('storage', onChanged);
+    };
+  }, [refresh]);
+  useEffect(() => { if (open) refresh(); }, [open, refresh]);
 
   useEffect(() => {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
@@ -73,7 +85,7 @@ export default function NotificationsBell() {
             position: 'absolute', top: -2, right: -2, background: '#DC143C', color: '#fff',
             fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 9,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',
-          }}>{unread}</span>
+          }}>{unread > 99 ? '99+' : unread}</span>
         )}
       </button>
 

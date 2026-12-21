@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom';
 import { Tv, BookOpen, Heart, Compass, LayoutDashboard, CalendarDays } from 'lucide-react';
 import { motion } from 'framer-motion';
+import BrandLogo from './BrandLogo';
 
 const navItems = [
   { path: '/dashboard', label: 'الإحصائيات', icon: LayoutDashboard },
@@ -19,8 +20,8 @@ export default function Sidebar() {
       {/* Logo */}
       <div className="h-14 flex items-center px-6 border-b border-border/30">
         <div>
-          <h1 className="text-xl font-black text-neon">My Zord</h1>
-          <p className="text-[10px] text-muted-foreground/50 -mt-0.5">أرشيفك الأنمي المنفعد</p>
+          <BrandLogo size={34} />
+          <p className="text-[10px] text-muted-foreground/50 mt-1">أرشيفك الأنمي المنفعد</p>
         </div>
       </div>
 

@@ -8,6 +8,7 @@ import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
 import AccountSheet from '@/components/accounts/AccountSheet';
 import { useLang } from '@/lib/i18n';
+import BrandLogo from '@/components/BrandLogo';
 
 // Static (path, labelKey, subKey) rows -- translated with t() at render time.
 const DRAWER_ITEMS = [
@@ -67,8 +68,8 @@ export default function SystemDrawer({ open, onClose }) {
             {/* Header */}
             <div className="flex items-center justify-between px-5 pt-12 pb-6 border-b border-border/20">
               <div>
-                <p className="text-xl font-black"><span style={{ color: "#fff" }}>My </span><span style={{ color: "#DC143C" }}>Zord</span></p>
-                <p className="text-[10px] text-muted-foreground mt-0.5">{t('drawer.system')}</p>
+                <BrandLogo size={34} />
+                <p className="text-[10px] text-muted-foreground mt-1">{t('drawer.system')}</p>
               </div>
               <button
                 onClick={onClose}

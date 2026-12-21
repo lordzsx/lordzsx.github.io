@@ -1,18 +1,25 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper, Search } from 'lucide-react';
+import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper, Compass } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
-// RTL layout: right→left = الرئيسية | الأخبار | الأحدث | المكتبة | الجدول | المواسم
-// (order stays the same in LTR too -- it just reads left→right instead)
+const ACCENT = '#DC143C';
+
+// Home sits in the middle of the bar. The remaining destinations keep their
+// natural reading order around it: browsing, news and updates on one side,
+// the library, schedule and seasons on the other.
 const NAV = [
-  { path: '/',        key: 'nav.home', icon: HomeIcon },
-  { path: '/discover', key: 'nav.discover', icon: Search },
-  { path: '/news',    key: 'nav.news', icon: Newspaper },
-  { path: '/latest',  key: 'nav.latest', icon: Zap },
-  { path: '/library', key: 'nav.library', icon: BookOpen },
-  { path: '/schedule',key: 'nav.schedule', icon: CalendarDays },
-  { path: '/seasons', key: 'nav.seasons', icon: Layers },
+  { path: '/discover', key: 'nav.discover', icon: Compass },
+  { path: '/news',     key: 'nav.news',     icon: Newspaper },
+  { path: '/latest',   key: 'nav.latest',   icon: Zap },
+  { path: '/',         key: 'nav.home',     icon: HomeIcon, home: true },
+  { path: '/library',  key: 'nav.library',  icon: BookOpen },
+  { path: '/schedule', key: 'nav.schedule', icon: CalendarDays },
+  { path: '/seasons',  key: 'nav.seasons',  icon: Layers },
 ];
+
+function isActivePath(pathname, path) {
+  return pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
+}
 
 export default function ContentNav() {
   const { pathname } = useLocation();
@@ -25,29 +32,65 @@ export default function ContentNav() {
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40"
         style={{ background: 'hsl(var(--background) / 0.98)', borderTop: '1px solid hsl(var(--border) / 0.6)', paddingBottom: 'var(--safe-bottom)' }}
       >
-        <div className="flex items-stretch h-16">
+        <div className="flex items-stretch h-[70px] px-1">
           {NAV.map((item) => {
-            const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path + '/'));
+            const active = isActivePath(pathname, item.path);
             const Icon = item.icon;
+            if (item.home) {
+              return (
+                <Link
+                  key={item.path}
+                  to={item.path}
+                  aria-current={active ? 'page' : undefined}
+                  className="relative flex flex-col items-center justify-center flex-1 min-w-0"
+                  style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
+                >
+                  <span
+                    className="relative -mt-4 flex items-center justify-center w-[50px] h-[50px] rounded-[19px] transition-all duration-200 active:scale-95"
+                    style={{
+                      background: active
+                        ? 'linear-gradient(145deg, #ff4057 0%, #d31333 55%, #9d0b25 100%)'
+                        : 'linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.035))',
+                      border: active ? '1px solid rgba(255,255,255,0.34)' : '1px solid rgba(255,255,255,0.12)',
+                      boxShadow: active
+                        ? '0 12px 26px -10px rgba(220,20,60,0.95), inset 0 1px 0 rgba(255,255,255,0.38)'
+                        : '0 8px 18px -12px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.12)',
+                    }}
+                  >
+                    {active && (
+                      <span className="absolute inset-0 rounded-[19px] opacity-50 blur-lg pointer-events-none"
+                        style={{ background: ACCENT }} />
+                    )}
+                    <Icon size={23} strokeWidth={active ? 2.4 : 1.8}
+                      style={{ color: active ? '#fff' : 'rgba(255,255,255,0.58)', position: 'relative' }} />
+                    {active && <span className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white" />}
+                  </span>
+                  <span
+                    className={`mt-0.5 text-[9.5px] leading-none ${active ? 'font-black' : 'font-bold'}`}
+                    style={{ color: active ? '#fff' : 'rgba(255,255,255,0.48)' }}
+                  >
+                    {t(item.key)}
+                  </span>
+                </Link>
+              );
+            }
             return (
               <Link
                 key={item.path}
                 to={item.path}
+                aria-current={active ? 'page' : undefined}
                 className="flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 active:bg-white/5 transition-colors"
                 style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
               >
-                <span className="flex items-center justify-center w-11 h-7 rounded-full transition-all"
-                  style={isActive ? { background: 'rgb(var(--neon-rgb) / 0.14)' } : {}}>
-                  <Icon
-                    size={21}
-                    strokeWidth={isActive ? 2.2 : 1.6}
-                    style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.4)' }}
-                  />
-                </span>
                 <span
-                  className={`text-[10px] ${isActive ? 'font-black' : 'font-medium'}`}
-                  style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)' }}
+                  className="flex items-center justify-center w-11 h-7 rounded-full transition-all"
+                  style={active ? { background: 'rgb(var(--neon-rgb) / 0.14)' } : {}}
                 >
+                  <Icon size={21} strokeWidth={active ? 2.2 : 1.6}
+                    style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.4)' }} />
+                </span>
+                <span className={`text-[9.5px] ${active ? 'font-black' : 'font-medium'}`}
+                  style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)' }}>
                   {t(item.key)}
                 </span>
               </Link>
@@ -62,25 +105,42 @@ export default function ContentNav() {
         style={{ background: 'rgba(0,0,0,0.96)', top: 'var(--header-offset)' }}
       >
         {NAV.map((item) => {
-          const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path + '/'));
+          const active = isActivePath(pathname, item.path);
           const Icon = item.icon;
+          if (item.home) {
+            return (
+              <Link
+                key={item.path}
+                to={item.path}
+                title={t(item.key)}
+                aria-current={active ? 'page' : undefined}
+                className="relative flex items-center justify-center w-12 h-12 rounded-2xl transition-all active:scale-95"
+                style={{
+                  background: active
+                    ? 'linear-gradient(145deg, #ff4057 0%, #d31333 55%, #9d0b25 100%)'
+                    : 'linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03))',
+                  border: active ? '1px solid rgba(255,255,255,0.32)' : '1px solid rgba(255,255,255,0.1)',
+                  boxShadow: active ? '0 10px 24px -10px rgba(220,20,60,0.95)' : 'inset 0 1px 0 rgba(255,255,255,0.1)',
+                }}
+              >
+                <Icon size={23} strokeWidth={active ? 2.4 : 1.8}
+                  style={{ color: active ? '#fff' : 'rgba(255,255,255,0.58)' }} />
+              </Link>
+            );
+          }
           return (
             <Link
               key={item.path}
               to={item.path}
               title={t(item.key)}
+              aria-current={active ? 'page' : undefined}
               className="flex flex-col items-center gap-1 p-2 rounded-2xl w-full mx-1 transition-all"
-              style={isActive ? { background: 'rgb(var(--neon-rgb) / 0.08)' } : {}}
+              style={active ? { background: 'rgb(var(--neon-rgb) / 0.08)' } : {}}
             >
-              <Icon
-                size={22}
-                strokeWidth={1.5}
-                style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }}
-              />
-              <span
-                className="text-[8px] font-bold text-center leading-tight"
-                style={{ color: isActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}
-              >
+              <Icon size={22} strokeWidth={1.5}
+                style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }} />
+              <span className="text-[8px] font-bold text-center leading-tight"
+                style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}>
                 {t(item.key)}
               </span>
             </Link>

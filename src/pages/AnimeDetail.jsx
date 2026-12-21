@@ -31,9 +31,11 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 const loadVideoPlayer = () => import('../components/VideoPlayer');
 const loadMangaReader = () => import('../components/MangaReader');
 const loadSmartSource = () => import('../components/SmartSource');
+const loadYouTubePlayer = () => import('../components/YouTubePlayer');
 const VideoPlayer = lazy(loadVideoPlayer);
 const MangaReader = lazy(loadMangaReader);
 const SmartSource = lazy(loadSmartSource);
+const YouTubePlayer = lazy(loadYouTubePlayer);
 const OverlayFallback = () => (
   <div className="fixed inset-0 z-[90] bg-black flex items-center justify-center">
     <div className="w-8 h-8 rounded-full border-2 border-white/20 border-t-white animate-spin" />
@@ -229,6 +231,7 @@ export default function AnimeDetail({ immersive = null }) {
   const [chaptersError, setChaptersError]   = useState(null);
   const [officialEpisodes, setOfficialEpisodes] = useState([]);
   const [officialLinks, setOfficialLinks] = useState([]);
+  const [ytIndex, setYtIndex] = useState(null);
   const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
   // Chapter language: chosen inside the reader / Settings; "auto" follows the app language.
   const [chLang, setChLang] = useState(chapterLang);
@@ -281,6 +284,8 @@ export default function AnimeDetail({ immersive = null }) {
     setMdxTitle('');
     setMdxChapters([]);
     setChaptersError(null);
+    setYtIndex(null);
+    setSourceOpen(null);
 
     const endpoint = isAnime
       ? `/anime/${id}`
@@ -456,6 +461,12 @@ export default function AnimeDetail({ immersive = null }) {
         if (!match) throw new Error(t('animeDetail.chapters.notFoundError'));
         setMdxId(match.id);
         setMdxTitle(mangaTitles(match.attributes).primary);
+        // MangaDex publishes the official last chapter even when it has no
+        // upload for every number. Use it as a floor for the complete list.
+        const last = Number(match?.attributes?.lastChapter);
+        if (Number.isFinite(last) && last > 0) {
+          setLatestCh(prev => Math.max(Number(prev) || 0, last));
+        }
         return getMangaDexChaptersAll(match.id, ['ar', 'en']).then(async (chapters) => {
           const readable = chapters.some(c => c.pages > 0 && !c.externalUrl);
           if (readable) return chapters;
@@ -649,6 +660,14 @@ export default function AnimeDetail({ immersive = null }) {
       duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
     });
     setCurEp(n);
+    // A licensed YouTube episode plays in the native YouTube player instead
+    // of sending the viewer to an external site.
+    const officialIndex = officialEpisodes.findIndex(e => Number(e.n) === Number(n) && e.videoId);
+    if (officialIndex >= 0) {
+      setYtIndex(officialIndex);
+      setSourceOpen(null);
+      return;
+    }
     setRequestedEp({ ep: n, n: Date.now() });
     const match = animeSourceMap.get(Number(n));
     const ordered = orderSources(otherSourcesFor('anime'), chLang);
@@ -669,13 +688,22 @@ export default function AnimeDetail({ immersive = null }) {
       // instead of replacing the page with an empty source overlay.
       setSourceOpen(null);
     }
-  }, [animeSourceMap, chLang, id, navigate, immersive]);
+  }, [animeSourceMap, chLang, id, navigate, immersive, officialEpisodes]);
 
   useEffect(() => {
     if (!deepEpisode || deepEpisodeOpened.current) return;
     deepEpisodeOpened.current = true;
     openEpisode(deepEpisode);
   }, [deepEpisode, openEpisode]);
+
+  // The official playlist can resolve after the first open. When it does, a
+  // deep-linked episode upgrades from the external fallback to the in-app
+  // YouTube player instead of staying on an "open the site" screen.
+  useEffect(() => {
+    if (!deepEpisode || !officialEpisodes.length) return;
+    const idx = officialEpisodes.findIndex(e => Number(e.n) === Number(deepEpisode) && e.videoId);
+    if (idx >= 0) setYtIndex(idx);
+  }, [deepEpisode, officialEpisodes]);
 
   // MangaDex often has a chapter row with no pages (DMCA / missing upload).
   // In that case, read the same numbered chapter from the public sources
@@ -1011,7 +1039,11 @@ export default function AnimeDetail({ immersive = null }) {
   // (tab switches, library marks, scroll-driven state) on long works. They are
   // above the early returns so the hook order never changes.
   const hasSequel = useMemo(() => hasSequelRelation(bundle), [bundle]);
-  const chapterTotal = Number(bundle?.chapters) || Number(item?.chapters) || 0;
+  const chapterTotal = Math.max(
+    Number(bundle?.chapters) || 0,
+    Number(item?.chapters) || 0,
+    Number(latestCh) || 0,
+  );
   const chapterLabels = useMemo(() => (
     !isAnime
       ? buildChapterLabels({ chapters: readingList, total: chapterTotal, status: bundle?.status || item?.status, hasSequel })
@@ -1506,6 +1538,30 @@ export default function AnimeDetail({ immersive = null }) {
       {/* ── Modals ── */}
       <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
+
+      {ytIndex != null && officialEpisodes[ytIndex] && (
+        <Suspense fallback={<OverlayFallback />}>
+          <YouTubePlayer
+            episodes={officialEpisodes}
+            index={ytIndex}
+            malId={String(id)}
+            title={getDisplayTitle(titleItem)}
+            onIndex={(i) => {
+              setYtIndex(i);
+              const ep = officialEpisodes[i];
+              if (ep?.n != null) {
+                setCurEp(ep.n);
+                ensureContinue({
+                  type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
+                  imageUrl: getBestImage(item?.images), unit: 'episode', number: ep.n, time: 0,
+                  duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+                });
+              }
+            }}
+            onClose={() => setYtIndex(null)}
+          />
+        </Suspense>
+      )}
 
       {sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
         <Suspense fallback={<OverlayFallback />}>

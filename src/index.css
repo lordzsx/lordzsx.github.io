@@ -37,7 +37,7 @@
     --safe-left: env(safe-area-inset-left, 0px);
     --safe-right: env(safe-area-inset-right, 0px);
     --header-h: 56px;
-    --bottomnav-h: 64px;
+    --bottomnav-h: 70px;
     --header-offset: calc(var(--safe-top) + var(--header-h));
     --bottomnav-offset: calc(var(--safe-bottom) + var(--bottomnav-h));
     --sidebar-background: 0 0% 4%;

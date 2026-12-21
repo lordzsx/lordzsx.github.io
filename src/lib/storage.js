@@ -16,6 +16,7 @@ import {
   saveWatchProgress, getWatchProgress, clearAccountCache, dbItemToLocal,
 } from './userStore';
 import { scopedMigrate } from './accountScope';
+import { dedupeNotifications } from './notificationDedupe';
 
 // ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
 // Scoped per account (see accountScope.js) so this local cache never shows
@@ -460,33 +461,42 @@ export function importData(file) {
 
 // ─── Notifications (local only) ───────────────────────────────────────────────
 
+function emitNotificationsChanged() {
+  try { window.dispatchEvent(new Event('zord_notifications_changed')); } catch { /* ignore */ }
+}
+
 export function getNotifications() {
   const raw = localStorage.getItem(scopedMigrate('myzord_notifications'));
   if (!raw) return [];
   try {
-    return JSON.parse(raw).filter(n => !isBlockedNotification(n));
+    return dedupeNotifications(JSON.parse(raw).filter(n => !isBlockedNotification(n)));
   } catch { return []; }
 }
 
 export function addNotification(notif) {
   if (isBlockedNotification(notif)) return;
   const notifications = getNotifications();
-  notifications.unshift({ ...notif, id: Date.now().toString(), read: false, createdAt: new Date().toISOString() });
-  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(notifications.slice(0, 50)));
+  const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  notifications.unshift({ ...notif, id, read: false, createdAt: new Date().toISOString() });
+  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  emitNotificationsChanged();
 }
 
 export function markAllRead() {
   const notifications = getNotifications().map(n => ({ ...n, read: true }));
-  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(notifications));
+  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  emitNotificationsChanged();
 }
 
 export function deleteNotification(id) {
   const notifications = getNotifications().filter(n => n.id !== id);
   localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(notifications));
+  emitNotificationsChanged();
 }
 
 export function clearAllNotifications() {
   localStorage.removeItem(scopedMigrate('myzord_notifications'));
+  emitNotificationsChanged();
 }
 
 // ─── Clear account-specific data on logout ────────────────────────────────────

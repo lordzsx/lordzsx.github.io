@@ -77,12 +77,17 @@ function releaseMs(p) {
   return isNaN(d) ? 0 : d;
 }
 function seasonNum(t) {
-  const m = String(t || '').match(/(?:season|part|cour)\s*(\d+)/i);
+  const m = String(t || '').match(/(?:season|part|cour|موسم|جزء)\s*(\d+)/i);
   return m ? parseInt(m[1], 10) : 0;
 }
-// Parts ordered by official release date (never by the order the user added
-// them): real release date first, then season/part number, then add order.
+// Story order first (AniList's prequel/sequel timeline), then official release
+// date, then season/part number, then the order the user added the work.
 function partOrder(a, b) {
+  const ta = Number(a.timelineIndex);
+  const tb = Number(b.timelineIndex);
+  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
+  if (Number.isFinite(ta) && !Number.isFinite(tb)) return -1;
+  if (!Number.isFinite(ta) && Number.isFinite(tb)) return 1;
   const ra = releaseMs(a), rb = releaseMs(b);
   if (ra && rb && ra !== rb) return ra - rb;
   const sa = seasonNum(a.title), sb = seasonNum(b.title);
@@ -222,7 +227,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
                 {sections.map(sec => (
                   <div key={sec.bucket} className="mb-3">
                     <p className="text-[10px] font-black mb-1.5" style={{ color: accentColor }}>{sec.label}</p>
-                    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    <div dir="ltr" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                       {sec.items.map((item, i) => (
                         <SelectableItemCard
                           key={item.id}

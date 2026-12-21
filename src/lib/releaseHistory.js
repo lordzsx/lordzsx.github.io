@@ -11,6 +11,45 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.2',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'زر الرئيسية أصبح في منتصف الشريط بتصميم جديد، والإشعارات تعرض الأحدث فقط لكل عمل مع رقم ظاهر دائماً، وقوائم الفصول والحلقات أصبحت أكمل وأكثر تشغيلاً داخل التطبيق.',
+      en: 'Home now sits in the center with a new emblem, notifications keep only the latest release per work with a visible count, and chapter/episode lists are more complete and play in-app.',
+    },
+    features: {
+      ar: [
+        'زر الرئيسية في منتصف الشريط الرئيسي بتصميم دائري متدرج أوضح، مع شعار موحّد ومحسّن في الهيدر والقائمة الجانبية.',
+        'تمت إزالة زر «اكتشف» من نافذة البحث العلوية، وبقي البحث نفسه يعمل كما هو.',
+        'أجزاء السلسلة داخل بطاقة العمل والبطاقة المجمعة تُرتّب حسب تسلسل القصة (الموسم الأول ثم الثاني…)، ثم تاريخ الإصدار عند غياب تسلسل واضح.',
+        'الإشعارات أصبحت بلا حد، وتُبقي أحدث فصل أو حلقة فقط لكل عمل بدل تراكم التنبيهات القديمة.',
+        'رقم الإشعارات غير المقروءة يظهر فور فتح التطبيق بدون الحاجة لفتح قائمة الإشعارات، ويعرض 99+ عند تجاوز المئة.',
+        'قائمة الفصول تستخدم آخر رقم فصل رسمي من MangaDex كحد أدنى، فتظهر كل الفصول حتى التي لا يوجد لها رفع داخل التطبيق.',
+        'الحلقات الرسمية من قنوات YouTube المرخّصة تُفتح في مشغل YouTube داخل التطبيق بدل طلب فتح الموقع.',
+      ],
+      en: [
+        'Home is centered in the main bar with a clearer gradient emblem, plus a unified refreshed brand mark in the header and drawer.',
+        'The Discover button was removed from the top search sheet while search itself stays unchanged.',
+        'Series parts in work cards and franchise folders follow story order (season 1, season 2, …), then release date when no story order exists.',
+        'Notifications are unlimited and keep only the newest chapter/episode alert per work instead of piling up old ones.',
+        'The unread notification count appears as soon as the app opens without opening the bell, and shows 99+ above one hundred.',
+        'The chapter list uses MangaDex\'s official last chapter as a floor, so every chapter number stays visible even without an in-app upload.',
+        'Licensed YouTube episodes open in the in-app YouTube player instead of asking the viewer to leave the site.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'إغلاق أي نافذة مشاهدة أو قارئ عند تغيير العمل.',
+        'تحسين عرض الأجزاء داخل مجلد السلسلة وترتيبها بعد إضافة أجزاء جديدة.',
+      ],
+      en: [
+        'Closing any viewer or reader when the work changes.',
+        'Improved part layout and ordering inside a franchise folder after adding new parts.',
+      ],
+    },
+  },
+  {
     version: '2.13.1',
     date: '2026-12-21',
     status: 'published',
