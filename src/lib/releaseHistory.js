@@ -11,6 +11,31 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.14.1',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'تحسين ألوان وشارات حالة العمل، وإعادة بناء قائمة البرجر بالكامل مع كل الصفحات والأقسام، وتحويل شريط التنقل السفلي إلى طبقة ثابتة تُحدّث الصفحة نفسها دون أن تُعاد معها.',
+      en: 'Richer work-status badges, a completely rebuilt side menu with every page and section, and a persistent bottom bar that refreshes the page beneath it without remounting itself.',
+    },
+    features: {
+      ar: [
+        'شارة حالة العمل أصبحت أوضح: أخضر متوهج للمستمر، كهرماني للمتوقف، فضي للمكتمل، أزرق للقادم، ووردي للملغي، مع أيقونة وتدرّج وهالة لكل حالة.',
+        'قائمة البرجر الجديدة مقسّمة إلى: اكتشف، مكتبتك، حسابك، والمزيد — وتضم الرئيسية والاستكشاف والأحدث والأخبار والمكتبة والأنمي والمانجا والمفضلة والجدول والمواسم والملف والنشاط والإشعارات والإعدادات وChrono Drop وكل السنوات وعن التطبيق.',
+        'بطاقة حساب أعلى القائمة، وزر تبديل الحساب، وبحث سريع، وروابط مباشرة لأقسام التواصل والشروط والخصوصية والمساعدة والمصادر.',
+        'شريط التنقل السفلي أصبح طبقة ثابتة فوق الصفحة: الضغط على أي وجهة يحدّث الصفحة نفسها ويعيد تحميلها، بينما يبقى الشريط نفسه دون إعادة تركيب.',
+        'الضغط على تبويب الصفحة الحالية يعيد تحديثها أيضاً ويعيد التمرير إلى الأعلى بدل أن يكون بلا استجابة.',
+      ],
+      en: [
+        'Work-status badges are clearer: glowing green for ongoing, amber for hiatus, silver for finished, blue for upcoming and rose for cancelled, each with an icon, gradient and glow.',
+        'The rebuilt side menu is grouped into Explore, Your library, Your account and More, covering Home, Discover, Latest, News, Library, Anime, Manga, Favorites, Schedule, Seasons, Profile, Activity, Notifications, Settings, Chrono Drop, All years and About.',
+        'An account card at the top, account switching, quick search, and direct links to Contact, Terms, Privacy, Help and Sources.',
+        'The bottom navigation is now a fixed layer above the page: tapping a destination refreshes the page itself while the bar stays mounted.',
+        'Tapping the current tab refreshes it too and scrolls back to the top instead of doing nothing.',
+      ],
+    },
+  },
+  {
     version: '2.14.0',
     date: '2026-12-21',
     status: 'published',

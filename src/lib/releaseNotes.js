@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.14.0';
+export const APP_VERSION = '2.14.1';
 export const APP_RELEASE_DATE = '2026-12-21';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'شريط علوي جديد ببحث موحّد، صفحة «الأحدث» أذكى، وملخصات عربية تظهر فوراً دون نص إنجليزي مؤقت',
-  en: 'A new top bar with unified search, a smarter Latest page, and Arabic summaries that appear immediately without an English placeholder',
+  ar: 'ألوان أوضح لحالة العمل، قائمة جانبية جديدة تضم كل الصفحات والأقسام، وبار سفلي ثابت يحدّث الصفحة من دونه',
+  en: 'Clearer work-status colors, a rebuilt side menu with every page and section, and a fixed bottom bar that refreshes the page beneath it',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
