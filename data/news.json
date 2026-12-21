@@ -1,7 +1,72 @@
 {
-  "last_updated": "2026-12-21T00:20:43+03:00",
-  "last_checked": "2026-12-21T00:20:43+03:00",
+  "last_updated": "2026-12-21T07:55:35+03:00",
+  "last_checked": "2026-12-21T07:55:35+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
+      "summary": "أُعلن رسمياً عن تحويل A Reincarnated Witch Spells Doom إلى أنمي بعنوان Tensei Majo wa Horobi wo Tsugeru. الموعد المتوقع: 2027. الاستوديو: Atelier Peuplier.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220876",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220876-mCg4KLavD4zN.jpg",
+      "published_at": "2026-12-21T07:51:50+03:00",
+      "work": {
+        "malId": "65693",
+        "type": "anime",
+        "title": "Tensei Majo wa Horobi wo Tsugeru"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Yami Shibai 18",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Yami Shibai 17 بعنوان Yami Shibai 18. الموعد المتوقع: 2027/1. الاستوديو: ILCA.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220875",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220875-Ip8ELtWlhtkT.jpg",
+      "published_at": "2026-12-21T07:51:50+03:00",
+      "work": {
+        "malId": "65692",
+        "type": "anime",
+        "title": "Yami Shibai 18"
+      }
+    },
+    {
+      "headline": "العرض المسرحي لأنمي Hunter x Hunter يطرح ملصقات جديدة لآرك نمل الكيميرا",
+      "summary": "كشف القائمون على العرض المسرحي الرابع لمشروع Hunter x Hunter عن ثمانية ملصقات ترويجية جديدة تستعرض شخصيات آرك نمل الكيميرا. يأتي ذلك في إطار التحضيرات الجارية لانطلاق العرض المباشر في شهر يناير 2027.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/hunter-x-hunter-chimera-ant-arc-stage-play-reveals-8-new-visuals-ahead-of-january-2027-premiere/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx136-gj0bbCpDNrKG.jpg",
+      "published_at": "2026-12-21T04:42:45+00:00",
+      "work": {
+        "malId": "136",
+        "type": "anime",
+        "title": "Hunter x Hunter"
+      }
+    },
+    {
+      "headline": "أنمي Black Clover يستعرض ملخص الحلقة الأخيرة للموسم الثاني ويعلن تعديل موعد بثها",
+      "summary": "طرح الأنمي التلفزيوني Black Clover الصور الترويجية وملخص الحلقة الثالثة عشرة والأخيرة من الموسم الثاني. كما أعلن القائمون على العمل عن تغيير طفيف في توقيت بث الحلقة المقرر عرضها في 26 ديسمبر.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/black-clover-season-2-reveals-episode-13-finale-preview-confirms-december-26-broadcast-time-change/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97940-fyh8o7gNbha0.png",
+      "published_at": "2026-12-21T03:43:17+00:00",
+      "work": {
+        "malId": "34572",
+        "type": "anime",
+        "title": "Black Clover"
+      }
+    },
+    {
+      "headline": "مؤدي الأصوات تاسوكو هاتاناكا يحتفل بالذكرى العاشرة لانطلاقته الغنائية بكريب خاص",
+      "summary": "نشرت القناة الرسمية لمؤدي الأصوات تاسوكو هاتاناكا مقطع فيديو خاصاً يوثق مسيرته الموسيقية الممتدة لعشر سنوات. يأتي هذا الفيديو ضمن مشروع احتفالي متكامل يتوج بإطلاق ألبومه الغنائي الأول في مارس 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/voice-actor-tasuku-hatanaka-10th-anniversary-artist-debut-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/b0ac9a3056/tasuku-hatanaka-10th-anniversary-video.jpg",
+      "published_at": "2026-12-21T00:44:00+00:00"
+    },
     {
       "headline": "الإعلان عن اقتباس أنمي: Black Night Parade",
       "summary": "أُعلن رسمياً عن تحويل Black Night Parade إلى أنمي بعنوان Black Night Parade. الموعد المتوقع: 2027. الاستوديو: LIDENFILMS.",
@@ -282,6 +347,20 @@
       }
     },
     {
+      "headline": "الموسم الثاني من أنمي Akane-banashi يستعرض أغانيبه في العرض الترويجي الرئيسي",
+      "summary": "كشف القائمون على أنمي Akane-banashi عن العرض الترويجي الرئيسي لموسمه الثاني المرتقب. ويسلط الفيديو الجديد الضوء على شارتي البداية والنهاية المقرر استخدامهما خلال أحداث الموسم القادم.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/akane-banashi-season-2-reveals-main-trailer-featuring-theme-songs/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx196935-RnLWBsEvNp8M.jpg",
+      "published_at": "2026-12-20T09:45:33+00:00",
+      "work": {
+        "malId": "62164",
+        "type": "anime",
+        "title": "Akane-banashi"
+      }
+    },
+    {
       "headline": "الإعلان عن فيلم الأنمي القادم One Piece Film God Valley",
       "summary": "أعلنت فعالية Jump Festa 2027 عن فيلم الأنمي الجديد المرتقب One Piece Film God Valley، مع تحديد موعد عرضه في صالات السينما اليابانية في السادس من أغسطس عام 2027. كما تم الكشف عن عرض تشويقي خاص وملصق بصري برفقة طاقم العمل الرئيسي للفيلم.",
       "category": "أفلام",
@@ -395,6 +474,20 @@
         "malId": "59597",
         "type": "anime",
         "title": "WITCH WATCH"
+      }
+    },
+    {
+      "headline": "تحديد موعد انطلاق عرض الموسم الرابع من أنمي SPY x FAMILY في أكتوبر 2027",
+      "summary": "أُعلن رسمياً خلال حدث جامب فيستا 2027 عن انطلاق عرض الموسم الرابع من سلسلة SPY x FAMILY في شهر أكتوبر 2027. كما شهد الحدث الكشف عن ملصق تشويقي جديد ورسمة احتفالية خاصة بالإعلان.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/spy-x-family-anime-season-4-october-2027-movie-2-winter-2027-release",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/1424d8f7f2/spy-x-family-season-3.jpg",
+      "published_at": "2026-12-20T05:40:00+00:00",
+      "work": {
+        "malId": "50265",
+        "type": "anime",
+        "title": "SPY x FAMILY"
       }
     },
     {
@@ -2333,99 +2426,6 @@
         "type": "anime",
         "title": "The Seven Knights of the Marronnier Kingdom"
       }
-    },
-    {
-      "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
-      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Crayon Shin-chan: Kikikaikai! Ora no Youkai Vacation بعنوان Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World. الموعد المتوقع: 2027. الاستوديو: Shin-Ei Animation.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220953",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220953-U9xvlve7YG68.jpg",
-      "published_at": "2026-12-12T17:17:31+03:00",
-      "work": {
-        "malId": "65703",
-        "type": "anime",
-        "title": "Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World"
-      }
-    },
-    {
-      "headline": "الإعلان عن اقتباس أنمي: 25-ji, Akasaka de",
-      "summary": "أُعلن رسمياً عن تحويل At 25:00 in Akasaka إلى أنمي بعنوان 25-ji, Akasaka de. الموعد المتوقع: 2027.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220269",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220269-HkwvRSQRNxGl.png",
-      "published_at": "2026-12-12T17:17:31+03:00",
-      "work": {
-        "malId": "65551",
-        "type": "anime",
-        "title": "25-ji, Akasaka de"
-      }
-    },
-    {
-      "headline": "أنمي جديد معلن عنه: The Platinum Tower",
-      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: The Platinum Tower. الاستوديو: L² Studio.",
-      "category": "أنمي",
-      "source_name": "AniList",
-      "source_url": "https://anilist.co/anime/220268",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220268-5OAhFdJvgBrD.jpg",
-      "published_at": "2026-12-12T17:17:31+03:00",
-      "work": {
-        "malId": "65524",
-        "type": "anime",
-        "title": "The Platinum Tower"
-      }
-    },
-    {
-      "headline": "الإعلان رسمياً عن اقتباس مانغا Girl Meets Rock لأنمي متلفز",
-      "summary": "أعلنت شركة أنيبلكس عن تحويل مانغا الموسيقى والويب الشهيرة Girl Meets Rock! إلى مسلسل أنمي متلفز سيبدأ عرضه في يوليو 2027. وسيتولى استوديو A-1 Pictures بالتعاون مع استوديو Psyde Kick إنتاج العمل تحت إدارة المخرج تاكايوكي كيكوتشي.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75047425?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797056655-398c1420a5f0a55834389af0b006f21e.jpeg",
-      "published_at": "2026-12-12T15:00:02+00:00",
-      "work": {
-        "malId": "65712",
-        "type": "anime",
-        "title": "Futsuu no Keionbu"
-      }
-    },
-    {
-      "headline": "الكشف عن موعد انطلاق الموسم الثاني لأنمي The Cat and the Dragon وطاقم العمل",
-      "summary": "أعلن الموقع الرسمي لأنمي The Cat and the Dragon عن موعد عرض الموسم الثاني في التاسع من يناير المقبل. كما شهد الإعلان الترويجي الجديد الكشف عن انضمام أسماء جديدة لطاقم الدبلجة وشارة الشارة الختامية للعمل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75047797?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797072660-c90ec44acd196c1e59d7697865dfd3c8.jpeg",
-      "published_at": "2026-12-12T10:53:35+00:00",
-      "work": {
-        "malId": "61048",
-        "type": "anime",
-        "title": "The Cat and the Dragon"
-      }
-    },
-    {
-      "headline": "الموسم الثاني لأنمي The Unwanted Undead Adventurer ينطلق في أبريل",
-      "summary": "أعلن الموقع الرسمي لأنمي The Unwanted Undead Adventurer عن تحديد شهر أبريل من عام 2027 موعداً رسمياً لانطلاق الموسم الثاني. كما رافق الإعلان كشف النقاب عن ملصق تشويقي جديد ومقطع يستعرض ملخصاً لأبرز محطات الموسم الأول من المغامرة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/12/the-unwanted-undead-adventurer-season-2-anime-april-2027-release-date-teaser-visual",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/bbd2c911d0/the-unwanted-undead-adventurer-season-1-recap-trailer.jpg",
-      "published_at": "2026-12-12T09:31:00+00:00",
-      "work": {
-        "malId": "51648",
-        "type": "anime",
-        "title": "The Unwanted Undead Adventurer"
-      }
-    },
-    {
-      "headline": "مجلة كونو مانغا غا سوغوي تكشف قوائم أفضل أعمال 2027",
-      "summary": "كشفت مجلة Kono Manga ga Sugoi السنوية عن قوائم أفضل أعمال المانغا لعام 2027 بحسب استطلاعات جمهور القراء في اليابان. وتصدرت مانغا 999-goushitsu قائمة الأعمال المفضلة لدى فئة الذكور تلتها مجموعة من العناوين البارزة في الساحة الأدبية.",
-      "category": "مانغا",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75047616?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797065152-4e93c24ce1b97b09fcab6e337596f703.jpeg",
-      "published_at": "2026-12-12T08:48:30+00:00"
     }
   ]
 }
