@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper,
-  Compass, LayoutGrid, User, X,
+  Compass, LayoutGrid, X, ChevronLeft,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
@@ -29,8 +29,9 @@ const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[3], NAV[4], {
   path: '__more', key: 'nav.more', icon: LayoutGrid, more: true,
 }];
 const MOBILE_MORE = [
-  NAV[1], NAV[5], NAV[6],
-  { path: '/profile', key: 'nav.profile', icon: User },
+  { ...NAV[1], descKey: 'nav.news.desc', accent: '#8B5CF6' },
+  { ...NAV[5], descKey: 'nav.schedule.desc', accent: '#F59E0B' },
+  { ...NAV[6], descKey: 'nav.seasons.desc', accent: '#22C55E' },
 ];
 
 function isActivePath(pathname, path) {
@@ -165,7 +166,7 @@ export default function ContentNav() {
             </button>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          <div className="space-y-2">
             {MOBILE_MORE.map((item) => {
               const active = isActivePath(pathname, item.path);
               const Icon = item.icon;
@@ -174,27 +175,33 @@ export default function ContentNav() {
                   key={item.path}
                   to={item.path}
                   aria-current={active ? 'page' : undefined}
-                  className="flex min-w-0 items-center gap-2.5 rounded-2xl border p-2.5 transition-transform duration-150 active:scale-[0.98]"
+                  className="group flex min-w-0 items-center gap-3 rounded-2xl border p-3 transition-transform duration-150 active:scale-[0.985]"
                   style={{
-                    background: active ? 'rgba(220,20,60,0.12)' : 'rgba(255,255,255,0.035)',
-                    borderColor: active ? 'rgba(255,90,110,0.30)' : 'rgba(255,255,255,0.06)',
+                    background: active
+                      ? `linear-gradient(135deg, ${item.accent}26, rgba(255,255,255,0.03))`
+                      : 'rgba(255,255,255,0.035)',
+                    borderColor: active ? `${item.accent}66` : 'rgba(255,255,255,0.06)',
                   }}
                 >
                   <span
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
+                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
                     style={{
-                      background: active ? 'rgba(220,20,60,0.16)' : 'rgba(255,255,255,0.05)',
-                      color: active ? ACCENT_LIGHT : 'rgba(255,255,255,0.48)',
+                      background: `${item.accent}1f`,
+                      color: active ? item.accent : `${item.accent}cc`,
+                      boxShadow: active ? `0 0 18px -8px ${item.accent}` : 'none',
                     }}
                   >
-                    <Icon size={17} strokeWidth={active ? 2.2 : 1.7} />
+                    <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
                   </span>
-                  <span
-                    className={`truncate text-[11px] ${active ? 'font-black' : 'font-bold'}`}
-                    style={{ color: active ? '#fff' : 'rgba(255,255,255,0.62)' }}
-                  >
-                    {t(item.key)}
+                  <span className="min-w-0 flex-1">
+                    <span className={`block truncate text-[12px] ${active ? 'font-black' : 'font-bold'}`} style={{ color: active ? '#fff' : 'rgba(255,255,255,0.78)' }}>
+                      {t(item.key)}
+                    </span>
+                    <span className="mt-0.5 block truncate text-[9.5px] font-medium" style={{ color: 'rgba(255,255,255,0.36)' }}>
+                      {t(item.descKey)}
+                    </span>
                   </span>
+                  <ChevronLeft size={14} style={{ color: active ? item.accent : 'rgba(255,255,255,0.22)' }} />
                 </Link>
               );
             })}

@@ -11,6 +11,59 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.14.0',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'شريط علوي جديد يجمع البحث والاستكشاف والحساب، لوحة إشعارات معاد تصميمها، صفحة «الأحدث» أوضح مع تاريخ النشر وعمره، وملخصات عربية تظهر فوراً. وأصبح التطبيق يعود إلى آخر صفحة وموضع تمرير عند إعادة فتحه.',
+      en: 'A new top bar that unifies search, explore and account, a redesigned notifications panel, a clearer Latest page with publish dates and age, and Arabic summaries that appear immediately. The app now reopens on the last page and scroll position.',
+    },
+    features: {
+      ar: [
+        'شريط علوي موحّد: شعار وهوية، بحث فوري يفتح صفحة الاستكشاف ويركّز الحقل مباشرة، زر متابعة آخر قراءة/مشاهدة، جرس إشعارات، Nova، وصورة الحساب.',
+        'شريط تقدّم رفيع أسفل الشريط العلوي يوضح مقدار تمرير الصفحة، مع تأثير زجاجي يزداد وضوحاً عند التمرير.',
+        'لوحة إشعارات جديدة: تبويبات (الكل/غير المقروء/التحديثات)، تجميع حسب اليوم، أيقونة حسب نوع العمل، وتعليم إشعار واحد كمقروء عند فتحه.',
+        'زر الحساب انتقل من الشريط السفلي إلى الشريط العلوي، ولوحة «المزيد» أصبحت تعرض الأخبار والجدول والمواسم ببطاقات واضحة ووصف قصير لكل قسم.',
+        'صفحة «الأحدث»: تاريخ إضافة الفصل/الحلقة والوقت المنقضي منذ نزوله على البطاقة، ورقم آخر فصل/حلقة على الغلاف، وترتيب موحّد حسب الأحدث.',
+        'دمج تحديثات Comix في تبويب المانجا بصفحة «الأحدث»، لأنها غالباً تسبق MAL وMangaDex في المانهوا والمانهوا الصينية.',
+        'مصدر موحّد لأحدث رقم فصل: أعلى قيمة من AniList وMangaUpdates وMangaDex وComix، مع تخزين مؤقت 30 دقيقة وتحديث دوري عند العودة للتطبيق.',
+        'ملخص عربي يبدأ فور فتح صفحة العمل بالتوازي مع تحميل بياناتها، ويظهر هيكل تحميل عربي بدل النص الإنجليزي أثناء الانتظار.',
+        'استعادة آخر مسار وموضع تمرير عند إعادة فتح التطبيق من الشاشة الرئيسية، بدل العودة إلى أعلى الصفحة الرئيسية.',
+        'قاعدة أسماء الأعمال الصينية والكورية: الاسم الإنجليزي أو الأشهر أولاً، مع بديل أشهر موثّق مثل Magic Emperor بدل The Devil Butler.',
+        'صفحة بيانات العمل تعرض الاسم الرئيسي وتحته الاسم الثاني، وبالضغط عليه تظهر كل الأسماء المعروفة مع بحث فوري بأي اسم منها.',
+        'وسوم الفصول والحلقات الخاصة: مقدمة/برولوج للفصل 0، إعلان/Trailer، نهاية الموسم مع رقمه، نهاية الجزء، ونهاية العمل — بقواعد حتمية لا تخمين فيها.',
+      ],
+      en: [
+        'A unified top bar: brand identity, instant search that opens Explore with the field focused, a continue button, notifications, Nova, and the account avatar.',
+        'A thin scroll-progress line under the top bar, with a glass effect that becomes clearer as you scroll.',
+        'A redesigned notifications panel: All/Unread/Updates tabs, day grouping, work-type icons, and marking a single notification read when opened.',
+        'The account button moved from the bottom bar to the top bar, and More now shows News, Schedule and Seasons as clear cards with a short description.',
+        'Latest now shows each chapter/episode publish date and relative age on the card, the newest chapter/episode number on the cover, and one consistent newest-first order.',
+        'Comix updates are merged into the manga Latest tab because Comix is often ahead of MAL and MangaDex for manhwa and Chinese manhua.',
+        'One unified latest-chapter resolver takes the highest value from AniList, MangaUpdates, MangaDex and Comix, cached for 30 minutes and refreshed when the app returns.',
+        'The Arabic summary starts as soon as a work page opens, in parallel with its data request, and shows an Arabic skeleton instead of the English text while waiting.',
+        'The app restores the last route and scroll position when reopened from the home screen instead of returning to the top of Home.',
+        'Chinese and Korean works use the English or most-popular name first, with a verified override such as Magic Emperor instead of The Devil Butler.',
+        'The work page shows the primary name with the second name underneath; tapping it lists every known name with one-tap search by any of them.',
+        'Special chapter and episode labels: Prologue for chapter 0, Trailer, Season finale with its number, Part finale, and Series finale — all rule-based, never guessed.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'فصول المانجا أصبحت تظهر في صفحة «الأحدث» بدل الاعتماد على الأنمي فقط.',
+        'لم يعد يظهر النص الإنجليزي مؤقتاً في الملخص العربي أثناء انتظار الترجمة.',
+        'العودة إلى الموقع بعد الخروج لم تعد تعيد الصفحة إلى أعلى، بل تحافظ على الصفحة والموضع.',
+        'إزالة صف الحالة المكرر من بطاقة معلومات العمل، والإبقاء على شارة الحالة الواضحة أعلى الصفحة.',
+      ],
+      en: [
+        'Manga chapters now appear in Latest instead of the page being anime-only.',
+        'The English synopsis no longer appears temporarily while the Arabic summary is loading.',
+        'Returning to the site no longer resets the page to the top; the page and position are preserved.',
+        'Removed the duplicate status row from the work information card, keeping the clear status badge at the top.',
+      ],
+    },
+  },
+  {
     version: '2.13.6',
     date: '2026-12-21',
     status: 'published',

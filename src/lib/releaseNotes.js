@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.13.6';
+export const APP_VERSION = '2.14.0';
 export const APP_RELEASE_DATE = '2026-12-21';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'شريط تنقّل سفلي أنظف، وحالة العمل الحقيقية تظهر الآن بوضوح في أعلى صفحته',
-  en: 'A cleaner bottom bar, and each work’s real release status is now visible at the top of its page',
+  ar: 'شريط علوي جديد ببحث موحّد، صفحة «الأحدث» أذكى، وملخصات عربية تظهر فوراً دون نص إنجليزي مؤقت',
+  en: 'A new top bar with unified search, a smarter Latest page, and Arabic summaries that appear immediately without an English placeholder',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

@@ -107,6 +107,8 @@ export default function Discover() {
   const [search, setSearch] = useState(urlHas('q') ? urlState.q : (saved.search || ''));
   const [searchInput, setSearchInput] = useState(urlHas('q') ? urlState.q : (saved.search || ''));
   const [showFilters, setShowFilters] = useState(false);
+  const [focusRequested] = useState(() => new URLSearchParams(location.search).get('focus') === 'search');
+  const searchRef = useRef(null);
   const loaderRef = useRef(null);
   const [moreFailed, setMoreFailed] = useState(false);
   const [loadError, setLoadError] = useState(false);
@@ -122,6 +124,19 @@ export default function Discover() {
     if (urlHas('type') && next.type !== type) { setType(next.type); resetFilters(); }
     if (urlHas('q')) { setSearch(next.q); setSearchInput(next.q); }
   }, [location.search, type]);
+
+  // The header search and the Explore page are one surface: opening search
+  // lands here with the field focused, and tapping search while already here
+  // just focuses the same field (no duplicate overlay).
+  useEffect(() => {
+    const focus = () => setTimeout(() => {
+      searchRef.current?.focus();
+      searchRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }, 80);
+    if (focusRequested) focus();
+    window.addEventListener('zord-focus-search', focus);
+    return () => window.removeEventListener('zord-focus-search', focus);
+  }, [focusRequested]);
 
   // Filters (URL wins over the in-session copy so a shared link is exact).
   const [filterYear, setFilterYear] = useState(urlHas('year') ? urlState.year : (saved.filterYear || ''));
@@ -486,6 +501,7 @@ export default function Discover() {
           <div className="flex-1 flex items-center gap-2 bg-background/70 rounded-2xl px-3.5 h-11 border border-border/50 focus-within:border-neon/50 transition-colors">
             <Search size={16} className="text-muted-foreground/60 flex-shrink-0" />
             <input
+              ref={searchRef}
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
               placeholder={type === 'anime' ? t('discover.search.anime') : t('discover.search.manga')}

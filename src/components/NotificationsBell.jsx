@@ -1,13 +1,12 @@
-import { useCallback, useState, useEffect, useRef } from 'react';
+import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Trash2, CheckCheck } from 'lucide-react';
+import { Bell, Trash2, CheckCheck, Settings2, Inbox, Sparkles, BookOpen, Tv, ChevronLeft } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { getNotifications, markAllRead, deleteNotification, clearAllNotifications } from '../lib/storage';
+import { getNotifications, markAllRead, markNotificationRead, deleteNotification, clearAllNotifications } from '../lib/storage';
 import { isBlockedNotification } from '../lib/contentFilter';
 import { useLang } from '../lib/i18n';
 
-// Relative time, translated via t() -- compact.
-function timeAgo(iso, t) {
+function timeAgo(iso, t, lang) {
   if (!iso) return '';
   const diff = Date.now() - new Date(iso).getTime();
   const m = Math.floor(diff / 60000);
@@ -18,13 +17,31 @@ function timeAgo(iso, t) {
   const d = Math.floor(h / 24);
   if (d === 1) return t('notif.timeAgo.yesterday');
   if (d < 7) return t('notif.timeAgo.days', { n: d });
-  return new Date(iso).toLocaleDateString('ar-u-nu-latn');
+  return new Date(iso).toLocaleDateString(lang === 'en' ? 'en-GB' : 'ar-u-nu-latn');
 }
 
+function dayBucket(iso) {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return 'earlier';
+  const now = new Date();
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const t = d.getTime();
+  if (t >= start) return 'today';
+  if (t >= start - 86400000) return 'yesterday';
+  return 'earlier';
+}
+
+const TABS = [
+  { key: 'all', labelKey: 'notif.tab.all' },
+  { key: 'unread', labelKey: 'notif.tab.unread' },
+  { key: 'updates', labelKey: 'notif.tab.updates' },
+];
+
 export default function NotificationsBell() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  const [tab, setTab] = useState('all');
   const [items, setItems] = useState(() => getNotifications().filter(n => !isBlockedNotification(n)));
   const ref = useRef(null);
 
@@ -45,15 +62,30 @@ export default function NotificationsBell() {
 
   useEffect(() => {
     const onDoc = (e) => { if (ref.current && !ref.current.contains(e.target)) setOpen(false); };
+    const onKey = (e) => { if (e.key === 'Escape') setOpen(false); };
     document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
+    window.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      window.removeEventListener('keydown', onKey);
+    };
   }, []);
 
   const unread = items.filter(n => !n.read).length;
+  const shown = useMemo(() => {
+    if (tab === 'unread') return items.filter(n => !n.read);
+    if (tab === 'updates') return items.filter(n => n.type === 'anime' || n.type === 'manga');
+    return items;
+  }, [items, tab]);
+  const groups = useMemo(() => {
+    const out = { today: [], yesterday: [], earlier: [] };
+    shown.forEach(n => out[dayBucket(n.createdAt)].push(n));
+    return out;
+  }, [shown]);
 
   const go = (n) => {
     setOpen(false);
-    if (!n.read) { markAllRead(); setTimeout(refresh, 0); }
+    if (!n.read) markNotificationRead(n.id);
     if (n.path) navigate(n.path);
   };
 
@@ -70,21 +102,16 @@ export default function NotificationsBell() {
       <button
         onClick={() => setOpen(o => !o)}
         aria-label={t('notif.aria')}
-        style={{
-          background: '#111111',
-          border: '1px solid rgba(255,255,255,0.12)',
-          borderRadius: 14,
-          width: 46, height: 46,
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          cursor: 'pointer', position: 'relative',
-        }}
+        aria-expanded={open}
+        className="zord-icon-btn"
       >
-        <Bell size={20} color="rgba(255,255,255,0.85)" strokeWidth={2} />
+        <Bell size={18} strokeWidth={2} />
         {unread > 0 && (
           <span key={unread} className="notif-count-pop" style={{
-            position: 'absolute', top: -2, right: -2, background: '#DC143C', color: '#fff',
-            fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 9,
+            position: 'absolute', top: -4, right: -4, background: 'linear-gradient(180deg,#ff3b5c,#c9102f)', color: '#fff',
+            fontSize: 8.5, fontWeight: 900, minWidth: 16, height: 16, borderRadius: 9,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',
+            boxShadow: '0 0 0 2px #0b0b0d, 0 0 12px rgba(220,20,60,0.55)',
           }}>{unread > 99 ? '99+' : unread}</span>
         )}
       </button>
@@ -92,48 +119,89 @@ export default function NotificationsBell() {
       <AnimatePresence>
         {open && (
           <motion.div
-            initial={{ opacity: 0, y: -8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ duration: 0.18 }}
+            initial={{ opacity: 0, y: -10, scale: 0.985 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -8, scale: 0.99 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.6 }}
             dir={dir}
-            className="z-[60] overflow-hidden rounded-2xl border border-border/40 shadow-2xl"
+            className="z-[60] overflow-hidden rounded-[22px] border border-white/10 shadow-2xl"
             style={{
               position: 'fixed',
-              top: 'calc(var(--header-offset) + 8px)',
-              right: 'calc(var(--safe-right) + 12px)',
-              width: 'min(360px, calc(100vw - 24px))',
-              maxHeight: 'calc(100dvh - var(--header-offset) - 16px)',
-              background: 'rgba(5,5,5,0.98)',
-              backdropFilter: 'blur(24px)',
+              top: 'calc(var(--header-offset) + 7px)',
+              right: 'calc(var(--safe-right) + 8px)',
+              width: 'min(380px, calc(100vw - 16px))',
+              maxHeight: 'calc(100dvh - var(--header-offset) - 18px)',
+              background: 'linear-gradient(180deg, rgba(16,16,18,0.99), rgba(5,5,7,0.995))',
+              backdropFilter: 'blur(28px) saturate(150%)',
+              WebkitBackdropFilter: 'blur(28px) saturate(150%)',
               display: 'flex',
               flexDirection: 'column',
+              boxShadow: '0 30px 80px -28px rgba(0,0,0,1), inset 0 1px 0 rgba(255,255,255,0.06)',
             }}
           >
-            {/* Header */}
-            <div className="flex items-center justify-between px-4 py-3 border-b border-border/20 flex-shrink-0">
-              <p className="text-sm font-bold text-foreground">{t('notif.title')}</p>
-              {items.length > 0 && (
-                <div className="flex items-center gap-3">
-                  <button onClick={clearAll} className="text-[10px] text-muted-foreground hover:text-red-400 transition-colors">{t('notif.clearAll')}</button>
-                  <button onClick={() => { markAllRead(); refresh(); }} className="flex items-center gap-1 text-[10px] text-primary hover:text-primary/80 transition-colors">
-                    <CheckCheck size={12} /> {t('notif.markRead')}
-                  </button>
-                </div>
-              )}
+            <div className="flex items-center justify-between gap-2 px-4 pt-3.5 pb-2.5 flex-shrink-0">
+              <div className="min-w-0">
+                <p className="flex items-center gap-2 text-[14px] font-black text-white">
+                  {t('notif.title')}
+                  {unread > 0 && <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-black text-primary">{unread}</span>}
+                </p>
+                <p className="mt-0.5 text-[9.5px] text-white/35">{t('notif.subtitle')}</p>
+              </div>
+              <div className="flex items-center gap-1">
+                {items.length > 0 && (
+                  <>
+                    <button onClick={() => { markAllRead(); refresh(); }} title={t('notif.markRead')} aria-label={t('notif.markRead')} className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.035] text-primary/80 hover:text-primary active:scale-95">
+                      <CheckCheck size={14} />
+                    </button>
+                    <button onClick={clearAll} title={t('notif.clearAll')} aria-label={t('notif.clearAll')} className="flex h-8 w-8 items-center justify-center rounded-xl border border-white/[0.07] bg-white/[0.035] text-white/45 hover:text-red-400 active:scale-95">
+                      <Trash2 size={14} />
+                    </button>
+                  </>
+                )}
+              </div>
             </div>
 
-            {/* Scrollable list — popup stays within screen, only the list scrolls */}
+            <div className="mx-3 mb-2 flex rounded-xl border border-white/[0.07] bg-white/[0.025] p-0.5 flex-shrink-0">
+              {TABS.map(({ key, labelKey }) => {
+                const active = tab === key;
+                const count = key === 'unread' ? unread : key === 'updates' ? items.filter(n => n.type === 'anime' || n.type === 'manga').length : items.length;
+                return (
+                  <button key={key} onClick={() => setTab(key)} className={`relative flex-1 rounded-lg px-2 py-1.5 text-[10.5px] font-black transition-colors ${active ? 'text-white' : 'text-white/40'}`}>
+                    {active && <motion.span layoutId="notif-tab" transition={{ type: 'spring', stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-lg bg-white/[0.08] border border-white/10" />}
+                    <span className="relative">{t(labelKey)}{count > 0 ? ` ${count}` : ''}</span>
+                  </button>
+                );
+              })}
+            </div>
+
             <div className="overflow-y-auto flex-1" style={{ overscrollBehavior: 'contain' }}>
-              {items.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-12 gap-2">
-                  <Bell size={28} className="text-muted-foreground/20" />
-                  <p className="text-xs text-muted-foreground">{t('notif.none')}</p>
+              {shown.length === 0 ? (
+                <div className="flex flex-col items-center justify-center gap-2 px-6 py-12 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl border border-white/[0.07] bg-white/[0.03]">
+                    <Inbox size={24} className="text-white/20" />
+                  </div>
+                  <p className="text-xs font-black text-white/70">{t('notif.none')}</p>
+                  <p className="max-w-[230px] text-[10px] leading-relaxed text-white/35">{t('notif.emptyHint')}</p>
+                  <button onClick={() => { setOpen(false); navigate('/latest'); }} className="mt-1 inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-3 py-1.5 text-[10px] font-black text-primary active:scale-95">
+                    <Sparkles size={11} /> {t('notif.browseLatest')}
+                  </button>
                 </div>
-              ) : items.map(n => (
-                <NotifCard key={n.id} n={n} onGo={go} onRemove={remove} t={t} />
+              ) : ['today', 'yesterday', 'earlier'].map((bucket) => (
+                groups[bucket].length > 0 && (
+                  <div key={bucket}>
+                    <p className="sticky top-0 z-[1] bg-[#0b0b0d]/95 px-4 py-1.5 text-[9px] font-black uppercase tracking-wider text-white/30 backdrop-blur">
+                      {t(`notif.bucket.${bucket}`)}
+                    </p>
+                    {groups[bucket].map(n => <NotifCard key={n.id} n={n} onGo={go} onRemove={remove} t={t} lang={lang} />)}
+                  </div>
+                )
               ))}
             </div>
+
+            <button onClick={() => { setOpen(false); navigate('/notifications'); }} className="flex flex-shrink-0 items-center justify-between border-t border-white/[0.06] px-4 py-2.5 text-[10.5px] font-bold text-white/45 hover:text-white/80">
+              <span className="flex items-center gap-1.5"><Settings2 size={12} /> {t('notif.settings')}</span>
+              <ChevronLeft size={13} />
+            </button>
           </motion.div>
         )}
       </AnimatePresence>
@@ -141,36 +209,42 @@ export default function NotificationsBell() {
   );
 }
 
-function NotifCard({ n, onGo, onRemove, t }) {
-  const kind = n.type === 'anime' ? t('notif.kind.anime') : n.type === 'manga' ? t('notif.kind.manga') : '';
+function NotifCard({ n, onGo, onRemove, t, lang }) {
+  const isAnime = n.type === 'anime';
+  const isManga = n.type === 'manga';
+  const kind = isAnime ? t('notif.kind.anime') : isManga ? t('notif.kind.manga') : '';
+  const Icon = isAnime ? Tv : isManga ? BookOpen : Bell;
+  const accent = isAnime ? '#60A5FA' : isManga ? '#F59E0B' : '#DC143C';
   return (
     <div
       onClick={() => onGo(n)}
-      className="relative px-3 py-3 border-b border-border/15 hover:bg-white/[0.03] transition-colors cursor-pointer"
-      style={n.read ? {} : { background: 'rgb(var(--neon-rgb) / 0.05)' }}
+      className="group relative mx-2 mb-1.5 cursor-pointer overflow-hidden rounded-2xl border border-white/[0.055] px-2.5 py-2.5 transition-colors hover:border-white/[0.12]"
+      style={{ background: n.read ? 'rgba(255,255,255,0.025)' : `linear-gradient(135deg, ${accent}14, rgba(255,255,255,0.025))` }}
     >
-      {/* App line: logo • name • kind • time */}
-      <div className="flex items-center gap-1.5 mb-1.5">
-        <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="w-4 h-4 rounded" />
-        <span className="text-[10px] font-bold text-foreground/80">My Zord</span>
-        {kind && <span className="text-[10px] text-muted-foreground">• {kind}</span>}
-        <span className="text-[10px] text-muted-foreground">• {timeAgo(n.createdAt, t)}</span>
-        {!n.read && <span className="w-1.5 h-1.5 rounded-full bg-neon mr-auto" aria-label={t('notif.unread')} />}
-      </div>
-      <div className="flex gap-3 items-start">
-        <div className="flex-1 min-w-0">
-          {n.title && <p className="text-[13px] font-bold text-foreground line-clamp-1 leading-snug" dir="auto">{n.title}</p>}
-          <p className="text-xs text-muted-foreground line-clamp-2 mt-0.5 leading-snug">{n.message}</p>
+      {!n.read && <span className="absolute inset-y-3 start-0 w-[2px] rounded-full" style={{ background: accent, boxShadow: `0 0 10px ${accent}` }} />}
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border" style={{ background: `${accent}18`, borderColor: `${accent}38`, color: accent }}>
+          <Icon size={15} strokeWidth={2.1} />
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-bold text-white/35">
+            <span className="text-white/55">My Zord</span>
+            {kind && <span>• {kind}</span>}
+            <span>• {timeAgo(n.createdAt, t, lang)}</span>
+            {!n.read && <span className="ms-auto h-1.5 w-1.5 rounded-full" style={{ background: accent }} aria-label={t('notif.unread')} />}
+          </div>
+          {n.title && <p className="line-clamp-1 text-[12px] font-black leading-snug text-white/90" dir="auto">{n.title}</p>}
+          <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-white/45">{n.message}</p>
         </div>
         {n.imageUrl && (
-          <img decoding="async" src={n.imageUrl} alt="" className="w-11 h-11 flex-shrink-0 rounded-lg object-cover border border-border/30" loading="lazy" />
+          <img decoding="async" src={n.imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-white/10 object-cover" loading="lazy" />
         )}
         <button
           onClick={(e) => onRemove(e, n.id)}
           aria-label={t('notif.delete')}
-          className="flex-shrink-0 p-1.5 -m-1 rounded-lg hover:bg-red-500/10 active:scale-90 transition-transform"
+          className="flex shrink-0 items-center justify-center rounded-lg p-1 text-white/20 opacity-0 transition-all hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100 active:scale-90"
         >
-          <Trash2 size={14} className="text-muted-foreground/60 hover:text-red-400" />
+          <Trash2 size={13} />
         </button>
       </div>
     </div>

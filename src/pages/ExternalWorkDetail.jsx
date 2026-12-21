@@ -3,7 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
-  BarChart3, PlayCircle, Star, Tag, CheckCircle2, CalendarDays, Hash,
+  BarChart3, PlayCircle, Star, Tag, CalendarDays, Hash,
   MessageCircle, ChevronDown, ChevronUp, Share2, ShieldHalf,
 } from 'lucide-react';
 import { getWorkBundleByAniListId, airedEpisodes, episodeTitles, getAniListCharacters } from '../lib/anilistWork';
@@ -12,6 +12,7 @@ import { useLang } from '../lib/i18n';
 import { getLibraryEntry } from '../lib/libraryMarks';
 import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { latestChapterNumber } from '../lib/chapterCount';
 import { GENRE_COLORS } from '../lib/genreColors';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import {
@@ -71,16 +72,6 @@ function dedupeChapters(list = []) {
     return an - bn;
   });
 }
-
-const STATUS_LABEL = (status, t) => {
-  const key = String(status || '').toUpperCase();
-  if (key === 'RELEASING' || key === 'ONGOING') return t('animeDetail.status.ongoing');
-  if (key === 'FINISHED' || key === 'COMPLETED') return t('animeDetail.status.finished');
-  if (key === 'NOT_YET_RELEASED') return t('animeDetail.status.upcoming');
-  if (key === 'HIATUS') return t('animeDetail.status.hiatus');
-  if (key === 'CANCELLED') return t('animeDetail.status.discontinued');
-  return status || null;
-};
 
 const COUNTRY_LABEL = (code, lang) => ({
   JP: lang === 'en' ? 'Japan' : 'اليابان',
@@ -424,14 +415,26 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }, [readingList, readerIdx, bundle, workId, readerPages.length]);
 
   const titleItem = useMemo(() => titleItemFrom(bundle, isManga), [bundle, isManga]);
-  const chapterLabels = useMemo(() => (isManga
-    ? buildChapterLabels({ chapters: readingList, total: bundle?.chapters || 0, status: bundle?.status || '', hasSequel: hasSequelRelation(bundle) })
-    : new Map()), [isManga, readingList, bundle]);
+  const [comixLatest, setComixLatest] = useState(0);
+  useEffect(() => {
+    if (!isManga || !bundle) return undefined;
+    let on = true;
+    latestChapterNumber({
+      malId: bundle.idMal || null,
+      titles: [getDisplayTitle(titleItem), titleItem.title_english, titleItem.title, ...(titleItem.title_synonyms || [])],
+      year: bundle.startDate?.year || null,
+      anilistCount: bundle.chapters || 0,
+    }).then((n) => { if (on) setComixLatest(n || 0); }).catch(() => {});
+    return () => { on = false; };
+  }, [isManga, bundle?.idMal, bundle?.chapters, bundle?.startDate?.year, titleItem]);
   const latestNumber = useMemo(() => {
     const nums = readingList.map(c => Number(c.chapter ?? c.num)).filter(Number.isFinite);
     const known = nums.length ? Math.max(...nums) : 0;
-    return Math.max(known, Number(bundle?.chapters) || 0) || null;
-  }, [readingList, bundle?.chapters]);
+    return Math.max(known, Number(bundle?.chapters) || 0, Number(comixLatest) || 0) || null;
+  }, [readingList, bundle?.chapters, comixLatest]);
+  const chapterLabels = useMemo(() => (isManga
+    ? buildChapterLabels({ chapters: readingList, total: latestNumber || 0, status: bundle?.status || '', hasSequel: hasSequelRelation(bundle) })
+    : new Map()), [isManga, readingList, latestNumber, bundle?.status, bundle]);
   const cont = isManga ? getContinueFor('manga', workId) : null;
   const epAired = !isManga ? airedEpisodes(bundle) : 0;
   const epMeta = useMemo(() => (!isManga ? episodeTitles(bundle) : {}), [isManga, bundle]);
@@ -517,9 +520,8 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   const infoRows = [
     { icon: Film, label: t('animeDetail.info.type'), value: typeLabelAr(titleItem, lang) },
-    { icon: CheckCircle2, label: t('animeDetail.info.status'), value: workStatus ? t(workStatus.labelKey) : STATUS_LABEL(bundle.status, t) },
     { icon: CalendarDays, label: t('animeDetail.info.pubYears'), value: year ? String(year) : null },
-    { icon: Hash, label: isManga ? t('animeDetail.info.chapters') : t('animeDetail.info.episodes'), value: isManga ? (bundle.chapters || latestNumber || null) : (epAired || bundle.episodes || null) },
+    { icon: Hash, label: isManga ? t('animeDetail.info.chapters') : t('animeDetail.info.episodes'), value: isManga ? (Math.max(Number(bundle.chapters) || 0, Number(latestNumber) || 0) || null) : (epAired || bundle.episodes || null) },
     { icon: BookOpen, label: t('animeDetail.info.volumes'), value: bundle.volumes ? String(bundle.volumes) : null },
     { icon: Star, label: t('animeDetail.info.score'), value: score },
     { icon: ShieldHalf, label: t('animeDetail.info.country'), value: COUNTRY_LABEL(bundle.countryOfOrigin, lang) },

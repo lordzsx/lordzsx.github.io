@@ -482,6 +482,12 @@ export function addNotification(notif) {
   emitNotificationsChanged();
 }
 
+export function markNotificationRead(id) {
+  const notifications = getNotifications().map(n => (n.id === id ? { ...n, read: true } : n));
+  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  emitNotificationsChanged();
+}
+
 export function markAllRead() {
   const notifications = getNotifications().map(n => ({ ...n, read: true }));
   localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));

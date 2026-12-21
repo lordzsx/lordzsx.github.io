@@ -1,9 +1,12 @@
 import { useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import LiveGrid from './LiveGrid';
 import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters } from '@/lib/mangadex';
+import { recentComixUpdates } from '@/lib/comix';
+import { normalizeForSearch } from '@/lib/titleSystem';
 import { useLang } from '../../lib/i18n';
 
 /**
@@ -13,12 +16,37 @@ import { useLang } from '../../lib/i18n';
  */
 export default function LatestEpisodesPage({ mediaType, filter }) {
   const { t } = useLang();
+  const navigate = useNavigate();
   const isAnime = mediaType === 'anime';
 
-  const fetchFn = useCallback(
-    (page) => (isAnime ? recentAiredEpisodes(48, page) : recentMangaChapters(48, page)),
-    [isAnime],
-  );
+  const fetchFn = useCallback(async (page) => {
+    if (isAnime) return recentAiredEpisodes(48, page);
+    const [md, cx] = await Promise.allSettled([
+      recentMangaChapters(48, page),
+      page === 1
+        ? Promise.race([
+            recentComixUpdates(32).catch(() => []),
+            new Promise((resolve) => setTimeout(() => resolve([]), 6000)),
+          ])
+        : Promise.resolve([]),
+    ]);
+    if (md.status === 'rejected' && cx.status === 'rejected') throw md.reason;
+    const mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
+    const cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
+    // MangaDex is the preferred record (it has a MAL id and a reader), so a
+    // Comix row only fills a gap when the same work is not already present.
+    const seen = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));
+    const merged = [
+      ...mdItems,
+      ...cxItems.filter((it) => {
+        const k = normalizeForSearch(it.title || '');
+        return k && !seen.has(k);
+      }),
+    ];
+    const ts = (v) => (typeof v === 'number' ? v : (Date.parse(v || '') || 0));
+    merged.sort((a, b) => ts(b.releasedAt) - ts(a.releasedAt));
+    return { items: merged, hasNext: md.status === 'fulfilled' ? !!md.value?.hasNext : false };
+  }, [isAnime]);
 
   const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
 
@@ -34,6 +62,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
         index={i}
         section={mediaType}
         badgeKey={isAnime ? `ep_${workKey}_${num || 0}` : `ch_${workKey}_${num || 0}`}
+        onClick={item._source === 'comix' ? () => navigate(`/discover?type=manga&q=${encodeURIComponent(item.title || '')}`) : undefined}
       />
     );
   };
@@ -42,7 +71,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     <LiveGrid
       key={`eps-${mediaType}`}
       clientFilter={filter ? clientFilter : undefined}
-      cacheKey={`latest:eps:${mediaType}:v3`}
+      cacheKey={`latest:eps:${mediaType}:v4`}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

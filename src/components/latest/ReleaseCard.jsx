@@ -115,7 +115,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     }
   };
 
-  const meta = [typeLabelAr(item, lang), item.year].filter(Boolean).join(' • ');
+  const meta = [typeLabelAr(item, lang), item.year, item._source === 'comix' ? (lang === 'en' ? 'Comix' : 'كوميكس') : null].filter(Boolean).join(' • ');
   const releasedAt = item.releasedAt
     || item.publishAt
     || item.readableAt
@@ -152,8 +152,8 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       isNew={isNew}
       onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}
       onClick={open}
-      onLongPress={() => openQuickActions(item, section)}
-      selectItem={item}
+      onLongPress={item._source === 'comix' ? undefined : () => openQuickActions(item, section)}
+      selectItem={item._source === 'comix' ? undefined : item}
       selectSection={section}
       libraryId={workId}
       librarySection={section}

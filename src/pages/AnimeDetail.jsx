@@ -17,7 +17,7 @@ import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users,
   BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
-  PlayCircle, CheckCircle2, CalendarDays, Clapperboard,
+  PlayCircle, CalendarDays, Clapperboard,
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
 } from 'lucide-react';
 import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotification, isNotifEnabled, toggleNotifEnabled, isFavorite, useLibraryVersion } from '../lib/storage';
@@ -89,19 +89,6 @@ import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../l
 import { BarChart3 } from 'lucide-react';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
 
-// Release status label for both anime (Jikan "… Airing") and
-// manga / manhwa / manhua (Jikan "Publishing", "Finished", …). Pure display
-// mapping (never compared against anything) -- translated via t().
-const statusLabel = (s, t) => {
-  const dict = {
-    'currently airing': t('animeDetail.status.ongoing'), 'publishing': t('animeDetail.status.ongoing'),
-    'finished airing': t('animeDetail.status.finished'), 'finished': t('animeDetail.status.finished'),
-    'not yet aired': t('animeDetail.status.upcoming'), 'not yet published': t('animeDetail.status.upcoming'), 'upcoming': t('animeDetail.status.upcoming'),
-    'on hiatus': t('animeDetail.status.hiatus'), 'hiatus': t('animeDetail.status.hiatus'),
-    'discontinued': t('animeDetail.status.discontinued'), 'cancelled': t('animeDetail.status.discontinued'),
-  };
-  return dict[String(s || '').toLowerCase()] || s || null;
-};
 const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
 const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : null);
 // Demographic label, also a pure display mapping -- translated via t().
@@ -180,6 +167,7 @@ export default function AnimeDetail({ immersive = null }) {
 
   useScrollRestoration(`detail_${type}_${id}`);
 
+
   // Auth can resolve after the first render; the owner account must switch to
   // Arabic sources even when the stored preference was English/auto.
   useEffect(() => {
@@ -200,16 +188,35 @@ export default function AnimeDetail({ immersive = null }) {
   const [copied, setCopied]                 = useState(false);
   const copyTimer = useRef(null);
   const [arabicSynopsis, setArabicSynopsis] = useState(null);
-  const [translating, setTranslating]       = useState(false);
+  const [translating, setTranslating]       = useState(() => lang === 'ar');
   const [showOriginal, setShowOriginal]     = useState(false);
 
-  // ── Translation cache helpers ───────────────────────────────────────────────
-  const getCachedTranslation = (malId) => {
-    try { return localStorage.getItem(`synopsis_ar_${malId}`) || null; } catch { return null; }
-  };
-  const setCachedTranslation = (malId, text) => {
-    try { localStorage.setItem(`synopsis_ar_${malId}`, text); } catch {}
-  };
+  // Start the Arabic summary immediately, in parallel with the work request,
+  // instead of waiting for the English synopsis to arrive first. Cached text
+  // paints on the first frame; a cold cache shows an Arabic skeleton, never the
+  // English text.
+  useEffect(() => {
+    let on = true;
+    if (lang !== 'ar') {
+      setArabicSynopsis(null);
+      setTranslating(false);
+      return undefined;
+    }
+    const cached = cachedSynopsisAr(type, id);
+    if (cached) {
+      setArabicSynopsis(cached);
+      setTranslating(false);
+      return undefined;
+    }
+    setArabicSynopsis(null);
+    setTranslating(true);
+    getSynopsisAr(type, id)
+      .then((ar) => { if (on && ar) setArabicSynopsis(ar); })
+      .catch(() => {})
+      .finally(() => { if (on) setTranslating(false); });
+    return () => { on = false; };
+  }, [type, id, lang]);
+
   const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
@@ -274,12 +281,10 @@ export default function AnimeDetail({ immersive = null }) {
     setLoading(true);
     setActiveTab(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
     setCharacters([]);
-    setArabicSynopsis(null);
     setSynopsisExpanded(false);
     setIsFav(isFavorite(`mal_${id}`, type));
     setNotifOn(isNotifEnabled(`mal_${id}`, type));
     setShowOriginal(false);
-    setTranslating(false);
     setReaderOpen(false);
     setCurrentChapterIdx(0);
     setRelations([]);
@@ -337,18 +342,6 @@ export default function AnimeDetail({ immersive = null }) {
         getWorkCharacters(type, id).then(setCharacters).catch(() => {});
         jikanGet(`/${type}/${id}/relations`).then(j => setRelations(Array.isArray(j?.data) ? j.data : [])).catch(() => {});
 
-        // Story summary in Arabic (shared server translation, cached on device)
-        {
-          const cachedAr = cachedSynopsisAr(type, id);
-          if (cachedAr) setArabicSynopsis(cachedAr);
-          else {
-            setTranslating(true);
-            getSynopsisAr(type, id)
-              .then(ar => { if (ar) setArabicSynopsis(ar); })
-              .catch(() => {})
-              .finally(() => setTranslating(false));
-          }
-        }
 
         // ── MangaDex lookup for manga ──────────────────────────────────────────
         // Not released yet: never download or search for chapters, just say so.
@@ -1162,8 +1155,13 @@ export default function AnimeDetail({ immersive = null }) {
   const mainChars    = characters.filter(c => c.role === 'Main');
   const supportChars = characters.filter(c => c.role === 'Supporting');
   // Arabic first (cached or freshly translated), fallback to English
-  const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
+  const originalSynopsis = item.synopsis || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
+  const isArabic = lang === 'ar';
+  const synopsis = isArabic
+    ? (showOriginal ? originalSynopsis : (arabicSynopsis || ''))
+    : originalSynopsis;
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
+  const synopsisWaitingAr = isArabic && !showOriginal && !arabicSynopsis;
 
   const cont = !isAnime ? getContinueFor('manga', String(id)) : null;
 
@@ -1364,21 +1362,36 @@ export default function AnimeDetail({ immersive = null }) {
               <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
                 <Info size={13} /> {t('animeDetail.synopsis.title')}
               </p>
-              {(synopsis || item.synopsis) ? (
-                <>
-                  {translating && !arabicSynopsis && (
-                    <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-2">
+              {synopsisWaitingAr ? (
+                translating ? (
+                  <div className="space-y-2" aria-busy="true">
+                    <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                       <span className="w-3 h-3 border-2 border-muted border-t-red-500 rounded-full animate-spin" /> {t('animeDetail.synopsis.translating')}
                     </p>
-                  )}
-                  <p className={`text-sm leading-7 whitespace-pre-line ${translating && !arabicSynopsis ? 'text-white/45' : 'text-white/80'}`} dir="auto">{synopsisShort}</p>
+                    <span className="block h-3 rounded-full shimmer w-full" />
+                    <span className="block h-3 rounded-full shimmer w-[92%]" />
+                    <span className="block h-3 rounded-full shimmer w-[76%]" />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    <p className="text-xs leading-6 text-white/55">{t('animeDetail.synopsis.arUnavailable')}</p>
+                    {originalSynopsis && (
+                      <button onClick={() => setShowOriginal(true)} className="text-[11px] text-muted-foreground font-bold hover:text-foreground">
+                        {t('animeDetail.synopsis.showOriginal')}
+                      </button>
+                    )}
+                  </div>
+                )
+              ) : (synopsis || originalSynopsis) ? (
+                <>
+                  <p className="text-sm leading-7 whitespace-pre-line text-white/80" dir="auto">{synopsisShort}</p>
                   <div className="flex items-center gap-4 mt-3">
                     {synopsis.length > 300 && (
                       <button onClick={() => setSynopsisExpanded(e => !e)} className="flex items-center gap-1 text-[11px] text-primary font-bold">
                         {synopsisExpanded ? <><ChevronUp size={13} /> {t('animeDetail.synopsis.showLess')}</> : <><ChevronDown size={13} /> {t('animeDetail.synopsis.showMore')}</>}
                       </button>
                     )}
-                    {arabicSynopsis && item.synopsis && (
+                    {arabicSynopsis && originalSynopsis && (
                       <button onClick={() => setShowOriginal(v => !v)} className="text-[11px] text-muted-foreground font-bold hover:text-foreground">
                         {showOriginal ? t('animeDetail.synopsis.showTranslation') : t('animeDetail.synopsis.showOriginal')}
                       </button>
@@ -1408,7 +1421,6 @@ export default function AnimeDetail({ immersive = null }) {
               <div className="grid grid-cols-2 gap-2">
                 {(isAnime ? [
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
-                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: workStatus ? t(workStatus.labelKey) : statusLabel(item.status, t) },
                   { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
                   { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
@@ -1421,10 +1433,9 @@ export default function AnimeDetail({ immersive = null }) {
                   // Manga / manhwa / manhua have their own facts: author,
                   // chapters, volumes, publication years and magazine.
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
-                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: workStatus ? t(workStatus.labelKey) : statusLabel(item.status, t) },
                   { icon: CalendarDays,  label: t('animeDetail.info.pubYears'),  value: (() => { const a = yearOf(item.published?.from), b = yearOf(item.published?.to); return a ? (b && b !== a ? `${a} – ${b}` : (item.publishing ? `${a} – ${t('animeDetail.info.ongoingYear')}` : String(a))) : null; })() },
                   { icon: Users,         label: t('animeDetail.info.author'),    value: studios.join('، ') || null },
-                  { icon: Hash,          label: t('animeDetail.info.chapters'),  value: item.chapters ? String(item.chapters) : (item.publishing ? t('animeDetail.status.ongoing') : null) },
+                  { icon: Hash,          label: t('animeDetail.info.chapters'),  value: (latestCh || item.chapters) ? String(latestCh || item.chapters) : (item.publishing ? t('animeDetail.status.ongoing') : null) },
                   { icon: BookOpen,      label: t('animeDetail.info.volumes'),   value: item.volumes ? String(item.volumes) : null },
                   { icon: Clapperboard,  label: t('animeDetail.info.magazine'),  value: (item.serializations || []).map(x => x.name).join('، ') || null },
                   { icon: ShieldHalf,    label: t('animeDetail.info.demographic'), value: (item.demographics || []).map(d => demoLabel(d.name, t)).join('، ') || null },
