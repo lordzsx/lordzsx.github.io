@@ -17,6 +17,7 @@ import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 
 // 'winter'/'spring'/... are the API's own season keys (also used for
 // indexOf-based stepping below) -- not translated. Display label comes
@@ -118,18 +119,20 @@ export default function Seasons() {
     const signal = newSignal();
     try {
       const json = await jikanGet(`/seasons/${v.year}/${v.season}?limit=${PAGE_SIZE}&page=1`, { signal, priority: true });
-      if (keyRef.current !== vk) return;
+      if (keyRef.current !== vk) return true;
       const data = clean(json.data);
       const more = !!json.pagination?.has_next_page;
       setItems(data); setPage(2); setHasMore(more);
       seasonsState.views[vk] = { items: data, page: 2, hasMore: more };
+      return true;
     } catch (err) {
-      if (err?.name === 'AbortError') return;
+      if (err?.name === 'AbortError') return true;
       // A failed request is not an empty season — surface a retry instead.
       if (keyRef.current === vk && !cached?.items?.length) {
         setItems([]);
         setError(t('seasons.loadFailed'));
       }
+      return false;
     } finally {
       if (keyRef.current === vk) setLoading(false);
     }
@@ -417,12 +420,13 @@ export default function Seasons() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <AlertCircle size={26} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{error}</p>
-            <button
-              onClick={() => fetchView(view, { force: true })}
-              className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
-            >
-              {t('seasons.retry')}
-            </button>
+            <AutoRetry
+              id={`seasons:${view.year}:${view.season}`}
+              onRetry={() => fetchView(view, { force: true })}
+              reason={t('autoRetry.reasonNetwork')}
+              maxAttempts={3}
+              className="items-center text-center max-w-sm"
+            />
           </div>
         ) : displayed.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">

@@ -5,6 +5,7 @@
 import { AlertCircle, Inbox } from 'lucide-react';
 import { ROW_ITEM } from './HScrollRow';
 import { useLang } from '@/lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 
 export function RowSkeleton({ count = 6 }) {
   return (
@@ -43,20 +44,23 @@ export function ListEmpty({ message, actionLabel, onAction, icon: Icon = Inbox }
   );
 }
 
-export function ListError({ message, onRetry }) {
+export function ListError({ message, onRetry, retryId }) {
   const { t } = useLang();
   return (
-    <div className="flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl border border-crimson/25 bg-crimson/[0.06]">
-      <div className="flex items-center gap-2 min-w-0">
+    <div className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl border border-crimson/25 bg-crimson/[0.06]">
+      <div className="flex items-center gap-2 min-w-0 pt-0.5">
         <AlertCircle size={14} className="text-crimson shrink-0" />
-        <p className="text-[11px] text-foreground/70 truncate">{message || t('list.loadFailed')}</p>
+        <p className="text-[11px] text-foreground/70">{message || t('list.loadFailed')}</p>
       </div>
-      <button
-        onClick={onRetry}
-        className="shrink-0 px-3 py-1.5 rounded-lg text-[11px] font-bold border border-crimson/30 text-crimson active:scale-95"
-      >
-        {t('list.retry')}
-      </button>
+      {onRetry && (
+        <AutoRetry
+          compact
+          id={retryId || `list:${message || 'load-failed'}`}
+          onRetry={onRetry}
+          reason={t('autoRetry.reasonNetwork')}
+          className="shrink-0 max-w-[46%]"
+        />
+      )}
     </div>
   );
 }

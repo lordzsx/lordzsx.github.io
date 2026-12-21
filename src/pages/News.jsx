@@ -196,8 +196,10 @@ export default function News() {
       const j = await r.json();
       setData(j);
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(j)); } catch { /* full */ }
+      return true;
     } catch {
       setError(t('news.loadFailed'));
+      return false;
     } finally {
       setLoading(false);
     }
@@ -300,7 +302,13 @@ export default function News() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <Newspaper size={36} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{error}</p>
-            <button onClick={() => load(true)} className="px-4 py-2 rounded-xl bg-primary/15 text-primary text-xs font-bold border border-primary/30">{t('news.retry')}</button>
+            <AutoRetry
+              id="news:feed"
+              onRetry={() => load(true)}
+              reason={t('autoRetry.reasonNetwork')}
+              maxAttempts={3}
+              className="items-center text-center max-w-sm"
+            />
           </div>
         ) : articles.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">

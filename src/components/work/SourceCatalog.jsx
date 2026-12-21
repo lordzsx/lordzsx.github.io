@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, ExternalLink, Film, RefreshCw, Search } from 'lucide-react';
+import { BookOpen, ExternalLink, Film, Search } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 
 const PAGE_SIZE = 36;
 
@@ -9,6 +11,7 @@ const PAGE_SIZE = 36;
  * just a count: it points at a real chapter/episode page on the source site.
  */
 export default function SourceCatalog({ kind = 'manga', groups = [], loading = false, status = '', onOpen, onRetry }) {
+  const { t } = useLang();
   const [query, setQuery] = useState('');
   const [shown, setShown] = useState({});
   const unit = kind === 'anime' ? 'الحلقة' : 'الفصل';
@@ -53,9 +56,14 @@ export default function SourceCatalog({ kind = 'manga', groups = [], loading = f
         <div className="flex items-center justify-between gap-3 rounded-xl bg-[#161616] border border-white/5 px-3 py-3">
           <p className="text-[11px] text-white/45">لم تظهر قائمة {plural} من المصادر العامة.</p>
           {onRetry && (
-            <button onClick={onRetry} className="flex items-center gap-1 text-[11px] font-bold text-primary flex-shrink-0">
-              <RefreshCw size={11} /> إعادة
-            </button>
+            <AutoRetry
+              compact
+              id={`source-catalog:${kind}`}
+              onRetry={onRetry}
+              reason={t('autoRetry.reasonSource')}
+              maxAttempts={3}
+              className="flex-shrink-0"
+            />
           )}
         </div>
       )}

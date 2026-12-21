@@ -1,5 +1,5 @@
 import { Component } from 'react';
-import { AlertTriangle, RotateCcw, Copy, Check } from 'lucide-react';
+import { AlertTriangle, Copy, Check } from 'lucide-react';
 import { getLang, dirFor, STRINGS } from '../lib/i18n';
 
 // Class component: can't use the useLang() hook, so this reads the
@@ -55,12 +55,13 @@ export default class PageErrorBoundary extends Component {
         <p className="text-sm font-bold text-foreground">{t('pageErrorBoundary.title')}</p>
         <p className="text-xs text-muted-foreground leading-relaxed">{t('pageErrorBoundary.message')}</p>
         <div className="flex gap-2">
-          <button
-            onClick={() => this.setState({ hasError: false, error: null, info: null, showDetails: false, copied: false })}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary text-black text-xs font-bold active:scale-95"
-          >
-            <RotateCcw size={13} /> {t('pageErrorBoundary.retry')}
-          </button>
+          <AutoRetry
+            id="page-error-boundary"
+            onRetry={() => this.setState({ hasError: false, error: null, info: null, showDetails: false, copied: false })}
+            reason={t('autoRetry.reasonGeneric')}
+            maxAttempts={2}
+            className="items-center text-center max-w-sm"
+          />
           <button
             onClick={() => window.location.reload()}
             className="px-4 py-2 rounded-xl border border-border/40 text-xs font-bold text-muted-foreground"

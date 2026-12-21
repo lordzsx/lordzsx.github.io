@@ -11,6 +11,29 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.5',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'أزرار إعادة المحاولة في كل صفحات التطبيق أصبحت تلقائية: تختفي أثناء المحاولة ويظهر تحميل بدلاً منها، وتتوقف بعد محاولات محددة مع عرض سبب واضح إذا تعذّر الحل.',
+      en: 'Retry actions across the app now run automatically: the button is replaced by a loader, and after a limited number of attempts the real reason is shown if recovery is not possible.',
+    },
+    features: {
+      ar: [
+        'إعادة المحاولة تلقائياً عند ظهور أي خطأ قابل لإعادة المحاولة في المصادر، المشغل، القارئ، البحث، الأخبار، المواسم، الرئيسية وصفحات الاكتشاف.',
+        'إخفاء زر إعادة المحاولة أثناء المحاولة وعرض أنيميشن تحميل مع رقم المحاولة بدلاً منه.',
+        'عرض سبب واضح بعد استنفاد المحاولات: تعذّر الاتصال، المصدر لا يوفّر نسخة قابلة للتشغيل، أو العمل/الحلقة غير موجود.',
+        'زر «محاولة يدوية» يظهر فقط بعد فشل المحاولات التلقائية، حتى لا يتحول الخطأ إلى حلقة لا نهائية.',
+      ],
+      en: [
+        'Automatic retries for recoverable errors across sources, the player, the reader, search, news, seasons, home and discover pages.',
+        'The retry button is hidden while a request runs and replaced by a loader with the attempt number.',
+        'A clear reason is shown after the attempts run out: connection failure, no playable source version, or a missing work/episode.',
+        'A manual “Try manually” action appears only after automatic attempts fail, preventing an endless retry loop.',
+      ],
+    },
+  },
+  {
     version: '2.13.4',
     date: '2026-12-21',
     status: 'published',

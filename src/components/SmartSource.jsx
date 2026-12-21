@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  ChevronLeft, Film, Loader2, RefreshCw, Search,
+  ChevronLeft, Film, Loader2, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
@@ -375,7 +375,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, []);
 
   const resolveSearch = useCallback(async (src = activeSource) => {
-    if (!src) return;
+    if (!src) return false;
     const lookupUrl = src.url(title);
     const found = await run(async () => {
       const read = async (url) => {
@@ -419,12 +419,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (!list.length) throw new Error(t('smartSource.workNotFound'));
       return list;
     });
-    if (!found) return;
+    if (!found) return false;
     const visible = found.filter((work) => !isBlocked(work));
     if (!visible.length) throw new Error(t('smartSource.noResultsForSearch'));
     setWorks(visible);
     setStep('works');
     if (visible.length === 1 && visible[0].score >= 0.8) openWork(visible[0]);
+    return true;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, activeSource, title]);
 
@@ -549,7 +550,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (!alive.current) return;
       if (!result) {
         setAutoError(t('smartSource.noOpenableVersionFound'));
-        return;
+        return false;
       }
       setActiveSource(result.source);
       setWorks([result.work]);
@@ -561,8 +562,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (result.media.kind === 'pages') {
         setReader({ pages: result.media.pages, chapter: result.chapter, index: idx });
       }
+      return true;
     } catch (e) {
       if (alive.current) setAutoError(e?.message || t('smartSource.autoSourceFailed'));
+      return false;
     } finally {
       if (alive.current) setAutoLoading(false);
     }
@@ -752,7 +755,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
             <p className="text-sm font-bold text-white mb-1">{t('smartSource.cannotOpenThisPart')}</p>
             <p className="text-[11px] leading-relaxed text-white/50">{autoError || error}</p>
             <div className="flex flex-wrap justify-center gap-1.5 mt-4">
-              <button onClick={() => (auto ? resolveAuto() : resolveSearch(activeSource))} className="h-9 px-3 rounded-lg bg-white/10 text-white text-[11px] font-bold flex items-center gap-1"><RefreshCw size={13} /> {t('smartSource.retry')}</button>
+              <AutoRetry
+                id={`smart-source:${kind}:${target}:${title}`}
+                onRetry={() => (auto ? resolveAuto() : resolveSearch(activeSource))}
+                reason={autoError || error || t('autoRetry.reasonSource')}
+                maxAttempts={3}
+                className="text-left"
+              />
               <button onClick={() => setShowManual(true)} className="h-9 px-3 rounded-lg bg-white/10 text-white text-[11px] font-bold flex items-center gap-1"><Link2 size={13} /> {t('smartSource.pasteLink')}</button>
             </div>
           </div>

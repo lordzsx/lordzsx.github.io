@@ -331,7 +331,7 @@ export default function Discover() {
 
   // Load more pages for infinite scroll
   const loadMore = useCallback(async (force = false) => {
-    if (loadingMore || (!force && (!hasMore || moreFailed))) return;
+    if (loadingMore || (!force && (!hasMore || moreFailed))) return false;
     setLoadingMore(true);
     try {
       const signal = abortControllerRef.current?.signal;
@@ -344,7 +344,7 @@ export default function Discover() {
       // the result list after the first screenful.
       if (!result.items?.length && !force) {
         await new Promise(r => setTimeout(r, 1200));
-        if (signal?.aborted) return;
+        if (signal?.aborted) return false;
         result = await readPage();
       }
       const { items, hasNext, total, jikanUnavailable } = result;
@@ -357,24 +357,26 @@ export default function Discover() {
       });
       if (newItems.length) setItems(prev => [...prev, ...newItems]);
       else if (!items.length) {
-        if (!hasNext) { setHasMore(false); setMoreFailed(false); return; }
+        if (!hasNext) { setHasMore(false); setMoreFailed(false); return true; }
         // Keep the same page so the retry button asks for it again.
         setMoreFailed(true);
-        return;
+        return false;
       }
       if (total != null) setTotalResults(prev => (prev == null ? total : Math.max(prev, total)));
       if (jikanUnavailable && hasNext) {
         // Keep currentPage so the retry asks for the same page from Jikan.
         setMoreFailed(true);
-        return;
+        return false;
       }
       setMoreFailed(false);
       setHasMore(hasNext);
       setCurrentPage(p => p + 1);
+      return true;
     } catch (err) {
-      if (err?.name === 'AbortError') return;
+      if (err?.name === 'AbortError') return false;
       // stop auto-retrying in a loop; the retry button takes over
       setMoreFailed(true);
+      return false;
     } finally {
       setLoadingMore(false);
     }
@@ -551,7 +553,13 @@ export default function Discover() {
           <div ref={loaderRef} className="h-16 flex items-center justify-center">
             {loadingMore && <Loader2 size={20} className="text-neon animate-spin" />}
             {moreFailed && !loadingMore && (
-              <button onClick={() => loadMore(true)} className="text-xs font-bold text-neon border border-neon/30 rounded-full px-4 py-1.5">{t('discover.retry')}</button>
+              <AutoRetry
+                compact
+                id={`discover:more:${type}:${search || ''}`}
+                onRetry={() => loadMore(true)}
+                reason={t('autoRetry.reasonNetwork')}
+                maxAttempts={3}
+              />
             )}
             {!hasMore && !moreFailed && items.length > 0 && (
               <p className="text-xs text-muted-foreground">{t('discover.endOfResults')}</p>

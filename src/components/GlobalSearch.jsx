@@ -13,6 +13,7 @@ import { useLibraryIndex, libraryKey } from '../lib/libraryMarks';
 import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
 import { useLang } from '../lib/i18n';
+import AutoRetry from './AutoRetry';
 
 // This quick-filter grid's own (id, ar, en) genre list -- these ids feed the
 // discover page's genreId filter and are independent of lib/genres.js.
@@ -80,54 +81,58 @@ export default function GlobalSearch({ open, onClose }) {
     }
   }, [open]);
 
+  const runSearch = useCallback(async (val) => {
+    const v = String(val || '').trim();
+    if (!v) {
+      setAnimeResults([]); setMangaResults([]); setCharResults([]);
+      setLoading(false); setError(false);
+      return true;
+    }
+    const q = expandSearchTerm(v) || v;
+    const reqId = ++reqIdRef.current;
+    setLoading(true);
+    setError(false);
+    try {
+      const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
+      const { anime, manga } = await Promise.race([
+        searchCatalogBoth(v, { extraJikanQuery: safeQ }),
+        new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 4500)),
+      ]);
+      if (reqIdRef.current !== reqId) return true;
+      setAnimeResults(filterItems(anime));
+      setMangaResults(filterItems(manga));
+      setLoading(false);
+      try {
+        const charJson = await jikanGet(`/characters?q=${encodeURIComponent(q)}&limit=4`);
+        if (reqIdRef.current === reqId) setCharResults(charJson?.data || []);
+      } catch {
+        if (reqIdRef.current === reqId) setCharResults([]);
+      }
+      return true;
+    } catch (err) {
+      if (reqIdRef.current !== reqId) return true;
+      setAnimeResults([]); setMangaResults([]); setCharResults([]);
+      console.error('GlobalSearch failed', err);
+      setError(true);
+      setLoading(false);
+      return false;
+    }
+  }, []);
+
   const handleSearch = useCallback((val) => {
     setQuery(val);
     clearTimeout(debounceRef.current);
     const v = val.trim();
-    // Acronyms, Arabic community names and near-typos ("op", "ون بيس",
-    // "jujutsu kaisn") resolve to the real title before the request
-    // (searchCatalog applies this itself; q here is only for the character
-    // lookup below, which doesn't go through searchCatalog).
-    const q = expandSearchTerm(v) || v;
-    // Every search owns an id: only the newest one may apply its results.
-    const reqId = ++reqIdRef.current;
-    if (!v) { setAnimeResults([]); setMangaResults([]); setCharResults([]); setLoading(false); setError(false); return; }
+    ++reqIdRef.current;
+    if (!v) {
+      setAnimeResults([]); setMangaResults([]); setCharResults([]);
+      setLoading(false); setError(false);
+      return;
+    }
     setLoading(true);
     setError(false);
-    debounceRef.current = setTimeout(async () => {
-      try {
-        // One shared search for anime+manga (see searchCatalog.js): queries
-        // Jikan + AniList, merges by workId, and surfaces a work AniList
-        // knows but MAL never listed (tagged al:<id>) instead of dropping it.
-        // Adult genres stay excluded until the authorized account unlocks them.
-        const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
-        const { anime, manga } = await Promise.race([
-          searchCatalogBoth(v, { extraJikanQuery: safeQ }),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 4500)),
-        ]);
-        if (reqIdRef.current !== reqId) return; // a newer search owns the screen
-        setAnimeResults(filterItems(anime));
-        setMangaResults(filterItems(manga));
-        setLoading(false);
-        // Characters load only after anime+manga are on screen, through the
-        // same client (cache + retries + AniList fallback).
-        try {
-          const charJson = await jikanGet(`/characters?q=${encodeURIComponent(q)}&limit=4`);
-          if (reqIdRef.current !== reqId) return;
-          setCharResults(charJson?.data || []);
-        } catch {
-          if (reqIdRef.current === reqId) setCharResults([]);
-        }
-      } catch (err) {
-        if (reqIdRef.current !== reqId) return;
-        // A network failure is not "no results" — show a retry instead.
-        setAnimeResults([]); setMangaResults([]); setCharResults([]);
-        console.error('GlobalSearch failed', err);
-        setError(true);
-        setLoading(false);
-      }
-    }, 250);
-  }, []);
+    debounceRef.current = setTimeout(() => { runSearch(v); }, 250);
+  }, [runSearch]);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -319,12 +324,13 @@ export default function GlobalSearch({ open, onClose }) {
                   {!loading && error && (
                     <div className="flex flex-col items-center gap-2 py-6">
                       <p className="text-center text-sm text-muted-foreground">{t('search.failed')}</p>
-                      <button
-                        onClick={() => handleSearch(query)}
-                        className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
-                      >
-                        {t('search.retry')}
-                      </button>
+                      <AutoRetry
+                        id={`search:${query}`}
+                        onRetry={() => runSearch(query)}
+                        reason={t('autoRetry.reasonNetwork')}
+                        maxAttempts={3}
+                        className="items-center text-center max-w-sm"
+                      />
                     </div>
                   )}
 

@@ -18,6 +18,7 @@ import {
 } from '../lib/officialAnime';
 import YouTubePlayer from './YouTubePlayer';
 import { useLang } from '../lib/i18n';
+import AutoRetry from './AutoRetry';
 
 export default function OfficialWatch({ malId, title, episodeCount }) {
   const { t, dir } = useLang();
@@ -165,10 +166,13 @@ export default function OfficialWatch({ malId, title, episodeCount }) {
                   : t('officialWatch.errorStatus')}
             </p>
             <div className="flex flex-wrap gap-1.5">
-              <button onClick={() => resolve(true)}
-                className="h-8 px-3 rounded-full bg-muted/30 text-white/80 text-[10px] font-bold flex items-center gap-1">
-                <RefreshCw size={11} /> {t('officialWatch.retry')}
-              </button>
+              <AutoRetry
+                id={`official:${malId}`}
+                onRetry={() => resolve(true)}
+                reason={state.status === 'quota' ? t('officialWatch.quotaStatus') : state.status === 'none' ? t('officialWatch.noneStatus') : t('autoRetry.reasonNetwork')}
+                maxAttempts={3}
+                className="max-w-full"
+              />
               {OFFICIAL_SEARCH.map(s => (
                 <a key={s.name} href={s.url(title)} target="_blank" rel="noopener noreferrer"
                   className="h-8 px-2.5 inline-flex items-center rounded-full border border-border/40 bg-muted/20 text-[10px] font-bold text-white/70">

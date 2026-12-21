@@ -15,7 +15,7 @@ import { getSynopsisAr, cachedSynopsisAr } from '../lib/synopsisAr';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
-  Info, Film, Users, RefreshCw,
+  Info, Film, Users,
   BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
   PlayCircle, CheckCircle2, CalendarDays, Clapperboard,
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
@@ -1134,9 +1134,14 @@ export default function AnimeDetail({ immersive = null }) {
     <div className="min-h-screen flex flex-col items-center justify-center gap-4" dir={dir}>
       <p className="text-muted-foreground">{t('animeDetail.error.loadFailed')}</p>
       <div className="flex gap-3">
-        <button onClick={() => { setItem(null); setLoading(true); setRetryKey(k => k + 1); }} className="px-4 py-2 rounded-xl bg-red-600/20 text-red-400 text-sm font-bold border border-red-500/30">
-          {t('animeDetail.retry')}
-        </button>
+        <AutoRetry
+          id={`anime-detail:${id}`}
+          onRetry={() => { setItem(null); setLoading(true); setRetryKey(k => k + 1); }}
+          pending={loading}
+          reason={t('autoRetry.reasonNetwork')}
+          maxAttempts={3}
+          className="items-center text-center"
+        />
         <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
       </div>
     </div>
@@ -1492,10 +1497,13 @@ export default function AnimeDetail({ immersive = null }) {
               <div className="flex flex-col items-center justify-center py-12 gap-3 bg-card rounded-2xl border border-border/40">
                 <AlertCircle size={32} className="text-orange-400/70" />
                 <p className="text-sm text-muted-foreground text-center px-6">{chaptersError}</p>
-                <button onClick={() => item && loadChapters(item)}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-primary/20 text-primary text-xs font-bold border border-primary/30">
-                  <RefreshCw size={12} /> {t('animeDetail.retry')}
-                </button>
+                <AutoRetry
+                  id={`anime-chapters:${id}`}
+                  onRetry={() => item && loadChapters(item)}
+                  reason={chaptersError || t('autoRetry.reasonSource')}
+                  maxAttempts={3}
+                  className="items-center text-center max-w-sm"
+                />
                 <a href={`https://mangadex.org/search?q=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{t('animeDetail.chapters.searchMangaDexLink')}</a>
               </div>
             ) : mdxChapters.length === 0 && sourceGroups.length === 0 && !sourceLoading ? (

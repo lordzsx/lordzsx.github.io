@@ -22,8 +22,9 @@ import {
 import { samplePageFills } from '../lib/pageFill';
 import { fitType, SUB_FONT, SUB_WEIGHT, LATIN_LINE, ARABIC_LINE, FALLBACK_FILL, FALLBACK_INK } from '../lib/subStyle';
 import { useNavigate } from 'react-router-dom';
+import AutoRetry from '@/components/AutoRetry';
 import {
-  X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
+  X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
   Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles,
 } from 'lucide-react';
@@ -1251,7 +1252,15 @@ export default function MangaReader({
               <ExternalLink size={13} /> {t('mangaReader.readOnOfficialPlatform')}
             </a>
           )}
-          {onRetry && !preparing && !externalUrl && <button onClick={onRetry} className="flex items-center gap-1.5 px-4 h-9 rounded-lg text-white text-xs font-bold" style={{ background: ACCENT }}><RefreshCw size={13} /> {t('mangaReader.retry')}</button>}
+          {onRetry && !preparing && !externalUrl && (
+            <AutoRetry
+              id={`reader:${chapterNumber}:${currentChapter}:${error || 'load'}`}
+              onRetry={onRetry}
+              reason={error || t('autoRetry.reasonSource')}
+              maxAttempts={3}
+              className="text-left max-w-sm"
+            />
+          )}
           {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">{t('mangaReader.nextChapter')}</button>}
         </div>
       </div>

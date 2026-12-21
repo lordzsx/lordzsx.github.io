@@ -3,6 +3,7 @@ import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 import { formatRelativeTime } from '@/lib/relativeTime';
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
@@ -113,7 +114,7 @@ export default function LiveGrid({
   itemsRef.current = items;
 
   const loadFirst = useCallback(async ({ refresh = false } = {}) => {
-    if (busyRef.current) return;
+    if (busyRef.current) return false;
     busyRef.current = true;
     try {
       let res;
@@ -136,11 +137,13 @@ export default function LiveGrid({
       setRefreshError(false);
       setLastUpdated(new Date());
       if (cacheKey) writeFeed(cacheKey, fresh);
+      return true;
     } catch (err) {
       // Never throw away cards that are already on screen: a background
       // refresh failure only shows a small retry bar.
       if (refresh || itemsRef.current.length > 0) setRefreshError(true);
       else setError(err?.message || t('liveGrid.loadFailed'));
+      return false;
     } finally {
       setLoading(false);
       busyRef.current = false;
@@ -238,12 +241,13 @@ export default function LiveGrid({
         <div className="flex flex-col items-center justify-center py-16 gap-3">
           <AlertTriangle size={28} className="text-muted-foreground/30" />
           <p className="text-xs text-muted-foreground">{error}</p>
-          <button
-            onClick={() => { setError(null); setLoading(true); loadFirst(); }}
-            className="px-4 py-2 rounded-xl text-[11px] font-bold border border-primary/30 bg-primary/15 text-primary active:scale-95"
-          >
-            {t('liveGrid.retry')}
-          </button>
+          <AutoRetry
+            id="live-grid:first"
+            onRetry={() => { setError(null); setLoading(true); return loadFirst(); }}
+            reason={error || t('autoRetry.reasonNetwork')}
+            maxAttempts={3}
+            className="items-center text-center max-w-sm"
+          />
         </div>
       );
     }
@@ -281,14 +285,17 @@ export default function LiveGrid({
       </div>
 
       {refreshError && (
-        <button
-          onClick={() => { setRefreshError(false); loadFirst({ refresh: true }); }}
-          className="w-full mb-2 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[10.5px] font-bold border border-crimson/30 text-crimson active:scale-[0.99]"
-          style={{ background: 'rgba(220,20,60,0.08)' }}
-        >
-          <RefreshCw size={11} />
-          {t('liveGrid.updateFailedRetry')}
-        </button>
+        <div className="w-full mb-2 flex items-center justify-center px-3 py-2 rounded-xl border border-crimson/30"
+          style={{ background: 'rgba(220,20,60,0.08)' }}>
+          <AutoRetry
+            compact
+            id="live-grid:refresh"
+            onRetry={() => { setRefreshError(false); return loadFirst({ refresh: true }); }}
+            reason={t('autoRetry.reasonNetwork')}
+            maxAttempts={3}
+            className="justify-center text-center"
+          />
+        </div>
       )}
 
       <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">

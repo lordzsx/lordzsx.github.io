@@ -4,6 +4,7 @@ import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
 import { labelText } from '@/lib/releaseLabels';
 import { useLang } from '../../lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 
 const LABEL_TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -168,7 +169,13 @@ export default function EpisodeList({
         <div className="flex items-center gap-2 mb-2 px-1">
           <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || t('episodeList.preparingEpisodes')) : sourceStatus}</p>
           {!sourceLoading && onRetrySources && (
-            <button onClick={onRetrySources} className="text-[10px] font-bold text-primary">{t('episodeList.refresh')}</button>
+            <AutoRetry
+              compact
+              id={`episode-sources:${malId}`}
+              onRetry={onRetrySources}
+              reason={t('autoRetry.reasonSource')}
+              maxAttempts={3}
+            />
           )}
         </div>
       )}

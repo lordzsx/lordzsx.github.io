@@ -8,6 +8,7 @@ import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import AutoRetry from '@/components/AutoRetry';
 
 function sectionTitles(t) {
   return {
@@ -73,8 +74,8 @@ export default function DiscoverSectionPage() {
   }, [mode, type, buildOpts]);
 
   const [moreFailed, setMoreFailed] = useState(false);
-  const loadMore = useCallback(async () => {
-    if (loadingMore || !hasMore || moreFailed) return;
+  const loadMore = useCallback(async (force = false) => {
+    if (loadingMore || (!force && (!hasMore || moreFailed))) return false;
     setLoadingMore(true);
     try {
       const r = await discoverFeed(mode, page, 24, buildOpts());
@@ -82,7 +83,8 @@ export default function DiscoverSectionPage() {
       setItems(prev => [...prev, ...uni]);
       setHasMore(r.hasNext);
       setPage(p => p + 1);
-    } catch { setMoreFailed(true); } finally { setLoadingMore(false); }
+      return true;
+    } catch { setMoreFailed(true); return false; } finally { setLoadingMore(false); }
   }, [mode, page, hasMore, loadingMore, buildOpts, moreFailed]);
 
   useEffect(() => {
@@ -122,7 +124,15 @@ export default function DiscoverSectionPage() {
             </div>
             <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">
               {loadingMore && <Loader2 size={18} className="text-primary animate-spin" />}
-              {moreFailed && !loadingMore && <button onClick={() => setMoreFailed(false)} className="text-xs font-bold text-primary border border-primary/30 rounded-full px-4 py-1.5">{t('discoverSectionPage.retry')}</button>}
+              {moreFailed && !loadingMore && (
+                <AutoRetry
+                  compact
+                  id={`discover-section:more:${mode}:${type}`}
+                  onRetry={() => { setMoreFailed(false); return loadMore(true); }}
+                  reason={t('autoRetry.reasonNetwork')}
+                  maxAttempts={3}
+                />
+              )}
               {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">{t('discoverSectionPage.allLoaded')}</p>}
             </div>
           </>
