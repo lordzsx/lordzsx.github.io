@@ -134,7 +134,7 @@ export default function SystemDrawer({ open, onClose }) {
             style={{
               background: 'linear-gradient(180deg, #131316 0%, #08080a 58%, #050506 100%)',
               borderInlineStart: '1px solid rgba(255,255,255,0.08)',
-              boxShadow: '-24px 0 70px -28px rgba(0,0,0,1)',
+              boxShadow: dir === 'rtl' ? '24px 0 70px -28px rgba(0,0,0,1)' : '-24px 0 70px -28px rgba(0,0,0,1)',
               paddingTop: 'calc(var(--safe-top) + 14px)',
               paddingBottom: 'calc(var(--safe-bottom) + 12px)',
             }}
