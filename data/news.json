@@ -1,7 +1,35 @@
 {
-  "last_updated": "2026-12-21T17:41:58+03:00",
-  "last_checked": "2026-12-21T17:41:58+03:00",
+  "last_updated": "2026-12-22T01:29:27+03:00",
+  "last_checked": "2026-12-22T01:29:27+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن اقتباس أنمي: Girl meets Rock!",
+      "summary": "أُعلن رسمياً عن تحويل Girl meets Rock! إلى أنمي بعنوان Girl meets Rock!. الموعد المتوقع: 2027/7. الاستوديو: A-1 Pictures.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/220957",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220957-Des2cUWhZ0Am.png",
+      "published_at": "2026-12-22T01:26:50+03:00",
+      "work": {
+        "malId": "65712",
+        "type": "anime",
+        "title": "Girl meets Rock!"
+      }
+    },
+    {
+      "headline": "مانغاكا المخضرم ريويتشي إيكيجامي يطلق عمراً جديداً بعنوان Ryo",
+      "summary": "أعلن المانغاكا الشهير ريويتشي إيكيجامي عن إطلاق عمل مانغا جديد كلياً يحمل اسم Ryo في صيف عام 2027. يترقب عشاق المانغا هذا العمل الجديد بفارغ الصبر بالنظر لأعماله السابقة.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/ryoichi-ikegami-launches-new-manga/.244873",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx34543-fzZ6FQbbbj2M.png",
+      "published_at": "2026-12-21T18:15:00+00:00",
+      "work": {
+        "malId": "4543",
+        "type": "manga",
+        "title": "Ryou"
+      }
+    },
     {
       "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Crayon Shin-chan: Kikikaikai! Ora no Youkai Vacation بعنوان Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World. الموعد المتوقع: 2027. الاستوديو: Shin-Ei Animation.",
@@ -14,6 +42,71 @@
         "malId": "65703",
         "type": "anime",
         "title": "Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World"
+      }
+    },
+    {
+      "headline": "الكشف عن عرض تشويقي وملصق خاص للاحتفال بالذكرى الخامسة لأنمي Pui Pui Molcar",
+      "summary": "طرحت أنمي الصلصال الشهير تفاصيل جديدة للاحتفال بالذكرى السنوية الخامسة عبر عرض تشويقي وملصق جديد. سيتولى المخرج توموكو ميساتو إدارة العمل الخاص المقرر عرضه في شهر يناير القادم.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/pui-pui-molcar-fifth-anniversary-special-visual-teaser",
+      "image_url": "https://a.storyblok.com/f/178900/1000x562/6a390a99e9/pui-pui-molcar-special-cake-visual.png",
+      "published_at": "2026-12-21T17:39:00+00:00",
+      "work": {
+        "malId": "44235",
+        "type": "anime",
+        "title": "PUI PUI MOLCAR"
+      }
+    },
+    {
+      "headline": "الكشف عن موعد انطلاق النصف الثاني لأنمي From Far Away",
+      "summary": "أعلنت الجهات الرسمية عن موعد بدء عرض النصف الثاني لأنمي الرومانسية الخيالي الكلاسيكي. سيبدأ عرض الحلقات الجديدة ابتداءً من شهر يناير المقبل لتتابع قصة السفر عبر العوالم.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/from-far-away-anime-second-cour-premiere-date",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/90a501acd5/from-far-away-second-cour.png",
+      "published_at": "2026-12-21T16:42:00+00:00",
+      "work": {
+        "malId": "63753",
+        "type": "anime",
+        "title": "From Far Away"
+      }
+    },
+    {
+      "headline": "وفاة مؤدي الأصوات المخضرم كيتشي نودا عن عمر يناهز 83 عاماً",
+      "summary": "توفي مؤدي الأصوات البارز كيتشي نودا في الرابع من شهر ديسمبر الجاري نتيجة معاناته مع تسلخ الأبهر. وقد ترك خلفه إرثاً غنياً من المشاركات المتميزة في صناعة الأنمي.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/voice-actor-keiichi-noda-dies-at-83/.245086",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI7/cms/news.10/245086/noda.jpg",
+      "published_at": "2026-12-21T16:26:26+00:00"
+    },
+    {
+      "headline": "تفاصيل جديدة وعرض تشويقي للنصف الثاني من أنمي Magic Knight Rayearth",
+      "summary": "كشف طاقم العمل عن عرض ترويجي جديد ومعلومات إضافية تخص النصف الثاني لأنمي المغامرات المرتقب. يشهد هذا الجزء عودة تعاون غنائي مميز بعد انقطاع طويل لطاقم الأداء الصوتي.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/magic-knight-rayearth-anime-2nd-part-reveals-promo-video-cast-theme-songs-by-fictionjunction-yuuka-/.245068",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx435-WO3USrR2jB5u.png",
+      "published_at": "2026-12-21T15:58:55+00:00",
+      "work": {
+        "malId": "435",
+        "type": "anime",
+        "title": "Magic Knight Rayearth"
+      }
+    },
+    {
+      "headline": "الإعلان عن انضمام أربعة ممثلي أصوات جدد لأنمي The Fledgling Demon Lord's Starter Shop",
+      "summary": "كشف طاقم العمل لأنمي الاقتباس الخيالي القادم عن انضمام أربعة ممثلي أصوات جدد. من المقرر أن يحظى العمل بعرض أول عبر منصة كرانشي رول قبيل البث التلفزيوني المنتظر.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/the-fledgling-demon-lords-starter-shop-additional-cast-members",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/cb38f25fb5/the_fledgling_demon_lords_starter_shop_header.jpg",
+      "published_at": "2026-12-21T14:01:00+00:00",
+      "work": {
+        "malId": "64467",
+        "type": "anime",
+        "title": "The Fledgling Demon Lord's Starter Shop"
       }
     },
     {
@@ -281,6 +374,20 @@
       "published_at": "2026-12-20T15:28:13+00:00"
     },
     {
+      "headline": "الإعلان رسمياً عن إنتاج الموسم الثاني لأنمي Tank Chair لعام 2027",
+      "summary": "تأكد رسمياً حصول أنمي الأكشن على موسم ثانٍ مرتقب ليصدر خلال عام 2027. يأتي هذا الإعلان مباشرة عقب انتهاء عرض الحلقة الثانية عشرة مع الكشف عن عرض ترويجي وملصق تشويقي.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/20/tank-chair-season-2-anime-announced-for-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x576/346c7aea23/tank-chair-s2-vis.jpg",
+      "published_at": "2026-12-20T15:04:00+00:00",
+      "work": {
+        "malId": "63751",
+        "type": "anime",
+        "title": "TANK CHAIR"
+      }
+    },
+    {
       "headline": "الإعلان رسمياً عن الموسم الثاني لأنمي Tank Chair في 2027",
       "summary": "كشف الحساب الرسمي لأنمي Tank Chair عن بدء إنتاج موسم ثاني للمسلسل عقب عرض الحلقة الأخيرة من الموسم الأول. وقد طُرح ملصق تشويقي وعرض ترويجي للموسم الجديد المقرر عرضه خلال عام 2027 من إنتاج استوديو Polygon Pictures.",
       "category": "أنمي",
@@ -474,6 +581,15 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/one-piece-film-god-valley-anime-film-august-6-2027-release-japan-teaser-trailer-visual",
       "image_url": "https://a.storyblok.com/f/178900/1948x1096/dc30f8d623/one-piece-film-god-valley-anime-film-teaser.png",
       "published_at": "2026-12-20T09:28:00+00:00"
+    },
+    {
+      "headline": "الكشف عن الموعد الرسمي وعرض ترويجي لفيلم One Piece Film: God Valley",
+      "summary": "أُعلن رسمياً عن موعد إطلاق فيلم الأنمي المنتظر في صالات السينما اليابانية إلى جانب عرض تشويقي جديد. يستعرض الفيلم تفاصيل وأحداثاً مشوقة ترتبط بتاريخ عالم ون بيس العريق.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/one-piece-film-god-valley-reveals-teaser-trailer-august-6-2027-premiere/",
+      "image_url": "https://static.animecorner.me/2026/12/1797734428-638e764c24beab5f5596534ac7b45ae6.png",
+      "published_at": "2026-12-20T08:54:17+00:00"
     },
     {
       "headline": "الموسم الثاني من أنمي Dark Gathering ينطلق صيف 2027",
@@ -2314,112 +2430,6 @@
         "malId": "61199",
         "type": "anime",
         "title": "Houkago Kitaku Biyori"
-      }
-    },
-    {
-      "headline": "الموسم الثاني لأنمي The World's Finest Assassin يكشف موعد عرضه",
-      "summary": "كشف الموقع الرسمي للموسم الثاني من أنمي The World's Finest Assassin عن ملصق دعائي ومقطع ترويجي جديد يعلن رسمياً بدء البث في 13 يناير 2027. كما كشف العرض الجديد عن تفاصيل الشارات الموسيقية للموسم المرتقب.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2-anime-january-13-2027-release-date-trailer-visual-theme-songs",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/44c2cc2692/the-worlds-finest-assassin-gets-reincarnated-in-another-world-as-an-aristocrat-season-2.jpg",
-      "published_at": "2026-12-14T09:59:00+00:00",
-      "work": {
-        "malId": "47790",
-        "type": "anime",
-        "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat"
-      }
-    },
-    {
-      "headline": "الكشف عن مؤدي أصوات إضافيين لأنمي Zatsuyou Fuyo Jutsushi",
-      "summary": "أعلن الموقع الرسمي لأنمي الفانتازيا Zatsuyou Fuyo Jutsushi ga Jibun no Saikyou ni Kizuku made عن انضمام اثنين من مؤدي الأصوات إلى طاقم العمل للشخصيات المساندة. ومن المقرر أن يبدأ عرض المسلسل التلفزيوني رسمياً في 4 يناير المقبل.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75055087?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797239635-5f0efad969e62e0c8e9c2bc35da1528f.jpeg",
-      "published_at": "2026-12-14T09:15:14+00:00"
-    },
-    {
-      "headline": "الإعلان رسمياً عن تحويل مانغا Yancha Gal no Anjou-san لأنمي",
-      "summary": "أعلن غلاف العدد الأحدث من مجلة يونغ كينغ عن حصول مانغا الكوميديا الرومانسية Yancha Gal no Anjou-san للمؤلف يويتشي كاتو على اقتباس أنمي متلفز يجري إنتاجه حالياً. تدور أحداث العمل حول مواقف يومية طريفة تجمع طالباً هادئاً مع زميلته المشاكسة في المدرسة.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/anjo-the-mischievous-gal-anime-adaptation-announced",
-      "image_url": "https://a.storyblok.com/f/178900/960x663/bef7bc4c5d/anjo-the-mischievous-gal-manga-panel.jpg",
-      "published_at": "2026-12-14T07:24:00+00:00",
-      "work": {
-        "malId": "111357",
-        "type": "manga",
-        "title": "Anjo the Mischievous Gal"
-      }
-    },
-    {
-      "headline": "فرقة الروك اليابانية BRADIO تعلن تعليق نشاطاتها بنهاية عام 2027",
-      "summary": "أعلنت فرقة الفانك روك اليابانية BRADIO المشهورة بأغاني شارات الأنمي عن دخولها في فترة توقف مفتوحة عن النشاط الفني بنهاية عام 2027. وأوضح الأعضاء الثلاثة في بيان مشترك أن هذا القرار جاء بعد مناقشات مطولة ومستفيضة مع إدارة أعمالهم.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75054200?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797218749-d7d17b6e9b09897034c219bd4ca79c6b.jpeg",
-      "published_at": "2026-12-14T03:25:59+00:00"
-    },
-    {
-      "headline": "طرح فيديو غنائي خاص لأنمي Please Excuse My Younger Brothers",
-      "summary": "أطلقت فرقة الروك اليابانية MEminor مقطع فيديو كليب بالتعاون مع أنمي Please Excuse My Younger Brothers لأغنية Mabataki التي تمثل شارة النهاية للنصف الثاني من المسلسل. يتضمن المقطع مشاهد معبرة ومليئة بالمشاعر بالتزامن مع اقتراب القصة من ذروة أحداثها.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/please-excuse-my-younger-brothers-cour-2-anime-ending-song-collab-music-video-meminor",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/1a80ba0696/meminor-mabataki-collab-mv.png",
-      "published_at": "2026-12-14T00:33:00+00:00"
-    },
-    {
-      "headline": "الإعلان عن ضيوف البث الخاص لمشروع TYPE-MOON ليلة رأس السنة 2026",
-      "summary": "كشف القائمون على مشروع TYPE-MOON عن قائمة الضيوف الرسمية للبث التلفزيوني السنوي ليلة رأس السنة في 31 ديسمبر. سيناقش البرنامج مستجدات أبرز أعمال السلسلة المرتقبة بما في ذلك Witch on the Holy Night وFate/strange Fake بمشاركة نخبة من مؤدي الأصوات.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/type-moon-project-new-years-eve-special-2026-guests",
-      "image_url": "https://a.storyblok.com/f/178900/960x540/2efbe36e11/type-moon-2026-hero.png",
-      "published_at": "2026-12-13T20:08:00+00:00",
-      "work": {
-        "malId": "55830",
-        "type": "anime",
-        "title": "Fate/strange Fake"
-      }
-    },
-    {
-      "headline": "تحديد موعد عرض أنمي Zeikin de Katta Hon والكشف عن طاقم العمل",
-      "summary": "أعلن القائمون على اقتباس أنمي Zeikin de Katta Hon عن موعد انطلاق العرض في أبريل 2027، إلى جانب نشر أول مقطع ترويجي تشويقي وملصق دعائي. يقتبس العمل مانغا الحياة اليومية المكتبية للمؤلف زوينو والرسام كي كيياما، وتم الكشف أيضاً عن أسماء طاقم العمل وثلاثة من مؤدي الشخصيات الرئيسية.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/zeikin-de-katta-hon-anime-april-2027-premiere-teaser-trailer-visual",
-      "image_url": "https://a.storyblok.com/f/178900/1920x1080/05356026c2/zeikin_de_katta_hon_kiichi_ishidaira_header.jpg",
-      "published_at": "2026-12-13T17:45:00+00:00",
-      "work": {
-        "malId": "63573",
-        "type": "anime",
-        "title": "Zeikin de Katta Hon"
-      }
-    },
-    {
-      "headline": "الإعلان رسمياً عن تحويل مانغا Ultimate Exorcist Kiyoshi لأنمي متلفز",
-      "summary": "أعلنت شركة توهو أنيميشن رسمياً عن إنتاج أنمي متلفز مقتبس من مانغا Ultimate Exorcist Kiyoshi لمؤلفها شويتشي أوسوي المنشورة في مجلة شونين جمب. تروي السلسلة قصة أقوى طارد للأرواح الشريرة الذي يعاني من فوبيا قتال الشياطين، ومن المقرر إطلاق العرض التشويقي الأول في 19 ديسمبر.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/13/ultimate-exorcist-kiyoshi-tv-anime-announced",
-      "image_url": "https://a.storyblok.com/f/178900/960x539/90ac6c6737/ultimate-exorcist-anime.jpg",
-      "published_at": "2026-12-13T15:56:00+00:00"
-    },
-    {
-      "headline": "أنمي Zeikin de Katta Hon يكشف عن طاقمه وموعد عرضه لربيع 2027",
-      "summary": "افتتح الموقع الرسمي لأنمي Zeikin de Katta Hon صفبته الكشفية معلناً عن طاقم العمل وموعد العرض في ربيع 2027. يقتبس الأنمي مانغا شريحة الحياة ومكان العمل للمؤلفين زوإي وكاي كейياما.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75052059?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797175514-0785a201f0994cf8f01dadf8a1ed67d5.jpeg",
-      "published_at": "2026-12-13T15:28:49+00:00",
-      "work": {
-        "malId": "63573",
-        "type": "anime",
-        "title": "Zeikin de Katta Hon"
       }
     }
   ]
