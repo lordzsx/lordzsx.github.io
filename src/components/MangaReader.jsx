@@ -276,6 +276,9 @@ export default function MangaReader({
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'
+  const toggleChapters = useCallback(() => {
+    setPanel((p) => (p === 'chapters' ? null : 'chapters'));
+  }, []);
   // Page scrubber (Comix-style bottom bar): non-null while the reader is
   // actively dragging/tapping it, holding the page that drag position maps
   // to. null the rest of the time, when the bar just tracks `page` live.
@@ -649,6 +652,7 @@ export default function MangaReader({
     const h = (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
       if (e.key === 'Escape') { if (panel) setPanel(null); else onClose?.(); return; }
+      if (e.key === 'l' || e.key === 'L') { toggleChapters(); return; }
       if (panel) return;
       if (e.key === 'ArrowLeft') { e.preventDefault(); (paged ? (rtl ? next : prev) : prev)(); }
       else if (e.key === 'ArrowRight') { e.preventDefault(); (paged ? (rtl ? prev : next) : next)(); }
@@ -660,13 +664,12 @@ export default function MangaReader({
       else if (e.key === 'End') jumpTo(pages.length - 1);
       else if (e.key === 'f' || e.key === 'F') toggleFull();
       else if (e.key === 'a' || e.key === 'A') setAuto(v => !v);
-      else if (e.key === 'l' || e.key === 'L') setPanel('chapters');
       else if (e.key === '[' && onPrevChapter) onPrevChapter();
       else if (e.key === ']' && onNextChapter) onNextChapter();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter]);  
+  }, [paged, rtl, next, prev, onClose, panel, pages.length, onPrevChapter, onNextChapter, toggleChapters]);
 
   // ── Zoom: pinch, Ctrl+wheel, buttons, double-tap; drag to pan when zoomed ─
   const pointers = useRef(new Map());
@@ -841,11 +844,11 @@ export default function MangaReader({
     ? chain[activeGroup - 1].number
     : (chapterNumber || '');
   const pill = (
-    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
+    <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden ${glass}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir={dir}>
       <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label={t('mangaReader.prevChapter')}
         className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
-      <button onClick={(e) => { e.stopPropagation(); if (chapters?.length) setPanel('chapters'); }}
+      <button onClick={(e) => { e.stopPropagation(); if (chapters?.length) toggleChapters(); }}
         className="px-2.5 h-full flex items-center gap-1 text-[12.5px] font-bold text-white tabular-nums hover:bg-white/[0.06]">
         {t('mangaReader.chapterNumber', { n: pillNumber || currentChapter || '' })}
         {lastChapterNumber ? <span className="text-white/40 font-medium">/ {lastChapterNumber}</span> : null}
@@ -896,7 +899,7 @@ export default function MangaReader({
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
       <RailBtn icon={Home} label={t('mangaReader.home')} onClick={() => { onClose?.(); navigate('/'); }} />
       <RailBtn icon={BookOpen} label={t('mangaReader.workPage')} onClick={onClose} />
-      {chapters?.length ? <RailBtn icon={List} label={t('mangaReader.chaptersList')} onClick={() => setPanel('chapters')} active={panel === 'chapters'} /> : null}
+      {chapters?.length ? <RailBtn icon={List} label={t('mangaReader.chaptersList')} onClick={toggleChapters} active={panel === 'chapters'} /> : null}
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label={t('mangaReader.fullscreen')} onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label={t('mangaReader.autoScroll')} onClick={() => setAuto(v => !v)} active={auto} />
       {canTranslate && (

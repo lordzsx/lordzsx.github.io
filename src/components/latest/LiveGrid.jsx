@@ -99,7 +99,7 @@ export default function LiveGrid({
           throw secondErr || firstErr;
         }
       }
-      const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId);
+      const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId || it.id);
       fresh.forEach((it) => seenRef.current.add(keyOf(it)));
       setItems((prev) => mergeRelease(prev, fresh));
       setHasMore(!!res.hasNext);
@@ -125,7 +125,7 @@ export default function LiveGrid({
     try {
       const res = await fetchRef.current(pageRef.current);
       const more = filterItems(res.items || []).filter(
-        (it) => (it.workId || it.mal_id || it.malId) && !seenRef.current.has(keyOf(it)),
+        (it) => (it.workId || it.mal_id || it.malId || it.id) && !seenRef.current.has(keyOf(it)),
       );
       more.forEach((it) => seenRef.current.add(keyOf(it)));
       if (more.length) setItems((prev) => [...prev, ...more]);

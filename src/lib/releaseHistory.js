@@ -11,6 +11,29 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.12.8',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'قائمة الفصول في القارئ تُفتح وتُغلق بضغطة واحدة، وقسم المكتبة في الأحدث يعرض كل الأعمال التي تتابعها حالياً.',
+      en: 'The reader chapter list opens and closes with one tap, and the Latest library tab shows every work you currently follow.',
+    },
+    fixes: {
+      ar: [
+        'زر قائمة الفصول وزر رقم الفصل في القارئ أصبحا يفتحان القائمة ويغلقانها بنفس الضغطة، وكذلك اختصار L.',
+        'شريط رقم الفصل يبقى ظاهراً في القارئ، فلم تعد تحتاج ضغطة أولى لإظهار الأدوات ثم ضغطة ثانية لفتح القائمة.',
+        'قسم المكتبة في صفحة الأحدث أصبح قائمة مكتبة فعلياً: يعرض كل عمل بحالة «يشاهد حالياً» أو «يقرأ حالياً» حتى لو لم يصدر له فصل أو حلقة جديدة.',
+        'الأعمال التي لا تملك معرّف MAL لم تعد تُستبعد من قسم المكتبة، ويُستخدم معرّف العمل الصحيح لفتح صفحتها.',
+      ],
+      en: [
+        'The reader chapter-list button and chapter-number pill now toggle the list open and closed with the same tap, including the L shortcut.',
+        'The chapter-number pill stays visible in the reader, so opening the list no longer needs one tap to reveal the tools and a second to open it.',
+        'The Latest library tab is now a real library view: it shows every work marked Watching or Reading even when it has no new episode or chapter.',
+        'Works without a MAL id are no longer excluded from the library tab, and the correct work id is used to open their page.',
+      ],
+    },
+  },
+  {
     version: '2.12.7',
     date: '2026-12-20',
     status: 'published',

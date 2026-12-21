@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.12.7';
-export const APP_RELEASE_DATE = '2026-12-20';
+export const APP_VERSION = '2.12.8';
+export const APP_RELEASE_DATE = '2026-12-21';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'علامات المشاهدة والقراءة أصبحت مرتبطة بالحساب وتظهر على كل أجهزتك',
-  en: 'Watched and read marks now follow your account on every device',
+  ar: 'قائمة الفصول تُفتح بضغطة واحدة، وقسم المكتبة في الأحدث يعرض كل ما تتابعه حالياً',
+  en: 'The chapter list opens with one tap, and the Latest library tab shows everything you follow',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

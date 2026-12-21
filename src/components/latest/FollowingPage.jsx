@@ -14,10 +14,16 @@ const WATCHING = {
   manga: ['يقرأ حالياً', 'يشاهد حالياً'],
 };
 
+const itemKeys = (item) => [item.workId, item.malId, item.mal_id, item.id]
+  .filter((v) => v !== null && v !== undefined && v !== '')
+  .map(String);
+
 /**
- * Page 3 — the same cards as page 1, but restricted to the works in the user's
- * own library that are being watched / read right now. Works with a fresh
- * release come first (new cards land top-right in RTL), the rest follow.
+ * Page 3 — a plain library view: every work in the user's own library that is
+ * being watched / read right now. The latest feed is used only to enrich a
+ * card with its newest episode/chapter; it never decides which works appear.
+ * Works with a fresh release come first (new cards land top-right in RTL), the
+ * rest follow in library order.
  */
 export default function FollowingPage({ mediaType, filter }) {
   const navigate = useNavigate();
@@ -26,8 +32,17 @@ export default function FollowingPage({ mediaType, filter }) {
 
   const fetchFn = useCallback(async () => {
     const lib = getSection(mediaType)
-      .filter((it) => it.malId && WATCHING[mediaType].includes(it.status));
-    const libById = new Map(lib.map((it) => [String(it.malId), it]));
+      .filter((it) => WATCHING[mediaType].includes(it.status))
+      .map((it) => ({
+        ...it,
+        workId: it.workId || it.malId || it.mal_id || '',
+        images: it.images || (it.imageUrl ? { jpg: { image_url: it.imageUrl, large_image_url: it.imageUrl } } : undefined),
+      }));
+    const libById = new Map();
+    lib.forEach((it) => itemKeys(it).forEach((key) => libById.set(key, it)));
+    const feedKeys = (it) => [it.workId, it.malId, it.mal_id]
+      .filter((v) => v !== null && v !== undefined && v !== '')
+      .map(String);
 
     let feed = [];
     if (lib.length) {
@@ -40,26 +55,26 @@ export default function FollowingPage({ mediaType, filter }) {
     const merged = [];
     const used = new Set();
     feed.forEach((f) => {
-      const id = String(f.mal_id);
-      const libItem = libById.get(id);
-      if (!libItem || used.has(id)) return;
-      used.add(id);
+      const libItem = feedKeys(f).map((key) => libById.get(key)).find(Boolean);
+      if (!libItem || used.has(libItem)) return;
+      used.add(libItem);
       merged.push({
         ...libItem,
-        mal_id: libItem.malId,
-        images: f.images,
+        mal_id: libItem.malId || libItem.mal_id,
+        images: f.images || libItem.images,
         title: libItem.title || f.title,
         score: f.score ?? libItem.score,
         year: f.year,
         type: f.type || libItem.type,
-        nextEpisode: f.nextEpisode,
-        latestChapter: f.latestChapter,
-        episodes: f.episodes,
-        chapters: f.chapters,
+        nextEpisode: f.nextEpisode ?? libItem.nextEpisode,
+        latestChapter: f.latestChapter ?? libItem.latestChapter,
+        episodes: f.episodes ?? libItem.episodes,
+        chapters: f.chapters ?? libItem.chapters,
+        releasedAt: f.releasedAt || f.airedAt || libItem.releasedAt,
       });
     });
 
-    const rest = lib.filter((it) => !used.has(String(it.malId)));
+    const rest = lib.filter((it) => !used.has(it));
     return { items: [...merged, ...rest], hasNext: false };
   }, [isAnime, mediaType]);
 
