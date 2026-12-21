@@ -5,6 +5,7 @@ import { openQuickActions } from '../lib/quickActions';
 import { startMultiSelect } from '../lib/multiSelect';
 import { getDisplayStatus } from '../lib/smartStatus';
 import { useLang } from '../lib/i18n';
+import { detailPathFor, workIdFor } from '../lib/workId';
 
 export default function SelectableItemCard({
   item, index = 0, isFav, onClick, onFavorite, onDelete,
@@ -26,8 +27,12 @@ export default function SelectableItemCard({
     () => { if (selectionMode) return; if (onLongPress) { window.dispatchEvent(new CustomEvent('zord-multiselect-close')); onLongPress(item); } else startMultiSelect(item, section); },
   );
 
+  const menuWorkId = workIdFor(item);
+  const detailPath = menuWorkId ? detailPathFor(section, menuWorkId) : null;
+  const openInNewTab = () => { if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer'); };
   const handleClick = (e) => {
     if (selectionMode) onSelect?.(item.id, false);
+    else if ((e?.metaKey || e?.ctrlKey) && detailPath) { e.preventDefault(); openInNewTab(); }
     else onClick?.();
   };
 
@@ -35,10 +40,22 @@ export default function SelectableItemCard({
     <div
       onClick={lp.wrapClick(handleClick)}
       onPointerDown={lp.onPointerDown}
+      onPointerMove={(e) => { if (e.buttons === 1) lp.onPointerLeave(); }}
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
-      onContextMenu={(e) => { e.preventDefault(); if (!selectionMode) openQuickActions(item, section); }}
+      onAuxClick={(e) => {
+        if (e.button !== 1 || selectionMode || !detailPath) return;
+        e.preventDefault();
+        openInNewTab();
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (selectionMode) return;
+        window.dispatchEvent(new CustomEvent('zord-context-menu', {
+          detail: { item, section, path: detailPath, x: e.clientX, y: e.clientY },
+        }));
+      }}
       className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none hover:-translate-y-1 ${
         selected ? 'border-primary' : 'border-border/50 hover:border-neon/20'
       } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}

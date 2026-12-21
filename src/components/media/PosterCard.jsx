@@ -2,10 +2,10 @@ import { useEffect, useState } from 'react';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
-import { openQuickActions } from '@/lib/quickActions';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import LibraryMark from './LibraryMark';
 import { useLang } from '@/lib/i18n';
+import { detailPathFor, workIdFor } from '@/lib/workId';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -37,6 +37,7 @@ export default function PosterCard({
   release = null,
   libraryId = null,
   librarySection = 'anime',
+  contextItem = null,
   className = '',
 }) {
   const { t } = useLang();
@@ -55,10 +56,20 @@ export default function PosterCard({
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
 
-  const handleClick = () => {
+  const menuItem = contextItem || selectItem;
+  const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
+  const detailPath = menuWorkId ? detailPathFor(selectSection, menuWorkId) : null;
+  const openInNewTab = () => {
+    if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer');
+  };
+
+  const handleClick = (e) => {
     if (selectionMode) onToggle?.();
     else if (globalOn) ms.toggle(selectItem, selectSection);
-    else onClick?.();
+    else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
+      e.preventDefault();
+      openInNewTab();
+    } else onClick?.();
   };
 
   return (
@@ -70,14 +81,25 @@ export default function PosterCard({
         type="button"
         onClick={lp.wrapClick(handleClick)}
         onPointerDown={(e) => { lp.onPointerDown(); onPointerDown?.(e); }}
+        onPointerMove={(e) => { if (e.buttons === 1) lp.onPointerLeave(); }}
         onPointerUp={lp.onPointerUp}
         onPointerLeave={lp.onPointerLeave}
         onPointerCancel={lp.onPointerCancel}
+        onAuxClick={(e) => {
+          if (e.button !== 1 || selectionMode || globalOn || !detailPath) return;
+          e.preventDefault();
+          openInNewTab();
+        }}
         onContextMenu={(e) => {
           e.preventDefault();
           if (selectionMode || globalOn) return;
-          if (onLongPress) onLongPress();
-          else if (selectItem) openQuickActions(selectItem, selectSection);
+          if (menuItem) {
+            window.dispatchEvent(new CustomEvent('zord-context-menu', {
+              detail: { item: menuItem, section: selectSection, path: detailPath, x: e.clientX, y: e.clientY },
+            }));
+          } else if (onLongPress) {
+            onLongPress();
+          }
         }}
         className="block w-full text-right active:scale-[0.96] transition-transform duration-100"
       >

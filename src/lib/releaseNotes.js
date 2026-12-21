@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.14.1';
-export const APP_RELEASE_DATE = '2026-12-21';
+export const APP_VERSION = '2.15.0';
+export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'ألوان أوضح لحالة العمل، قائمة جانبية جديدة تضم كل الصفحات والأقسام، وبار سفلي ثابت يحدّث الصفحة من دونه',
-  en: 'Clearer work-status colors, a rebuilt side menu with every page and section, and a fixed bottom bar that refreshes the page beneath it',
+  ar: 'تجربة سطح مكتب كاملة: قائمة نقر يمين، فتح في تبويب جديد، تمرير أفقي بالماوس، اختصارات لوحة مفاتيح، وزر عودة للأعلى',
+  en: 'A complete desktop experience: right-click menus, open in new tab, mouse horizontal scrolling, keyboard shortcuts and a back-to-top button',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

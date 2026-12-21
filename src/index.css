@@ -307,6 +307,8 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 /* Horizontal chip rows: scroll without a visible scrollbar */
 .no-scrollbar, .scrollbar-hide, .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar, .scrollbar-none::-webkit-scrollbar { display: none; }
+.zord-drag-scroll { cursor: grabbing !important; scroll-behavior: auto !important; }
+.zord-drag-scroll * { cursor: grabbing !important; }
 
 /* Card entrance (see PosterCard) — CSS instead of a framer-motion component
    per card, so grids with dozens of cards mount without JS animation work. */

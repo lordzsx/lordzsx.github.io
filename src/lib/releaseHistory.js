@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تجربة سطح مكتب حقيقية: قائمة نقر يمين لكل بطاقة، فتح في تبويب جديد، تمرير أفقي بعجلة الماوس أو بالسحب، اختصارات لوحة مفاتيح أوسع، وزر عودة سريع للأعلى.',
+      en: 'A real desktop experience: a right-click menu on every card, open in new tab, horizontal scrolling with the mouse wheel or drag, broader keyboard shortcuts and a quick back-to-top control.',
+    },
+    features: {
+      ar: [
+        'قائمة نقر يمين أصلية على بطاقات الأعمال: فتح التفاصيل، فتح في تبويب جديد، إجراءات المكتبة والمفضلة، نسخ اسم العمل، نسخ الرابط، والبحث بالاسم.',
+        'فتح أي عمل في تبويب جديد عبر Ctrl/Cmd + النقر أو النقر الأوسط على البطاقة.',
+        'تمرير الصفوف الأفقية بعجلة الماوس مع Shift، أو بالسحب الأفقي بالماوس مع منع الفتح العارض بعد السحب.',
+        'اختصار Ctrl/Cmd + K للبحث السريع، وتوسيع اختصارات G لتشمل المفضلة وChrono Drop.',
+        'زر عودة إلى الأعلى يظهر بعد أول شاشة على أجهزة سطح المكتب.',
+        'لوحة الاختصارات أصبحت قابلة للتمرير وتشرح اختصارات الماوس ولوحة المفاتيح الجديدة.',
+      ],
+      en: [
+        'A native right-click menu on work cards: open details, open in a new tab, library and favorite actions, copy the work title, copy the link, and search by title.',
+        'Open any work in a new tab with Ctrl/Cmd + click or a middle click on its card.',
+        'Scroll horizontal rows with Shift + mouse wheel, or drag them with the mouse while suppressing the accidental click after a drag.',
+        'Ctrl/Cmd + K for quick search, and G chords expanded to include Favorites and Chrono Drop.',
+        'A back-to-top button that appears after the first screenful on desktop.',
+        'The shortcuts panel now scrolls and documents the new mouse and keyboard shortcuts.',
+      ],
+    },
+  },
+  {
     version: '2.14.1',
     date: '2026-12-21',
     status: 'published',

@@ -25,6 +25,9 @@ import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import MultiSelectBar from './components/MultiSelectBar';
 import DesktopShortcuts from './components/DesktopShortcuts';
+import DesktopContextMenu from './components/DesktopContextMenu';
+import DesktopInputEnhancements from './components/DesktopInputEnhancements';
+import DesktopTools from './components/DesktopTools';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
@@ -564,11 +567,14 @@ function App() {
         <Router>
           <RouteWatcher onChange={handleRouteChange} />
           <DesktopShortcuts />
+          <DesktopInputEnhancements />
+          <DesktopTools />
           <StartPage />
           <LastRouteMemory />
           <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />
+            <DesktopContextMenu />
             <MultiSelectBar />
             <FranchiseAskHost />
           </div>

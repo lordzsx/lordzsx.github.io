@@ -154,6 +154,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       onClick={open}
       onLongPress={item._source === 'comix' ? undefined : () => openQuickActions(item, section)}
       selectItem={item._source === 'comix' ? undefined : item}
+      contextItem={item}
       selectSection={section}
       libraryId={workId}
       librarySection={section}

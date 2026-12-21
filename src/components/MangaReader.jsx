@@ -1267,7 +1267,7 @@ export default function MangaReader({
     );
   } else if (!paged) {
     body = (
-      <div ref={scrollRef} className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain"
+      <div ref={scrollRef} data-no-drag className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain"
         onPointerDown={onStripDown}
         onPointerUp={onStripUp}
         onPointerCancel={() => { stripTap.current = null; }}

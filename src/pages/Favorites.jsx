@@ -80,6 +80,8 @@ function FavCard({ item, i, onRemove, onClick, t }) {
         onClick={onClick}
         libraryId={String(item.originalId || '').replace(/^mal_/, '')}
         librarySection={type}
+        contextItem={{ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }}
+        selectSection={type}
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
       <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={t('favorites.remove')}

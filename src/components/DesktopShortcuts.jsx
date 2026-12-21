@@ -5,13 +5,20 @@ import { useLang } from '@/lib/i18n';
 
 const SHORTCUTS = [
   ['/', 'البحث / Search'],
+  ['Ctrl / ⌘ + K', 'البحث السريع / Quick search'],
   ['?', 'اختصارات / Shortcuts'],
   ['G ثم H', 'الرئيسية / Home'],
   ['G ثم D', 'استكشف / Discover'],
   ['G ثم L', 'المكتبة / Library'],
+  ['G ثم F', 'المفضلة / Favorites'],
   ['G ثم N', 'الأخبار / News'],
   ['G ثم S', 'الجدول / Schedule'],
   ['G ثم T', 'الأحدث / Latest'],
+  ['G ثم C', 'Chrono Drop'],
+  ['Shift + عجلة', 'تمرير أفقي / Horizontal scroll'],
+  ['زر أيمن', 'قائمة سريعة / Context menu'],
+  ['Ctrl / ⌘ + نقر', 'فتح في تبويب / New tab'],
+  ['نقر أوسط', 'فتح في تبويب / New tab'],
   ['Esc', 'إغلاق / Close'],
 ];
 
@@ -29,6 +36,11 @@ export default function DesktopShortcuts() {
     const onKey = (e) => {
       const el = e.target;
       if (el?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        window.dispatchEvent(new CustomEvent('zord-open-search'));
+        return;
+      }
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       if (e.key === 'Escape') { setOpen(false); return; }
       if (e.key === '?') { e.preventDefault(); setOpen((v) => !v); return; }
@@ -40,7 +52,7 @@ export default function DesktopShortcuts() {
       const key = e.key.toLowerCase();
       const now = Date.now();
       if (chord.current.key === 'g' && now - chord.current.at < 1200) {
-        const map = { h: '/', d: '/discover', l: '/library', n: '/news', s: '/schedule', t: '/latest' };
+        const map = { h: '/', d: '/discover', l: '/library', f: '/favorites', n: '/news', s: '/schedule', t: '/latest', c: '/chrono' };
         if (map[key]) { e.preventDefault(); navigate(map[key]); chord.current = { key: '', at: 0 }; return; }
       }
       chord.current = key === 'g' ? { key: 'g', at: now } : { key: '', at: 0 };
@@ -52,7 +64,7 @@ export default function DesktopShortcuts() {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-[240] flex items-center justify-center bg-black/75 p-4" dir={dir} onClick={() => setOpen(false)}>
-      <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#111] p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="max-h-[85dvh] w-full max-w-sm overflow-y-auto rounded-3xl border border-white/10 bg-[#111] p-5" onClick={(e) => e.stopPropagation()}>
         <div className="mb-3 flex items-center gap-2">
           <Keyboard size={18} className="text-neon" />
           <p className="flex-1 text-sm font-black text-white">{lang === 'en' ? 'Keyboard shortcuts' : 'اختصارات لوحة المفاتيح'}</p>
