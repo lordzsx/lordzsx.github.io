@@ -1,10 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
 import { formatRelativeTime } from '@/lib/relativeTime';
-import { useLibraryVersion } from '@/lib/storage';
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
@@ -60,15 +59,32 @@ export default function LiveGrid({
   emptyHint,
   emptyAction,
   clientFilter,
+  refreshOnLibrary = false,
 }) {
   const { t, lang } = useLang();
-  const libVersion = useLibraryVersion();
-  const cached = cacheKey ? readFeed(cacheKey)?.data : null;
+  const [libVersion, setLibVersion] = useState(0);
+  useEffect(() => {
+    if (!refreshOnLibrary) return undefined;
+    const bump = () => setLibVersion((v) => v + 1);
+    const onStorage = (e) => {
+      if (!e.key || e.key.includes('myzord_data') || e.key.includes('zord_status_pending')) bump();
+    };
+    window.addEventListener('zord_data_changed', bump);
+    window.addEventListener('storage', onStorage);
+    return () => {
+      window.removeEventListener('zord_data_changed', bump);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [refreshOnLibrary]);
   // The cache may have been written while the whitelisted session was unlocked.
-  // Re-filter it on every read so closing the app hides those cards immediately.
-  const safeCached = Array.isArray(cached) ? filterItems(cached) : [];
-  const [items, setItems] = useState(() => safeCached);
-  const [loading, setLoading] = useState(!safeCached.length);
+  // Filter it once on mount; re-reading + re-filtering the whole cached feed on
+  // every library/scroll render was pure waste.
+  const [initialItems] = useState(() => {
+    const cached = cacheKey ? readFeed(cacheKey)?.data : null;
+    return Array.isArray(cached) ? filterItems(cached) : [];
+  });
+  const [items, setItems] = useState(initialItems);
+  const [loading, setLoading] = useState(!initialItems.length);
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
@@ -76,7 +92,7 @@ export default function LiveGrid({
   const [lastUpdated, setLastUpdated] = useState(null);
 
   const pageRef = useRef(1);
-  const seenRef = useRef(new Set(safeCached.map(keyOf)));
+  const seenRef = useRef(new Set(initialItems.map(keyOf)));
   const busyRef = useRef(false);
   const fetchRef = useRef(fetchFn);
   fetchRef.current = fetchFn;
@@ -143,12 +159,13 @@ export default function LiveGrid({
 
   // A library status edit can add or remove a work from "Following" while the
   // grid is already on screen; refresh it with the new membership immediately.
+  // Episodes/New grids do not depend on the library, so they skip this work.
   const libVersionRef = useRef(libVersion);
   useEffect(() => {
-    if (libVersionRef.current === libVersion) return;
+    if (!refreshOnLibrary || libVersionRef.current === libVersion) return;
     libVersionRef.current = libVersion;
     loadFirst({ refresh: true });
-  }, [libVersion, loadFirst]);
+  }, [libVersion, loadFirst, refreshOnLibrary]);
 
   // skeletons can never outlive the timeout — after that, the error + retry
   useEffect(() => {
@@ -187,7 +204,10 @@ export default function LiveGrid({
     };
   }, [loadFirst, refreshMs]);
 
-  const shown = clientFilter ? items.filter(clientFilter) : items;
+  const shown = useMemo(
+    () => (clientFilter ? items.filter(clientFilter) : items),
+    [items, clientFilter],
+  );
 
   // Nothing to show yet
   if (items.length === 0) {

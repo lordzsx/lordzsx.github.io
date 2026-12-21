@@ -390,9 +390,19 @@ function App() {
   // the first render.
   useEffect(() => {
     const cancel = scheduleLibraryClassification(1500);
-    const rerun = () => classifyMissingLibraryRows().catch(() => {});
+    let rerunTimer = null;
+    // A status tap already re-renders the page; scanning the whole library in
+    // the same task made the tap feel heavy. Coalesce rapid edits instead.
+    const rerun = () => {
+      clearTimeout(rerunTimer);
+      rerunTimer = setTimeout(() => { classifyMissingLibraryRows().catch(() => {}); }, 1200);
+    };
     window.addEventListener('zord_data_changed', rerun);
-    return () => { cancel(); window.removeEventListener('zord_data_changed', rerun); };
+    return () => {
+      cancel();
+      clearTimeout(rerunTimer);
+      window.removeEventListener('zord_data_changed', rerun);
+    };
   }, []);
 
   // On a full app load, reset cross-navigation session state (Discover filters +
@@ -428,7 +438,10 @@ function App() {
     };
   }, []);
 
-  // Hide the platform-injected "Edit with Base44" preview overlay (best-effort)
+  // Hide the platform-injected "Edit with Base44" preview overlay (best-effort).
+  // A permanent subtree MutationObserver ran a callback for every node React
+  // added anywhere in the app. A few bounded scans plus the CSS rule in
+  // index.css cover the overlay without taxing every render.
   useEffect(() => {
     const RE = /^edit\s+with\s+base44$/i;
     const hide = (el) => {
@@ -438,10 +451,13 @@ function App() {
         el.style.setProperty('display', 'none', 'important');
       }
     };
-    document.querySelectorAll('*').forEach(hide);
-    const obs = new MutationObserver((muts) => muts.forEach(m => m.addedNodes.forEach(hide)));
-    obs.observe(document.body, { childList: true, subtree: true });
-    return () => obs.disconnect();
+    const scan = () => document.body?.querySelectorAll('*').forEach(hide);
+    scan();
+    const timers = [1000, 3000, 8000].map((ms) => setTimeout(() => {
+      if (window.requestIdleCallback) window.requestIdleCallback(scan, { timeout: 1000 });
+      else scan();
+    }, ms));
+    return () => timers.forEach(clearTimeout);
   }, []);
 
   // Allow manual splash test from Settings

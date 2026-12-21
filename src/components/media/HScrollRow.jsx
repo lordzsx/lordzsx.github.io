@@ -33,7 +33,7 @@ export default function HScrollRow({ children, className = '' }) {
         type="button"
         aria-label={t("list.next")}
         onClick={() => scroll(-1)}
-        className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full glass-heavy text-white/80 hover:text-white"
+        className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full bg-black/80 border border-white/10 text-white/80 hover:text-white"
       >
         <ChevronLeft size={16} />
       </button>
@@ -41,7 +41,7 @@ export default function HScrollRow({ children, className = '' }) {
         type="button"
         aria-label={t("list.previous")}
         onClick={() => scroll(1)}
-        className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full glass-heavy text-white/80 hover:text-white"
+        className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full bg-black/80 border border-white/10 text-white/80 hover:text-white"
       >
         <ChevronRight size={16} />
       </button>

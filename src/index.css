@@ -1,5 +1,3 @@
-@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -219,9 +217,7 @@
 
 /* Every sticky page bar: same blur + same bottom border */
 .sticky-bar {
-  background: rgba(0, 0, 0, 0.82);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  background: rgba(0, 0, 0, 0.94);
   border-bottom: 1px solid hsl(var(--border) / 0.55);
 }
 
@@ -312,6 +308,14 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 .no-scrollbar, .scrollbar-hide, .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar, .scrollbar-hide::-webkit-scrollbar, .scrollbar-none::-webkit-scrollbar { display: none; }
 
+/* Card entrance (see PosterCard) — CSS instead of a framer-motion component
+   per card, so grids with dozens of cards mount without JS animation work. */
+@keyframes zord-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes zord-card-fade { from { opacity: 0; } to { opacity: 1; } }
+.zord-card-in { animation: zord-card-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.zord-card-fade { animation: zord-card-fade 0.12s ease both; }
+@media (prefers-reduced-motion: reduce) { .zord-card-in, .zord-card-fade { animation: none; } }
+
 /* Page entrance (see Layout.jsx) — ends fully visible no matter what */
 @keyframes zord-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 .page-enter { animation: zord-page-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
@@ -322,5 +326,5 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 .eco *, .eco *::before, .eco *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
 .eco [class*="blur-"], .eco [class*="blur-"]::before { filter: none !important; }
 .eco [class*="animate-"]:not(.animate-spin) { animation-duration: 0s !important; animation-iteration-count: 1 !important; }
-.eco .page-enter { animation: none; }
+.eco .page-enter, .eco .zord-card-in, .eco .zord-card-fade { animation: none; }
 .eco [class*="shadow-"] { box-shadow: none !important; }

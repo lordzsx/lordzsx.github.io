@@ -61,7 +61,7 @@ export default function InfoPages() {
           </div>
         </header>
 
-        <nav aria-label={t('infoPages.navAriaLabel')} className="sticky top-header-safe z-20 -mx-5 px-5 py-2.5 mt-2 flex gap-2 overflow-x-auto scrollbar-hide bg-background/90 backdrop-blur">
+        <nav aria-label={t('infoPages.navAriaLabel')} className="sticky top-header-safe z-20 -mx-5 px-5 py-2.5 mt-2 flex gap-2 overflow-x-auto scrollbar-hide bg-background/95">
           {PAGE_LINKS.map(({ href, label, icon: LinkIcon, external }) => {
             const className = "flex-shrink-0 flex items-center gap-1.5 rounded-full border border-border/40 bg-card px-3.5 h-9 text-[11px] font-bold text-white/75 hover:text-white hover:border-primary/40 transition-colors";
             return external ? (

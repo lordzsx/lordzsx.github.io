@@ -81,21 +81,25 @@ export function useScrollRestoration(key) {
       window.addEventListener('load', apply);
       window.addEventListener('wheel', onGesture, { passive: true });
       window.addEventListener('touchstart', onGesture, { passive: true });
+      window.addEventListener('pointerdown', onGesture, { passive: true });
       window.addEventListener('keydown', onGesture);
     }
 
-    let ticking = false;
+    // localStorage is synchronous; writing it on every scroll frame makes
+    // long grids drop frames on mobile. A short trailing throttle still saves
+    // the position on pagehide/unload, and keeps scrolling at 60fps.
+    let saveTimer = null;
+    const persist = () => {
+      saveTimer = null;
+      if (restoring) return;
+      try { localStorage.setItem(storageKey, String(Math.round(window.scrollY))); } catch { /* storage full or blocked — position memory is optional */ }
+    };
     const onScroll = () => {
-      if (restoring || ticking) return;
-      ticking = true;
-      requestAnimationFrame(() => {
-        try {
-          localStorage.setItem(storageKey, String(Math.round(window.scrollY)));
-        } catch { /* storage full or blocked — position memory is optional */ }
-        ticking = false;
-      });
+      if (restoring || saveTimer) return;
+      saveTimer = setTimeout(persist, 150);
     };
     const saveNow = () => {
+      if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       if (restoring) return;
       try { localStorage.setItem(storageKey, String(Math.round(window.scrollY))); } catch { /* ignore */ }
     };
@@ -108,9 +112,11 @@ export function useScrollRestoration(key) {
 
     return () => {
       saveNow();
+      if (saveTimer) clearTimeout(saveTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('wheel', onGesture);
       window.removeEventListener('touchstart', onGesture);
+      window.removeEventListener('pointerdown', onGesture);
       window.removeEventListener('keydown', onGesture);
       if (apply) window.removeEventListener('load', apply);
       window.removeEventListener('pagehide', saveNow);

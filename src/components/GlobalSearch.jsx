@@ -132,11 +132,11 @@ export default function GlobalSearch({ open, onClose }) {
     navigate(`/discover?q=${encodeURIComponent(query.trim())}`);
   };
 
-  // Fix for mobile: blur input before closing to release keyboard lock
+  // Fix for mobile: blur input before closing to release keyboard lock.
+  // Close in the same tap; a delayed close reads as input lag.
   const handleClose = useCallback(() => {
     inputRef.current?.blur();
-    // Small delay ensures keyboard fully dismisses before overlay closes
-    setTimeout(onClose, 50);
+    onClose();
   }, [onClose]);
 
   // Handle backdrop click — ensure pointer events restored
@@ -148,7 +148,8 @@ export default function GlobalSearch({ open, onClose }) {
 
   const goTo = useCallback((path) => {
     inputRef.current?.blur();
-    setTimeout(() => { onClose(); navigate(path); }, 30);
+    onClose();
+    navigate(path);
   }, [onClose, navigate]);
 
   const hasResults = animeResults.length > 0 || mangaResults.length > 0 || charResults.length > 0;

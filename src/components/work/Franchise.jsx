@@ -162,7 +162,11 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   if (!list) return null;
   const key = franchiseKey(list);
   const rest = list.filter(e => !(e.type === type && e.malId === String(malId)));
-  const inLib = (e) => getSection(e.type).some(i => String(i.malId) === e.malId);
+  const libKeys = new Set();
+  for (const section of ['anime', 'manga']) {
+    for (const i of getSection(section)) libKeys.add(`${section}:${String(i.malId)}`);
+  }
+  const inLib = (e) => libKeys.has(`${e.type}:${String(e.malId)}`);
 
   // Tag the just-added work (and any siblings already in the library) with
   // the franchiseId regardless of whether the user adds more parts now --

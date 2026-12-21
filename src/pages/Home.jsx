@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback } from 'react';
 import { getSynopsisAr, cachedSynopsisAr } from '../lib/synopsisAr';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -52,6 +52,12 @@ function FeaturedHero({ items }) {
   // stale the moment the item is added/changed without a full page reload.
   const libVersion = useLibraryVersion();
   const lib = useMemo(() => getSection('anime'), [libVersion]);
+  const heroImgRef = useRef(null);
+  useLayoutEffect(() => {
+    // React 18.2 does not forward fetchPriority as a prop; set it directly so
+    // the hero (the LCP image) downloads ahead of card covers.
+    heroImgRef.current?.setAttribute('fetchpriority', 'high');
+  }, [idx, items]);
 
   useEffect(() => { if (items.length) setIdx(0); }, [items]);
   useEffect(() => {
@@ -98,7 +104,7 @@ function FeaturedHero({ items }) {
           transition={{ duration: 0.6, ease: 'easeOut' }}
           className="absolute inset-0"
         >
-          {img && <img decoding="async" src={img} alt={getDisplayTitle(it)} className="w-full h-full object-cover" />}
+          {img && <img ref={heroImgRef} decoding="async" src={img} alt={getDisplayTitle(it)} className="w-full h-full object-cover" />}
         </motion.div>
       </AnimatePresence>
       {/* Cinematic overlays */}

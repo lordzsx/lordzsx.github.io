@@ -22,7 +22,7 @@ export default function ContentNav() {
       {/* Mobile Bottom Nav */}
       <nav
         className="lg:hidden fixed bottom-0 left-0 right-0 z-40"
-        style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(24px)', WebkitBackdropFilter: 'blur(24px)', borderTop: '1px solid hsl(var(--border) / 0.6)', paddingBottom: 'var(--safe-bottom)' }}
+        style={{ background: 'hsl(var(--background) / 0.98)', borderTop: '1px solid hsl(var(--border) / 0.6)', paddingBottom: 'var(--safe-bottom)' }}
       >
         <div className="flex items-stretch h-16">
           {NAV.map((item) => {
@@ -58,7 +58,7 @@ export default function ContentNav() {
       {/* Desktop Side Rail */}
       <aside
         className="hidden lg:flex fixed right-0 bottom-0 w-16 xl:w-20 z-30 flex-col items-center py-4 gap-2 border-l border-border/20"
-        style={{ background: 'rgba(0,0,0,0.8)', backdropFilter: 'blur(20px)', top: 'var(--header-offset)' }}
+        style={{ background: 'rgba(0,0,0,0.96)', top: 'var(--header-offset)' }}
       >
         {NAV.map((item) => {
           const isActive = pathname === item.path || (item.path !== '/' && pathname.startsWith(item.path + '/'));

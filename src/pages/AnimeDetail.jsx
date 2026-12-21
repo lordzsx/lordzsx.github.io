@@ -24,6 +24,7 @@ import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
 import { useLang } from '../lib/i18n';
+import { useScrollRestoration } from '../hooks/useScrollRestoration';
 
 // Heavy, on-demand parts of the work page load as separate chunks.
 const loadVideoPlayer = () => import('../components/VideoPlayer');
@@ -106,16 +107,6 @@ const demoLabel = (name, t) => {
 const SOURCE_CATALOG_TTL = 10 * 60 * 1000;
 const sourceCatalogCache = new Map();
 
-function useScrollPreservation(key) {
-  useEffect(() => {
-    const saved = sessionStorage.getItem(`scroll_${key}`);
-    if (saved) window.scrollTo(0, parseInt(saved));
-    const onScroll = () => sessionStorage.setItem(`scroll_${key}`, String(window.scrollY));
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, [key]);
-}
-
 const WORK_CACHE_PREFIX = 'zord_work_cache:';
 const WORK_CACHE_TTL = 7 * 24 * 60 * 60 * 1000;
 
@@ -154,7 +145,7 @@ export default function AnimeDetail() {
     deepChapterOpened.current = false;
   }, [id, type, deepEpisode, deepChapter]);
 
-  useScrollPreservation(`detail_${type}_${id}`);
+  useScrollRestoration(`detail_${type}_${id}`);
 
   // Auth can resolve after the first render; the owner account must switch to
   // Arabic sources even when the stored preference was English/auto.
@@ -166,7 +157,7 @@ export default function AnimeDetail() {
   // Re-render whenever the library changes anywhere (another tab/page, the
   // franchise strip below, a bulk edit) so this page's own "in library"
   // badge, notify-eligibility and status picker never lag behind.
-  useLibraryVersion();
+  const libVersion = useLibraryVersion();
   const [item, setItem]                     = useState(null);
   const [blocked, setBlocked]               = useState(false);
   const [characters, setCharacters]         = useState([]);
@@ -924,7 +915,10 @@ export default function AnimeDetail() {
   };
 
   // Notification eligibility — single source of truth (see lib/workState.js)
-  const libItem = (id && type) ? getSection(type).find(i => i.malId === String(id)) : null;
+  const libItem = useMemo(
+    () => ((id && type) ? getSection(type).find(i => i.malId === String(id)) : null),
+    [id, type, libVersion],
+  );
   // Derived straight from storage (not a separate useState) so the status
   // picker can never drift out of sync with what's actually saved -- any
   // library write anywhere re-renders this page via useLibraryVersion() above,
@@ -968,6 +962,34 @@ export default function AnimeDetail() {
     const timer = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime, t })); } catch { /* ignore */ } }, 1500);
     return () => clearTimeout(timer);
   }, [item, bundle, type, id, isAnime, t]);
+
+  // Finale / prologue labels are computed from verified numbers only. These
+  // walk the whole chapter/episode list, so keep them out of unrelated renders
+  // (tab switches, library marks, scroll-driven state) on long works. They are
+  // above the early returns so the hook order never changes.
+  const hasSequel = useMemo(() => hasSequelRelation(bundle), [bundle]);
+  const chapterTotal = Number(bundle?.chapters) || Number(item?.chapters) || 0;
+  const chapterLabels = useMemo(() => (
+    !isAnime
+      ? buildChapterLabels({ chapters: readingList, total: chapterTotal, status: bundle?.status || item?.status, hasSequel })
+      : new Map()
+  ), [isAnime, readingList, chapterTotal, bundle?.status, item?.status, hasSequel]);
+  const airedCount = useMemo(() => (isAnime
+    ? (airedEpisodes(bundle, item?.status === 'Finished Airing' ? item?.episodes : 0)
+      || (item?.status === 'Finished Airing' ? item?.episodes || 0 : 0))
+    : 0), [isAnime, bundle, item?.status, item?.episodes]);
+  const episodeTotal = Number(bundle?.episodes) || Number(item?.episodes) || airedCount;
+  const episodeLabels = useMemo(() => (
+    isAnime
+      ? buildEpisodeLabels({
+        total: episodeTotal,
+        status: bundle?.status || item?.status,
+        seasonNumber,
+        hasSequel,
+        titles: episodeTitles(bundle),
+      })
+      : {}
+  ), [isAnime, episodeTotal, bundle, item?.status, seasonNumber, hasSequel]);
 
   if (loading) return (
     <div className="min-h-dvh pb-28 lg:pb-10">
@@ -1030,26 +1052,6 @@ export default function AnimeDetail() {
   const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || '';
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
 
-  // Finale / prologue labels are computed from verified numbers only.
-  const hasSequel = hasSequelRelation(bundle);
-  const chapterTotal = Number(bundle?.chapters) || Number(item.chapters) || 0;
-  const chapterLabels = !isAnime
-    ? buildChapterLabels({ chapters: readingList, total: chapterTotal, status: bundle?.status || item.status, hasSequel })
-    : new Map();
-  const airedCount = isAnime
-    ? (airedEpisodes(bundle, item.status === 'Finished Airing' ? item.episodes : 0)
-      || (item.status === 'Finished Airing' ? item.episodes || 0 : 0))
-    : 0;
-  const episodeTotal = Number(bundle?.episodes) || Number(item.episodes) || airedCount;
-  const episodeLabels = isAnime
-    ? buildEpisodeLabels({
-      total: episodeTotal,
-      status: bundle?.status || item.status,
-      seasonNumber,
-      hasSequel,
-      titles: episodeTitles(bundle),
-    })
-    : {};
   const cont = !isAnime ? getContinueFor('manga', String(id)) : null;
 
 

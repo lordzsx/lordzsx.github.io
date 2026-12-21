@@ -20,6 +20,8 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     [isAnime],
   );
 
+  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
+
   const renderCard = (item, i) => {
     const num = isAnime
       ? (item.nextEpisode ?? null)
@@ -39,7 +41,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
   return (
     <LiveGrid
       key={`eps-${mediaType}`}
-      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
+      clientFilter={filter ? clientFilter : undefined}
       cacheKey={`latest:eps:${mediaType}:v2`}
       fetchFn={fetchFn}
       refreshMs={60000}

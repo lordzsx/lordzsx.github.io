@@ -5,8 +5,8 @@
  * `zord_data_changed`, so a work added on its detail page is marked instantly.
  */
 
-import { useMemo } from 'react';
-import { getSection, useLibraryVersion } from './storage';
+import { useSyncExternalStore } from 'react';
+import { getSection } from './storage';
 
 export const LIBRARY_MARK_META = {
   'يشاهد حالياً':   { short: 'أشاهد',  color: '#22c55e', icon: 'eye' },
@@ -66,11 +66,16 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function subscribeLibrary(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+const getLibrarySnapshot = () => snapshot;
+
 export function useLibraryIndex() {
-  // `useLibraryVersion` is the same signal the Library page uses. Rebuilding
-  // here guarantees a mark appears immediately after a cloud sync or an add.
-  const version = useLibraryVersion();
-  return useMemo(buildIndex, [version]);
+  // One shared snapshot for every card. Rebuilding the index per card made a
+  // library change cost O(cards × library size); this keeps it O(library size).
+  return useSyncExternalStore(subscribeLibrary, getLibrarySnapshot, getLibrarySnapshot);
 }
 
 export function getLibraryEntry(section, id) {

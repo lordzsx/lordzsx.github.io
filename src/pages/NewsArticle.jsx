@@ -64,7 +64,7 @@ export default function NewsArticle() {
 
   return (
     <div className="min-h-dvh pb-28 bg-black" dir={dir}>
-      <div className="sticky top-0 z-30 flex items-center justify-between px-3 h-14 bg-black/90 backdrop-blur" style={{ paddingTop: 'var(--safe-top)' }}>
+      <div className="sticky top-0 z-30 flex items-center justify-between px-3 h-14 bg-black/95" style={{ paddingTop: 'var(--safe-top)' }}>
         <button onClick={() => (window.history.length > 1 ? navigate(-1) : navigate('/news'))} aria-label={t('newsArticle.back')} className="w-10 h-10 flex items-center justify-center text-white"><ArrowRight size={22} /></button>
         <span className="flex items-center gap-2 text-white font-black"><Newspaper size={16} className="text-primary" /> {t('newsArticle.news')}</span>
         <button onClick={share} aria-label={t('newsArticle.share')} className="w-10 h-10 flex items-center justify-center text-white/80"><Share2 size={19} /></button>

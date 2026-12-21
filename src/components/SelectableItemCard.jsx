@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Heart, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '../hooks/useLongPress';
@@ -33,20 +32,19 @@ export default function SelectableItemCard({
   };
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min(index * 0.04, 0.4), duration: 0.25 }}
-      whileHover={{ y: -4, transition: { duration: 0.2 } }}
+    <div
       onClick={lp.wrapClick(handleClick)}
       onPointerDown={lp.onPointerDown}
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
-      className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none ${
+      className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none hover:-translate-y-1 ${
         selected ? 'border-primary' : 'border-border/50 hover:border-neon/20'
-      }`}
-      style={selected ? { boxShadow: '0 0 10px rgb(var(--neon-rgb))' } : {}}
+      } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      style={{
+        ...(index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : {}),
+        ...(selected ? { boxShadow: '0 0 10px rgb(var(--neon-rgb))' } : {}),
+      }}
     >
       {/* Selection overlay */}
       {selectionMode && (
@@ -76,7 +74,7 @@ export default function SelectableItemCard({
         )}
 
         {item.score && (
-          <div className="absolute top-2 left-2 glass rounded-lg px-2 py-1 flex items-center gap-1">
+          <div className="absolute top-2 left-2 bg-black/75 border border-white/10 rounded-lg px-2 py-1 flex items-center gap-1">
             <span className={`text-xs font-bold ${scoreColor}`}>★{item.score}</span>
           </div>
         )}
@@ -88,13 +86,13 @@ export default function SelectableItemCard({
         )}
 
         {onFavorite && !selectionMode && (
-          <motion.button
-            whileTap={{ scale: 0.85 }}
+          <button
+            type="button"
             onClick={(e) => { e.stopPropagation(); onFavorite(); }}
-            className="absolute bottom-2 left-2 w-7 h-7 glass rounded-full flex items-center justify-center z-20"
+            className="absolute bottom-2 left-2 w-7 h-7 bg-black/75 border border-white/10 rounded-full flex items-center justify-center z-20 active:scale-90 transition-transform"
           >
             <Heart size={13} className={isFav ? 'text-crimson fill-crimson' : 'text-white/70'} />
-          </motion.button>
+          </button>
         )}
       </div>
 
@@ -108,6 +106,6 @@ export default function SelectableItemCard({
           </span>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

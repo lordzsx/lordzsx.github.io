@@ -82,12 +82,10 @@ function NewsCard({ a, index }) {
   const [imgOk, setImgOk] = useState(!!a.image_url);
   const color = CAT_COLOR[a.category] || '#8B5CF6';
   return (
-    <motion.button
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, delay: Math.min(index, 8) * 0.03 }}
+    <button
       onClick={() => navigate(`/news/${articleKey(a)}`)}
-      className="block w-full text-right rounded-2xl overflow-hidden bg-[#13161b] border border-white/[0.05] active:scale-[0.99] transition-transform"
+      className={`block w-full text-right rounded-2xl overflow-hidden bg-[#13161b] border border-white/[0.05] active:scale-[0.99] transition-transform ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
       {imgOk ? (
         <div className="relative w-full bg-black" style={{ aspectRatio: '2/1' }}>
@@ -102,7 +100,7 @@ function NewsCard({ a, index }) {
         <h2 className="text-[13.5px] font-bold text-white leading-[1.7]" dir="auto">{a.headline}</h2>
         <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at, t, lang)}</p>
       </div>
-    </motion.button>
+    </button>
   );
 }
 

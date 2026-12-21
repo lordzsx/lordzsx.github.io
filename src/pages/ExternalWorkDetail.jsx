@@ -9,6 +9,7 @@ import {
 import { getWorkBundleByAniListId, airedEpisodes, episodeTitles, getAniListCharacters } from '../lib/anilistWork';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, getMangaDexManga } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
+import { getLibraryEntry } from '../lib/libraryMarks';
 import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { GENRE_COLORS } from '../lib/genreColors';
@@ -173,8 +174,11 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const section = isManga ? 'manga' : 'anime';
   const workId = isMangaDex ? mangaDexWorkId(id) : aniListWorkId(id);
   const favId = `mal_${workId}`;
-  useLibraryVersion();
-  const currentStatus = getSection(section).find(i => i.malId === workId)?.status || null;
+  const libVersion = useLibraryVersion();
+  const currentStatus = useMemo(
+    () => getLibraryEntry(section, workId)?.status || null,
+    [section, workId, libVersion],
+  );
   const isFav = isFavorite(favId, section);
   const notifOn = isNotifEnabled(favId, section);
 

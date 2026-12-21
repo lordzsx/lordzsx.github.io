@@ -13,13 +13,38 @@ export function toDate(value) {
   return Number.isNaN(d.getTime()) ? null : d;
 }
 
+// Intl formatters are expensive to construct. Release cards and chapter rows
+// call these helpers dozens of times per render, so build each locale once.
+const DATE_FORMATS = new Map();
+const REL_FORMATS = new Map();
+
+function dateFormat(lang) {
+  const key = lang === 'en' ? 'en' : 'ar';
+  let f = DATE_FORMATS.get(key);
+  if (!f) {
+    f = new Intl.DateTimeFormat(key === 'en' ? 'en-GB' : 'ar-u-nu-latn', {
+      day: 'numeric', month: 'short', year: 'numeric',
+    });
+    DATE_FORMATS.set(key, f);
+  }
+  return f;
+}
+
+function relativeFormat(lang) {
+  const key = lang === 'en' ? 'en' : 'ar';
+  let f = REL_FORMATS.get(key);
+  if (!f) {
+    f = new Intl.RelativeTimeFormat(key === 'en' ? 'en' : 'ar-u-nu-latn', { numeric: 'auto' });
+    REL_FORMATS.set(key, f);
+  }
+  return f;
+}
+
 export function formatReleaseDate(value, lang = 'ar') {
   const d = toDate(value);
   if (!d) return '';
   try {
-    return new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-u-nu-latn', {
-      day: 'numeric', month: 'short', year: 'numeric',
-    }).format(d);
+    return dateFormat(lang).format(d);
   } catch {
     return d.toISOString().slice(0, 10);
   }
@@ -49,7 +74,7 @@ export function formatRelativeTime(value, lang = 'ar') {
   else { amount = Math.round(diffMs / year); unit = 'year'; }
 
   try {
-    return new Intl.RelativeTimeFormat(lang === 'en' ? 'en' : 'ar-u-nu-latn', { numeric: 'auto' }).format(amount, unit);
+    return relativeFormat(lang).format(amount, unit);
   } catch {
     return formatReleaseDate(d, lang);
   }

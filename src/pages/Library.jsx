@@ -115,6 +115,7 @@ function useSmartSearch(section, searchQuery) {
   const timerRef = useRef(null);
 
   useEffect(() => {
+    let cancelled = false;
     if (!searchQuery || searchQuery.trim().length < 2) {
       setApiResults([]);
       setSearching(false);
@@ -131,21 +132,22 @@ function useSmartSearch(section, searchQuery) {
 
     clearTimeout(timerRef.current);
     setSearching(true);
+    setApiResults([]);
     timerRef.current = setTimeout(async () => {
       try {
         const res = await fetch(`https://api.jikan.moe/v4/${section}?q=${encodeURIComponent(searchQuery)}&limit=12`);
         const json = await res.json();
         const libraryMalIds = new Set(localItems.map(i => String(i.malId)));
         const matched = (json.data || []).filter(item => libraryMalIds.has(String(item.mal_id)));
-        setApiResults(matched.map(item => item.mal_id));
+        if (!cancelled) setApiResults(matched.map(item => item.mal_id));
       } catch {
-        setApiResults([]);
+        if (!cancelled) setApiResults([]);
       } finally {
-        setSearching(false);
+        if (!cancelled) setSearching(false);
       }
     }, 500);
 
-    return () => clearTimeout(timerRef.current);
+    return () => { cancelled = true; clearTimeout(timerRef.current); };
   }, [searchQuery, section]);
 
   return { apiResults, searching };
@@ -347,7 +349,6 @@ export default function Library() {
         animate={{ y: headerVisible ? 0 : -160, opacity: headerVisible ? 1 : 0 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
         className="sticky top-header-safe z-30 bg-background/95 border-b border-border/20 px-4 pt-3 pb-2"
-        style={{ backdropFilter: 'blur(20px)' }}
       >
         {/* Unified section switch: All / Anime / Manga */}
         <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1">

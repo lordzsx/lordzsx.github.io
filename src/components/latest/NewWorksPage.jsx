@@ -31,6 +31,7 @@ const capFeed = (p) => Promise.race([
  */
 export default function NewWorksPage({ mediaType, filter }) {
   const { t } = useLang();
+  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
   const fetchFn = useCallback(async (page) => {
     const isAnime = mediaType === 'anime';
     const upcomingPath = isAnime
@@ -94,7 +95,7 @@ export default function NewWorksPage({ mediaType, filter }) {
     <LiveGrid
       key={`new-${mediaType}`}
       cacheKey={`latest:new5:${mediaType}`}
-      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
+      clientFilter={filter ? clientFilter : undefined}
       fetchFn={fetchFn}
       refreshMs={180000}
       renderCard={renderCard}

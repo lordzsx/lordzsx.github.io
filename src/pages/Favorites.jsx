@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import PosterCard from '@/components/media/PosterCard';
 import { X } from 'lucide-react';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
@@ -20,15 +20,16 @@ export default function Favorites() {
     { value: 'manga', label: t('favorites.tab.manga') },
   ];
   const appearance = useAppearance();
-  useLibraryVersion(); // re-render when cloud sync refreshes the cache
+  const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   useScrollRestoration('favorites');
-  const [items, setItems] = useState(() => getSection('favorites'));
+  const items = useMemo(() => getSection('favorites'), [libVersion]);
   const [typeFilter, setTypeFilter] = useState('all');
 
-  const refresh = () => setItems(getSection('favorites'));
-
-  const filtered = items.filter(item => typeFilter === 'all' || item.type === typeFilter);
+  const filtered = useMemo(
+    () => items.filter(item => typeFilter === 'all' || item.type === typeFilter),
+    [items, typeFilter],
+  );
 
   const tabsWithCount = TYPE_TABS.map(t => ({
     ...t,
@@ -37,7 +38,6 @@ export default function Favorites() {
 
   const handleRemove = (item) => {
     toggleFavorite({ id: item.originalId }, item.type);
-    refresh();
   };
 
   return (
@@ -83,7 +83,7 @@ function FavCard({ item, i, onRemove, onClick, t }) {
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
       <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={t('favorites.remove')}
-        className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/70 backdrop-blur-sm flex items-center justify-center text-white/80 hover:text-red-400">
+        className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/80 flex items-center justify-center text-white/80 hover:text-red-400">
         <X size={12} />
       </button>
     </div>

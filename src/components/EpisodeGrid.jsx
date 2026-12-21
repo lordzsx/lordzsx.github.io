@@ -1,8 +1,7 @@
 /**
  * EpisodeGrid — Episode browser with batch mark-watched, search, and progress.
  */
-import { useState, useMemo, useCallback } from 'react';
-import { motion } from 'framer-motion';
+import { useState, useMemo, useCallback, useEffect } from 'react';
 import { Search, Check, Loader2 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
@@ -19,6 +18,10 @@ export default function EpisodeGrid({
   const [search, setSearch] = useState('');
   const [bulkMode, setBulkMode] = useState(false);
   const [selected, setSelected] = useState(new Set());
+  // A 1000-episode work should not mount 1000 buttons when the player sheet
+  // opens. Render a screenful and grow as the reader scrolls.
+  const [visibleLimit, setVisibleLimit] = useState(120);
+  useEffect(() => { setVisibleLimit(120); }, [search, episodeList]);
 
   const epCount = episodeList.length || totalEpisodes || 0;
 
@@ -31,6 +34,7 @@ export default function EpisodeGrid({
     );
   }, [episodeList, search]);
 
+  const totalToRender = filteredEps.length || Math.min(epCount, 500);
   const toggleSelected = useCallback((epId) => {
     setSelected(prev => {
       const next = new Set(prev);
@@ -108,19 +112,27 @@ export default function EpisodeGrid({
         )}
       </div>
 
-      <div className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pb-1">
+      <div
+        className="flex flex-wrap gap-1.5 max-h-56 overflow-y-auto pb-1"
+        onScroll={(e) => {
+          const el = e.currentTarget;
+          if (el.scrollTop + el.clientHeight >= el.scrollHeight - 60 && visibleLimit < totalToRender) {
+            setVisibleLimit((n) => Math.min(n + 120, totalToRender));
+          }
+        }}
+      >
         {filteredEps.length > 0 ? (
-          filteredEps.map(ep => {
+          filteredEps.slice(0, visibleLimit).map(ep => {
             const epId = ep.mal_id;
             const isWatched = watchedEps.includes(epId);
             const isCurrent = epId === currentEpisode;
             const isSelected = selected.has(epId);
             return (
-              <motion.button key={epId} whileTap={{ scale: 0.92 }}
+              <button key={epId}
                 onClick={() => bulkMode ? toggleSelected(epId) : onSelect(epId)}
                 onContextMenu={(e) => { e.preventDefault(); handleMarkUpTo(epId); }}
                 title={ep.title || t('episodeGrid.episodeTitle', { n: epId })}
-                className={`relative min-w-[42px] px-2 h-9 rounded-xl text-[10px] font-black transition-all select-none ${
+                className={`relative min-w-[42px] px-2 h-9 rounded-xl text-[10px] font-black transition-all select-none active:scale-90 ${
                   isCurrent ? 'bg-red-600 text-white shadow-lg shadow-red-900/50'
                   : isSelected ? 'bg-primary/30 text-primary border border-primary/50'
                   : ep.filler ? 'bg-orange-900/30 text-orange-400 hover:bg-orange-900/50'
@@ -133,16 +145,16 @@ export default function EpisodeGrid({
                     <Check size={7} className="text-black" strokeWidth={3} />
                   </span>
                 )}
-              </motion.button>
+              </button>
             );
           })
         ) : (
-          Array.from({ length: Math.min(epCount, 500) }, (_, i) => i + 1).map(ep => {
+          Array.from({ length: Math.min(epCount, 500) }, (_, i) => i + 1).slice(0, visibleLimit).map(ep => {
             const isWatched = watchedEps.includes(ep);
             const isCurrent = ep === currentEpisode;
             return (
               <button key={ep} onClick={() => bulkMode ? toggleSelected(ep) : onSelect(ep)}
-                className={`relative w-9 h-9 rounded-xl text-[11px] font-black transition-all ${
+                className={`relative w-9 h-9 rounded-xl text-[11px] font-black transition-all active:scale-90 ${
                   isCurrent ? 'bg-red-600 text-white' : isWatched ? 'bg-muted/20 text-muted-foreground/50' : 'bg-muted/30 text-muted-foreground hover:bg-muted/50'
                 }`}>
                 {ep}

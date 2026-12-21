@@ -29,6 +29,7 @@ export default function FollowingPage({ mediaType, filter }) {
   const navigate = useNavigate();
   const { t } = useLang();
   const isAnime = mediaType === 'anime';
+  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
 
   const fetchFn = useCallback(async () => {
     const lib = getSection(mediaType)
@@ -97,9 +98,10 @@ export default function FollowingPage({ mediaType, filter }) {
   return (
     <LiveGrid
       key={`following-${mediaType}`}
-      clientFilter={filter ? (it) => matchesFilter(it, filter) : undefined}
+      clientFilter={filter ? clientFilter : undefined}
       fetchFn={fetchFn}
       refreshMs={60000}
+      refreshOnLibrary
       renderCard={renderCard}
       emptyTitle={isAnime ? t('followingPage.noAnimeWatching') : t('followingPage.noMangaReading')}
       emptyHint={isAnime

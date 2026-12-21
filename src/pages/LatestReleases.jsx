@@ -57,7 +57,7 @@ export default function LatestReleases() {
   const changeTab = (key) => {
     if (key === tab) return;
     setTab(key);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    window.scrollTo({ top: 0, behavior: 'auto' });
   };
 
   return (

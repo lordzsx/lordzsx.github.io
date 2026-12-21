@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { discoverFeed } from '@/lib/anilist';
 import { readFeed, writeFeed } from '@/lib/feedCache';
@@ -24,15 +24,33 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
   const cacheKey = `discover:${mode}:${type || 'anime'}:${optsKey}`;
   const navType = mode === 'airing' ? 'anime' : (type || 'anime');
 
-  const [items, setItems] = useState(() => readFeed(cacheKey)?.data || []);
-  const [loading, setLoading] = useState(() => !readFeed(cacheKey)?.data?.length);
+  const sectionRef = useRef(null);
+  const [near, setNear] = useState(false);
+  const [initialCache] = useState(() => readFeed(cacheKey));
+  const [items, setItems] = useState(initialCache?.data || []);
+  const [loading, setLoading] = useState(!initialCache?.data?.length);
   const [error, setError] = useState(false);
   const [reload, setReload] = useState(0);
+
+  // Home stacks six of these below the hero. Fetching all six at once competes
+  // with the visible hero/episode rows, so a row only requests data when it is
+  // about to enter the viewport. Cached rows still paint immediately.
+  useEffect(() => {
+    const el = sectionRef.current;
+    if (!el || near) return undefined;
+    if (!('IntersectionObserver' in window)) { setNear(true); return undefined; }
+    const io = new IntersectionObserver((entries) => {
+      if (entries[0]?.isIntersecting) { setNear(true); io.disconnect(); }
+    }, { rootMargin: '600px 0px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
 
   useEffect(() => {
     let alive = true;
     const cached = readFeed(cacheKey);
     if (cached?.data?.length) { setItems(cached.data); setLoading(false); }
+    if (!near) return () => { alive = false; };
     if (cached && Date.now() - cached.ts < TTL && reload === 0) return () => { alive = false; };
 
     discoverFeed(mode, 1, 12, { type, ...(fetchOpts || {}) })
@@ -42,10 +60,10 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
       })
       .catch(() => { if (alive) { setLoading(false); setError(true); } });
     return () => { alive = false; };
-  }, [cacheKey, mode, type, optsKey, reload]);
+  }, [cacheKey, mode, type, optsKey, reload, near]);
 
   const retry = () => { setError(false); setLoading(true); setReload(n => n + 1); };
-  const visible = filterItems(items);
+  const visible = useMemo(() => filterItems(items), [items]);
 
   const body = () => {
     if (visible.length === 0 && loading) return <RowSkeleton />;
@@ -65,7 +83,7 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
   };
 
   return (
-    <section className="mb-6" dir={dir}>
+    <section ref={sectionRef} className="mb-6" dir={dir}>
       <SectionHeader
         emoji={emoji}
         title={title}

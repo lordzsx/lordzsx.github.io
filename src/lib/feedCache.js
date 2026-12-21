@@ -7,6 +7,8 @@
  */
 const PREFIX = 'zord_feed:';
 const MAX_ENTRIES = 48;
+const PRUNE_EVERY_MS = 30000;
+let lastPrune = 0;
 
 // In-memory mirror: avoids re-parsing JSON on every render.
 const mem = new Map(); // key -> { ts, data }
@@ -49,7 +51,10 @@ export function writeFeed(key, data) {
   mem.set(key, entry);
   try {
     localStorage.setItem(PREFIX + key, JSON.stringify(entry));
-    prune();
+    // Scanning every localStorage key after every feed write competes with
+    // the page's first paint when several home rows refresh together.
+    const now = Date.now();
+    if (now - lastPrune > PRUNE_EVERY_MS) { lastPrune = now; prune(); }
   } catch {}
 }
 

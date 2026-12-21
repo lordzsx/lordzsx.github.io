@@ -18,17 +18,21 @@ const ADULT_EVENT = 'zord_adult_changed';
 
 let _currentUserEmail = null;
 let _adultVersion = 0;
+let _adultUnlockedCache = null;
 const _adultListeners = new Set();
 
 export function setCurrentUserEmail(email) {
   const prev = _currentUserEmail;
   _currentUserEmail = email || null;
+  _storedEmailCache = undefined;
   if (prev !== _currentUserEmail && (prev || !_currentUserEmail)) clearAdultUnlock();
 }
 
 /** True only after the authorized account performed the unlock gesture in this session. */
 export function isAdultUnlocked() {
-  try { return sessionStorage.getItem(ADULT_UNLOCK_KEY) === '1'; } catch { return false; }
+  if (_adultUnlockedCache !== null) return _adultUnlockedCache;
+  try { _adultUnlockedCache = sessionStorage.getItem(ADULT_UNLOCK_KEY) === '1'; } catch { _adultUnlockedCache = false; }
+  return _adultUnlockedCache;
 }
 
 /** Adult works are visible only to the authorized account, and only after the gesture. */
@@ -56,12 +60,17 @@ export function subscribeAdult(listener) {
 
 export function setAdultUnlocked(on) {
   if (!isWhitelisted()) return null;
+  const next = !!on;
   try {
-    if (on) sessionStorage.setItem(ADULT_UNLOCK_KEY, '1');
+    if (next) sessionStorage.setItem(ADULT_UNLOCK_KEY, '1');
     else sessionStorage.removeItem(ADULT_UNLOCK_KEY);
-  } catch { return null; }
+  } catch {
+    _adultUnlockedCache = null;
+    return null;
+  }
+  _adultUnlockedCache = next;
   notifyAdult();
-  return !!on;
+  return next;
 }
 
 export function toggleAdultUnlocked() {
@@ -69,6 +78,7 @@ export function toggleAdultUnlocked() {
 }
 
 export function clearAdultUnlock() {
+  _adultUnlockedCache = false;
   try { sessionStorage.removeItem(ADULT_UNLOCK_KEY); } catch { /* ignore */ }
   notifyAdult();
 }
@@ -76,17 +86,30 @@ export function clearAdultUnlock() {
 // While auth is still resolving (first paint, or a page opened from a link),
 // fall back to the email already persisted with the stored Supabase session so
 // the whitelisted account sees its genres immediately.
+// Scanning every localStorage key (and JSON-parsing each auth token) for every
+// card in a feed was a hidden main-thread cost. Cache the result; the auth
+// listener invalidates it through setCurrentUserEmail().
+let _storedEmailCache;
+let _storedEmailAt = 0;
+const STORED_EMAIL_TTL = 10000;
+
 function storedEmail() {
+  if (_storedEmailCache !== undefined && Date.now() - _storedEmailAt < STORED_EMAIL_TTL) {
+    return _storedEmailCache;
+  }
+  let email = null;
   try {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);
       if (!k || !/^sb-.*-auth-token$/.test(k)) continue;
       const v = JSON.parse(localStorage.getItem(k) || 'null');
-      const email = v?.user?.email || v?.currentSession?.user?.email;
-      if (email) return email;
+      email = v?.user?.email || v?.currentSession?.user?.email;
+      if (email) break;
     }
   } catch { /* ignore */ }
-  return null;
+  _storedEmailCache = email;
+  _storedEmailAt = Date.now();
+  return email;
 }
 
 const isOwnerEmail = (email) => String(email || '').trim().toLowerCase() === WHITELIST_EMAIL;

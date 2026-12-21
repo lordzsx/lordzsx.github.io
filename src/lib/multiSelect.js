@@ -15,8 +15,11 @@ export const msAdd = (item, section) => { sel.set(keyOf(item, section), { item, 
 export const msClear = () => { if (sel.size) { sel.clear(); emit(); } };
 export const msEntries = () => [...sel.values()];
 
+const subscribeMs = (f) => { subs.add(f); return () => subs.delete(f); };
+const getMsVersion = () => version;
+
 export function useMultiSelect() {
-  useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => version);
+  useSyncExternalStore(subscribeMs, getMsVersion, getMsVersion);
   return { active: sel.size > 0, count: sel.size, has: msHas, toggle: msToggle, entries: msEntries, clear: msClear };
 }
 

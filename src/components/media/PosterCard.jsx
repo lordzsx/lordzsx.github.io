@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
-import { DUR, EASE, staggerChild } from '@/lib/motion';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import LibraryMark from './LibraryMark';
 import { useLang } from '@/lib/i18n';
@@ -51,7 +49,6 @@ export default function PosterCard({
     450,
     selectItem && !selectionMode ? () => { if (!ms.active) startMultiSelect(selectItem, selectSection); } : null,
   );
-  const enter = staggerChild(index);
   const label = title || '?';
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
@@ -64,23 +61,19 @@ export default function PosterCard({
   };
 
   return (
-    <motion.div
-      initial={enter.initial}
-      animate={enter.animate}
-      transition={enter.transition}
-      className={`group relative min-w-0 ${className}`}
+    <div
+      className={`group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
+      style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
-      <motion.button
+      <button
         type="button"
-        whileTap={{ scale: 0.96 }}
-        transition={{ duration: DUR.fast, ease: EASE }}
         onClick={lp.wrapClick(handleClick)}
-        onPointerDown={(e) => { lp.onPointerDown(e); onPointerDown?.(e); }}
+        onPointerDown={(e) => { lp.onPointerDown(); onPointerDown?.(e); }}
         onPointerUp={lp.onPointerUp}
         onPointerLeave={lp.onPointerLeave}
         onPointerCancel={lp.onPointerCancel}
         onContextMenu={(e) => e.preventDefault()}
-        className="block w-full text-right"
+        className="block w-full text-right active:scale-[0.96] transition-transform duration-100"
       >
         <div
           className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
@@ -113,7 +106,7 @@ export default function PosterCard({
           ) : null}
 
           {topRight ? (
-            <div className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/65 backdrop-blur-sm text-white">
+            <div className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/80 text-white">
               {topRight}
             </div>
           ) : null}
@@ -134,7 +127,7 @@ export default function PosterCard({
           )}
 
           {score ? (
-            <div data-score className="absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-0.5 bg-black/70 backdrop-blur-sm">
+            <div data-score className="absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-0.5 bg-black/80">
               <Star size={9} className="text-yellow-400" fill="currentColor" />
               <span className="text-[10px] font-black text-white leading-none">{Number(score) ? Number(score).toFixed(1) : score}</span>
             </div>
@@ -143,7 +136,7 @@ export default function PosterCard({
           {release?.number !== null && release?.number !== undefined && release?.number !== '' ? (
             <div className="absolute bottom-1.5 right-1.5 flex flex-col items-end gap-1 max-w-[80%]">
               {release.label ? (
-                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black leading-none backdrop-blur-sm border ${
+                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black leading-none border ${
                   release.tone === 'finale' ? 'bg-amber-400/90 text-black border-amber-300'
                     : release.tone === 'prologue' ? 'bg-red-500/90 text-white border-red-400'
                       : 'bg-black/70 text-white border-white/20'
@@ -151,14 +144,14 @@ export default function PosterCard({
                   {release.label}
                 </span>
               ) : null}
-              <span dir="ltr" className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/80 backdrop-blur-sm text-white border border-white/15">
+              <span dir="ltr" className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/85 text-white border border-white/15">
                 {release.unit} {release.number}
               </span>
             </div>
           ) : null}
 
           {bottomRight ? (
-            <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-black leading-none bg-black/70 backdrop-blur-sm text-white">
+            <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-black leading-none bg-black/80 text-white">
               {bottomRight}
             </div>
           ) : null}
@@ -181,7 +174,7 @@ export default function PosterCard({
             ) : null}
           </div>
         )}
-      </motion.button>
-    </motion.div>
+      </button>
+    </div>
   );
 }

@@ -5,7 +5,6 @@ import { getBestImage } from '@/lib/imageUtils';
 import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
 import { mangaKind, typeLabelAr } from '@/lib/workKind';
-import { isBlocked } from '@/lib/contentFilter';
 import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 
@@ -26,7 +25,7 @@ export function workMeta(item, section, lang = 'ar') {
 export default function WorkPoster({ item, section = 'anime', index = 0, meta, topRight, bottomRight, isNew, newLabel, overlayTitle, onClick }) {
   const navigate = useNavigate();
   const { lang } = useLang();
-  if (!item || isBlocked(item)) return null;
+  if (!item) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
   const kind = type === 'manga' ? mangaKind(item) : null;
   const workId = item.workId || item.mal_id || item.malId;

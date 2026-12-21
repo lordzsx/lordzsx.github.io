@@ -302,7 +302,7 @@ export default function Settings() {
 
       {/* Quick jump */}
       <div className="sticky z-20 -mx-4 px-4 py-2 mb-2 flex gap-1.5 overflow-x-auto no-scrollbar"
-        style={{ top: 'var(--header-offset)', background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(16px)' }}>
+        style={{ top: 'var(--header-offset)', background: 'hsl(var(--background) / 0.98)' }}>
         {SECTIONS.map(([id, labelKey]) => (
           <button key={id} onClick={() => jump(id)} className="flex-shrink-0 px-3 h-7 rounded-full text-[11px] font-bold bg-muted/30 text-muted-foreground border border-border/40 hover:text-foreground">
             {t(labelKey)}

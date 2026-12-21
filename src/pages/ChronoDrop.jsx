@@ -1,6 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
 import { Zap, RefreshCw, Star, CalendarDays } from 'lucide-react';
 import { getBestImage } from '../lib/imageUtils';
 import { prefetchDetail } from '../lib/prefetch';
@@ -9,6 +8,7 @@ import { getSynopsisAr, cachedSynopsisAr } from '../lib/synopsisAr';
 import { anilistFallback } from '../lib/anilist';
 import { filterItems } from '../lib/contentFilter';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { formatReleaseDate } from '../lib/relativeTime';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
@@ -93,7 +93,7 @@ export default function ChronoDrop() {
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       {/* Header */}
-      <div className="sticky top-header-safe z-30 px-4 pt-4 pb-3 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.94)', backdropFilter: 'blur(18px)' }}>
+      <div className="sticky top-header-safe z-30 px-4 pt-4 pb-3 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.98)' }}>
         <div className="flex items-center justify-between mb-3">
           <div>
             <h2 className="text-lg font-black text-foreground flex items-center gap-2">
@@ -190,7 +190,7 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   const img = getBestImage(item.images);
   const isNew = isNewInKSA(item.aired?.from || item.published?.from);
   const d = startDate(item);
-  const dateLabel = d ? d.toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' }) : t('chrono.dateUnknown');
+  const dateLabel = formatReleaseDate(d, lang) || t('chrono.dateUnknown');
   const lp = useLongPress(() => openQuickActions(item, section));
   const kind = section === 'manga' ? typeLabelAr(item, lang) : ({ TV: t('chrono.kind.tv'), Movie: t('chrono.kind.movie'), OVA: 'OVA', ONA: 'ONA', Special: t('chrono.kind.special') }[item.type] || item.type);
   const count = section === 'manga' ? (item.chapters ? t('chrono.chapters', { n: item.chapters }) : '') : (item.episodes ? t('chrono.episodes', { n: item.episodes }) : '');
@@ -207,21 +207,20 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   }, [arSyn, enSyn, item.mal_id, section]);
   const synopsis = arSyn || enSyn;
   return (
-    <motion.div
+    <div
       ref={cardRef}
-      initial={{ opacity: 0, y: 10 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: Math.min((i % 25) * 0.02, 0.3) }}
-      whileTap={{ scale: 0.98 }}
       onClick={lp.wrapClick(onClick)}
       onPointerDown={(e) => { if (item.mal_id) prefetchDetail(section, item.mal_id, item); lp.onPointerDown(e); }}
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
       onContextMenu={(e) => e.preventDefault()}
-      className="relative flex gap-3 p-3 rounded-3xl border border-border/40 bg-card cursor-pointer overflow-hidden hover:border-neon/40 transition-colors"
+      className={`relative flex gap-3 p-3 rounded-3xl border border-border/40 bg-card cursor-pointer overflow-hidden hover:border-neon/40 transition-colors active:scale-[0.98] ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
-      {img && <div className="absolute inset-0 opacity-[0.12] blur-2xl scale-110 pointer-events-none" style={{ backgroundImage: `url(${img})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
+      {/* A full-card blur filter per row was expensive while scrolling; a dim
+          cover wash gives the same mood with no filter cost. */}
+      {img && <div className="absolute inset-0 opacity-[0.12] scale-110 pointer-events-none" style={{ backgroundImage: `url(${img})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
       <div className="relative w-[104px] flex-shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-muted/30 border border-border/40">
         {img && <img decoding="async" src={img} alt="" className="w-full h-full object-cover" loading="lazy" draggable={false} />}
         {isNew && <span className="absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-neon text-primary-foreground">{t('chrono.new')}</span>}
@@ -244,6 +243,6 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
           <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join(' • ')}</p>
         )}
       </div>
-    </motion.div>
+    </div>
   );
 }

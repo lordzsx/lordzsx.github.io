@@ -41,13 +41,10 @@ export default function Characters() {
       ) : (
         <div className="grid grid-cols-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-2 lg:gap-3">
           {filtered.map((char, i) => (
-            <motion.div
+            <div
               key={char.id}
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ delay: i * 0.04 }}
-              whileHover={{ y: -4 }}
-              className="group relative rounded-xl overflow-hidden bg-card border border-border/50 hover:border-crimson/30 transition-all"
+              className={`group relative rounded-xl overflow-hidden bg-card border border-border/50 hover:border-crimson/30 transition-all hover:-translate-y-1 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+              style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
             >
               <div className="aspect-[3/4] relative overflow-hidden">
                 {char.imageUrl ? (
@@ -58,7 +55,7 @@ export default function Characters() {
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
-                <button onClick={() => { deleteItem('characters', char.id); refresh(); }} className="absolute top-1 right-1 w-7 h-7 glass rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <button onClick={() => { deleteItem('characters', char.id); refresh(); }} className="absolute top-1 right-1 w-7 h-7 bg-black/75 border border-white/10 rounded-lg flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                   <Trash2 size={12} className="text-crimson" />
                 </button>
                 <div className="absolute bottom-0 left-0 right-0 p-2">
@@ -66,7 +63,7 @@ export default function Characters() {
                   {char.anime && <p className="text-[9px] text-white/60">{char.anime}</p>}
                 </div>
               </div>
-            </motion.div>
+            </div>
           ))}
         </div>
       )}

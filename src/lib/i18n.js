@@ -11,7 +11,7 @@
 // still shows Arabic text regardless of the chosen language, and gets moved
 // over to t() incrementally. A string requested through t() that has no
 // translation yet falls back to Arabic, so nothing ever renders blank.
-import { useEffect, useState } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
 import { getCurrentUserId, getPreference, setPreference } from './userStore';
 
 const KEY = 'zord_lang';
@@ -43,7 +43,10 @@ function detectDeviceLang() {
   return DEFAULT_LANG;
 }
 
-export function getLang() {
+let cachedLang = null;
+const langListeners = new Set();
+
+function readLang() {
   try {
     const v = localStorage.getItem(KEY);
     if (v === 'ar' || v === 'en') return v;
@@ -54,6 +57,25 @@ export function getLang() {
   const detected = detectDeviceLang();
   try { localStorage.setItem(KEY, detected); } catch { /* storage full/unavailable */ }
   return detected;
+}
+
+function refreshLang(event) {
+  const next = event?.detail?.lang;
+  cachedLang = (next === 'ar' || next === 'en') ? next : readLang();
+  langListeners.forEach((listener) => listener());
+}
+
+export function getLang() {
+  if (cachedLang) return cachedLang;
+  cachedLang = readLang();
+  return cachedLang;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener(EVENT, refreshLang);
+  window.addEventListener('storage', (event) => {
+    if (!event.key || event.key === KEY) refreshLang();
+  });
 }
 
 // Pre-existing name kept for the modules that already read the app language
@@ -73,9 +95,10 @@ export function applyLang(lang = getLang()) {
 
 export function setLang(lang) {
   if (lang !== 'ar' && lang !== 'en') return getLang();
+  cachedLang = lang;
   try { localStorage.setItem(KEY, lang); } catch { /* storage full/unavailable */ }
   applyLang(lang);
-  window.dispatchEvent(new Event(EVENT));
+  window.dispatchEvent(new CustomEvent(EVENT, { detail: { lang } }));
   // Best-effort: keep the signed-in account's saved language in step with
   // whatever was just chosen on this device. Silently does nothing for a
   // guest (getCurrentUserId() is null) or if the write fails offline.
@@ -101,7 +124,7 @@ export async function hydrateLangFromAccount() {
       if (cloudLang !== getLang()) {
         try { localStorage.setItem(KEY, cloudLang); } catch { /* storage full/unavailable */ }
         applyLang(cloudLang);
-        window.dispatchEvent(new Event(EVENT));
+        window.dispatchEvent(new CustomEvent(EVENT, { detail: { lang: cloudLang } }));
       }
     } else {
       setPreference(CLOUD_PREF_KEY, getLang()).catch(() => {});
@@ -109,25 +132,28 @@ export async function hydrateLangFromAccount() {
   } catch { /* best effort only — local language still works */ }
 }
 
+function subscribeLang(listener) {
+  langListeners.add(listener);
+  return () => langListeners.delete(listener);
+}
+
 /** React hook: { lang, dir, setLang, t }. Re-renders when the language changes. */
 export function useLang() {
-  const [lang, setLangState] = useState(getLang);
-  useEffect(() => {
-    const on = () => setLangState(getLang());
-    window.addEventListener(EVENT, on);
-    window.addEventListener('storage', on);
-    return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on); };
-  }, []);
+  // One shared store instead of one localStorage read + two listeners per
+  // component. Cards are mounted in the hundreds, so this matters on mobile.
+  const lang = useSyncExternalStore(subscribeLang, getLang, getLang);
   // t(key, params?) -- params is an optional {name: value} map substituted
   // into `{name}` placeholders in the string (e.g. t('x.episodes', { n: 12 })
   // for a string stored as '{n} حلقة' / '{n} episodes'). No params → plain lookup.
-  const t = (key, params) => {
+  // Stable per language: effects and memos that depend on `t` must not restart
+  // on every unrelated render.
+  const t = useCallback((key, params) => {
     const dict = STRINGS[lang] || STRINGS.ar;
     const raw = Object.prototype.hasOwnProperty.call(dict, key) ? dict[key]
       : (Object.prototype.hasOwnProperty.call(STRINGS.ar, key) ? STRINGS.ar[key] : key);
     if (!params) return raw;
     return raw.replace(/\{(\w+)\}/g, (_, k) => (Object.prototype.hasOwnProperty.call(params, k) ? params[k] : `{${k}}`));
-  };
+  }, [lang]);
   return { lang, dir: dirFor(lang), setLang, t };
 }
 
