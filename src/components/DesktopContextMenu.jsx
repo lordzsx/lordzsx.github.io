@@ -21,6 +21,7 @@ export default function DesktopContextMenu() {
   const [active, setActive] = useState(0);
   const menuRef = useRef(null);
   const itemRefs = useRef([]);
+  const activeRef = useRef(0);
 
   useEffect(() => {
     const onOpen = (e) => {
@@ -28,6 +29,7 @@ export default function DesktopContextMenu() {
       if (!detail.item) return;
       setMenu({ ...detail, title: getDisplayTitle(detail.item) || detail.item.title || '' });
       setPos({ x: detail.x || 0, y: detail.y || 0 });
+      activeRef.current = 0;
       setActive(0);
     };
     const onClose = () => setMenu(null);
@@ -47,22 +49,28 @@ export default function DesktopContextMenu() {
       if (e.key === 'Escape') { e.preventDefault(); setMenu(null); }
       else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        setActive((i) => (i + 1) % 6);
+        const next = (activeRef.current + 1) % 6;
+        activeRef.current = next;
+        setActive(next);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        setActive((i) => (i + 5) % 6);
+        const next = (activeRef.current + 5) % 6;
+        activeRef.current = next;
+        setActive(next);
       } else if (e.key === 'Enter') {
         e.preventDefault();
-        itemRefs.current[active]?.click();
+        itemRefs.current[activeRef.current]?.click();
       }
     };
     window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [menu]);
+
+  useEffect(() => {
+    if (!menu) return undefined;
     const id = window.setTimeout(() => itemRefs.current[0]?.focus(), 20);
-    return () => {
-      window.removeEventListener('keydown', onKey);
-      window.clearTimeout(id);
-    };
-  }, [menu, active]);
+    return () => window.clearTimeout(id);
+  }, [menu]);
 
   useLayoutEffect(() => {
     if (!menu || !menuRef.current) return;
@@ -173,7 +181,7 @@ export default function DesktopContextMenu() {
                 type="button"
                 role="menuitem"
                 disabled={action.disabled}
-                onMouseEnter={() => setActive(index)}
+                onMouseEnter={() => { activeRef.current = index; setActive(index); }}
                 onClick={() => run(action)}
                 className={`flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold transition-colors ${
                   action.disabled
