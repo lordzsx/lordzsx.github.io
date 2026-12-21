@@ -11,6 +11,31 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.3',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'أيقونة الصفحة المفتوحة أصبحت داخل إطار متحرك ينتقل بسلاسة بين أزرار الشريط، مع تحسين حركة الصفحات والبطاقات والشعار والإشعارات.',
+      en: 'The open page icon now sits inside a moving frame that glides between bar items, with smoother page, card, brand and notification motion.',
+    },
+    features: {
+      ar: [
+        'إطار واضح حول أيقونة الصفحة المفتوحة حالياً في الشريط السفلي والشريط الجانبي.',
+        'الإطار ينتقل بين الأزرار بحركة نابضة سلسة بدل أن يظهر ويختفي فجأة.',
+        'حركة دخول أنعم للصفحات والبطاقات، مع تحسين استجابة أزرار التنقل عند اللمس.',
+        'شعار My Zord له توهج خفيف وحركة ضوء بطيئة، ورقم الإشعارات يظهر بحركة صغيرة عند تغيره.',
+        'كل الحركات تحترم إعداد تقليل الحركة ووضع توفير الطاقة.',
+      ],
+      en: [
+        'A clear frame around the currently open page icon in the bottom bar and side rail.',
+        'The frame glides between tabs with a smooth spring motion instead of appearing and disappearing abruptly.',
+        'Smoother page and card entrance motion, plus a better tap response on navigation items.',
+        'The My Zord mark has a soft breathing glow and slow light sweep, and the notification count pops in when it changes.',
+        'All motion respects reduced-motion settings and eco mode.',
+      ],
+    },
+  },
+  {
     version: '2.13.2',
     date: '2026-12-21',
     status: 'published',

@@ -5,7 +5,7 @@
  */
 export function BrandMark({ size = 38, className = '' }) {
   return (
-    <span className={`relative inline-flex flex-shrink-0 ${className}`} style={{ width: size, height: size }}>
+    <span className={`brand-mark relative inline-flex flex-shrink-0 ${className}`} style={{ width: size, height: size }}>
       <span
         aria-hidden="true"
         className="absolute -inset-1 rounded-[15px] opacity-70 blur-[7px] pointer-events-none"
@@ -35,7 +35,7 @@ export default function BrandLogo({ size = 38, showText = true, className = '', 
       <BrandMark size={size} />
       {showText && (
         <span
-          className={`font-black select-none ${textClassName}`}
+          className={`brand-wordmark font-black select-none ${textClassName}`}
           style={{
             fontSize: size >= 34 ? 19 : 17,
             letterSpacing: 0.35,

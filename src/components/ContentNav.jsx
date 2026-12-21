@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import { motion } from 'framer-motion';
 import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper, Compass } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
@@ -58,7 +59,7 @@ export default function ContentNav() {
                     }}
                   >
                     {active && (
-                      <span className="absolute inset-0 rounded-[19px] opacity-50 blur-lg pointer-events-none"
+                      <span className="nav-home-halo absolute inset-0 rounded-[19px] pointer-events-none"
                         style={{ background: ACCENT }} />
                     )}
                     <Icon size={23} strokeWidth={active ? 2.4 : 1.8}
@@ -79,14 +80,19 @@ export default function ContentNav() {
                 key={item.path}
                 to={item.path}
                 aria-current={active ? 'page' : undefined}
-                className="flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 active:bg-white/5 transition-colors"
+                className="flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 active:bg-white/5 active:scale-[0.96] transition-all duration-200"
                 style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
               >
-                <span
-                  className="flex items-center justify-center w-11 h-7 rounded-full transition-all"
-                  style={active ? { background: 'rgb(var(--neon-rgb) / 0.14)' } : {}}
-                >
+                <span className="relative flex items-center justify-center w-11 h-7 rounded-full transition-all duration-300">
+                  {active && (
+                    <motion.span
+                      layoutId="content-nav-active"
+                      className="nav-active-frame absolute inset-0 rounded-full"
+                      transition={{ type: 'spring', stiffness: 430, damping: 34, mass: 0.65 }}
+                    />
+                  )}
                   <Icon size={21} strokeWidth={active ? 2.2 : 1.6}
+                    className="relative z-10 transition-transform duration-300"
                     style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.4)' }} />
                 </span>
                 <span className={`text-[9.5px] ${active ? 'font-black' : 'font-medium'}`}
@@ -134,11 +140,20 @@ export default function ContentNav() {
               to={item.path}
               title={t(item.key)}
               aria-current={active ? 'page' : undefined}
-              className="flex flex-col items-center gap-1 p-2 rounded-2xl w-full mx-1 transition-all"
-              style={active ? { background: 'rgb(var(--neon-rgb) / 0.08)' } : {}}
+              className="flex flex-col items-center gap-1 p-2 rounded-2xl w-full mx-1 transition-all active:scale-[0.96]"
+              style={{ background: 'transparent' }}
             >
-              <Icon size={22} strokeWidth={1.5}
-                style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }} />
+              <span className="relative flex items-center justify-center w-9 h-9 rounded-2xl">
+                {active && (
+                  <motion.span
+                    layoutId="content-nav-active-desktop"
+                    className="nav-active-frame absolute inset-0 rounded-2xl"
+                    transition={{ type: 'spring', stiffness: 430, damping: 34, mass: 0.65 }}
+                  />
+                )}
+                <Icon size={22} strokeWidth={1.5} className="relative z-10"
+                  style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }} />
+              </span>
               <span className="text-[8px] font-bold text-center leading-tight"
                 style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}>
                 {t(item.key)}

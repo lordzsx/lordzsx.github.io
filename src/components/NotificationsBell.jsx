@@ -81,7 +81,7 @@ export default function NotificationsBell() {
       >
         <Bell size={20} color="rgba(255,255,255,0.85)" strokeWidth={2} />
         {unread > 0 && (
-          <span style={{
+          <span key={unread} className="notif-count-pop" style={{
             position: 'absolute', top: -2, right: -2, background: '#DC143C', color: '#fff',
             fontSize: 9, fontWeight: 800, minWidth: 16, height: 16, borderRadius: 9,
             display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '0 4px',

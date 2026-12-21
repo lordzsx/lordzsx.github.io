@@ -310,17 +310,71 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 
 /* Card entrance (see PosterCard) — CSS instead of a framer-motion component
    per card, so grids with dozens of cards mount without JS animation work. */
-@keyframes zord-card-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes zord-card-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
 @keyframes zord-card-fade { from { opacity: 0; } to { opacity: 1; } }
-.zord-card-in { animation: zord-card-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) both; }
-.zord-card-fade { animation: zord-card-fade 0.12s ease both; }
+.zord-card-in { animation: zord-card-in 0.34s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.zord-card-fade { animation: zord-card-fade 0.18s ease both; }
 @media (prefers-reduced-motion: reduce) { .zord-card-in, .zord-card-fade { animation: none; } }
 
 /* Page entrance (see Layout.jsx) — ends fully visible no matter what */
-@keyframes zord-page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.page-enter { animation: zord-page-in 0.2s cubic-bezier(0.22, 1, 0.36, 1); }
+@keyframes zord-page-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.995); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: zord-page-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 .quick-resume .page-enter { animation: none; }
+
+/* ── Motion polish ─────────────────────────────────────────────────────── */
+/* The active destination gets a real frame, and the frame glides between
+   tabs instead of blinking on and off. */
+.nav-active-frame {
+  background: linear-gradient(145deg, rgb(var(--neon-rgb) / 0.22), rgb(var(--neon-rgb) / 0.035));
+  border: 1px solid rgb(var(--neon-rgb) / 0.55);
+  box-shadow:
+    0 0 0 3px rgb(var(--neon-rgb) / 0.06),
+    0 8px 20px -10px rgb(var(--neon-rgb) / 0.8),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+.nav-home-halo {
+  opacity: 0.42;
+  filter: blur(10px);
+  animation: zord-home-pulse 3.2s ease-in-out infinite;
+}
+@keyframes zord-home-pulse {
+  0%, 100% { opacity: 0.34; transform: scale(0.96); }
+  50% { opacity: 0.62; transform: scale(1.05); }
+}
+
+/* Brand mark breathes softly; the wordmark gets a slow light sweep. */
+.brand-mark { animation: zord-brand-breathe 4.6s ease-in-out infinite; }
+@keyframes zord-brand-breathe {
+  0%, 100% { filter: drop-shadow(0 0 5px rgba(220, 20, 60, 0.22)); }
+  50% { filter: drop-shadow(0 0 12px rgba(220, 20, 60, 0.5)); }
+}
+.brand-wordmark {
+  background-size: 200% auto;
+  animation: zord-brand-sheen 7s ease-in-out infinite;
+}
+@keyframes zord-brand-sheen {
+  0%, 100% { background-position: 0% center; }
+  50% { background-position: 100% center; }
+}
+
+.notif-count-pop { animation: zord-notif-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+@keyframes zord-notif-pop {
+  0% { transform: scale(0.45); opacity: 0.2; }
+  65% { transform: scale(1.16); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-home-halo, .brand-mark, .brand-wordmark, .notif-count-pop { animation: none; }
+}
+.eco .nav-home-halo, .eco .brand-mark, .eco .brand-wordmark, .eco .notif-count-pop { animation: none; }
 
 /* Eco-performance mode (battery < 20% or thermal pressure): lighter visuals */
 .eco *, .eco *::before, .eco *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
