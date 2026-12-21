@@ -203,7 +203,7 @@ export default function ZordHeader() {
             {isAuthenticated && <span className="zord-avatar-dot" />}
           </Link>
 
-          <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')}>
+          <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
             <Menu size={18} />
           </button>
         </div>

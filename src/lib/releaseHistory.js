@@ -11,6 +11,31 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.2',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'قائمة البرجر أصبحت تفتح من جهة زرها في أعلى اليمين، وأزلنا منها الصفحات المكررة التي تظهر أصلاً في شريط التنقل السفلي أو الشريط الجانبي.',
+      en: 'The hamburger menu now opens from the button side at the top right, and duplicate pages already available in the bottom bar or side rail were removed.',
+    },
+    improvements: {
+      ar: [
+        'القائمة تنزلق من اليمين دائماً، مطابقة لمكان زر البرجر، حتى في الواجهة العربية RTL.',
+        'لم تعد القائمة تكرر الرئيسية والاستكشاف والأحدث والأخبار والمكتبة والجدول والمواسم؛ هذه الوجهات موجودة في شريط التنقل.',
+        'أزلنا رابط «الملف الشخصي» المكرر داخل القائمة لأن بطاقة الحساب أعلى القائمة تفتحه بالفعل.',
+        'أزلنا روابط أقسام «عن التطبيق» المتفرقة من القائمة، لأنها كلها تفتح صفحة About نفسها؛ تبقى داخلها.',
+        'أضفنا ربط ARIA بين زر القائمة والنافذة (aria-expanded وaria-controls) لتحسين الوصول.',
+      ],
+      en: [
+        'The menu always slides in from the right, matching the hamburger button position, even in Arabic RTL.',
+        'Home, Discover, Latest, News, Library, Schedule and Seasons are no longer repeated in the drawer; they remain in the navigation bar.',
+        'The duplicate Profile row was removed because the account card at the top already opens it.',
+        'The scattered About-section links were removed because they all open the same About page; they remain inside it.',
+        'The menu button and dialog are linked with aria-expanded and aria-controls for better accessibility.',
+      ],
+    },
+  },
+  {
     version: '2.15.1',
     date: '2026-12-19',
     status: 'published',

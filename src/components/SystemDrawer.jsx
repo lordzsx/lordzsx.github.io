@@ -3,10 +3,9 @@ import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut,
-  Settings as SettingsIcon, Languages, Search, Home, Compass, Zap, Newspaper,
-  BookOpen, Heart, CalendarDays, Layers, Bell, CalendarRange, Mail, FileText,
-  ShieldCheck, HelpCircle, Sparkles,
+  X, Clock, ChevronLeft, Flame, Shield, Users, Info, LogOut,
+  Settings as SettingsIcon, Languages, Search, BookOpen, Heart, Bell,
+  CalendarRange, Sparkles,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
@@ -16,31 +15,21 @@ import { useLang } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import BrandLogo from '@/components/BrandLogo';
 
+// Primary destinations already live in the bottom bar / desktop side rail.
+// The drawer only adds the pages those bars do not show, so a page never
+// appears twice in the navigation.
 const GROUPS = [
   {
     titleKey: 'drawer.group.browse',
     items: [
-      { path: '/', icon: Home, labelKey: 'nav.home', subKey: 'drawer.nav.home.sub' },
-      { path: '/discover', icon: Compass, labelKey: 'nav.discover', subKey: 'drawer.nav.discover.sub' },
-      { path: '/latest', icon: Zap, labelKey: 'nav.latest', subKey: 'drawer.nav.latest.sub' },
-      { path: '/news', icon: Newspaper, labelKey: 'nav.news', subKey: 'drawer.nav.news.sub' },
-    ],
-  },
-  {
-    titleKey: 'drawer.group.library',
-    items: [
-      { path: '/library', icon: BookOpen, labelKey: 'nav.library', subKey: 'drawer.nav.library.sub' },
       { path: '/anime', icon: Sparkles, labelKey: 'drawer.nav.anime', subKey: 'drawer.nav.anime.sub' },
       { path: '/manga', icon: BookOpen, labelKey: 'drawer.nav.manga', subKey: 'drawer.nav.manga.sub' },
       { path: '/favorites', icon: Heart, labelKey: 'drawer.nav.favorites', subKey: 'drawer.nav.favorites.sub' },
-      { path: '/schedule', icon: CalendarDays, labelKey: 'nav.schedule', subKey: 'drawer.nav.schedule.sub' },
-      { path: '/seasons', icon: Layers, labelKey: 'nav.seasons', subKey: 'drawer.nav.seasons.sub' },
     ],
   },
   {
     titleKey: 'drawer.group.account',
     items: [
-      { path: '/profile', icon: UserCircle, labelKey: 'drawer.nav.profile', subKey: 'drawer.nav.profile.sub' },
       { path: '/activity', icon: Clock, labelKey: 'drawer.nav.activity', subKey: 'drawer.nav.activity.sub' },
       { path: '/notifications', icon: Bell, labelKey: 'drawer.nav.notifications', subKey: 'drawer.nav.notifications.sub' },
       { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings', subKey: 'drawer.nav.settings.sub' },
@@ -54,14 +43,6 @@ const GROUPS = [
       { path: '/about', icon: Info, labelKey: 'drawer.nav.about', subKey: 'drawer.nav.about.sub' },
     ],
   },
-];
-
-const ABOUT_LINKS = [
-  { hash: '#contact', labelKey: 'drawer.about.contact', icon: Mail },
-  { hash: '#terms', labelKey: 'drawer.about.terms', icon: FileText },
-  { hash: '#privacy', labelKey: 'drawer.about.privacy', icon: ShieldCheck },
-  { hash: '#help', labelKey: 'drawer.about.help', icon: HelpCircle },
-  { hash: '#sources', labelKey: 'drawer.about.sources', icon: Info },
 ];
 
 const isActivePath = (pathname, path) => pathname === path || (path !== '/' && pathname.startsWith(`${path}/`));
@@ -115,26 +96,26 @@ export default function SystemDrawer({ open, onClose }) {
           />
 
           <motion.aside
+            id="zord-system-drawer"
             role="dialog"
             aria-modal="true"
             aria-label={t('drawer.menu')}
             dir={dir}
-            initial={{ x: dir === 'rtl' ? '-100%' : '100%' }}
+            initial={{ x: '100%' }}
             animate={{ x: 0 }}
-            exit={{ x: dir === 'rtl' ? '-100%' : '100%' }}
+            exit={{ x: '100%' }}
             transition={{ type: 'spring', damping: 32, stiffness: 320 }}
             drag="x"
             dragConstraints={{ left: 0, right: 0 }}
             dragElastic={0.16}
             onDragEnd={(_, info) => {
-              const shouldClose = dir === 'rtl' ? info.offset.x < -80 : info.offset.x > 80;
-              if (shouldClose) onClose();
+              if (info.offset.x > 80) onClose();
             }}
-            className="fixed top-0 end-0 bottom-0 z-[70] flex w-[min(90vw,23rem)] flex-col"
+            className="fixed top-0 right-0 bottom-0 z-[70] flex w-[min(90vw,23rem)] flex-col"
             style={{
               background: 'linear-gradient(180deg, #131316 0%, #08080a 58%, #050506 100%)',
-              borderInlineStart: '1px solid rgba(255,255,255,0.08)',
-              boxShadow: dir === 'rtl' ? '24px 0 70px -28px rgba(0,0,0,1)' : '-24px 0 70px -28px rgba(0,0,0,1)',
+              borderLeft: '1px solid rgba(255,255,255,0.08)',
+              boxShadow: '-24px 0 70px -28px rgba(0,0,0,1)',
               paddingTop: 'calc(var(--safe-top) + 14px)',
               paddingBottom: 'calc(var(--safe-bottom) + 12px)',
             }}
@@ -235,25 +216,6 @@ export default function SystemDrawer({ open, onClose }) {
                   </div>
                 </section>
               ))}
-
-              <section className="mb-2 px-2">
-                <p className="pb-1.5 text-[9px] font-black uppercase tracking-[0.18em] text-white/25">{t('drawer.about.links')}</p>
-                <div className="flex flex-wrap gap-1.5">
-                  {ABOUT_LINKS.map(({ hash, labelKey, icon: Icon }) => {
-                    const active = location.pathname === '/about' && location.hash === hash;
-                    return (
-                      <Link
-                        key={hash}
-                        to={`/about${hash}`}
-                        onClick={onClose}
-                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1.5 text-[9.5px] font-bold transition-colors ${active ? 'border-primary/35 bg-primary/10 text-primary' : 'border-white/[0.07] bg-white/[0.03] text-white/45 hover:text-white/70'}`}
-                      >
-                        <Icon size={10} /> {t(labelKey)}
-                      </Link>
-                    );
-                  })}
-                </div>
-              </section>
 
               {isAdmin && (
                 <button
