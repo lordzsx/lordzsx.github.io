@@ -6,6 +6,7 @@ import { useLang } from '@/lib/i18n';
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const CHECK_EVERY = 2 * 60 * 1000;
 const WAIT_SECONDS = 6;
+const isImmersivePath = () => /^\/(read|watch)\//.test(window.location.pathname);
 
 async function latestBuild() {
   const res = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' });
@@ -75,6 +76,9 @@ export default function ForceUpdate() {
     if (CURRENT === 'dev') return;
     const check = async () => {
       if (busy.current || document.visibilityState !== 'visible') return;
+      // Never replace the page under an active reader/player: a resume or a
+      // tap must not turn into an update reload that loses the place.
+      if (isImmersivePath()) return;
       try {
         const v = await latestBuild();
         if (v?.build && v.build !== CURRENT) {
@@ -99,6 +103,7 @@ export default function ForceUpdate() {
 
   useEffect(() => {
     if (!target) return;
+    if (isImmersivePath()) { setTarget(null); setLeft(WAIT_SECONDS); return; }
     busy.current = true;
     if (left <= 0) { applyUpdate(target.build); return; }
     const t = setTimeout(() => setLeft((s) => s - 1), 1000);

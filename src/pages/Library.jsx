@@ -105,7 +105,11 @@ function groupByFranchise(items) {
     if (!groups[key]) groups[key] = [];
     groups[key].push(item);
   });
-  return Object.values(groups);
+  return Object.values(groups).map((group) => group.sort((a, b) => (
+    (a.timelineIndex || 9999) - (b.timelineIndex || 9999)
+    || (a.releaseDate || '').localeCompare(b.releaseDate || '')
+    || String(a.title || '').localeCompare(String(b.title || ''))
+  )));
 }
 
 // Smart search: local first; Jikan API only in a single-section view.

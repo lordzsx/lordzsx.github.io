@@ -24,6 +24,7 @@ const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_ve
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import MultiSelectBar from './components/MultiSelectBar';
+import DesktopShortcuts from './components/DesktopShortcuts';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
@@ -187,6 +188,8 @@ const AuthenticatedApp = () => {
           <Route path="/discover/:type/al/:id" element={<ExternalWorkDetail source="al" />} />
           <Route path="/discover/:type/md/:id" element={<ExternalWorkDetail source="md" />} />
           <Route path="/discover/:type/:id" element={<AnimeDetail />} />
+          <Route path="/read/:id/:chapter" element={<AnimeDetail immersive="read" />} />
+          <Route path="/watch/:id/:episode" element={<AnimeDetail immersive="watch" />} />
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/activity" element={<ActivityLog />} />
           <Route path="/seasons" element={<Seasons />} />
@@ -337,7 +340,11 @@ function App() {
     // text fields keep their normal copy/paste menu.
     const preventImgMenu = (e) => {
       const t = e.target;
-      if (t && t.closest && t.closest('input, textarea, [contenteditable="true"], .selectable')) return;
+      if (!t || !t.closest) return;
+      // Let text fields and normal text keep the native menu. Cards handle
+      // their own right-click action; only images suppress the browser menu.
+      if (t.closest('input, textarea, [contenteditable="true"], .selectable')) return;
+      if (t.tagName !== 'IMG') return;
       e.preventDefault();
     };
     document.addEventListener('contextmenu', preventImgMenu);
@@ -527,6 +534,7 @@ function App() {
         {/* Router always mounted so pages load in background */}
         <Router>
           <RouteWatcher onChange={handleRouteChange} />
+          <DesktopShortcuts />
           <StartPage />
           <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />

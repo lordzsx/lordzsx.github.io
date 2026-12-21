@@ -846,7 +846,8 @@ export default function VideoPlayer({
         {showTrailer && trailer?.id && (
           <div className="absolute inset-0 z-20 bg-black">
             <iframe title={t('videoPlayer.officialTrailer')} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-              className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
+              className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
+              sandbox="allow-scripts allow-same-origin allow-presentation" />
             <button onClick={() => setShowTrailer(false)} aria-label={t('videoPlayer.close')} className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><X size={15} /></button>
           </div>
         )}

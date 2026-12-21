@@ -38,6 +38,7 @@ export default function SelectableItemCard({
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
+      onContextMenu={(e) => { e.preventDefault(); if (!selectionMode) openQuickActions(item, section); }}
       className={`group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none hover:-translate-y-1 ${
         selected ? 'border-primary' : 'border-border/50 hover:border-neon/20'
       } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}

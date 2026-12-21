@@ -13,6 +13,7 @@
 
 import { canViewAdult } from './contentFilter';
 import { malWorkId, aniListWorkId } from './workId';
+import { orderFranchiseTimeline } from './timelineOrder';
 
 const URL = 'https://graphql.anilist.co';
 const TTL = 10 * 60 * 1000;          // 10 min — counts stay fresh for airing works
@@ -170,13 +171,20 @@ const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
  * with { malId, type: 'anime'|'manga', format, title, cover, year }.
  */
 export async function getFranchise(type, malId) {
-  const key = `zord_al_fr_${type}_${malId}`;
+  const key = `zord_al_fr_v2_${type}_${malId}`;
   const c = readCache(key);
   if (c) return c.data;
   const root = await getWorkBundle(type, malId);
   if (!root) return [];
   const seen = new Map();
+  const edges = [];
+  const addEdges = (m) => {
+    for (const e of m.relations?.edges || []) {
+      if (e?.node?.id) edges.push({ from: m.id, to: e.node.id, relationType: e.relationType });
+    }
+  };
   seen.set(root.id, root);
+  addEdges(root);
   let frontier = (root.relations?.edges || []).filter(e => FRANCHISE_REL.has(e.relationType)).map(e => e.node.id);
   for (let depth = 0; depth < 5 && frontier.length && seen.size < 60; depth++) {
     const ids = [...new Set(frontier)].filter(id => !seen.has(id)).slice(0, 50);
@@ -186,12 +194,14 @@ export async function getFranchise(type, malId) {
     for (const m of d?.Page?.media || []) {
       if (seen.has(m.id)) continue;
       seen.set(m.id, m);
+      addEdges(m);
       for (const e of m.relations?.edges || []) if (FRANCHISE_REL.has(e.relationType) && !seen.has(e.node.id)) frontier.push(e.node.id);
     }
   }
   const out = [...seen.values()]
     .filter(m => m.idMal && (canViewAdult() || !m.isAdult) && m.format !== 'MUSIC')
     .map(m => ({
+      aniListId: m.id,
       malId: String(m.idMal),
       type: m.type === 'MANGA' ? 'manga' : 'anime',
       format: m.format,
@@ -200,10 +210,11 @@ export async function getFranchise(type, malId) {
       cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
       year: m.startDate?.year || null,
       root: m.id === root.id,
-    }))
-    .sort((a, b) => (a.type === b.type ? 0 : a.type === 'anime' ? -1 : 1) || (a.year || 9999) - (b.year || 9999));
-  writeCache(key, out);
-  return out;
+    }));
+  const ordered = orderFranchiseTimeline(out, edges, root.id)
+    .sort((a, b) => (a.type === b.type ? 0 : a.type === 'anime' ? -1 : 1));
+  writeCache(key, ordered);
+  return ordered;
 }
 
 /** A stable id for the whole franchise (smallest AniList-linked MAL id per type pair). */

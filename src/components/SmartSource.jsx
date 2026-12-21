@@ -15,7 +15,7 @@ import {
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
-import { saveContinue, ensureContinue } from '../lib/continueStore';
+import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 
 const ACCENT = '#DC143C';
@@ -128,14 +128,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   );
 }
 
-const PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-forms allow-presentation';
+// No top navigation and no popups: an embed must never replace My Zord or
+// open extra tabs. Presentation is allowed for fullscreen playback.
+const PLAYER_SANDBOX = 'allow-scripts allow-same-origin allow-presentation';
 
-// Source players reject an iframe that is sandboxed from the first byte, but
-// they can still navigate the top window on a later tap. Load normally, then
-// lock the frame once its document is ready.
 function PlayerFrame({ src, title, className, style }) {
   const { t } = useLang();
-  const [locked, setLocked] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {
@@ -153,8 +151,8 @@ function PlayerFrame({ src, title, className, style }) {
         allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
         allowFullScreen
         referrerPolicy="no-referrer"
-        sandbox={locked ? PLAYER_SANDBOX : undefined}
-        onLoad={() => { setLocked(true); setLoaded(true); }}
+        sandbox={PLAYER_SANDBOX}
+        onLoad={() => setLoaded(true)}
         className="w-full h-full"
       />
       {!loaded && !timedOut && (
@@ -299,17 +297,22 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   // spot instead of restarting from the beginning. Cleared whenever the
   // target episode/chapter itself changes (a deliberate new pick), kept
   // only across a preferLang-only change (the language-switch button).
-  const resumeRef = useRef({ time: 0, page: 0 });
-  const lastTimeRef = useRef(0);
-  const lastPageRef = useRef(0);
+  const savedResume = useMemo(() => {
+    const c = getContinueFor(kind === 'anime' ? 'anime' : 'manga', String(malId || ''));
+    if (!c || String(c.number) !== String(target)) return { time: 0, page: 0 };
+    return { time: Number(c.time) || 0, page: Number(c.page) || 0 };
+  }, [kind, malId, target]);
+  const resumeRef = useRef(savedResume);
+  const lastTimeRef = useRef(savedResume.time);
+  const lastPageRef = useRef(savedResume.page);
   const prevKeyRef = useRef({ target, preferLang });
   useEffect(() => {
     const prev = prevKeyRef.current;
     const sameTarget = prev.target === target;
     const langOnlyChange = sameTarget && prev.preferLang !== preferLang;
-    if (!langOnlyChange) resumeRef.current = { time: 0, page: 0 };
+    if (!langOnlyChange) resumeRef.current = savedResume;
     prevKeyRef.current = { target, preferLang };
-  }, [target, preferLang]);
+  }, [target, preferLang, savedResume]);
 
   const switchLang = useCallback((lang) => {
     const next = lang === 'ar' || lang === 'en' ? lang : (preferLang === 'ar' ? 'en' : 'ar');
@@ -566,47 +569,25 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [sourceList, title, titles, kind, target, preferLang]);
   resolveAutoRef.current = resolveAuto;
 
-  // Keep the in-app source stage on top of the browser history. Without this,
-  // Android back (or a swipe) popped the detail route and closed the episode
-  // whenever the player/reader was open.
+  // One open = one history entry. On /read or /watch the route already is
+  // that entry, so adding another marker would make Back need two presses.
+  // Elsewhere, add one marker and let Back close the overlay in one step.
   useEffect(() => {
     if (!open) return undefined;
-    const pushMarker = () => {
-      try { window.history.pushState({ ...(window.history.state || {}), zordSource: true }, ''); } catch { /* ignore */ }
-    };
-    pushMarker();
-    const onPop = () => {
-      if (!alive.current) return;
-      // Every intermediate step still needs to re-claim the top of the stack,
-      // so another physical back press lands on us again instead of leaving
-      // the page. The final step is different: there is nothing left to
-      // intercept, so we let this real pop stand and just close the overlay
-      // -- re-pushing here would leave an orphan entry that never gets
-      // popped, and after a few chapters that pile up into a back button
-      // that looks like it needs several presses to do anything.
-      if (stepRef.current === 'media') {
-        pushMarker();
-        setMedia(null);
-        setReader(null);
-        setStep(chaptersRef.current.length ? 'chapters' : 'works');
-      } else if (stepRef.current === 'chapters') {
-        pushMarker();
-        setStep('works');
-      } else if (stepRef.current === 'works') {
-        pushMarker();
-        setStep('search');
-      } else {
-        onCloseRef.current?.();
-      }
-    };
+    const immersive = /^\/(read|watch)\//.test(window.location.pathname);
+    let pushed = false;
+    if (!immersive) {
+      try {
+        window.history.pushState({ ...(window.history.state || {}), zordSource: true }, '');
+        pushed = true;
+      } catch { /* ignore */ }
+    }
+    const onPop = () => { if (alive.current) onCloseRef.current?.(); };
     window.addEventListener('popstate', onPop);
     return () => {
       window.removeEventListener('popstate', onPop);
+      if (!pushed) return;
       try {
-        // If our marker is still on top, this close happened via the UI (the
-        // X button), not via the pop above -- actually pop it instead of just
-        // scrubbing its flag in place, or it leaks as a duplicate entry that
-        // the back button has to burn through later.
         if (window.history.state?.zordSource) window.history.back();
       } catch { /* ignore */ }
     };

@@ -52,8 +52,13 @@ export default function ZordHeader() {
 
   useEffect(() => {
     const open = () => setNovaOpen(true);
+    const openSearch = () => setSearchOpen(true);
     window.addEventListener('zord_open_nova', open);
-    return () => window.removeEventListener('zord_open_nova', open);
+    window.addEventListener('zord-open-search', openSearch);
+    return () => {
+      window.removeEventListener('zord_open_nova', open);
+      window.removeEventListener('zord-open-search', openSearch);
+    };
   }, []);
 
   useEffect(() => {

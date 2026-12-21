@@ -34,6 +34,7 @@ export default function ChapterPanel({
   workTitle = '',
   cover = '',
   emptyText = '',
+  missingCount = 0,
 }) {
   const { t, lang, dir } = useLang();
   const [q, setQ] = useState('');
@@ -159,6 +160,14 @@ export default function ChapterPanel({
           </button>
         </div>
       </div>
+
+      {missingCount > 0 && (
+        <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[10.5px] leading-relaxed text-amber-200/80">
+          {lang === 'en'
+            ? `${missingCount} chapter${missingCount === 1 ? '' : 's'} are not available from an authorized source. They are not listed as broken rows.`
+            : `${missingCount} فصل غير متاح من مصدر مرخّص. لا نعرضها كصفوف مكسورة.`}
+        </p>
+      )}
 
       {/* Search + sort + read filter */}
       <div className="flex items-center gap-1.5">

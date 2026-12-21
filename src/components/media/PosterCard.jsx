@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
+import { openQuickActions } from '@/lib/quickActions';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import LibraryMark from './LibraryMark';
 import { useLang } from '@/lib/i18n';
@@ -72,7 +73,12 @@ export default function PosterCard({
         onPointerUp={lp.onPointerUp}
         onPointerLeave={lp.onPointerLeave}
         onPointerCancel={lp.onPointerCancel}
-        onContextMenu={(e) => e.preventDefault()}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (selectionMode || globalOn) return;
+          if (onLongPress) onLongPress();
+          else if (selectItem) openQuickActions(selectItem, selectSection);
+        }}
         className="block w-full text-right active:scale-[0.96] transition-transform duration-100"
       >
         <div

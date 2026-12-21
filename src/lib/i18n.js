@@ -545,6 +545,8 @@ export const STRINGS = {
     'auth.newPasswordLabel': 'كلمة المرور الجديدة',
 
     'login.sessionFailed': 'تعذّر بدء الجلسة. أعد المحاولة.',
+    'login.captchaPending': 'أكمل التحقق الأمني أولاً.',
+    'login.captchaFailed': 'تحقق الأمان لم يكتمل. أكمل التحقق الظاهر ثم أعد المحاولة.',
     'login.wrongCreds': 'البريد أو كلمة المرور غير صحيحة',
     'login.networkError': 'تعذّر الاتصال بالخادم. تحقق من الإنترنت وأعد المحاولة.',
     'login.storageError': 'تعذّر حفظ جلسة الدخول. امسح مساحة من تخزين المتصفح أو اسمح بالتخزين ثم أعد المحاولة.',
@@ -2231,6 +2233,8 @@ export const STRINGS = {
     'auth.newPasswordLabel': 'New password',
 
     'login.sessionFailed': 'Could not start the session. Please try again.',
+    'login.captchaPending': 'Complete the security check first.',
+    'login.captchaFailed': 'The security check did not complete. Finish the visible check and try again.',
     'login.wrongCreds': 'Incorrect email or password',
     'login.networkError': 'Could not reach the server. Check your connection and try again.',
     'login.storageError': 'Could not save your login session. Free up browser storage or allow it, then try again.',

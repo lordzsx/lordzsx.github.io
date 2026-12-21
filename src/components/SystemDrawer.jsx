@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation } from 'react-router-dom';
-import { X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut, Settings as SettingsIcon } from 'lucide-react';
+import { X, Clock, ChevronLeft, Flame, UserCircle, Shield, Users, Info, LogOut, Settings as SettingsIcon, Languages } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import { readAccounts } from '@/lib/accountsStore';
@@ -19,7 +19,7 @@ const DRAWER_ITEMS = [
 ];
 
 export default function SystemDrawer({ open, onClose }) {
-  const { t } = useLang();
+  const { t, lang, setLang } = useLang();
   const location = useLocation();
   const [isAdmin, setIsAdmin] = useState(false);
   const [pending, setPending] = useState(0);
@@ -108,6 +108,17 @@ export default function SystemDrawer({ open, onClose }) {
                 {readAccounts().length}
               </span>
             </button>
+
+            {/* Account language — also persisted to the account by setLang */}
+            <div className="mx-5 mb-2 flex items-center gap-1.5 rounded-2xl border border-border/30 bg-white/[0.04] p-1.5">
+              <Languages size={14} className="mx-1 text-white/55" />
+              {[['ar', 'العربية'], ['en', 'English']].map(([id, label]) => (
+                <button key={id} onClick={() => setLang(id)}
+                  className={`flex-1 h-8 rounded-xl text-[11px] font-black transition-colors ${lang === id ? 'bg-neon text-black' : 'text-white/60'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
 
             {/* Nav Items */}
             <nav className="flex-1 px-3 py-4 overflow-y-auto space-y-1">

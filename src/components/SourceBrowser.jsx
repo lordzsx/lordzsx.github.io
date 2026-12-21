@@ -89,6 +89,7 @@ export default function SourceBrowser({ open, sources = [], title = '', initialK
           }}
           onError={() => setPhase('blocked')}
           referrerPolicy="no-referrer-when-downgrade"
+          sandbox="allow-scripts allow-same-origin allow-presentation"
           className={`absolute inset-0 w-full h-full bg-white ${phase === 'blocked' ? 'opacity-0 pointer-events-none' : ''}`}
           allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
         />

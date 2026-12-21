@@ -21,13 +21,13 @@ export default function UpdatePopup() {
     <AnimatePresence>
       <motion.div
         initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-        className="fixed inset-0 z-[90] flex items-center justify-center p-4"
-        style={{ background: 'rgba(0,0,0,0.85)', backdropFilter: 'blur(8px)' }}
+        className="fixed inset-x-0 bottom-0 z-[90] flex justify-center p-3 pointer-events-none"
+        style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 12px)' }}
       >
         <motion.div
           initial={{ scale: 0.9, y: 20 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.95, opacity: 0 }}
           transition={{ type: 'spring', damping: 26, stiffness: 280 }}
-          className="w-full max-w-md rounded-3xl border border-primary/30 overflow-hidden"
+          className="pointer-events-auto w-full max-w-md rounded-3xl border border-primary/30 overflow-hidden shadow-[0_20px_60px_-20px_rgba(0,0,0,0.9)]"
           style={{ background: 'linear-gradient(180deg, #0a0a0a, #050505)' }}
           dir={dir}
         >

@@ -64,10 +64,22 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
   const offset = (page - 1) * limit;
   // Arabic readers are the primary audience: an English-only feed made
   // Arabic scanlation releases invisible on the Latest page.
-  const url = `${BASE}/chapter?limit=${limit}&offset=${offset}&order[readableAt]=desc&translatedLanguage[]=ar&translatedLanguage[]=en&contentRating[]=safe&contentRating[]=suggestive&includes[]=manga`;
+  const feedUrl = (langs) => {
+    const p = new URLSearchParams({
+      limit: String(limit), offset: String(offset), 'order[readableAt]': 'desc',
+      'contentRating[]': 'safe', 'includes[]': 'manga',
+    });
+    // MangaDex accepts repeated array keys; URLSearchParams.append preserves
+    // them through the relay instead of collapsing to one language.
+    p.append('contentRating[]', 'suggestive');
+    for (const lang of langs) p.append('translatedLanguage[]', lang);
+    return `${BASE}/chapter?${p.toString()}`;
+  };
   let json;
   try {
-    json = await mdFetchJson(url);
+    json = await mdFetchJson(feedUrl(['ar', 'en']));
+    // A temporary empty language slice must not make the manga tab look dead.
+    if (!(json?.data || []).length) json = await mdFetchJson(feedUrl([]));
   } catch {
     throw new Error('تعذّر تحميل الفصول من MangaDex — تحقق من الاتصال ثم أعد المحاولة');
   }

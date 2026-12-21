@@ -7,6 +7,8 @@
  *    import them after the live index.html has moved on.
  */
 const SHELL = 'zord-shell-v1';
+const API = 'zord-api-v1';
+const API_HOSTS = new Set(['api.jikan.moe', 'api.mangadex.org', 'graphql.anilist.co']);
 const PRECACHE = ['/', '/manifest.json', '/icon-192-v3.png'];
 
 self.addEventListener('install', (event) => {
@@ -29,7 +31,21 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin) {
+    // Metadata APIs are safe to cache: stale-while-revalidate keeps repeat
+    // navigation instant without hiding a fresh answer for long.
+    if (!API_HOSTS.has(url.hostname)) return;
+    event.respondWith((async () => {
+      const cache = await caches.open(API);
+      const hit = await cache.match(req);
+      const network = fetch(req).then((res) => {
+        if (res && res.ok) cache.put(req, res.clone()).catch(() => undefined);
+        return res;
+      }).catch(() => hit || Response.error());
+      return hit || network;
+    })());
+    return;
+  }
   if (url.pathname === '/version.json') return; // always live (force update)
   if (url.pathname.startsWith('/functions/')) return;
 

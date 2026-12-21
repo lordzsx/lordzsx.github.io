@@ -7,6 +7,7 @@ import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueSto
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import OfficialWatch from '../components/OfficialWatch';
+import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import { toast } from '@/components/ui/use-toast';
 import { addToActivityLog } from './ActivityLog';
 import { getPreview } from '../lib/prefetch';
@@ -127,16 +128,27 @@ function writeWorkCache(type, id, item) {
   } catch { /* ignore */ }
 }
 
-export default function AnimeDetail() {
-  const { type, id } = useParams();
+const routeNumber = (value) => {
+  if (value === null || value === undefined || value === '') return null;
+  const n = Number(value);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+};
+
+export default function AnimeDetail({ immersive = null }) {
+  const params = useParams();
+  const type = immersive ? (immersive === 'read' ? 'manga' : 'anime') : params.type;
+  const id = params.id;
   const navigate = useNavigate();
   const location = useLocation();
   const isAnime = type === 'anime';
+  const detailPath = `/discover/${type}/${id}`;
   const { user } = useAuth();
   const { t, dir, lang } = useLang();
   const deepParams = new URLSearchParams(location.search);
-  const deepEpisode = Number(deepParams.get('ep')) > 0 ? Number(deepParams.get('ep')) : null;
-  const deepChapter = Number(deepParams.get('chapter')) > 0 ? Number(deepParams.get('chapter')) : null;
+  const routeEpisode = immersive === 'watch' ? routeNumber(params.episode) : null;
+  const routeChapter = immersive === 'read' ? routeNumber(params.chapter) : null;
+  const deepEpisode = routeEpisode ?? (routeNumber(deepParams.get('ep')) || null);
+  const deepChapter = routeChapter ?? (routeNumber(deepParams.get('chapter')) ?? null);
   const deepEpisodeOpened = useRef(false);
   const deepChapterOpened = useRef(false);
 
@@ -144,6 +156,19 @@ export default function AnimeDetail() {
     deepEpisodeOpened.current = false;
     deepChapterOpened.current = false;
   }, [id, type, deepEpisode, deepChapter]);
+
+  // Back/close from /read or /watch must tear down the overlay even when the
+  // browser restored the detail page without remounting this component.
+  const wasImmersive = useRef(!!immersive);
+  useEffect(() => {
+    if (wasImmersive.current && !immersive) {
+      setReaderOpen(false);
+      setReaderPages([]);
+      setReaderError(null);
+      setSourceOpen(null);
+    }
+    wasImmersive.current = !!immersive;
+  }, [immersive]);
 
   useScrollRestoration(`detail_${type}_${id}`);
 
@@ -177,7 +202,7 @@ export default function AnimeDetail() {
   const setCachedTranslation = (malId, text) => {
     try { localStorage.setItem(`synopsis_ar_${malId}`, text); } catch {}
   };
-  const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter ? 'chapters' : (location.state?.autoTab || 'overview'));
+  const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
@@ -235,7 +260,7 @@ export default function AnimeDetail() {
   useEffect(() => {
     if (!location.state?.autoTab) window.scrollTo(0, 0);
     setLoading(true);
-    setActiveTab(deepEpisode ? 'episodes' : deepChapter ? 'chapters' : (location.state?.autoTab || 'overview'));
+    setActiveTab(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
     setCharacters([]);
     setArabicSynopsis(null);
     setSynopsisExpanded(false);
@@ -549,42 +574,37 @@ export default function AnimeDetail() {
     || (chapter?.lang !== chLang && src.group?.source?.lang === chLang)
   );
 
-  // One entry per chapter number, oldest → newest: the chosen language when it
-  // exists, otherwise the other one, so the list runs from the first chapter
-  // to the last without gaps caused by a missing translation. Source-only
-  // chapters are real, readable entries — not dimmed placeholders.
-  const readingList = useMemo(() => {
+  // One entry per chapter number, oldest → newest. Only units that an
+  // authorized source can actually open are listed: a chapter row that leads
+  // to a dead end is worse than an honest "not available" count.
+  const chapterStats = useMemo(() => {
     const other = chLang === 'ar' ? 'en' : 'ar';
-    // Readability dominates: a chapter you can actually open beats an
-    // official-link-only entry in the preferred language.
     const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === chLang ? 0 : c.lang === other ? 1 : 3);
     const byNum = new Map();
     for (const c of mdxChapters) {
+      if (!(Number(c.pages) > 0) || c.externalUrl) continue;
       const k = c.chapter ?? `x-${c.id}`;
       const cur = byNum.get(k);
       if (!cur || rank(c) < rank(cur)) byNum.set(k, c);
     }
     const known = [...byNum.values()];
+    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
+    for (const [n, source] of mangaSourceMap) {
+      if (have.has(Number(n))) continue;
+      known.push({
+        id: `src-${source.group.source.key}-${n}`, chapter: String(n), num: Number(n), title: '',
+        pages: 0, externalUrl: null, gap: false, sourceGroup: source.group, sourceChapter: source.chapter,
+      });
+      have.add(Number(n));
+    }
     const sourceNums = [...mangaSourceMap.keys()];
     const maxNum = Math.max(0, Number(bundle?.chapters) || 0, Number(item?.chapters) || 0, latestCh || 0, ...sourceNums,
       ...known.map(c => (Number.isFinite(c.num) ? Math.floor(c.num) : 0)));
-    const have = new Set(known.filter(c => Number.isFinite(c.num)).map(c => Math.floor(c.num)));
-    if (maxNum <= 5000) {
-      for (let n = 1; n <= maxNum; n++) {
-        if (have.has(n)) continue;
-        const source = mangaSourceMap.get(n);
-        if (source) {
-          known.push({
-            id: `src-${source.group.source.key}-${n}`, chapter: String(n), num: n, title: '',
-            pages: 0, externalUrl: null, gap: false, sourceGroup: source.group, sourceChapter: source.chapter,
-          });
-        } else {
-          known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, externalUrl: null, gap: true });
-        }
-      }
-    }
-    return known.sort((a, b) => (a.num - b.num));
+    const missing = Math.max(0, maxNum - have.size);
+    return { list: known.sort((a, b) => (a.num - b.num)), missing };
   }, [mdxChapters, chLang, bundle?.chapters, item?.chapters, latestCh, mangaSourceMap]);
+  const readingList = chapterStats.list;
+  const missingChapterCount = chapterStats.missing;
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -622,6 +642,11 @@ export default function AnimeDetail() {
   // One tap on an episode: resolve the exact number in the public sources,
   // prefer the in-app player/reader, and only fall back to an external page.
   const openEpisode = useCallback((n) => {
+    const nextPath = `/watch/${id}/${encodeURIComponent(String(n))}`;
+    if (window.location.pathname !== nextPath) {
+      if (immersive) window.history.replaceState(window.history.state, '', nextPath);
+      else navigate(nextPath);
+    }
     ensureContinue({
       type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
       imageUrl: getBestImage(item?.images), unit: 'episode', number: n, time: 0,
@@ -641,7 +666,7 @@ export default function AnimeDetail() {
       chapterUrl: match?.chapter?.url || '',
       chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
     });
-  }, [animeSourceMap, chLang]);
+  }, [animeSourceMap, chLang, id, navigate, immersive]);
 
   useEffect(() => {
     if (!deepEpisode || deepEpisodeOpened.current) return;
@@ -679,6 +704,14 @@ export default function AnimeDetail() {
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false) => {
     const chapter = readingList[idx];
     if (!chapter) return;
+    const routeChapterNumber = chapter.chapter ?? chapter.num;
+    if (routeChapterNumber != null && routeChapterNumber !== '') {
+      const nextPath = `/read/${id}/${encodeURIComponent(String(routeChapterNumber))}`;
+      if (window.location.pathname !== nextPath) {
+        if (immersive) window.history.replaceState(window.history.state, '', nextPath);
+        else navigate(nextPath);
+      }
+    }
     ensureContinue({
       type: 'manga', malId: String(id), title: getDisplayTitle(item || {}),
       imageUrl: getBestImage(item?.images), unit: 'chapter',
@@ -759,18 +792,23 @@ export default function AnimeDetail() {
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter]);
+  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive]);
 
   useEffect(() => {
-    if (isAnime || !deepChapter || deepChapterOpened.current || !readingList.length || sourceLoading || !sourcesReady) return;
+    if (isAnime || deepChapter === null || deepChapterOpened.current || !readingList.length || sourceLoading || !sourcesReady) return;
     const idx = readingList.findIndex((c) => String(c.num ?? c.chapter) === String(deepChapter));
     if (idx < 0) return;
     const chapter = readingList[idx];
     const src = sourceForChapter(sourceGroups, deepChapter, chLang, false);
     deepChapterOpened.current = true;
     setActiveTab('chapters');
+    let savedPage = 0;
+    try {
+      const r = JSON.parse(localStorage.getItem('zord_reader_resume') || 'null');
+      if (r && String(r.id) === String(id) && String(r.num) === String(chapter.num)) savedPage = r.page || 0;
+    } catch { /* ignore */ }
     if (shouldOpenSource(chapter, src)) openSourceChapter(src.group, src.chapter);
-    else openChapter(idx);
+    else openChapter(idx, savedPage);
   }, [isAnime, deepChapter, readingList, sourceLoading, sourcesReady, sourceGroups, openChapter, openSourceChapter, chLang]);
 
   // One reader, many chapters: the reader asks for the next chapter as the
@@ -823,7 +861,7 @@ export default function AnimeDetail() {
     }
     setActiveTab('chapters');
     if (readingList.length) { pendingCont.current = true; setTimeout(() => { pendingCont.current = false; const c = getContinueFor('manga', String(id)); const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1; openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0); }, 0); }
-    else pendingCont.current = true;
+    else setSourceOpen({ sources: [], target: null, chapterUrl: '' });
   };
 
   const closeReader = useCallback(() => {
@@ -833,7 +871,8 @@ export default function AnimeDetail() {
     if (!readerFinishedRef.current) purgeWork('manga', id);
     setReaderOpen(false); setReaderPages([]); setReaderError(null);
     try { localStorage.removeItem('zord_reader_resume'); } catch { /* ignore */ }
-  }, [id]);
+    if (immersive) navigate(detailPath, { replace: true });
+  }, [id, immersive, detailPath, navigate]);
 
   // If the system reloads the app while reading (leaving and coming back), reopen
   // the same chapter on the same page instead of dropping the reader.
@@ -1049,7 +1088,7 @@ export default function AnimeDetail() {
   const mainChars    = characters.filter(c => c.role === 'Main');
   const supportChars = characters.filter(c => c.role === 'Supporting');
   // Arabic first (cached or freshly translated), fallback to English
-  const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || '';
+  const synopsis = (showOriginal ? item.synopsis : (arabicSynopsis || item.synopsis)) || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? synopsis.slice(0, 300) + '...' : synopsis;
 
   const cont = !isAnime ? getContinueFor('manga', String(id)) : null;
@@ -1392,6 +1431,7 @@ export default function AnimeDetail() {
                 workTitle={getDisplayTitle(titleItem)}
                 cover={image}
                 emptyText={t('animeDetail.chapters.noChapterFound')}
+                missingCount={missingChapterCount}
                 onOpen={(ch, idx) => {
                   const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
                   if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);
@@ -1416,7 +1456,7 @@ export default function AnimeDetail() {
       <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
-      {sourceOpen && (
+      {sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
         <Suspense fallback={<OverlayFallback />}>
         <SmartSource
           open
@@ -1439,10 +1479,23 @@ export default function AnimeDetail() {
             finishItem(unit, id, number);
           }}
           onLangChange={changeChapterLang}
-          onClose={() => setSourceOpen(null)}
+          onClose={() => {
+            setSourceOpen(null);
+            if (immersive) navigate(detailPath, { replace: true });
+          }}
         />
         </Suspense>
-      )}
+      ) : sourceOpen ? (
+        <PlaybackUnavailable
+          kind={isAnime ? 'anime' : 'manga'}
+          title={getDisplayTitle(titleItem)}
+          target={sourceOpen.target}
+          onClose={() => {
+            setSourceOpen(null);
+            if (immersive) navigate(detailPath, { replace: true });
+          }}
+        />
+      ) : null}
 
       {readerOpen && (
         <Suspense fallback={<OverlayFallback />}>

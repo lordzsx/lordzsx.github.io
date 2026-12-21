@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper } from 'lucide-react';
+import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper, Search } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 // RTL layout: right→left = الرئيسية | الأخبار | الأحدث | المكتبة | الجدول | المواسم
 // (order stays the same in LTR too -- it just reads left→right instead)
 const NAV = [
   { path: '/',        key: 'nav.home', icon: HomeIcon },
+  { path: '/discover', key: 'nav.discover', icon: Search },
   { path: '/news',    key: 'nav.news', icon: Newspaper },
   { path: '/latest',  key: 'nav.latest', icon: Zap },
   { path: '/library', key: 'nav.library', icon: BookOpen },

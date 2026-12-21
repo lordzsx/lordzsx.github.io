@@ -89,7 +89,10 @@ export function FranchiseSection({ type, malId, list }) {
   if (!list || list.length < 2) return null;
   const open = (e) => { if (!(e.type === type && e.malId === String(malId))) navigate(`/discover/${e.type}/${e.malId}`); };
   const isCur = (e) => e.type === type && e.malId === String(malId);
-  const ordered = [...list].sort((a, b) => (a.year || 9999) - (b.year || 9999));
+  const ordered = [...list].sort((a, b) =>
+    (a.timelineIndex || 9999) - (b.timelineIndex || 9999)
+    || (a.year || 9999) - (b.year || 9999)
+    || String(a.title || '').localeCompare(String(b.title || '')));
   return (
     <section dir={dir}>
       <div className="flex items-center justify-between mb-3">
@@ -181,7 +184,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       if (!sel.has(`${e.type}:${e.malId}`) || inLib(e)) continue;
       addItem(e.type, {
         title: e.title, imageUrl: e.cover || '', status: e.type === type && addedStatus === 'مكتمل' ? 'مكتمل' : LATER[e.type],
-        type: FORMAT_AR_PERSISTED[e.format] || e.format || '', malId: e.malId, franchiseId: key, notes: '', genre: '',
+        type: FORMAT_AR_PERSISTED[e.format] || e.format || '', malId: e.malId, franchiseId: key, timelineIndex: e.timelineIndex ?? null, notes: '', genre: '',
         releaseDate: e.year ? `${e.year}-01-01` : null,
       });
     }

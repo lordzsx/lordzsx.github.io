@@ -168,6 +168,12 @@ export default function EpisodeGrid({
           })
         )}
       </div>
+      {visibleLimit < totalToRender && (
+        <button type="button" onClick={() => setVisibleLimit((n) => Math.min(n + 120, totalToRender))}
+          className="mt-2 h-9 w-full rounded-xl border border-white/10 bg-white/[0.05] text-[11px] font-bold text-white/70">
+          {lang === 'en' ? `Show more (${visibleLimit}/${totalToRender})` : `عرض المزيد (${visibleLimit}/${totalToRender})`}
+        </button>
+      )}
     </div>
   );
 }

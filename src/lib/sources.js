@@ -116,6 +116,30 @@ export const OTHER_SOURCES = {
   ],
 };
 
+/**
+ * Only sources with a documented licence/permission may be opened in-app.
+ * The catalogue above is kept for reference/migration, but none of those
+ * third-party sites has granted permission, so it must not be scraped,
+ * proxied or framed. Add `authorized: true` and `license: '<reference>'`
+ * only after the provider has given written permission or exposes an
+ * official API whose terms allow this use.
+ */
+export function isAuthorizedSource(source) {
+  return source?.authorized === true && typeof source?.license === 'string' && source.license.length > 0;
+}
+
+/** Sources the app is allowed to use for in-app playback/reading. */
 export function otherSourcesFor(kind) {
+  return (OTHER_SOURCES[kind === 'anime' ? 'anime' : 'manga'] || []).filter(isAuthorizedSource);
+}
+
+/** Full registry, including known-but-unauthorized sites (diagnostics only). */
+export function allKnownSourcesFor(kind) {
   return OTHER_SOURCES[kind === 'anime' ? 'anime' : 'manga'] || [];
 }
+
+export const AUTHORIZED_SOURCE_POLICY = {
+  message: 'No third-party source is used unless it has an official API or written permission.',
+  manga: 'MangaDex official API',
+  anime: 'Licensed YouTube channels via the official YouTube Data API',
+};
