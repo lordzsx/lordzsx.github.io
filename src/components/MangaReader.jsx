@@ -25,7 +25,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, RefreshCw, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -936,6 +936,10 @@ export default function MangaReader({
       {chapters?.length ? <RailBtn icon={List} label={t('mangaReader.chaptersList')} onClick={toggleChapters} active={panel === 'chapters'} /> : null}
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label={t('mangaReader.fullscreen')} onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label={t('mangaReader.autoScroll')} onClick={() => setAuto(v => !v)} active={auto} />
+      <RailBtn icon={ArrowUp} label={t('mangaReader.backToTop')} onClick={() => {
+        if (paged) { setPage(0); setAtEnd(false); }
+        else scrollRef.current?.scrollTo?.({ top: 0, behavior: 'smooth' });
+      }} />
       {canTranslate && (
         <RailBtn icon={Languages} label={showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation')} onClick={toggleTrView} active={showTr} />
       )}

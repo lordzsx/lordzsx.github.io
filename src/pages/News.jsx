@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Newspaper } from 'lucide-react';
+import { Newspaper, Search, X, RefreshCw, Clock3, ArrowUpRight, Sparkles } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
@@ -25,8 +25,6 @@ const CAT_COLOR = {
   'ألعاب': '#22C55E',
 };
 
-// Default `tr` (Arabic, matching the original strings) keeps every
-// existing caller working unchanged; pass useLang()'s `t` to translate.
 const defaultTr = (key, params) => {
   const n = params?.n;
   const AR = {
@@ -51,8 +49,6 @@ function timeAgo(iso, tr = defaultTr, lang = 'ar') {
   return new Date(t).toLocaleDateString(lang === 'en' ? 'en-US' : 'ar-SA-u-nu-latn', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-// Category is the internal matching key (never translate -- matches
-// article.category from the news feed); this only maps it to a display label.
 function categoryLabel(cat, t) {
   const map = {
     'الكل': t('news.category.all'),
@@ -69,11 +65,21 @@ function readCache() {
 }
 
 export function articleKey(a) {
-  // short stable id from the article URL
   let h = 5381;
   const str = String(a?.source_url || a?.headline || '');
   for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
   return h.toString(36);
+}
+
+function CategoryBadge({ cat }) {
+  const color = CAT_COLOR[cat] || '#8B5CF6';
+  return (
+    <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-black"
+      style={{ background: `${color}22`, border: `1px solid ${color}55`, color }}>
+      <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
+      {cat}
+    </span>
+  );
 }
 
 function NewsCard({ a, index }) {
@@ -82,25 +88,84 @@ function NewsCard({ a, index }) {
   const [imgOk, setImgOk] = useState(!!a.image_url);
   const color = CAT_COLOR[a.category] || '#8B5CF6';
   return (
-    <button
+    <motion.button
+      whileTap={{ scale: 0.985 }}
       onClick={() => navigate(`/news/${articleKey(a)}`)}
-      className={`block w-full text-right rounded-2xl overflow-hidden bg-[#13161b] border border-white/[0.05] active:scale-[0.99] transition-transform ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
-      style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
+      className={`group block w-full overflow-hidden rounded-2xl bg-[#11151b] border border-white/[0.07] text-right transition-colors hover:border-white/[0.16] ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      style={index < 12 ? { animationDelay: `${Math.min(index * 0.035, 0.32)}s` } : undefined}
+    >
+      <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: '16/9' }}>
+        {imgOk ? (
+          <img decoding="async" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"
+            onError={() => setImgOk(false)}
+            className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
+        ) : (
+          <div className="absolute inset-0 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${color}33, #11151b)` }}>
+            <Newspaper size={34} style={{ color }} className="opacity-70" />
+          </div>
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
+        <div className="absolute top-2.5 right-2.5"><CategoryBadge cat={a.category} /></div>
+      </div>
+      <div className="px-3.5 pt-3 pb-3.5">
+        <h2 className="text-[13.5px] font-black text-white leading-[1.65] line-clamp-2" dir="auto">{a.headline}</h2>
+        {a.summary && <p className="mt-1.5 text-[11px] leading-relaxed text-white/45 line-clamp-2" dir="auto">{a.summary}</p>}
+        <div className="mt-3 flex items-center gap-1.5 text-[10px] text-white/35">
+          {a.source_name && <span className="truncate max-w-[45%] font-bold text-white/50">{a.source_name}</span>}
+          {a.source_name && <span className="opacity-40">•</span>}
+          <Clock3 size={10} className="flex-shrink-0" />
+          <span className="flex-shrink-0">{timeAgo(a.published_at, t, lang)}</span>
+          <ArrowUpRight size={12} className="ms-auto opacity-0 group-hover:opacity-60 transition-opacity" />
+        </div>
+      </div>
+    </motion.button>
+  );
+}
+
+function FeaturedCard({ a }) {
+  const navigate = useNavigate();
+  const { t, lang } = useLang();
+  const [imgOk, setImgOk] = useState(!!a.image_url);
+  const color = CAT_COLOR[a.category] || '#8B5CF6';
+  return (
+    <motion.button
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      whileTap={{ scale: 0.99 }}
+      onClick={() => navigate(`/news/${articleKey(a)}`)}
+      className="relative block w-full overflow-hidden rounded-3xl border border-white/[0.09] text-right"
+      style={{ minHeight: 300, background: '#11151b' }}
     >
       {imgOk ? (
-        <div className="relative w-full bg-black" style={{ aspectRatio: '2/1' }}>
-          <img decoding="async" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="absolute inset-0 w-full h-full object-contain" />
-        </div>
+        <img decoding="async" src={a.image_url} alt="" referrerPolicy="no-referrer"
+          onError={() => setImgOk(false)}
+          className="absolute inset-0 w-full h-full object-cover" />
       ) : (
-        <div className="relative w-full flex items-center justify-center" style={{ aspectRatio: '3/1', background: `linear-gradient(135deg, ${color}33, #13161b)` }}>
-          <Newspaper size={34} style={{ color }} className="opacity-70" />
-        </div>
+        <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${color}44, #0b0d12 70%)` }} />
       )}
-      <div className="px-4 pt-3 pb-3">
-        <h2 className="text-[13.5px] font-bold text-white leading-[1.7]" dir="auto">{a.headline}</h2>
-        <p className="mt-2 text-[10.5px] text-white/45">{timeAgo(a.published_at, t, lang)}</p>
+      <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.96) 0%, rgba(0,0,0,.5) 48%, rgba(0,0,0,.05) 100%)' }} />
+      <div className="relative flex min-h-[300px] flex-col justify-end p-4 sm:p-5">
+        <div className="flex items-center gap-2 mb-2">
+          <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-black text-white"
+            style={{ background: color }}>
+            <Sparkles size={10} /> {t('news.featured')}
+          </span>
+          <CategoryBadge cat={a.category} />
+        </div>
+        <h2 className="text-[19px] sm:text-[23px] font-black leading-[1.45] text-white line-clamp-3" dir="auto">{a.headline}</h2>
+        {a.summary && <p className="mt-2 text-[11.5px] leading-relaxed text-white/65 line-clamp-2" dir="auto">{a.summary}</p>}
+        <div className="mt-3 flex items-center gap-2 text-[10.5px] text-white/55">
+          {a.source_name && <span className="font-bold text-white/75">{a.source_name}</span>}
+          <span className="opacity-40">•</span>
+          <Clock3 size={11} />
+          <span>{timeAgo(a.published_at, t, lang)}</span>
+          <span className="ms-auto inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-black text-white">
+            {t('news.readMore')} <ArrowUpRight size={11} />
+          </span>
+        </div>
       </div>
-    </button>
+    </motion.button>
   );
 }
 
@@ -108,7 +173,7 @@ export const NEWS_CACHE_KEY = CACHE_KEY;
 export { timeAgo, CAT_COLOR };
 
 export default function News() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const cached = readCache();
   const [data, setData] = useState(cached);
   const [loading, setLoading] = useState(!cached);
@@ -116,7 +181,7 @@ export default function News() {
   const [cat, setCat] = useState(() => {
     try { const c = sessionStorage.getItem(CAT_KEY); return CATEGORIES.includes(c) ? c : 'الكل'; } catch { return 'الكل'; }
   });
-  const q = '';
+  const [q, setQ] = useState('');
   const [shown, setShown] = useState(12);
   const sentinel = useRef(null);
 
@@ -138,7 +203,6 @@ export default function News() {
     }
   };
 
-   
   useEffect(() => { load(); }, []);
   useEffect(() => { try { sessionStorage.setItem(CAT_KEY, cat); } catch { /* ignore */ } }, [cat]);
 
@@ -170,24 +234,50 @@ export default function News() {
     return c;
   }, [visibleArticles]);
 
+  const featured = cat === 'الكل' && !q.trim() ? articles[0] : null;
+  const rest = featured ? articles.slice(1) : articles;
+
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x flex gap-1.5 py-2.5 overflow-x-auto scrollbar-hide">
-          {CATEGORIES.filter(c => c === 'الكل' || counts[c]).map((c) => {
-            const active = cat === c;
-            const color = CAT_COLOR[c] || 'rgb(var(--neon-rgb))';
-            return (
-              <button key={c} onClick={() => setCat(c)}
-                className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${active ? 'border-transparent text-white' : 'border-white/[0.07] text-muted-foreground bg-[#141414]'}`}>
-                {active && (
-                  <motion.span layoutId="news-cat" transition={indicatorTransition}
-                    className="absolute inset-0 rounded-full" style={{ background: `${CAT_COLOR[c] || '#39FF14'}33`, border: `1px solid ${color}` }} />
-                )}
-                <span className="relative">{categoryLabel(c, t)}{counts[c] ? <span className="opacity-60"> ({counts[c]})</span> : null}</span>
-              </button>
-            );
-          })}
+        <div className="page-x pt-2.5 pb-2">
+          <div className="flex items-center gap-2">
+            <label className="flex flex-1 min-w-0 items-center gap-2 h-10 rounded-2xl bg-[#15171d] border border-white/[0.08] px-3 focus-within:border-primary/50 transition-colors">
+              <Search size={15} className="text-white/40 flex-shrink-0" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                placeholder={lang === 'en' ? 'Search news…' : 'ابحث في الأخبار…'}
+                className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/30"
+                dir={dir}
+              />
+              {q && (
+                <button type="button" onClick={() => setQ('')} aria-label={t('news.clearSearch')} className="text-white/35 hover:text-white/70">
+                  <X size={14} />
+                </button>
+              )}
+            </label>
+            <button type="button" onClick={() => load(true)} aria-label={t('news.refresh')}
+              className="w-10 h-10 rounded-2xl bg-[#15171d] border border-white/[0.08] text-white/55 flex items-center justify-center active:scale-95 transition-transform">
+              <RefreshCw size={15} className={loading ? 'animate-spin' : ''} />
+            </button>
+          </div>
+          <div className="mt-2 flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+            {CATEGORIES.filter(c => c === 'الكل' || counts[c]).map((c) => {
+              const active = cat === c;
+              const color = CAT_COLOR[c] || 'rgb(var(--neon-rgb))';
+              return (
+                <button key={c} onClick={() => setCat(c)}
+                  className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${active ? 'border-transparent text-white' : 'border-white/[0.07] text-white/45 bg-[#141414]'}`}>
+                  {active && (
+                    <motion.span layoutId="news-cat" transition={indicatorTransition}
+                      className="absolute inset-0 rounded-full" style={{ background: `${CAT_COLOR[c] || '#39FF14'}2b`, border: `1px solid ${color}` }} />
+                  )}
+                  <span className="relative">{categoryLabel(c, t)}{counts[c] ? <span className="opacity-60"> ({counts[c]})</span> : null}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       </div>
 
@@ -216,10 +306,21 @@ export default function News() {
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">
             <Newspaper size={36} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{q ? t('news.noSearchResults') : t('news.noCategoryResults')}</p>
+            {q && <button onClick={() => setQ('')} className="mt-2 text-[11px] font-bold text-primary">{t('news.clearSearch')}</button>}
           </div>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {articles.slice(0, shown).map((a, i) => <NewsCard key={a.source_url || i} a={a} index={i % 12} />)}
+          <div className="space-y-4">
+            {featured && <FeaturedCard a={featured} />}
+            <div className="flex items-center justify-between gap-2 pt-1">
+              <h3 className="text-[13px] font-black text-white">
+                {featured ? t('news.latest') : categoryLabel(cat, t)}
+                <span className="ms-1.5 text-[10px] font-bold text-white/30">({articles.length})</span>
+              </h3>
+              {q && <span className="text-[10px] text-white/35">{t('news.searchFor')} «{q}»</span>}
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {rest.slice(0, shown).map((a, i) => <NewsCard key={a.source_url || i} a={a} index={i % 12} />)}
+            </div>
           </div>
         )}
         <div ref={sentinel} className="h-6" />

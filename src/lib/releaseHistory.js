@@ -11,6 +11,47 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.4',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'إعادة تصميم صفحة الأخبار والبحث العلوي، إطار الصفحة المفتوحة ينتقل بالسحب الأفقي، وتشغيل حلقات Anime4up مباشرة داخل المشغل مع تصميم جديد لحالة عدم توفر المصدر.',
+      en: 'A redesigned news page and top search, a swipe-driven active-page frame, and Anime4up episodes playing directly in the in-app player with a refreshed fallback state.',
+    },
+    features: {
+      ar: [
+        'صفحة أخبار جديدة: خبر مميز بصورة كبيرة، بحث فوري، تصفية بالتصنيفات مع العدّاد، بطاقات أوضح، وزر تحديث.',
+        'صفحة البحث العلوي: فلاتر (الكل/أنمي/مانجا/شخصيات)، بحثك الأخير، اقتراحات رائجة، وبطاقات نتائج أكبر مع السنة والتقييم.',
+        'السحب الأفقي على الشريط الرئيسي: الإطار فقط ينتقل بين الأيقونات، وعند تركه على صفحة يتم فتحها فوراً.',
+        'إطار الصفحة المفتوحة يظهر على الصفحة الحالية فقط، مع انتقال نابض سلس بين الأيقونات.',
+        'تفعيل Anime4up كمصدر حلقات داخل التطبيق، مع زر «مشاهدة داخل التطبيق» في المشغل عند تعذر المصدر المباشر.',
+        'إعادة تصميم حالة المشغل الفارغة بصورة خلفية ضبابية، اسم العمل ورقم الحلقة، وزر مصدر واضح بدل الاكتفاء بزر المنصة الخارجية.',
+        'شعار جديد عالي الدقة مع حلقة ضوئية دوارة وتوهج هادئ.',
+        'تحسين عدّاد الفصول الحقيقي: لا يتم تخزين نتيجة فاشلة كصفر، ويُستخدم آخر رقم فصل رسمي من MangaDex كحد أدنى.',
+      ],
+      en: [
+        'A new news page: a large featured story, instant search, category filters with counts, clearer cards, and refresh.',
+        'The top search now has scopes (all/anime/manga/characters), recent searches, trending suggestions, and larger result cards with year and score.',
+        'Horizontal swipe on the main bar moves only the frame between icons; releasing on a page opens it immediately.',
+        'The active-page frame appears only on the current page, with a smooth spring transition between icons.',
+        'Anime4up is enabled as an in-app episode source, with a “Watch in app” action when the direct source cannot start.',
+        'The player fallback was redesigned with a blurred poster, work and episode labels, and a clear source action instead of only an external-platform button.',
+        'A sharper logo with an animated orbit ring and a calm glow.',
+        'A more truthful chapter count: failed lookups are no longer cached as zero, and MangaDex’s official last chapter is used as a floor.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'فتح الحلقة أو متابعة المشاهدة يحاول الآن تشغيل Anime4up داخل المشغل بدل فتح المنصة الرسمية مباشرة.',
+        'بحث الأخبار أصبح فعلياً بدل حقل بحث غير مستخدم.',
+      ],
+      en: [
+        'Opening an episode or continuing now tries Anime4up inside the player instead of jumping straight to the official platform.',
+        'News search is now functional instead of an unused search field.',
+      ],
+    },
+  },
+  {
     version: '2.13.3',
     date: '2026-12-21',
     status: 'published',

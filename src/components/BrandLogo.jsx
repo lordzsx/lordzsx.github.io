@@ -13,12 +13,12 @@ export function BrandMark({ size = 38, className = '' }) {
       />
       <img
         decoding="async"
-        src="/my-zord-logo-160.jpg"
+        src="/my-zord-logo.jpg"
         alt=""
         width={size}
         height={size}
         draggable={false}
-        className="relative w-full h-full object-cover"
+        className="relative z-[1] w-full h-full object-cover"
         style={{
           borderRadius: Math.max(9, Math.round(size * 0.28)),
           border: '1px solid rgba(255,255,255,0.18)',

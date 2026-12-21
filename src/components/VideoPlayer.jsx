@@ -111,6 +111,7 @@ export default function VideoPlayer({
   unavailableMessage = null,
   onNotify,
   onEpisodeChange,
+  onOpenSource = null,
 }) {
   const { t, dir, lang } = useLang();
   const videoRef     = useRef(null);
@@ -802,43 +803,57 @@ export default function VideoPlayer({
         )}
 
         {failure && !loadingVideo && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center" dir={dir}>
-            <span className={`rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035]' : 'w-16 h-16'}`}
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center overflow-hidden" dir={dir}>
+            {imageUrl && (
+              <img src={imageUrl} alt="" aria-hidden="true"
+                className="absolute inset-0 w-full h-full object-cover opacity-20 blur-2xl scale-110 pointer-events-none" />
+            )}
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/45 pointer-events-none" />
+            <span className={`relative rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035] border border-white/10' : 'w-16 h-16'}`}
               style={failure.kind === 'none' ? undefined : { background: `${ACCENT}1f` }}>
               {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} />
                 : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} />
-                  : <Play size={40} className="text-white/25" />}
+                  : <Play size={40} className="text-white/40" />}
             </span>
             {failure.kind === 'permission' ? (
-              <>
+              <div className="relative flex flex-col items-center gap-3">
                 <p className="text-white/85 text-sm font-bold">{failure.message}</p>
                 <button onClick={() => resolveVideo(episode, true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
                   <FolderOpen size={13} /> {t('videoPlayer.allowAccessAndPlay')}
                 </button>
-              </>
+              </div>
             ) : (
-              <>
-                <p className="text-white/90 text-sm font-black">
+              <div className="relative flex flex-col items-center gap-2 max-w-sm">
+                <p className="text-white/90 text-sm font-black leading-relaxed">
                   {failure.kind === 'error'
                     ? failure.message
                     : unavailableMessage || (officialUrl ? t('videoPlayer.officialOnly') : t('videoPlayer.notAvailableYet'))}
                 </p>
-                {officialUrl ? (
+                <p className="text-[10px] text-white/35">{animeTitle} • {t('videoPlayer.episodeNumber', { n: episode })}</p>
+                {onOpenSource && (
+                  <button onClick={() => onOpenSource(episode)}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-black mt-1 active:scale-95 transition-transform"
+                    style={{ background: `linear-gradient(135deg, #ff4057, #b30d29)`, boxShadow: '0 10px 24px -12px rgba(220,20,60,.9)' }}>
+                    <Play size={13} fill="currentColor" /> {lang === 'en' ? 'Watch in app (Anime4up)' : 'مشاهدة داخل التطبيق (Anime4up)'}
+                  </button>
+                )}
+                {officialUrl && (
                   <a href={officialUrl} target="_blank" rel="noopener noreferrer"
-                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-white/80 text-[11px] font-bold mt-1 bg-white/10 border border-white/10">
                     <ExternalLink size={13} /> {t('videoPlayer.watchOnOfficial', { platform: officialLabel || t('videoPlayer.officialPlatform') })}
                   </a>
-                ) : onNotify ? (
+                )}
+                {!onOpenSource && !officialUrl && onNotify && (
                   <button onClick={() => onNotify(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
                     <Bell size={13} /> {t('videoPlayer.notifyMe')}
                   </button>
-                ) : null}
+                )}
                 {trailer?.site === 'youtube' && trailer?.id && (
                   <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: 'rgba(255,255,255,0.12)' }}>
                     <Play size={13} fill="currentColor" /> {t('videoPlayer.watchOfficialTrailer')}
                   </button>
                 )}
-              </>
+              </div>
             )}
           </div>
         )}

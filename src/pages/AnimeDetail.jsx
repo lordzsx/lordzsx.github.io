@@ -1457,6 +1457,7 @@ export default function AnimeDetail({ immersive = null }) {
                   officialUrl={episodeAvailability.byNumber.get(Number(curEp))?.officialUrl || null}
                   officialLabel={episodeAvailability.byNumber.get(Number(curEp))?.officialLabel || ''}
                   onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
+                  onOpenSource={openEpisode}
                   onEpisodeChange={setCurEp}
                   onBack={() => setActiveTab('overview')}
                 />

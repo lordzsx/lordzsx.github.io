@@ -20,6 +20,10 @@ export async function latestChapterNumber({ malId, titles = [], year = null, ani
     if (r.ok) mu = Number((await r.json())?.latest) || 0;
   } catch { /* offline: keep what we have */ }
   const n = Math.max(mu, anilistCount || 0);
-  try { localStorage.setItem(key, JSON.stringify({ n, at: Date.now() })); } catch { /* full */ }
+  // Never cache a failed lookup as "0 chapters": the next visit must retry
+  // MangaUpdates instead of showing a permanently short chapter list.
+  if (n > 0) {
+    try { localStorage.setItem(key, JSON.stringify({ n, at: Date.now() })); } catch { /* full */ }
+  }
   return n;
 }

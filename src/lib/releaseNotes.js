@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.13.3';
+export const APP_VERSION = '2.13.4';
 export const APP_RELEASE_DATE = '2026-12-21';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إطار متحرك حول أيقونة الصفحة المفتوحة، وحركة أنعم لكل انتقال وبطاقة وشعار',
-  en: 'A moving frame around the open page icon, plus smoother transitions, cards and brand motion',
+  ar: 'أخبار وبحث بشكل جديد، سحب بين الصفحات، ومشاهدة الحلقات مباشرة من داخل التطبيق',
+  en: 'A redesigned news feed and search, swipe navigation, and episodes playing directly in the app',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

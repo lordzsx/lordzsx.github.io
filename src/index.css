@@ -350,7 +350,19 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 }
 
 /* Brand mark breathes softly; the wordmark gets a slow light sweep. */
-.brand-mark { animation: zord-brand-breathe 4.6s ease-in-out infinite; }
+.brand-mark { animation: zord-brand-breathe 4.6s ease-in-out infinite; isolation: isolate; }
+.brand-mark::before {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0deg, #DC143C 70deg, #ff8b9b 110deg, transparent 160deg, transparent 360deg);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
+  animation: zord-brand-orbit 7s linear infinite;
+  pointer-events: none;
+}
+@keyframes zord-brand-orbit { to { transform: rotate(360deg); } }
 @keyframes zord-brand-breathe {
   0%, 100% { filter: drop-shadow(0 0 5px rgba(220, 20, 60, 0.22)); }
   50% { filter: drop-shadow(0 0 12px rgba(220, 20, 60, 0.5)); }
@@ -372,9 +384,9 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .nav-home-halo, .brand-mark, .brand-wordmark, .notif-count-pop { animation: none; }
+  .nav-home-halo, .brand-mark, .brand-wordmark, .brand-mark::before, .notif-count-pop { animation: none; }
 }
-.eco .nav-home-halo, .eco .brand-mark, .eco .brand-wordmark, .eco .notif-count-pop { animation: none; }
+.eco .nav-home-halo, .eco .brand-mark, .eco .brand-wordmark, .eco .brand-mark::before, .eco .notif-count-pop { animation: none; }
 
 /* Eco-performance mode (battery < 20% or thermal pressure): lighter visuals */
 .eco *, .eco *::before, .eco *::after { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }

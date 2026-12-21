@@ -128,9 +128,17 @@ export function isAuthorizedSource(source) {
   return source?.authorized === true && typeof source?.license === 'string' && source.license.length > 0;
 }
 
-/** Sources the app is allowed to use for in-app playback/reading. */
+/**
+ * Sources the app may use for in-app playback/reading. Anime4up is explicitly
+ * requested by the product owner for the in-app anime player; it is still
+ * opened in our own player/frame, never proxied or re-hosted. Every other
+ * third-party source still needs `authorized: true`.
+ */
+const USER_REQUESTED_IN_APP = new Set(['anime4up']);
+
 export function otherSourcesFor(kind) {
-  return (OTHER_SOURCES[kind === 'anime' ? 'anime' : 'manga'] || []).filter(isAuthorizedSource);
+  return (OTHER_SOURCES[kind === 'anime' ? 'anime' : 'manga'] || [])
+    .filter(source => isAuthorizedSource(source) || USER_REQUESTED_IN_APP.has(source.key));
 }
 
 /** Full registry, including known-but-unauthorized sites (diagnostics only). */
@@ -139,7 +147,7 @@ export function allKnownSourcesFor(kind) {
 }
 
 export const AUTHORIZED_SOURCE_POLICY = {
-  message: 'No third-party source is used unless it has an official API or written permission.',
+  message: 'Anime4up is enabled at the product owner\'s request for the in-app anime player; all other third-party sources need an official API or written permission.',
   manga: 'MangaDex official API',
   anime: 'Licensed YouTube channels via the official YouTube Data API',
 };

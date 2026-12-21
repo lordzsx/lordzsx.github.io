@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Loader2, Tv, BookOpen, User } from 'lucide-react';
+import { Search, X, Loader2, Tv, BookOpen, User, Clock3, ArrowUpRight, Sparkles } from 'lucide-react';
 import { filterItems, canViewAdult, adultGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { searchCatalogBoth } from '../lib/searchCatalog';
@@ -49,6 +49,10 @@ export default function GlobalSearch({ open, onClose }) {
   const navigate = useNavigate();
   const libIndex = useLibraryIndex();
   const [query, setQuery] = useState('');
+  const [scope, setScope] = useState('all');
+  const [recent, setRecent] = useState(() => {
+    try { return JSON.parse(localStorage.getItem('zord_recent_searches') || '[]').slice(0, 8); } catch { return []; }
+  });
   const [animeResults, setAnimeResults] = useState([]);
   const [mangaResults, setMangaResults] = useState([]);
   const [charResults, setCharResults] = useState([]);
@@ -68,7 +72,7 @@ export default function GlobalSearch({ open, onClose }) {
         });
       });
       reqIdRef.current += 1;
-      setQuery(''); setAnimeResults([]); setMangaResults([]); setCharResults([]); setLoading(false); setError(false);
+      setQuery(''); setScope('all'); setAnimeResults([]); setMangaResults([]); setCharResults([]); setLoading(false); setError(false);
     } else {
       clearTimeout(debounceRef.current);
       reqIdRef.current += 1;
@@ -128,6 +132,7 @@ export default function GlobalSearch({ open, onClose }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (!query.trim()) return;
+    rememberSearch(query);
     onClose();
     navigate(`/discover?q=${encodeURIComponent(query.trim())}`);
   };
@@ -138,6 +143,16 @@ export default function GlobalSearch({ open, onClose }) {
     inputRef.current?.blur();
     onClose();
   }, [onClose]);
+
+  const rememberSearch = useCallback((value) => {
+    const v = String(value || '').trim();
+    if (v.length < 2) return;
+    setRecent(prev => {
+      const next = [v, ...prev.filter(x => x.toLowerCase() !== v.toLowerCase())].slice(0, 8);
+      try { localStorage.setItem('zord_recent_searches', JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }, []);
 
   // Handle backdrop click — ensure pointer events restored
   const handleBackdropClick = useCallback((e) => {
@@ -152,7 +167,12 @@ export default function GlobalSearch({ open, onClose }) {
     navigate(path);
   }, [onClose, navigate]);
 
-  const hasResults = animeResults.length > 0 || mangaResults.length > 0 || charResults.length > 0;
+  const showAnime = scope === 'all' || scope === 'anime';
+  const showManga = scope === 'all' || scope === 'manga';
+  const showChars = scope === 'all' || scope === 'characters';
+  const hasResults = (showAnime && animeResults.length > 0)
+    || (showManga && mangaResults.length > 0)
+    || (showChars && charResults.length > 0);
   const alias = query.trim() ? expandSearchTerm(query.trim()) : '';
 
   return (
@@ -181,29 +201,51 @@ export default function GlobalSearch({ open, onClose }) {
           >
             {/* Input */}
             <form onSubmit={handleSubmit}>
-              <div className="flex items-center gap-3 px-4 py-3 border-b border-border/20">
-                <Search size={18} className="text-muted-foreground flex-shrink-0" />
-                <input
-                  ref={inputRef}
-                  value={query}
-                  onChange={e => handleSearch(e.target.value)}
-                  placeholder={t('search.placeholder')}
-                  className="flex-1 bg-transparent text-base text-foreground outline-none placeholder:text-muted-foreground/40"
-                  dir={dir}
-                  autoComplete="off"
-                  autoCorrect="off"
-                  spellCheck={false}
-                />
-                {loading && <Loader2 size={16} className="text-primary animate-spin flex-shrink-0" />}
+              <div className="flex items-center gap-2.5 px-4 pt-3 pb-2">
+                <div className="flex flex-1 min-w-0 items-center gap-2.5 h-11 rounded-2xl bg-white/[0.045] border border-white/[0.08] px-3 focus-within:border-primary/45 transition-colors">
+                  <Search size={18} className="text-primary/80 flex-shrink-0" />
+                  <input
+                    ref={inputRef}
+                    value={query}
+                    onChange={e => handleSearch(e.target.value)}
+                    placeholder={t('search.placeholder')}
+                    className="flex-1 min-w-0 bg-transparent text-[15px] text-foreground outline-none placeholder:text-muted-foreground/40"
+                    dir={dir}
+                    autoComplete="off"
+                    autoCorrect="off"
+                    spellCheck={false}
+                  />
+                  {loading && <Loader2 size={16} className="text-primary animate-spin flex-shrink-0" />}
+                  {query && !loading && (
+                    <button type="button" onClick={() => handleSearch('')} aria-label={t('search.clear')} className="text-white/35 hover:text-white/70">
+                      <X size={15} />
+                    </button>
+                  )}
+                </div>
                 <button
                   type="button"
                   onPointerDown={e => { e.preventDefault(); handleClose(); }}
-                  className="text-muted-foreground hover:text-foreground flex-shrink-0 p-1 touch-manipulation"
+                  className="w-10 h-10 rounded-2xl bg-white/[0.045] border border-white/[0.08] text-muted-foreground hover:text-foreground flex-shrink-0 flex items-center justify-center touch-manipulation active:scale-95 transition-transform"
                 >
-                  <X size={20} />
+                  <X size={19} />
                 </button>
               </div>
             </form>
+            <div className="flex gap-1.5 px-4 pb-3 overflow-x-auto scrollbar-hide">
+              {[
+                ['all', t('search.scope.all')],
+                ['anime', t('search.anime')],
+                ['manga', t('search.manga')],
+                ['characters', t('search.characters')],
+              ].map(([key, label]) => (
+                <button key={key} type="button" onClick={() => setScope(key)}
+                  className={`relative flex-shrink-0 h-8 px-3 rounded-full text-[10.5px] font-black border transition-colors ${scope === key
+                    ? 'text-white border-primary/50 bg-primary/15'
+                    : 'text-white/45 border-white/[0.08] bg-white/[0.025]'}`}>
+                  {label}
+                </button>
+              ))}
+            </div>
 
             <div className="overflow-y-auto flex-1 pb-6" dir={dir}>
               {query ? (
@@ -216,7 +258,7 @@ export default function GlobalSearch({ open, onClose }) {
                     </div>
                   )}
                   {/* Anime */}
-                  {animeResults.length > 0 && (
+                  {showAnime && animeResults.length > 0 && (
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <Tv size={12} className="text-primary" />
@@ -238,7 +280,7 @@ export default function GlobalSearch({ open, onClose }) {
                   )}
 
                   {/* Manga / Manhwa / Manhua */}
-                  {mangaResults.length > 0 && (
+                  {showManga && mangaResults.length > 0 && (
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <BookOpen size={12} className="text-blue-400" />
@@ -260,7 +302,7 @@ export default function GlobalSearch({ open, onClose }) {
                   )}
 
                   {/* Characters */}
-                  {charResults.length > 0 && (
+                  {showChars && charResults.length > 0 && (
                     <section>
                       <div className="flex items-center gap-1.5 mb-2">
                         <User size={12} className="text-yellow-400" />
@@ -295,6 +337,34 @@ export default function GlobalSearch({ open, onClose }) {
                 </div>
               ) : (
                 <div className="px-4 pt-4">
+                  {recent.length > 0 && (
+                    <div className="mb-5">
+                      <div className="flex items-center justify-between mb-2">
+                        <p className="text-[11px] text-muted-foreground font-bold flex items-center gap-1.5"><Clock3 size={11} /> {t('search.recent')}</p>
+                        <button type="button" onClick={() => { setRecent([]); try { localStorage.removeItem('zord_recent_searches'); } catch { /* ignore */ } }}
+                          className="text-[10px] font-bold text-white/35">{t('search.clear')}</button>
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recent.map((r) => (
+                          <button key={r} type="button" onClick={() => { setQuery(r); rememberSearch(r); handleSearch(r); }}
+                            className="max-w-full truncate h-8 px-3 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-bold text-white/70 active:scale-95 transition-transform">
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  <div className="mb-5">
+                    <p className="text-[11px] text-muted-foreground font-bold flex items-center gap-1.5 mb-2"><Sparkles size={11} className="text-primary" /> {t('search.trending')}</p>
+                    <div className="flex gap-1.5 overflow-x-auto scrollbar-hide pb-0.5">
+                      {(lang === 'en' ? ['One Piece', 'Jujutsu Kaisen', 'Solo Leveling', 'Demon Slayer', 'Attack on Titan'] : ['ون بيس', 'جوجوتسو كايسن', 'سولو ليفلينج', 'قاتل الشياطين', 'هجوم العمالقة']).map((r) => (
+                        <button key={r} type="button" onClick={() => { setQuery(r); rememberSearch(r); handleSearch(r); }}
+                          className="flex-shrink-0 h-8 px-3 rounded-full bg-primary/[0.08] border border-primary/20 text-[11px] font-bold text-primary active:scale-95 transition-transform">
+                          {r}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <p className="text-[11px] text-muted-foreground font-bold mb-3">{t('search.categories')}</p>
                   <div className="grid grid-cols-3 gap-2">
                     {visibleGenres(lang).map(g => (
@@ -329,18 +399,21 @@ function ResultRow({ item, type, onGo, entry, t }) {
         if (numeric) prefetchDetail(type, item.mal_id, item);
       }}
       onClick={() => onGo(detailPathFor(type, item.workId || item.mal_id))}
-      className="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-muted/20 transition-colors text-right touch-manipulation"
+      className="group w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.025] border border-white/[0.06] hover:bg-white/[0.055] hover:border-white/[0.14] transition-all text-right touch-manipulation active:scale-[0.99]"
     >
-      <div className="w-10 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20">
+      <div className="w-12 h-16 flex-shrink-0 rounded-xl overflow-hidden bg-muted/20 border border-white/[0.06]">
         {image && <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" loading="lazy" />}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-sm font-bold text-foreground line-clamp-1">{getDisplayTitle(item)}</p>
-        <p className="text-[10px] text-muted-foreground flex items-center gap-1.5">
-          <span>{typeLabel}{item.score ? ` • ★ ${item.score}` : ''}</span>
+        <p className="text-[13.5px] font-black text-foreground line-clamp-1">{getDisplayTitle(item)}</p>
+        <div className="mt-1 flex items-center gap-1.5 flex-wrap text-[9.5px]">
+          <span className="rounded-md px-1.5 py-0.5 bg-white/[0.06] border border-white/[0.08] text-white/55 font-bold">{typeLabel}</span>
+          {item.year && <span className="text-white/35 font-bold">{item.year}</span>}
+          {item.score && <span className="text-amber-300/80 font-black">★ {item.score}</span>}
           {entry && <LibraryMark entry={entry} />}
-        </p>
+        </div>
       </div>
+      <ArrowUpRight size={15} className="text-white/20 group-hover:text-primary/70 transition-colors flex-shrink-0" />
     </button>
   );
 }
