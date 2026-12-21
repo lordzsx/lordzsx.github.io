@@ -27,8 +27,8 @@ export default function AccountHub() {
             const on = active.path === path;
             return (
               <button key={path} onClick={() => navigate(path, { replace: true })}
-                className={`relative flex items-center justify-center gap-1.5 h-10 rounded-xl text-[12px] font-black border transition-colors ${on ? 'border-transparent text-white' : 'border-white/[0.07] text-white/60'}`}>
-                {on && <motion.span layoutId="hub-tab" transition={indicatorTransition} className="absolute inset-0 rounded-xl" style={{ background: 'linear-gradient(90deg,#b91c1c,#dc2626)' }} />}
+                className={`relative flex items-center justify-center gap-1.5 h-10 rounded-xl text-[12px] font-black border transition-colors ${on ? 'border-transparent text-primary-foreground' : 'border-white/[0.07] text-white/60'}`}>
+                {on && <motion.span layoutId="hub-tab" transition={indicatorTransition} className="absolute inset-0 rounded-xl" style={{ background: 'linear-gradient(90deg, rgb(var(--neon-rgb) / 0.95), rgb(var(--neon-rgb)))' }} />}
                 <Icon size={14} className="relative" /> <span className="relative">{label}</span>
               </button>
             );

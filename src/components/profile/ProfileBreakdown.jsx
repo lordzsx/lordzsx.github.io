@@ -1,7 +1,7 @@
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { Tv, BookOpen, TrendingUp } from 'lucide-react';
 
-const PIE_COLORS = ['#39FF14', '#E63946', '#60A5FA', '#F59E0B'];
+const PIE_COLORS = ['rgb(var(--neon-rgb))', '#E63946', '#60A5FA', '#F59E0B'];
 
 function SectionBars({ title, icon: Icon, color, total, rows }) {
   return (
@@ -68,10 +68,10 @@ export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
 
       <div className="grid grid-cols-2 gap-2.5">
         <SectionBars
-          title="الأنمي" icon={Tv} color="#DC143C" total={anime.total}
+          title="الأنمي" icon={Tv} color="rgb(var(--neon-rgb))" total={anime.total}
           rows={[
             { label: 'يُشاهد', val: anime.watching, color: '#39FF14' },
-            { label: 'مكتمل', val: anime.completed, color: '#DC143C' },
+            { label: 'مكتمل', val: anime.completed, color: 'rgb(var(--neon-rgb))' },
             { label: 'خطط', val: anime.plan, color: '#3B82F6' },
           ]}
         />
@@ -88,7 +88,7 @@ export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
       {topGenres.length > 0 && (
         <div className="rounded-2xl p-4 border border-border/25" style={{ background: '#0b0b0b' }}>
           <div className="flex items-center gap-1.5 mb-3">
-            <TrendingUp size={12} className="text-crimson" />
+            <TrendingUp size={12} style={{ color: 'rgb(var(--neon-rgb))' }} />
             <span className="text-[11px] font-black text-foreground">أكثر التصنيفات</span>
           </div>
           <div className="space-y-2">
@@ -97,9 +97,9 @@ export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
                 <span className="text-[9.5px] text-muted-foreground/60 w-3 tabular-nums">{i + 1}</span>
                 <span className="text-[10.5px] text-foreground flex-1 truncate">{g.name}</span>
                 <div className="w-16 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
-                  <div className="h-full rounded-full" style={{ width: `${(g.value / maxGenre) * 100}%`, background: '#DC143C' }} />
+                  <div className="h-full rounded-full" style={{ width: `${(g.value / maxGenre) * 100}%`, background: 'rgb(var(--neon-rgb))' }} />
                 </div>
-                <span className="text-[9.5px] font-bold text-crimson w-4 text-left tabular-nums">{g.value}</span>
+                <span className="text-[9.5px] font-bold w-4 text-left tabular-nums" style={{ color: 'rgb(var(--neon-rgb))' }}>{g.value}</span>
               </div>
             ))}
           </div>

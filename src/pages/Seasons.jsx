@@ -264,10 +264,10 @@ export default function Seasons() {
           <button
             onClick={() => setPickerOpen(o => !o)}
             className="flex-1 flex items-center justify-center gap-2 px-3 py-2 rounded-xl border active:scale-[0.99] transition-transform"
-            style={{ background: 'rgba(220,20,60,0.10)', borderColor: 'rgba(220,20,60,0.35)' }}
+            style={{ background: 'rgb(var(--neon-rgb) / 0.10)', borderColor: 'rgb(var(--neon-rgb) / 0.35)' }}
           >
-            <CalendarDays size={13} className="text-crimson" />
-            <span className="text-[12px] font-black" style={{ color: '#DC143C' }}>
+            <CalendarDays size={13} style={{ color: 'rgb(var(--neon-rgb))' }} />
+            <span className="text-[12px] font-black" style={{ color: 'rgb(var(--neon-rgb))' }}>
               {label} {SEASON_EMOJI[view.season]}
             </span>
             <ChevronDown size={13} className={`text-muted-foreground transition-transform ${pickerOpen ? 'rotate-180' : ''}`} />
@@ -285,12 +285,7 @@ export default function Seasons() {
         {/* Year + season picker */}
         {pickerOpen && (
           <div className="px-3 pb-3 space-y-2 border-t border-border/20 pt-2.5">
-            <div className="flex items-center justify-between">
-              <p className="text-[11px] font-bold text-muted-foreground">{t('seasons.year')}</p>
-              <button onClick={() => navigate('/seasons/years')} className="text-[11px] font-bold text-primary">
-                {t('seasons.allYears')}
-              </button>
-            </div>
+            <p className="text-[11px] font-bold text-muted-foreground">{t('seasons.year')}</p>
 
             <div className="flex gap-1.5 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
               {years.map(y => {
@@ -300,14 +295,14 @@ export default function Seasons() {
                     key={y}
                     onClick={() => openView({ year: y, season: view.season })}
                     className="relative flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border border-white/[0.08] active:scale-95"
-                    style={{ color: active ? '#DC143C' : 'hsl(var(--muted-foreground))' }}
+                    style={{ color: active ? 'rgb(var(--neon-rgb))' : 'hsl(var(--muted-foreground))' }}
                   >
                     {active && (
                       <motion.span
                         layoutId="season-year"
                         transition={indicatorTransition}
                         className="absolute inset-0 rounded-xl"
-                        style={{ background: 'rgba(220,20,60,0.15)', border: '1px solid rgba(220,20,60,0.5)' }}
+                        style={{ background: 'rgb(var(--neon-rgb) / 0.15)', border: '1px solid rgb(var(--neon-rgb) / 0.5)' }}
                       />
                     )}
                     <span className="relative">{y}</span>
@@ -447,8 +442,8 @@ export default function Seasons() {
             {!searchQuery && (
               <button
                 onClick={() => openView(getCurrentSeasonInfo())}
-                className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95"
-                style={{ background: '#DC143C' }}
+                className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black active:scale-95"
+                style={{ background: 'rgb(var(--neon-rgb))', color: 'hsl(var(--primary-foreground))' }}
               >
                 {t('seasons.currentSeasonBtn')}
               </button>

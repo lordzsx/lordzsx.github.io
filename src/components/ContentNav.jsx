@@ -3,18 +3,17 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper,
-  Compass, LayoutGrid, X, ChevronLeft,
+  LayoutGrid, X, ChevronLeft,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
-const ACCENT = '#DC143C';
-const ACCENT_LIGHT = '#ff5a6e';
 
 // Home sits in the middle of the bar. The remaining destinations keep their
 // natural reading order around it: browsing, news and updates on one side,
 // the library, schedule and seasons on the other.
+// Discover is intentionally absent: the top search button is the single way
+// into exploration, so the same destination is not offered twice.
 const NAV = [
-  { path: '/discover', key: 'nav.discover', icon: Compass },
   { path: '/news',     key: 'nav.news',     icon: Newspaper },
   { path: '/latest',   key: 'nav.latest',   icon: Zap },
   { path: '/',         key: 'nav.home',     icon: HomeIcon, home: true },
@@ -23,15 +22,14 @@ const NAV = [
   { path: '/seasons',  key: 'nav.seasons',  icon: Layers },
 ];
 
-// Mobile gets five equal, readable destinations instead of seven cramped
-// labels. The three secondary destinations stay one tap away in "More".
-const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[3], NAV[4], {
+// Mobile gets five equal, readable destinations. Home stays in the middle,
+// and the two secondary destinations stay one tap away in "More".
+const MOBILE_PRIMARY = [NAV[1], NAV[3], NAV[2], NAV[4], {
   path: '__more', key: 'nav.more', icon: LayoutGrid, more: true,
 }];
 const MOBILE_MORE = [
-  { ...NAV[1], descKey: 'nav.news.desc', accent: '#8B5CF6' },
-  { ...NAV[5], descKey: 'nav.schedule.desc', accent: '#F59E0B' },
-  { ...NAV[6], descKey: 'nav.seasons.desc', accent: '#22C55E' },
+  { ...NAV[0], descKey: 'nav.news.desc', accent: '#8B5CF6' },
+  { ...NAV[5], descKey: 'nav.seasons.desc', accent: '#22C55E' },
 ];
 
 function isActivePath(pathname, path) {
@@ -86,9 +84,9 @@ export default function ContentNav() {
             className="absolute inset-x-1 inset-y-1 rounded-[18px]"
             transition={{ type: 'spring', stiffness: 430, damping: 34, mass: 0.65 }}
             style={{
-              background: 'linear-gradient(145deg, rgba(255,64,87,0.30), rgba(220,20,60,0.09))',
-              border: '1px solid rgba(255,90,110,0.42)',
-              boxShadow: '0 9px 22px -14px rgba(220,20,60,0.95), inset 0 1px 0 rgba(255,255,255,0.08)',
+              background: 'linear-gradient(145deg, rgb(var(--neon-rgb) / 0.30), rgb(var(--neon-rgb) / 0.09))',
+              border: '1px solid rgb(var(--neon-rgb) / 0.42)',
+              boxShadow: '0 9px 22px -14px rgb(var(--neon-rgb) / 0.95), inset 0 1px 0 rgba(255,255,255,0.08)',
             }}
           />
         )}
@@ -267,10 +265,10 @@ export default function ContentNav() {
                 className="relative flex items-center justify-center w-12 h-12 rounded-2xl transition-all active:scale-95"
                 style={{
                   background: active
-                    ? `linear-gradient(145deg, ${ACCENT_LIGHT} 0%, ${ACCENT} 55%, #9d0b25 100%)`
+                    ? 'linear-gradient(145deg, rgb(var(--neon-rgb) / 0.95) 0%, rgb(var(--neon-rgb)) 55%, rgb(var(--neon-rgb) / 0.55) 100%)'
                     : 'linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03))',
-                  border: active ? '1px solid rgba(255,255,255,0.32)' : '1px solid rgba(255,255,255,0.1)',
-                  boxShadow: active ? '0 10px 24px -10px rgba(220,20,60,0.95)' : 'inset 0 1px 0 rgba(255,255,255,0.1)',
+                  border: active ? '1px solid rgb(var(--neon-rgb) / 0.65)' : '1px solid rgba(255,255,255,0.1)',
+                  boxShadow: active ? '0 10px 24px -10px rgb(var(--neon-rgb) / 0.95)' : 'inset 0 1px 0 rgba(255,255,255,0.1)',
                 }}
               >
                 <Icon size={23} strokeWidth={active ? 2.4 : 1.8}
@@ -296,10 +294,10 @@ export default function ContentNav() {
                   />
                 )}
                 <Icon size={22} strokeWidth={1.5} className="relative z-10"
-                  style={{ color: active ? ACCENT_LIGHT : 'rgba(255,255,255,0.35)' }} />
+                  style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }} />
               </span>
               <span className="text-[8px] font-bold text-center leading-tight"
-                style={{ color: active ? 'rgba(255,138,151,0.92)' : 'rgba(255,255,255,0.25)' }}>
+                style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}>
                 {t(item.key)}
               </span>
             </Link>

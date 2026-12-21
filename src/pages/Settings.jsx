@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
-import { Download, Upload, Trash2, CheckCircle, LogOut, UserCircle, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
+import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
@@ -287,8 +287,6 @@ export default function Settings() {
   };
 
   const ap = useAppearance();
-  const [me, setMe] = useState(null);
-  useEffect(() => { base44.auth.me().then(setMe).catch(() => {}); }, []);
   const [storageKB, setStorageKB] = useState(storageUsedKB);
   const latest = localizeEntry(RELEASE_HISTORY[0], lang);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -552,11 +550,6 @@ export default function Settings() {
       {/* ── Account ── */}
       <Section id="account" title={t('settings.section.account')} icon={User} delay={0.15}>
         <div className="space-y-2">
-          <button onClick={() => navigate('/profile')} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
-            <UserCircle size={18} className="text-neon" />
-            <div className="flex-1 min-w-0"><p className="text-sm font-bold">{t('settings.account.profile')}</p><p className="text-[10.5px] text-muted-foreground truncate">{me?.email || t('settings.account.profileSub')}</p></div>
-            <ChevronLeft size={15} className="text-muted-foreground/50" />
-          </button>
           <button onClick={() => setShowPermReq(true)} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
             <Lock size={18} className="text-yellow-400" />
             <div className="flex-1"><p className="text-sm font-bold">{t('settings.account.requestPermission')}</p><p className="text-[10.5px] text-muted-foreground">{t('settings.account.requestPermissionSub')}</p></div>

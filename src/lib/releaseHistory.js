@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.3',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تبسيط التنقل: حذف زر استكشف من شريط التنقل والاعتماد على البحث العلوي، تقليص قائمة البرجر إلى الصفحات المفيدة فقط، جعل الملف الشخصي من بطاقة الحساب داخل القائمة، وتوحيد لون إطار التحديد مع اللون الرئيسي المختار.',
+      en: 'Simpler navigation: Discover was removed from the navigation bar in favor of the top search, the hamburger drawer was trimmed to useful pages, Profile now lives in the drawer account card, and the active frame follows the selected accent color.',
+    },
+    improvements: {
+      ar: [
+        'حذف «استكشف» من شريط التنقل السفلي والشريط الجانبي؛ البحث العلوي هو المدخل الوحيد للاستكشاف.',
+        'قائمة البرجر أصبحت: المفضلة، الإشعارات، الإعدادات، Chrono Drop، وعن التطبيق، مع بطاقة الحساب وتبديل الحساب واللغة وتسجيل الخروج.',
+        'حذف الأنمي والمانجا والنشاط وكل السنوات والبحث السريع من القائمة لأنها مكررة أو غير ضرورية.',
+        'الملف الشخصي يُفتح فقط من بطاقة الحساب داخل قائمة البرجر؛ الضغط على الصورة في الشريط العلوي يفتح القائمة بدلاً من الانتقال المباشر، وحُذف اختصار الملف من الإعدادات.',
+        'حذف زر «كل السنوات» من صفحة المواسم أيضاً.',
+        'إطار التحديد في شريط التنقل والقائمة والمواسم وأفاتار الحساب يستخدم لونك الرئيسي المختار من الإعدادات بدلاً من الأحمر الثابت.',
+      ],
+      en: [
+        'Discover was removed from the bottom bar and desktop side rail; the top search is now the only entry to exploration.',
+        'The drawer now contains Favorites, Notifications, Settings, Chrono Drop and About, plus the account card, account switcher, language and logout.',
+        'Anime, Manga, Activity, All years and the quick-search button were removed as duplicates or unnecessary.',
+        'Profile opens only from the drawer account card; the header avatar opens the drawer instead of navigating directly, and the Settings profile shortcut was removed.',
+        'The All years button was also removed from the Seasons page.',
+        'Active frames in the navigation bar, drawer, Seasons page and account avatar use the accent color selected in Settings instead of fixed red.',
+      ],
+    },
+  },
+  {
     version: '2.15.2',
     date: '2026-12-19',
     status: 'published',

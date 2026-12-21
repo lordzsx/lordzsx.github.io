@@ -45,18 +45,18 @@ export default function ProfileHeader({
           <div className="relative flex-shrink-0">
             <div
               className="w-[86px] h-[86px] rounded-3xl overflow-hidden flex items-center justify-center text-2xl font-black border-2"
-              style={{ borderColor: rank.color, background: 'rgba(255,255,255,0.05)', boxShadow: `0 0 24px ${rank.glow}` }}
+              style={{ borderColor: 'rgb(var(--neon-rgb))', background: 'rgba(255,255,255,0.05)', boxShadow: '0 0 24px rgb(var(--neon-rgb) / 0.35)' }}
             >
               {avatar
                 ? <img decoding="async" src={avatar} alt="avatar" className="w-full h-full object-cover" />
-                : <span style={{ color: rank.color }}>{initials(user?.full_name || user?.email)}</span>
+                : <span style={{ color: 'rgb(var(--neon-rgb))' }}>{initials(user?.full_name || user?.email)}</span>
               }
             </div>
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploadingPhoto}
               className="absolute -bottom-1 -left-1 w-8 h-8 rounded-full flex items-center justify-center active:scale-95 transition-transform"
-              style={{ background: '#DC143C', boxShadow: '0 0 12px rgba(220,20,60,0.5)' }}
+              style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 12px rgb(var(--neon-rgb) / 0.5)' }}
             >
               {uploadingPhoto
                 ? <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />

@@ -115,7 +115,6 @@ export default function ZordHeader() {
 
   const avatarLetter = String(user?.full_name || user?.email || '?').trim().charAt(0).toUpperCase();
   const avatarUrl = user?.profile_image || null;
-  const profileHref = isAuthenticated ? '/profile' : '/login';
 
   return (
     <>
@@ -191,17 +190,31 @@ export default function ZordHeader() {
             <span className="hidden lg:inline">Nova</span>
           </button>
 
-          <Link
-            to={profileHref}
-            className="zord-avatar"
-            aria-label={isAuthenticated ? t('nav.profile') : t('nav.login')}
-            title={isAuthenticated ? (user?.full_name || user?.email || t('nav.profile')) : t('nav.login')}
-          >
-            {avatarUrl
-              ? <img src={avatarUrl} alt="" />
-              : <span>{avatarLetter}</span>}
-            {isAuthenticated && <span className="zord-avatar-dot" />}
-          </Link>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => setDrawerOpen(true)}
+              className="zord-avatar"
+              aria-label={t('nav.profile')}
+              title={user?.full_name || user?.email || t('nav.profile')}
+            >
+              {avatarUrl
+                ? <img src={avatarUrl} alt="" />
+                : <span>{avatarLetter}</span>}
+              <span className="zord-avatar-dot" />
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="zord-avatar"
+              aria-label={t('nav.login')}
+              title={t('nav.login')}
+            >
+              {avatarUrl
+                ? <img src={avatarUrl} alt="" />
+                : <span>{avatarLetter}</span>}
+            </Link>
+          )}
 
           <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
             <Menu size={18} />
