@@ -10,7 +10,7 @@ function initials(name) {
  * رأس الملف الشخصي: الهوية، الرتبة، وزر الحساب الذي يفتح جميع الحسابات المحفوظة.
  */
 export default function ProfileHeader({
-  user, rank, levelLabel, roleLabel, accountsCount, accounts,
+  user, rank, levelLabel, roleLabel, accountsCount, accounts, rankPct, totalXP,
   onOpenAccounts, onRename, onUploadPhoto, uploadingPhoto,
 }) {
   const { t } = useLang();
@@ -113,6 +113,13 @@ export default function ProfileHeader({
                   <ShieldCheck size={9} /> {roleLabel}
                 </span>
               )}
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-2">
+              <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/[0.08]">
+                <div className="h-full rounded-full bg-neon" style={{ width: `${Math.max(0, Math.min(100, rankPct || 0))}%` }} />
+              </div>
+              <span className="text-[9px] font-bold text-muted-foreground tabular-nums">{Number(totalXP || 0).toLocaleString('en-US')} XP</span>
             </div>
           </div>
         </div>

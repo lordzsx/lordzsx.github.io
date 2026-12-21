@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
-import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User } from 'lucide-react';
+import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User, Search, X, SlidersHorizontal } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
@@ -50,12 +50,16 @@ function ToggleSwitch({ value, onChange }) {
 
 function SettingRow({ icon, label, sub, children, stack = false }) {
   return (
-    <div className={`py-3 border-t border-border/20 first:border-0 first:pt-0 ${stack ? 'space-y-2.5' : 'flex items-center justify-between gap-3'}`}>
-      <div className="flex items-center gap-3 min-w-0">
-        {icon && <span className="w-8 h-8 rounded-xl bg-muted/40 flex items-center justify-center flex-shrink-0">{icon}</span>}
+    <div className={`border-t border-border/20 py-3 first:border-0 first:pt-0 ${stack ? 'space-y-2.5' : 'flex items-center justify-between gap-3'}`}>
+      <div className="flex min-w-0 items-center gap-3">
+        {icon && (
+          <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-xl border border-neon/15 bg-neon/[0.07]">
+            {icon}
+          </span>
+        )}
         <div className="min-w-0">
-          <p className="text-sm font-bold text-foreground">{label}</p>
-          {sub && <p className="text-[10.5px] text-muted-foreground leading-snug">{sub}</p>}
+          <p className="text-[13px] font-bold text-foreground">{label}</p>
+          {sub && <p className="text-[10.5px] leading-snug text-muted-foreground">{sub}</p>}
         </div>
       </div>
       <div className={stack ? '' : 'flex-shrink-0'}>{children}</div>
@@ -76,12 +80,25 @@ function Segmented({ options, value, onChange }) {
   );
 }
 
-function Section({ id, title, icon: Icon, children, delay = 0, tone }) {
+function Section({ id, title, icon: Icon, children, delay = 0, tone, hidden = false }) {
+  if (hidden) return null;
+  const danger = tone === 'danger';
   return (
-    <motion.section id={id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}
-      className={`scroll-mt-28 rounded-3xl bg-card border p-4 lg:p-5 mb-3 ${tone === 'danger' ? 'border-red-500/25' : 'border-border/50'}`}>
-      <h3 className={`text-[13px] font-black mb-3 flex items-center gap-2 ${tone === 'danger' ? 'text-red-400' : 'text-foreground'}`}>
-        {Icon && <Icon size={16} className={tone === 'danger' ? 'text-red-400' : 'text-neon'} />} {title}
+    <motion.section
+      id={id}
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay }}
+      className={`relative mb-3 scroll-mt-32 overflow-hidden rounded-3xl border bg-card/80 p-4 lg:p-5 ${danger ? 'border-red-500/25' : 'border-border/50'}`}
+    >
+      <span className={`pointer-events-none absolute inset-x-5 top-0 h-px bg-gradient-to-r from-transparent to-transparent ${danger ? 'via-red-500/50' : 'via-neon/55'}`} />
+      <h3 className={`mb-3 flex items-center gap-2.5 text-[13px] font-black ${danger ? 'text-red-400' : 'text-foreground'}`}>
+        {Icon && (
+          <span className={`flex h-8 w-8 items-center justify-center rounded-xl border ${danger ? 'border-red-500/25 bg-red-500/10' : 'border-neon/20 bg-neon/10'}`}>
+            <Icon size={15} className={danger ? 'text-red-400' : 'text-neon'} />
+          </span>
+        )}
+        {title}
       </h3>
       {children}
     </motion.section>
@@ -99,16 +116,23 @@ function storageUsedKB() {
 /* global __APP_BUILD__ */
 const BUILD_ID = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const SECTIONS = [
-  ['language', 'settings.section.language'], ['appearance', 'settings.section.appearance'],
-  ['content', 'settings.section.content'], ['player', 'settings.section.player'],
-  ['data', 'settings.section.data'], ['security', 'settings.section.security'],
-  ['account', 'settings.section.account'], ['about', 'settings.section.about'],
+  ['language', 'settings.section.language', 'language arabic english اللغة العربية الإنجليزية'],
+  ['appearance', 'settings.section.appearance', 'theme color accent background cards font radius motion glass المظهر اللون الخلفية الخط'],
+  ['content', 'settings.section.content', 'titles start page data saver notifications المحتوى العناوين الإشعارات'],
+  ['player', 'settings.section.player', 'video player subtitles manga reader audio المشغل الترجمة القارئ'],
+  ['data', 'settings.section.data', 'export import backup cache storage البيانات تصدير استيراد النسخ'],
+  ['security', 'settings.section.security', 'pin password lock auto lock الأمان كلمة المرور القفل'],
+  ['account', 'settings.section.account', 'permission admin logout الحساب الصلاحيات الخروج'],
+  ['about', 'settings.section.about', 'version build sources community about help privacy عن التطبيق الإصدار'],
+  ['danger', 'settings.danger.title', 'delete clear all account danger حذف مسح الحساب الخطر'],
 ];
 
 export default function Settings() {
   const navigate = useNavigate();
   const { lang, dir, setLang, t } = useLang();
   const [importStatus, setImportStatus] = useState(null);
+  const [query, setQuery] = useState('');
+  const [activeSection, setActiveSection] = useState('language');
 
   // Security state
   const [pinEnabled, setPinEnabled] = useState(() => isPinEnabled());
@@ -162,7 +186,7 @@ export default function Settings() {
       <div className="flex gap-3 justify-center mb-3">
         {[0,1,2,3].map(i => (
           <div key={i} className="w-3.5 h-3.5 rounded-full border-2 transition-all"
-            style={{ borderColor: '#DC143C', background: value.length > i ? '#DC143C' : 'transparent' }} />
+            style={{ borderColor: 'rgb(var(--neon-rgb))', background: value.length > i ? 'rgb(var(--neon-rgb))' : 'transparent' }} />
         ))}
       </div>
       <div className="grid grid-cols-3 gap-2 max-w-[220px] mx-auto">
@@ -188,6 +212,17 @@ export default function Settings() {
   const [showPermReq, setShowPermReq] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => { canAccessAdmin().then(setIsAdmin); }, []);
+
+  useEffect(() => {
+    const sections = SECTIONS.map(([id]) => document.getElementById(id)).filter(Boolean);
+    if (!sections.length) return;
+    const observer = new IntersectionObserver((entries) => {
+      const visible = entries.filter(e => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+      if (visible) setActiveSection(visible.target.id);
+    }, { rootMargin: '-140px 0px -55% 0px', threshold: [0.1, 0.5] });
+    sections.forEach(section => observer.observe(section));
+    return () => observer.disconnect();
+  }, [query]);
 
   // Delete account (permanent, remote) — two-stage confirmation
   const [deleteStep, setDeleteStep] = useState(0); // 0 = none, 1 = warning, 2 = type DELETE
@@ -290,33 +325,93 @@ export default function Settings() {
   const [storageKB, setStorageKB] = useState(storageUsedKB);
   const latest = localizeEntry(RELEASE_HISTORY[0], lang);
   const jump = (id) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const normalizedQuery = query.trim().toLowerCase();
+  const sectionMatch = (id) => {
+    if (!normalizedQuery) return true;
+    const section = SECTIONS.find(([sid]) => sid === id);
+    if (!section) return true;
+    return `${t(section[1])} ${section[2] || ''}`.toLowerCase().includes(normalizedQuery);
+  };
+  const activeLang = LANGS.find(l => l.id === lang)?.nativeLabel || lang;
+  const activeAccent = ACCENTS.find(a => a.id === ap.accent);
 
   return (
     <div className="p-4 lg:p-8 max-w-2xl mx-auto pb-28 lg:pb-10" dir={dir}>
-      <div className="mb-3">
-        <h2 className="text-xl font-black text-foreground">{t('settings.title')}</h2>
-        <p className="text-[11px] text-muted-foreground">{t('settings.subtitle')}</p>
+      {/* Header card */}
+      <div className="relative mb-3 overflow-hidden rounded-3xl border border-border/50 bg-card/80 p-4">
+        <div className="pointer-events-none absolute inset-0" style={{ background: 'radial-gradient(120% 130% at 0% 0%, rgb(var(--neon-rgb) / 0.14), transparent 62%)' }} />
+        <div className="relative flex items-center gap-3">
+          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-neon/25 bg-neon/10">
+            <SlidersHorizontal size={19} className="text-neon" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <h2 className="text-lg font-black text-foreground">{t('settings.title')}</h2>
+            <p className="mt-0.5 text-[10.5px] leading-snug text-muted-foreground">{t('settings.subtitle')}</p>
+          </div>
+          <span className="flex-shrink-0 rounded-full border border-neon/25 bg-neon/10 px-2 py-1 text-[9.5px] font-black text-neon">v{APP_VERSION}</span>
+        </div>
+        <div className="relative mt-3 grid grid-cols-3 gap-2">
+          <button onClick={() => jump('language')} className="rounded-2xl border border-border/35 bg-background/45 p-2.5 text-start active:scale-[0.98]">
+            <p className="text-[9px] font-bold text-muted-foreground">{t('settings.heroLanguage')}</p>
+            <p className="mt-0.5 truncate text-[11px] font-black text-foreground">{activeLang}</p>
+          </button>
+          <button onClick={() => jump('data')} className="rounded-2xl border border-border/35 bg-background/45 p-2.5 text-start active:scale-[0.98]">
+            <p className="text-[9px] font-bold text-muted-foreground">{t('settings.heroStorage')}</p>
+            <p className="mt-0.5 truncate text-[11px] font-black text-foreground">{storageKB} KB</p>
+          </button>
+          <button onClick={() => jump('appearance')} className="rounded-2xl border border-border/35 bg-background/45 p-2.5 text-start active:scale-[0.98]">
+            <p className="text-[9px] font-bold text-muted-foreground">{t('settings.heroAccent')}</p>
+            <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11px] font-black text-foreground">
+              <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ background: 'rgb(var(--neon-rgb))' }} />
+              {activeAccent ? t(activeAccent.labelKey) : '—'}
+            </p>
+          </button>
+        </div>
+      </div>
+
+      {/* Search */}
+      <div className="relative mb-3">
+        <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/60" />
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder={t('settings.searchPlaceholder')}
+          className="h-10 w-full rounded-2xl border border-border/45 bg-muted/20 pl-9 pr-9 text-[12px] font-bold text-foreground outline-none transition-colors placeholder:text-muted-foreground/60 focus:border-neon/45"
+        />
+        {query && (
+          <button onClick={() => setQuery('')} aria-label={t('settings.cancel')} className="absolute right-2.5 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-white/[0.06] text-muted-foreground">
+            <X size={13} />
+          </button>
+        )}
       </div>
 
       {/* Quick jump */}
-      <div className="sticky z-20 -mx-4 px-4 py-2 mb-2 flex gap-1.5 overflow-x-auto no-scrollbar"
+      <div className="sticky z-20 -mx-4 mb-2 flex gap-1.5 overflow-x-auto px-4 py-2 no-scrollbar"
         style={{ top: 'var(--header-offset)', background: 'hsl(var(--background) / 0.98)' }}>
-        {SECTIONS.map(([id, labelKey]) => (
-          <button key={id} onClick={() => jump(id)} className="flex-shrink-0 px-3 h-7 rounded-full text-[11px] font-bold bg-muted/30 text-muted-foreground border border-border/40 hover:text-foreground">
+        {SECTIONS.filter(([id]) => sectionMatch(id)).map(([id, labelKey]) => (
+          <button key={id} onClick={() => { setActiveSection(id); jump(id); }} aria-pressed={activeSection === id}
+            className={`h-7 flex-shrink-0 rounded-full border px-3 text-[11px] font-bold transition-colors ${activeSection === id ? 'border-neon/35 bg-neon/10 text-neon' : 'border-border/40 bg-muted/30 text-muted-foreground hover:text-foreground'}`}>
             {t(labelKey)}
           </button>
         ))}
       </div>
 
+      {normalizedQuery && SECTIONS.every(([id]) => !sectionMatch(id)) && (
+        <div className="rounded-3xl border border-dashed border-border/50 bg-card/60 px-4 py-10 text-center">
+          <Search size={22} className="mx-auto mb-2 text-muted-foreground/40" />
+          <p className="text-sm font-bold text-foreground">{t('settings.searchEmpty')}</p>
+        </div>
+      )}
+
       {/* ── Language ── */}
-      <Section id="language" title={t('settings.section.language')} icon={Languages}>
+      <Section hidden={!sectionMatch('language')} id="language" title={t('settings.section.language')} icon={Languages}>
         <SettingRow icon={<Languages size={15} className="text-neon" />} label={t('settings.language.label')} sub={t('settings.language.sub')} stack>
           <Segmented options={LANGS.map(l => ({ id: l.id, label: l.nativeLabel }))} value={lang} onChange={setLang} />
         </SettingRow>
       </Section>
 
       {/* ── Appearance ── */}
-      <Section id="appearance" title={t('settings.section.appearance')} icon={Palette}>
+      <Section hidden={!sectionMatch('appearance')} id="appearance" title={t('settings.section.appearance')} icon={Palette}>
         {/* Live preview */}
         <div className="rounded-2xl border border-border/40 p-3 mb-3 bg-background">
           <div className="flex items-center justify-between mb-2.5">
@@ -390,7 +485,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Content & browsing ── */}
-      <Section id="content" title={t('settings.section.content')} icon={LayoutGrid} delay={0.03}>
+      <Section hidden={!sectionMatch('content')} id="content" title={t('settings.section.content')} icon={LayoutGrid} delay={0.03}>
         <SettingRow icon={<Languages size={15} className="text-sky-400" />} label={t('settings.content.titleLang')} sub={t('settings.content.titleLangSub')} stack>
           <Segmented options={TITLE_LANGS.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
         </SettingRow>
@@ -414,7 +509,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Player & reader ── */}
-      <Section id="player" title={t('settings.section.player')} icon={Video} delay={0.06}>
+      <Section hidden={!sectionMatch('player')} id="player" title={t('settings.section.player')} icon={Video} delay={0.06}>
         <SettingRow label={t('settings.player.autoPlay')} sub={t('settings.player.autoPlaySub')}>
           <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('zord_autoplay', v); }} />
         </SettingRow>
@@ -464,7 +559,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Data ── */}
-      <Section id="data" title={t('settings.section.data')} icon={Database} delay={0.09}>
+      <Section hidden={!sectionMatch('data')} id="data" title={t('settings.section.data')} icon={Database} delay={0.09}>
         <div className="grid grid-cols-3 gap-2">
           {[
             { icon: Download, label: t('settings.data.export'), sub: t('settings.data.exportSub'), onClick: exportData, cls: 'text-neon' },
@@ -484,11 +579,20 @@ export default function Settings() {
             <CheckCircle size={16} />{t('settings.data.importSuccess')}
           </motion.div>
         )}
-        <p className="text-[10.5px] text-muted-foreground mt-3">{t('settings.data.storageNote', { kb: storageKB })}</p>
+        <div className="mt-3 rounded-2xl border border-border/35 bg-background/45 p-3">
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <span className="text-[10.5px] font-bold text-muted-foreground">{t('settings.data.storageUsage')}</span>
+            <span className="text-[10.5px] font-black text-foreground tabular-nums">{storageKB} KB</span>
+          </div>
+          <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
+            <div className="h-full rounded-full bg-neon" style={{ width: `${Math.min(100, Math.max(2, (storageKB / 5120) * 100))}%` }} />
+          </div>
+          <p className="mt-2 text-[10px] leading-snug text-muted-foreground">{t('settings.data.storageNote', { kb: storageKB })}</p>
+        </div>
       </Section>
 
       {/* ── Security ── */}
-      <Section id="security" title={t('settings.section.security')} icon={Shield} delay={0.12}>
+      <Section hidden={!sectionMatch('security')} id="security" title={t('settings.section.security')} icon={Shield} delay={0.12}>
         <ChangePassword />
 
         {/* PIN toggle */}
@@ -548,7 +652,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Account ── */}
-      <Section id="account" title={t('settings.section.account')} icon={User} delay={0.15}>
+      <Section hidden={!sectionMatch('account')} id="account" title={t('settings.section.account')} icon={User} delay={0.15}>
         <div className="space-y-2">
           <button onClick={() => setShowPermReq(true)} className="w-full flex items-center gap-3 rounded-2xl border border-border/40 bg-muted/20 p-3 text-right">
             <Lock size={18} className="text-yellow-400" />
@@ -572,11 +676,11 @@ export default function Settings() {
       </Section>
 
       {/* ── About ── */}
-      <Section id="about" title={t('settings.section.about')} icon={Info} delay={0.18}>
+      <Section hidden={!sectionMatch('about')} id="about" title={t('settings.section.about')} icon={Info} delay={0.18}>
         <div className="flex items-center gap-3 mb-3">
           <img decoding="async" src="/my-zord-logo-160.jpg" alt="My Zord" className="w-14 h-14 rounded-2xl" />
           <div>
-            <p className="text-base font-black"><span className="text-white">My </span><span style={{ color: '#E8203A' }}>Zord</span></p>
+            <p className="text-base font-black"><span className="text-white">My </span><span style={{ color: 'rgb(var(--neon-rgb))' }}>Zord</span></p>
             <p className="text-[11px] text-muted-foreground">{t('settings.about.tagline')}</p>
           </div>
         </div>
@@ -617,7 +721,7 @@ export default function Settings() {
       </Section>
 
       {/* ── Danger zone ── */}
-      <Section title={t('settings.danger.title')} icon={Trash2} tone="danger" delay={0.2}>
+      <Section id="danger" hidden={!sectionMatch('danger')} title={t('settings.danger.title')} icon={Trash2} tone="danger" delay={0.2}>
         {!showConfirmClear ? (
           <Button onClick={() => setShowConfirmClear(true)} variant="outline" className="w-full h-12 justify-start gap-3 border-crimson/30 hover:bg-crimson/10 rounded-xl text-crimson">
             <Trash2 size={18} />

@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, Flame, Shield, Users, Info, LogOut,
-  Settings as SettingsIcon, Languages, Heart, Bell,
+  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
@@ -34,6 +34,7 @@ const GROUPS = [
   {
     titleKey: 'drawer.group.more',
     items: [
+      { path: '/news', icon: Newspaper, labelKey: 'nav.news', subKey: 'drawer.nav.news.sub' },
       { path: '/chrono', icon: Flame, label: 'Chrono Drop', subKey: 'drawer.nav.chrono.sub' },
       { path: '/about', icon: Info, labelKey: 'drawer.nav.about', subKey: 'drawer.nav.about.sub' },
     ],

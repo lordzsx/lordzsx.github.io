@@ -2,19 +2,16 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
-  Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper,
+  Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap,
   LayoutGrid, X, ChevronLeft,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 
-// Home sits in the middle of the bar. The remaining destinations keep their
-// natural reading order around it: browsing, news and updates on one side,
-// the library, schedule and seasons on the other.
-// Discover is intentionally absent: the top search button is the single way
-// into exploration, so the same destination is not offered twice.
+// Home sits in the middle of the bar. Latest and the library sit on one side,
+// schedule and seasons on the other. Discover and News are intentionally
+// absent: search opens discovery, and News lives in the drawer.
 const NAV = [
-  { path: '/news',     key: 'nav.news',     icon: Newspaper },
   { path: '/latest',   key: 'nav.latest',   icon: Zap },
   { path: '/',         key: 'nav.home',     icon: HomeIcon, home: true },
   { path: '/library',  key: 'nav.library',  icon: BookOpen },
@@ -23,13 +20,12 @@ const NAV = [
 ];
 
 // Mobile gets five equal, readable destinations. Home stays in the middle,
-// and the two secondary destinations stay one tap away in "More".
-const MOBILE_PRIMARY = [NAV[1], NAV[3], NAV[2], NAV[4], {
+// and Seasons stays one tap away in "More". News lives in the drawer.
+const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[1], NAV[3], {
   path: '__more', key: 'nav.more', icon: LayoutGrid, more: true,
 }];
 const MOBILE_MORE = [
-  { ...NAV[0], descKey: 'nav.news.desc', accent: '#8B5CF6' },
-  { ...NAV[5], descKey: 'nav.seasons.desc', accent: '#22C55E' },
+  { ...NAV[4], descKey: 'nav.seasons.desc', accent: '#22C55E' },
 ];
 
 function isActivePath(pathname, path) {

@@ -11,6 +11,60 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.5',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'نقل الأخبار إلى قائمة البرجر وحذفها من شريط التنقل، مع إعادة تصميم صفحة الملف الشخصي والإعدادات: إحصائيات مكتبة، شريط تقدم الرتبة، اختصارات أوضح، بحث فوري في الإعدادات وتنقل أذكى بين الأقسام.',
+      en: 'News moved into the drawer and out of the navigation bar, while Profile and Settings were redesigned: library stats, rank progress, clearer shortcuts, instant settings search and smarter section navigation.',
+    },
+    improvements: {
+      ar: [
+        'الأخبار أصبحت داخل قائمة البرجر، وحُذفت من الشريط السفلي والشريط الجانبي.',
+        'الملف الشخصي: بطاقة «نظرة سريعة» تعرض ساعات المشاهدة، متوسط التقييم، الحلقات والفصول، ونسبة الإتمام.',
+        'الملف الشخصي: شريط تقدم الرتبة وXP تحت شارة الرتبة، وعناوين أوضح لقسم المكتبة.',
+        'تحسين بطاقات الأعمال: أغلفة أكبر، تدرج سفلي، تأثير تكبير خفيف، وعدّاد لكل قسم.',
+        'الإعدادات: بطاقة رأس جديدة تعرض الإصدار واللغة والمساحة واللون المختار.',
+        'الإعدادات: بحث فوري يفلتر الأقسام، وشريط تنقل يبرز القسم الحالي أثناء التمرير.',
+        'الإعدادات: تصميم موحد للأقسام والصفوف، مقياس للمساحة المستخدمة، وألوان PIN من لونك الرئيسي.',
+      ],
+      en: [
+        'News now lives in the drawer and was removed from the bottom bar and desktop rail.',
+        'Profile: a Quick overview card with watch hours, average score, episodes, chapters and completion.',
+        'Profile: rank/XP progress under the rank badge and clearer library section headings.',
+        'Better work cards: larger covers, bottom gradient, subtle zoom and a count per shelf.',
+        'Settings: a new header card showing version, language, storage and selected accent.',
+        'Settings: instant search filters sections, and the jump bar highlights the current section while scrolling.',
+        'Settings: consistent section and row styling, a storage meter, and accent-colored PIN dots.',
+      ],
+    },
+  },
+  {
+    version: '2.15.4',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تنظيف الشريط العلوي: حذف زرّي المتابعة والحساب الجديدين، وتحسين البحث وأزرار الإشعارات وNova والقائمة مع تلوينها باللون الرئيسي المختار.',
+      en: 'Top bar cleanup: the new Continue and account buttons were removed, and search, notifications, Nova and menu buttons were refined and tinted with the selected accent color.',
+    },
+    improvements: {
+      ar: [
+        'حذف زر «متابعة» وزر صورة الحساب من الشريط العلوي؛ الملف الشخصي يبقى من بطاقة الحساب داخل قائمة البرجر.',
+        'تحسين حقل البحث: أيقونة وحدود وخلفية بدرجة اللون الرئيسي، مع تأثير تركيز أوضح.',
+        'أزرار الإشعارات والقائمة أصبحت بحدود وخلفية وألوان من اللون الرئيسي، مع توهج خفيف عند المرور.',
+        'خط علوي وسفلي متدرج بلون الهوية في الشريط، وخط تقدم أوضح أثناء التمرير.',
+        'تقليل عدد الأزرار في الشريط ليبقى: البحث، الإشعارات، Nova، والقائمة.',
+      ],
+      en: [
+        'Removed the Continue button and the account avatar from the top bar; Profile remains in the drawer account card.',
+        'Refined the search field with an accent icon, border and background, plus a clearer focus ring.',
+        'Notifications and menu buttons now use accent borders, background and icon color, with a subtle hover glow.',
+        'Added accent-tinted top and bottom lines to the header, with a clearer scroll-progress line.',
+        'Reduced the header actions to search, notifications, Nova and menu.',
+      ],
+    },
+  },
+  {
     version: '2.15.3',
     date: '2026-12-19',
     status: 'published',

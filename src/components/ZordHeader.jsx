@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search, PlayCircle } from 'lucide-react';
+import { Menu, Search } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
@@ -9,9 +9,6 @@ const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
 import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
-import { useAuth } from '@/lib/AuthContext';
-import { getContinue } from '@/lib/continueStore';
-import { detailPathFor } from '@/lib/workId';
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -22,7 +19,6 @@ export function isNewKSA(dateStr) {
 
 export default function ZordHeader() {
   const { t, dir } = useLang();
-  const { user, isAuthenticated } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
@@ -30,7 +26,6 @@ export default function ZordHeader() {
   const [novaLoaded, setNovaLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
-  const [resume] = useState(() => getContinue()[0] || null);
   useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
   const { toast } = useToast();
   const adultPress = useRef(null);
@@ -42,14 +37,6 @@ export default function ZordHeader() {
       return;
     }
     navigate('/discover?focus=search');
-  };
-
-  const openResume = () => {
-    if (!resume?.malId) return;
-    const type = resume.type === 'anime' ? 'anime' : 'manga';
-    navigate(detailPathFor(type, resume.malId), {
-      state: { autoTab: type === 'anime' ? 'episodes' : 'chapters' },
-    });
   };
 
   const startAdultGesture = () => {
@@ -113,8 +100,6 @@ export default function ZordHeader() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [location.pathname]);
 
-  const avatarLetter = String(user?.full_name || user?.email || '?').trim().charAt(0).toUpperCase();
-  const avatarUrl = user?.profile_image || null;
 
   return (
     <>
@@ -155,8 +140,8 @@ export default function ZordHeader() {
             className="zord-search-pill ms-2 hidden md:flex min-w-0 flex-1 max-w-[430px] items-center gap-2"
             aria-label={t('header.searchAria')}
           >
-            <Search size={15} className="shrink-0 text-white/45" />
-            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/45" dir={dir}>
+            <Search size={15} className="shrink-0" style={{ color: 'rgb(var(--neon-rgb) / 0.8)' }} />
+            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50" dir={dir}>
               {t('header.searchPlaceholder')}
             </span>
             <kbd className="zord-kbd shrink-0">⌘K</kbd>
@@ -167,13 +152,6 @@ export default function ZordHeader() {
           <button type="button" onClick={openSearch} className="zord-icon-btn md:hidden" aria-label={t('header.searchAria')}>
             <Search size={18} />
           </button>
-
-          {resume?.malId && (
-            <button type="button" onClick={openResume} className="zord-icon-btn hidden lg:flex" title={t('header.continue')} aria-label={t('header.continue')}>
-              <PlayCircle size={18} />
-              <span className="zord-resume-dot" />
-            </button>
-          )}
 
           <NotificationsBell />
 
@@ -189,32 +167,6 @@ export default function ZordHeader() {
             </svg>
             <span className="hidden lg:inline">Nova</span>
           </button>
-
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={() => setDrawerOpen(true)}
-              className="zord-avatar"
-              aria-label={t('nav.profile')}
-              title={user?.full_name || user?.email || t('nav.profile')}
-            >
-              {avatarUrl
-                ? <img src={avatarUrl} alt="" />
-                : <span>{avatarLetter}</span>}
-              <span className="zord-avatar-dot" />
-            </button>
-          ) : (
-            <Link
-              to="/login"
-              className="zord-avatar"
-              aria-label={t('nav.login')}
-              title={t('nav.login')}
-            >
-              {avatarUrl
-                ? <img src={avatarUrl} alt="" />
-                : <span>{avatarLetter}</span>}
-            </Link>
-          )}
 
           <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
             <Menu size={18} />

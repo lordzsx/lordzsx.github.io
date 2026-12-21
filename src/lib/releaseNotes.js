@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.15.3';
+export const APP_VERSION = '2.15.5';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'قائمة برجر أخف: حذفنا استكشف من شريط التنقل واعتمدنا البحث العلوي، ونظّفنا القائمة من الصفحات غير الضرورية، وأصبح إطار التحديد يتبع لونك الرئيسي',
-  en: 'A lighter menu: Discover is gone from the navigation bar, the top search is the single entry, the drawer was trimmed, and the active frame follows your accent color',
+  ar: 'الأخبار انتقلت إلى قائمة البرجر، والملف الشخصي والإعدادات أصبحا أسرع وأجمل: إحصائيات، بحث في الإعدادات، وتنقل ذكي',
+  en: 'News moved into the drawer, and Profile plus Settings got a full refresh: stats, settings search and smarter section navigation',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
