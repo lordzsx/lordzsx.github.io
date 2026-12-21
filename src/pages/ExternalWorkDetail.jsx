@@ -24,10 +24,12 @@ import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
 import { getMarks, hydrateMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation } from '../lib/releaseLabels';
+import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkStats from '../components/work/WorkStats';
+import WorkStatusBadge from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
@@ -72,8 +74,8 @@ function dedupeChapters(list = []) {
 
 const STATUS_LABEL = (status, t) => {
   const key = String(status || '').toUpperCase();
-  if (key === 'RELEASING') return t('animeDetail.status.ongoing');
-  if (key === 'FINISHED') return t('animeDetail.status.finished');
+  if (key === 'RELEASING' || key === 'ONGOING') return t('animeDetail.status.ongoing');
+  if (key === 'FINISHED' || key === 'COMPLETED') return t('animeDetail.status.finished');
   if (key === 'NOT_YET_RELEASED') return t('animeDetail.status.upcoming');
   if (key === 'HIATUS') return t('animeDetail.status.hiatus');
   if (key === 'CANCELLED') return t('animeDetail.status.discontinued');
@@ -162,6 +164,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
   const [chapters, setChapters] = useState(null);
+  const [mdxStatus, setMdxStatus] = useState(null);
   const [chaptersLoading, setChaptersLoading] = useState(false);
   const [charData, setCharData] = useState({ characters: [], staff: [] });
 
@@ -211,7 +214,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   useEffect(() => {
     let on = true;
-    setLoading(true); setError(false); setBundle(null); setChapters(null); setCharData({ characters: [], staff: [] });
+    setLoading(true); setError(false); setBundle(null); setChapters(null); setMdxStatus(null); setCharData({ characters: [], staff: [] });
     const request = isMangaDex
       ? getMangaDexManga(id).then(mangaDexBundle)
       : getWorkBundleByAniListId(type, id);
@@ -258,7 +261,10 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       : (() => {
         const titles = [bundle.title?.romaji, bundle.title?.english, bundle.title?.native, ...(bundle.synonyms || [])].filter(Boolean);
         return findMangaDexForMal(null, titles, { aniListId: bundle.id })
-          .then((match) => (match ? getMangaDexChaptersAll(match.id) : []));
+          .then((match) => {
+            setMdxStatus(match?.attributes?.status || null);
+            return match ? getMangaDexChaptersAll(match.id) : [];
+          });
       })();
     load.then((list) => {
       if (req !== chaptersReqRef.current) return;
@@ -355,6 +361,14 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   // work's official chapter count (missing translations, DMCA gaps), so the
   // list is padded up to the authoritative total; the reader reports those
   // rows as unavailable instead of silently hiding the gap.
+  const lastChapterReleaseAt = useMemo(() => latestReleaseTimestamp(chapters), [chapters]);
+  const workStatus = useMemo(() => resolveWorkStatus({
+    type: isManga ? 'manga' : 'anime',
+    bundle,
+    mangaDexStatus: isMangaDex ? bundle?.status : mdxStatus,
+    lastReleaseAt: lastChapterReleaseAt,
+  }), [isManga, isMangaDex, bundle, mdxStatus, lastChapterReleaseAt]);
+
   const readingList = useMemo(() => {
     const byNum = new Map();
     const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
@@ -503,7 +517,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   const infoRows = [
     { icon: Film, label: t('animeDetail.info.type'), value: typeLabelAr(titleItem, lang) },
-    { icon: CheckCircle2, label: t('animeDetail.info.status'), value: STATUS_LABEL(bundle.status, t) },
+    { icon: CheckCircle2, label: t('animeDetail.info.status'), value: workStatus ? t(workStatus.labelKey) : STATUS_LABEL(bundle.status, t) },
     { icon: CalendarDays, label: t('animeDetail.info.pubYears'), value: year ? String(year) : null },
     { icon: Hash, label: isManga ? t('animeDetail.info.chapters') : t('animeDetail.info.episodes'), value: isManga ? (bundle.chapters || latestNumber || null) : (epAired || bundle.episodes || null) },
     { icon: BookOpen, label: t('animeDetail.info.volumes'), value: bundle.volumes ? String(bundle.volumes) : null },
@@ -576,6 +590,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
               className="flex-1 min-w-0 pt-1">
               <div className="mb-2.5">
+                {workStatus && <div className="mb-1.5"><WorkStatusBadge status={workStatus} /></div>}
                 <WorkTitles item={titleItem} type={section} titleClassName="text-xl" />
               </div>
               <div className="flex items-center gap-1.5 flex-wrap mb-3.5">

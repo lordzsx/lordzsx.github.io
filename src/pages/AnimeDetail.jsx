@@ -70,6 +70,7 @@ import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import { scopedMigrate } from '../lib/accountScope';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
+import WorkStatusBadge from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
 import ChapterPanel from '../components/work/ChapterPanel';
@@ -82,6 +83,7 @@ import { cachedOfficial, resolveOfficialEpisodes, getYtKey } from '../lib/offici
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
+import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import { getMarks, hydrateMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
 import { BarChart3 } from 'lucide-react';
@@ -227,6 +229,7 @@ export default function AnimeDetail({ immersive = null }) {
   const [mdxId, setMdxId]                   = useState(null);      // MangaDex UUID
   const [mdxTitle, setMdxTitle]             = useState('');        // MangaDex's popular English title
   const [mdxChapters, setMdxChapters]       = useState([]);
+  const [mdxStatus, setMdxStatus]           = useState(null);     // MangaDex: ongoing / completed / hiatus / cancelled
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [chaptersError, setChaptersError]   = useState(null);
   const [officialEpisodes, setOfficialEpisodes] = useState([]);
@@ -385,7 +388,7 @@ export default function AnimeDetail({ immersive = null }) {
   // ── AniList bundle, official pictures, true chapter count, read marks ──────
   useEffect(() => {
     let on = true;
-    setBundle(null); setPictures([]); setLatestCh(0); setMarksState(getMarks(type, id)); setCurEp(1);
+    setBundle(null); setPictures([]); setLatestCh(0); setMdxStatus(null); setMarksState(getMarks(type, id)); setCurEp(1);
     getWorkBundle(type, id).then(b => { if (on) setBundle(b); }).catch(() => {});
     jikanGet(`/${type}/${id}/pictures`).then(j => {
       if (!on) return;
@@ -461,6 +464,7 @@ export default function AnimeDetail({ immersive = null }) {
         if (!match) throw new Error(t('animeDetail.chapters.notFoundError'));
         setMdxId(match.id);
         setMdxTitle(mangaTitles(match.attributes).primary);
+        setMdxStatus(match?.attributes?.status || null);
         // MangaDex publishes the official last chapter even when it has no
         // upload for every number. Use it as a floor for the complete list.
         const last = Number(match?.attributes?.lastChapter);
@@ -612,6 +616,11 @@ export default function AnimeDetail({ immersive = null }) {
   }, [mdxChapters, chLang, bundle?.chapters, item?.chapters, latestCh, mangaSourceMap]);
   const readingList = chapterStats.list;
   const missingChapterCount = chapterStats.missing;
+
+  const lastChapterReleaseAt = useMemo(() => latestReleaseTimestamp(mdxChapters), [mdxChapters]);
+  const workStatus = useMemo(() => resolveWorkStatus({
+    type, item, bundle, mangaDexStatus: mdxStatus, lastReleaseAt: lastChapterReleaseAt,
+  }), [type, item, bundle, mdxStatus, lastChapterReleaseAt]);
 
   // After the chapter language changes inside the reader, reopen the same
   // chapter number in the new language.
@@ -1250,6 +1259,7 @@ export default function AnimeDetail({ immersive = null }) {
                   setTimeout(() => setCopied(false), 1500);
                 }}
               >
+                {workStatus && <div className="mb-1.5"><WorkStatusBadge status={workStatus} /></div>}
                 <WorkTitles item={titleItem} type={type} mangaDexTitle={mdxTitle} titleClassName="text-xl" />
                 {copied && <span className="text-[10px] font-bold text-primary">{t('animeDetail.copied')}</span>}
               </div>
@@ -1398,7 +1408,7 @@ export default function AnimeDetail({ immersive = null }) {
               <div className="grid grid-cols-2 gap-2">
                 {(isAnime ? [
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
-                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: statusLabel(item.status, t) },
+                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: workStatus ? t(workStatus.labelKey) : statusLabel(item.status, t) },
                   { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
                   { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
@@ -1411,7 +1421,7 @@ export default function AnimeDetail({ immersive = null }) {
                   // Manga / manhwa / manhua have their own facts: author,
                   // chapters, volumes, publication years and magazine.
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
-                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: statusLabel(item.status, t) },
+                  { icon: CheckCircle2,  label: t('animeDetail.info.status'),    value: workStatus ? t(workStatus.labelKey) : statusLabel(item.status, t) },
                   { icon: CalendarDays,  label: t('animeDetail.info.pubYears'),  value: (() => { const a = yearOf(item.published?.from), b = yearOf(item.published?.to); return a ? (b && b !== a ? `${a} – ${b}` : (item.publishing ? `${a} – ${t('animeDetail.info.ongoingYear')}` : String(a))) : null; })() },
                   { icon: Users,         label: t('animeDetail.info.author'),    value: studios.join('، ') || null },
                   { icon: Hash,          label: t('animeDetail.info.chapters'),  value: item.chapters ? String(item.chapters) : (item.publishing ? t('animeDetail.status.ongoing') : null) },

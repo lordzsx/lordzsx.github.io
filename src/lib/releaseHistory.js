@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.13.6',
+    date: '2026-12-21',
+    status: 'published',
+    summary: {
+      ar: 'إعادة تصميم شريط التنقل السفلي ليصبح أنظف وأسهل استخداماً، وإضافة شارة حالة العمل في أعلى صفحته (مستمر، متوقف مؤقتاً، منتهي، قريباً، ملغي) بالاعتماد على MAL وAniList وMangaDex.',
+      en: 'A cleaner, easier bottom navigation bar and a real release-status badge at the top of every work page (ongoing, on hiatus, finished, upcoming, cancelled), sourced from MAL, AniList and MangaDex.',
+    },
+    features: {
+      ar: [
+        'شريط سفلي جديد بتصميم زجاجي عائم: خمس وجهات رئيسية واضحة بدل سبع أيقونات صغيرة، مع إطار أحمر متحرك للصفحة الحالية.',
+        'زر «المزيد» يفتح لوحة أنيقة تضم الأخبار والجدول والمواسم وحسابي، مع إبقاء الوصول لكل الأقسام بنقرة واحدة.',
+        'إزالة السحب الأفقي من شريط التنقل لمنع الانتقال العرضي، وتحسين مساحة اللمس والقراءة في الوضعين العربي والإنجليزي.',
+        'شارة حالة العمل أعلى صفحة الأنمي والمانجا: ONGOING أو ON_HIATUS أو FINISHED أو UPCOMING أو CANCELLED.',
+        'كشف التوقف الطويل للمانجا: إذا بقي العمل بحالة «Publishing» دون أي فصل جديد لمدة 120 يوماً تقريباً تظهر ON_HIATUS مع تلميح يوضح عدد الأيام.',
+        'الاعتماد على حالة MangaDex الرسمية أولاً، ثم AniList وMAL، مع توحيد الحالة في بطاقة المعلومات أيضاً.',
+      ],
+      en: [
+        'A new floating glass bottom bar with five clear primary destinations instead of seven cramped icons, plus a sliding brand-red active frame.',
+        'A “More” button opens a clean sheet for News, Schedule, Seasons and Profile, keeping every section one tap away.',
+        'Removed the horizontal drag gesture from the navigation bar to prevent accidental page changes, and improved touch targets and readability in Arabic and English.',
+        'A work-status badge at the top of anime and manga pages: ONGOING, ON_HIATUS, FINISHED, UPCOMING or CANCELLED.',
+        'Long-gap detection for manga: a work still marked “Publishing” with no new chapter for about 120 days is shown as ON_HIATUS, with a tooltip showing the number of days.',
+        'MangaDex’s official status is preferred, then AniList and MAL, and the same status is used in the information card.',
+      ],
+    },
+  },
+  {
     version: '2.13.5',
     date: '2026-12-19',
     status: 'published',

@@ -1,10 +1,14 @@
-import { useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper, Compass } from 'lucide-react';
+import {
+  Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap, Newspaper,
+  Compass, LayoutGrid, User, X,
+} from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 const ACCENT = '#DC143C';
+const ACCENT_LIGHT = '#ff5a6e';
 
 // Home sits in the middle of the bar. The remaining destinations keep their
 // natural reading order around it: browsing, news and updates on one side,
@@ -19,162 +23,206 @@ const NAV = [
   { path: '/seasons',  key: 'nav.seasons',  icon: Layers },
 ];
 
+// Mobile gets five equal, readable destinations instead of seven cramped
+// labels. The three secondary destinations stay one tap away in "More".
+const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[3], NAV[4], {
+  path: '__more', key: 'nav.more', icon: LayoutGrid, more: true,
+}];
+const MOBILE_MORE = [
+  NAV[1], NAV[5], NAV[6],
+  { path: '/profile', key: 'nav.profile', icon: User },
+];
+
 function isActivePath(pathname, path) {
   return pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
 }
 
 export default function ContentNav() {
   const { pathname } = useLocation();
-  const navigate = useNavigate();
   const { t } = useLang();
-  const [previewIndex, setPreviewIndex] = useState(null);
-  const itemRefs = useRef([]);
-  const dragRef = useRef(null);
-  const previewRef = useRef(null);
-  const suppressClick = useRef(false);
-  const routeIndex = NAV.findIndex((item) => isActivePath(pathname, item.path));
+  const [moreOpen, setMoreOpen] = useState(false);
 
-  const previewAt = (clientX) => {
-    let best = 0;
-    let distance = Infinity;
-    itemRefs.current.forEach((el, i) => {
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const d = Math.abs((r.left + r.width / 2) - clientX);
-      if (d < distance) { distance = d; best = i; }
-    });
-    return best;
-  };
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
 
-  const onDragStart = (e) => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    dragRef.current = { id: e.pointerId, startX: e.clientX, moved: false };
-    const link = e.target?.closest?.('a');
-    const linkIndex = itemRefs.current.findIndex((el) => el === link);
-    previewRef.current = linkIndex >= 0 ? linkIndex : (routeIndex >= 0 ? routeIndex : 0);
-    setPreviewIndex(previewRef.current);
-  };
+  useEffect(() => {
+    if (!moreOpen) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setMoreOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [moreOpen]);
 
-  const onDragMove = (e) => {
-    const drag = dragRef.current;
-    if (!drag || drag.id !== e.pointerId) return;
-    if (!drag.moved && Math.abs(e.clientX - drag.startX) < 6) return;
-    drag.moved = true;
-    const next = previewAt(e.clientX);
-    if (next !== previewRef.current) {
-      previewRef.current = next;
-      setPreviewIndex(next);
+  const moreRouteActive = MOBILE_MORE.some((item) => isActivePath(pathname, item.path));
+  const moreActive = moreOpen || moreRouteActive;
+
+  const activeFor = (item) => (
+    item.more ? moreActive : isActivePath(pathname, item.path)
+  );
+
+  const renderTab = (item) => {
+    const active = activeFor(item);
+    const Icon = item.icon;
+    const className = 'relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] transition-transform duration-150 active:scale-[0.97]';
+    const content = (
+      <>
+        {active && (
+          <motion.span
+            layoutId="mobile-nav-active"
+            className="absolute inset-x-1 inset-y-1 rounded-[18px]"
+            transition={{ type: 'spring', stiffness: 430, damping: 34, mass: 0.65 }}
+            style={{
+              background: 'linear-gradient(145deg, rgba(255,64,87,0.30), rgba(220,20,60,0.09))',
+              border: '1px solid rgba(255,90,110,0.42)',
+              boxShadow: '0 9px 22px -14px rgba(220,20,60,0.95), inset 0 1px 0 rgba(255,255,255,0.08)',
+            }}
+          />
+        )}
+        <Icon
+          size={21}
+          strokeWidth={active ? 2.3 : 1.7}
+          className="relative z-10"
+          style={{ color: active ? '#fff' : 'rgba(255,255,255,0.42)' }}
+        />
+        <span
+          className={`relative z-10 text-[9.5px] leading-none ${active ? 'font-black' : 'font-bold'}`}
+          style={{ color: active ? '#fff' : 'rgba(255,255,255,0.42)' }}
+        >
+          {t(item.key)}
+        </span>
+      </>
+    );
+
+    if (item.more) {
+      return (
+        <button
+          key={item.path}
+          type="button"
+          onClick={() => setMoreOpen((open) => !open)}
+          aria-label={t(item.key)}
+          aria-expanded={moreOpen}
+          aria-controls="zord-more-menu"
+          className={className}
+          style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
+        >
+          {content}
+        </button>
+      );
     }
-  };
 
-  const finishDrag = (e) => {
-    const drag = dragRef.current;
-    if (!drag || drag.id !== e.pointerId) return;
-    dragRef.current = null;
-    const target = previewRef.current;
-    previewRef.current = null;
-    setPreviewIndex(null);
-    if (!drag.moved) return;
-    suppressClick.current = true;
-    setTimeout(() => { suppressClick.current = false; }, 80);
-    if (target != null && target !== routeIndex) navigate(NAV[target].path);
-  };
-
-  const cancelDrag = () => {
-    dragRef.current = null;
-    previewRef.current = null;
-    setPreviewIndex(null);
+    return (
+      <Link
+        key={item.path}
+        to={item.path}
+        aria-current={active ? 'page' : undefined}
+        className={className}
+        style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
+      >
+        {content}
+      </Link>
+    );
   };
 
   return (
     <>
-      {/* Mobile Bottom Nav */}
-      <nav
-        className="lg:hidden fixed bottom-0 left-0 right-0 z-40 select-none"
-        style={{ background: 'hsl(var(--background) / 0.98)', borderTop: '1px solid hsl(var(--border) / 0.6)', paddingBottom: 'var(--safe-bottom)', touchAction: 'pan-y' }}
-        onPointerDown={onDragStart}
-        onPointerMove={onDragMove}
-        onPointerUp={finishDrag}
-        onPointerCancel={cancelDrag}
-        onClickCapture={(e) => {
-          if (suppressClick.current) {
-            e.preventDefault();
-            e.stopPropagation();
-          }
-        }}
-      >
-        <div className="flex items-stretch h-[70px] px-1">
-          {NAV.map((item, index) => {
-            const routeActive = isActivePath(pathname, item.path);
-            const frameActive = previewIndex == null ? routeActive : previewIndex === index;
-            const Icon = item.icon;
-            if (item.home) {
+      {moreOpen && (
+        <button
+          type="button"
+          aria-label={t('nav.close')}
+          onClick={() => setMoreOpen(false)}
+          className="lg:hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
+        />
+      )}
+
+      {moreOpen && (
+        <motion.div
+          id="zord-more-menu"
+          role="dialog"
+          aria-modal="true"
+          aria-label={t('nav.moreTitle')}
+          initial={{ opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.7 }}
+          className="lg:hidden fixed left-3 right-3 z-50 rounded-[26px] border border-white/[0.09] p-3"
+          style={{
+            bottom: 'calc(var(--safe-bottom) + 86px)',
+            background: 'linear-gradient(180deg, rgba(24,24,27,0.99), rgba(8,8,10,0.99))',
+            boxShadow: '0 28px 70px -24px rgba(0,0,0,0.98), inset 0 1px 0 rgba(255,255,255,0.06)',
+          }}
+        >
+          <div className="flex items-center justify-between px-1.5 pb-2">
+            <div>
+              <p className="text-[12px] font-black text-white/90">{t('nav.moreTitle')}</p>
+              <p className="mt-0.5 text-[9.5px] text-white/35">{t('nav.moreHint')}</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setMoreOpen(false)}
+              aria-label={t('nav.close')}
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/55 active:scale-95"
+            >
+              <X size={14} />
+            </button>
+          </div>
+
+          <div className="grid grid-cols-2 gap-2">
+            {MOBILE_MORE.map((item) => {
+              const active = isActivePath(pathname, item.path);
+              const Icon = item.icon;
               return (
                 <Link
                   key={item.path}
-                  ref={(el) => { itemRefs.current[index] = el; }}
                   to={item.path}
-                  aria-current={routeActive ? 'page' : undefined}
-                  className="relative flex flex-col items-center justify-center flex-1 min-w-0"
-                  style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
+                  aria-current={active ? 'page' : undefined}
+                  className="flex min-w-0 items-center gap-2.5 rounded-2xl border p-2.5 transition-transform duration-150 active:scale-[0.98]"
+                  style={{
+                    background: active ? 'rgba(220,20,60,0.12)' : 'rgba(255,255,255,0.035)',
+                    borderColor: active ? 'rgba(255,90,110,0.30)' : 'rgba(255,255,255,0.06)',
+                  }}
                 >
                   <span
-                    className="relative -mt-4 flex items-center justify-center w-[50px] h-[50px] rounded-[19px] transition-all duration-200 active:scale-95"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl"
                     style={{
-                      background: frameActive
-                        ? 'linear-gradient(145deg, #ff4057 0%, #d31333 55%, #9d0b25 100%)'
-                        : 'linear-gradient(145deg, rgba(255,255,255,0.13), rgba(255,255,255,0.035))',
-                      border: frameActive ? '1px solid rgba(255,255,255,0.34)' : '1px solid rgba(255,255,255,0.12)',
-                      boxShadow: frameActive
-                        ? '0 12px 26px -10px rgba(220,20,60,0.95), inset 0 1px 0 rgba(255,255,255,0.38)'
-                        : '0 8px 18px -12px rgba(0,0,0,0.9), inset 0 1px 0 rgba(255,255,255,0.12)',
+                      background: active ? 'rgba(220,20,60,0.16)' : 'rgba(255,255,255,0.05)',
+                      color: active ? ACCENT_LIGHT : 'rgba(255,255,255,0.48)',
                     }}
                   >
-                    {frameActive && (
-                      <span className="nav-home-halo absolute inset-0 rounded-[19px] pointer-events-none"
-                        style={{ background: ACCENT }} />
-                    )}
-                    <Icon size={23} strokeWidth={routeActive ? 2.4 : 1.8}
-                      style={{ color: routeActive ? '#fff' : 'rgba(255,255,255,0.58)', position: 'relative' }} />
-                    {routeActive && <span className="absolute -bottom-1 w-1.5 h-1.5 rounded-full bg-white" />}
+                    <Icon size={17} strokeWidth={active ? 2.2 : 1.7} />
                   </span>
                   <span
-                    className={`mt-0.5 text-[9.5px] leading-none ${routeActive ? 'font-black' : 'font-bold'}`}
-                    style={{ color: routeActive ? '#fff' : 'rgba(255,255,255,0.48)' }}
+                    className={`truncate text-[11px] ${active ? 'font-black' : 'font-bold'}`}
+                    style={{ color: active ? '#fff' : 'rgba(255,255,255,0.62)' }}
                   >
                     {t(item.key)}
                   </span>
                 </Link>
               );
-            }
-            return (
-              <Link
-                key={item.path}
-                ref={(el) => { itemRefs.current[index] = el; }}
-                to={item.path}
-                aria-current={routeActive ? 'page' : undefined}
-                className="flex flex-col items-center justify-center flex-1 min-w-0 gap-0.5 active:bg-white/5 active:scale-[0.96] transition-all duration-200"
-                style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
-              >
-                <span className="relative flex items-center justify-center w-11 h-7 rounded-full transition-all duration-300">
-                  {frameActive && (
-                    <motion.span
-                      layoutId="content-nav-active"
-                      className="nav-active-frame absolute inset-0 rounded-full"
-                      transition={{ type: 'spring', stiffness: 430, damping: 34, mass: 0.65 }}
-                    />
-                  )}
-                  <Icon size={21} strokeWidth={routeActive ? 2.2 : 1.6}
-                    className="relative z-10 transition-transform duration-300"
-                    style={{ color: routeActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.4)' }} />
-                </span>
-                <span className={`text-[9.5px] ${routeActive ? 'font-black' : 'font-medium'}`}
-                  style={{ color: routeActive ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.45)' }}>
-                  {t(item.key)}
-                </span>
-              </Link>
-            );
-          })}
+            })}
+          </div>
+        </motion.div>
+      )}
+
+      {/* Mobile Bottom Nav */}
+      <nav
+        className="lg:hidden fixed inset-x-0 bottom-0 z-50 select-none"
+        style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }}
+        aria-label={t('nav.primary')}
+      >
+        <div
+          className="relative mx-3 flex h-[64px] items-stretch overflow-hidden rounded-[24px] border border-white/[0.08] px-1.5"
+          style={{
+            background: 'linear-gradient(180deg, rgba(23,23,26,0.94), rgba(7,7,9,0.98))',
+            backdropFilter: 'blur(24px) saturate(150%)',
+            WebkitBackdropFilter: 'blur(24px) saturate(150%)',
+            boxShadow: '0 16px 36px -18px rgba(0,0,0,0.95), inset 0 1px 0 rgba(255,255,255,0.06)',
+          }}
+        >
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-10 top-0 h-px"
+            style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent)' }}
+          />
+          {MOBILE_PRIMARY.map(renderTab)}
         </div>
       </nav>
 
@@ -196,7 +244,7 @@ export default function ContentNav() {
                 className="relative flex items-center justify-center w-12 h-12 rounded-2xl transition-all active:scale-95"
                 style={{
                   background: active
-                    ? 'linear-gradient(145deg, #ff4057 0%, #d31333 55%, #9d0b25 100%)'
+                    ? `linear-gradient(145deg, ${ACCENT_LIGHT} 0%, ${ACCENT} 55%, #9d0b25 100%)`
                     : 'linear-gradient(145deg, rgba(255,255,255,0.12), rgba(255,255,255,0.03))',
                   border: active ? '1px solid rgba(255,255,255,0.32)' : '1px solid rgba(255,255,255,0.1)',
                   boxShadow: active ? '0 10px 24px -10px rgba(220,20,60,0.95)' : 'inset 0 1px 0 rgba(255,255,255,0.1)',
@@ -225,10 +273,10 @@ export default function ContentNav() {
                   />
                 )}
                 <Icon size={22} strokeWidth={1.5} className="relative z-10"
-                  style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.35)' }} />
+                  style={{ color: active ? ACCENT_LIGHT : 'rgba(255,255,255,0.35)' }} />
               </span>
               <span className="text-[8px] font-bold text-center leading-tight"
-                style={{ color: active ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.25)' }}>
+                style={{ color: active ? 'rgba(255,138,151,0.92)' : 'rgba(255,255,255,0.25)' }}>
                 {t(item.key)}
               </span>
             </Link>
