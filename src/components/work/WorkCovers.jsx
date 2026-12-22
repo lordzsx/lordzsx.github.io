@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Images, Star, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
@@ -9,15 +10,16 @@ import { useLang } from '@/lib/i18n';
 export default function WorkCovers({ images = [], title = '', open, onClose, onPick }) {
   const { t, dir } = useLang();
   const covers = [...new Set(images.filter(Boolean))];
+  if (typeof document === 'undefined') return null;
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && covers.length > 0 && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[185] flex items-end sm:items-center justify-center"
+          className="fixed inset-0 z-[215] flex items-end sm:items-center justify-center"
           dir={dir}
         >
           <button
@@ -31,7 +33,7 @@ export default function WorkCovers({ images = [], title = '', open, onClose, onP
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 32, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 420, damping: 34 }}
-            className="relative w-full sm:max-w-lg max-h-[82vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-[#101010] shadow-2xl"
+            className="relative z-10 w-full sm:max-w-lg max-h-[82vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-[#101010] shadow-2xl"
           >
             <header className="sticky top-0 z-10 flex items-start justify-between gap-3 px-4 pt-4 pb-3 bg-[#101010]/95 backdrop-blur border-b border-white/[0.06]">
               <div className="min-w-0">
@@ -77,6 +79,7 @@ export default function WorkCovers({ images = [], title = '', open, onClose, onP
           </motion.section>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

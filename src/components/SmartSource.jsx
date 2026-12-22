@@ -6,11 +6,13 @@
  * the remote HTML, only renders the extracted media URLs in its own UI.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  ChevronLeft, Film, Loader2, Play, Search,
+  ChevronLeft, Film, Loader2, Play, Pause, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, Maximize2,
+  Maximize, Minimize, Volume2, VolumeX, PictureInPicture2, RotateCcw, RotateCw,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -90,6 +92,38 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
   );
 }
 
+function formatClock(value) {
+  const total = Math.max(0, Math.floor(Number(value) || 0));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = total % 60;
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function PlayerButton({ label, onClick, children, active = false, className = '' }) {
+  return (
+    <motion.button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      whileTap={{ scale: 0.86 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 28 }}
+      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.055] text-white shadow-[0_8px_24px_-14px_rgba(220,20,60,.8)] transition-colors hover:bg-white/[0.12] ${active ? 'text-[#ff4057]' : ''} ${className}`}
+    >
+      {children}
+    </motion.button>
+  );
+}
+
+function SeekBadge({ forward, seconds }) {
+  return (
+    <span className="relative flex h-6 w-6 items-center justify-center">
+      {forward ? <RotateCw size={21} /> : <RotateCcw size={21} />}
+      <span className="absolute text-[7px] font-black tabular-nums">{seconds}</span>
+    </span>
+  );
+}
+
 function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', episodeNumber = null }) {
   const { t } = useLang();
   const ref = useRef(null);
@@ -100,6 +134,24 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [trackList, setTrackList] = useState([]);
   const [levels, setLevels] = useState([]);
   const [quality, setQuality] = useState(-1);
+  const [now, setNow] = useState(initialTime || 0);
+  const [total, setTotal] = useState(0);
+  const [buffered, setBuffered] = useState(0);
+  const [volume, setVolume] = useState(1);
+  const [muted, setMuted] = useState(false);
+  const [speed, setSpeed] = useState(1);
+  const [hud, setHud] = useState(true);
+  const [hudTick, setHudTick] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
+  const [pip, setPip] = useState(false);
+  const [seekFx, setSeekFx] = useState(null);
+  const playerRef = useRef(null);
+  const seekFxTimer = useRef(null);
+  const gestureRef = useRef(null);
+  const lastTapRef = useRef({ t: 0, side: null });
+  const lastMouseRef = useRef(0);
+  const clickTimerRef = useRef(null);
+  const lastBumpRef = useRef(0);
   const hlsRef = useRef(null);
   const isHls = media.type === 'hls' || /\.m3u8(\?|$)/i.test(media.url);
   // Parent render callbacks are not part of the stream lifecycle. Keeping them
@@ -133,6 +185,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     setPaused(false);
     setLevels([]);
     setQuality(-1);
+    setNow(initialTime || 0);
+    setTotal(0);
+    setBuffered(0);
+    setHud(true);
+    setSeekFx(null);
     hlsRef.current = null;
     const markReady = () => {
       if (cancelled || ready) return;
@@ -330,6 +387,172 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   };
   const qualityOptions = [{ id: -1, label: t('smartSource.qualityAuto') }, ...levels];
 
+  const bumpHud = useCallback((force = false) => {
+    const ts = Date.now();
+    if (!force && ts - lastBumpRef.current < 110) return;
+    lastBumpRef.current = ts;
+    setHud(true);
+    setHudTick((n) => n + 1);
+  }, []);
+
+  useEffect(() => {
+    if (!hud || paused || loading || error) return undefined;
+    const timer = setTimeout(() => setHud(false), 3200);
+    return () => clearTimeout(timer);
+  }, [hud, paused, loading, error, hudTick]);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setFullscreen(Boolean(document.fullscreenElement && playerRef.current?.contains(document.fullscreenElement)));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  useEffect(() => () => {
+    clearTimeout(seekFxTimer.current);
+    clearTimeout(clickTimerRef.current);
+  }, []);
+
+  const togglePlay = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    if (el.paused) el.play().catch(() => {});
+    else el.pause();
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const seekTo = useCallback((value) => {
+    const el = ref.current;
+    if (!el || !Number.isFinite(el.duration)) return;
+    el.currentTime = Math.max(0, Math.min(el.duration - 0.1, value));
+    setNow(el.currentTime);
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const seekBy = useCallback((delta) => {
+    const el = ref.current;
+    if (el) seekTo(el.currentTime + delta);
+  }, [seekTo]);
+
+  const toggleMute = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.muted = !el.muted;
+    setMuted(el.muted);
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const applyVolume = useCallback((value) => {
+    const el = ref.current;
+    if (!el) return;
+    const v = Math.max(0, Math.min(1, value));
+    el.volume = v;
+    el.muted = v === 0;
+    setVolume(v);
+    setMuted(v === 0);
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const cycleSpeed = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    const next = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 2 : 1;
+    el.playbackRate = next;
+    setSpeed(next);
+    bumpHud(true);
+  }, [speed, bumpHud]);
+
+  const toggleFullscreen = useCallback(async () => {
+    const box = playerRef.current;
+    const el = ref.current;
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen?.();
+      } else if (box?.requestFullscreen) {
+        await box.requestFullscreen();
+      } else {
+        el?.webkitEnterFullscreen?.();
+      }
+    } catch { /* browser denied fullscreen */ }
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const togglePip = useCallback(async () => {
+    const el = ref.current;
+    if (!el || !document.pictureInPictureEnabled) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await el.requestPictureInPicture?.();
+      setPip(Boolean(document.pictureInPictureElement));
+    } catch { /* unsupported or blocked */ }
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const onSurfaceDown = (e) => {
+    if (e.button != null && e.button !== 0) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    gestureRef.current = {
+      x: e.clientX, y: e.clientY,
+      side: e.clientX - rect.left < rect.width / 2 ? 'left' : 'right',
+      mouse: e.pointerType === 'mouse',
+      moved: false,
+    };
+  };
+
+  const onSurfaceMove = (e) => {
+    const g = gestureRef.current;
+    if (!g) return;
+    if (Math.abs(e.clientX - g.x) > 8 || Math.abs(e.clientY - g.y) > 8) g.moved = true;
+  };
+
+  const onSurfaceUp = (e) => {
+    const g = gestureRef.current;
+    gestureRef.current = null;
+    if (!g || g.moved) return;
+    if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
+
+    if (g.mouse) {
+      const ts = Date.now();
+      if (ts - lastMouseRef.current < 280) {
+        lastMouseRef.current = 0;
+        clearTimeout(clickTimerRef.current);
+        toggleFullscreen();
+        return;
+      }
+      lastMouseRef.current = ts;
+      clearTimeout(clickTimerRef.current);
+      clickTimerRef.current = setTimeout(() => {
+        if (lastMouseRef.current !== ts) return;
+        lastMouseRef.current = 0;
+        togglePlay();
+      }, 230);
+      return;
+    }
+
+    const ts = Date.now();
+    if (ts - lastTapRef.current.t < 300 && lastTapRef.current.side === g.side) {
+      const side = g.side;
+      seekBy(side === 'left' ? -10 : 10);
+      setSeekFx((prev) => {
+        const same = prev && prev.side === side && ts - prev.at < 900;
+        return { side, total: same ? prev.total + (side === 'left' ? -10 : 10) : (side === 'left' ? -10 : 10), at: ts };
+      });
+      clearTimeout(seekFxTimer.current);
+      seekFxTimer.current = setTimeout(() => setSeekFx(null), 900);
+      lastTapRef.current = { t: 0, side: null };
+      return;
+    }
+    lastTapRef.current = { t: ts, side: g.side };
+    if (hud && !paused) setHud(false);
+    else bumpHud(true);
+  };
+
+  const cancelSurface = () => { gestureRef.current = null; };
+
+  const progress = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
+  const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
+
   return (
     <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton} locked
       onMini={() => {
@@ -402,41 +625,201 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           </div>
         ) : (
           <>
-            <video ref={ref} controls autoPlay playsInline preload="metadata"
-              poster={media?.poster || media?.imageUrl || undefined}
-              className="w-full max-h-full rounded-xl bg-black">
-              {trackList.map((track, index) => (
-                <track key={`${track.file}-${index}`} kind="captions" src={track.url}
-                  srcLang={track.lang || 'ar'} label={track.label || `CC ${index + 1}`}
-                  default={track.default || index === 0} />
-              ))}
-            </video>
-            {loading && (
-              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/55 pointer-events-none"
-                style={{ zIndex: 20 }}>
-                <Loader2 size={26} className="animate-spin" style={{ color: ACCENT }} />
-                <p className="text-xs text-white/65">{t('smartSource.startingPlayer')}</p>
-              </div>
-            )}
-            {!loading && paused && (
-              <button type="button" onClick={() => ref.current?.play().then(() => setPaused(false)).catch(() => {})}
-                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/40 active:scale-[0.99]"
-                style={{
-                  position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,.42)',
-                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12,
+            <div
+              ref={playerRef}
+              dir="ltr"
+              className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black"
+              onPointerMove={() => bumpHud()}
+            >
+              <video
+                ref={ref}
+                controls={false}
+                autoPlay
+                playsInline
+                preload="metadata"
+                poster={media?.poster || media?.imageUrl || undefined}
+                className="h-full w-full bg-black object-contain"
+                onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+                onDurationChange={(e) => setTotal(Number(e.currentTarget.duration) || 0)}
+                onLoadedMetadata={(e) => {
+                  const el = e.currentTarget;
+                  setTotal(Number(el.duration) || 0);
+                  setVolume(el.volume);
+                  setMuted(el.muted);
                 }}
-                aria-label={t('smartSource.tapToPlay')}>
-                <span
-                  style={{
-                    width: 80, height: 80, flexShrink: 0, borderRadius: 9999,
-                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
-                    background: `${ACCENT}e6`, boxShadow: '0 18px 45px -12px rgba(220,20,60,.9)',
-                  }}>
-                  <Play size={34} fill="currentColor" className="translate-x-0.5" />
-                </span>
-                <span style={{ color: '#fff', fontSize: 12, fontWeight: 700 }}>{t('smartSource.tapToPlay')}</span>
-              </button>
-            )}
+                onProgress={(e) => {
+                  const el = e.currentTarget;
+                  const ranges = el.buffered;
+                  if (ranges?.length && el.duration) setBuffered((ranges.end(ranges.length - 1) / el.duration) * 100);
+                }}
+                onVolumeChange={(e) => {
+                  setVolume(e.currentTarget.volume);
+                  setMuted(e.currentTarget.muted);
+                }}
+                onPlay={() => { setPaused(false); bumpHud(true); }}
+                onPause={() => { setPaused(true); setHud(true); }}
+                onEnded={() => { setPaused(true); setHud(true); }}
+              >
+                {trackList.map((track, index) => (
+                  <track key={`${track.file}-${index}`} kind="captions" src={track.url}
+                    srcLang={track.lang || 'ar'} label={track.label || `CC ${index + 1}`}
+                    default={track.default || index === 0} />
+                ))}
+              </video>
+
+              {/* Gesture surface: tap shows controls, double-tap seeks, mouse double-click toggles fullscreen. */}
+              {!loading && (
+                <div
+                  className="absolute inset-0 z-[5] touch-none"
+                  onPointerDown={onSurfaceDown}
+                  onPointerMove={onSurfaceMove}
+                  onPointerUp={onSurfaceUp}
+                  onPointerCancel={cancelSurface}
+                  onPointerLeave={cancelSurface}
+                />
+              )}
+
+              <AnimatePresence>
+                {seekFx && (
+                  <motion.div
+                    key={`${seekFx.side}-${seekFx.total}`}
+                    initial={{ opacity: 0, scale: 0.72 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.9 }}
+                    transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                    className={`pointer-events-none absolute top-1/2 z-[15] flex h-16 w-16 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-white/15 bg-black/55 text-white shadow-[0_0_30px_rgba(220,20,60,.25)] backdrop-blur-md ${seekFx.side === 'left' ? 'left-5' : 'right-5'}`}
+                  >
+                    <span className="text-[10px] font-black tabular-nums">
+                      {seekFx.total > 0 ? '+' : ''}{seekFx.total}s
+                    </span>
+                    {seekFx.side === 'left' ? <RotateCcw size={18} style={{ color: ACCENT }} /> : <RotateCw size={18} style={{ color: ACCENT }} />}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {!loading && paused && (
+                  <motion.button
+                    type="button"
+                    initial={{ opacity: 0, scale: 0.72 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    exit={{ opacity: 0, scale: 0.82 }}
+                    transition={{ type: 'spring', stiffness: 440, damping: 26 }}
+                    whileTap={{ scale: 0.9 }}
+                    onClick={togglePlay}
+                    aria-label={t('smartSource.tapToPlay')}
+                    className="absolute inset-0 z-[12] m-auto flex h-[72px] w-[72px] items-center justify-center rounded-full text-white shadow-[0_18px_45px_-12px_rgba(220,20,60,.9)]"
+                    style={{ background: `${ACCENT}e6` }}
+                  >
+                    <Play size={30} fill="currentColor" className="translate-x-0.5" />
+                  </motion.button>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {(hud || paused) && !loading && (
+                  <motion.div
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.22 }}
+                    className="pointer-events-none absolute inset-0 z-[20]"
+                  >
+                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    <div
+                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-3 pt-8 sm:px-4"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <div className="relative mb-2 flex h-5 items-center">
+                        <div className="relative h-1.5 w-full rounded-full bg-white/20">
+                          <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${Math.max(progress, buffered)}%` }} />
+                          <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${ACCENT}, #ff5a6e)` }} />
+                          <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 4px ${ACCENT}` }} />
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={Math.max(1, total)}
+                          step={0.1}
+                          value={Math.min(now, Math.max(1, total))}
+                          onChange={(e) => seekTo(Number(e.target.value))}
+                          onPointerDown={() => bumpHud(true)}
+                          aria-label={t('videoPlayer.progress')}
+                          aria-valuetext={`${formatClock(now)} / ${formatClock(total)}`}
+                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-1 sm:gap-1.5">
+                        <PlayerButton
+                          label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
+                          onClick={togglePlay}
+                          className="!h-10 !w-10 !border-white/[0.12] !bg-white/[0.1]"
+                        >
+                          {paused
+                            ? <Play size={20} fill={ACCENT} style={{ color: ACCENT }} />
+                            : <Pause size={20} fill={ACCENT} style={{ color: ACCENT }} />}
+                        </PlayerButton>
+                        <PlayerButton label={t('videoPlayer.seekBack10')} onClick={() => seekBy(-10)}>
+                          <SeekBadge forward={false} seconds={10} />
+                        </PlayerButton>
+                        <PlayerButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}>
+                          <SeekBadge forward seconds={10} />
+                        </PlayerButton>
+                        <span className="ms-0.5 flex-shrink-0 rounded-md border border-white/10 bg-white/[0.055] px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/80" dir="ltr">
+                          {formatClock(now)}<span className="mx-0.5 text-white/25">/</span>{formatClock(total)}
+                        </span>
+
+                        <div className="flex-1" />
+
+                        <div className="hidden items-center gap-1 sm:flex">
+                          <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute}>
+                            {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
+                          </PlayerButton>
+                          <input
+                            type="range"
+                            min={0}
+                            max={1}
+                            step={0.05}
+                            value={muted ? 0 : volume}
+                            onChange={(e) => applyVolume(Number(e.target.value))}
+                            aria-label={t('videoPlayer.volume')}
+                            className="h-1 w-16 cursor-pointer"
+                            style={{ accentColor: ACCENT }}
+                          />
+                        </div>
+                        <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute} className="sm:hidden">
+                          {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
+                        </PlayerButton>
+                        <button
+                          type="button"
+                          onClick={cycleSpeed}
+                          aria-label={t('videoPlayer.playbackSpeed')}
+                          className="h-8 flex-shrink-0 rounded-md px-1.5 text-[10px] font-black tabular-nums text-white/85 hover:bg-white/10"
+                        >
+                          {speed}x
+                        </button>
+                        {canPip && (
+                          <PlayerButton label={t('videoPlayer.pip')} onClick={togglePip} active={pip} className="hidden sm:flex">
+                            <PictureInPicture2 size={18} />
+                          </PlayerButton>
+                        )}
+                        <PlayerButton label={t('videoPlayer.fullscreen')} onClick={toggleFullscreen}>
+                          {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
+                        </PlayerButton>
+                      </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              {loading && (
+                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-3 bg-black/55">
+                  <Loader2 size={26} className="animate-spin" style={{ color: ACCENT }} />
+                  <p className="text-xs text-white/65">{t('smartSource.startingPlayer')}</p>
+                </div>
+              )}
+            </div>
           </>
         )}
       </div>

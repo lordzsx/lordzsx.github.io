@@ -8,6 +8,9 @@ import { mangaKind } from './workKind.js';
 export function cardRelease(item, section = 'anime') {
   if (!item) return null;
   const isManga = section === 'manga' || !!mangaKind(item);
+  // A film has no episode/chapter count; showing "1 episode" on every movie
+  // card is misleading (and the dedicated movie card shows runtime instead).
+  if (!isManga && (item.type === 'Movie' || item.type === 'MOVIE' || item.format === 'MOVIE')) return null;
   const latest = isManga
     ? (item.latestChapter ?? item.lastChapter)
     : (item.latestEpisode ?? item.lastEpisode);

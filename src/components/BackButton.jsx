@@ -41,7 +41,7 @@ export default function BackButton() {
       onClick={goBack}
       aria-label={t('backButton.back')}
       title={t('backButton.back')}
-      className="fixed z-[70] grid place-items-center w-9 h-9 rounded-full text-white
+      className="fixed z-[75] grid place-items-center w-9 h-9 rounded-full text-white
                  border border-white/20 bg-black/70 backdrop-blur-md
                  shadow-[0_8px_22px_rgba(0,0,0,0.55)] active:scale-90
                  transition-transform touch-manipulation

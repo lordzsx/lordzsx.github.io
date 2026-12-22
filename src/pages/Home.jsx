@@ -228,7 +228,7 @@ export default function Home() {
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
 
   return (
-    <div className="pb-4" dir={dir}>
+    <div className="mx-auto w-full max-w-[640px] pb-4" dir={dir}>
       <FeaturedHero items={heroItems} />
 
       <div className="page-x pt-4 relative z-10">

@@ -27,10 +27,13 @@ export default function HomeRow({
   const list = items || [];
   const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
 
+  const isMovie = (it) => typeOf(it) === 'anime' && (it.type === 'Movie' || it.type === 'MOVIE' || it.format === 'MOVIE');
+
   const open = (it) => {
     if (onClick) return onClick(it);
     const mid = it.workId || it.mal_id || it.malId;
     if (mid) {
+      if (isMovie(it)) { navigate(`/movies/${mid}`); return; }
       navigate(detailPathFor(typeOf(it), mid), {
         state: { autoTab: it.latestChapter ? 'chapters' : 'episodes' },
       });

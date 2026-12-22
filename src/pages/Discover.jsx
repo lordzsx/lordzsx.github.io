@@ -19,6 +19,7 @@ import { expandSearchTerm } from '../lib/searchAliases';
 import { refineSearchResults, dedupeSearchItems } from '../lib/searchCatalog';
 import { discoverStateFromParams, discoverStateToParams } from '../lib/searchUrl';
 import { useLang } from '../lib/i18n';
+import AutoRetry from '../components/AutoRetry';
 
 // Static (value, labelKey) pairs -- translated with t() at render time.
 const TYPES = [

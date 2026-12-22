@@ -57,6 +57,9 @@ const Seasons = lazy(() => import('./pages/Seasons'));
 const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
 const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
 const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
+const CharactersDirectory = lazy(() => import('./pages/CharactersDirectory'));
+const Movies = lazy(() => import('./pages/Movies'));
+const MovieDetail = lazy(() => import('./pages/MovieDetail'));
 const AccountHub = lazy(() => import('./pages/AccountHub'));
 const LatestReleases = lazy(() => import('./pages/LatestReleases'));
 const News = lazy(() => import('./pages/News'));
@@ -111,17 +114,34 @@ function AuthPages() {
   );
 }
 
-// Opens the page chosen in Settings on a cold launch. If the app is only
-// backgrounded, React Router keeps the current page mounted, so the reader
-// returns exactly where they were without any route replay.
+// Restores the last page on a cold launch, then falls back to the page chosen
+// in Settings. If the app is only backgrounded, React Router keeps the current
+// page mounted, so the reader returns exactly where they were.
+const LAST_ROUTE_KEY = 'zord_last_route';
+
+function restorableRoute(value) {
+  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null;
+  if (/^\/(login|register|forgot-password|reset-password)(\/|$)/.test(value)) return null;
+  // Immersive watch/read URLs reopen the player automatically, which is not
+  // what "return to the same page" should mean after the app was closed.
+  if (/^\/(watch|read)\//.test(value)) return null;
+  return value;
+}
+
 function StartPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => {
     try {
       // Deep links and PWA shortcuts keep their destination; only the app's
-      // own "/" entry point follows the configured start page.
+      // own "/" entry point restores the last page (then the configured start
+      // page when there is no saved page yet).
       if (pathname !== '/') return;
+      const last = restorableRoute(localStorage.getItem(LAST_ROUTE_KEY));
+      if (last && last !== '/') {
+        navigate(last, { replace: true });
+        return;
+      }
       const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
       const map = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
       if (map[start]) navigate(map[start], { replace: true });
@@ -131,8 +151,19 @@ function StartPage() {
 }
 
 function RouteWatcher({ onChange }) {
-  const { pathname } = useLocation();
-  useEffect(() => { onChange(pathname); }, [pathname, onChange]);
+  const { pathname, search } = useLocation();
+  const first = useRef(true);
+  useEffect(() => {
+    onChange(pathname);
+    // The first pass is the cold-launch entry URL ("/"). Saving it before
+    // StartPage reads the saved route would erase the page we want to restore.
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    const route = restorableRoute(`${pathname}${search}`);
+    if (route) { try { localStorage.setItem(LAST_ROUTE_KEY, route); } catch { /* ignore */ } }
+  }, [pathname, search, onChange]);
   return null;
 }
 
@@ -202,6 +233,9 @@ const AuthenticatedApp = () => {
           <Route path="/local" element={<Navigate to="/" replace />} />
           <Route path="/settings" element={<Settings />} />
           <Route path="/character/:id" element={<CharacterDetail />} />
+          <Route path="/characters" element={<CharactersDirectory />} />
+          <Route path="/movies" element={<Movies />} />
+          <Route path="/movies/:id" element={<MovieDetail />} />
           <Route path="/profile" element={<AccountHub />} />
           <Route path="/latest" element={<LatestReleases />} />
           <Route path="/news" element={<News />} />

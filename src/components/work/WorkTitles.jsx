@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, X, Languages } from 'lucide-react';
 import { getTitleInfo } from '@/lib/titleSystem';
@@ -57,15 +59,22 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
         </button>
       )}
 
-      {open && (
-        <div className="fixed inset-0 z-[95] flex items-end sm:items-center justify-center" dir={dir}>
-          <button
-            type="button"
-            aria-label={t('workTitles.close')}
-            className="absolute inset-0 bg-black/75 backdrop-blur-sm"
-            onClick={() => setOpen(false)}
-          />
-          <div className="relative w-full sm:max-w-md max-h-[78vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-[#101010] p-4 pb-6 shadow-2xl">
+      {open && typeof document !== 'undefined' && createPortal(
+        <AnimatePresence>
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[205] flex items-end sm:items-center justify-center" dir={dir}>
+            <button
+              type="button"
+              aria-label={t('workTitles.close')}
+              className="absolute inset-0 bg-black/75 backdrop-blur-sm"
+              onClick={() => setOpen(false)}
+            />
+            <motion.div
+              initial={{ y: 36, opacity: 0, scale: 0.98 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 28, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+              className="relative z-10 w-full sm:max-w-md max-h-[78vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl border border-white/10 bg-[#101010] p-4 pb-6 shadow-2xl">
             <div className="flex items-center justify-between gap-2 mb-3">
               <div className="min-w-0">
                 <p className="text-[13px] font-black text-white">{t('workTitles.allNames')}</p>
@@ -99,8 +108,10 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
                 </button>
               ))}
             </div>
-          </div>
-        </div>
+          </motion.div>
+          </motion.div>
+        </AnimatePresence>,
+        document.body,
       )}
     </div>
   );

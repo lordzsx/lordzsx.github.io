@@ -86,8 +86,12 @@ export default function CharacterDetail() {
       <ImageViewer images={gallery} imageUrl={image} title={nameEn} open={viewer} onClose={() => setViewer(false)} />
       {/* Back */}
       <button
-        onClick={() => navigate(-1)}
-        className="fixed right-4 z-50 w-11 h-11 rounded-full bg-red-600 flex items-center justify-center shadow-lg shadow-red-900/50"
+        onClick={() => {
+          const idx = Number(window.history.state?.idx) || 0;
+          navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
+        }}
+        aria-label={t('characterDetail.back')}
+        className="fixed right-4 z-[75] w-11 h-11 rounded-full bg-red-600 flex items-center justify-center shadow-lg shadow-red-900/50"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <ArrowRight size={20} className="text-white" />

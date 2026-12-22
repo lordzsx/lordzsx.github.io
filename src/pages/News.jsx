@@ -6,6 +6,7 @@ import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import AutoRetry from '../components/AutoRetry';
 
 /**
  * News — anime / manga / movies / games news in Arabic.

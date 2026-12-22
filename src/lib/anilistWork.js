@@ -87,6 +87,25 @@ export async function getWorkBundle(type, malId, { fresh = false, allowStale = f
  * by AniList's own id (the al:<id> side of workId.js). Used by the non-MAL
  * detail page (ExternalWorkDetail.jsx).
  */
+const STAFF_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){
+  staff(sort:[RELEVANCE], perPage:12){ edges{ role node{ id name{ full } image{ large } siteUrl } } }
+} }`;
+
+/** Staff for a work, used as a fallback when Jikan's staff endpoint is busy. */
+export async function getWorkStaff(type, malId) {
+  const d = await gql(STAFF_Q, { id: Number(malId), type: type === 'manga' ? 'MANGA' : 'ANIME' });
+  return (d?.Media?.staff?.edges || [])
+    .filter((edge) => edge?.node?.name?.full)
+    .map((edge) => ({
+      person: {
+        mal_id: edge.node.id,
+        name: edge.node.name.full,
+        images: { jpg: { image_url: edge.node.image?.large || '' } },
+      },
+      positions: edge.role ? [edge.role] : [],
+    }));
+}
+
 export async function getWorkBundleByAniListId(type, aniListId, { fresh = false, allowStale = false } = {}) {
   const key = `zord_al_work_byid_${type}_${aniListId}`;
   if (!fresh) {

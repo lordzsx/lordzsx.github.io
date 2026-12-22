@@ -144,7 +144,7 @@ const isTransient = (err) =>
   err?.name === 'TypeError' || err?.name === 'AbortError' ||
   /failed to fetch|networkerror|load failed/i.test(String(err?.message || ''));
 
-async function gql(query){
+async function gql(query, variables = null){
   return scheduleQuery(async () => {
     for (let attempt = 0; ; attempt++) {
       // Never let a stalled AniList response hang a feed forever.
@@ -154,7 +154,7 @@ async function gql(query){
         const res = await fetch(ANILIST_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-          body: JSON.stringify({ query }),
+          body: JSON.stringify(variables ? { query, variables } : { query }),
           signal: ctrl.signal,
         });
         if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
@@ -508,6 +508,68 @@ async function subPath(base){
   const d = await gql(q);
   const items = (d?.Media?.recommendations?.nodes || []).map(n => normalizeMedia(n.mediaRecommendation)).filter(x => x && x.mal_id);
   return { data: items.map(entry => ({ entry })) };
+}
+
+/** One page of characters for a work (25/page, main roles first, then favourites). */
+export async function anilistCharactersPage({ malId = null, anilistId = null, type = 'anime', page = 1, perPage = 25 } = {}) {
+  const key = Number(anilistId) || Number(malId);
+  if (!key) return { items: [], hasNext: false, total: 0 };
+  const mediaArg = Number(anilistId) ? `id:${Number(anilistId)}` : `idMal:${Number(malId)}`;
+  const mediaType = type === 'manga' ? 'MANGA' : 'ANIME';
+  const q = `query($page:Int,$perPage:Int){ Media(${mediaArg}, type:${mediaType}){ id
+    characters(page:$page, perPage:$perPage, sort:[ROLE, FAVOURITES_DESC]){
+      pageInfo{ hasNextPage currentPage total }
+      edges{ role node{ id name{ full native alternative } image{ large medium } favourites }
+        voiceActors(language:JAPANESE){ name{ full } image{ medium } } }
+    } } }`;
+  const d = await gql(q, { page, perPage });
+  const conn = d?.Media?.characters;
+  const edges = conn?.edges || [];
+  return {
+    total: conn?.pageInfo?.total || edges.length,
+    hasNext: !!conn?.pageInfo?.hasNextPage,
+    items: edges.filter(e => e?.node?.id).map((e) => {
+      const n = e.node;
+      const va = (e.voiceActors || [])[0];
+      return {
+        alId: n.id,
+        malId: null,
+        name: n.name?.full || '',
+        native: n.name?.native || '',
+        alternative: (n.name?.alternative || []).filter(Boolean),
+        image: n.image?.large || n.image?.medium || '',
+        role: e.role === 'MAIN' ? 'main' : 'supporting',
+        favorites: n.favourites || 0,
+        voiceActor: va ? { name: va.name?.full || '', image: va.image?.medium || '' } : null,
+      };
+    }),
+  };
+}
+
+/** Global character directory: popular or newest, optionally searched by name. */
+export async function anilistCharactersDirectory({ page = 1, perPage = 30, search = '', sort = 'FAVOURITES_DESC' } = {}) {
+  const q = `query($page:Int,$perPage:Int,$search:String,$sort:[CharacterSort]){ Page(page:$page, perPage:$perPage){
+    pageInfo{ hasNextPage currentPage lastPage total }
+    characters(search:$search, sort:$sort){ id name{ full native alternative } image{ large medium } favourites gender age }
+  } }`;
+  const variables = { page, perPage, sort: [sort] };
+  if (search) variables.search = search;
+  const d = await gql(q, variables);
+  const nodes = d?.Page?.characters || [];
+  return {
+    total: d?.Page?.pageInfo?.total || nodes.length,
+    hasNext: !!d?.Page?.pageInfo?.hasNextPage,
+    items: nodes.filter(c => c?.id).map(c => ({
+      alId: c.id,
+      name: c.name?.full || '',
+      native: c.name?.native || '',
+      alternative: (c.name?.alternative || []).filter(Boolean),
+      image: c.image?.large || c.image?.medium || '',
+      favorites: c.favourites || 0,
+      gender: c.gender || '',
+      age: c.age || null,
+    })),
+  };
 }
 
 /** AniList character page in Jikan's /characters/{id}/full shape. */

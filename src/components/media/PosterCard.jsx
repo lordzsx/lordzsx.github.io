@@ -54,6 +54,14 @@ export default function PosterCard({
     selectItem && !selectionMode ? () => { if (!ms.active) startMultiSelect(selectItem, selectSection); } : null,
   );
   const label = title || '?';
+  const cardSection = selectSection || librarySection;
+  const isMovieCard = cardSection !== 'manga' && !!(selectItem && (
+    selectItem.type === 'Movie' || selectItem.type === 'MOVIE' || selectItem.format === 'MOVIE'
+  ));
+  const movieDuration = isMovieCard && selectItem?.duration
+    ? String(selectItem.duration).replace(/\s*per ep.*$/i, '').trim()
+    : '';
+  const autoMovieBadge = isMovieCard ? t('movies.badge') : null;
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
@@ -63,7 +71,9 @@ export default function PosterCard({
   // Cards outside Latest have no explicit release prop. Derive the latest
   // chapter/episode (or total count) so every page ends with the same line.
   const autoLatest = release?.number == null ? cardRelease(menuItem, selectSection || librarySection) : null;
-  const detailPath = menuWorkId ? detailPathFor(selectSection, menuWorkId) : null;
+  const detailPath = menuWorkId
+    ? (isMovieCard ? `/movies/${menuWorkId}` : detailPathFor(selectSection, menuWorkId))
+    : null;
   const openInNewTab = () => {
     if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer');
   };
@@ -138,9 +148,9 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {topRight ? (
+          {topRight || autoMovieBadge ? (
             <div className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/80 text-white">
-              {topRight}
+              {topRight || autoMovieBadge}
             </div>
           ) : null}
 
@@ -189,9 +199,9 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {bottomRight ? (
+          {bottomRight || movieDuration ? (
             <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-black leading-none bg-black/80 text-white">
-              {bottomRight}
+              {bottomRight || movieDuration}
             </div>
           ) : null}
 

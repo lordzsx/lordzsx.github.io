@@ -36,7 +36,7 @@ export function useFranchise(type, malId) {
 }
 
 /** Row on the work page: the other medium of the same series (manga ⇄ anime). */
-export function CrossMediaRow({ type, malId, list }) {
+export function CrossMediaRow({ type, list }) {
   const navigate = useNavigate();
   const { t, dir } = useLang();
   const other = (list || []).filter(e => e.type !== type);
@@ -46,7 +46,7 @@ export function CrossMediaRow({ type, malId, list }) {
       <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
       <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
-          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(`/discover/${e.type}/${e.malId}`)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
+          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
             <span className="block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5">
               {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
               <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
@@ -99,7 +99,7 @@ export function FranchiseSection({ type, malId, list }) {
   const { t, dir } = useLang();
   const [timeline, setTimeline] = useState(false);
   if (!list || list.length < 2) return null;
-  const open = (e) => { if (!(e.type === type && e.malId === String(malId))) navigate(`/discover/${e.type}/${e.malId}`); };
+  const open = (e) => { if (!(e.type === type && e.malId === String(malId))) navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`); };
   const isCur = (e) => e.type === type && e.malId === String(malId);
   const ordered = [...list].sort((a, b) =>
     (a.timelineIndex || 9999) - (b.timelineIndex || 9999)

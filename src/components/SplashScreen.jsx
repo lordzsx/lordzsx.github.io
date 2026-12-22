@@ -52,7 +52,9 @@ export default function SplashScreen({ ready = false, onDone }) {
     return () => cancelAnimationFrame(raf);
   }, []);
 
-  const stage = pct < 30 ? t('splash.stage.ui') : pct < 65 ? t('splash.stage.sync') : pct < 100 ? t('splash.stage.data') : t('splash.stage.ready');
+  const stageIndex = pct < 30 ? 0 : pct < 65 ? 1 : pct < 100 ? 2 : 3;
+  const stage = t(['splash.stage.ui', 'splash.stage.sync', 'splash.stage.data', 'splash.stage.ready'][stageIndex]);
+  const readyNow = pct >= 100;
   const ringAngle = (pct / 100) * Math.PI * 2 - Math.PI / 2;
   const ringHeadX = 374 + 250 * Math.cos(ringAngle);
   const ringHeadY = 311 + 220 * Math.sin(ringAngle);
@@ -60,13 +62,11 @@ export default function SplashScreen({ ready = false, onDone }) {
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.24, ease: [0.22, 1, 0.36, 1] } }}
-      style={{
-        position: 'fixed', inset: 0, zIndex: 9999, background: '#000',
-        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
-        gap: 16, overflow: 'hidden',
-      }}
-      role="progressbar" aria-valuemin={1} aria-valuemax={100} aria-valuenow={pct} aria-label={t('splash.loadingAria')}
+      exit={{ opacity: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
+      className="zord-splash"
+      role="status"
+      aria-live="polite"
+      aria-label={t('splash.loadingAria')}
     >
       <style>{`
         @keyframes zord-logo-breathe {
@@ -98,6 +98,8 @@ export default function SplashScreen({ ready = false, onDone }) {
           .zord-loading-text { margin-top: 6px !important; font-size: 11px !important; }
           .zord-stage { margin-top: 4px !important; font-size: 10px !important; }
           .zord-note { margin-top: 4px !important; font-size: 9px !important; }
+          .zord-topline { width: min(90vw, 500px) !important; }
+          .zord-steps { margin-top: 5px !important; }
         }
       `}</style>
 
@@ -188,16 +190,27 @@ export default function SplashScreen({ ready = false, onDone }) {
           <div style={{ flex: 1, height: 2, background: 'linear-gradient(270deg, rgba(255,20,45,0) 0%, rgba(255,20,45,.18) 45%, #ff2b3d 100%)', boxShadow: '0 0 12px rgba(255,35,55,.85)' }} />
         </div>
 
-        <div className="zord-loading-text" dir="ltr" style={{
-          marginTop: 12, textAlign: 'center', color: 'rgba(255,255,255,.58)',
-          fontSize: 13, fontWeight: 800, letterSpacing: '0.42em',
-          fontFamily: 'system-ui, sans-serif', animation: 'zord-loading-glow 2.2s ease-in-out infinite',
+        <div className="zord-progress-rail" role="progressbar" aria-valuemin={1} aria-valuemax={100}
+          aria-valuenow={pct} aria-label={t('splash.loadingAria')}>
+          <span className="zord-progress-fill" style={{ width: `${pct}%` }} />
+          <span className="zord-progress-head" style={{ left: `${pct}%` }} />
+        </div>
+        <div className="zord-steps" aria-hidden="true">
+          {[0, 1, 2, 3].map((i) => (
+            <span key={i} className={`zord-step${i < stageIndex ? ' is-done' : i === stageIndex ? ' is-current' : ''}`} />
+          ))}
+        </div>
+
+        <div className="zord-loading-text" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{
+          marginTop: 10, textAlign: 'center', color: readyNow ? 'rgba(120,255,170,.85)' : 'rgba(255,255,255,.58)',
+          fontSize: 12, fontWeight: 800, letterSpacing: lang === 'ar' ? '0.12em' : '0.42em',
+          fontFamily: 'system-ui, sans-serif', animation: readyNow ? 'none' : 'zord-loading-glow 2.2s ease-in-out infinite',
         }}>
-          LOADING...
+          {readyNow ? (lang === 'ar' ? 'اكتمل التحميل' : 'READY') : (lang === 'ar' ? 'جارٍ التحميل' : 'LOADING...')}
         </div>
 
         <div className="zord-stage" key={stage} dir={dir} style={{
-          marginTop: 8, textAlign: 'center', color: 'rgba(255,255,255,.30)',
+          marginTop: 6, textAlign: 'center', color: 'rgba(255,255,255,.30)',
           fontSize: 11, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
           animation: 'zord-stage-in .35s ease-out',
         }}>

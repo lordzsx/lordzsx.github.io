@@ -28,6 +28,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
   if (!item) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
   const kind = type === 'manga' ? mangaKind(item) : null;
+  const isMovie = type === 'anime' && (item.type === 'Movie' || item.type === 'MOVIE' || item.format === 'MOVIE');
   const workId = item.workId || item.mal_id || item.malId;
   return (
     <PosterCard
@@ -48,7 +49,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       libraryId={workId}
       librarySection={type}
       onClick={onClick || (() => {
-        if (workId) { navigate(detailPathFor(type, workId)); return; }
+        if (workId) { navigate(isMovie ? `/movies/${workId}` : detailPathFor(type, workId)); return; }
         if (item.aniListId) navigate(`/discover/${type}/al/${item.aniListId}`);
       })}
     />

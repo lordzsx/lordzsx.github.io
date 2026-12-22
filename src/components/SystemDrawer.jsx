@@ -3,7 +3,7 @@ import CommunityLinks from '@/components/community/CommunityLinks';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
-  X, ChevronLeft, Flame, Shield, Users, Info, LogOut,
+  X, ChevronLeft, Flame, Shield, Users, Info, LogOut, Film,
   Settings as SettingsIcon, Languages, Heart, Bell, Newspaper,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
@@ -18,6 +18,13 @@ import BrandLogo from '@/components/BrandLogo';
 // The drawer only adds the pages those bars do not show, so a page never
 // appears twice in the navigation.
 const GROUPS = [
+  {
+    titleKey: 'drawer.group.browse',
+    items: [
+      { path: '/characters', icon: Users, labelKey: 'drawer.nav.characters', subKey: 'drawer.nav.characters.sub' },
+      { path: '/movies', icon: Film, labelKey: 'drawer.nav.movies', subKey: 'drawer.nav.movies.sub' },
+    ],
+  },
   {
     titleKey: 'drawer.group.library',
     items: [

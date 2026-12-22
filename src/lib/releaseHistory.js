@@ -11,6 +11,128 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.21.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'قسم أفلام متكامل: صفحة أفلام ببطاقات سينمائية، وصفحة فيلم مستقلة تماماً عن صفحة العمل بكل معلومات الفيلم والإعلان وطاقم العمل.',
+      en: 'A complete Movies section with cinematic cards and a standalone film page, separate from the work page, with film facts, trailer and staff.',
+    },
+    features: {
+      ar: [
+        'صفحة «الأفلام» جديدة في قسم اكتشف داخل قائمة البرغر، تعرض أفلام الأنمي فقط.',
+        'بطاقات أفلام خاصة: شارة «فيلم»، التقييم، المدّة، السنة والاستوديو، مع زر تشغيل يظهر عند المرور.',
+        'بحث عن الأفلام، وترتيب حسب الأكثر شعبية أو الأعلى تقييماً أو الأحدث، وفلترة حسب السنة والنوع.',
+        'تمرير لا نهائي مع هيكل تحميل، حالة خطأ وإعادة محاولة، ورسالة نهاية النتائج.',
+        'صفحة فيلم مستقلة تماماً على /movies/:id: بلا تبويبات عمل وبلا قسم حلقات؛ فقط الفيلم وزر «شاهد الفيلم» والمدّة وتاريخ العرض والاستوديو والنوع والتقييم.',
+        'صفحة الفيلم تعرض الإعلان الرسمي وطاقم العمل، إضافة إلى الشخصيات والإحصائيات والأعمال المرتبطة، بدون تبويب حلقات.',
+        'بطاقات الأفلام المشتركة في بقية الصفحات تعرض الآن شارة «فيلم» والمدّة بدل «الحلقات 1».',
+      ],
+      en: [
+        'A new Movies page under Explore in the hamburger menu, restricted to anime films.',
+        'Dedicated film cards with a Movie badge, score, runtime, year and studio, plus a play affordance on hover.',
+        'Movie search, Most popular / Highest rated / Newest sorting, and year/genre filters.',
+        'Infinite scrolling with loading skeletons, a retryable error state and an end-of-results message.',
+        'A fully standalone film page at /movies/:id with no work tabs or episodes section: just the film, Watch the movie, runtime, release date, studio, format and rating.',
+        'Movie pages include the official trailer and staff, alongside characters, stats and related works, with no episodes tab.',
+        'Shared work cards now show a Movie badge and runtime instead of the misleading “1 episode”.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'إخفاء تبويب الحلقات من صفحات الأفلام وإظهار معلومات الفيلم المناسبة بدلاً منها.',
+        'إضافة Fallback لطاقم العمل من AniList عندما يكون Jikan مشغولاً.',
+        'إصلاح استعلام شخصيات AniList حتى تظهر شخصيات الفيلم بشكل صحيح.',
+      ],
+      en: [
+        'Removed the episodes tab from movie pages and replaced episode facts with film-specific information.',
+        'Added an AniList staff fallback when Jikan is busy.',
+        'Fixed the AniList character query so film characters load correctly.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
+    version: '2.20.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'صفحة شخصيات جديدة في قائمة البرغر بنظام استكشف: بحث فوري، ترتيب، فلترة حسب الجنس، وتمرير لا نهائي لشخصيات الأنمي والمانجا.',
+      en: 'A new discover-style Characters page in the hamburger menu with live search, sorting, gender filters and infinite scrolling for anime and manga characters.',
+    },
+    features: {
+      ar: [
+        'صفحة «الشخصيات» جديدة تظهر في قسم اكتشف داخل قائمة البرغر.',
+        'بطاقات شخصيات متجاوبة مع الصورة والاسم الأصلي والجنس وعدد المفضلات، وتحميل الصور بشكل مؤجل.',
+        'بحث بالاسم من خادم AniList مع تأخير قصير، وترتيب حسب الأكثر شهرة أو الأحدث.',
+        'فلترة حسب الجنس (ذكر/أنثى/غير ثنائي) مع لوحة فلترة شبيهة بصفحة استكشف.',
+        'تمرير لا نهائي مع هيكل تحميل، حالة خطأ وإعادة محاولة، ورسالة نهاية النتائج.',
+        'الضغط على أي شخصية يفتح صفحة تفاصيلها، مع حفظ موضع التمرير عند العودة.',
+      ],
+      en: [
+        'A new Characters page, available under Explore in the hamburger menu.',
+        'Responsive character cards with image, native name, gender and favourites, with lazy-loaded images.',
+        'Server-side AniList name search with debounce, plus Most popular / Newest sorting.',
+        'Gender filters (Male/Female/Non-binary) in a discover-style filter sheet.',
+        'Infinite scrolling with loading skeletons, a retryable error state and an end-of-results message.',
+        'Tapping a character opens its detail page, and the scroll position is restored on return.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'إصلاح استعلام شخصيات العمل في AniList الذي كان يطلب حقلاً غير موجود (idMal) وحقلاً غير موجود على الحافة (favourites)، ما كان قد يجعل تبويب الشخصيات فارغاً.',
+        'ربط شخصيات AniList بأرقام MAL المتاحة بالاسم عند الإمكان، للحفاظ على ترجمة النبذة عند الطلب.',
+      ],
+      en: [
+        'Fixed the work characters AniList query, which requested a missing Character.idMal field and a non-existent edge favourites field; this could leave the characters tab empty.',
+        'Matched AniList characters to available MAL ids by name where possible, preserving on-demand bio translation.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
+    version: '2.19.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'شخصيات أسرع وأخف مع تحميل تدريجي وبحث وفلاتر وترجمة عند الطلب، وإصلاح تعطّل صفحة العمل الذي كان يعطّل الأغلفة والأسماء وزر الرجوع.',
+      en: 'Faster, lighter characters with infinite loading, search, filters and on-demand translation, plus a work-page crash fix that broke covers, alternate names and back navigation.',
+    },
+    features: {
+      ar: [
+        'تبويب الشخصيات يجلب 25 شخصية في الصفحة من AniList مرتبة حسب الدور ثم المفضلة، مع تمرير لا نهائي وزر احتياطي للمزيد.',
+        'كل صور الشخصيات تُحمّل بشكل مؤجل وتظهر بطاقات هيكلية متحركة أثناء التحميل.',
+        'بحث فوري في الشخصيات المحمّلة بالاسم الإنجليزي أو الأصلي أو الأسماء البديلة، مع فلاتر الكل/رئيسية/ثانوية.',
+        'فتح شخصية يعرض نافذة تفاصيل منفصلة مع النبذة ومؤدي الصوت وعدد المفضلات، دون مغادرة صفحة العمل.',
+        'ترجمة نبذة الشخصية المفتوحة فقط إلى العربية عند الطلب، مع تخزينها في sessionStorage لهذه الجلسة فقط.',
+        'صفحة العمل الرئيسية أصبحت في منتصف الشاشة على سطح المكتب بعرض مطابق لتجربة الجوال.',
+      ],
+      en: [
+        'The characters tab now loads 25 characters per page from AniList, sorted by role and favourites, with smooth infinite scroll and a fallback load-more button.',
+        'All character images load lazily and animated skeleton cards fill the grid while a page is loading.',
+        'Live search across loaded characters by English, native or alternate names, plus All/Main/Supporting filter pills.',
+        'Opening a character shows a dedicated detail sheet with bio, voice actor and favourites without leaving the work page.',
+        'Only the opened character bio is translated to Arabic on demand, cached in sessionStorage for the current session only.',
+        'The work home page is now centred on desktop at the same width as the mobile experience.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'إصلاح تعطّل صفحة العمل عند ظهور شاشة إعادة المحاولة بسبب مكوّن AutoRetry غير المستورد؛ كان ذلك يفرّغ الصفحة ويجعل أزرار الأغلفة والأسماء والرجوع تبدو بلا استجابة.',
+        'أغلفة العمل وقائمة كل الأسماء تفتح الآن في طبقة عائمة فوق كل الواجهة، مع تمرير وأبعاد صحيحة على الجوال وسطح المكتب.',
+        'زر الرجوع في صفحة العمل يقع فوق الهيدر ويعود للصفحة السابقة فوراً، مع العودة للرئيسية عند فتح الصفحة مباشرة.',
+        'الخروج من الموقع والعودة إليه يستعيد آخر صفحة وموضع التمرير بدل العودة إلى أعلى الرئيسية.',
+      ],
+      en: [
+        'Fixed a work-page crash when the retry screen rendered because AutoRetry was never imported; this blanked the page and made the covers, names and back buttons appear unresponsive.',
+        'Work covers and the every-name sheet now open in a portal above the whole UI, with correct sizing and scrolling on mobile and desktop.',
+        'The work-page back button now sits above the header and returns immediately, falling back to home when the page was opened directly.',
+        'Leaving and reopening the site restores the last page and scroll position instead of jumping to the top of Home.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.18.0',
     date: '2026-12-19',
     status: 'published',

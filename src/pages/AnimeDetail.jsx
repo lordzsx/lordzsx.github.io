@@ -38,14 +38,14 @@ const OverlayFallback = ({ onClose }) => <OverlayLoading onClose={onClose} />;
 const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
 
 /** Text + artwork for the share card of a work page. */
-function buildShareOpts({ item, bundle, type, id, isAnime, t }) {
+function buildShareOpts({ item, bundle, type, id, isAnime, t, path }) {
   const score = item.score ? `⭐ ${Number(item.score).toFixed(1)}` : '';
   const count = isAnime
     ? (item.episodes ? t('animeDetail.share.episodesCount', { n: item.episodes }) : '')
     : (item.chapters ? t('animeDetail.share.chaptersCount', { n: item.chapters }) : '');
   return {
     title: getDisplayTitle(item),
-    url: `${window.location.origin}/discover/${type}/${id}`,
+    url: `${window.location.origin}${path || `/discover/${type}/${id}`}`,
     imageUrl: bundle?.coverImage?.extraLarge || getBestImage(item.images),
     kindLabel: isAnime ? t('animeDetail.share.kindAnime') : t('animeDetail.share.kindManga'),
     meta: [score, count].filter(Boolean).join(' • '),
@@ -70,8 +70,9 @@ import EpisodeList from '../components/work/EpisodeList';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
+import AutoRetry from '../components/AutoRetry';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
-import { getWorkBundle, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
+import { getWorkBundle, getWorkStaff, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
 import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
@@ -137,14 +138,14 @@ const routeNumber = (value) => {
   return Number.isFinite(n) && n >= 0 ? n : null;
 };
 
-export default function AnimeDetail({ immersive = null }) {
+export default function AnimeDetail({ immersive = null, cinema = false }) {
   const params = useParams();
-  const type = immersive ? (immersive === 'read' ? 'manga' : 'anime') : params.type;
+  const type = immersive ? (immersive === 'read' ? 'manga' : 'anime') : cinema ? 'anime' : params.type;
   const id = params.id;
   const navigate = useNavigate();
   const location = useLocation();
   const isAnime = type === 'anime';
-  const detailPath = `/discover/${type}/${id}`;
+  const detailPath = cinema ? `/movies/${id}` : `/discover/${type}/${id}`;
   const { user } = useAuth();
   const { t, dir, lang } = useLang();
   const deepParams = new URLSearchParams(location.search);
@@ -159,6 +160,7 @@ export default function AnimeDetail({ immersive = null }) {
     deepEpisodeOpened.current = false;
     deepChapterOpened.current = false;
   }, [id, type, deepEpisode, deepChapter]);
+
 
   // Back/close from /read or /watch must tear down the overlay even when the
   // browser restored the detail page without remounting this component.
@@ -190,6 +192,7 @@ export default function AnimeDetail({ immersive = null }) {
   const [item, setItem]                     = useState(null);
   const [blocked, setBlocked]               = useState(false);
   const [characters, setCharacters]         = useState([]);
+  const [staff, setStaff]                   = useState([]);
   const [loading, setLoading]               = useState(true);
   const [isFav, setIsFav]                   = useState(() => isFavorite(`mal_${id}`, type));
   const [notifOn, setNotifOn]               = useState(() => isNotifEnabled(`mal_${id}`, type));
@@ -230,6 +233,15 @@ export default function AnimeDetail({ immersive = null }) {
   const [imageViewerStart, setImageViewerStart] = useState(0);
   const [coversOpen, setCoversOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
+  const isMovie = isAnime && (item?.type === 'Movie' || bundle?.format === 'MOVIE');
+
+  useEffect(() => {
+    if (cinema && isMovie && activeTab === 'episodes') setActiveTab('overview');
+  }, [cinema, isMovie, activeTab]);
+
+  useEffect(() => {
+    if (!cinema && !immersive && isMovie) navigate(`/movies/${id}`, { replace: true });
+  }, [cinema, immersive, isMovie, id, navigate]);
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
   const [seasonNumber, setSeasonNumber]     = useState(null);   // anime season number (for finale labels)
@@ -243,7 +255,6 @@ export default function AnimeDetail({ immersive = null }) {
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
   // ── Manga reader state ──────────────────────────────────────────────────────
-  const [mdxId, setMdxId]                   = useState(null);      // MangaDex UUID
   const [mdxTitle, setMdxTitle]             = useState('');        // MangaDex's popular English title
   const [mdxChapters, setMdxChapters]       = useState([]);
   const [mdxStatus, setMdxStatus]           = useState(null);     // MangaDex: ongoing / completed / hiatus / cancelled
@@ -290,6 +301,7 @@ export default function AnimeDetail({ immersive = null }) {
     setLoading(true);
     setActiveTab(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
     setCharacters([]);
+    setStaff([]);
     setSynopsisExpanded(false);
     setIsFav(isFavorite(`mal_${id}`, type));
     setNotifOn(isNotifEnabled(`mal_${id}`, type));
@@ -348,6 +360,16 @@ export default function AnimeDetail({ immersive = null }) {
         // Characters + relations only AFTER the main item is on screen — the
         // hero never waits behind secondary requests.
         getWorkCharacters(type, id).then(setCharacters).catch(() => {});
+        if (isAnime && data?.type === 'Movie') {
+          jikanGet(`/anime/${id}/staff`)
+            .then(j => {
+              const rows = (j?.data || []).slice(0, 8);
+              if (rows.length) setStaff(rows);
+              else return getWorkStaff('anime', id).then(setStaff);
+              return null;
+            })
+            .catch(() => getWorkStaff('anime', id).then(setStaff).catch(() => {}));
+        }
         jikanGet(`/${type}/${id}/relations`).then(j => setRelations(Array.isArray(j?.data) ? j.data : [])).catch(() => {});
 
 
@@ -892,10 +914,10 @@ export default function AnimeDetail({ immersive = null }) {
     const c = getContinueFor('manga', String(id));
     const i = c ? readingList.findIndex(x => x.id === c.chapterId || (x.chapter != null && String(x.chapter) === String(c.number))) : -1;
     openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0);
-  }, [readingList]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [readingList]);
   const onPrimary = () => {
     if (isAnime) {
-      setActiveTab('episodes');
+      if (!isMovie) setActiveTab('episodes');
       openEpisode(contAll?.number != null ? contAll.number : 1);
       return;
     }
@@ -1038,7 +1060,7 @@ export default function AnimeDetail({ immersive = null }) {
   // opens the share sheet instantly with the image attached.
   useEffect(() => {
     if (!item?.title) return undefined;
-    const timer = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime, t })); } catch { /* ignore */ } }, 1500);
+    const timer = setTimeout(() => { try { prepareShareCard(buildShareOpts({ item, bundle, type, id, isAnime, t, path: detailPath })); } catch { /* ignore */ } }, 1500);
     return () => clearTimeout(timer);
   }, [item, bundle, type, id, isAnime, t]);
 
@@ -1157,8 +1179,6 @@ export default function AnimeDetail({ immersive = null }) {
   const image = bundle?.coverImage?.extraLarge || getBestImage(item.images);
   const gallery = [...new Set([image, ...pictures].filter(Boolean))];
   const studios = item.studios?.map(s => s.name) || item.authors?.map(a => a.name) || [];
-  const mainChars    = characters.filter(c => c.role === 'Main');
-  const supportChars = characters.filter(c => c.role === 'Supporting');
   // Arabic first (cached or freshly translated), fallback to English
   const originalSynopsis = item.synopsis || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
   const isArabic = lang === 'ar';
@@ -1189,7 +1209,7 @@ export default function AnimeDetail({ immersive = null }) {
 
   const TABS = [
     { key: 'overview',   label: t('animeDetail.tabs.overview'), icon: Info },
-    ...(isAnime  ? [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }] : []),
+    ...(isAnime && !isMovie ? [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }] : []),
     ...(!isAnime ? [{ key: 'chapters', label: t('animeDetail.tabs.chapters'), icon: BookOpen }] : []),
     { key: 'characters', label: t('animeDetail.tabs.characters'), icon: Users },
     { key: 'stats',      label: t('animeDetail.tabs.stats'), icon: BarChart3 },
@@ -1206,7 +1226,7 @@ export default function AnimeDetail({ immersive = null }) {
       <button
         onClick={async () => {
           if (!item) return;
-          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime, t }));
+          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime, t, path: detailPath }));
           if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
         }}
         aria-label={t('animeDetail.aria.share')}
@@ -1215,7 +1235,15 @@ export default function AnimeDetail({ immersive = null }) {
       >
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
       </button>
-      <button onClick={() => navigate(-1)} className={`fixed right-4 z-50 p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`} style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+      <button
+        onClick={() => {
+          const idx = Number(window.history.state?.idx) || 0;
+          navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
+        }}
+        aria-label={t('animeDetail.back')}
+        className={`fixed right-4 z-[75] p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`}
+        style={{ top: 'calc(var(--safe-top) + 12px)' }}
+      >
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
       </button>
 
@@ -1293,8 +1321,18 @@ export default function AnimeDetail({ immersive = null }) {
                   const k = !isAnime ? mangaKind(item) : null;
                   return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item, lang)}</span>;
                 })()}
-                {isAnime && item.season && item.year && (
+                {isAnime && !isMovie && item.season && item.year && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
+                )}
+                {isMovie && item.duration && (
+                  <span className="flex items-center gap-1 text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">
+                    <Clock3 size={10} /> {typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(/\s*per ep.*$/i, '')}
+                  </span>
+                )}
+                {isMovie && item.aired?.from && (
+                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">
+                    {String(item.aired.from).slice(0, 10)}
+                  </span>
                 )}
                 {!isAnime && yearOf(item.published?.from) && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">{yearOf(item.published?.from)}</span>
@@ -1312,7 +1350,7 @@ export default function AnimeDetail({ immersive = null }) {
                 className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
-                  {hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
+                  {isMovie ? t('animeDetail.primary.watchMovie') : hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
                   {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
                 </span>
                 {contAll?.pages > 0 && (
@@ -1434,11 +1472,67 @@ export default function AnimeDetail({ immersive = null }) {
               )}
             </div>
 
+            {isMovie && bundle?.trailer?.id && bundle?.trailer?.site === 'youtube' && (
+              <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                  <Film size={13} /> {t('animeDetail.trailer.title')}
+                </p>
+                <button type="button" onClick={() => window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(bundle.trailer.id)}`, '_blank', 'noopener,noreferrer')}
+                  className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
+                  <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
+                    className="aspect-video w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white backdrop-blur-sm">
+                      <PlayCircle size={22} fill="rgba(255,255,255,0.15)" />
+                    </span>
+                  </span>
+                  <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-[11px] font-black text-white">
+                    {t('animeDetail.trailer.watch')}
+                  </span>
+                </button>
+              </div>
+            )}
+
+            {isMovie && staff.length > 0 && (
+              <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                  <Users size={13} /> {t('animeDetail.staff.title')}
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                  {staff.map((person, index) => (
+                    <div key={`${person.person?.mal_id || index}`} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.025] p-2">
+                      {person.person?.images?.jpg?.image_url ? (
+                        <img src={person.person.images.jpg.image_url} alt="" loading="lazy"
+                          className="h-9 w-9 flex-shrink-0 rounded-full object-cover" />
+                      ) : (
+                        <span className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full bg-white/10 text-xs font-black text-white/50">
+                          {person.person?.name?.charAt(0)}
+                        </span>
+                      )}
+                      <span className="min-w-0">
+                        <span className="block truncate text-[10.5px] font-bold text-white/85">{person.person?.name}</span>
+                        <span className="mt-0.5 block truncate text-[9px] text-muted-foreground">{(person.positions || []).join('، ')}</span>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* 2. Information */}
             <div>
               <p className="text-xs font-bold text-red-400 mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
-                {(isAnime ? [
+                {(isMovie ? [
+                  { icon: Film,          label: t('animeDetail.info.type'),        value: typeLabelAr(item, lang) },
+                  { icon: CalendarDays,  label: t('animeDetail.info.releaseDate'), value: item.aired?.from ? String(item.aired.from).slice(0, 10) : (item.year ? String(item.year) : null) },
+                  { icon: Clock3,        label: t('animeDetail.info.runtime'),     value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(/\s*per ep.*$/i, '')) : null },
+                  { icon: Clapperboard,  label: t('animeDetail.info.studio'),      value: studios.join(', ') || null },
+                  { icon: BookOpen,      label: t('animeDetail.info.source'),      value: item.source },
+                  { icon: ShieldHalf,    label: t('animeDetail.info.rating'),      value: item.rating },
+                  { icon: Trophy,        label: t('animeDetail.info.rank'),        value: item.rank ? `#${item.rank}` : null },
+                  { icon: MessageCircle, label: t('animeDetail.info.members'),     value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
+                ] : isAnime ? [
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
                   { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
                   { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
@@ -1583,7 +1677,7 @@ export default function AnimeDetail({ immersive = null }) {
         )}
 
         {/* ── CHARACTERS ── */}
-        {activeTab === 'characters' && <CharactersTab type={type} malId={id} characters={characters} item={item} />}
+        {activeTab === 'characters' && <CharactersTab type={type} malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={characters} />}
 
         {/* ── STATISTICS ── */}
         {activeTab === 'stats' && <WorkStats type={type} malId={id} item={item} />}
@@ -1717,45 +1811,5 @@ export default function AnimeDetail({ immersive = null }) {
 
 
     </div>
-  );
-}
-
-function InfiniteSentinel({ onHit }) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ob = new IntersectionObserver((es) => { if (es[0].isIntersecting) onHit(); }, { rootMargin: '700px' });
-    ob.observe(el);
-    return () => ob.disconnect();
-  }, [onHit]);
-  return <div ref={ref} className="h-6" />;
-}
-
-function CharCard({ c }) {
-  const navigate = useNavigate();
-  const { t } = useLang();
-  const char = c.character;
-  const va = c.voice_actors?.find(v => v.language === 'Japanese');
-  const isMain = c.role === 'Main';
-  return (
-    <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} whileTap={{ scale: 0.97 }}
-      onClick={() => navigate(`/character/${char.mal_id}`)}
-      className="flex gap-2.5 p-2.5 rounded-xl bg-[#161616] border border-white/5 cursor-pointer hover:border-white/15 hover:bg-[#1d1d1d] transition-all"
-    >
-      <div className="relative w-12 h-14 flex-shrink-0 rounded-lg overflow-hidden bg-muted/20 ring-1 ring-white/5">
-        {char.images?.jpg?.image_url
-          ? <img decoding="async" src={char.images.jpg.image_url} alt={char.name} className="w-full h-full object-cover" loading="lazy" />
-          : <div className="w-full h-full flex items-center justify-center"><span className="text-muted-foreground/30 text-lg font-bold">{char.name?.charAt(0)}</span></div>
-        }
-      </div>
-      <div className="flex-1 min-w-0 text-right">
-        <p className="text-xs font-bold text-foreground line-clamp-1">{char.name}</p>
-        <span className={`inline-block text-[9.5px] font-bold px-1.5 py-0.5 rounded-full mt-1 ${isMain ? 'bg-red-500/15 text-red-400' : 'bg-white/10 text-muted-foreground'}`}>
-          {isMain ? t('animeDetail.charCard.main') : t('animeDetail.charCard.support')}
-        </span>
-        {va && <p className="text-[10px] text-muted-foreground mt-1 line-clamp-1">{va.person?.name}</p>}
-      </div>
-    </motion.div>
   );
 }
