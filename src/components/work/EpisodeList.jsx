@@ -2,11 +2,13 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpDown, Bell, Check, CheckCheck, Clapperboard, ExternalLink, Eye, EyeOff,
-  LayoutGrid, List, ListChecks, Loader2, Play, RotateCcw, Search, Sparkles, X,
+  LayoutGrid, List, ListChecks, Loader2, Play, RotateCcw, Search, Sparkles, Tag, X,
 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
 import { labelText } from '@/lib/releaseLabels';
+import { getCustomLabelMap, setCustomLabel, removeCustomLabel, mergeLabelMaps, LABELS_EVENT } from '@/lib/customLabels';
+import LabelEditor from './LabelEditor';
 import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 
@@ -15,6 +17,7 @@ const LABEL_TONE = {
   finale: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
   promo: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
   special: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+  custom: 'bg-primary/15 text-primary border-primary/35',
 };
 
 const PAGE_SIZE = 36;
@@ -100,7 +103,7 @@ function Stat({ label, value, tone = 'default' }) {
  * available from 1 → latest, with official titles and thumbnails when known.
  */
 export default function EpisodeList({
-  malId, aired, titles = {}, labels = {}, current, onPlay,
+  malId, aired, titles = {}, labels = {}, current, onPlay, workKey = '',
   sourceLoading = false, sourceStatus = '', onRetrySources,
   availability = null, onOfficial = null, onNotify = null,
 }) {
@@ -121,7 +124,11 @@ export default function EpisodeList({
   });
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkNum, setBulkNum] = useState('');
+  const [customLabels, setCustomLabels] = useState(() => getCustomLabelMap('episode', workKey || malId));
+  const [editing, setEditing] = useState(null);
   const sentinel = useRef(null);
+  const labelMap = useMemo(() => mergeLabelMaps(new Map(Object.entries(labels || {})), customLabels), [labels, customLabels]);
+  const labelFor = (n) => labelMap.get(String(n)) || null;
   const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
 
   useEffect(() => {
@@ -170,11 +177,24 @@ export default function EpisodeList({
       if (filter === 'unwatched' && seen) return false;
       if (noFiller && fillerSet.has(n)) return false;
       if (!needle) return true;
-      return String(n).startsWith(needle) || (titles[n]?.title || jikanTitles[n] || '').toLowerCase().includes(needle);
+      return String(n).startsWith(needle) || (titles[n]?.title || jikanTitles[n] || '').toLowerCase().includes(needle)
+        || (labelFor(n) ? labelText(labelFor(n), lang).toLowerCase().includes(needle) : false);
     });
-  }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks]);
+  }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks, labelMap, lang]);
 
   useEffect(() => { setShown(PAGE_SIZE); }, [q, filter, noFiller, desc]);
+
+  useEffect(() => {
+    const key = workKey || malId;
+    setCustomLabels(getCustomLabelMap('episode', key));
+    const onLabels = (e) => {
+      if (!e.detail || (String(e.detail.workKey ?? '') === String(key ?? '') && e.detail.unit === 'episode')) {
+        setCustomLabels(getCustomLabelMap('episode', key));
+      }
+    };
+    window.addEventListener(LABELS_EVENT, onLabels);
+    return () => window.removeEventListener(LABELS_EVENT, onLabels);
+  }, [workKey, malId]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -211,7 +231,6 @@ export default function EpisodeList({
   const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
   const availabilityFor = (n) => availability?.get?.(n) || availability?.[n] || null;
   const epTitle = (n) => titles[n]?.title || jikanTitles[n] || '';
-  const labelFor = (n) => labels[n] || null;
 
   const changeView = (next) => {
     setView(next);
@@ -315,8 +334,13 @@ export default function EpisodeList({
             )}
           </div>
         </button>
-        <div className="absolute end-2 top-2 z-10">
+        <div className="absolute end-2 top-2 z-10 flex flex-col items-center gap-1">
           {markButton(n, seen, 'h-6 w-6')}
+          <button type="button" onClick={() => setEditing({ number: n, value: customLabels.get(String(n)) ? labelText(customLabels.get(String(n)), lang) : '' })}
+            aria-label={t('labels.edit')} title={t('labels.edit')}
+            className="grid h-6 w-6 place-items-center rounded-full border border-white/15 bg-black/45 text-white/55 backdrop-blur-sm hover:text-primary">
+            <Tag size={10} />
+          </button>
         </div>
         {a?.state === 'official' && a.officialUrl && (
           <button type="button" onClick={() => openOfficial(a.officialUrl)} aria-label={t('episodeList.watchOfficial')} title={t('episodeList.watchOfficial')}
@@ -378,6 +402,11 @@ export default function EpisodeList({
               <Bell size={12} />
             </button>
           )}
+          <button type="button" onClick={() => setEditing({ number: n, value: customLabels.get(String(n)) ? labelText(customLabels.get(String(n)), lang) : '' })}
+            aria-label={t('labels.edit')} title={t('labels.edit')}
+            className="grid h-7 w-7 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/40 transition-colors hover:text-primary">
+            <Tag size={11} />
+          </button>
           {markButton(n, seen, 'h-7 w-7')}
         </div>
       </motion.div>
@@ -631,6 +660,15 @@ export default function EpisodeList({
         </motion.button>
       )}
       <div ref={sentinel} className="h-4" />
+      <LabelEditor
+        open={!!editing}
+        unit="episode"
+        number={editing?.number}
+        value={editing?.value || ''}
+        onSave={(text) => setCustomLabel('episode', workKey || malId, editing?.number, text)}
+        onRemove={() => removeCustomLabel('episode', workKey || malId, editing?.number)}
+        onClose={() => setEditing(null)}
+      />
     </section>
   );
 }

@@ -148,6 +148,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       meta={meta}
       score={item.score}
       topRight={badge}
+      topLeft={release?.relative || null}
       release={release}
       isNew={isNew}
       onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}

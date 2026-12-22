@@ -37,16 +37,16 @@ export default function LatestReleases() {
   const [epsType, setEpsType] = useState(pickType('epsType'));
   const [newType, setNewType] = useState(pickType('newType'));
   const [followType, setFollowType] = useState(pickType('followType'));
+  const [filters, setFilters] = useState(() => (saved.filters && typeof saved.filters === 'object' ? saved.filters : {}));
 
   useScrollRestoration('latest');
 
   useEffect(() => {
-    saveLatestState({ tab, epsType, newType, followType });
-  }, [tab, epsType, newType, followType]);
+    saveLatestState({ tab, epsType, newType, followType, filters });
+  }, [tab, epsType, newType, followType, filters]);
 
   const type = tab === 'episodes' ? epsType : tab === 'new' ? newType : followType;
   const setType = tab === 'episodes' ? setEpsType : tab === 'new' ? setNewType : setFollowType;
-  const [filters, setFilters] = useState({});
   const [filterOpen, setFilterOpen] = useState(false);
   const fkey = `${tab}:${type}`;
   const fv = filters[fkey] || EMPTY_FILTER;

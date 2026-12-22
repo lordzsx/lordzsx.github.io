@@ -21,18 +21,25 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
 
   const fetchFn = useCallback(async (page) => {
     if (isAnime) return recentAiredEpisodes(48, page);
+    const comixPromise = page === 1 ? recentComixUpdates(32).catch(() => []) : Promise.resolve([]);
     const [md, cx] = await Promise.allSettled([
       recentMangaChapters(48, page),
       page === 1
         ? Promise.race([
-            recentComixUpdates(32).catch(() => []),
-            new Promise((resolve) => setTimeout(() => resolve([]), 6000)),
+            comixPromise,
+            new Promise((resolve) => setTimeout(() => resolve([]), 9000)),
           ])
         : Promise.resolve([]),
     ]);
     if (md.status === 'rejected' && cx.status === 'rejected') throw md.reason;
     const mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
-    const cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
+    let cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
+    // MangaDex can be empty/blocked while Comix is merely slow. Wait for the
+    // real Comix result only in that case, so a working MangaDex feed never
+    // sits behind the slower reader fallback.
+    if (page === 1 && mdItems.length === 0 && cxItems.length === 0) {
+      cxItems = await comixPromise.catch(() => []);
+    }
     // MangaDex is the preferred record (it has a MAL id and a reader), so a
     // Comix row only fills a gap when the same work is not already present.
     const seen = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));

@@ -18,3 +18,15 @@ test('a native Korean title is never the primary name', () => {
   assert.equal(info.primary, 'Solo Leveling');
   assert.equal(info.secondary, '나 혼자만 레벨업');
 });
+
+
+test('a Latin transliteration is preferred over a native title when no English name exists', () => {
+  const info = getTitleInfo({ type: 'Manhwa', title: '나 혼자만 레벨업', title_romaji: 'Na Honjaman Level Up' });
+  assert.equal(info.primary, 'Na Honjaman Level Up');
+});
+
+
+test('an English alternate name beats a native primary title', () => {
+  const info = getTitleInfo({ type: 'Manhua', title: '魔皇大管家', title_synonyms: ['Magic Emperor', 'The Devil Butler'] });
+  assert.equal(info.primary, 'Magic Emperor');
+});

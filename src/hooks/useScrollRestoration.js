@@ -10,14 +10,6 @@ const PREFIX = 'zord_scroll_';
 const RESTORE_MS = 10000;
 const RESTORE_STEP_MS = 120;
 
-// A cold launch should land on the configured start page at the top. Only a
-// page reached later in the same open session gets its old scroll position
-// back. The short window also covers the redirect from "/" to the start page.
-const NAV_ENTRY = typeof performance !== 'undefined' ? performance.getEntriesByType?.('navigation')?.[0] : null;
-const COLD_BOOT_UNTIL = (!NAV_ENTRY || NAV_ENTRY.type === 'navigate' || NAV_ENTRY.type === 'reload')
-  ? Date.now() + 2500
-  : 0;
-
 /**
  * useScrollRestoration — remembers the scroll position of a page across SPA
  * navigations, refreshes, and leaving/re-entering the site, and puts it back
@@ -28,8 +20,8 @@ const COLD_BOOT_UNTIL = (!NAV_ENTRY || NAV_ENTRY.type === 'navigate' || NAV_ENTR
  * short and gets clamped to the top. We therefore re-apply the saved offset for
  * about a second, or until the reader scrolls themselves — whichever is first.
  *
- * localStorage (not sessionStorage) is deliberate: closing the tab or
- * navigating to another site and coming back must keep the position, which
+ * localStorage (not sessionStorage) is deliberate: closing the tab, refreshing,
+ * or navigating to another site and coming back must keep the position, which
  * sessionStorage cannot do. The browser's own automatic restoration is turned
  * off so it cannot race this hook. Restoring runs for several seconds because
  * a hard reload mounts cards and images in stages.
@@ -49,17 +41,13 @@ export function useScrollRestoration(key) {
       routeKey = `${url.pathname}${url.search}`;
     }
     const storageKey = `${PREFIX}${key}:${routeKey}`;
+    // Restore on reloads and on a fresh visit too: the reader explicitly wants
+    // to come back to the same page and place, not to the top.
     let saved = 0;
-    if (Date.now() >= COLD_BOOT_UNTIL) {
-      try {
-        saved = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
-      } catch {
-        saved = 0;
-      }
-    } else {
-      // Cold launch: start at the top and do not let a position from the
-      // previous session come back on the next visit to this page.
-      try { localStorage.setItem(storageKey, '0'); } catch { /* ignore */ }
+    try {
+      saved = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+    } catch {
+      saved = 0;
     }
 
     const previousMode = window.history?.scrollRestoration;

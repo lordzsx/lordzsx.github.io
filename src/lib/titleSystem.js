@@ -93,9 +93,13 @@ export function getTitleInfo(item = {}, opts = {}) {
       opts.mangaDexTitle,
       item.popularTitle,
       item.title_english,
+      item.title_romaji,
       item.title,
     ].map(v => String(v || '').trim()).filter(Boolean);
-    primary = asianCandidates.find(isLatinTitle) || asianCandidates[0] || '';
+    primary = asianCandidates.find(isLatinTitle)
+      || all.find(isLatinTitle)
+      || asianCandidates[0]
+      || '';
   } else {
     const pref = titleLang();
     if (pref === 'english') { primary = (item.title_english || '').trim(); }

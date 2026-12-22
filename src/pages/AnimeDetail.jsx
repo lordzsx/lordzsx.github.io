@@ -1488,7 +1488,7 @@ export default function AnimeDetail({ immersive = null }) {
                 />
                 </Suspense>
               </div>
-              <EpisodeList malId={String(id)} aired={aired} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
+              <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                 onPlay={openEpisode}
                 availability={episodeAvailability.byNumber}
                 onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
@@ -1537,6 +1537,7 @@ export default function AnimeDetail({ immersive = null }) {
                 chapters={readingList}
                 marks={marks}
                 labels={chapterLabels}
+                workKey={String(id)}
                 continueChapter={cont}
                 latestNumber={latestCh || null}
                 workTitle={getDisplayTitle(titleItem)}

@@ -11,6 +11,49 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.17.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تسميات مخصصة للفصول والحلقات، عودة تلقائية لموضع الصفحة بعد التحديث، وتحسينات شاملة في صفحة الأحدث وأسماء الأعمال الصينية والكورية.',
+      en: 'Custom chapter/episode labels, automatic page/scroll restoration after refresh, and broader Latest and Chinese/Korean title handling.',
+    },
+    features: {
+      ar: [
+        'زر تسمية على كل فصل وحلقة يتيح كتابة نص قصير أو اختيار تسمية جاهزة (مقدمة، إعلان، نهاية موسم، نهاية عمل).',
+        'التسميات المخصصة تُحفظ لكل حساب وتظهر فوراً على الزر والبطاقة، ويمكن إزالتها للعودة للتسمية التلقائية.',
+        'البحث داخل الفصول والحلقات يشمل التسميات المخصصة أيضاً.',
+        'صفحة الأحدث تعرض عمر الإصدار على غلاف البطاقة مع تاريخ النشر ورقم آخر فصل/حلقة، وتحتفظ باختيار التبويب والنوع والفلاتر بعد التحديث.',
+        'اسم العمل الإنجليزي يبقى الأول للأعمال الصينية والكورية، مع اللجوء إلى الاسم اللاتيني البديل أو الروماجي عند غياب الإنجليزية.',
+      ],
+      en: [
+        'A label button on every chapter and episode lets the reader type a short label or pick a ready one (Prologue, Trailer, Season finale, Series finale).',
+        'Custom labels are saved per account, appear immediately on the row and card, and can be removed to restore the automatic label.',
+        'Chapter and episode search now matches custom labels too.',
+        'Latest cards show the release age on the cover next to the publish date and the latest chapter/episode number, and the tab, type and filters now survive a reload.',
+        'English names stay first for Chinese/Korean works, falling back to a Latin alternate or romaji title when no English name exists.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'التحديث أو الخروج من الموقع والعودة إليه لم يعد يعيد الصفحة إلى الأعلى؛ يتم استعادة نفس المسار وموضع التمرير.',
+        'فلاتر Discover وحالة صفحة الأحدث أصبحت تبقى بعد إعادة التحميل بدل إعادة ضبطها.',
+        'أحدث فصول المانجا لا تختفي عند تعطّل MangaDex: يوجد مسار احتياطي من Comix ينتظر النتيجة الحقيقية عند فراغ المصدر الأول.',
+        'عرض التسميات التلقائية للمقدمة والخاتمة ونهاية الموسم/العمل بقي كما هو عند عدم وجود تسمية مخصصة.',
+      ],
+      en: [
+        'Refreshing or leaving/reopening the site no longer jumps to the top; the same route and scroll position are restored.',
+        'Discover filters and the Latest tab state survive a reload instead of resetting.',
+        'Manga chapters no longer disappear when MangaDex is unavailable: the Comix fallback waits for its real result when the primary source is empty.',
+        'Automatic prologue/finale/season-finale labels remain the default whenever no custom label is set.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.16.3',
     date: '2026-12-19',
     status: 'published',

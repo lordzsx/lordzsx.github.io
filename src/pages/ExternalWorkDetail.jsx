@@ -767,6 +767,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 chapters={readingList}
                 marks={marks}
                 labels={chapterLabels}
+                workKey={workId}
                 continueChapter={cont}
                 latestNumber={latestNumber}
                 workTitle={title}
@@ -801,6 +802,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               <>
                 <EpisodeList
                   malId={workId}
+                  workKey={workId}
                   aired={epAired}
                   titles={epMeta}
                   labels={episodeLabels}

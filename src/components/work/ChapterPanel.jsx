@@ -1,14 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown } from 'lucide-react';
+import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown, Tag } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
 import { labelText } from '@/lib/releaseLabels';
+import { getCustomLabelMap, setCustomLabel, removeCustomLabel, mergeLabelMaps, LABELS_EVENT } from '@/lib/customLabels';
+import LabelEditor from './LabelEditor';
 
 const TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
   finale: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
   promo: 'bg-blue-500/15 text-blue-300 border-blue-500/30',
   special: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
+  custom: 'bg-primary/15 text-primary border-primary/35',
 };
 
 const chapterNum = (c) => {
@@ -32,6 +35,7 @@ export default function ChapterPanel({
   onClearMarks,
   continueChapter = null,
   latestNumber = null,
+  workKey = '',
   workTitle = '',
   cover = '',
   emptyText = '',
@@ -44,7 +48,11 @@ export default function ChapterPanel({
   const [shown, setShown] = useState(80);
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkNum, setBulkNum] = useState('');
+  const [customLabels, setCustomLabels] = useState(() => getCustomLabelMap('chapter', workKey));
+  const [editing, setEditing] = useState(null);
   const sentinel = useRef(null);
+  const labelsFor = useMemo(() => mergeLabelMaps(labels, customLabels), [labels, customLabels]);
+  const labelOf = (number) => labelsFor.get(String(number)) || null;
 
   const numbers = useMemo(() => chapters.map(chapterNum).filter((n) => n != null), [chapters]);
   const minCh = numbers.length ? Math.min(...numbers) : 1;
@@ -80,9 +88,9 @@ export default function ChapterPanel({
       if (!needle) return true;
       return String(ch?.chapter ?? '').startsWith(needle)
         || (ch?.title || '').toLowerCase().includes(needle)
-        || (labels.get(String(ch?.chapter)) ? labelText(labels.get(String(ch?.chapter)), lang).toLowerCase().includes(needle) : false);
+        || (labelOf(ch?.chapter) ? labelText(labelOf(ch?.chapter), lang).toLowerCase().includes(needle) : false);
     });
-  }, [indexedChapters, newestFirst, q, readFilter, marks, labels, lang]);
+  }, [indexedChapters, newestFirst, q, readFilter, marks, labelsFor, lang]);
 
   useEffect(() => {
     const el = sentinel.current;
@@ -95,6 +103,17 @@ export default function ChapterPanel({
   }, [filtered.length]);
 
   useEffect(() => { setShown(80); }, [q, readFilter, newestFirst]);
+
+  useEffect(() => {
+    setCustomLabels(getCustomLabelMap('chapter', workKey));
+    const onLabels = (e) => {
+      if (!e.detail || (String(e.detail.workKey ?? '') === String(workKey ?? '') && e.detail.unit === 'chapter')) {
+        setCustomLabels(getCustomLabelMap('chapter', workKey));
+      }
+    };
+    window.addEventListener(LABELS_EVENT, onLabels);
+    return () => window.removeEventListener(LABELS_EVENT, onLabels);
+  }, [workKey]);
 
   const contNum = continueChapter?.chapter ?? continueChapter?.number;
   const bulkValue = Math.max(0, Math.min(maxCh, parseInt(bulkNum, 10) || 0));
@@ -270,7 +289,7 @@ export default function ChapterPanel({
       <div className="space-y-1.5">
         {filtered.slice(0, shown).map(({ ch, i }) => {
           const num = ch?.chapter ?? ch?.num;
-          const label = labels.get(String(num));
+          const label = labelOf(num);
           const read = ch?.chapter != null && marks.has(String(ch.chapter));
           const cont = isContinue(ch);
           const isLatest = latestNumber != null && String(num) === String(latestNumber);
@@ -319,6 +338,17 @@ export default function ChapterPanel({
                   </span>
                 </span>
               </button>
+              {num != null && (
+                <button
+                  type="button"
+                  onClick={() => setEditing({ number: num, value: customLabels.get(String(num)) ? labelText(customLabels.get(String(num)), lang) : '' })}
+                  aria-label={t('labels.edit')}
+                  title={t('labels.edit')}
+                  className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-white/10 bg-white/[0.03] text-white/35 hover:text-primary transition-colors"
+                >
+                  <Tag size={11} />
+                </button>
+              )}
               {ch?.chapter != null && (
                 <button
                   type="button"
@@ -356,6 +386,16 @@ export default function ChapterPanel({
           </button>
         )}
       </div>
+
+      <LabelEditor
+        open={!!editing}
+        unit="chapter"
+        number={editing?.number}
+        value={editing?.value || ''}
+        onSave={(text) => setCustomLabel('chapter', workKey, editing?.number, text)}
+        onRemove={() => removeCustomLabel('chapter', workKey, editing?.number)}
+        onClose={() => setEditing(null)}
+      />
     </section>
   );
 }

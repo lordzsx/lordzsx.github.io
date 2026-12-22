@@ -1,9 +1,8 @@
 // Persistent state for the «الأحدث» page: the last tab and the anime/manga
-// choice survive closing and reopening the app. It is stored in localStorage
-// (never sessionStorage, never cleared by App.jsx) and only resets on the very
-// first open or when a new app version ships.
+// choice survive closing, refreshing, and reopening the app. It is stored in
+// localStorage (never sessionStorage, never cleared by App.jsx) and is only
+// dropped when the stored JSON is unreadable.
 
-import { APP_VERSION } from './releaseNotes';
 import { scopedMigrate } from './accountScope';
 
 const KEY = () => scopedMigrate('zord_latest_state');
@@ -17,14 +16,12 @@ export function loadLatestState() {
     if (!raw) return null;
     const saved = JSON.parse(raw);
     if (!saved || typeof saved !== 'object') return null;
-    // A new app version starts the page on its defaults again.
-    if (saved.v !== APP_VERSION) return null;
     return saved;
   } catch { return null; }
 }
 
 export function saveLatestState(state) {
   try {
-    localStorage.setItem(KEY(), JSON.stringify({ ...state, v: APP_VERSION }));
+    localStorage.setItem(KEY(), JSON.stringify(state));
   } catch {}
 }

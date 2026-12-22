@@ -21,6 +21,7 @@ export default function PosterCard({
   meta,
   score,
   topRight,
+  topLeft,
   bottomRight,
   isNew = false,
   newLabel,
@@ -143,6 +144,12 @@ export default function PosterCard({
             </div>
           ) : null}
 
+          {topLeft && !markEntry && !selectionMode && !globalOn ? (
+            <div className="absolute top-1.5 left-1.5 max-w-[78%] truncate rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white/85 backdrop-blur-sm">
+              {topLeft}
+            </div>
+          ) : null}
+
           {isNew && (
             <span
               className={`absolute right-1.5 text-[9.5px] font-black px-1.5 py-0.5 rounded-md leading-none ${topRight ? 'top-7' : 'top-1.5'}`}
@@ -209,7 +216,7 @@ export default function PosterCard({
             ) : null}
             {release?.date ? (
               <p className="text-[9.5px] text-muted-foreground/65 mt-0.5 truncate">
-                {release.date}{release.relative ? ` • ${release.relative}` : ''}
+                {release.date}
               </p>
             ) : null}
           </div>

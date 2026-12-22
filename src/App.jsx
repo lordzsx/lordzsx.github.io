@@ -416,17 +416,6 @@ function App() {
     };
   }, []);
 
-  // On a full app load, reset cross-navigation session state (Discover filters +
-  // saved scroll positions) so a reload starts fresh, while in-app navigation
-  // back-and-forth preserves them.
-  useEffect(() => {
-    if (QUICK_RESUME || !COLD_START) return; // keep the page exactly as it was
-    try {
-      sessionStorage.removeItem('zord_discover_state');
-      Object.keys(sessionStorage).forEach(k => { if (k.startsWith('zord_scroll_') || k.startsWith('zord_pagestate_')) sessionStorage.removeItem(k); });
-    } catch {}
-  }, []);
-
   // Episode alerts: check library vs today's airing schedule after idle + every 30 min
   useEffect(() => {
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 3000));
