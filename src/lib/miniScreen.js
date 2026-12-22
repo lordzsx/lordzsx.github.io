@@ -1,4 +1,37 @@
 const OPEN_EVENT = 'zord:mini-screen:open';
+let fullscreenRequest = 0;
+let fullscreenOwned = false;
+
+/**
+ * Ask the browser for site-wide fullscreen while the open click still counts
+ * as a user gesture. The whole document is used (not the <video>) so the tab
+ * strip and movable window chrome disappear; the fixed overlay still fills
+ * the viewport when the browser refuses.
+ */
+export function enterMiniScreenFullscreen() {
+  if (typeof document === 'undefined' || !document.documentElement?.requestFullscreen) return;
+  if (document.fullscreenElement) return;
+  const id = ++fullscreenRequest;
+  try {
+    const request = document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+    request?.then?.(() => {
+      if (id !== fullscreenRequest) {
+        document.exitFullscreen?.().catch(() => {});
+        return;
+      }
+      fullscreenOwned = true;
+    }).catch(() => {});
+  } catch { /* unsupported */ }
+}
+
+export function exitMiniScreenFullscreen() {
+  fullscreenRequest += 1;
+  if (!fullscreenOwned) return;
+  fullscreenOwned = false;
+  if (typeof document !== 'undefined' && document.fullscreenElement) {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
 
 /** Open the global floating mini-screen. Only external http(s) URLs are allowed. */
 function emit(detail) {
@@ -11,6 +44,7 @@ function emit(detail) {
 export function openMiniScreen(payload) {
   const url = safeMiniScreenUrl(payload?.url);
   if (!url) return false;
+  enterMiniScreenFullscreen();
   return emit({ ...payload, mode: 'iframe', url });
 }
 
@@ -18,6 +52,7 @@ export function openMiniScreen(payload) {
 export function openMiniPlayer(payload) {
   const url = safeMediaUrl(payload?.media?.url);
   if (!url) return false;
+  enterMiniScreenFullscreen();
   return emit({ ...payload, mode: 'video', media: { ...payload.media, url } });
 }
 
@@ -25,6 +60,7 @@ export function openMiniPlayer(payload) {
 export function openMiniReader(payload) {
   const pages = (Array.isArray(payload?.pages) ? payload.pages : []).filter(safeImageUrl);
   if (!pages.length) return false;
+  enterMiniScreenFullscreen();
   return emit({ ...payload, mode: 'reader', pages });
 }
 

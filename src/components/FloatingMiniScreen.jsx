@@ -4,7 +4,7 @@ import {
   ChevronLeft, ChevronRight, ExternalLink, Loader2, PictureInPicture2, TriangleAlert, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
-import { miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
+import { exitMiniScreenFullscreen, miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
 import { loadHls } from '@/lib/loadHls';
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
@@ -203,6 +203,12 @@ export default function FloatingMiniScreen() {
     setBlocked(false);
     setReload((n) => n + 1);
   }), []);
+
+  useEffect(() => {
+    if (!panel) exitMiniScreenFullscreen();
+  }, [panel]);
+
+  useEffect(() => () => exitMiniScreenFullscreen(), []);
 
   useEffect(() => {
     if (!panel) return undefined;
