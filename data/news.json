@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-22T01:29:27+03:00",
-  "last_checked": "2026-12-22T01:29:27+03:00",
+  "last_updated": "2026-12-22T09:08:19+03:00",
+  "last_checked": "2026-12-22T09:08:19+03:00",
   "articles": [
     {
       "headline": "الإعلان عن اقتباس أنمي: Girl meets Rock!",
@@ -15,6 +15,15 @@
         "type": "anime",
         "title": "Girl meets Rock!"
       }
+    },
+    {
+      "headline": "فيلم The Apothecary Diaries يتراجع إلى المركز الثالث في شباك التذاكر الياباني",
+      "summary": "تراجع فيلم الأنمي الجديد المقتبس من السلسلة الشهيرة إلى المركز الثالث خلال عطلة نهاية الأسبوع الثانية في دور السينما اليابانية. وقد واصل الفيلم تحقيق إيرادات قوية وسط تفاعل واسع من الجمهور ومتابعي العمل.",
+      "category": "أفلام",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/22/the-apothecary-diaries-the-late-ladys-treasure-number-3-2nd-weekend-japan-box-office",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/753049c897/the-apothecary-diaries-movie.png",
+      "published_at": "2026-12-22T00:36:00+00:00"
     },
     {
       "headline": "مانغاكا المخضرم ريويتشي إيكيجامي يطلق عمراً جديداً بعنوان Ryo",
@@ -89,6 +98,20 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/magic-knight-rayearth-anime-2nd-part-reveals-promo-video-cast-theme-songs-by-fictionjunction-yuuka-/.245068",
       "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx435-WO3USrR2jB5u.png",
       "published_at": "2026-12-21T15:58:55+00:00",
+      "work": {
+        "malId": "435",
+        "type": "anime",
+        "title": "Magic Knight Rayearth"
+      }
+    },
+    {
+      "headline": "الكشف عن عرض تشويقي جديد وطاقم التمثيل لنصف الثاني من أنمي Magic Knight Rayearth",
+      "summary": "أصدر القائمون على العمل عرضاً تشويقياً جديداً وملصقاً رسمياً يوضح تفاصيل النصف الثاني من أنمي الفانتازيا المرتقب. ومن المقرر أن تبدأ عروض الحلقات الجديدة في شهر يناير القادم وسط ترقب كبير من المتابعين.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/21/magic-knight-rayearth-cour-2-anime-trailer-visual-cast-theme-songs",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/843e04b1d4/rayearth-cour-2-pv-2.jpg",
+      "published_at": "2026-12-21T14:31:00+00:00",
       "work": {
         "malId": "435",
         "type": "anime",
@@ -2403,34 +2426,6 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/14/walking-home-with-you-anime-main-cast-staff-teaser-trailer-visual",
       "image_url": "https://a.storyblok.com/f/178900/1460x821/5900c7a65e/walking_home_with_you_header2.jpg",
       "published_at": "2026-12-14T14:16:00+00:00"
-    },
-    {
-      "headline": "انضمام مؤديين صوتيين جدد لأنمي Magical Buffs",
-      "summary": "أعلن القائمون على أنمي Magical Buffs: The Support Caster is Stronger Than He Realized! عن انضمام اثنين من المؤدين الصوتيين الجدد إلى طاقم العمل، وذلك قبل انطلاق عرضه المُرتقب في 4 يناير 2027.",
-      "category": "أنمي",
-      "source_name": "Crunchyroll News",
-      "source_url": "https://crunchyroll.com/news/latest/2026/12/14/magical-buffs-the-support-caster-is-stronger-than-he-realized-anime-reveals-2-new-cast-members",
-      "image_url": "https://a.storyblok.com/f/178900/1460x821/fce7f79280/magical_buffs_header_wim_strauss.jpg",
-      "published_at": "2026-12-14T14:13:00+00:00",
-      "work": {
-        "malId": "63763",
-        "type": "anime",
-        "title": "Magical Buffs: The Support Caster is Stronger Than He Realized!"
-      }
-    },
-    {
-      "headline": "تحديد موعد عرض أنمي Houkago Kitaku Biyori وطاقم العمل",
-      "summary": "أعلن الموقع الرسمي للأنمي المتلفز Houkago Kitaku Biyori عن موعد انطلاق عرضه في أبريل 2027 عبر شاشات التلفزيون الياباني. كما كشف القائمون على المشروع عن العرض الترويجي التشويقي والملصق الدعائي الجديد بالإضافة إلى قائمة طاقم العمل ومؤدي الأصوات للشخصيات الرئيسية.",
-      "category": "أنمي",
-      "source_name": "MyAnimeList",
-      "source_url": "https://myanimelist.net/news/75055299?_location=rss",
-      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797247493-36bfc4cc6c83af2c60110b24772ce32e.jpeg",
-      "published_at": "2026-12-14T11:26:40+00:00",
-      "work": {
-        "malId": "61199",
-        "type": "anime",
-        "title": "Houkago Kitaku Biyori"
-      }
     }
   ]
 }
