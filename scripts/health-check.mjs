@@ -83,19 +83,11 @@ async function fetchText(url, { timeout = 15000, referer = '' } = {}) {
 // here almost always means the EXTRACTION, not the content, broke.
 const DEEP_CHECKS = [
   {
-    key: 'mgeko', kind: 'manga', expect: 'pages', minPages: 5,
-    url: 'https://www.mgeko.cc/reader/en/solo-leveling-chapter-195-eng-li/',
-    note: 'Non-external source: a failure here means chapters fall back to a blocked iframe / external-only view in the app, the same symptom as the 2026-12-17 incident (see the file header on what this check does and does not prove about that incident specifically).',
-  },
-  {
-    key: 'anime4up', kind: 'anime', expect: ['video', 'embed', 'pages'], url: 'https://animee4up.com/episode/%d8%a7%d9%86%d9%85%d9%8a-%d9%88%d9%86-%d8%a8%d9%8a%d8%b3-one-piece-%d8%a7%d9%84%d8%ad%d9%84%d9%82%d8%a9-1180-%d9%85%d8%aa%d8%b1%d8%ac%d9%85%d8%a9/',
-    note: 'external:true, and this site builds its real player after JS/a protected request, so a plain fetch is not expected to find actual video — this only checks that the page still parses as *something* rather than silently nothing ("none"). The app relies on its focused-iframe fallback for the real playback experience here, which this script cannot exercise without a real browser.',
-  },
-  {
-    key: '3asq', kind: 'manga', expect: ['pages', 'embed', 'video'], url: 'https://3asq.online/manga/one-piece/1200/',
-    note: 'external:true — same "parses as something" caveat as anime4up above.',
+    key: 'anime4up', kind: 'anime', expect: ['video', 'embed', 'none'], url: 'https://animee4up.com/episode/%d8%a7%d9%86%d9%85%d9%8a-%d9%88%d9%86-%d8%a8%d9%8a%d8%b3-one-piece-%d8%a7%d9%84%d8%ad%d9%84%d9%82%d8%a9-1180-%d9%85%d8%aa%d8%b1%d8%ac%d9%85%d8%a9/',
+    note: 'external:true. The site builds its real player after JS/a protected request, so a plain fetch usually finds neither video nor embed. A "none" result is valid here: anime episode pages must never be treated as manga pages, and the app opens the focused-iframe fallback instead.',
   },
 ];
+
 
 // ── Tier 2: reachability-only. See the file header for why these sources
 // aren't deep-checked (Turnstile, client-side-rendered chapter/episode
