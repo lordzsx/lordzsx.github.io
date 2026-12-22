@@ -1,12 +1,13 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { X, Play, BookOpen } from 'lucide-react';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
+import { getSection, useLibraryVersion } from '@/lib/storage';
 
-function Shelf({ title, icon, items, navigate, onRemove }) {
+function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
   const { t } = useLang();
   if (!items.length) return null;
   return (
@@ -16,10 +17,18 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
       </h3>
       <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
         {items.slice(0, 12).map(it => {
-          const pct = it.unit === 'episode'
+          const isEpisode = it.unit === 'episode';
+          const total = totalFor(it);
+          const pagePct = isEpisode
             ? (it.duration ? Math.min(100, (it.time / it.duration) * 100) : 0)
             : (it.pages ? Math.min(100, ((it.page + 1) / it.pages) * 100) : 0);
-          const isEpisode = it.unit === 'episode';
+          const chapterPct = total && Number(total) > 0 && Number.isFinite(Number(it.number))
+            ? Math.min(100, (Number(it.number) / Number(total)) * 100)
+            : null;
+          const pct = chapterPct ?? pagePct;
+          const progress = total
+            ? t(isEpisode ? 'continue.episodeProgress' : 'continue.chapterProgress', { n: it.number, total })
+            : t(isEpisode ? 'home.nextEpisode' : 'continue.chapterNumber', { n: it.number });
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
@@ -31,7 +40,7 @@ function Shelf({ title, icon, items, navigate, onRemove }) {
                   <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
                   <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
                     {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
-                    {isEpisode ? t('home.nextEpisode', { n: it.number }) : t('continue.chapterNumber', { n: it.number })}
+                    {progress}
                   </span>
                 </div>
                 <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
@@ -59,6 +68,7 @@ export default function ContinueRow() {
   const navigate = useNavigate();
   const { t } = useLang();
   const { user } = useAuth();
+  const libVersion = useLibraryVersion();
   const [items, setItems] = useState(() => getContinue());
 
   useEffect(() => {
@@ -74,6 +84,25 @@ export default function ContinueRow() {
     };
   }, [user?.id]);
 
+  const libraryTotals = useMemo(() => {
+    const totals = new Map();
+    for (const section of ['anime', 'manga']) {
+      for (const item of getSection(section)) {
+        const id = String(item.originalId ?? item.malId ?? item.mal_id ?? item.id ?? '').replace(/^mal_/, '');
+        const total = section === 'manga'
+          ? (item.chapters ?? item.totalChapters)
+          : (item.episodes ?? item.totalEpisodes);
+        if (id && total != null && total !== '') totals.set(`${section}:${id}`, total);
+      }
+    }
+    return totals;
+  }, [libVersion]);
+
+  const totalFor = (it) => (
+    it.chaptersTotal ?? it.episodesTotal ?? it.totalChapters ?? it.totalEpisodes
+    ?? libraryTotals.get(`${it.type}:${it.malId}`)
+  );
+
   const anime = items.filter(it => it.type === 'anime' && it.unit === 'episode');
   const manga = items.filter(it => it.type === 'manga' && it.unit === 'chapter');
   if (!anime.length && !manga.length) return null;
@@ -81,9 +110,9 @@ export default function ContinueRow() {
   return (
     <div>
       <Shelf title={t('continue.watchingAnime')} icon={<Play size={15} fill="currentColor" className="text-primary" />}
-        items={anime} navigate={navigate} onRemove={removeContinue} />
+        items={anime} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
       <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-[#DC143C]" />}
-        items={manga} navigate={navigate} onRemove={removeContinue} />
+        items={manga} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
     </div>
   );
 }

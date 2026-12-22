@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.15.6';
+export const APP_VERSION = '2.15.8';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'المواسم حلت مكان زر «المزيد» في الشريط السفلي، وأُصلحت فلاتر أنواع المانجا في صفحة الأحدث',
-  en: 'Seasons now takes the old More slot in the bottom bar, and the Latest manga type filters are fixed',
+  ar: 'الشاشة المصغرة صارت مشغلاً وقارئاً أصلياً بأداء أعلى، وصفحة الحلقات أصبحت مفتوحة دائمًا بتصميم شامل',
+  en: 'The mini-screen is now a native player and reader with better performance, and the episodes page stays open with a full redesign',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

@@ -657,6 +657,7 @@ export default function AnimeDetail({ immersive = null }) {
       type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
       imageUrl: getBestImage(item?.images), unit: 'episode', number: n, time: 0,
       duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+      episodesTotal: item?.episodes || officialEpisodes?.length || undefined,
     });
     setCurEp(n);
     // A licensed YouTube episode plays in the native YouTube player instead
@@ -746,6 +747,7 @@ export default function AnimeDetail({ immersive = null }) {
       type: 'manga', malId: String(id), title: getDisplayTitle(item || {}),
       imageUrl: getBestImage(item?.images), unit: 'chapter',
       number: chapter.chapter ?? chapter.num, page: 0, pages: chapter.pages || 1,
+      chaptersTotal: readingList.length || undefined,
     });
     const sourceMatch = Number.isFinite(Number(chapter.num ?? chapter.chapter))
       ? sourceForChapter(sourceGroups, chapter.num ?? chapter.chapter, chLang, false)
@@ -1583,6 +1585,7 @@ export default function AnimeDetail({ immersive = null }) {
                   type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
                   imageUrl: getBestImage(item?.images), unit: 'episode', number: ep.n, time: 0,
                   duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+                  episodesTotal: officialEpisodes.length || undefined,
                 });
               }
             }}
@@ -1669,7 +1672,7 @@ export default function AnimeDetail({ immersive = null }) {
             if (next) {
               try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
               saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
-                unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1 });
+                unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1, chaptersTotal: readingList.length || undefined });
             }
           }}
           chapterLang={chapterLangPref()}
@@ -1686,7 +1689,7 @@ export default function AnimeDetail({ immersive = null }) {
             if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
             try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
-              unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total });
+              unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total, chaptersTotal: readingList.length || undefined });
           }}
           onClose={closeReader}
           onNextChapter={currentChapterIdx < readingList.length - 1 ? () => openChapter(currentChapterIdx + 1) : null}

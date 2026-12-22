@@ -395,12 +395,12 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     }
     const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large || null;
     const title = workTitle(bundle);
-    ensureContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: 1 });
+    ensureContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: 1, chaptersTotal: readingList.length || undefined });
     try {
       const pages = await getChapterPages(ch.id);
       if (!pages.length) { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); return; }
       setReaderPages(pages); setReaderLoading(false);
-      saveContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: pages.length });
+      saveContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: pages.length, chaptersTotal: readingList.length || undefined });
     } catch { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); }
   }, [readingList, t, bundle, workId]);
 
@@ -410,7 +410,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     saveContinue({
       type: 'manga', malId: workId, title: workTitle(bundle),
       imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
-      unit: 'chapter', number: ch.chapter ?? ch.num, page, pages: readerPages.length || 1,
+      unit: 'chapter', number: ch.chapter ?? ch.num, page, pages: readerPages.length || 1, chaptersTotal: readingList.length || undefined,
     });
   }, [readingList, readerIdx, bundle, workId, readerPages.length]);
 

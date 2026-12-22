@@ -11,6 +11,72 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.8',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'شاشة مصغرة أصلية للفيديو والمانجا بدل iframe، وصفحة حلقات دائمة التفتح بتصميم شامل.',
+      en: 'A native video/manga mini-screen instead of iframe, plus a permanently open episodes page with a full redesign.',
+    },
+    features: {
+      ar: [
+        'الشاشة المصغرة تعمل الآن بثلاثة أوضاع: فيديو أصلي، قارئ مانجا أصلي، وiframe احتياطي للمواقع التي تسمح بالتضمين.',
+        'مشغل مصغر يدعم HLS، استئناف الوقت، حفظ التقدم، التكبير لنافذة النظام، والتحكم الكامل بدون إعادة تحميل الواجهة.',
+        'قارئ مصغر للفصول مع تحميل مسبق للصفحات، شريط تقدم، تنقل سريع، وحفظ موضع القراءة.',
+        'تصميم زجاجي أخف وأقوى مع سحب عبر transform، حفظ المكان والحجم، وتحكم أوضح.',
+        'صفحة الحلقات داخل المشغل أصبحت مفتوحة دائمًا ولا تُغلق، مع بطاقة «قيد التشغيل الآن»، شريط تقدم، عرض شبكة/قائمة، بحث، فلر، وتحديد جماعي.',
+      ],
+      en: [
+        'The mini-screen now has three modes: native video, native manga reader, and an iframe fallback for sites that allow embedding.',
+        'The native player supports HLS, resume position, progress saving, OS PiP, and full controls without reloading the UI.',
+        'The mini reader preloads neighbouring pages, shows progress, offers fast navigation, and keeps the reading position.',
+        'A lighter, stronger glass design with transform-based dragging, saved position/size, and clearer controls.',
+        'The in-player episodes page is permanently open and cannot be closed, with a now-playing card, progress bar, grid/list views, search, filler badges, and bulk selection.',
+      ],
+    },
+    other: {
+      ar: [
+        'الشاشة المصغرة لا تتجاوز X-Frame-Options أو CSP للمواقع الأخرى؛ المواقع التي تمنع التضمين تعرض خيار الفتح في تبويب.',
+      ],
+      en: [
+        'The mini-screen does not bypass X-Frame-Options or CSP on other sites; sites that refuse embedding get an open-in-tab fallback.',
+      ],
+    },
+  },
+  {
+    version: '2.15.7',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'آخر فصل أو حلقة أسفل كل بطاقة، وتقدم قراءة/مشاهدة يعرض الرقم الحالي من الإجمالي، وشاشة مصغرة عائمة للمصادر.',
+      en: 'Latest chapter/episode at the bottom of every card, Continue progress with totals, and a floating mini-screen for sources.',
+    },
+    features: {
+      ar: [
+        'كل بطاقة تعرض آخر فصل أو حلقة معروفة، أو إجمالي الفصول/الحلقات عندما لا يتوفر رقم آخر إصدار.',
+        'قسم «تابع القراءة» يعرض «الفصل الحالي / إجمالي الفصول»، وقسم «تابع المشاهدة» يعرض «الحلقة الحالية / إجمالي الحلقات».',
+        'شاشة مصغرة عائمة قابلة للسحب وتغيير الحجم، مع تكبير/تصغير وإعادة تحميل وفتح في تبويب، وتحفظ مكانها وحجمها.',
+        'زر شاشة مصغرة داخل مشغل المصادر، مع sandbox مقيد ورسائل postMessage محمية بفحص المصدر.',
+      ],
+      en: [
+        'Every card shows the latest known chapter/episode, or the total count when no latest number is available.',
+        'Continue reading shows "current chapter / total chapters"; Continue watching shows "current episode / total episodes".',
+        'A draggable, resizable floating mini-screen with minimize, reload and open-in-tab controls; its position and size are saved.',
+        'A mini-screen button inside source players, with a restricted sandbox and origin-checked postMessage handling.',
+      ],
+    },
+    other: {
+      ar: [
+        'الشاشة المصغرة لا تتجاوز X-Frame-Options أو CSP للمواقع الأخرى؛ المواقع التي تمنع التضمين تعرض خيار الفتح في تبويب.',
+        'أُضيف Worker اختياري آمن في workers/mini-screen-proxy يعمل فقط على نطاقات مسموحة ويحافظ على ترويسات الأمان.',
+      ],
+      en: [
+        'The mini-screen does not bypass X-Frame-Options or CSP on other sites; sites that refuse embedding get an open-in-tab fallback.',
+        'A safe optional Worker lives in workers/mini-screen-proxy: allowlisted hosts only, security headers preserved.',
+      ],
+    },
+  },
+  {
     version: '2.15.6',
     date: '2026-12-22',
     status: 'published',

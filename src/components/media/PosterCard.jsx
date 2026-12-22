@@ -6,6 +6,7 @@ import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import LibraryMark from './LibraryMark';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
+import { cardRelease } from '@/lib/cardRelease';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -58,6 +59,9 @@ export default function PosterCard({
 
   const menuItem = contextItem || selectItem;
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
+  // Cards outside Latest have no explicit release prop. Derive the latest
+  // chapter/episode (or total count) so every page ends with the same line.
+  const autoLatest = release?.number == null ? cardRelease(menuItem, selectSection || librarySection) : null;
   const detailPath = menuWorkId ? detailPathFor(selectSection, menuWorkId) : null;
   const openInNewTab = () => {
     if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer');
@@ -195,6 +199,14 @@ export default function PosterCard({
           <div data-card-title className="pt-1.5 px-0.5">
             <p className="text-[11.5px] font-bold text-foreground leading-snug line-clamp-2" dir="auto">{label}</p>
             {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
+            {autoLatest ? (
+              <p data-card-latest className="text-[9.5px] font-bold text-neon/80 mt-0.5 truncate">
+                {t(autoLatest.isTotal
+                  ? (autoLatest.kind === 'manga' ? 'poster.chapters' : 'poster.episodes')
+                  : (autoLatest.kind === 'manga' ? 'poster.latestChapter' : 'poster.latestEpisode'))}
+                <span dir="ltr" className="tabular-nums"> {autoLatest.number}</span>
+              </p>
+            ) : null}
             {release?.date ? (
               <p className="text-[9.5px] text-muted-foreground/65 mt-0.5 truncate">
                 {release.date}{release.relative ? ` • ${release.relative}` : ''}

@@ -64,6 +64,7 @@ export default function HomeRow({
               onClick={() => open(it)}
               onToggle={() => onToggle?.(it, typeOf(it))}
               selectItem={onStartSelect ? undefined : it}
+              contextItem={it}
               selectSection={typeOf(it)}
               libraryId={mid}
               librarySection={typeOf(it)}

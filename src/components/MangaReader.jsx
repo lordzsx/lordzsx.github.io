@@ -23,10 +23,11 @@ import { samplePageFills } from '../lib/pageFill';
 import { fitType, SUB_FONT, SUB_WEIGHT, LATIN_LINE, ARABIC_LINE, FALLBACK_FILL, FALLBACK_INK } from '../lib/subStyle';
 import { useNavigate } from 'react-router-dom';
 import AutoRetry from '@/components/AutoRetry';
+import { openMiniReader } from '@/lib/miniScreen';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles,
+  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -934,6 +935,17 @@ export default function MangaReader({
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
       <RailBtn icon={Home} label={t('mangaReader.home')} onClick={() => { onClose?.(); navigate('/'); }} />
       <RailBtn icon={BookOpen} label={t('mangaReader.workPage')} onClick={onClose} />
+      <RailBtn icon={PictureInPicture2} label={t('miniScreen.openReader')} onClick={() => {
+        const ok = openMiniReader({
+          pages,
+          initialPage: page,
+          title: chapterNumber ? t('mangaReader.chapterNumber', { n: chapterNumber }) : t('miniScreen.readerTitle'),
+          subtitle: t('miniScreen.readerSubtitle'),
+          chapterLabel: chapterNumber ? t('mangaReader.chapterNumber', { n: chapterNumber }) : '',
+          onPageChange,
+        });
+        if (ok) onClose?.();
+      }} />
       {chapters?.length ? <RailBtn icon={List} label={t('mangaReader.chaptersList')} onClick={toggleChapters} active={panel === 'chapters'} /> : null}
       <RailBtn icon={isFull ? Minimize2 : Maximize2} label={t('mangaReader.fullscreen')} onClick={toggleFull} />
       <RailBtn icon={auto ? Pause : Play} label={t('mangaReader.autoScroll')} onClick={() => setAuto(v => !v)} active={auto} />

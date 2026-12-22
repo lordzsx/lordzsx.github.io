@@ -4,6 +4,7 @@ import ContentNav from './ContentNav';
 import PageErrorBoundary from './PageErrorBoundary';
 import BackButton from './BackButton';
 import { getLayout } from '@/lib/pageLayouts';
+import FloatingMiniScreen from './FloatingMiniScreen';
 
 export default function Layout() {
   const location = useLocation();
@@ -29,6 +30,7 @@ export default function Layout() {
     <div className="min-h-dvh bg-background font-cairo">
       {layout.showGlobalHeader && <ZordHeader />}
       {layout.showBottomNavigation && <ContentNav />}
+      <FloatingMiniScreen />
       {layout.showBackButton && <BackButton />}
 
       <main className={mainClass}>

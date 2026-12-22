@@ -32,7 +32,11 @@ function mergeLists(...lists) {
       if (!entry?.key && (!entry?.type || !entry?.malId)) continue;
       const key = entry.key || `${entry.type}:${entry.malId}`;
       const prev = byKey.get(key);
-      if (!prev || Number(entry.at || 0) >= Number(prev.at || 0)) byKey.set(key, { ...entry, key });
+      if (!prev || Number(entry.at || 0) >= Number(prev.at || 0)) {
+        // A newer page update can omit optional fields (totals, genre). Keep
+        // the previous values instead of dropping them on every merge.
+        byKey.set(key, { ...(prev || {}), ...entry, key });
+      }
     }
   }
   return [...byKey.values()]

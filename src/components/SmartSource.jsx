@@ -10,17 +10,18 @@ import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
   ChevronLeft, Film, Loader2, Search,
-  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages,
+  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, PictureInPicture2,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import MangaReader from './MangaReader';
+import { openMiniPlayer, openMiniScreen } from '../lib/miniScreen';
 
 const ACCENT = '#DC143C';
 
-function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini }) {
   const { t, dir } = useLang();
   const rootRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -60,6 +61,12 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra }) {
           <p className="text-white text-sm font-black truncate">{title}</p>
           <p className="text-white/40 text-[10px] truncate">{subtitle}</p>
         </div>
+        {onMini ? (
+          <button type="button" onClick={onMini} aria-label={t('miniScreen.open')} title={t('miniScreen.open')}
+            className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
+            <PictureInPicture2 size={16} />
+          </button>
+        ) : null}
         {extra}
         {onBack && onClose && (
           <button onClick={onClose} aria-label={t('smartSource.close')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
@@ -132,7 +139,22 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   }, [media, onProgress, onComplete, initialTime]);
 
   return (
-    <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}>
+    <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}
+      onMini={() => {
+        const el = ref.current;
+        if (openMiniPlayer({
+          media,
+          title,
+          subtitle: t('smartSource.playerInAppSubtitle'),
+          initialTime: el?.currentTime || initialTime,
+          poster: media?.poster || media?.imageUrl,
+          onProgress,
+          onComplete,
+        })) {
+          el?.pause();
+          onClose?.();
+        }
+      }}>
       <div className="flex-1 flex items-center justify-center bg-black p-2">
         {error ? (
           <div className="text-center px-6">
@@ -212,7 +234,8 @@ function SmartEmbed({ media, onClose, onBack, title }) {
   const { t } = useLang();
   useSourceNavigationGuard();
   return (
-    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={onBack}>
+    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={onBack}
+      onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.embedSubtitle') })) onClose?.(); }}>
       <div className="flex-1 bg-black min-h-0">
         <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
       </div>
@@ -223,7 +246,8 @@ function SmartEmbed({ media, onClose, onBack, title }) {
 function SmartExternal({ media, onClose, onBack, title, target }) {
   const { t } = useLang();
   return (
-    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={onBack}>
+    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={onBack}
+      onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.cannotPlayInAppSubtitle') })) onClose?.(); }}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
         <div className="max-w-sm text-center">
           <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
@@ -252,7 +276,8 @@ function SmartFocus({ media, onClose, onBack, title }) {
     return next;
   });
   return (
-    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={onBack}>
+    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={onBack}
+      onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.focusSubtitle') })) onClose?.(); }}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
         <PlayerFrame key={media.url} src={media.url} title={title}
           className="absolute top-0 right-0 w-full border-0 bg-black"
@@ -358,7 +383,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     lastPageRef.current = page;
     if (!malId) return;
     const number = chapter?.number ?? chapters[chapterIndex]?.number ?? target;
-    saveContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number, page, pages: total });
+    saveContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number, page, pages: total, chaptersTotal: chapters?.length || undefined });
   }, [malId, title, imageUrl, chapters, chapterIndex, target]);
 
   // A source that plays inside an iframe cannot report video progress, but the
@@ -366,9 +391,9 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   useEffect(() => {
     if (!open || target == null || target === '') return;
     if (isManga) {
-      ensureContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number: target, page: 0, pages: 1 });
+      ensureContinue({ type: 'manga', malId: String(malId), title, imageUrl, unit: 'chapter', number: target, page: 0, pages: 1, chaptersTotal: chapters?.length || undefined });
     } else {
-      ensureContinue({ type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode', number: target, time: 0, duration: episodeDuration || 0 });
+      ensureContinue({ type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode', number: target, time: 0, duration: episodeDuration || 0, episodesTotal: chapters?.length || undefined });
     }
   }, [open, target, isManga, malId, title, imageUrl, episodeDuration]);
 
@@ -378,6 +403,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     saveContinue({
       type: 'anime', malId: String(malId), title, imageUrl, unit: 'episode',
       number: target ?? 1, time: Math.max(0, Math.floor(time)), duration: Math.max(0, Math.floor(duration)),
+      episodesTotal: chapters?.length || undefined,
     });
   }, [malId, title, imageUrl, target]);
 

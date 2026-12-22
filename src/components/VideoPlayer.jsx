@@ -456,7 +456,7 @@ export default function VideoPlayer({
       if (!video || !malId || video.paused) return;
       const t = video.currentTime;
       saveP(malId, episode, t);
-      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, genre, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0) });
+      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, genre, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0), episodesTotal: epCount || totalEpisodes || undefined });
       const data = { malId, animeTitle, episodeNumber: episode, currentTime: Math.floor(t), totalEpisodes: epCount || null };
       if (historyIdRef.current) {
         base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
@@ -1045,7 +1045,10 @@ export default function VideoPlayer({
               className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold disabled:opacity-30">
               <ChevronRight size={14} /> {t('videoPlayer.previous')}
             </button>
-            <button onClick={() => setPanel(p => (p === 'episodes' ? null : 'episodes'))} className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold">
+            <button onClick={() => {
+              setPanel(null);
+              document.getElementById('zord-episode-page')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }} className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold">
               <List size={13} /> {epCount ? t('videoPlayer.episodesWithCount', { cur: episode, total: epCount }) : t('videoPlayer.episodesList')}
             </button>
             <button onClick={() => setAutoPlay(!autoPlay)} title={t('videoPlayer.autoPlayToggleTitle')}
@@ -1224,36 +1227,40 @@ export default function VideoPlayer({
         )}
       </AnimatePresence>
 
-      {/* ── Episode grid ── */}
-      <AnimatePresence>
-        {panel === 'episodes' && (
-          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}
-            className={`${immersive ? 'absolute inset-x-0 bottom-0 z-40 max-h-[60vh] overflow-y-auto bg-black/95' : 'border-t border-white/10'} overflow-hidden`} dir={dir}>
-            <div className="px-4 py-3">
-              <div className="flex items-center justify-between mb-3">
-                <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label={t('videoPlayer.close')}><X size={14} /></button>
-                <p className="text-xs text-white/60 font-bold">{loadingEps ? t('videoPlayer.loadingEllipsis') : t('videoPlayer.episodeCount', { n: epCount })}</p>
+      {/* ── Episode page — always open, never a closable popup ── */}
+      {!local && (loadingEps || epCount > 0) && (
+        <section id="zord-episode-page"
+          className={`${immersive ? 'absolute inset-x-0 bottom-0 z-40 max-h-[45vh] overflow-y-auto border-t border-white/10 bg-black/95' : 'border-t border-white/10 bg-black/35'} scroll-mt-24`}
+          dir={dir}>
+          <div className="px-4 py-3">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <div className="min-w-0">
+                <p className="text-xs font-black text-white">{t('videoPlayer.episodesList')}</p>
+                <p className="truncate text-[10px] text-white/45">{animeTitle}</p>
               </div>
-              <EpisodeGrid
-                episodeList={episodeList}
-                totalEpisodes={epCount}
-                currentEpisode={episode}
-                watchedEps={watchedEps}
-                loadingEps={loadingEps}
-                malId={malId}
-                onSelect={(ep) => changeEpisode(ep, { fromList: true })}
-                onMarkAllWatched={ids => {
-                  setWatchedEps(prev => {
-                    const merged = [...new Set([...prev, ...ids])];
-                    saveW(malId, merged);
-                    return merged;
-                  });
-                }}
-              />
+              <span className="flex-shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-black tabular-nums text-white/65">
+                {loadingEps ? t('videoPlayer.loadingEllipsis') : `${episode} / ${epCount}`}
+              </span>
             </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            <EpisodeGrid
+              episodeList={episodeList}
+              totalEpisodes={epCount}
+              currentEpisode={episode}
+              watchedEps={watchedEps}
+              loadingEps={loadingEps}
+              malId={malId}
+              onSelect={(ep) => changeEpisode(ep, { fromList: true })}
+              onMarkAllWatched={ids => {
+                setWatchedEps(prev => {
+                  const merged = [...new Set([...prev, ...ids])];
+                  saveW(malId, merged);
+                  return merged;
+                });
+              }}
+            />
+          </div>
+        </section>
+      )}
     </div>
   );
 }

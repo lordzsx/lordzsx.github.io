@@ -1,0 +1,10 @@
+name = "my-zord-mini-screen-proxy"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+# Only hosts listed here can be proxied. Keep this list narrow.
+[vars]
+ALLOWED_HOSTS = ""
+# Optional: extra CSS/JS injected into HTML pages from allowlisted hosts.
+INJECT_CSS = ""
+INJECT_JS = ""
