@@ -114,8 +114,9 @@ export default function EpisodeList({
   const [desc, setDesc] = useState(() => readPref('zord_ep_sort', 'newest') !== 'oldest');
   const [shown, setShown] = useState(PAGE_SIZE);
   const [view, setView] = useState(() => (readPref('zord_ep_view', 'grid') === 'list' ? 'list' : 'grid'));
+  const filterKey = `zord_ep_filter_${malId}`;
   const [filter, setFilter] = useState(() => {
-    const saved = readPref('zord_ep_filter', 'all');
+    const saved = readPref(filterKey, 'all');
     return ['all', 'unwatched', 'watched'].includes(saved) ? saved : 'all';
   });
   const [bulkOpen, setBulkOpen] = useState(false);
@@ -223,7 +224,7 @@ export default function EpisodeList({
   };
   const changeFilter = (next) => {
     setFilter(next);
-    writePref('zord_ep_filter', next);
+    writePref(filterKey, next);
   };
   const openOfficial = (url) => {
     if (!url) return;
