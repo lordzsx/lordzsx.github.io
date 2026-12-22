@@ -11,6 +11,45 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.16.2',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تحسين مشغل الحلقات وإخفاء زر الحلقات من شريط التحكم، مع معالجة أوضح لأخطاء البث.',
+      en: 'Improved the episode player and hid the episodes button from the controls, with clearer stream error handling.',
+    },
+    features: {
+      ar: [
+        'زر تشغيل كبير وواضح فوق الفيديو عندما يمنع المتصفح التشغيل التلقائي، بدل بقاء المشغل أسود دون تفسير.',
+        'زر «فتح مشغل المصدر» يعمل كبديل فوري عند تعذّر تشغيل البث المباشر داخل التطبيق.',
+      ],
+      en: [
+        'A large, clear play button over the video when the browser blocks autoplay, instead of a black player with no explanation.',
+        'An “Open source player” action as an immediate fallback when the direct stream cannot play inside the app.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'إخفاء زر «الحلقات» من شريط تحكم المشغل مع الإبقاء على التنقل بين الحلقات والوضع التلقائي.',
+        'استخدام hls.js أولًا حتى على المتصفحات التي تدّعي دعم HLS ثم تفشل في فك التشفير.',
+        'إظهار خطأ واضح مع زر إعادة المحاولة عند فشل البث، بدل فيديو أسود أو أيقونة وسائط مكسورة صامتة.',
+        'إعادة محاولة الحلقة من المصدر عند الضغط على «إعادة المحاولة» للحصول على رابط بث جديد غير منتهي.',
+        'مؤقت انتظار للبث لا يستجيب، حتى لا يبقى المشغل عالقًا في حالة تحميل بلا نهاية.',
+      ],
+      en: [
+        'Hid the “Episodes” button from the player controls while keeping previous/next and autoplay.',
+        'Prefer hls.js even on browsers that claim native HLS support but fail to decode it.',
+        'Show a clear error with a retry button when the stream fails, instead of a silent black video or broken media icon.',
+        'Retry the episode through the source resolver so a fresh, non-expired stream URL is fetched.',
+        'Added a timeout for a stream that never responds, so the player cannot stay on an endless loading state.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.16.1',
     date: '2026-12-22',
     status: 'published',

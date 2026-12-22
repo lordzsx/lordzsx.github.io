@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.16.1';
+export const APP_VERSION = '2.16.2';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'فتح الحلقة يعرض مشغل الحلقة الآن، ولا يعود يفتح قارئ فصول مانجا بسبب صور الغلاف أو الشعار',
-  en: 'Opening an episode now shows the episode player, and no longer opens a manga chapter reader because of cover or logo images',
+  ar: 'مشغل الحلقة أصبح أكثر ثباتًا: تشغيل أوضح، معالجة أخطاء البث، وإعادة محاولة وفتح المصدر عند الحاجة',
+  en: 'Episode playback is more reliable: clearer start, stream error handling, and retry/open-source actions when needed',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

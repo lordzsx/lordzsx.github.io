@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Settings, Monitor, Play, Pause, RotateCcw,
   Volume2, VolumeX, Maximize, Minimize,
-  ChevronLeft, ChevronRight, List, X, Sparkles, PictureInPicture2,
+  ChevronLeft, ChevronRight, X, Sparkles, PictureInPicture2,
   RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
   FolderOpen, CloudOff, Repeat, Bell, ExternalLink,
 } from 'lucide-react';
@@ -158,7 +158,7 @@ export default function VideoPlayer({
   const [theater, setTheater]         = useState(false);
   const [pip, setPip]                 = useState(false);
   const [showUi, setShowUi]           = useState(true);
-  const [panel, setPanel]             = useState(null);     // null | 'settings' | 'episodes'
+  const [panel, setPanel]             = useState(null);     // null | 'settings'
   const [settingsTab, setSettingsTab] = useState('play');
   const [speed, setSpeed]             = useState(1);
   const [quality, setQuality]         = useState('auto');
@@ -1044,12 +1044,6 @@ export default function VideoPlayer({
             <button onClick={() => canPrev && changeEpisode(prevEp)} disabled={!canPrev}
               className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold disabled:opacity-30">
               <ChevronRight size={14} /> {t('videoPlayer.previous')}
-            </button>
-            <button onClick={() => {
-              setPanel(null);
-              document.getElementById('zord-episode-page')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }} className="flex items-center gap-1.5 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold">
-              <List size={13} /> {epCount ? t('videoPlayer.episodesWithCount', { cur: episode, total: epCount }) : t('videoPlayer.episodesList')}
             </button>
             <button onClick={() => setAutoPlay(!autoPlay)} title={t('videoPlayer.autoPlayToggleTitle')}
               className={`hidden sm:flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold ${autoPlay ? 'text-white border-transparent' : 'bg-white/10 border-white/10 text-white/60'}`}

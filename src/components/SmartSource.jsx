@@ -9,7 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  ChevronLeft, Film, Loader2, Search,
+  ChevronLeft, Film, Loader2, Play, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, Maximize2,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
@@ -80,11 +80,20 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini 
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null }) {
   const { t } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [paused, setPaused] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
   const isHls = media.type === 'hls' || /\.m3u8(\?|$)/i.test(media.url);
+  // Parent render callbacks are not part of the stream lifecycle. Keeping them
+  // in refs prevents a parent re-render from tearing down and reloading HLS.
+  const onCompleteRef = useRef(onComplete);
+  const onProgressRef = useRef(onProgress);
+  onCompleteRef.current = onComplete;
+  onProgressRef.current = onProgress;
 
   useEffect(() => {
     const el = ref.current;
@@ -92,14 +101,35 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     let completed = false;
     let lastSaved = 0;
     let seeked = false;
+    let ready = false;
+    let hls;
+    let cancelled = false;
+    setError('');
+    setLoading(true);
+    setPaused(false);
+    const markReady = () => {
+      if (cancelled || ready) return;
+      ready = true;
+      setLoading(false);
+    };
+    const fail = (message) => {
+      if (cancelled) return;
+      setLoading(false);
+      setError(message);
+    };
+    const tryPlay = () => {
+      if (cancelled) return;
+      el.play().then(() => setPaused(false)).catch(() => setPaused(true));
+    };
     const finish = () => {
       if (completed) return;
       completed = true;
-      onComplete?.();
+      onCompleteRef.current?.();
     };
     // After a mid-playback language switch, resume at the position the
     // viewer was at instead of restarting the episode from zero.
     const onLoadedMeta = () => {
+      markReady();
       if (seeked || !initialTime) return;
       seeked = true;
       try { el.currentTime = Math.min(initialTime, Math.max(0, (el.duration || initialTime) - 1)); } catch { /* ignore */ }
@@ -108,41 +138,67 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       const d = el.duration;
       if (!d || !Number.isFinite(d)) return;
       const now = Date.now();
-      if (now - lastSaved >= 5000) { lastSaved = now; onProgress?.(el.currentTime, d); }
+      if (now - lastSaved >= 5000) { lastSaved = now; onProgressRef.current?.(el.currentTime, d); }
       // The last ~90 seconds of a normal episode are its ending/credits.
       if (el.currentTime / d >= 0.92 || (d > 300 && el.currentTime >= d - 90)) finish();
     };
     const onEnded = () => finish();
+    const onVideoError = () => fail(t('smartSource.cannotPlayLinkInApp'));
+    const onPlay = () => { setPaused(false); markReady(); };
+    const onPause = () => setPaused(true);
+    const onCanPlay = () => markReady();
     el.addEventListener('loadedmetadata', onLoadedMeta);
+    el.addEventListener('canplay', onCanPlay);
     el.addEventListener('timeupdate', onTime);
     el.addEventListener('ended', onEnded);
-    let hls;
-    let cancelled = false;
-    if (isHls && el.canPlayType('application/vnd.apple.mpegurl')) {
-      el.src = media.url;
-    } else if (isHls) {
+    el.addEventListener('error', onVideoError);
+    el.addEventListener('play', onPlay);
+    el.addEventListener('pause', onPause);
+
+    if (isHls) {
+      // Prefer hls.js even when the browser advertises native HLS: Chromium
+      // variants can return "maybe" for canPlayType and still fail to decode.
       loadHls().then((Hls) => {
         if (cancelled) return;
         if (Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true });
+          hls = new Hls({ enableWorker: true, lowLatencyMode: false });
           hls.loadSource(media.url);
           hls.attachMedia(el);
-          hls.on(Hls.Events.ERROR, (_e, data) => { if (data?.fatal) setError(t('smartSource.cannotPlayLinkInApp')); });
+          hls.on(Hls.Events.MANIFEST_PARSED, () => { markReady(); tryPlay(); });
+          hls.on(Hls.Events.ERROR, (_e, data) => {
+            if (data?.fatal) fail(t('smartSource.cannotPlayLinkInApp'));
+          });
+        } else if (el.canPlayType('application/vnd.apple.mpegurl')) {
+          el.src = media.url;
+          tryPlay();
         } else {
-          setError(t('smartSource.browserUnsupportedStream'));
+          fail(t('smartSource.browserUnsupportedStream'));
         }
-      }).catch(() => { if (!cancelled) setError(t('smartSource.cannotPlayLinkInApp')); });
+      }).catch(() => fail(t('smartSource.cannotPlayLinkInApp')));
     } else {
       el.src = media.url;
+      tryPlay();
     }
+
+    // A dead CDN can leave <video> black forever with no error event. Surface
+    // it instead of leaving the viewer on a silent player.
+    const watchdog = setTimeout(() => {
+      if (!ready && !cancelled) fail(t('smartSource.streamTimedOut'));
+    }, 15000);
+
     return () => {
       cancelled = true;
+      clearTimeout(watchdog);
       el.removeEventListener('loadedmetadata', onLoadedMeta);
+      el.removeEventListener('canplay', onCanPlay);
       el.removeEventListener('timeupdate', onTime);
       el.removeEventListener('ended', onEnded);
+      el.removeEventListener('error', onVideoError);
+      el.removeEventListener('play', onPlay);
+      el.removeEventListener('pause', onPause);
       hls?.destroy();
     };
-  }, [media, onProgress, onComplete, initialTime, isHls]);
+  }, [media, initialTime, isHls, reloadKey, t]);
 
   return (
     <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}
@@ -161,16 +217,60 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           onClose?.();
         }
       }}>
-      <div className="flex-1 flex items-center justify-center bg-black p-2">
+      <div className="relative flex-1 flex items-center justify-center bg-black p-2">
         {error ? (
           <div className="text-center px-6">
             <TriangleAlert size={26} className="mx-auto mb-2 text-amber-400" />
             <p className="text-sm text-white/80">{error}</p>
             <p className="text-[10px] text-white/35 mt-3">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+              <button type="button" onClick={() => {
+                setError(''); setLoading(true);
+                if (onRetry) onRetry(); else setReloadKey((k) => k + 1);
+              }}
+                className="h-9 px-4 rounded-xl text-white text-xs font-black" style={{ background: ACCENT }}>
+                {t('smartSource.retry')}
+              </button>
+              {onOpenSource && (
+                <button type="button" onClick={onOpenSource}
+                  className="h-9 px-4 rounded-xl text-white/85 text-xs font-bold bg-white/10 border border-white/15">
+                  {t('smartSource.openSourcePlayer')}
+                </button>
+              )}
+            </div>
           </div>
         ) : (
-          <video ref={ref} controls autoPlay playsInline
-            className="w-full max-h-full rounded-xl bg-black" onError={() => { if (!isHls) setError(t('smartSource.cannotPlayLinkInApp')); }} />
+          <>
+            <video ref={ref} controls autoPlay playsInline preload="metadata"
+              poster={media?.poster || media?.imageUrl || undefined}
+              className="w-full max-h-full rounded-xl bg-black" />
+            {loading && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/55 pointer-events-none"
+                style={{ zIndex: 20 }}>
+                <Loader2 size={26} className="animate-spin" style={{ color: ACCENT }} />
+                <p className="text-xs text-white/65">{t('smartSource.startingPlayer')}</p>
+              </div>
+            )}
+            {!loading && paused && (
+              <button type="button" onClick={() => ref.current?.play().then(() => setPaused(false)).catch(() => {})}
+                className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 bg-black/40 active:scale-[0.99]"
+                style={{
+                  position: 'absolute', inset: 0, zIndex: 30, background: 'rgba(0,0,0,.42)',
+                  display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 12,
+                }}
+                aria-label={t('smartSource.tapToPlay')}>
+                <span
+                  style={{
+                    width: 80, height: 80, flexShrink: 0, borderRadius: 9999,
+                    display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff',
+                    background: `${ACCENT}e6`, boxShadow: '0 18px 45px -12px rgba(220,20,60,.9)',
+                  }}>
+                  <Play size={34} fill="currentColor" className="translate-x-0.5" />
+                </span>
+                <span style={{ color: '#fff', fontSize: 12, fontWeight: 700 }}>{t('smartSource.tapToPlay')}</span>
+              </button>
+            )}
+          </>
         )}
       </div>
     </StageShell>
@@ -826,6 +926,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
       onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)}
+      onOpenSource={shownMedia.pageUrl && shownMedia.pageUrl !== shownMedia.url ? () => {
+        const pageUrl = shownMedia.pageUrl;
+        setMedia(canFocus(pageUrl)
+          ? { kind: 'focus', url: pageUrl, pageUrl, focusOffset: activeSource?.focusOffset || 0 }
+          : { kind: 'external', url: pageUrl, pageUrl });
+      } : null}
+      onRetry={chapters[chapterIndex] ? () => loadChapter(chapters[chapterIndex], chapterIndex) : null}
       initialTime={resumeRef.current.time}
       langButton={onLangChange ? (
         <button onClick={() => switchLang()} aria-label={preferLang === 'ar' ? t('smartSource.switchToEnglish') : t('smartSource.switchToArabic')}
