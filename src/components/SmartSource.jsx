@@ -529,8 +529,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       const html = await smartPage(chapter.url, currentSource?.chapterPageOpts || {});
       const found = extractMedia(html, chapter.url, kind);
       if (found.kind === 'none') {
-        if (currentSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+        // Anime sources such as Anime4up build their player client-side, so a
+        // plain fetch has no <video>/<iframe>. Their episode page is still the
+        // right thing to show in the focused in-app player.
         if (kind === 'anime' && canFocus(chapter.url)) return { kind: 'focus', url: chapter.url, pageUrl: chapter.url };
+        if (currentSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
         throw new Error(mediaError(kind));
       }
       return { ...found, pageUrl: chapter.url };
@@ -557,8 +560,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (found.kind === 'none') {
         const list = findChapters(html, url, kind);
         if (list.length) return { chapters: list, url };
-        if (activeSource?.external) return { media: { kind: 'external', url, pageUrl: url }, url };
         if (kind === 'anime' && canFocus(url)) return { media: { kind: 'focus', url, pageUrl: url }, url };
+        if (activeSource?.external) return { media: { kind: 'external', url, pageUrl: url }, url };
         throw new Error(mediaError(kind));
       }
       return { media: { ...found, pageUrl: url }, url };

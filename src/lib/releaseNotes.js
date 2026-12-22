@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.16.0';
+export const APP_VERSION = '2.16.1';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'قسم الحلقات في صفحة العمل أُعيد بناؤه بالكامل: تقدم أوضح، بطاقة متابعة، فلاتر، وبطاقات متحركة',
-  en: 'The work-page episodes section is fully rebuilt: clearer progress, a resume card, filters, and animated episode cards',
+  ar: 'فتح الحلقة يعرض مشغل الحلقة الآن، ولا يعود يفتح قارئ فصول مانجا بسبب صور الغلاف أو الشعار',
+  en: 'Opening an episode now shows the episode player, and no longer opens a manga chapter reader because of cover or logo images',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

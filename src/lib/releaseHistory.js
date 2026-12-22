@@ -11,6 +11,35 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.16.1',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح خطأ فتح الحلقة كفصل مانجا: صفحات الأنمي لم تعد تُفسَّر كصفحات فصل، ويُفتح مشغل المصدر الصحيح.',
+      en: 'Fix episodes opening as manga chapters: anime pages are no longer treated as chapter pages, and the correct source player opens.',
+    },
+    features: {
+      ar: [],
+      en: [],
+    },
+    fixes: {
+      ar: [
+        'عند فتح حلقة من عمل أنمي لم يعد يُفتح قارئ فصول المانجا بسبب صورة غلاف أو شعار داخل صفحة الحلقة.',
+        'صفحات الأنمي التي لا تحتوي على فيديو أو iframe مباشر تُفتح الآن في مشغل المصدر المخصص داخل التطبيق بدل قارئ الفصول.',
+        'قارئ المانجا ما زال يستخرج صفحات الفصول كما هو، والتغيير يخص مسار الأنمي فقط.',
+      ],
+      en: [
+        'Opening an anime episode no longer opens the manga chapter reader because of a cover or logo image on the episode page.',
+        'Anime pages without a direct video or iframe now open in the focused in-app source player instead of the chapter reader.',
+        'Manga chapter extraction is unchanged; the fix only affects the anime path.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.16.0',
     date: '2026-12-22',
     status: 'published',

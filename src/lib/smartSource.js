@@ -443,7 +443,10 @@ export function extractMedia(html, base, kind = 'manga') {
   if (kind === 'anime') {
     if (video) return { kind: 'video', url: video };
     if (embed) return { kind: 'embed', url: embed };
-    if (pages.length) return { kind: 'pages', pages };
+    // Never treat an anime episode page as a manga chapter. Episode pages
+    // often contain cover art and promo images; falling back to those opened
+    // a bogus "chapter" reader instead of the site's player.
+    return { kind: 'none' };
   } else {
     if (pages.length) return { kind: 'pages', pages };
     if (video) return { kind: 'video', url: video };

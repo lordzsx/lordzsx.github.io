@@ -323,7 +323,7 @@ function chooseChapter(chapters, target) {
 async function mediaFor(source, chapter, kind = 'manga', signal = null) {
   const opts = source.chapterPageOpts || {};
   const html = await smartPage(chapter.url, withSignal(opts, signal));
-  if (opts.html === false || source.readerMode === 'markdown') {
+  if (kind !== 'anime' && (opts.html === false || source.readerMode === 'markdown')) {
     const pages = markdownImages(html);
     if (pages.length) return { kind: 'pages', pages, pageUrl: chapter.url };
   }
