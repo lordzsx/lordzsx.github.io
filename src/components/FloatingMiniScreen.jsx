@@ -1,52 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronLeft, ChevronRight, ExternalLink, GripHorizontal, Loader2,
-  Minimize2, PictureInPicture2, RefreshCw, TriangleAlert, X,
+  ChevronLeft, ChevronRight, ExternalLink, Loader2, PictureInPicture2, TriangleAlert, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
 import { loadHls } from '@/lib/loadHls';
-
-const RECT_KEY = 'zord_mini_screen_rect';
-const MIN_W = 260;
-const MIN_H = 180;
-
-function clampRect(rect) {
-  if (typeof window === 'undefined') return rect;
-  const maxW = Math.max(MIN_W, window.innerWidth - 16);
-  const maxH = Math.max(MIN_H, window.innerHeight - 16);
-  const w = Math.min(Math.max(rect.w, MIN_W), maxW);
-  const h = Math.min(Math.max(rect.h, MIN_H), maxH);
-  return {
-    w,
-    h,
-    x: Math.min(Math.max(rect.x, 8), Math.max(8, window.innerWidth - w - 8)),
-    y: Math.min(Math.max(rect.y, 8), Math.max(8, window.innerHeight - h - 8)),
-  };
-}
-
-function defaultRect() {
-  if (typeof window === 'undefined') return { x: 12, y: 12, w: 360, h: 260 };
-  const w = Math.min(420, Math.max(MIN_W, window.innerWidth - 24));
-  const h = Math.min(300, Math.max(MIN_H, Math.round(window.innerHeight * 0.42)));
-  return {
-    w,
-    h,
-    x: Math.max(8, window.innerWidth - w - 12),
-    y: Math.max(8, window.innerHeight - h - 76),
-  };
-}
-
-function readRect() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(RECT_KEY) || 'null');
-    if (saved && ['x', 'y', 'w', 'h'].every((k) => Number.isFinite(Number(saved[k])))) {
-      return clampRect({ x: Number(saved.x), y: Number(saved.y), w: Number(saved.w), h: Number(saved.h) });
-    }
-  } catch { /* ignore */ }
-  return defaultRect();
-}
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
 function MiniVideo({ panel, videoRef }) {
@@ -217,100 +176,57 @@ function MiniReader({ panel }) {
 }
 
 /**
- * Global mini-surface with three native modes:
- * - iframe: external site (only when the site allows framing)
- * - video: extracted video/HLS rendered by My Zord itself
- * - reader: extracted manga pages rendered by My Zord itself
+ * Full-screen native surface for an opened episode/chapter.
  *
- * The video/reader modes avoid iframe overhead entirely and keep the same
- * progress callbacks as the full player/reader.
+ * It intentionally has no title bar, drag handle, resize corner, minimize or
+ * reload controls: once a source opens, it fills the app viewport at the
+ * player's position and stays there until the viewer closes it. The video and
+ * reader modes render My Zord's own player/reader; only iframe mode falls back
+ * to the source page when the site explicitly allows framing.
  */
 export default function FloatingMiniScreen() {
   const { t, dir } = useLang();
   const [panel, setPanel] = useState(null);
-  const [rect, setRect] = useState(readRect);
-  const [minimized, setMinimized] = useState(false);
   const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [blocked, setBlocked] = useState(false);
-  const [dragging, setDragging] = useState(false);
-  const [resizing, setResizing] = useState(false);
   const frameRef = useRef(null);
   const videoRef = useRef(null);
-  const dragRef = useRef(null);
-  const resizeRef = useRef(null);
 
   const mode = panel?.mode || 'iframe';
   const isIframe = mode === 'iframe';
   const isVideo = mode === 'video';
-  const isReader = mode === 'reader';
 
   useEffect(() => onMiniScreenOpen((detail) => {
     setPanel(detail);
-    setMinimized(false);
     setLoaded(false);
     setBlocked(false);
     setReload((n) => n + 1);
   }), []);
 
   useEffect(() => {
-    if (dragging || resizing) return;
-    try { localStorage.setItem(RECT_KEY, JSON.stringify(rect)); } catch { /* storage full */ }
-  }, [rect, dragging, resizing]);
+    if (!panel) return undefined;
+    const onKey = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      setPanel(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [panel]);
+
+  useEffect(() => {
+    if (!panel) return undefined;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = previous; };
+  }, [panel]);
 
   useEffect(() => {
     if (!panel || !isIframe || loaded) return undefined;
     const timer = setTimeout(() => setBlocked(true), 7000);
     return () => clearTimeout(timer);
   }, [panel, isIframe, loaded, reload]);
-
-  useEffect(() => {
-    if (!dragging) return undefined;
-    const move = (event) => {
-      const start = dragRef.current;
-      if (!start) return;
-      setRect((current) => clampRect({
-        ...current,
-        x: event.clientX - start.dx,
-        y: event.clientY - start.dy,
-      }));
-    };
-    const stop = () => setDragging(false);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
-    };
-  }, [dragging]);
-
-  useEffect(() => {
-    if (!resizing) return undefined;
-    const move = (event) => {
-      const start = resizeRef.current;
-      if (!start) return;
-      const nextW = Math.max(MIN_W, start.w + (start.x - event.clientX));
-      const nextH = Math.max(MIN_H, start.h + (event.clientY - start.y));
-      setRect((current) => clampRect({
-        ...current,
-        x: start.x + (start.w - nextW),
-        y: start.y,
-        w: nextW,
-        h: nextH,
-      }));
-    };
-    const stop = () => setResizing(false);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
-    window.addEventListener('pointercancel', stop);
-    return () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
-      window.removeEventListener('pointercancel', stop);
-    };
-  }, [resizing]);
 
   useEffect(() => {
     if (!panel || !isIframe) return undefined;
@@ -325,151 +241,73 @@ export default function FloatingMiniScreen() {
     return () => window.removeEventListener('message', onMessage);
   }, [panel, isIframe]);
 
-  const startDrag = useCallback((event) => {
-    if (event.button != null && event.button !== 0) return;
-    event.preventDefault();
-    dragRef.current = { dx: event.clientX - rect.x, dy: event.clientY - rect.y };
-    setDragging(true);
-  }, [rect.x, rect.y]);
-
-  const startResize = useCallback((event) => {
-    if (event.button != null && event.button !== 0) return;
-    event.preventDefault();
-    event.stopPropagation();
-    resizeRef.current = { x: rect.x, y: rect.y, w: rect.w, h: rect.h };
-    setResizing(true);
-  }, [rect]);
-
-  const retry = () => {
-    setLoaded(false);
-    setBlocked(false);
-    setReload((n) => n + 1);
-  };
-
-  const openOsPip = () => {
-    const video = videoRef.current;
-    if (video?.requestPictureInPicture) video.requestPictureInPicture().catch(() => {});
-  };
-
   if (!panel || typeof document === 'undefined') return null;
-
-  const height = minimized ? 44 : rect.h;
 
   return createPortal(
     <div
       data-mini-screen
       data-mini-screen-mode={mode}
       dir={dir}
-      className="fixed left-0 top-0 z-[230] flex flex-col overflow-hidden rounded-2xl border border-white/10 border-t-2 border-t-neon/70 bg-card/95 shadow-[0_24px_80px_-12px_rgba(0,0,0,.85)] ring-1 ring-black/40 backdrop-blur-xl"
-      style={{
-        width: rect.w,
-        height,
-        transform: `translate3d(${rect.x}px, ${rect.y}px, 0)`,
-        willChange: dragging || resizing ? 'transform, width, height' : undefined,
-      }}
+      className="fixed inset-0 z-[230] flex h-[100dvh] w-screen flex-col overflow-hidden bg-black"
     >
-      <div
-        onPointerDown={startDrag}
-        className="flex h-11 flex-shrink-0 touch-none cursor-move select-none items-center gap-2 border-b border-white/10 bg-[#0d0d0f]/80 px-2.5 backdrop-blur-xl"
-      >
-        <GripHorizontal size={15} className="flex-shrink-0 text-white/35" />
-        <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-lg bg-neon/15 text-neon">
-          <PictureInPicture2 size={13} />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[11px] font-black text-white">{panel.title || t('miniScreen.title')}</p>
-          {panel.subtitle ? <p className="truncate text-[9px] text-white/40">{panel.subtitle}</p> : null}
-        </div>
+      <div className="relative min-h-0 flex-1 bg-black">
+        {isIframe ? (
+          <>
+            {!loaded && !blocked && (
+              <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black text-white/55">
+                <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
+                <p className="text-[10px]">{t('miniScreen.loading')}</p>
+              </div>
+            )}
+            <iframe
+              key={`${panel.url}:${reload}`}
+              ref={frameRef}
+              src={panel.url}
+              title={panel.title || t('miniScreen.title')}
+              loading="lazy"
+              sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
+              allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="no-referrer-when-downgrade"
+              onLoad={() => {
+                setLoaded(true);
+                setBlocked(false);
+                try {
+                  frameRef.current?.contentWindow?.postMessage(
+                    { type: 'zord:mini-screen:ready', version: 1 },
+                    miniScreenOrigin(panel.url) || '*',
+                  );
+                } catch { /* cross-origin */ }
+              }}
+              onError={() => setBlocked(true)}
+              className={`h-full w-full border-0 bg-black ${blocked ? 'pointer-events-none opacity-0' : ''}`}
+            />
+            {blocked && (
+              <div className="absolute inset-0 flex items-center justify-center p-4">
+                <div className="max-w-xs rounded-2xl border border-border/50 bg-card p-4 text-center">
+                  <PictureInPicture2 size={22} className="mx-auto mb-2 text-amber-400" />
+                  <p className="text-xs font-black text-foreground">{t('miniScreen.blockedTitle')}</p>
+                  <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{t('miniScreen.blockedHint')}</p>
+                  <a href={panel.url} target="_blank" rel="noopener noreferrer"
+                    className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-neon px-3 text-[11px] font-black text-primary-foreground">
+                    <ExternalLink size={13} /> {t('miniScreen.openTab')}
+                  </a>
+                </div>
+              </div>
+            )}
+          </>
+        ) : isVideo ? (
+          <MiniVideo key={`${panel.media.url}:${reload}`} panel={panel} videoRef={videoRef} />
+        ) : (
+          <MiniReader key={`${panel.pages?.[0] || ''}:${panel.pages?.length || 0}:${reload}`} panel={panel} />
+        )}
 
-        {isVideo ? (
-          <button type="button" onClick={openOsPip} aria-label={t('miniScreen.osPip')} title={t('miniScreen.osPip')}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white">
-            <PictureInPicture2 size={13} />
-          </button>
-        ) : null}
-        {!isReader ? (
-          <button type="button" onClick={retry} aria-label={t('miniScreen.reload')} title={t('miniScreen.reload')}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white">
-            <RefreshCw size={13} />
-          </button>
-        ) : null}
-        {panel.url ? (
-          <a href={panel.url} target="_blank" rel="noopener noreferrer" aria-label={t('miniScreen.openTab')} title={t('miniScreen.openTab')}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white">
-            <ExternalLink size={13} />
-          </a>
-        ) : null}
-        <button type="button" onClick={() => setMinimized((v) => !v)} aria-label={minimized ? t('miniScreen.restore') : t('miniScreen.minimize')}
-          title={minimized ? t('miniScreen.restore') : t('miniScreen.minimize')}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-white/45 hover:bg-white/10 hover:text-white">
-          <Minimize2 size={13} />
-        </button>
         <button type="button" onClick={() => setPanel(null)} aria-label={t('miniScreen.close')} title={t('miniScreen.close')}
-          className="flex h-7 w-7 items-center justify-center rounded-lg text-white/45 hover:bg-red-500/20 hover:text-red-300">
-          <X size={14} />
+          className="absolute right-3 z-40 flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-black/60 text-white/80 backdrop-blur transition-colors hover:bg-red-500/25 hover:text-white"
+          style={{ top: 'calc(var(--safe-top, 0px) + 0.75rem)' }}>
+          <X size={16} />
         </button>
       </div>
-
-      {!minimized && (
-        <div className="relative min-h-0 flex-1 bg-black">
-          {isIframe ? (
-            <>
-              {!loaded && !blocked && (
-                <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black text-white/55">
-                  <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
-                  <p className="text-[10px]">{t('miniScreen.loading')}</p>
-                </div>
-              )}
-              <iframe
-                key={`${panel.url}:${reload}`}
-                ref={frameRef}
-                src={panel.url}
-                title={panel.title || t('miniScreen.title')}
-                loading="lazy"
-                sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
-                allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-                referrerPolicy="no-referrer-when-downgrade"
-                onLoad={() => {
-                  setLoaded(true);
-                  setBlocked(false);
-                  try {
-                    frameRef.current?.contentWindow?.postMessage(
-                      { type: 'zord:mini-screen:ready', version: 1 },
-                      miniScreenOrigin(panel.url) || '*',
-                    );
-                  } catch { /* cross-origin */ }
-                }}
-                onError={() => setBlocked(true)}
-                className={`h-full w-full border-0 bg-white ${blocked ? 'pointer-events-none opacity-0' : ''}`}
-              />
-              {blocked && (
-                <div className="absolute inset-0 flex items-center justify-center p-4">
-                  <div className="max-w-xs rounded-2xl border border-border/50 bg-card p-4 text-center">
-                    <PictureInPicture2 size={22} className="mx-auto mb-2 text-amber-400" />
-                    <p className="text-xs font-black text-foreground">{t('miniScreen.blockedTitle')}</p>
-                    <p className="mt-1 text-[10px] leading-relaxed text-muted-foreground">{t('miniScreen.blockedHint')}</p>
-                    <a href={panel.url} target="_blank" rel="noopener noreferrer"
-                      className="mt-3 inline-flex h-9 items-center justify-center gap-1.5 rounded-xl bg-neon px-3 text-[11px] font-black text-primary-foreground">
-                      <ExternalLink size={13} /> {t('miniScreen.openTab')}
-                    </a>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : isVideo ? (
-            <MiniVideo key={`${panel.media.url}:${reload}`} panel={panel} videoRef={videoRef} />
-          ) : (
-            <MiniReader key={`${panel.pages?.[0] || ''}:${panel.pages?.length || 0}:${reload}`} panel={panel} />
-          )}
-
-          <div
-            onPointerDown={startResize}
-            aria-label={t('miniScreen.resize')}
-            className="absolute bottom-0 left-0 z-20 h-5 w-5 cursor-nesw-resize touch-none"
-            style={{ background: 'linear-gradient(45deg, transparent 45%, rgba(255,255,255,.45) 46%, rgba(255,255,255,.45) 54%, transparent 55%)' }}
-          />
-        </div>
-      )}
     </div>,
     document.body,
   );

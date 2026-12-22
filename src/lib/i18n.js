@@ -1253,7 +1253,7 @@ export const STRINGS = {
 
     // SmartSource component
     'miniScreen.title': 'الشاشة المصغرة',
-    'miniScreen.open': 'فتح في الشاشة المصغرة',
+    'miniScreen.open': 'فتح على كامل الشاشة',
     'miniScreen.close': 'إغلاق الشاشة المصغرة',
     'miniScreen.reload': 'إعادة تحميل',
     'miniScreen.openTab': 'فتح في تبويب',
@@ -3104,7 +3104,7 @@ export const STRINGS = {
 
     // SmartSource component
     'miniScreen.title': 'Mini screen',
-    'miniScreen.open': 'Open in mini screen',
+    'miniScreen.open': 'Open full screen',
     'miniScreen.close': 'Close mini screen',
     'miniScreen.reload': 'Reload',
     'miniScreen.openTab': 'Open in tab',

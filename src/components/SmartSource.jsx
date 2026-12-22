@@ -10,7 +10,7 @@ import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
   ChevronLeft, Film, Loader2, Search,
-  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, PictureInPicture2,
+  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, Maximize2,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -65,7 +65,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini 
         {onMini ? (
           <button type="button" onClick={onMini} aria-label={t('miniScreen.open')} title={t('miniScreen.open')}
             className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
-            <PictureInPicture2 size={16} />
+            <Maximize2 size={16} />
           </button>
         ) : null}
         {extra}
