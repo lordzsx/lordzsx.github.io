@@ -323,10 +323,10 @@ function chooseChapter(chapters, target) {
 
 async function mediaFor(source, chapter, kind = 'manga', signal = null) {
   // Anime4up episodes are resolved from MAL id + episode number before this
-  // point. Its episode pages cannot be framed, so if that resolve failed there
-  // is nothing useful to fetch here -- return the original page directly.
+  // point. Its episode pages cannot be framed, so there is no useful page to
+  // fall back to here; the caller keeps the clean "no direct server" state.
   if (kind === 'anime' && source.key === 'anime4up') {
-    return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+    return { kind: 'none' };
   }
   const opts = source.chapterPageOpts || {};
   const html = await smartPage(chapter.url, withSignal(opts, signal));
@@ -495,20 +495,12 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
   if (!ordered.length) return null;
 
   // The caller may already know the source's episode URLs. If the direct
-  // stream resolve failed, hand back the original episode page immediately
-  // instead of re-searching a site that cannot be framed.
+  // stream resolve failed and Anime4up is the only real source, return the
+  // clean "unavailable" result instead of reopening its unframeable page.
   if (kind === 'anime' && knownChapters.length) {
     const source = ordered.find((item) => item.key === 'anime4up');
     const chapter = chooseChapter(knownChapters, target);
-    if (source && chapter) {
-      return {
-        source,
-        work: { url: chapter.url, title: title || '', score: 1 },
-        chapter,
-        media: { kind: 'external', url: chapter.url, pageUrl: chapter.url },
-        chapters: knownChapters,
-      };
-    }
+    if (source && chapter && ordered.every((item) => item.key === 'anime4up')) return null;
   }
 
   onStatus?.('جاري تجهيز الجزء المطلوب…');

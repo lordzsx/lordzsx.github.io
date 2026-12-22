@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { extractVnxStream, resolveAnime4upStream, vnxEpisodeUrls } from './anime4up.js';
+import { extractVnxServers, extractVnxStream, resolveAnime4upStream, vnxEpisodeUrls } from './anime4up.js';
 
 test('builds the server-rendered VnxPlayer routes from a MAL id and episode', () => {
   assert.deepEqual(vnxEpisodeUrls('21', 1180), [
     'https://animee4up.com/Anime4up-S2/mal/21/1180/sub/',
     'https://animee4up.com/Anime4up-S2/mal/21/1180/',
+    'https://animee4up.com/Anime4up-S4/mal/21/1180/sub/',
     'https://animee4up.com/Anime4up-S1/mal/21/1180/sub/',
   ]);
   assert.deepEqual(vnxEpisodeUrls('mal_21', '1180'), vnxEpisodeUrls(21, 1180));
@@ -59,4 +60,45 @@ test('does not fetch a mirror for an unusable episode number', async () => {
   });
   assert.equal(media, null);
   assert.equal(called, false);
+});
+
+test('parses direct and non-direct viewing servers from a VnxPlayer page', () => {
+  const html = `<script>
+    const currentServerKey = "megaplay-sub";
+    const serverChoices = [
+      {"key":"zoko-sub","provider":"zoko","language":"sub","label":"سيرفر المشاهدة الأول ( 1 )","providerText":"Anime4up-S1","watch_url":"https://w1.anime4up.rest/Anime4up-S1/mal/21/7/sub/"},
+      {"key":"megaplay-sub","provider":"megaplay","language":"sub","label":"سيرفر المشاهدة الثاني ( 2 )","providerText":"Anime4up-S2","watch_url":"https://w1.anime4up.rest/Anime4up-S2/mal/21/7/sub/"}
+    ];
+  </script>`;
+  const parsed = extractVnxServers(html);
+  assert.equal(parsed.currentKey, 'megaplay-sub');
+  assert.equal(parsed.servers.length, 2);
+  assert.equal(parsed.servers[0].provider, 'zoko');
+  assert.equal(parsed.servers[1].watchUrl, 'https://w1.anime4up.rest/Anime4up-S2/mal/21/7/sub/');
+});
+
+test('returns every directly playable server for the player switcher', async () => {
+  const page = `<script>
+    let streamUrl = "https://cdn.example/current.m3u8";
+    const currentServerKey = "megaplay-sub";
+    const serverChoices = [
+      {"key":"megaplay-sub","provider":"megaplay","label":"سيرفر المشاهدة الثاني ( 2 )","providerText":"Anime4up-S2","watch_url":"https://w1.anime4up.rest/Anime4up-S2/mal/21/7/sub/"},
+      {"key":"novuscloud-sub","provider":"novuscloud","label":"سيرفر المشاهدة الأول ( 1 )","providerText":"Anime4up-S4","watch_url":"https://w1.anime4up.rest/Anime4up-S4/mal/21/7/sub/"}
+    ];
+  </script>`;
+  const media = await resolveAnime4upStream({
+    malId: 21,
+    episode: 7,
+    fetchPage: async (url) => (
+      url.includes('Anime4up-S4')
+        ? '<script>let streamUrl = "https://cdn.example/backup.m3u8";</script>'
+        : page
+    ),
+  });
+  assert.equal(media.url, 'https://cdn.example/current.m3u8');
+  assert.equal(media.currentServerKey, 'megaplay-sub');
+  assert.equal(media.servers.length, 2);
+  assert.equal(media.servers[0].shortLabel, 'سيرفر 2');
+  assert.equal(media.servers[1].url, 'https://cdn.example/backup.m3u8');
+  assert.equal(media.servers[1].shortLabel, 'سيرفر 4');
 });

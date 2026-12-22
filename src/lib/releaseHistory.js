@@ -11,6 +11,45 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.16.3',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'مشغل الحلقات أصبح يعرض السيرفرات المباشرة المتاحة والجودة داخل المشغل، مع تبديل تلقائي عند فشل البث وإزالة صفحات المصدر غير القابلة للتشغيل.',
+      en: 'The episode player now shows available direct servers and quality options, switches automatically when a stream fails, and no longer opens unusable source pages.',
+    },
+    features: {
+      ar: [
+        'أزرار سيرفرات مباشرة داخل المشغل عندما يوفّر المصدر أكثر من سيرفر قابل للتشغيل.',
+        'اختيار الجودة (تلقائي، 1080p، 720p، وغيرها) من داخل المشغل عند توفرها في البث.',
+        'التبديل التلقائي إلى سيرفر مباشر آخر إذا فشل السيرفر الحالي في بدء التشغيل.',
+        'الحفاظ على موضع المشاهدة عند تغيير السيرفر أو الجودة بدل البدء من الصفر.',
+      ],
+      en: [
+        'Direct server buttons inside the player when the source offers more than one playable server.',
+        'Quality selection (Auto, 1080p, 720p, and more) inside the player when the stream provides it.',
+        'Automatic switch to another direct server if the current one fails to start.',
+        'Preserve the watch position when changing server or quality instead of restarting from zero.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'استخراج السيرفرات المباشرة من صفحة VnxPlayer نفسها بدل فتح صفحة غير قابلة للتضمين.',
+        'عدم فتح صفحة المصدر الخارجية عند تعذّر تشغيل الحلقة، واستبدالها بحالة واضحة مع إعادة المحاولة.',
+        'إضافة مسار احتياطي لسيرفر S4 عند عدم توفر رابط البث على S2.',
+      ],
+      en: [
+        'Extract direct servers from the VnxPlayer page itself instead of opening an unframeable page.',
+        'Do not open the external source page when an episode cannot play; show a clear retry state instead.',
+        'Added an S4 fallback route when S2 does not expose a stream URL.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.16.2',
     date: '2026-12-19',
     status: 'published',

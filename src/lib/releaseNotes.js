@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.16.2';
+export const APP_VERSION = '2.16.3';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'مشغل الحلقة أصبح أكثر ثباتًا: تشغيل أوضح، معالجة أخطاء البث، وإعادة محاولة وفتح المصدر عند الحاجة',
-  en: 'Episode playback is more reliable: clearer start, stream error handling, and retry/open-source actions when needed',
+  ar: 'مشغل الحلقات يعرض السيرفرات المباشرة والجودة داخل المشغل، ويتبدّل تلقائيًا إذا تعطّل البث',
+  en: 'The episode player shows direct servers and quality options, and switches automatically if a stream fails',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

@@ -15,7 +15,7 @@ import {
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
-import { resolveAnime4upStream, extractVnxStream } from '../lib/anime4up';
+import { resolveAnime4upStream, resolveAnime4upServer, extractVnxStream } from '../lib/anime4up';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 import { openMiniPlayer, openMiniScreen } from '../lib/miniScreen';
@@ -80,20 +80,26 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini 
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null }) {
   const { t } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [levels, setLevels] = useState([]);
+  const [quality, setQuality] = useState(-1);
+  const hlsRef = useRef(null);
   const isHls = media.type === 'hls' || /\.m3u8(\?|$)/i.test(media.url);
   // Parent render callbacks are not part of the stream lifecycle. Keeping them
   // in refs prevents a parent re-render from tearing down and reloading HLS.
   const onCompleteRef = useRef(onComplete);
   const onProgressRef = useRef(onProgress);
+  const onServerFailedRef = useRef(onServerFailed);
+  const failedOnceRef = useRef(false);
   onCompleteRef.current = onComplete;
   onProgressRef.current = onProgress;
+  onServerFailedRef.current = onServerFailed;
 
   useEffect(() => {
     const el = ref.current;
@@ -104,9 +110,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     let ready = false;
     let hls;
     let cancelled = false;
+    failedOnceRef.current = false;
     setError('');
     setLoading(true);
     setPaused(false);
+    setLevels([]);
+    setQuality(-1);
+    hlsRef.current = null;
     const markReady = () => {
       if (cancelled || ready) return;
       ready = true;
@@ -116,6 +126,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       if (cancelled) return;
       setLoading(false);
       setError(message);
+      if (!failedOnceRef.current) {
+        failedOnceRef.current = true;
+        onServerFailedRef.current?.();
+      }
     };
     const tryPlay = () => {
       if (cancelled) return;
@@ -162,9 +176,22 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
         if (cancelled) return;
         if (Hls.isSupported()) {
           hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+          hlsRef.current = hls;
           hls.loadSource(media.url);
           hls.attachMedia(el);
-          hls.on(Hls.Events.MANIFEST_PARSED, () => { markReady(); tryPlay(); });
+          hls.on(Hls.Events.MANIFEST_PARSED, (_event, data) => {
+            const parsed = (data?.levels || [])
+              .map((level, index) => ({
+                id: index,
+                height: Number(level?.height) || 0,
+                label: level?.height ? `${level.height}p` : `L${index + 1}`,
+              }))
+              .sort((a, b) => b.height - a.height);
+            setLevels(parsed);
+            setQuality(-1);
+            markReady();
+            tryPlay();
+          });
           hls.on(Hls.Events.ERROR, (_e, data) => {
             if (data?.fatal) fail(t('smartSource.cannotPlayLinkInApp'));
           });
@@ -197,8 +224,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       el.removeEventListener('play', onPlay);
       el.removeEventListener('pause', onPause);
       hls?.destroy();
+      if (hlsRef.current === hls) hlsRef.current = null;
     };
   }, [media, initialTime, isHls, reloadKey, t]);
+
+  const changeQuality = (id) => {
+    if (hlsRef.current) hlsRef.current.currentLevel = id;
+    setQuality(id);
+  };
+  const qualityOptions = [{ id: -1, label: t('smartSource.qualityAuto') }, ...levels];
 
   return (
     <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}
@@ -218,6 +252,37 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
         }
       }}>
       <div className="relative flex-1 flex items-center justify-center bg-black p-2">
+        {(servers.length > 1 || levels.length > 1) && (
+          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 max-w-[92%] overflow-x-auto rounded-full bg-black/75 border border-white/15 px-1.5 py-1.5 backdrop-blur"
+            dir="rtl">
+            {servers.length > 1 && servers.map((server, index) => {
+              const active = server.key === media.currentServerKey;
+              const busy = serverBusyKey === server.key;
+              return (
+                <button key={server.key || index} type="button"
+                  onClick={() => onPickServer?.(server)}
+                  disabled={busy}
+                  className={`h-8 px-3 rounded-full text-[10px] font-black whitespace-nowrap transition-colors ${active ? 'text-white' : 'text-white/65 hover:text-white bg-white/5'}`}
+                  style={active ? { background: ACCENT } : undefined}>
+                  {busy ? <Loader2 size={12} className="animate-spin inline-block" /> : (server.shortLabel || `سيرفر ${index + 1}`)}
+                </button>
+              );
+            })}
+            {servers.length > 1 && levels.length > 1 && <span className="w-px h-5 bg-white/15 flex-shrink-0" />}
+            {levels.length > 1 && qualityOptions.map((option) => (
+              <button key={option.id} type="button" onClick={() => changeQuality(option.id)}
+                className={`h-8 px-2.5 rounded-full text-[10px] font-black whitespace-nowrap transition-colors ${quality === option.id ? 'text-white bg-white/15' : 'text-white/55 hover:text-white'}`}>
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {serverError && (
+          <p className="absolute bottom-16 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
+            dir="rtl">
+            {serverError}
+          </p>
+        )}
         {error ? (
           <div className="text-center px-6">
             <TriangleAlert size={26} className="mx-auto mb-2 text-amber-400" />
@@ -436,6 +501,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const [showManual, setShowManual] = useState(false);
   const [chQuery, setChQuery] = useState('');
   const [chShown, setChShown] = useState(120);
+  const [serverBusyKey, setServerBusyKey] = useState('');
+  const [serverError, setServerError] = useState('');
+  const mediaRef = useRef(media);
+  const triedServersRef = useRef(new Set());
+  mediaRef.current = media;
   const alive = useRef(true);
   const runId = useRef(0);
   const autoAbortRef = useRef(null);
@@ -488,6 +558,79 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (n == null || n === '') return;
     onComplete?.(isManga ? 'manga' : 'anime', n);
   }, [isManga, onComplete, target]);
+
+  const markServer = useCallback((list, key) => (Array.isArray(list) ? list.map((server) => ({
+    ...server,
+    current: server.key === key,
+  })) : []), []);
+
+  const applyServerStream = useCallback((server, next) => {
+    resumeRef.current = { time: lastTimeRef.current || 0, page: lastPageRef.current || 0 };
+    setServerError('');
+    setMedia((prev) => {
+      if (!prev) return prev;
+      const servers = markServer(prev.servers, server.key).map((item) => (
+        item.key === server.key
+          ? { ...item, url: next.url, type: next.type, direct: true }
+          : item
+      ));
+      return {
+        ...prev,
+        ...next,
+        direct: true,
+        pageUrl: server.watchUrl || prev.pageUrl,
+        currentServerKey: server.key,
+        servers,
+      };
+    });
+  }, [markServer]);
+
+  const pickServer = useCallback(async (server) => {
+    const current = mediaRef.current;
+    if (!current || !server || server.key === current.currentServerKey) return false;
+    setServerError('');
+    if (server.url && server.url !== current.url) {
+      applyServerStream(server, { url: server.url, type: server.type || 'hls', pageUrl: server.watchUrl || current.pageUrl });
+      return true;
+    }
+    if (!server.watchUrl) {
+      setServerError(t('smartSource.serverUnavailable'));
+      return false;
+    }
+    setServerBusyKey(server.key);
+    try {
+      const next = await resolveAnime4upServer({ watchUrl: server.watchUrl });
+      if (!next?.url) throw new Error(t('smartSource.serverUnavailable'));
+      applyServerStream(server, next);
+      return true;
+    } catch (e) {
+      setServerError(e?.message || t('smartSource.serverUnavailable'));
+      return false;
+    } finally {
+      setServerBusyKey('');
+    }
+  }, [applyServerStream, t]);
+
+  const pickNextServer = useCallback(async (failedKey) => {
+    const current = mediaRef.current;
+    if (!current || !Array.isArray(current.servers)) return false;
+    triedServersRef.current.add(failedKey || current.currentServerKey);
+    for (const server of current.servers) {
+      if (!server || triedServersRef.current.has(server.key)) continue;
+      triedServersRef.current.add(server.key);
+      if (await pickServer(server)) return true;
+    }
+    return false;
+  }, [pickServer]);
+
+  const onServerFailed = useCallback(() => {
+    pickNextServer(mediaRef.current?.currentServerKey);
+  }, [pickNextServer]);
+
+  useEffect(() => {
+    triedServersRef.current = new Set();
+    setServerError('');
+  }, [kind, malId, target]);
 
   const saveMangaProgress = useCallback((page, total, chapter) => {
     lastPageRef.current = page;
@@ -634,6 +777,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [kind, moreUrl, run]);
 
   const loadChapter = useCallback(async (chapter, index, sourceOverride = null, fallback = false) => {
+    triedServersRef.current = new Set();
+    setServerError('');
     const currentSource = sourceOverride || activeSource;
     const result = await run(async () => {
       if (kind === 'anime' && malId && chapter?.number != null) {
@@ -641,7 +786,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         if (direct) return direct;
       }
       if (kind === 'anime' && currentSource?.key === 'anime4up') {
-        return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+        throw new Error(t('smartSource.noPlayableServer'));
       }
       const html = await smartPage(chapter.url, currentSource?.chapterPageOpts || {});
       const found = extractMedia(html, chapter.url, kind);
@@ -664,7 +809,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (result.kind === 'pages') {
       setReader({ pages: result.pages, chapter, index: listIndex });
     }
-  }, [activeSource, chapters, kind, malId, run]);
+  }, [activeSource, chapters, kind, malId, run, t]);
 
   const loadManual = useCallback(async () => {
     const url = manual.trim();
@@ -706,6 +851,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setError('');
     setReader(null);
     setMedia(null);
+    triedServersRef.current = new Set();
+    setServerError('');
     setStep('search');
     setAutoStatus(t('smartSource.preparingEpisodeChapter'));
     try {
@@ -925,6 +1072,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return <SmartExternal media={shownMedia} title={mediaTitle} target={target} onBack={back} onClose={onClose} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
+      servers={shownMedia.servers || []}
+      onPickServer={pickServer}
+      serverBusyKey={serverBusyKey}
+      serverError={serverError}
+      onServerFailed={onServerFailed}
       onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)}
       onOpenSource={shownMedia.pageUrl && shownMedia.pageUrl !== shownMedia.url ? () => {
         const pageUrl = shownMedia.pageUrl;
