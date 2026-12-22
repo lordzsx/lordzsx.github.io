@@ -1,9 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap,
-  LayoutGrid, X, ChevronLeft,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
@@ -19,14 +18,9 @@ const NAV = [
   { path: '/seasons',  key: 'nav.seasons',  icon: Layers },
 ];
 
-// Mobile gets five equal, readable destinations. Home stays in the middle,
-// and Seasons stays one tap away in "More". News lives in the drawer.
-const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[1], NAV[3], {
-  path: '__more', key: 'nav.more', icon: LayoutGrid, more: true,
-}];
-const MOBILE_MORE = [
-  { ...NAV[4], descKey: 'nav.seasons.desc', accent: '#22C55E' },
-];
+// Mobile shows all five destinations directly, so nothing is hidden behind
+// a "More" menu. News lives in the drawer.
+const MOBILE_PRIMARY = [NAV[0], NAV[2], NAV[1], NAV[3], NAV[4]];
 
 function isActivePath(pathname, path) {
   return pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
@@ -36,26 +30,7 @@ export default function ContentNav() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { t } = useLang();
-  const [moreOpen, setMoreOpen] = useState(false);
   const navSeq = useRef(0);
-
-  useEffect(() => { setMoreOpen(false); }, [pathname]);
-
-  useEffect(() => {
-    if (!moreOpen) return undefined;
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setMoreOpen(false);
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [moreOpen]);
-
-  const moreRouteActive = MOBILE_MORE.some((item) => isActivePath(pathname, item.path));
-  const moreActive = moreOpen || moreRouteActive;
-
-  const activeFor = (item) => (
-    item.more ? moreActive : isActivePath(pathname, item.path)
-  );
 
   // The bar is a persistent layer above the route outlet, so a tap only
   // remounts/refreshes the page below it. The navigation nonce is part of
@@ -69,7 +44,7 @@ export default function ContentNav() {
   };
 
   const renderTab = (item) => {
-    const active = activeFor(item);
+    const active = isActivePath(pathname, item.path);
     const Icon = item.icon;
     const className = 'relative flex flex-1 min-w-0 flex-col items-center justify-center gap-1 rounded-[18px] transition-transform duration-150 active:scale-[0.97]';
     const content = (
@@ -101,23 +76,6 @@ export default function ContentNav() {
       </>
     );
 
-    if (item.more) {
-      return (
-        <button
-          key={item.path}
-          type="button"
-          onClick={() => setMoreOpen((open) => !open)}
-          aria-label={t(item.key)}
-          aria-expanded={moreOpen}
-          aria-controls="zord-more-menu"
-          className={className}
-          style={{ WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}
-        >
-          {content}
-        </button>
-      );
-    }
-
     return (
       <button
         key={item.path}
@@ -135,90 +93,6 @@ export default function ContentNav() {
 
   return (
     <>
-      {moreOpen && (
-        <button
-          type="button"
-          aria-label={t('nav.close')}
-          onClick={() => setMoreOpen(false)}
-          className="lg:hidden fixed inset-0 z-40 bg-black/55 backdrop-blur-[2px]"
-        />
-      )}
-
-      {moreOpen && (
-        <motion.div
-          id="zord-more-menu"
-          role="dialog"
-          aria-modal="true"
-          aria-label={t('nav.moreTitle')}
-          initial={{ opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 380, damping: 30, mass: 0.7 }}
-          className="lg:hidden fixed left-3 right-3 z-50 rounded-[26px] border border-white/[0.09] p-3"
-          style={{
-            bottom: 'calc(var(--safe-bottom) + 86px)',
-            background: 'linear-gradient(180deg, rgba(24,24,27,0.99), rgba(8,8,10,0.99))',
-            boxShadow: '0 28px 70px -24px rgba(0,0,0,0.98), inset 0 1px 0 rgba(255,255,255,0.06)',
-          }}
-        >
-          <div className="flex items-center justify-between px-1.5 pb-2">
-            <div>
-              <p className="text-[12px] font-black text-white/90">{t('nav.moreTitle')}</p>
-              <p className="mt-0.5 text-[9.5px] text-white/35">{t('nav.moreHint')}</p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setMoreOpen(false)}
-              aria-label={t('nav.close')}
-              className="flex h-8 w-8 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.04] text-white/55 active:scale-95"
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {MOBILE_MORE.map((item) => {
-              const active = isActivePath(pathname, item.path);
-              const Icon = item.icon;
-              return (
-                <button
-                  key={item.path}
-                  type="button"
-                  onClick={() => go(item.path)}
-                  aria-current={active ? 'page' : undefined}
-                  className="group flex w-full min-w-0 items-center gap-3 rounded-2xl border p-3 text-start transition-transform duration-150 active:scale-[0.985]"
-                  style={{
-                    background: active
-                      ? `linear-gradient(135deg, ${item.accent}26, rgba(255,255,255,0.03))`
-                      : 'rgba(255,255,255,0.035)',
-                    borderColor: active ? `${item.accent}66` : 'rgba(255,255,255,0.06)',
-                  }}
-                >
-                  <span
-                    className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                    style={{
-                      background: `${item.accent}1f`,
-                      color: active ? item.accent : `${item.accent}cc`,
-                      boxShadow: active ? `0 0 18px -8px ${item.accent}` : 'none',
-                    }}
-                  >
-                    <Icon size={18} strokeWidth={active ? 2.2 : 1.8} />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className={`block truncate text-[12px] ${active ? 'font-black' : 'font-bold'}`} style={{ color: active ? '#fff' : 'rgba(255,255,255,0.78)' }}>
-                      {t(item.key)}
-                    </span>
-                    <span className="mt-0.5 block truncate text-[9.5px] font-medium" style={{ color: 'rgba(255,255,255,0.36)' }}>
-                      {t(item.descKey)}
-                    </span>
-                  </span>
-                  <ChevronLeft size={14} style={{ color: active ? item.accent : 'rgba(255,255,255,0.22)' }} />
-                </button>
-              );
-            })}
-          </div>
-        </motion.div>
-      )}
-
       {/* Mobile Bottom Nav */}
       <nav
         className="lg:hidden fixed inset-x-0 bottom-0 z-50 select-none"

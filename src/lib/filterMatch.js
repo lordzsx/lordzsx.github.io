@@ -1,11 +1,15 @@
-import { GENRES } from './genres';
+import { GENRES } from './genres.js';
 
 /** Match a Jikan-shaped item (cards in Latest / Discover lists) against the unified filter value. */
 export function matchesFilter(it, v) {
   if (!v) return true;
   if (v.types?.length) {
-    const t = String(it.type || it.format || '').toLowerCase().replace(/\s+/g, '');
-    if (!v.types.some(x => t === String(x).toLowerCase().replace(/\s+/g, ''))) return false;
+    // "One-shot", "one_shot" and "oneshot" are the same kind; the same goes
+    // for "Light Novel" and "lightnovel". Normalising separators keeps every
+    // manga type chip working across MangaDex, Jikan and Comix records.
+    const normType = (x) => String(x || '').toLowerCase().replace(/[\s_-]+/g, '');
+    const t = normType(it.type || it.format);
+    if (!v.types.some(x => t === normType(x))) return false;
   }
   if (v.minScore && !(Number(it.score) >= Number(v.minScore))) return false;
   if (v.year) {

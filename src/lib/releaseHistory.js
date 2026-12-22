@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.6',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'حذف زر «المزيد» من الشريط السفلي ووضع المواسم مكانه، وإصلاح فلاتر أنواع المانجا في صفحة الأحدث.',
+      en: 'Removed the More button from the bottom bar, put Seasons in its place, and fixed the manga type filters on Latest.',
+    },
+    fixes: {
+      ar: [
+        'الشريط السفلي يعرض الآن Latest وLibrary وHome وSchedule وSeasons مباشرة، دون زر «المزيد» أو قائمة منبثقة.',
+        'صفحة الأحدث: أُضيفت فلاتر «رواية» و«ون شوت» الناقصة إلى أقسام المانجا.',
+        'مطابقة أنواع المانجا أصبحت تتجاهل الشرطات والمسافات، لذلك يعمل «One-shot» و«Light Novel» من MangaDex وJikan وComix.',
+      ],
+      en: [
+        'The bottom bar now shows Latest, Library, Home, Schedule and Seasons directly, with no More button or pop-up menu.',
+        'Latest: the missing Novel and One-shot chips are back in the manga type filters.',
+        'Manga type matching now ignores dashes and spaces, so One-shot and Light Novel work across MangaDex, Jikan and Comix.',
+      ],
+    },
+  },
+  {
     version: '2.15.5',
     date: '2026-12-19',
     status: 'published',

@@ -25,11 +25,10 @@ const DESCRIPTIONS = {
 };
 
 const ANIME_TYPE_OPTS = [{ value: 'tv', labelKey: 'anime.type.tv' }, { value: 'movie', labelKey: 'anime.type.movie' }, { value: 'ova', labelKey: 'anime.type.ova' }, { value: 'ona', labelKey: 'anime.type.ona' }, { value: 'special', labelKey: 'anime.type.special' }];
-const MANGA_TYPE_OPTS = [{ value: 'manga', labelKey: null }, { value: 'manhwa', labelKey: null }, { value: 'manhua', labelKey: null }, { value: 'lightnovel', labelKey: null }, { value: 'one-shot', labelKey: null }];
 
 export default function LatestReleases() {
   const { t, lang, dir } = useLang();
-  const mangaTypeOpts = mangaTypeFilters(lang).filter(o => MANGA_TYPE_OPTS.some(m => m.value === o.value));
+  const mangaTypeOpts = mangaTypeFilters(lang);
   const [saved] = useState(() => loadLatestState() || {});
   const pickTab = () => (['episodes', 'new', 'following'].includes(saved.tab) ? saved.tab : 'episodes');
   const pickType = (key) => (['anime', 'manga'].includes(saved[key]) ? saved[key] : 'anime');
