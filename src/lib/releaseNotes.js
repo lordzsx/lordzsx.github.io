@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.15.9';
+export const APP_VERSION = '2.16.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'التطبيق يفتح الآن على صفحة البداية المختارة عند كل تشغيل، ويحتفظ بصفحتك فقط إذا رجعت إليه وهو ما زال مفتوحًا',
-  en: 'The app now opens on your chosen start page on every launch, and keeps your page only when you return while it is still open',
+  ar: 'قسم الحلقات في صفحة العمل أُعيد بناؤه بالكامل: تقدم أوضح، بطاقة متابعة، فلاتر، وبطاقات متحركة',
+  en: 'The work-page episodes section is fully rebuilt: clearer progress, a resume card, filters, and animated episode cards',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

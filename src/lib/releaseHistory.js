@@ -11,6 +11,39 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.16.0',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'إعادة بناء كاملة لقسم الحلقات في صفحة العمل: تصميم جديد، تقدم أوضح، بطاقة متابعة، فلاتر، وبطاقات متحركة.',
+      en: 'A complete rebuild of the work-page episodes section: new design, clearer progress, resume card, filters, and animated cards.',
+    },
+    features: {
+      ar: [
+        'رأس جديد لقسم الحلقات يعرض نسبة المشاهدة في حلقة تقدم متحركة، مع عدد الحلقات المشاهدة والمتبقية والفلر.',
+        'بطاقة «التالي» تعرض الحلقة القادمة واسمها وزر متابعة مباشر، مع شريط تقدم متحرك.',
+        'بطاقات حلقات جديدة بصور مصغرة، تأثيرات hover، شارة الحلقة الحالية، علامة مشاهدة متحركة، وشارات الفلر والتوفر.',
+        'عرض شبكة وقائمة مع أنيميشن دخول وخروج، وواجهة RTL/LTR صحيحة باستخدام خصائص البداية والنهاية المنطقية.',
+        'بحث فوري مع مسح سريع، ترتيب الأحدث/الأقدم، فلاتر (الكل/غير مشاهدة/مشاهدة)، وزر إخفاء الفلر.',
+        'لوحة تحديد مشاهدة متحركة: حتى حلقة معينة، كل الحلقات، أو مسح الكل.',
+        'حفظ تفضيلات العرض والترتيب والفلتر، حالة فارغة مع إعادة ضبط، وتمرير لانهائي وزر «عرض المزيد».',
+      ],
+      en: [
+        'A new episode header with an animated progress ring plus watched, remaining, and filler counts.',
+        'A “Next up” card with the next episode title and a direct continue button, backed by an animated progress bar.',
+        'New episode cards with thumbnails, hover motion, current-episode badge, animated watched check, filler badges, and availability badges.',
+        'Grid and list views with enter/exit animations, and correct RTL/LTR placement using logical start/end properties.',
+        'Instant search with a clear button, newest/oldest sorting, all/unwatched/watched filters, and a no-filler toggle.',
+        'An animated bulk-mark panel: mark up to an episode, mark every episode, or clear all.',
+        'Saved view/sort/filter preferences, a reset-friendly empty state, and infinite scroll plus a load-more button.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.15.9',
     date: '2026-12-22',
     status: 'published',

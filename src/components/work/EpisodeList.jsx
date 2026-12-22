@@ -1,5 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowUpDown, Check, Search, PlayCircle, ListChecks, X, LayoutGrid, List, ExternalLink, Bell } from 'lucide-react';
+import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
+import {
+  ArrowUpDown, Bell, Check, CheckCheck, Clapperboard, ExternalLink, Eye, EyeOff,
+  LayoutGrid, List, ListChecks, Loader2, Play, RotateCcw, Search, Sparkles, X,
+} from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
 import { labelText } from '@/lib/releaseLabels';
@@ -13,10 +17,87 @@ const LABEL_TONE = {
   special: 'bg-violet-500/15 text-violet-300 border-violet-500/30',
 };
 
+const PAGE_SIZE = 36;
+
+function readPref(key, fallback) {
+  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+}
+
+function writePref(key, value) {
+  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+}
+
+function ProgressRing({ value }) {
+  const size = 52;
+  const stroke = 4;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(100, Math.max(0, value)) / 100) * circumference;
+  return (
+    <div className="relative grid h-[52px] w-[52px] flex-shrink-0 place-items-center" aria-hidden="true">
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke} className="text-white/10" />
+        <motion.circle
+          cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="currentColor" strokeWidth={stroke}
+          strokeLinecap="round" strokeDasharray={circumference}
+          initial={{ strokeDashoffset: circumference }}
+          animate={{ strokeDashoffset: offset }}
+          transition={{ duration: 0.9, ease: 'easeOut' }}
+          className="text-primary"
+        />
+      </svg>
+      <span className="absolute text-[10px] font-black tabular-nums text-foreground">{Math.round(value)}%</span>
+    </div>
+  );
+}
+
+function EpisodeThumb({ n, thumb, seen, current, compact = false }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <div className={`relative overflow-hidden bg-[#15171c] ${compact ? 'h-14 w-24 rounded-xl' : 'aspect-video w-full'}`}>
+      <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(57,255,20,0.16),transparent_58%)]" />
+      <span className={`absolute inset-0 grid place-items-center font-black tabular-nums text-white/20 ${compact ? 'text-lg' : 'text-2xl'}`}>{n}</span>
+      {thumb && !failed && (
+        <img
+          decoding="async" src={thumb} alt="" loading="lazy"
+          onError={() => setFailed(true)}
+          className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 ${seen ? 'opacity-55 grayscale-[35%]' : ''}`}
+        />
+      )}
+      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
+      {seen && (
+        <span className="absolute end-1.5 top-1.5 grid h-5 w-5 place-items-center rounded-full bg-emerald-500 text-black shadow-lg">
+          <Check size={12} strokeWidth={3.5} />
+        </span>
+      )}
+      {current && (
+        <span className="absolute start-1.5 top-1.5 rounded-full bg-primary px-1.5 py-0.5 text-[8px] font-black text-black">
+          {n}
+        </span>
+      )}
+    </div>
+  );
+}
+
+function Stat({ label, value, tone = 'default' }) {
+  const tones = {
+    default: 'text-foreground',
+    primary: 'text-primary',
+    emerald: 'text-emerald-400',
+    amber: 'text-amber-300',
+  };
+  return (
+    <div className="rounded-xl border border-border/40 bg-background/35 px-2.5 py-2">
+      <p className={`text-base font-black leading-none tabular-nums ${tones[tone] || tones.default}`}>{value}</p>
+      <p className="mt-1 truncate text-[9.5px] font-bold text-muted-foreground">{label}</p>
+    </div>
+  );
+}
+
 /**
- * Episode list under the player: every AIRED episode (1 → latest), official
- * titles (AniList / MyAnimeList) and thumbnails, a watched mark you can tap,
- * the current episode highlighted, search, order and infinite scroll.
+ * Episode hub under the player: progress, resume card, filters, animated
+ * episode cards, bulk marking and infinite scroll. Every aired episode is
+ * available from 1 → latest, with official titles and thumbnails when known.
  */
 export default function EpisodeList({
   malId, aired, titles = {}, labels = {}, current, onPlay,
@@ -24,15 +105,18 @@ export default function EpisodeList({
   availability = null, onOfficial = null, onNotify = null,
 }) {
   const { t, dir, lang } = useLang();
+  const reduceMotion = useReducedMotion();
   const [jikanTitles, setJikanTitles] = useState({});
   const [fillerSet, setFillerSet] = useState(() => new Set());
   const [noFiller, setNoFiller] = useState(false);
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
   const [q, setQ] = useState('');
-  const [desc, setDesc] = useState(false);
-  const [shown, setShown] = useState(40);
-  const [view, setView] = useState(() => {
-    try { return localStorage.getItem('zord_ep_view') === 'list' ? 'list' : 'grid'; } catch { return 'grid'; }
+  const [desc, setDesc] = useState(() => readPref('zord_ep_sort', 'newest') !== 'oldest');
+  const [shown, setShown] = useState(PAGE_SIZE);
+  const [view, setView] = useState(() => (readPref('zord_ep_view', 'grid') === 'list' ? 'list' : 'grid'));
+  const [filter, setFilter] = useState(() => {
+    const saved = readPref('zord_ep_filter', 'all');
+    return ['all', 'unwatched', 'watched'].includes(saved) ? saved : 'all';
   });
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkNum, setBulkNum] = useState('');
@@ -49,14 +133,14 @@ export default function EpisodeList({
       for (let page = 1; page <= 20; page++) {
         try {
           const j = await jikanGet(`/anime/${malId}/episodes?page=${page}`);
-          (j?.data || []).forEach(e => {
+          (j?.data || []).forEach((e) => {
             if (!e.mal_id) return;
             if (e.title) out[e.mal_id] = e.title;
             if (e.filler) fillers.add(Number(e.mal_id));
           });
           if (on) { setJikanTitles({ ...out }); setFillerSet(new Set(fillers)); }
           if (!j?.pagination?.has_next_page) break;
-          await new Promise(r => setTimeout(r, 120));
+          await new Promise((r) => setTimeout(r, 120));
         } catch { break; }
       }
     })();
@@ -64,233 +148,486 @@ export default function EpisodeList({
   }, [malId]);
 
   useEffect(() => {
-    const on = (e) => { if (!e.detail || String(e.detail.malId) === String(malId)) setMarks(getMarks('anime', malId)); };
+    const on = (e) => {
+      if (!e.detail || String(e.detail.malId) === String(malId)) setMarks(getMarks('anime', malId));
+    };
     window.addEventListener(MARKS_EVENT, on);
     window.addEventListener('storage', on);
-    return () => { window.removeEventListener(MARKS_EVENT, on); window.removeEventListener('storage', on); };
+    return () => {
+      window.removeEventListener(MARKS_EVENT, on);
+      window.removeEventListener('storage', on);
+    };
   }, [malId]);
 
   const list = useMemo(() => {
-    const all = Array.from({ length: aired }, (_, i) => i + 1);
+    const all = Array.from({ length: aired || 0 }, (_, i) => i + 1);
     const ordered = desc ? all.reverse() : all;
     const needle = q.trim().toLowerCase();
     return ordered.filter((n) => {
+      const seen = marks.has(String(n));
+      if (filter === 'watched' && !seen) return false;
+      if (filter === 'unwatched' && seen) return false;
       if (noFiller && fillerSet.has(n)) return false;
       if (!needle) return true;
       return String(n).startsWith(needle) || (titles[n]?.title || jikanTitles[n] || '').toLowerCase().includes(needle);
     });
-  }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet]);
+  }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks]);
 
-  // infinite scroll
+  useEffect(() => { setShown(PAGE_SIZE); }, [q, filter, noFiller, desc]);
+
   useEffect(() => {
     const el = sentinel.current;
-    if (!el) return;
-    const ob = new IntersectionObserver((es) => { if (es[0].isIntersecting) setShown(n => n + 40); }, { rootMargin: '600px' });
+    if (!el || !list.length) return;
+    const ob = new IntersectionObserver((es) => {
+      if (es[0].isIntersecting) setShown((n) => n + PAGE_SIZE);
+    }, { rootMargin: '700px' });
     ob.observe(el);
     return () => ob.disconnect();
   }, [list.length]);
 
-  if (!aired) return <p className="text-center text-sm text-white/50 py-10">{t('episodeList.noEpisodesYet')}</p>;
+  if (!aired) {
+    return (
+      <motion.div
+        initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
+        className="mt-5 rounded-3xl border border-border/50 bg-card/60 px-6 py-12 text-center"
+      >
+        <Clapperboard size={34} className="mx-auto mb-3 text-muted-foreground/30" />
+        <p className="text-sm font-bold text-muted-foreground">{t('episodeList.noEpisodesYet')}</p>
+      </motion.div>
+    );
+  }
 
-  const watchedCount = allNumbers.filter(n => marks.has(String(n))).length;
+  const watchedCount = allNumbers.filter((n) => marks.has(String(n))).length;
+  const remaining = Math.max(0, aired - watchedCount);
+  const fillerCount = allNumbers.filter((n) => fillerSet.has(n)).length;
+  const progress = aired ? (watchedCount / aired) * 100 : 0;
+  const currentNum = Number(current) || 0;
+  const currentValid = currentNum >= 1 && currentNum <= aired ? currentNum : null;
+  const firstUnwatched = allNumbers.find((n) => !marks.has(String(n))) || null;
+  const nextUp = (currentValid && !marks.has(String(currentValid)) ? currentValid : firstUnwatched) || null;
+  const activeEpisode = currentValid || nextUp || aired;
+  const allWatched = watchedCount >= aired && aired > 0;
   const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
-  const resume = Math.min(aired, Math.max(1, current || watchedCount + 1));
-  const activeEpisode = current || resume;
   const availabilityFor = (n) => availability?.get?.(n) || availability?.[n] || null;
+  const epTitle = (n) => titles[n]?.title || jikanTitles[n] || '';
+  const labelFor = (n) => labels[n] || null;
+
   const changeView = (next) => {
     setView(next);
-    try { localStorage.setItem('zord_ep_view', next); } catch { /* ignore */ }
+    writePref('zord_ep_view', next);
+  };
+  const changeSort = () => {
+    const next = !desc;
+    setDesc(next);
+    writePref('zord_ep_sort', next ? 'newest' : 'oldest');
+  };
+  const changeFilter = (next) => {
+    setFilter(next);
+    writePref('zord_ep_filter', next);
+  };
+  const openOfficial = (url) => {
+    if (!url) return;
+    if (onOfficial) onOfficial(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const markButton = (n, seen, cls = '') => (
-    <button onClick={() => toggleMark('anime', malId, n)} aria-label={seen ? t('episodeList.watched') : t('episodeList.notWatched')} title={seen ? t('episodeList.watched') : t('episodeList.notWatched')}
-      className={`rounded-full flex items-center justify-center transition-colors ${seen ? 'bg-emerald-500 text-black' : 'border border-white/25 text-transparent hover:border-white/50'} ${cls}`}>
-      <Check size={12} strokeWidth={3} />
-    </button>
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.82 }}
+      onClick={(e) => { e.stopPropagation(); toggleMark('anime', malId, n); }}
+      aria-label={seen ? t('episodeList.watched') : t('episodeList.notWatched')}
+      aria-pressed={seen}
+      title={seen ? t('episodeList.watched') : t('episodeList.notWatched')}
+      className={`grid place-items-center rounded-full border transition-colors ${
+        seen ? 'border-emerald-400/40 bg-emerald-500 text-black' : 'border-white/20 bg-black/35 text-white/20 hover:border-white/50 hover:text-white/55'
+      } ${cls}`}
+    >
+      <Check size={12} strokeWidth={3.5} />
+    </motion.button>
   );
+
+  const labelBadge = (n, extra = '') => {
+    const label = labelFor(n);
+    if (!label) return null;
+    return (
+      <span className={`inline-flex max-w-full items-center truncate rounded-md border px-1.5 py-0.5 text-[8px] font-black ${LABEL_TONE[label.tone] || LABEL_TONE.special} ${extra}`}>
+        {labelText(label, lang)}
+      </span>
+    );
+  };
+
+  const availabilityBadge = (n) => {
+    const a = availabilityFor(n);
+    if (!a) return null;
+    if (a.state === 'official') {
+      return <span className="inline-flex max-w-full items-center truncate rounded-md border border-blue-400/25 bg-blue-500/10 px-1.5 py-0.5 text-[8px] font-black text-blue-300">{a.officialLabel || t('episodeList.official')}</span>;
+    }
+    if (a.state === 'unavailable') {
+      return <span className="inline-flex items-center rounded-md border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-black text-amber-300/85">{t('episodeList.notAvailableYet')}</span>;
+    }
+    return <span className="inline-flex items-center rounded-md border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-black text-emerald-300/85">{t('episodeList.inApp')}</span>;
+  };
+
+  const renderCard = (n, index) => {
+    const seen = marks.has(String(n));
+    const cur = n === currentNum;
+    const title = epTitle(n);
+    const a = availabilityFor(n);
+    return (
+      <motion.div
+        key={n}
+        initial={reduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        exit={reduceMotion ? undefined : { opacity: 0, y: -6, scale: 0.98 }}
+        transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.018 }}
+        whileHover={reduceMotion ? undefined : { y: -3 }}
+        className={`group relative overflow-hidden rounded-2xl border bg-card/80 transition-colors ${
+          cur ? 'border-primary/65 shadow-[0_0_0_1px_rgba(57,255,20,0.2),0_12px_30px_-18px_rgba(57,255,20,0.55)]' : 'border-border/45 hover:border-primary/30'
+        }`}
+      >
+        <button type="button" onClick={() => onPlay?.(n)} className="block w-full text-start">
+          <div className="relative">
+            <EpisodeThumb n={n} thumb={titles[n]?.thumb} seen={seen} current={cur} />
+            <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/30">
+              <span className="grid h-9 w-9 scale-90 place-items-center rounded-full border border-white/25 bg-black/45 text-white opacity-0 backdrop-blur-sm transition-all group-hover:scale-100 group-hover:opacity-100">
+                <Play size={15} fill="currentColor" />
+              </span>
+            </span>
+            <span className="absolute bottom-1.5 start-1.5 flex items-center gap-1">
+              {labelBadge(n)}
+              {availabilityBadge(n)}
+            </span>
+          </div>
+          <div className="p-2.5">
+            <div className="flex items-center gap-1.5">
+              <span className={`truncate text-[12px] font-black tabular-nums ${seen ? 'text-muted-foreground' : 'text-foreground'}`}>
+                {t('episodeList.episodeLabel', { n })}
+              </span>
+              {cur && <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[7.5px] font-black text-primary">{t('episodeList.current')}</span>}
+              {seen && !cur && <CheckCheck size={12} className="flex-shrink-0 text-emerald-400" />}
+            </div>
+            {title ? (
+              <p className="mt-0.5 line-clamp-2 min-h-[26px] text-[10.5px] leading-[1.3] text-muted-foreground" dir="auto">{title}</p>
+            ) : (
+              <p className="mt-0.5 min-h-[26px] text-[10.5px] text-muted-foreground/45">{t('episodeList.chooseEpisode')}</p>
+            )}
+          </div>
+        </button>
+        <div className="absolute end-2 top-2 z-10">
+          {markButton(n, seen, 'h-6 w-6')}
+        </div>
+        {a?.state === 'official' && a.officialUrl && (
+          <button type="button" onClick={() => openOfficial(a.officialUrl)} aria-label={t('episodeList.watchOfficial')} title={t('episodeList.watchOfficial')}
+            className="absolute bottom-14 end-2 z-10 grid h-7 w-7 place-items-center rounded-full border border-blue-400/25 bg-blue-500/20 text-blue-200 backdrop-blur-sm transition-colors hover:bg-blue-500/30">
+            <ExternalLink size={12} />
+          </button>
+        )}
+        {a?.state === 'unavailable' && onNotify && (
+          <button type="button" onClick={() => onNotify(n)} aria-label={t('episodeList.notifyMe')} title={t('episodeList.notifyMe')}
+            className="absolute bottom-14 end-2 z-10 grid h-7 w-7 place-items-center rounded-full border border-amber-400/25 bg-amber-400/15 text-amber-200 backdrop-blur-sm transition-colors hover:bg-amber-400/25">
+            <Bell size={12} />
+          </button>
+        )}
+      </motion.div>
+    );
+  };
+
+  const renderRow = (n, index) => {
+    const seen = marks.has(String(n));
+    const cur = n === currentNum;
+    const title = epTitle(n);
+    const a = availabilityFor(n);
+    return (
+      <motion.div
+        key={n}
+        initial={reduceMotion ? false : { opacity: 0, x: dir === 'rtl' ? 8 : -8 }}
+        animate={{ opacity: 1, x: 0 }}
+        exit={reduceMotion ? undefined : { opacity: 0, x: dir === 'rtl' ? 8 : -8 }}
+        transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.015 }}
+        className={`group relative flex items-center gap-2 rounded-2xl border p-1.5 pe-2 transition-colors ${
+          cur ? 'border-primary/55 bg-primary/[0.055]' : 'border-border/40 bg-card/65 hover:border-primary/25 hover:bg-card'
+        }`}
+      >
+        <button type="button" onClick={() => onPlay?.(n)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
+          <EpisodeThumb n={n} thumb={titles[n]?.thumb} seen={seen} current={cur} compact />
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 items-center gap-1.5">
+              <span className={`truncate text-[12px] font-black tabular-nums ${seen ? 'text-muted-foreground' : 'text-foreground'}`}>{t('episodeList.episodeLabel', { n })}</span>
+              {cur && <span className="flex-shrink-0 rounded-full bg-primary/15 px-1.5 py-0.5 text-[7.5px] font-black text-primary">{t('episodeList.current')}</span>}
+              {labelBadge(n)}
+            </span>
+            {title && <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground" dir="auto">{title}</span>}
+            <span className="mt-1 flex min-w-0 items-center gap-1.5">
+              {availabilityBadge(n)}
+              {seen && <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-emerald-400/85"><Check size={9} strokeWidth={3} /> {t('episodeList.watched')}</span>}
+            </span>
+          </span>
+        </button>
+        <div className="flex flex-shrink-0 items-center gap-1">
+          {a?.state === 'official' && a.officialUrl && (
+            <button type="button" onClick={() => openOfficial(a.officialUrl)} aria-label={t('episodeList.watchOfficial')} title={t('episodeList.watchOfficial')}
+              className="grid h-7 w-7 place-items-center rounded-full border border-blue-400/25 bg-blue-500/10 text-blue-300 transition-colors hover:bg-blue-500/20">
+              <ExternalLink size={12} />
+            </button>
+          )}
+          {a?.state === 'unavailable' && onNotify && (
+            <button type="button" onClick={() => onNotify(n)} aria-label={t('episodeList.notifyMe')} title={t('episodeList.notifyMe')}
+              className="grid h-7 w-7 place-items-center rounded-full border border-amber-400/20 bg-amber-400/10 text-amber-300 transition-colors hover:bg-amber-400/20">
+              <Bell size={12} />
+            </button>
+          )}
+          {markButton(n, seen, 'h-7 w-7')}
+        </div>
+      </motion.div>
+    );
+  };
 
   return (
     <section dir={dir} className="mt-5">
-      <div className="flex items-center gap-1.5 mb-3">
-        <label className="flex-1 min-w-0 flex items-center gap-2 h-10 px-3 rounded-xl bg-[#161616] border border-white/10">
-          <Search size={14} className="text-white/50 flex-shrink-0" />
-          <input value={q} onChange={e => { setQ(e.target.value); setShown(40); }} inputMode="search" placeholder={t('episodeList.searchPlaceholder', { n: aired })}
-            className="flex-1 min-w-0 bg-transparent outline-none text-xs text-white placeholder:text-white/45" />
-        </label>
-        <button onClick={() => setDesc(v => !v)} className="flex items-center gap-1 h-10 px-3 rounded-xl bg-[#161616] border border-white/10 text-white/85 text-[11px] font-bold flex-shrink-0">
-          <ArrowUpDown size={13} /> {desc ? t('episodeList.newest') : t('episodeList.oldest')}
-        </button>
-        <button onClick={() => changeView(view === 'list' ? 'grid' : 'list')} aria-label={view === 'list' ? t('episodeList.gridView') : t('episodeList.listView')}
-          title={view === 'list' ? t('episodeList.gridView') : t('episodeList.listView')}
-          className="w-10 h-10 rounded-xl bg-[#161616] border border-white/10 text-white/75 flex items-center justify-center flex-shrink-0 active:scale-95">
-          {view === 'list' ? <LayoutGrid size={15} /> : <List size={15} />}
-        </button>
-      </div>
-      <div className="flex items-center justify-between gap-2 mb-2 px-1">
-        <p className="flex-1 min-w-0 text-[11px] text-white/45">
-          {t('episodeList.watchedOf', { watched: watchedCount, total: aired })}
-          {watchedCount >= aired && aired > 0 && <span className="mr-1 text-emerald-400 font-bold">• {t('episodeList.completed')}</span>}
-        </p>
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <button onClick={() => onPlay(resume)} title={t('episodeList.continueEpisode', { n: resume })}
-            className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-primary/15 border border-primary/30 text-primary text-[10.5px] font-black active:scale-95">
-            <PlayCircle size={12} /> {t('episodeList.continue', { n: resume })}
-          </button>
-          <button onClick={() => { setBulkOpen(v => !v); setBulkNum(String(watchedCount || '')); }}
-            className="flex items-center gap-1 h-7 px-2.5 rounded-lg bg-white/[0.05] border border-white/10 text-[10.5px] font-bold text-white/75">
-            <ListChecks size={12} /> {t('episodeList.markWatched')}
-          </button>
-        </div>
-      </div>
-      {bulkOpen && (
-        <div className="mb-3 rounded-xl bg-[#161616] border border-white/10 p-2.5 space-y-2">
-          <div className="flex items-center gap-1.5">
-            <input value={bulkNum} onChange={e => setBulkNum(e.target.value.replace(/[^\d]/g, ''))} inputMode="numeric"
-              placeholder={t('episodeList.episodeNumberPlaceholder', { n: aired })}
-              className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-xs text-white outline-none placeholder:text-white/30" />
-            <button onClick={() => { if (bulkValue) markUpTo('anime', malId, allNumbers, bulkValue); setBulkOpen(false); }}
-              disabled={!bulkValue}
-              className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35">
-              {t('episodeList.doneUpTo', { n: bulkValue || '…' })}
-            </button>
-            <button onClick={() => setBulkOpen(false)} aria-label={t('episodeList.close')} className="w-9 h-9 rounded-lg bg-white/[0.06] text-white/60 flex items-center justify-center">
-              <X size={14} />
-            </button>
+      <motion.div
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.35 }}
+        className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/70 p-4 shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)] sm:p-5"
+      >
+        <div className="pointer-events-none absolute -start-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
+        <div className="relative flex items-start gap-3">
+          <div className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-2xl border border-primary/25 bg-primary/10 text-primary">
+            <Clapperboard size={20} />
           </div>
-          <div className="flex gap-1.5">
-            <button onClick={() => { markUpTo('anime', malId, allNumbers, aired); setBulkOpen(false); }}
-              className="flex-1 h-8 rounded-lg bg-emerald-500/15 border border-emerald-500/25 text-emerald-300 text-[10.5px] font-bold">{t('episodeList.allEpisodesDone')}</button>
-            <button onClick={() => { clearMarks('anime', malId); setBulkOpen(false); }}
-              className="flex-1 h-8 rounded-lg bg-white/[0.05] border border-white/10 text-white/55 text-[10.5px] font-bold">{t('episodeList.clearAll')}</button>
-          </div>
-        </div>
-      )}
-      {(sourceLoading || sourceStatus) && (
-        <div className="flex items-center gap-2 mb-2 px-1">
-          <p className="flex-1 text-[10px] text-white/35">{sourceLoading ? (sourceStatus || t('episodeList.preparingEpisodes')) : sourceStatus}</p>
-          {!sourceLoading && onRetrySources && (
-            <AutoRetry
-              compact
-              id={`episode-sources:${malId}`}
-              onRetry={onRetrySources}
-              reason={t('autoRetry.reasonSource')}
-              maxAttempts={3}
-            />
-          )}
-        </div>
-      )}
-      {view === 'list' ? (
-        <div className="space-y-1.5">
-          {list.slice(0, shown).map(n => {
-            const epTitle = titles[n]?.title || jikanTitles[n] || '';
-            const thumb = titles[n]?.thumb;
-            const seen = marks.has(String(n));
-            const cur = n === current;
-            const label = labels[n];
-            return (
-              <div key={n} className={`flex items-center gap-2 pr-2 pl-2 h-14 rounded-xl bg-[#161616] border transition-colors ${cur ? 'border-violet-500/70' : 'border-white/5'}`}>
-                <button onClick={() => onPlay(n)} className="flex-1 min-w-0 h-full flex items-center gap-2.5 text-right">
-                  <span className="relative w-16 h-9 flex-shrink-0 rounded-lg overflow-hidden bg-[#22252b]">
-                    <span className="absolute inset-0 flex items-center justify-center text-white/30 text-sm font-black tabular-nums">{n}</span>
-                    {thumb && <img decoding="async" src={thumb} alt="" loading="lazy" className="absolute inset-0 w-full h-full object-cover" onError={(e) => { e.currentTarget.style.display = 'none'; }} />}
-                    {cur && <span className="absolute inset-0 bg-black/45 flex items-center justify-center"><PlayCircle size={16} className="text-white" /></span>}
-                    {seen && !cur && <span className="absolute inset-0 bg-black/35" />}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-1.5 min-w-0">
-                      <span className={`text-[12px] font-black tabular-nums truncate ${seen ? 'text-white/55' : 'text-white'}`}>{t('episodeList.episodeLabel', { n })}</span>
-                      {label && <span className={`flex-shrink-0 rounded border px-1 py-0.5 text-[8.5px] font-black ${LABEL_TONE[label.tone] || LABEL_TONE.special}`}>{labelText(label, lang)}</span>}
-                    </span>
-                    {epTitle && <span className="block text-[10px] text-white/55 truncate" dir="auto">{epTitle}</span>}
-                    {availabilityFor(n) && (
-                      <span className={`mt-0.5 inline-flex max-w-full items-center gap-1 truncate rounded border px-1 py-0.5 text-[8px] font-black ${
-                        availabilityFor(n).state === 'official'
-                          ? 'border-blue-400/25 bg-blue-500/10 text-blue-300'
-                          : availabilityFor(n).state === 'unavailable'
-                            ? 'border-amber-400/20 bg-amber-400/10 text-amber-300/80'
-                            : 'border-emerald-400/20 bg-emerald-400/10 text-emerald-300/80'
-                      }`}>
-                        {availabilityFor(n).state === 'official'
-                          ? (availabilityFor(n).officialLabel || t('episodeList.official'))
-                          : availabilityFor(n).state === 'unavailable'
-                            ? t('episodeList.notAvailableYet')
-                            : t('episodeList.inApp')}
-                      </span>
-                    )}
-                  </span>
-                </button>
-                {availabilityFor(n)?.state === 'official' && availabilityFor(n).officialUrl && (
-                  <a href={availabilityFor(n).officialUrl} target="_blank" rel="noopener noreferrer"
-                    aria-label={t('episodeList.watchOfficial')} title={t('episodeList.watchOfficial')}
-                    className="w-8 h-8 rounded-full bg-blue-500/15 border border-blue-400/25 text-blue-300 flex items-center justify-center flex-shrink-0">
-                    <ExternalLink size={12} />
-                  </a>
-                )}
-                {availabilityFor(n)?.state === 'unavailable' && onNotify && (
-                  <button onClick={() => onNotify(n)} aria-label={t('episodeList.notifyMe')} title={t('episodeList.notifyMe')}
-                    className="w-8 h-8 rounded-full bg-amber-400/10 border border-amber-400/20 text-amber-300 flex items-center justify-center flex-shrink-0">
-                    <Bell size={12} />
-                  </button>
-                )}
-                {markButton(n, seen, 'w-8 h-8 flex-shrink-0')}
-              </div>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-white/[0.08] bg-[#0a0a0a] overflow-hidden">
-          <div className="flex items-center justify-between gap-2 px-3 py-2.5 border-b border-white/[0.07]">
-            <p className="text-[11px] font-bold text-white/50">
-              {t('episodeList.episodeOf', { current: activeEpisode, total: aired })}
-            </p>
-            <button
-              type="button"
-              onClick={() => setNoFiller((v) => !v)}
-              disabled={!fillerSet.size}
-              className={`h-8 px-3 rounded-full border text-[10.5px] font-black transition-colors disabled:opacity-35 ${
-                noFiller ? 'bg-primary/15 border-primary/40 text-primary' : 'bg-white/[0.04] border-white/10 text-white/60'
-              }`}
-            >
-              {t('episodeList.noFiller')}
-            </button>
-          </div>
-          <div className="p-2.5 sm:p-3">
-            <p className="mb-2 px-1 text-[10px] font-bold text-white/35">{t('episodeList.chooseEpisode')}</p>
-            <div className="grid grid-cols-6 sm:grid-cols-9 md:grid-cols-12 gap-1.5 sm:gap-2">
-              {list.slice(0, shown).map(n => {
-                const seen = marks.has(String(n));
-                const cur = n === activeEpisode;
-                const label = labels[n];
-                return (
-                  <div
-                    key={n}
-                    className={`relative aspect-[1.2] rounded-xl border transition-colors ${
-                      cur ? 'bg-primary border-primary text-black shadow-[0_0_18px_rgba(57,255,20,0.22)]'
-                        : seen ? 'bg-emerald-500/[0.07] border-emerald-500/20 text-white/60'
-                          : 'bg-[#181818] border-white/[0.055] text-white/85 hover:border-white/20'
-                    }`}
-                  >
-                    <button type="button" onClick={() => onPlay(n)} className="absolute inset-0 flex items-center justify-center rounded-xl active:scale-95">
-                      <span className="text-[13px] font-black tabular-nums leading-none">{n}</span>
-                    </button>
-                    {label && (
-                      <span className={`pointer-events-none absolute inset-x-0 bottom-1 truncate px-1 text-center text-[7px] font-black ${cur ? 'text-black/65' : 'text-amber-300/80'}`}>
-                        {labelText(label, lang)}
-                      </span>
-                    )}
-                    {markButton(n, seen, 'absolute top-1 left-1 w-5 h-5 opacity-70 hover:opacity-100')}
-                  </div>
-                );
-              })}
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 className="text-base font-black text-foreground">{t('episodeList.hubTitle')}</h2>
+              {allWatched && <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-black text-emerald-300">{t('episodeList.completed')}</span>}
             </div>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('episodeList.hubSubtitle', { total: aired, watched: watchedCount })}</p>
+          </div>
+          <ProgressRing value={progress} />
+        </div>
+
+        <div className="relative mt-4 grid grid-cols-3 gap-2">
+          <Stat label={t('episodeList.watchedStat')} value={watchedCount} tone="emerald" />
+          <Stat label={t('episodeList.remaining')} value={remaining} tone="primary" />
+          <Stat label={t('episodeList.filler')} value={fillerCount} tone="amber" />
+        </div>
+
+        <div className="relative mt-3 rounded-2xl border border-border/45 bg-background/40 p-3">
+          <div className="flex items-center gap-3">
+            <div className="min-w-0 flex-1">
+              <p className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.14em] text-primary/85">
+                {allWatched ? <CheckCheck size={11} /> : <Play size={10} fill="currentColor" />}
+                {allWatched ? t('episodeList.completed') : t('episodeList.nextUp')}
+              </p>
+              <p className="mt-1 truncate text-sm font-black text-foreground">
+                {allWatched ? t('episodeList.allWatched') : t('episodeList.episodeLabel', { n: activeEpisode })}
+              </p>
+              {!allWatched && epTitle(activeEpisode) && <p className="mt-0.5 truncate text-[10px] text-muted-foreground" dir="auto">{epTitle(activeEpisode)}</p>}
+            </div>
+            <motion.button
+              type="button"
+              whileTap={{ scale: 0.95 }}
+              onClick={() => onPlay?.(allWatched ? activeEpisode : nextUp || activeEpisode)}
+              className="flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl bg-primary px-3 text-[11px] font-black text-black shadow-[0_8px_22px_-10px_rgba(57,255,20,0.75)] transition-colors hover:bg-primary/90"
+            >
+              <Play size={14} fill="currentColor" />
+              {allWatched ? t('episodeList.replay', { n: activeEpisode }) : t('episodeList.continue', { n: nextUp || activeEpisode })}
+            </motion.button>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/10">
+            <motion.div
+              className="h-full rounded-full bg-gradient-to-r from-primary via-emerald-300 to-primary"
+              initial={{ width: 0 }}
+              animate={{ width: `${progress}%` }}
+              transition={{ duration: 0.9, ease: 'easeOut' }}
+            />
           </div>
         </div>
+
+        <div className="relative mt-3 flex flex-wrap items-center gap-2">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.96 }}
+            onClick={() => { setBulkOpen((v) => !v); setBulkNum(String(watchedCount || '')); }}
+            className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[10.5px] font-black transition-colors ${
+              bulkOpen ? 'border-primary/45 bg-primary/10 text-primary' : 'border-border/50 bg-background/40 text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <ListChecks size={13} /> {t('episodeList.markWatched')}
+          </motion.button>
+          <button
+            type="button"
+            onClick={() => setNoFiller((v) => !v)}
+            disabled={!fillerSet.size}
+            className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[10.5px] font-black transition-colors disabled:opacity-35 ${
+              noFiller ? 'border-amber-400/40 bg-amber-400/10 text-amber-300' : 'border-border/50 bg-background/40 text-muted-foreground hover:text-foreground'
+            }`}
+          >
+            <Sparkles size={12} /> {t('episodeList.noFiller')}
+          </button>
+          <span className="ms-auto text-[10px] font-bold tabular-nums text-muted-foreground/70">
+            {t('episodeList.episodeOf', { current: activeEpisode, total: aired })}
+          </span>
+        </div>
+      </motion.div>
+
+      <AnimatePresence initial={false}>
+        {bulkOpen && (
+          <motion.div
+            key="bulk"
+            initial={reduceMotion ? false : { height: 0, opacity: 0, y: -6 }}
+            animate={{ height: 'auto', opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { height: 0, opacity: 0, y: -6 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="overflow-hidden"
+          >
+            <div className="mt-3 rounded-2xl border border-border/50 bg-card/70 p-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-[11px] font-black text-foreground">{t('episodeList.markThrough')}</p>
+                <button type="button" onClick={() => setBulkOpen(false)} aria-label={t('episodeList.close')} className="grid h-7 w-7 place-items-center rounded-lg bg-white/[0.05] text-muted-foreground hover:text-foreground">
+                  <X size={14} />
+                </button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <label className="relative flex-1">
+                  <input
+                    value={bulkNum}
+                    onChange={(e) => setBulkNum(e.target.value.replace(/[^\d]/g, ''))}
+                    inputMode="numeric"
+                    placeholder={t('episodeList.episodeNumberPlaceholder', { n: aired })}
+                    className="h-10 w-full rounded-xl border border-border/50 bg-background/50 px-3 pe-12 text-xs font-bold text-foreground outline-none placeholder:text-muted-foreground/40 focus:border-primary/40"
+                  />
+                  <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted-foreground/60">/ {aired}</span>
+                </label>
+                <button
+                  type="button"
+                  onClick={() => { if (bulkValue) markUpTo('anime', malId, allNumbers, bulkValue); setBulkOpen(false); }}
+                  disabled={!bulkValue}
+                  className="h-10 flex-shrink-0 rounded-xl bg-primary px-3 text-[11px] font-black text-black transition-opacity disabled:opacity-35"
+                >
+                  {t('episodeList.doneUpTo', { n: bulkValue || '…' })}
+                </button>
+              </div>
+              <div className="mt-2 flex gap-2">
+                <button type="button" onClick={() => { markUpTo('anime', malId, allNumbers, aired); setBulkOpen(false); }}
+                  className="h-9 flex-1 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-[10.5px] font-black text-emerald-300 hover:bg-emerald-500/15">
+                  {t('episodeList.allEpisodesDone')}
+                </button>
+                <button type="button" onClick={() => { clearMarks('anime', malId); setBulkOpen(false); }}
+                  className="h-9 flex-1 rounded-xl border border-border/50 bg-background/40 text-[10.5px] font-black text-muted-foreground hover:text-foreground">
+                  {t('episodeList.clearAll')}
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence initial={false}>
+        {(sourceLoading || sourceStatus) && (
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+            className="mt-3 flex items-center gap-2 rounded-xl border border-border/40 bg-card/50 px-3 py-2"
+          >
+            {sourceLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : <Eye size={13} className="text-muted-foreground" />}
+            <p className="flex-1 truncate text-[10px] text-muted-foreground">{sourceLoading ? (sourceStatus || t('episodeList.preparingEpisodes')) : sourceStatus}</p>
+            {!sourceLoading && onRetrySources && (
+              <AutoRetry compact id={`episode-sources:${malId}`} onRetry={onRetrySources} reason={t('autoRetry.reasonSource')} maxAttempts={3} />
+            )}
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <LayoutGroup>
+        <div className="mt-3 rounded-2xl border border-border/45 bg-card/55 p-2 backdrop-blur-sm">
+          <div className="flex items-center gap-1.5">
+            <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/45 bg-background/45 px-3">
+              <Search size={14} className="flex-shrink-0 text-muted-foreground/70" />
+              <input
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+                inputMode="search"
+                placeholder={t('episodeList.searchPlaceholder', { n: aired })}
+                className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/45"
+              />
+              {q && (
+                <button type="button" onClick={() => setQ('')} aria-label={t('episodeList.clearSearch')} className="grid h-6 w-6 flex-shrink-0 place-items-center rounded-full bg-white/[0.06] text-muted-foreground hover:text-foreground">
+                  <X size={12} />
+                </button>
+              )}
+            </label>
+            <div className="flex h-10 flex-shrink-0 items-center rounded-xl border border-border/45 bg-background/45 p-0.5">
+              {[
+                { id: 'grid', icon: LayoutGrid, label: t('episodeList.gridView') },
+                { id: 'list', icon: List, label: t('episodeList.listView') },
+              ].map(({ id, icon: Icon, label }) => (
+                <button key={id} type="button" onClick={() => changeView(id)} aria-label={label} title={label}
+                  className="relative grid h-8 w-8 place-items-center rounded-lg text-muted-foreground transition-colors hover:text-foreground">
+                  {view === id && <motion.span layoutId="ep-view-pill" className="absolute inset-0 rounded-lg bg-primary/15 ring-1 ring-primary/25" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                  <Icon size={15} className={`relative ${view === id ? 'text-primary' : ''}`} />
+                </button>
+              ))}
+            </div>
+            <button type="button" onClick={changeSort}
+              className="flex h-10 flex-shrink-0 items-center gap-1 rounded-xl border border-border/45 bg-background/45 px-2.5 text-[10.5px] font-black text-muted-foreground transition-colors hover:text-foreground">
+              <ArrowUpDown size={13} />
+              <span className="hidden sm:inline">{desc ? t('episodeList.newest') : t('episodeList.oldest')}</span>
+            </button>
+          </div>
+
+          <div className="mt-2 flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {[
+              { id: 'all', label: t('episodeList.filterAll') },
+              { id: 'unwatched', label: t('episodeList.filterUnwatched') },
+              { id: 'watched', label: t('episodeList.filterWatched') },
+            ].map((f) => (
+              <button key={f.id} type="button" onClick={() => changeFilter(f.id)}
+                className={`relative flex-shrink-0 rounded-full px-3 py-1.5 text-[10px] font-black transition-colors ${filter === f.id ? 'text-primary' : 'text-muted-foreground hover:text-foreground'}`}>
+                {filter === f.id && <motion.span layoutId="ep-filter-pill" className="absolute inset-0 rounded-full border border-primary/30 bg-primary/10" transition={{ type: 'spring', stiffness: 420, damping: 32 }} />}
+                <span className="relative">{f.label}</span>
+              </button>
+            ))}
+            <span className="ms-auto flex-shrink-0 text-[9.5px] font-bold tabular-nums text-muted-foreground/60">
+              {list.length} / {aired}
+            </span>
+          </div>
+        </div>
+      </LayoutGroup>
+
+      {!list.length ? (
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl border border-border/45 bg-card/50 px-5 py-10 text-center">
+          <EyeOff size={28} className="mx-auto mb-2 text-muted-foreground/30" />
+          <p className="text-xs font-bold text-muted-foreground">{t('episodeList.emptyFilter')}</p>
+          <button type="button" onClick={() => { setQ(''); setFilter('all'); setNoFiller(false); }}
+            className="mt-3 inline-flex items-center gap-1.5 rounded-xl border border-border/50 bg-background/40 px-3 py-2 text-[10.5px] font-black text-foreground">
+            <RotateCcw size={12} /> {t('episodeList.resetFilters')}
+          </button>
+        </motion.div>
+      ) : view === 'list' ? (
+        <motion.div layout className="mt-3 space-y-1.5">
+          <AnimatePresence initial={false}>
+            {list.slice(0, shown).map((n, i) => renderRow(n, i))}
+          </AnimatePresence>
+        </motion.div>
+      ) : (
+        <motion.div layout className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
+          <AnimatePresence initial={false}>
+            {list.slice(0, shown).map((n, i) => renderCard(n, i))}
+          </AnimatePresence>
+        </motion.div>
       )}
+
       {list.length > shown && (
-        <button type="button" onClick={() => setShown((n) => n + 40)}
-          className="mt-3 w-full h-9 rounded-xl border border-white/10 bg-white/[0.03] text-[11px] font-bold text-white/60">
-          {t('liveGrid.loadMore')}
-        </button>
+        <motion.button
+          type="button"
+          whileTap={{ scale: 0.98 }}
+          onClick={() => setShown((n) => n + PAGE_SIZE)}
+          className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border/50 bg-card/55 text-[11px] font-black text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
+        >
+          <ArrowUpDown size={13} className="rotate-90" /> {t('liveGrid.loadMore')}
+        </motion.button>
       )}
       <div ref={sentinel} className="h-4" />
     </section>
