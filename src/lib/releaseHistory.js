@@ -11,6 +11,35 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.15.9',
+    date: '2026-12-22',
+    status: 'published',
+    summary: {
+      ar: 'فتح التطبيق على صفحة البداية المختارة عند كل تشغيل، مع بقاء الصفحة الحالية فقط عند الرجوع للتطبيق وهو مفتوح.',
+      en: 'Launch on the chosen start page every time, while keeping the current page only when returning to an app that is still open.',
+    },
+    features: {
+      ar: [
+        'عند فتح التطبيق من جديد يبدأ دائمًا من صفحة البداية المختارة في الإعدادات (الرئيسية، الأحدث، المكتبة…).',
+        'إذا خرجت من التطبيق ورجعت إليه وهو ما زال مفتوحًا في الخلفية، تبقى في نفس الصفحة ونفس موضع التمرير.',
+        'لم يعد يتم استرجاع آخر صفحة تلقائيًا عند التشغيل البارد.',
+        'صفحة البداية تُفتح من أعلى، بدون قفزة إلى موضع تمرير قديم من جلسة سابقة.',
+        'روابط المشاركة واختصارات PWA تبقى تفتح وجهتها المحددة كما هي.',
+      ],
+      en: [
+        'Opening the app fresh always starts from the start page chosen in Settings (Home, Latest, Library…).',
+        'Leaving the app and returning while it is still open keeps the same page and scroll position.',
+        'The last route is no longer replayed automatically on a cold launch.',
+        'The start page opens at the top instead of jumping to an old scroll position from a previous session.',
+        'Shared links and PWA shortcuts still open their intended destination.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.15.8',
     date: '2026-12-22',
     status: 'published',

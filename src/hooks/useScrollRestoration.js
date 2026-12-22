@@ -10,6 +10,14 @@ const PREFIX = 'zord_scroll_';
 const RESTORE_MS = 10000;
 const RESTORE_STEP_MS = 120;
 
+// A cold launch should land on the configured start page at the top. Only a
+// page reached later in the same open session gets its old scroll position
+// back. The short window also covers the redirect from "/" to the start page.
+const NAV_ENTRY = typeof performance !== 'undefined' ? performance.getEntriesByType?.('navigation')?.[0] : null;
+const COLD_BOOT_UNTIL = (!NAV_ENTRY || NAV_ENTRY.type === 'navigate' || NAV_ENTRY.type === 'reload')
+  ? Date.now() + 2500
+  : 0;
+
 /**
  * useScrollRestoration — remembers the scroll position of a page across SPA
  * navigations, refreshes, and leaving/re-entering the site, and puts it back
@@ -42,10 +50,16 @@ export function useScrollRestoration(key) {
     }
     const storageKey = `${PREFIX}${key}:${routeKey}`;
     let saved = 0;
-    try {
-      saved = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
-    } catch {
-      saved = 0;
+    if (Date.now() >= COLD_BOOT_UNTIL) {
+      try {
+        saved = parseInt(localStorage.getItem(storageKey) || '0', 10) || 0;
+      } catch {
+        saved = 0;
+      }
+    } else {
+      // Cold launch: start at the top and do not let a position from the
+      // previous session come back on the next visit to this page.
+      try { localStorage.setItem(storageKey, '0'); } catch { /* ignore */ }
     }
 
     const previousMode = window.history?.scrollRestoration;

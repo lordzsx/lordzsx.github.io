@@ -111,50 +111,22 @@ function AuthPages() {
   );
 }
 
-// Watches the route so the welcome video can never cancel or override a
-// navigation the user already made.
-// Opens the last page the reader was on (PWA starts at "/" every time), then
-// falls back to the start page chosen in Settings. Runs once per app launch.
-const LAST_ROUTE_KEY = 'zord_last_route';
-const isInternalRoute = (value) => typeof value === 'string'
-  && value.startsWith('/') && !value.startsWith('//') && !AUTH_PATHS.includes(value.split('?')[0]);
-
+// Opens the page chosen in Settings on a cold launch. If the app is only
+// backgrounded, React Router keeps the current page mounted, so the reader
+// returns exactly where they were without any route replay.
 function StartPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   useEffect(() => {
     try {
-      if (sessionStorage.getItem('zord_start_done')) return;
-      sessionStorage.setItem('zord_start_done', '1');
+      // Deep links and PWA shortcuts keep their destination; only the app's
+      // own "/" entry point follows the configured start page.
       if (pathname !== '/') return;
-      const last = localStorage.getItem(LAST_ROUTE_KEY);
-      if (last && last !== '/' && isInternalRoute(last)) {
-        sessionStorage.setItem('zord_resume_route', last);
-        navigate(last, { replace: true });
-        return;
-      }
       const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
       const map = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
       if (map[start]) navigate(map[start], { replace: true });
     } catch { /* ignore */ }
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  return null;
-}
-
-// Remembers the current route for the next cold launch. It must not overwrite
-// the saved route with the "/" the PWA opens on before StartPage has restored it.
-function LastRouteMemory() {
-  const { pathname, search } = useLocation();
-  useEffect(() => {
-    try {
-      if (!sessionStorage.getItem('zord_start_done')) return;
-      if (AUTH_PATHS.includes(pathname)) return;
-      const resuming = sessionStorage.getItem('zord_resume_route');
-      if (resuming && pathname === '/') return;
-      if (resuming) sessionStorage.removeItem('zord_resume_route');
-      localStorage.setItem(LAST_ROUTE_KEY, `${pathname}${search || ''}`);
-    } catch { /* storage full */ }
-  }, [pathname, search]);
   return null;
 }
 
@@ -570,7 +542,6 @@ function App() {
           <DesktopInputEnhancements />
           <DesktopTools />
           <StartPage />
-          <LastRouteMemory />
           <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />
