@@ -93,7 +93,10 @@ function MiniVideo({ panel, videoRef }) {
     el.addEventListener('timeupdate', onTime);
     el.addEventListener('ended', onEnded);
 
-    if (/\.m3u8(\?|$)/i.test(panel.media.url) && !el.canPlayType('application/vnd.apple.mpegurl')) {
+    const isHls = panel.media.type === 'hls' || /\.m3u8(\?|$)/i.test(panel.media.url);
+    if (isHls && el.canPlayType('application/vnd.apple.mpegurl')) {
+      el.src = panel.media.url;
+    } else if (isHls) {
       loadHls().then((Hls) => {
         if (cancelled) return;
         if (Hls.isSupported()) {
@@ -107,6 +110,8 @@ function MiniVideo({ panel, videoRef }) {
           setError(t('miniScreen.videoError'));
         }
       }).catch(() => { if (!cancelled) setError(t('miniScreen.videoError')); });
+    } else {
+      el.src = panel.media.url;
     }
 
     return () => {
@@ -122,7 +127,6 @@ function MiniVideo({ panel, videoRef }) {
     <div className="relative h-full w-full bg-black">
       <video
         ref={videoRef}
-        src={panel.media.url}
         poster={panel.poster || panel.imageUrl || undefined}
         controls
         autoPlay
@@ -132,7 +136,7 @@ function MiniVideo({ panel, videoRef }) {
         onError={() => {
           // HLS.js handles its own fatal errors; a native <video> error here
           // is usually just the unsupported m3u8 source, not a dead stream.
-          if (!/\.m3u8(\?|$)/i.test(panel.media.url)) setError(t('miniScreen.videoError'));
+          if (panel.media.type !== 'hls' && !/\.m3u8(\?|$)/i.test(panel.media.url)) setError(t('miniScreen.videoError'));
         }}
       />
       {error ? (

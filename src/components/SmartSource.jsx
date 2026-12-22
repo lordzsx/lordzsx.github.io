@@ -15,6 +15,7 @@ import {
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
+import { resolveAnime4upStream, extractVnxStream } from '../lib/anime4up';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import MangaReader from './MangaReader';
 import { openMiniPlayer, openMiniScreen } from '../lib/miniScreen';
@@ -83,6 +84,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const { t } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
+  const isHls = media.type === 'hls' || /\.m3u8(\?|$)/i.test(media.url);
 
   useEffect(() => {
     const el = ref.current;
@@ -116,7 +118,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     el.addEventListener('ended', onEnded);
     let hls;
     let cancelled = false;
-    if (/\.m3u8(\?|$)/i.test(media.url) && !el.canPlayType('application/vnd.apple.mpegurl')) {
+    if (isHls && el.canPlayType('application/vnd.apple.mpegurl')) {
+      el.src = media.url;
+    } else if (isHls) {
       loadHls().then((Hls) => {
         if (cancelled) return;
         if (Hls.isSupported()) {
@@ -128,6 +132,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           setError(t('smartSource.browserUnsupportedStream'));
         }
       }).catch(() => { if (!cancelled) setError(t('smartSource.cannotPlayLinkInApp')); });
+    } else {
+      el.src = media.url;
     }
     return () => {
       cancelled = true;
@@ -136,7 +142,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       el.removeEventListener('ended', onEnded);
       hls?.destroy();
     };
-  }, [media, onProgress, onComplete, initialTime]);
+  }, [media, onProgress, onComplete, initialTime, isHls]);
 
   return (
     <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton}
@@ -163,8 +169,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
             <p className="text-[10px] text-white/35 mt-3">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
           </div>
         ) : (
-          <video ref={ref} src={media.kind === 'video' ? media.url : undefined} controls autoPlay playsInline
-            className="w-full max-h-full rounded-xl bg-black" onError={() => setError(t('smartSource.cannotPlayLinkInApp'))} />
+          <video ref={ref} controls autoPlay playsInline
+            className="w-full max-h-full rounded-xl bg-black" onError={() => { if (!isHls) setError(t('smartSource.cannotPlayLinkInApp')); }} />
         )}
       </div>
     </StageShell>
@@ -301,6 +307,8 @@ const canFocus = canFocusUrl;
 // player. External-only sources get the explicit open-in-browser panel.
 function sourcePlayerMedia(media, source) {
   if (!media || media.kind !== 'video') return media;
+  // A resolved stream is the player; its page URL is only provenance.
+  if (media.direct) return media;
   const pageUrl = media.pageUrl || '';
   if (!pageUrl || pageUrl === media.url) return media;
   if (canFocus(pageUrl)) {
@@ -334,9 +342,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const resolveAutoRef = useRef(null);
   const stepRef = useRef(step);
   const chaptersRef = useRef(chapters);
+  const knownChaptersRef = useRef(initialChapters);
   const onCloseRef = useRef(onClose);
   stepRef.current = step;
   chaptersRef.current = chapters;
+  knownChaptersRef.current = initialChapters;
   onCloseRef.current = onClose;
 
   // Where the viewer was (video time / manga page) just before a language
@@ -526,12 +536,17 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const loadChapter = useCallback(async (chapter, index, sourceOverride = null, fallback = false) => {
     const currentSource = sourceOverride || activeSource;
     const result = await run(async () => {
+      if (kind === 'anime' && malId && chapter?.number != null) {
+        const direct = await resolveAnime4upStream({ malId, episode: chapter.number });
+        if (direct) return direct;
+      }
+      if (kind === 'anime' && currentSource?.key === 'anime4up') {
+        return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+      }
       const html = await smartPage(chapter.url, currentSource?.chapterPageOpts || {});
       const found = extractMedia(html, chapter.url, kind);
       if (found.kind === 'none') {
-        // Anime sources such as Anime4up build their player client-side, so a
-        // plain fetch has no <video>/<iframe>. Their episode page is still the
-        // right thing to show in the focused in-app player.
+        // Other anime sources can still be shown in the focused player.
         if (kind === 'anime' && canFocus(chapter.url)) return { kind: 'focus', url: chapter.url, pageUrl: chapter.url };
         if (currentSource?.external) return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
         throw new Error(mediaError(kind));
@@ -549,13 +564,15 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (result.kind === 'pages') {
       setReader({ pages: result.pages, chapter, index: listIndex });
     }
-  }, [activeSource, chapters, kind, run]);
+  }, [activeSource, chapters, kind, malId, run]);
 
   const loadManual = useCallback(async () => {
     const url = manual.trim();
     if (!/^https?:\/\//i.test(url)) { setError(t('smartSource.pasteFullLink')); return; }
     const result = await run(async () => {
       const html = await smartPage(url);
+      const vnx = kind === 'anime' ? extractVnxStream(html, url) : null;
+      if (vnx) return { media: vnx, url };
       const found = extractMedia(html, url, kind);
       if (found.kind === 'none') {
         const list = findChapters(html, url, kind);
@@ -598,6 +615,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         titles,
         kind,
         target,
+        malId: String(malId || ''),
+        knownChapters: knownChaptersRef.current,
         preferLang,
         onStatus: (message) => { if (alive.current) setAutoStatus(message); },
         signal: ctrl.signal,
@@ -627,7 +646,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         if (alive.current) setAutoLoading(false);
       }
     }
-  }, [sourceList, title, titles, kind, target, preferLang]);
+  }, [sourceList, title, titles, kind, target, malId, preferLang]);
   resolveAutoRef.current = resolveAuto;
 
   // A source that never answers must not leave the player as a dead black

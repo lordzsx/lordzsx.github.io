@@ -14,6 +14,7 @@ import {
   canFocusUrl,
 } from './smartSource';
 import { isBlocked } from './contentFilter';
+import { resolveAnime4upStream } from './anime4up.js';
 
 const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
 
@@ -321,6 +322,12 @@ function chooseChapter(chapters, target) {
 }
 
 async function mediaFor(source, chapter, kind = 'manga', signal = null) {
+  // Anime4up episodes are resolved from MAL id + episode number before this
+  // point. Its episode pages cannot be framed, so if that resolve failed there
+  // is nothing useful to fetch here -- return the original page directly.
+  if (kind === 'anime' && source.key === 'anime4up') {
+    return { kind: 'external', url: chapter.url, pageUrl: chapter.url };
+  }
   const opts = source.chapterPageOpts || {};
   const html = await smartPage(chapter.url, withSignal(opts, signal));
   if (kind !== 'anime' && (opts.html === false || source.readerMode === 'markdown')) {
@@ -337,10 +344,8 @@ async function mediaFor(source, chapter, kind = 'manga', signal = null) {
     const retryPages = markdownImages(retryHtml);
     if (retryPages.length) return { kind: 'pages', pages: retryPages, pageUrl: chapter.url };
   }
-  // A site whose player we can crop reliably (anime4up, 9anime, ...) stays
-  // in-app even when nothing could be extracted from a plain fetch -- its
-  // player is known to build itself inside the episode page, so a cropped
-  // frame of that same page still beats kicking the user to the browser.
+  // Sites whose player we can crop reliably stay in-app even when a plain
+  // fetch exposes nothing: a cropped frame still beats a browser jump.
   if (kind === 'anime' && canFocusUrl(chapter.url)) {
     return { kind: 'focus', url: chapter.url, pageUrl: chapter.url, focusOffset: source.focusOffset || 0 };
   }
@@ -460,13 +465,51 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
  * Search all sources, then try their best matching work in priority order.
  * @returns {Promise<{source, work, chapter, media, chapters}|null>}
  */
-export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, onStatus, preferLang = 'ar', signal = null } = {}) {
+export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, malId = '', knownChapters = [], onStatus, preferLang = 'ar', signal = null } = {}) {
   const ordered = [...sources].sort((a, b) => {
     const rank = (source) => (String(source.lang || '').toLowerCase().startsWith(preferLang) ? 0 : String(source.lang || '').toLowerCase().startsWith('en') ? 1 : 2);
     return rank(a) - rank(b) || (a.priority || 99) - (b.priority || 99);
   });
-  if (!ordered.length) return null;
   const candidates = titleCandidates(title, titles);
+
+  // Anime4up's VnxPlayer route is server-rendered and yields the final HLS
+  // URL. Try it first: it avoids the unframeable episode page and the opaque
+  // POST-only provider endpoint, and usually answers in about a second.
+  if (kind === 'anime' && malId && target != null) {
+    const direct = await resolveAnime4upStream({ malId, episode: target, signal, onStatus });
+    if (direct) {
+      const source = ordered.find((item) => item.key === 'anime4up')
+        || { key: 'anime4up', name: 'Anime4up', lang: 'ar', base: 'https://animee4up.com', external: true };
+      const chapter = { url: direct.pageUrl, number: Number(target), label: String(target) };
+      const chapters = Array.isArray(knownChapters) && knownChapters.length ? knownChapters : [chapter];
+      return {
+        source,
+        work: { url: direct.pageUrl, title: title || '', score: 1 },
+        chapter,
+        media: direct,
+        chapters,
+      };
+    }
+  }
+
+  if (!ordered.length) return null;
+
+  // The caller may already know the source's episode URLs. If the direct
+  // stream resolve failed, hand back the original episode page immediately
+  // instead of re-searching a site that cannot be framed.
+  if (kind === 'anime' && knownChapters.length) {
+    const source = ordered.find((item) => item.key === 'anime4up');
+    const chapter = chooseChapter(knownChapters, target);
+    if (source && chapter) {
+      return {
+        source,
+        work: { url: chapter.url, title: title || '', score: 1 },
+        chapter,
+        media: { kind: 'external', url: chapter.url, pageUrl: chapter.url },
+        chapters: knownChapters,
+      };
+    }
+  }
 
   onStatus?.('جاري تجهيز الجزء المطلوب…');
 
