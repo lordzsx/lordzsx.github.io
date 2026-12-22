@@ -102,3 +102,16 @@ test('returns every directly playable server for the player switcher', async () 
   assert.equal(media.servers[1].url, 'https://cdn.example/backup.m3u8');
   assert.equal(media.servers[1].shortLabel, 'سيرفر 4');
 });
+
+test('extracts Arabic subtitle tracks from the VnxPlayer page', async () => {
+  const html = `<script>
+    const tracks = [{"file":"https://animee4up.com/vnx-subtitle/abc.vtt","fallbacks":["https://animee4up.com/sub/fb.vtt"],"label":"العربية","srclang":"ar","kind":"captions","default":true}];
+  </script>`;
+  const { extractVnxTracks } = await import('./anime4up.js');
+  const tracks = extractVnxTracks(html);
+  assert.equal(tracks.length, 1);
+  assert.equal(tracks[0].file, 'https://animee4up.com/vnx-subtitle/abc.vtt');
+  assert.equal(tracks[0].lang, 'ar');
+  assert.equal(tracks[0].label, 'العربية');
+  assert.equal(tracks[0].default, true);
+});

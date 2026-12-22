@@ -12,6 +12,7 @@
  * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { motion } from 'framer-motion';
 import { findNonStory, croppedPage } from '../lib/readerSmart';
 import { isEco } from '../lib/ecoMode';
 import { useLang } from '../lib/i18n';
@@ -21,13 +22,12 @@ import {
 } from '../lib/mangaTranslate';
 import { samplePageFills } from '../lib/pageFill';
 import { fitType, SUB_FONT, SUB_WEIGHT, LATIN_LINE, ARABIC_LINE, FALLBACK_FILL, FALLBACK_INK } from '../lib/subStyle';
-import { useNavigate } from 'react-router-dom';
 import AutoRetry from '@/components/AutoRetry';
 import { openMiniReader } from '@/lib/miniScreen';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, CheckCircle2,
-  Home, List, Play, Pause, HelpCircle, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
+  List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
@@ -195,26 +195,46 @@ const glass = 'bg-[#16181b]/90 backdrop-blur-md border border-white/[0.08] shado
 
 function RailBtn({ icon: Icon, label, onClick, active }) {
   return (
-    <button onClick={(e) => { e.stopPropagation(); onClick?.(); }} aria-label={label} title={label}
-      className={`w-10 h-10 flex items-center justify-center rounded-lg transition-colors ${active ? 'text-white' : 'text-white/70 hover:text-white hover:bg-white/[0.07]'}`}
-      style={active ? { background: `${ACCENT}cc` } : undefined}>
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.82 }}
+      whileHover={{ scale: 1.08 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 26 }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(); }}
+      aria-label={label}
+      title={label}
+      aria-pressed={active || undefined}
+      className={`relative w-10 h-10 flex items-center justify-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/40 ${active ? 'text-white shadow-[0_6px_18px_-8px_rgba(220,20,60,.9)]' : 'text-white/70 hover:text-white hover:bg-white/[0.07]'}`}
+      style={active ? { background: `linear-gradient(145deg, ${ACCENT}, #9f0b20)` } : undefined}>
       <Icon size={18} strokeWidth={1.8} />
-    </button>
+    </motion.button>
   );
 }
 
 function Modal({ title, onClose, children }) {
   const { t, dir } = useLang();
   return (
-    <div className="fixed inset-0 z-[170] flex items-center justify-center p-3 bg-black/60 backdrop-blur-[2px]" onClick={onClose}>
-      <div className={`w-full max-w-md max-h-[85dvh] flex flex-col rounded-2xl ${glass}`} onClick={(e) => e.stopPropagation()} dir={dir}>
+    <motion.div
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      className="fixed inset-0 z-[170] flex items-center justify-center p-3 bg-black/65 backdrop-blur-[3px]"
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 14 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+        className={`w-full max-w-md max-h-[85dvh] flex flex-col rounded-2xl shadow-2xl ring-1 ring-white/10 ${glass}`}
+        onClick={(e) => e.stopPropagation()}
+        dir={dir}
+      >
         <div className="flex items-center justify-between px-4 h-12 border-b border-white/[0.07] flex-shrink-0">
           <p className="text-white text-sm font-black">{title}</p>
-          <button onClick={onClose} aria-label={t('mangaReader.close')} className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07]"><X size={16} /></button>
+          <motion.button whileTap={{ scale: 0.86 }} onClick={onClose} aria-label={t('mangaReader.close')} className="w-8 h-8 rounded-lg flex items-center justify-center text-white/60 hover:text-white hover:bg-white/[0.07]"><X size={16} /></motion.button>
         </div>
         <div className="overflow-y-auto p-4">{children}</div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }
 
@@ -235,6 +255,7 @@ export default function MangaReader({
   onChapterLangChange,
   attribution = null,        // { source: 'MangaDex', group, url }
   initialPage = 0,
+  initialScrollRatio = 0,
   onPageChange,
   onClose,
   onNextChapter,
@@ -244,7 +265,6 @@ export default function MangaReader({
   nextLabel,                 // e.g. "الفصل 12"
   loadNextChapter,           // async () => ({ number, pages, lang, listIndex }) | null
 }) {
-  const navigate = useNavigate();
   const { t, dir, lang } = useLang();
   const [skipNon, setSkipNonState] = useState(() => pref('zord_reader_skipnon', 'true') === 'true');
   const [cropOn, setCropState] = useState(() => pref('zord_reader_crop', 'true') === 'true');
@@ -399,10 +419,22 @@ export default function MangaReader({
     if (!pages.length) return;
     const start = Math.min(Math.max((initialPage || 0) - (initialPage > 0 ? cut.head : 0), 0), pages.length - 1);
     setPage(start);
-    if (!paged) requestAnimationFrame(() => {
-      if (start > 0) pageRefs.current[start]?.scrollIntoView({ block: 'start' });
-      else scrollRef.current?.scrollTo?.(0, 0);
-    });
+    if (!paged) {
+      // Restore the exact in-page offset first (webtoon chapters can be one
+      // very long image, so page 0 alone is not enough). Re-apply briefly while
+      // images settle and the scroll height grows.
+      let tries = 0;
+      const apply = () => {
+        const root = scrollRef.current;
+        if (!root) return;
+        const max = Math.max(0, root.scrollHeight - root.clientHeight);
+        if (initialScrollRatio > 0 && max > 0) root.scrollTop = max * Math.min(1, Math.max(0, initialScrollRatio));
+        else if (start > 0) pageRefs.current[start]?.scrollIntoView({ block: 'start' });
+        else root.scrollTo(0, 0);
+        if (tries++ < 8) setTimeout(apply, 90);
+      };
+      requestAnimationFrame(apply);
+    }
   }, [pages]);  
 
   // A new chapter starts a new chain (the previous one's appended pages go away).
@@ -446,10 +478,34 @@ export default function MangaReader({
   // Progress + completion (last page reached)
   useEffect(() => {
     if (!pages.length) return;
-    onPageChange?.(page, pages.length);
+    onPageChange?.(page, pages.length, scrollRatio());
     const lastVisible = paged ? (spreads[spreadIdx] || []).includes(pages.length - 1) : page >= pages.length - 1;
     if (lastVisible && !completedRef.current) { completedRef.current = true; onComplete?.(page); }
   }, [page, pages.length]);  
+
+  const scrollRatio = () => {
+    const root = scrollRef.current;
+    if (!root) return 0;
+    const max = Math.max(0, root.scrollHeight - root.clientHeight);
+    return max > 0 ? Math.min(1, Math.max(0, root.scrollTop / max)) : 0;
+  };
+
+  // Save the exact offset while scrolling inside the current page, throttled
+  // so a long webtoon chapter does not write localStorage every frame.
+  useEffect(() => {
+    if (paged || !pages.length) return undefined;
+    const root = scrollRef.current;
+    if (!root) return undefined;
+    let last = 0;
+    const onScroll = () => {
+      const now = Date.now();
+      if (now - last < 350) return;
+      last = now;
+      onPageChange?.(page, pages.length, scrollRatio());
+    };
+    root.addEventListener('scroll', onScroll, { passive: true });
+    return () => root.removeEventListener('scroll', onScroll);
+  }, [paged, page, pages.length]);
 
   // Keep the next 3 pages decoded in memory (and the previous one)
   const preloaded = useRef(new Map());
@@ -883,14 +939,14 @@ export default function MangaReader({
     <div className={`absolute z-30 right-3 flex items-center h-10 rounded-xl overflow-hidden transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 12px)' }} dir={dir}>
       <button onClick={(e) => { e.stopPropagation(); onPrevChapter?.(); }} disabled={!onPrevChapter} aria-label={t('mangaReader.prevChapter')}
-        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronRight size={17} /></button>
+        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-transform disabled:opacity-25"><ChevronRight size={17} /></button>
       <button onClick={(e) => { e.stopPropagation(); if (chapters?.length) toggleChapters(); }}
         className="px-2.5 h-full flex items-center gap-1 text-[12.5px] font-bold text-white tabular-nums hover:bg-white/[0.06]">
         {t('mangaReader.chapterNumber', { n: pillNumber || currentChapter || '' })}
         {lastChapterNumber ? <span className="text-white/40 font-medium">/ {lastChapterNumber}</span> : null}
       </button>
       <button onClick={(e) => { e.stopPropagation(); onNextChapter?.(); }} disabled={!onNextChapter} aria-label={t('mangaReader.nextChapter')}
-        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] disabled:opacity-25"><ChevronLeft size={17} /></button>
+        className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white hover:bg-white/[0.06] active:scale-90 transition-transform disabled:opacity-25"><ChevronLeft size={17} /></button>
     </div>
   );
 
@@ -933,7 +989,6 @@ export default function MangaReader({
   const rail = (
     <div className={`absolute z-30 right-3 flex flex-col p-1 rounded-xl transition-opacity ${glass} ${toolsFade}`}
       style={{ top: 'calc(var(--safe-top, 0px) + 60px)' }}>
-      <RailBtn icon={Home} label={t('mangaReader.home')} onClick={() => { onClose?.(); navigate('/'); }} />
       <RailBtn icon={BookOpen} label={t('mangaReader.workPage')} onClick={onClose} />
       <RailBtn icon={PictureInPicture2} label={t('miniScreen.openReader')} onClick={() => {
         const ok = openMiniReader({
@@ -957,7 +1012,6 @@ export default function MangaReader({
         <RailBtn icon={Languages} label={showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation')} onClick={toggleTrView} active={showTr} />
       )}
       <RailBtn icon={Settings} label={t('mangaReader.settings')} onClick={() => setPanel('settings')} active={panel === 'settings'} />
-      <RailBtn icon={HelpCircle} label={t('mangaReader.help')} onClick={() => setPanel('help')} active={panel === 'help'} />
     </div>
   );
 
@@ -969,9 +1023,9 @@ export default function MangaReader({
         className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white border-r border-white/[0.07]">
         {paged && fit === 'height' ? <MoveVertical size={16} /> : paged && fit === 'original' ? <Expand size={15} /> : <MoveHorizontal size={16} />}
       </button>
-      <button onClick={() => zoomBy(0.8)} aria-label={t('mangaReader.zoomOut')} className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Minus size={15} /></button>
+      <button onClick={() => zoomBy(0.8)} aria-label={t('mangaReader.zoomOut')} className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white active:scale-90 transition-transform"><Minus size={15} /></button>
       <span className="w-12 text-center text-[11.5px] font-bold text-white/85 tabular-nums">{zoomPct}%</span>
-      <button onClick={() => zoomBy(1.25)} aria-label={t('mangaReader.zoomIn')} className="w-9 h-full flex items-center justify-center text-white/75 hover:text-white"><Plus size={15} /></button>
+      <button onClick={() => zoomBy(1.25)} aria-label={t('mangaReader.zoomIn')} className="w-10 h-full flex items-center justify-center text-white/75 hover:text-white active:scale-90 transition-transform"><Plus size={15} /></button>
     </div>
   );
 
@@ -1207,22 +1261,6 @@ export default function MangaReader({
     </Modal>
   );
 
-  const helpPanel = panel === 'help' && (
-    <Modal title={t('mangaReader.help')} onClose={() => setPanel(null)}>
-      <div className="space-y-3 text-[11.5px] text-white/75">
-        <p>{t('mangaReader.helpIntro')}</p>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
-          {[['← →', t('mangaReader.shortcutNextPrevPage')], ['Space', t('mangaReader.next')], ['[ ]', t('mangaReader.shortcutPrevNextChapter')], ['Home / End', t('mangaReader.shortcutFirstLastPage')], ['F', t('mangaReader.fullscreen')], ['A', t('mangaReader.autoScroll')], ['L', t('mangaReader.chaptersList')], [t('mangaReader.shortcutZoomKey'), t('mangaReader.shortcutZoom')], ['Esc', t('mangaReader.close')]].map(([k, l]) => (
-            <div key={k} className="flex items-center justify-between gap-2">
-              <span>{l}</span>
-              <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-white/10 text-white/85 font-mono text-[10px]">{k}</kbd>
-            </div>
-          ))}
-        </div>
-      </div>
-    </Modal>
-  );
-
   const tools = (
     <>
       {pill}
@@ -1235,7 +1273,6 @@ export default function MangaReader({
       {chapterPanel}
       {settingsPanel}
       {trSheetModal}
-      {helpPanel}
     </>
   );
 
@@ -1352,7 +1389,7 @@ export default function MangaReader({
         onPointerUp={onUp} onPointerCancel={onUp} onWheel={onWheel}>
         {/* dir=ltr so that RTL spreads put the earlier page on the RIGHT (manga order) */}
         <div dir="ltr" className={`min-h-full flex items-center justify-center ${rtl ? 'flex-row-reverse' : 'flex-row'}`}
-          style={{ transform: `translate(${zoom.x}px, ${zoom.y}px) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 0.15s ease-out', filter }}>
+          style={{ transform: `translate3d(${zoom.x}px, ${zoom.y}px, 0) scale(${zoom.s})`, transformOrigin: 'center', transition: pinch.current || pan.current ? 'none' : 'transform 80ms linear', filter, willChange: 'transform', backfaceVisibility: 'hidden' }}>
           {visiblePages.map(i => (
             <div key={pages[i]} className="relative page-enter" style={fitStyle(visiblePages.length)}>
               <PageImg src={pages[i]} alt={t('mangaReader.pageAria', { n: i + 1 })} className="block select-none w-full h-full object-contain" eager light={light} />

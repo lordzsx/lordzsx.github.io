@@ -1,10 +1,10 @@
 /**
- * VideoPlayer — Nova Engine v4 (purple identity).
+ * VideoPlayer — Nova Engine v5 (red identity).
  *
  * Plays ONLY direct links the user attached to an episode. No third-party embeds.
  * The next episode is pre-buffered silently (see lib/media/silentCache).
  *
- * Controls: play/pause, ±10s / ±30s, speed 0.5–2x, Picture-in-Picture,
+ * Controls: play/pause, ±10s, speed 0.5–2x, Picture-in-Picture,
  * fullscreen, theater mode, skip intro / outro, auto-play next (5 s countdown),
  * audio-track switcher, external subtitles (.srt .vtt .ass) with size / colour /
  * background / position / sync-delay settings, keyboard shortcuts and touch
@@ -21,15 +21,20 @@ import {
   Volume2, VolumeX, Maximize, Minimize,
   ChevronLeft, ChevronRight, X, Sparkles, PictureInPicture2,
   RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
-  FolderOpen, CloudOff, Repeat, Bell, ExternalLink,
+  FolderOpen, CloudOff, Repeat, Bell, ExternalLink, Languages, Camera, Link2,
+  Keyboard, Gauge, Clapperboard, Youtube,
 } from 'lucide-react';
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
-import EpisodeGrid from './EpisodeGrid';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
-import { getMarks, setMarks, MARKS_EVENT } from '../lib/readMarks';
+import { getMarks, setMarks } from '../lib/readMarks';
+import { openMiniPlayer } from '../lib/miniScreen';
+import {
+  SHORTCUT_ACTIONS, getShortcuts, subscribeShortcuts, getGesturePrefs,
+  normalizeKey, openShortcutsHub,
+} from '../lib/playerShortcuts';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -38,7 +43,7 @@ const COMPLETE_PCT     = 0.92;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
-const ACCENT = '#7c3aed';
+const ACCENT = '#DC143C';
 
 // Display label for a SUB_SIZES key -- the key itself (an Arabic word) is the
 // stored/matched value and must never change; only its on-screen label follows
@@ -85,18 +90,26 @@ const Chip = ({ active, onClick, children }) => (
 
 function IconBtn({ onClick, label, children, className = '', active = false, onTouch }) {
   return (
-    <button onClick={(e) => { e.stopPropagation(); onClick?.(); onTouch?.(); }} aria-label={label} title={label}
-      className={`flex items-center justify-center rounded-full text-white/90 hover:text-white active:scale-90 transition-transform ${active ? 'bg-white/15' : ''} ${className}`}>
+    <motion.button
+      type="button"
+      whileTap={{ scale: 0.82 }}
+      whileHover={{ scale: 1.06 }}
+      transition={{ type: 'spring', stiffness: 520, damping: 26 }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(); onTouch?.(); }}
+      aria-label={label}
+      title={label}
+      aria-pressed={active || undefined}
+      className={`relative flex items-center justify-center rounded-full text-white/90 hover:text-white hover:bg-white/[0.08] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 ${active ? 'bg-white/15 text-white ring-1 ring-white/15' : ''} ${className}`}>
       {children}
-    </button>
+    </motion.button>
   );
 }
 
 function SeekIcon({ fwd, n }) {
   return (
-    <span className="relative inline-flex items-center justify-center w-8 h-8 sm:w-9 sm:h-9">
-      <RotateCcw size={27} strokeWidth={1.8} className={fwd ? '-scale-x-100' : ''} style={{ color: ACCENT }} />
-      <span className="absolute text-[10px] font-black text-white" style={{ marginTop: 2 }}>{n}</span>
+    <span className="group/seek relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/[0.045] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+      <RotateCcw size={25} strokeWidth={1.8} className={`${fwd ? '-scale-x-100' : ''} transition-transform duration-200 group-hover/seek:rotate-[-18deg]`} style={{ color: ACCENT }} />
+      <span className="absolute -bottom-0.5 text-[9.5px] font-black text-white tabular-nums">{n}</span>
     </span>
   );
 }
@@ -123,23 +136,20 @@ export default function VideoPlayer({
   const creatingHistoryRef = useRef(false);
   const revokeRef    = useRef(null);
   const completedRef = useRef(new Set());
+  const pictureRef   = useRef(null);
+  const seekFxTimer  = useRef(null);
+  const previewTimer = useRef(null);
+  const subToastTimer = useRef(null);
+  const holdTimer    = useRef(null);
+  const holdActiveRef = useRef(false);
+  const holdPrevRate = useRef(1);
+  const clickTimer   = useRef(null);
+  const lastMouseUp  = useRef(0);
+  const lastSubRef   = useRef(null);
 
   // Episodes
   const [episode, setEpisode]         = useState(1);
   const [episodeList, setEpisodeList] = useState([]);
-  const [loadingEps, setLoadingEps]   = useState(!!malId);
-  const [watchedEps, setWatchedEps]   = useState(() => loadW(malId));
-
-  useEffect(() => {
-    if (!malId) return;
-    const sync = () => setWatchedEps(loadW(malId));
-    window.addEventListener(MARKS_EVENT, sync);
-    window.addEventListener('storage', sync);
-    return () => {
-      window.removeEventListener(MARKS_EVENT, sync);
-      window.removeEventListener('storage', sync);
-    };
-  }, [malId]);
 
   // Source
   const [videoUrl, setVideoUrl]         = useState(null);   // { url, sourceLabel, offline? }
@@ -165,7 +175,13 @@ export default function VideoPlayer({
   const [qualities, setQualities]     = useState([]);
   const [audioTracks, setAudioTracks] = useState([]);       // [{ id, label, lang, active }]
   const [gestureHud, setGestureHud]   = useState(null);     // { kind: 'volume' | 'brightness', value }
-  const [tapFx, setTapFx]             = useState(null);
+  const [seekFx, setSeekFx]           = useState(null);     // { side, total }
+  const [seekPreview, setSeekPreview] = useState(null);
+  const [subToast, setSubToast]       = useState(null);     // { text, sub }
+  const [contextMenu, setContextMenu] = useState(null);     // { x, y }
+  const [holdSpeed, setHoldSpeed]     = useState(false);
+  const [shortcuts, setShortcuts]     = useState(getShortcuts);
+  const [gesturePrefs, setGesturePrefs] = useState(getGesturePrefs);
 
   // Subtitles
   const [subs, setSubs]               = useState([]);       // [{ id, label, lang, cues }]
@@ -188,6 +204,31 @@ export default function VideoPlayer({
 
   const immersive = fullscreen;   // theater widens the player in the page; only fullscreen overlays the controls
   const epCount  = Math.max(episodeList.length, totalEpisodes || 0);
+
+  // One source of truth for "this episode has started": a play event writes
+  // progress immediately (not after the first 10 s interval), so a quick look
+  // still appears in Continue Watching and in account history.
+  const touchHistory = useCallback((video) => {
+    if (!malId || local || !video) return;
+    const time = Math.max(0, Math.floor(video.currentTime || 0));
+    const total = Math.max(0, Math.floor(video.duration || 0));
+    saveP(malId, episode, time);
+    saveContinue({
+      type: 'anime', malId: String(malId), title: animeTitle, genre,
+      imageUrl: imageUrl || null, unit: 'episode', number: episode,
+      time, duration: total, episodesTotal: epCount || totalEpisodes || undefined,
+    });
+    const data = { malId, animeTitle, episodeNumber: episode, currentTime: time, totalEpisodes: epCount || null };
+    if (historyIdRef.current) {
+      base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
+    } else if (!creatingHistoryRef.current) {
+      creatingHistoryRef.current = true;
+      base44.entities.WatchHistory.create(data)
+        .then(c => { historyIdRef.current = c.id; })
+        .catch(() => {})
+        .finally(() => { creatingHistoryRef.current = false; });
+    }
+  }, [malId, local, animeTitle, genre, imageUrl, episode, epCount, totalEpisodes]);
   const nextEp   = epCount > 0 && episode < epCount ? episode + 1 : null;
   const prevEp   = episode > 1 ? episode - 1 : null;
   const canNext = nextEp != null;
@@ -198,8 +239,7 @@ export default function VideoPlayer({
 
   // ── Fetch episode list (titles) ───────────────────────────────────────────
   useEffect(() => {
-    if (!malId || local) { setLoadingEps(false); return; }
-    setLoadingEps(true);
+    if (!malId || local) return;
     let cancelled = false;
     (async () => {
       let all = [], page = 1, hasNext = true;
@@ -213,7 +253,7 @@ export default function VideoPlayer({
           if (hasNext) await new Promise(res => setTimeout(res, 400));
         } catch { hasNext = false; }
       }
-      if (!cancelled) { setEpisodeList(all); setLoadingEps(false); }
+      if (!cancelled) setEpisodeList(all);
     })();
     return () => { cancelled = true; };
   }, [malId, local]);
@@ -240,14 +280,13 @@ export default function VideoPlayer({
       if (total > 0) {
         const merged = [...new Set([...loadW(malId), ...Array.from({ length: total }, (_, i) => i + 1)])];
         saveW(malId, merged);
-        setWatchedEps(merged);
       }
     }
   }, [malId, totalEpisodes, episodeList.length]);
 
   // Outside request (tap in the files list)
   useEffect(() => {
-    if (requestedEpisode?.ep != null) changeEpisode(requestedEpisode.ep, { fromList: true });
+    if (requestedEpisode?.ep != null) changeEpisode(requestedEpisode.ep, { fromList: true, openSource: false });
   }, [requestedEpisode?.n]);  
 
   // ── Subtitles from text ───────────────────────────────────────────────────
@@ -355,8 +394,22 @@ export default function VideoPlayer({
       hls.on(Hls.Events.AUDIO_TRACKS_UPDATED, () => {
         setAudioTracks((hls.audioTracks || []).map((tr, i) => ({ id: i, label: tr.name || tr.lang || t('videoPlayer.audioTrackN', { n: i + 1 }), lang: tr.lang, active: i === hls.audioTrack })));
       });
+      // Recover transient network/media failures before asking the viewer to
+      // reload the page. Only a failure that survives both recoveries is final.
+      let recovered = 0;
       hls.on(Hls.Events.ERROR, (_, data) => {
-        if (data.fatal) setFailure({ kind: 'error', message: t('videoPlayer.streamError') });
+        if (!data.fatal) return;
+        if (recovered < 2 && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
+          recovered++;
+          hls.startLoad();
+          return;
+        }
+        if (recovered < 2 && data.type === Hls.ErrorTypes.MEDIA_ERROR) {
+          recovered++;
+          hls.recoverMediaError();
+          return;
+        }
+        setFailure({ kind: 'error', message: t('videoPlayer.streamError') });
       });
       hlsRef.current = hls;
     };
@@ -419,13 +472,14 @@ export default function VideoPlayer({
       }
     };
     const onDuration = () => setDuration(video.duration);
-    const onPlay  = () => setPlaying(true);
+    const onPlay  = () => { setPlaying(true); touchHistory(video); };
     const onPause = () => setPlaying(false);
     const onEnded = () => {
       finishEpisode(episodeRef.current);
       if (autoPlay && canNext) setAutoNextCountdown(AUTO_NEXT_SEC);
     };
     const onVol = () => { setVolume(video.volume); setMuted(video.muted); };
+    const onError = () => { if (video.currentSrc) setFailure({ kind: 'error', message: t('videoPlayer.streamError') }); };
     const onEnterPip = () => setPip(true);
     const onLeavePip = () => setPip(false);
     video.addEventListener('timeupdate', onTime);
@@ -434,6 +488,7 @@ export default function VideoPlayer({
     video.addEventListener('pause', onPause);
     video.addEventListener('ended', onEnded);
     video.addEventListener('volumechange', onVol);
+    video.addEventListener('error', onError);
     video.addEventListener('enterpictureinpicture', onEnterPip);
     video.addEventListener('leavepictureinpicture', onLeavePip);
     return () => {
@@ -443,10 +498,11 @@ export default function VideoPlayer({
       video.removeEventListener('pause', onPause);
       video.removeEventListener('ended', onEnded);
       video.removeEventListener('volumechange', onVol);
+      video.removeEventListener('error', onError);
       video.removeEventListener('enterpictureinpicture', onEnterPip);
       video.removeEventListener('leavepictureinpicture', onLeavePip);
     };
-  }, [canNext, autoPlay, finishEpisode]);
+  }, [canNext, autoPlay, finishEpisode, touchHistory]);
 
   // ── Save progress every 10 s ──────────────────────────────────────────────
   useEffect(() => {
@@ -454,25 +510,10 @@ export default function VideoPlayer({
     saveTimerRef.current = setInterval(() => {
       const video = videoRef.current;
       if (!video || !malId || video.paused) return;
-      const t = video.currentTime;
-      saveP(malId, episode, t);
-      if (t > 5) saveContinue({ type: 'anime', malId: String(malId), title: animeTitle, genre, imageUrl: imageUrl || null, unit: 'episode', number: episode, time: Math.floor(t), duration: Math.floor(video.duration || 0), episodesTotal: epCount || totalEpisodes || undefined });
-      const data = { malId, animeTitle, episodeNumber: episode, currentTime: Math.floor(t), totalEpisodes: epCount || null };
-      if (historyIdRef.current) {
-        base44.entities.WatchHistory.update(historyIdRef.current, data).catch(() => {});
-      } else if (!creatingHistoryRef.current) {
-        // Guard against a second tick creating a duplicate row while the
-        // first create() for this anime is still in flight (fast episode
-        // switching on a slow connection).
-        creatingHistoryRef.current = true;
-        base44.entities.WatchHistory.create(data)
-          .then(c => { historyIdRef.current = c.id; })
-          .catch(() => {})
-          .finally(() => { creatingHistoryRef.current = false; });
-      }
+      touchHistory(video);
     }, SAVE_INTERVAL_MS);
     return () => clearInterval(saveTimerRef.current);
-  }, [episode, malId, animeTitle, epCount, local, imageUrl, genre]);
+  }, [malId, local, touchHistory]);
 
   // ── Auto-next countdown ───────────────────────────────────────────────────
   useEffect(() => {
@@ -565,6 +606,47 @@ export default function VideoPlayer({
     const v = videoRef.current;
     if (v && v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.1, v.currentTime + delta));
   }, []);
+
+  const captureSeekPreview = useCallback(() => {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) return;
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = 192;
+      canvas.height = 108;
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      setSeekPreview(canvas.toDataURL('image/jpeg', 0.62));
+    } catch {
+      setSeekPreview(null);
+    }
+  }, []);
+
+  // Ripple + accumulated seconds: repeated arrow taps in the same direction
+  // show one growing indicator instead of a flickering stack.
+  const seekWithFx = useCallback((delta) => {
+    seek(delta);
+    const side = delta > 0 ? 'right' : 'left';
+    setSeekFx(prev => {
+      const same = prev && prev.side === side && Date.now() - prev.at < 900;
+      return { side, total: same ? prev.total + delta : delta, at: Date.now() };
+    });
+    clearTimeout(seekFxTimer.current);
+    clearTimeout(previewTimer.current);
+    previewTimer.current = setTimeout(captureSeekPreview, 130);
+    seekFxTimer.current = setTimeout(() => { setSeekFx(null); setSeekPreview(null); }, 1100);
+  }, [seek, captureSeekPreview]);
+
+  const stepFrame = useCallback((direction) => {
+    const v = videoRef.current;
+    if (!v || !v.duration) return;
+    if (!v.paused) v.pause();
+    v.currentTime = Math.max(0, Math.min(v.duration - 0.01, v.currentTime + direction / 24));
+    setCurrentTime(v.currentTime);
+  }, []);
+
+  const skipIntroAction = useCallback(() => {
+    seekWithFx(skipAmount);
+  }, [seekWithFx, skipAmount]);
   const setVol = useCallback((val) => {
     const v = videoRef.current;
     if (!v) return;
@@ -611,6 +693,62 @@ export default function VideoPlayer({
   const cuesNow = currentSub ? activeCues(currentSub.cues, currentTime, subDelay) : [];
   const subPx = SUB_SIZES[subSize] || 22;
 
+  useEffect(() => {
+    if (activeSub !== 'off') lastSubRef.current = activeSub;
+  }, [activeSub]);
+
+  const showSubToast = useCallback((text, sub = '') => {
+    setSubToast({ text, sub });
+    clearTimeout(subToastTimer.current);
+    subToastTimer.current = setTimeout(() => setSubToast(null), 1700);
+  }, []);
+
+  const subForLang = useCallback((lang) => (
+    subs.find(s => s.lang === lang) || hlsSubs.find(s => s.lang === lang) || null
+  ), [subs, hlsSubs]);
+
+  const toggleSubLang = useCallback(() => {
+    const currentLang = currentSub?.lang
+      || (activeSub === 'ar' || activeSub === 'en' ? activeSub : '');
+    const target = currentLang === 'ar' ? 'en' : 'ar';
+    const pick = currentLang === '' ? (subForLang('ar') || subForLang('en')) : subForLang(target);
+    if (!pick) {
+      showSubToast(
+        target === 'ar' ? 'الترجمة العربية غير متاحة' : 'English subtitles are not available',
+        target === 'ar' ? 'AI subtitle track missing' : 'لا يوجد مسار إنجليزي',
+      );
+      return;
+    }
+    applySub(pick.id);
+    const shownLang = pick.lang || target;
+    showSubToast(
+      shownLang === 'ar' ? 'الترجمة: العربية (AI)' : 'Subtitles: English (Original)',
+      shownLang === 'ar' ? 'AI Arabic track' : 'Original English track',
+    );
+  }, [activeSub, applySub, currentSub, showSubToast, subForLang]);
+
+  const toggleSubs = useCallback(() => {
+    if (activeSub === 'off') {
+      const pick = lastSubRef.current || subForLang('ar')?.id || subForLang('en')?.id;
+      if (!pick) { showSubToast('لا توجد ترجمة محمّلة', 'No subtitle track'); return; }
+      applySub(pick);
+      showSubToast('تم إظهار الترجمة', 'Subtitles on');
+      return;
+    }
+    lastSubRef.current = activeSub;
+    applySub('off');
+    showSubToast('تم إخفاء الترجمة', 'Subtitles off');
+  }, [activeSub, applySub, showSubToast, subForLang]);
+
+  const cycleSubSize = useCallback((direction) => {
+    const sizes = Object.keys(SUB_SIZES);
+    const idx = Math.max(0, sizes.indexOf(subSize));
+    const next = sizes[Math.max(0, Math.min(sizes.length - 1, idx + direction))];
+    setSubSize(next);
+    setPref('zord_sub_size', next);
+    showSubToast(`حجم الترجمة: ${subSizeLabel(next, lang)}`, `${Math.round((SUB_SIZES[next] / SUB_SIZES['متوسط']) * 100)}%`);
+  }, [subSize, showSubToast, lang]);
+
   const saveEpisodeSources = () => {
     setPref(directKey(malId, episode), directUrl.trim());
     const list = [];
@@ -628,6 +766,7 @@ export default function VideoPlayer({
     if (v && malId && v.currentTime > 0) { saveP(malId, prev, v.currentTime); v.pause(); }
     setAutoNextCountdown(null);
     setPanel(null);
+    setShowTrailer(false);
     setPlaying(false);
     setCurrentTime(0);
     setDuration(0);
@@ -641,31 +780,90 @@ export default function VideoPlayer({
       addToActivityLog({ id: `anime_${malId}_ep_${ep}`, title: `${animeTitle} — الحلقة ${ep}`, section: 'anime', malId });
     }
     if (ep === prev) resolveVideo(ep, false);
-  }, [malId, local, animeTitle, onEpisodeChange, resolveVideo]);
+    // The player only owns direct/local playback. When the next/previous
+    // episode has no direct link, hand it to SmartSource instead of showing
+    // an empty "not available" screen.
+    if (onOpenSource && !local && opts.openSource !== false && !pref(directKey(malId, ep), '')) {
+      onOpenSource(ep);
+    }
+  }, [malId, local, animeTitle, onEpisodeChange, resolveVideo, onOpenSource]);
 
-  // ── Keyboard shortcuts ────────────────────────────────────────────────────
+  // ── Keyboard shortcuts (customizable) ─────────────────────────────────────
+  useEffect(() => subscribeShortcuts(() => {
+    setShortcuts(getShortcuts());
+    setGesturePrefs(getGesturePrefs());
+  }), []);
+
   useEffect(() => {
     const h = (e) => {
       const tag = document.activeElement?.tagName;
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || document.activeElement?.isContentEditable) return;
-      if (e.ctrlKey || e.metaKey || e.altKey) return;
-      const k = e.key;
-      if (k === ' ' || k === 'k' || k === 'K') { e.preventDefault(); togglePlay(); }
-      else if (k === 'ArrowRight') { e.preventDefault(); seek(e.shiftKey ? 30 : 10); }
-      else if (k === 'ArrowLeft') { e.preventDefault(); seek(e.shiftKey ? -30 : -10); }
-      else if (k === 'ArrowUp') { e.preventDefault(); setVol((videoRef.current?.volume ?? 1) + 0.1); setGestureHud({ kind: 'volume', value: Math.min(1, (videoRef.current?.volume ?? 1)) }); }
-      else if (k === 'ArrowDown') { e.preventDefault(); setVol((videoRef.current?.volume ?? 1) - 0.1); setGestureHud({ kind: 'volume', value: Math.max(0, (videoRef.current?.volume ?? 0)) }); }
-      else if (k === 'f' || k === 'F') toggleFull();
-      else if (k === 'm' || k === 'M') toggleMute();
-      else if (k === 't' || k === 'T') toggleTheater();
-      else if (k === 'p' || k === 'P') togglePip();
-      else if (k === 'Escape' && theater) setTheater(false);
-      else return;
+      // A full-screen reader/source overlay owns the keyboard while it is open.
+      if (document.querySelector('[data-zord-overlay]')) return;
+      if (showTrailer) {
+        if (e.key === 'Escape') { e.preventDefault(); setShowTrailer(false); }
+        return;
+      }
+      // A focused control already handles Space/Enter itself; avoid toggling twice.
+      if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      const key = normalizeKey(e);
+      if (e.key === '?') { e.preventDefault(); openShortcutsHub(); return; }
+      if (e.metaKey || e.altKey) return;
+      const arrow = key === 'ArrowLeft' || key === 'ArrowRight';
+      if (e.ctrlKey && !arrow) return;
+
+      const action = SHORTCUT_ACTIONS.find(a => (shortcuts[a.id] || []).includes(key));
+      if (!action) {
+        if (key === 'Escape') {
+          if (contextMenu) setContextMenu(null);
+          else if (panel) setPanel(null);
+          else if (theater) setTheater(false);
+        }
+        return;
+      }
+
+      switch (action.id) {
+        case 'playPause': e.preventDefault(); togglePlay(); break;
+        case 'seekBack': e.preventDefault(); seekWithFx(e.ctrlKey ? -1 : e.shiftKey ? -15 : -5); break;
+        case 'seekForward': e.preventDefault(); seekWithFx(e.ctrlKey ? 1 : e.shiftKey ? 15 : 5); break;
+        case 'jumpBack': e.preventDefault(); seekWithFx(-10); break;
+        case 'jumpForward': e.preventDefault(); seekWithFx(10); break;
+        case 'frameBack': if (videoRef.current?.paused) { e.preventDefault(); stepFrame(-1); } break;
+        case 'frameForward': if (videoRef.current?.paused) { e.preventDefault(); stepFrame(1); } break;
+        case 'skipIntro': e.preventDefault(); skipIntroAction(); break;
+        case 'toggleSubLang': e.preventDefault(); toggleSubLang(); break;
+        case 'toggleSubs': e.preventDefault(); toggleSubs(); break;
+        case 'subSizeUp': e.preventDefault(); cycleSubSize(1); break;
+        case 'subSizeDown': e.preventDefault(); cycleSubSize(-1); break;
+        case 'subDelayDown': e.preventDefault(); setSubDelay(d => d - 100); break;
+        case 'subDelayUp': e.preventDefault(); setSubDelay(d => d + 100); break;
+        case 'volumeUp': {
+          e.preventDefault();
+          const v = Math.min(1, (videoRef.current?.volume ?? 1) + 0.05);
+          setVol(v); setGestureHud({ kind: 'volume', value: v });
+          break;
+        }
+        case 'volumeDown': {
+          e.preventDefault();
+          const v = Math.max(0, (videoRef.current?.volume ?? 1) - 0.05);
+          setVol(v); setGestureHud({ kind: 'volume', value: v });
+          break;
+        }
+        case 'mute': e.preventDefault(); toggleMute(); break;
+        case 'fullscreen': e.preventDefault(); toggleFull(); break;
+        case 'theater': e.preventDefault(); toggleTheater(); break;
+        case 'pip': e.preventDefault(); togglePip(); break;
+        case 'nextEpisode': if (canNext) { e.preventDefault(); changeEpisode(nextEp); } break;
+        case 'prevEpisode': if (canPrev) { e.preventDefault(); changeEpisode(prevEp); } break;
+        default: return;
+      }
       touchUi();
     };
     window.addEventListener('keydown', h);
     return () => window.removeEventListener('keydown', h);
-  }, [togglePlay, seek, setVol, toggleMute, theater, touchUi]);  
+  }, [shortcuts, togglePlay, seekWithFx, stepFrame, skipIntroAction, toggleSubLang, toggleSubs, cycleSubSize,
+    setVol, toggleMute, toggleFull, toggleTheater, togglePip, canNext, canPrev, nextEp, prevEp, changeEpisode,
+    theater, panel, contextMenu, touchUi, showTrailer]);
 
   useEffect(() => {
     if (!gestureHud) return;
@@ -673,22 +871,60 @@ export default function VideoPlayer({
     return () => clearTimeout(t);
   }, [gestureHud]);
 
+  useEffect(() => {
+    if (!trailer?.id) setShowTrailer(false);
+  }, [trailer?.id]);
+
   // ── Touch gestures on the picture ─────────────────────────────────────────
   const gesture = useRef(null);
   const lastTap = useRef({ t: 0, side: null });
+
+  const clearHold = useCallback(() => {
+    clearTimeout(holdTimer.current);
+    if (holdActiveRef.current) {
+      const v = videoRef.current;
+      if (v) v.playbackRate = holdPrevRate.current || speed || 1;
+      holdActiveRef.current = false;
+      setHoldSpeed(false);
+    }
+  }, [speed]);
+
   const onSurfaceDown = (e) => {
+    if (e.button != null && e.button !== 0) return;
     const r = e.currentTarget.getBoundingClientRect();
+    const isMouse = e.pointerType === 'mouse';
     gesture.current = {
-      x: e.clientX, y: e.clientY, h: r.height,
+      x: e.clientX, y: e.clientY, h: r.height, mouse: isMouse,
       side: e.clientX - r.left < r.width / 2 ? 'left' : 'right',
       startVol: videoRef.current?.muted ? 0 : (videoRef.current?.volume ?? 1),
       startBright: brightness, moved: false, id: e.pointerId,
     };
+    if (isMouse && gesturePrefs.holdSpeed !== false) {
+      clearTimeout(holdTimer.current);
+      holdTimer.current = setTimeout(() => {
+        const g = gesture.current;
+        const v = videoRef.current;
+        if (!g || g.moved || !v) return;
+        g.held = true;
+        holdActiveRef.current = true;
+        holdPrevRate.current = v.playbackRate || speed || 1;
+        v.playbackRate = 2;
+        setHoldSpeed(true);
+      }, 350);
+    }
   };
+
   const onSurfaceMove = (e) => {
     const g = gesture.current;
-    if (!g || e.pointerType === 'mouse') return;
+    if (!g) return;
     const dy = g.y - e.clientY, dx = e.clientX - g.x;
+    if (g.mouse) {
+      if (!g.moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) {
+        g.moved = true;
+        clearTimeout(holdTimer.current);
+      }
+      return;
+    }
     if (!g.moved && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) { g.moved = true; try { e.currentTarget.setPointerCapture(g.id); } catch { /* ignore */ } }
     if (!g.moved) return;
     const delta = dy / (g.h * 0.8);
@@ -702,21 +938,140 @@ export default function VideoPlayer({
       setGestureHud({ kind: 'volume', value: v });
     }
   };
+
   const onSurfaceUp = (e) => {
+    clearTimeout(holdTimer.current);
     const g = gesture.current;
     gesture.current = null;
-    if (!g || g.moved) return;
+    if (!g) return;
+
+    if (holdActiveRef.current) {
+      clearHold();
+      return;
+    }
+    if (g.mouse) {
+      if (g.moved) return;
+      const now = Date.now();
+      if (now - lastMouseUp.current < 280) {
+        lastMouseUp.current = 0;
+        clearTimeout(clickTimer.current);
+        toggleFull();
+        touchUi();
+        return;
+      }
+      lastMouseUp.current = now;
+      clearTimeout(clickTimer.current);
+      clickTimer.current = setTimeout(() => {
+        if (lastMouseUp.current !== now) return;
+        lastMouseUp.current = 0;
+        togglePlay();
+        touchUi();
+      }, 230);
+      return;
+    }
+
+    if (g.moved) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
     const now = Date.now();
     if (now - lastTap.current.t < 300 && lastTap.current.side === g.side) {
-      seek(g.side === 'left' ? -10 : 10);
-      setTapFx(g.side); setTimeout(() => setTapFx(null), 500);
+      seekWithFx(g.side === 'left' ? -10 : 10);
       lastTap.current = { t: 0, side: null };
       return;
     }
     lastTap.current = { t: now, side: g.side };
-    if (e.pointerType === 'mouse') { togglePlay(); touchUi(); return; }
     if (showUi && playing) setShowUi(false); else touchUi();
+  };
+
+  const cancelSurface = () => {
+    clearTimeout(holdTimer.current);
+    clearHold();
+    gesture.current = null;
+  };
+
+  useEffect(() => () => {
+    clearTimeout(holdTimer.current);
+    clearTimeout(clickTimer.current);
+    clearTimeout(seekFxTimer.current);
+    clearTimeout(previewTimer.current);
+    clearTimeout(subToastTimer.current);
+  }, []);
+
+  // ── Desktop wheel / context menu / screenshot ─────────────────────────────
+  useEffect(() => {
+    const el = pictureRef.current;
+    if (!el) return undefined;
+    let last = 0;
+    const onWheel = (e) => {
+      const horizontal = e.shiftKey || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+      if (horizontal && gesturePrefs.horizontalSeek !== false) {
+        e.preventDefault();
+        const now = Date.now();
+        if (now - last < 90) return;
+        last = now;
+        seekWithFx((e.deltaX || e.deltaY) > 0 ? 5 : -5);
+        return;
+      }
+      if (!horizontal && gesturePrefs.wheelVolume !== false) {
+        e.preventDefault();
+        const v = Math.max(0, Math.min(1, (videoRef.current?.volume ?? 1) + (e.deltaY < 0 ? 0.05 : -0.05)));
+        setVol(v);
+        setGestureHud({ kind: 'volume', value: v, source: 'wheel' });
+      }
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [gesturePrefs.horizontalSeek, gesturePrefs.wheelVolume, seekWithFx, setVol]);
+
+  const openContextMenu = (e) => {
+    if (showTrailer || gesturePrefs.contextMenu === false) return;
+    if (e.target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setContextMenu({
+      x: Math.min(e.clientX, Math.max(8, window.innerWidth - 244)),
+      y: Math.min(e.clientY, Math.max(8, window.innerHeight - 330)),
+    });
+  };
+
+  useEffect(() => {
+    if (!contextMenu) return undefined;
+    const close = () => setContextMenu(null);
+    window.addEventListener('pointerdown', close);
+    window.addEventListener('scroll', close, true);
+    return () => {
+      window.removeEventListener('pointerdown', close);
+      window.removeEventListener('scroll', close, true);
+    };
+  }, [contextMenu]);
+
+  const copyEpisodeLink = async () => {
+    const link = `${window.location.origin}/watch/${malId}/${episode}?t=${Math.floor(currentTime)}`;
+    try {
+      await navigator.clipboard.writeText(link);
+      showSubToast('تم نسخ رابط الحلقة', `من ${fmt(currentTime)}`);
+    } catch {
+      showSubToast('تعذّر نسخ الرابط', 'Clipboard unavailable');
+    }
+    setContextMenu(null);
+  };
+
+  const captureScreenshot = () => {
+    const v = videoRef.current;
+    if (!v || !v.videoWidth) { showSubToast('لقطة الشاشة غير متاحة الآن', 'Video not ready'); setContextMenu(null); return; }
+    try {
+      const canvas = document.createElement('canvas');
+      canvas.width = v.videoWidth;
+      canvas.height = v.videoHeight;
+      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
+      const a = document.createElement('a');
+      a.download = `zord-${malId || 'local'}-ep${episode}-${Math.floor(currentTime)}.png`;
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      showSubToast('تم حفظ لقطة الشاشة', 'Screenshot saved');
+    } catch {
+      showSubToast('المصدر يمنع لقطة الشاشة', 'Cross-origin stream');
+    }
+    setContextMenu(null);
   };
 
   // ── Scrubbing ─────────────────────────────────────────────────────────────
@@ -753,6 +1108,22 @@ export default function VideoPlayer({
 
   const epTitle = episodeList[Math.floor(episode) - 1]?.title || '';
   const castVideo = () => { const v = videoRef.current; if (v?.remote?.prompt) v.remote.prompt().catch(() => {}); };
+  const openTrailer = useCallback(() => {
+    if (!trailer?.id) return;
+    const v = videoRef.current;
+    if (v && !v.paused) v.pause();
+    clearHold();
+    setPanel(null);
+    setContextMenu(null);
+    setAutoNextCountdown(null);
+    setShowTrailer(true);
+  }, [trailer?.id, clearHold]);
+
+  const closeTrailer = useCallback(() => {
+    setShowTrailer(false);
+    touchUi();
+  }, [touchUi]);
+
   const openNova = () => {
     try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ }
     setTheater(false);
@@ -760,19 +1131,33 @@ export default function VideoPlayer({
     window.dispatchEvent(new Event('zord_open_nova'));
   };
 
+  // Middle-click on next/previous opens the current stream in the global
+  // floating mini-player, so browsing the work does not stop playback.
+  const openInMini = (ep = episode) => {
+    if (!videoUrl?.url) return;
+    const isHls = /\.m3u8(\?|$)/i.test(videoUrl.url);
+    openMiniPlayer({
+      media: { url: videoUrl.url, type: isHls ? 'hls' : 'video' },
+      title: animeTitle || t('videoPlayer.localFile'),
+      subtitle: t('videoPlayer.episodeNumber', { n: ep }),
+      poster: imageUrl || '',
+    });
+  };
+
   const shellClass = fullscreen
     ? 'w-screen h-screen flex flex-col'
     : theater
-      ? 'border-y border-white/10'
-      : 'rounded-3xl border border-white/10';
+      ? 'border-y border-white/10 lg:flex lg:h-full lg:flex-col'
+      : 'rounded-3xl border border-white/10 lg:flex lg:h-full lg:flex-col';
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <div ref={playerRef} className={`relative bg-black overflow-hidden select-none ${shellClass}`} dir="ltr"
+      onContextMenu={openContextMenu}
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 ${immersive ? `absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/85 to-transparent transition-opacity ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
+      <div className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
 >
         {onBack && (
           <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0">
@@ -792,6 +1177,13 @@ export default function VideoPlayer({
             <span className="hidden sm:inline">Nova</span>
           </button>
         )}
+        {!local && trailer?.site === 'youtube' && trailer?.id && (
+          <button onClick={openTrailer} title={t('videoPlayer.watchOfficialTrailer')}
+            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 text-white/75 hover:text-white hover:bg-white/[0.1] transition-colors active:scale-95">
+            <Clapperboard size={14} className="text-primary" />
+            <span className="hidden md:inline text-[10.5px] font-black">{t('videoPlayer.trailer')}</span>
+          </button>
+        )}
         <IconBtn onTouch={touchUi} onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} label={t('videoPlayer.settings')} active={panel === 'settings'} className="w-9 h-9 flex-shrink-0">
           <Settings size={19} />
         </IconBtn>
@@ -801,9 +1193,11 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Picture ── */}
-      <div className={`relative bg-black ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'}`}
+      <div ref={pictureRef}
+        className={`relative bg-black ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'} lg:aspect-auto lg:flex-1 lg:min-h-0`}
         style={theater && !immersive ? { height: 'min(78vh, 56.25vw)' } : undefined}
-        onMouseMove={touchUi}>
+        onMouseMove={touchUi}
+        onContextMenu={openContextMenu}>
         {loadingVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3">
             <div className="w-11 h-11 rounded-full border-[3px] animate-spin" style={{ borderColor: `${ACCENT}33`, borderTopColor: ACCENT }} />
@@ -858,7 +1252,7 @@ export default function VideoPlayer({
                   </button>
                 )}
                 {trailer?.site === 'youtube' && trailer?.id && (
-                  <button onClick={() => setShowTrailer(true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: 'rgba(255,255,255,0.12)' }}>
+                  <button onClick={openTrailer} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: 'rgba(255,255,255,0.12)' }}>
                     <Play size={13} fill="currentColor" /> {t('videoPlayer.watchOfficialTrailer')}
                   </button>
                 )}
@@ -875,6 +1269,7 @@ export default function VideoPlayer({
             style={{ filter: brightness !== 1 ? `brightness(${brightness})` : undefined }}
             playsInline
             preload="metadata"
+            poster={imageUrl || undefined}
           />
         </div>
 
@@ -882,16 +1277,7 @@ export default function VideoPlayer({
         {!loadingVideo && !failure && (
           <div className="absolute inset-0 z-[5] touch-none"
             onPointerDown={onSurfaceDown} onPointerMove={onSurfaceMove} onPointerUp={onSurfaceUp}
-            onPointerCancel={() => { gesture.current = null; }} />
-        )}
-
-        {showTrailer && trailer?.id && (
-          <div className="absolute inset-0 z-20 bg-black">
-            <iframe title={t('videoPlayer.officialTrailer')} src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1`}
-              className="w-full h-full" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen
-              sandbox="allow-scripts allow-same-origin allow-presentation" />
-            <button onClick={() => setShowTrailer(false)} aria-label={t('videoPlayer.close')} className="absolute top-2 left-2 w-8 h-8 rounded-full bg-black/70 text-white flex items-center justify-center"><X size={15} /></button>
-          </div>
+            onPointerCancel={cancelSurface} onPointerLeave={cancelSurface} />
         )}
 
         {/* Custom subtitles */}
@@ -912,15 +1298,54 @@ export default function VideoPlayer({
           </div>
         )}
 
-        {/* Double-tap / gesture feedback */}
+        {/* Seek ripple / subtitle toast / hold-speed badge / gesture feedback */}
         <AnimatePresence>
-          {tapFx && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className={`absolute top-1/2 -translate-y-1/2 z-20 ${tapFx === 'left' ? 'left-6' : 'right-6'} w-16 h-16 rounded-full bg-white/15 backdrop-blur flex items-center justify-center text-white text-xs font-black pointer-events-none`}>
-              {tapFx === 'left' ? '-10' : '+10'}
+          {seekFx && (
+            <motion.div
+              key={`${seekFx.side}-${seekFx.total}`}
+              initial={{ opacity: 0, scale: 0.72 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+              className={`absolute top-1/2 -translate-y-1/2 z-20 ${seekFx.side === 'left' ? 'left-5' : 'right-5'} w-16 h-16 rounded-full bg-white/15 backdrop-blur-md border border-white/15 flex flex-col items-center justify-center text-white pointer-events-none shadow-[0_0_30px_rgba(220,20,60,.25)]`}
+            >
+              {seekPreview && (
+                <img src={seekPreview} alt="" className="absolute bottom-full mb-2 w-32 rounded-lg border border-white/20 object-cover shadow-xl" />
+              )}
+              <RotateCcw size={20} className={seekFx.side === 'right' ? '-scale-x-100' : ''} style={{ color: ACCENT }} />
+              <span className="text-[10px] font-black tabular-nums">{seekFx.total > 0 ? '+' : ''}{seekFx.total}s</span>
             </motion.div>
           )}
-          {gestureHud && (
+          {subToast && (
+            <motion.div
+              initial={{ opacity: 0, y: -10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8, scale: 0.97 }}
+              transition={{ type: 'spring', stiffness: 460, damping: 30 }}
+              className="absolute top-4 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center rounded-xl border border-white/15 bg-black/75 px-4 py-2 text-center text-white backdrop-blur-xl pointer-events-none shadow-xl"
+            >
+              <span className="text-[11.5px] font-black">{subToast.text}</span>
+              {subToast.sub && <span className="mt-0.5 text-[9px] font-bold text-white/45">{subToast.sub}</span>}
+            </motion.div>
+          )}
+          {holdSpeed && (
+            <motion.div initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}
+              className="absolute top-4 right-4 z-30 flex items-center gap-1.5 rounded-full border border-white/15 bg-black/75 px-3 py-1.5 text-white backdrop-blur-xl pointer-events-none">
+              <Gauge size={13} style={{ color: ACCENT }} />
+              <span className="text-[11px] font-black" dir="ltr">2x &gt;&gt;</span>
+            </motion.div>
+          )}
+          {gestureHud && gestureHud.kind === 'volume' && gestureHud.source === 'wheel' && (
+            <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-32 w-9 flex-col items-center justify-end gap-1.5 rounded-full border border-white/15 bg-black/70 px-1.5 py-2 text-white backdrop-blur pointer-events-none">
+              <span className="relative w-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
+                <span className="absolute inset-x-0 bottom-0 rounded-full" style={{ height: `${Math.round(gestureHud.value * 100)}%`, background: ACCENT }} />
+              </span>
+              {gestureHud.value === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
+              <span className="text-[9px] font-black tabular-nums">{Math.round(gestureHud.value * 100)}</span>
+            </motion.div>
+          )}
+          {gestureHud && !(gestureHud.kind === 'volume' && gestureHud.source === 'wheel') && (
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               className="absolute top-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-black/70 backdrop-blur text-white pointer-events-none">
               {gestureHud.kind === 'volume' ? (gestureHud.value === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />) : <Sun size={16} />}
@@ -981,27 +1406,25 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`px-3 sm:px-5 pt-3 pb-3 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
+      <div className={`px-3 sm:px-5 pt-3 pb-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
 >
         {/* progress */}
         <div className="h-6 flex items-center cursor-pointer touch-none group mb-1" onPointerDown={onBarDown} role="slider" aria-label={t('videoPlayer.progress')}
           aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(currentTime)}>
-          <div className="relative w-full h-1.5 rounded-full bg-white/15">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25" style={{ width: `${bufferedPct}%` }} />
-            <div className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${progress}%`, background: ACCENT }} />
-            <div className="absolute top-1/2 w-4 h-4 -mt-2 -ml-2 rounded-full bg-white shadow-lg" style={{ left: `${progress}%`, boxShadow: `0 0 0 4px ${ACCENT}` }} />
+          <div className="relative w-full h-2 rounded-full bg-white/15 transition-all duration-200 group-hover:h-2.5">
+            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${bufferedPct}%` }} />
+            <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${ACCENT}, #ff5a6e)` }} />
+            <div className="absolute top-1/2 w-3.5 h-3.5 -mt-1.5 -ml-1.5 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 4px ${ACCENT}` }} />
           </div>
         </div>
 
-        <div className="flex items-center gap-0.5 sm:gap-3">
-          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-10 flex-shrink-0">
-            {playing ? <Pause size={28} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={28} fill={ACCENT} style={{ color: ACCENT }} />}
+        <div className="flex items-center gap-1 sm:gap-2.5">
+          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-11 h-11 flex-shrink-0 bg-white/[0.07] border border-white/10 shadow-[0_8px_24px_-10px_rgba(220,20,60,.8)]">
+            {playing ? <Pause size={24} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={24} fill={ACCENT} style={{ color: ACCENT }} />}
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-30)} label={t('videoPlayer.seekBack30')} className="flex-shrink-0 hidden sm:flex"><SeekIcon n={30} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0"><SeekIcon n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0"><SeekIcon fwd n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(30)} label={t('videoPlayer.seekFwd30')} className="flex-shrink-0 hidden sm:flex"><SeekIcon fwd n={30} /></IconBtn>
-          <span className="text-white text-[11px] sm:text-sm font-semibold tabular-nums flex-shrink-0 ml-1" dir="ltr">{fmt(currentTime)} / {fmt(duration)}</span>
+          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-10 h-10"><SeekIcon n={10} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-10 h-10"><SeekIcon fwd n={10} /></IconBtn>
+          <span className="h-7 px-2 rounded-lg bg-white/[0.06] border border-white/10 text-white text-[11px] sm:text-xs font-bold tabular-nums flex-shrink-0 flex items-center" dir="ltr">{fmt(currentTime)} <span className="text-white/30 mx-1">/</span> {fmt(duration)}</span>
 
           <div className="flex-1" />
 
@@ -1042,27 +1465,123 @@ export default function VideoPlayer({
         {!local && (
           <div className="flex items-center justify-between gap-2 mt-2.5" dir={dir}>
             <button onClick={() => canPrev && changeEpisode(prevEp)} disabled={!canPrev}
-              className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold disabled:opacity-30">
+              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(prevEp || episode); } }}
+              title={t('videoPlayer.middleClickMini')}
+              className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold transition-transform active:scale-95 disabled:opacity-30">
               <ChevronRight size={14} /> {t('videoPlayer.previous')}
             </button>
             <button onClick={() => setAutoPlay(!autoPlay)} title={t('videoPlayer.autoPlayToggleTitle')}
-              className={`hidden sm:flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold ${autoPlay ? 'text-white border-transparent' : 'bg-white/10 border-white/10 text-white/60'}`}
+              className={`hidden sm:flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold transition-all active:scale-95 ${autoPlay ? 'text-white border-transparent' : 'bg-white/10 border-white/10 text-white/60'}`}
               style={autoPlay ? { background: `${ACCENT}cc` } : {}}>
               <Repeat size={12} /> {t('videoPlayer.autoLabel')}
             </button>
             <button onClick={() => canNext && changeEpisode(nextEp)} disabled={!canNext}
-              className="flex items-center gap-1 px-3 h-8 rounded-full text-white text-[11px] font-bold disabled:opacity-30" style={{ background: ACCENT }}>
+              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
+              title={t('videoPlayer.middleClickMini')}
+              className="flex items-center gap-1 px-3 h-8 rounded-full text-white text-[11px] font-bold transition-transform active:scale-95 disabled:opacity-30" style={{ background: ACCENT }}>
               {t('videoPlayer.next')} <ChevronLeft size={14} />
             </button>
           </div>
         )}
       </div>
 
+      {showTrailer && trailer?.id && (
+        <motion.div
+          key="trailer-stage"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="absolute inset-0 z-[80] overflow-hidden bg-black"
+          dir="ltr"
+        >
+          {imageUrl && (
+            <img src={imageUrl} alt="" aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-25 blur-2xl" />
+          )}
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-black/55 via-black/10 to-black/80" />
+          <iframe
+            title={t('videoPlayer.officialTrailer')}
+            src={`https://www.youtube-nocookie.com/embed/${encodeURIComponent(trailer.id)}?autoplay=1&rel=0&modestbranding=1&playsinline=1&controls=1`}
+            className="absolute inset-0 h-full w-full"
+            allow="autoplay; encrypted-media; picture-in-picture; fullscreen"
+            allowFullScreen
+            referrerPolicy="strict-origin-when-cross-origin"
+            sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+          />
+          <div className="absolute inset-x-0 top-0 z-10 flex items-start gap-2 bg-gradient-to-b from-black/90 via-black/55 to-transparent p-2.5 sm:p-3">
+            <button onClick={closeTrailer} aria-label={t('videoPlayer.closeTrailer')}
+              className="mt-0.5 flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/55 text-white backdrop-blur-md transition-transform active:scale-90 hover:bg-black/80">
+              <X size={18} />
+            </button>
+            <div className="min-w-0 flex-1 pt-0.5">
+              <p className="text-[9px] font-black uppercase tracking-[0.18em] text-white/45">{t('videoPlayer.officialTrailer')}</p>
+              <p className="truncate text-[13px] font-black text-white">{animeTitle}</p>
+            </div>
+            <a href={`https://www.youtube.com/watch?v=${encodeURIComponent(trailer.id)}`} target="_blank" rel="noopener noreferrer"
+              className="mt-0.5 flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full border border-white/15 bg-black/55 px-2.5 text-[10px] font-black text-white/75 backdrop-blur-md hover:text-white">
+              <Youtube size={14} className="text-red-400" /> <span className="hidden sm:inline">YouTube</span>
+            </a>
+          </div>
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 z-10 flex flex-wrap items-center gap-2 bg-gradient-to-t from-black/90 via-black/35 to-transparent px-3 pb-3 pt-12">
+            <span className="flex items-center gap-1.5 rounded-full border border-red-500/30 bg-red-600/20 px-2.5 py-1 text-[9.5px] font-black text-red-200">
+              <Clapperboard size={11} /> {t('videoPlayer.trailerPromo')}
+            </span>
+            <span className="text-[10px] font-bold text-white/45">{t('videoPlayer.trailerHint')}</span>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ── Custom right-click menu ── */}
+      <AnimatePresence>
+        {contextMenu && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.92 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ type: 'spring', stiffness: 520, damping: 30 }}
+            style={{ left: contextMenu.x, top: contextMenu.y, transformOrigin: 'top left' }}
+            onPointerDown={(e) => e.stopPropagation()}
+            onContextMenu={(e) => e.preventDefault()}
+            className="fixed z-[300] w-[236px] overflow-hidden rounded-2xl border border-white/12 bg-[#0b0b0f]/95 p-1.5 text-white shadow-2xl ring-1 ring-white/5 backdrop-blur-2xl"
+            dir={dir}
+          >
+            <div className="flex items-center gap-2 px-2 pb-1.5 pt-1">
+              <Sparkles size={13} style={{ color: ACCENT }} />
+              <span className="text-[10px] font-black text-white/60">{t('videoPlayer.quickMenu')}</span>
+            </div>
+            <button onClick={() => { toggleSubLang(); setContextMenu(null); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+              <Languages size={14} style={{ color: ACCENT }} />
+              {currentSub?.lang === 'en' ? t('videoPlayer.subtitleArabic') : t('videoPlayer.subtitleEnglish')}
+            </button>
+            <div className="my-1 h-px bg-white/[0.07]" />
+            <div className="flex items-center justify-between gap-1 px-1 pb-1">
+              {SPEEDS.map(sp => (
+                <button key={sp} onClick={() => { setPlaybackSpeed(sp); setContextMenu(null); }}
+                  className={`h-7 flex-1 rounded-lg text-[10px] font-black ${speed === sp ? 'text-white' : 'text-white/50 hover:bg-white/[0.07]'}`}
+                  style={speed === sp ? { background: ACCENT } : {}}>
+                  {sp}x
+                </button>
+              ))}
+            </div>
+            <div className="my-1 h-px bg-white/[0.07]" />
+            <button onClick={captureScreenshot} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+              <Camera size={14} /> {t('videoPlayer.screenshot')}
+            </button>
+            <button onClick={copyEpisodeLink} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+              <Link2 size={14} /> {t('videoPlayer.copyAtTime')}
+            </button>
+            <button onClick={() => { setContextMenu(null); openShortcutsHub(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+              <Keyboard size={14} /> {t('videoPlayer.shortcutsGuide')}
+            </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ── Settings panel ── */}
       <AnimatePresence>
         {panel === 'settings' && (
-          <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }}
-            className={`${immersive ? 'absolute right-3 top-16 z-40 w-[min(360px,92vw)] max-h-[75vh] overflow-y-auto rounded-2xl border border-white/10' : 'border-t border-white/10'} bg-[#0d0b14] px-4 py-4`} dir={dir}
+          <motion.div initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+            className={`${immersive ? 'absolute right-3 top-16 z-40 w-[min(360px,92vw)] max-h-[75vh] overflow-y-auto rounded-2xl border border-white/10 shadow-2xl ring-1 ring-white/5' : 'border-t border-white/10 lg:absolute lg:right-3 lg:top-16 lg:z-40 lg:max-h-[72vh] lg:w-[min(360px,92%)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:shadow-2xl lg:ring-1 lg:ring-white/5'} bg-[#0d0b14]/95 backdrop-blur-xl px-4 py-4`} dir={dir}
             onClick={e => e.stopPropagation()}>
             <div className="flex items-center justify-between mb-3">
               <p className="text-white text-sm font-black">{t('videoPlayer.playerSettings')}</p>
@@ -1071,7 +1590,7 @@ export default function VideoPlayer({
             <div className="flex gap-1 mb-4 bg-white/5 rounded-xl p-1">
               {[['play', t('videoPlayer.tabPlay'), FastForward], ['subs', t('videoPlayer.tabSubs'), Subtitles], ['audio', t('videoPlayer.tabAudio'), Volume2], ...(local ? [] : [['source', t('videoPlayer.tabSource'), FolderOpen]])].map(([k, l, I]) => (
                 <button key={k} onClick={() => setSettingsTab(k)}
-                  className={`flex-1 flex items-center justify-center gap-1 h-8 rounded-lg text-[11px] font-bold ${settingsTab === k ? 'text-white' : 'text-white/50'}`}
+                  className={`flex-1 flex items-center justify-center gap-1 h-8 rounded-lg text-[11px] font-bold transition-all active:scale-95 ${settingsTab === k ? 'text-white shadow-sm' : 'text-white/50 hover:text-white/80'}`}
                   style={settingsTab === k ? { background: ACCENT } : {}}>
                   <I size={12} /> {l}
                 </button>
@@ -1121,7 +1640,7 @@ export default function VideoPlayer({
 <div className="pt-3 border-t border-white/10">
                   <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.keyboardShortcuts')}</p>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px]">
-                    {[['Space', t('videoPlayer.shortcutPlayPause')], ['← →', t('videoPlayer.shortcutSeek10')], ['Shift + ← →', t('videoPlayer.shortcutSeek30')], ['↑ ↓', t('videoPlayer.volume')], ['F', t('videoPlayer.fullscreen')], ['M', t('videoPlayer.shortcutMute')], ['T', t('videoPlayer.theaterMode')], ['P', t('videoPlayer.pip')]].map(([k, l]) => (
+                    {[['Space', t('videoPlayer.shortcutPlayPause')], ['← →', t('videoPlayer.shortcutSeek10')], ['↑ ↓', t('videoPlayer.volume')], ['F', t('videoPlayer.fullscreen')], ['M', t('videoPlayer.shortcutMute')], ['T', t('videoPlayer.theaterMode')], ['P', t('videoPlayer.pip')]].map(([k, l]) => (
                       <div key={k} className="flex items-center justify-between gap-2">
                         <span className="text-white/55">{l}</span>
                         <kbd dir="ltr" className="px-1.5 py-0.5 rounded bg-white/10 text-white/80 font-mono text-[10px]">{k}</kbd>
@@ -1221,40 +1740,6 @@ export default function VideoPlayer({
         )}
       </AnimatePresence>
 
-      {/* ── Episode page — always open, never a closable popup ── */}
-      {!local && (loadingEps || epCount > 0) && (
-        <section id="zord-episode-page"
-          className={`${immersive ? 'absolute inset-x-0 bottom-0 z-40 max-h-[45vh] overflow-y-auto border-t border-white/10 bg-black/95' : 'border-t border-white/10 bg-black/35'} scroll-mt-24`}
-          dir={dir}>
-          <div className="px-4 py-3">
-            <div className="mb-3 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <p className="text-xs font-black text-white">{t('videoPlayer.episodesList')}</p>
-                <p className="truncate text-[10px] text-white/45">{animeTitle}</p>
-              </div>
-              <span className="flex-shrink-0 rounded-full border border-white/10 bg-white/[0.05] px-2.5 py-1 text-[10px] font-black tabular-nums text-white/65">
-                {loadingEps ? t('videoPlayer.loadingEllipsis') : `${episode} / ${epCount}`}
-              </span>
-            </div>
-            <EpisodeGrid
-              episodeList={episodeList}
-              totalEpisodes={epCount}
-              currentEpisode={episode}
-              watchedEps={watchedEps}
-              loadingEps={loadingEps}
-              malId={malId}
-              onSelect={(ep) => changeEpisode(ep, { fromList: true })}
-              onMarkAllWatched={ids => {
-                setWatchedEps(prev => {
-                  const merged = [...new Set([...prev, ...ids])];
-                  saveW(malId, merged);
-                  return merged;
-                });
-              }}
-            />
-          </div>
-        </section>
-      )}
     </div>
   );
 }

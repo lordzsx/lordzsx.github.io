@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from 'framer-motion';
 import {
   ArrowUpDown, Bell, Check, CheckCheck, Clapperboard, ExternalLink, Eye, EyeOff,
-  LayoutGrid, List, ListChecks, Loader2, Play, RotateCcw, Search, Sparkles, Tag, X,
+  LayoutGrid, List, ListChecks, Loader2, Play, RotateCcw, Search, Sparkles, Tag, X, ChevronLeft, ChevronRight,
 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '@/lib/readMarks';
@@ -11,6 +11,7 @@ import { getCustomLabelMap, setCustomLabel, removeCustomLabel, mergeLabelMaps, L
 import LabelEditor from './LabelEditor';
 import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
+import { getEpisodeThumb, EPISODE_THUMBS_EVENT } from '@/lib/episodeThumbs';
 
 const LABEL_TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -20,7 +21,8 @@ const LABEL_TONE = {
   custom: 'bg-primary/15 text-primary border-primary/35',
 };
 
-const PAGE_SIZE = 36;
+const PAGE_SIZE_DEFAULT = 24;
+const PAGE_SIZE_OPTIONS = [12, 24, 36, 48, 60];
 
 function readPref(key, fallback) {
   try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
@@ -54,16 +56,22 @@ function ProgressRing({ value }) {
   );
 }
 
-function EpisodeThumb({ n, thumb, seen, current, compact = false }) {
+function EpisodeThumb({ n, thumb, fallback, seen, current, compact = false }) {
   const [failed, setFailed] = useState(false);
+  useEffect(() => setFailed(false), [thumb, fallback]);
+  const source = !failed ? (thumb || fallback) : (thumb ? fallback : null);
+  // A deterministic crop makes each unwatched card feel like a still from
+  // that episode instead of repeating the same centred poster.
+  const position = `${14 + ((n * 37) % 72)}% ${18 + ((n * 53) % 64)}%`;
   return (
     <div className={`relative overflow-hidden bg-[#15171c] ${compact ? 'h-14 w-24 rounded-xl' : 'aspect-video w-full'}`}>
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_25%_20%,rgba(57,255,20,0.16),transparent_58%)]" />
       <span className={`absolute inset-0 grid place-items-center font-black tabular-nums text-white/20 ${compact ? 'text-lg' : 'text-2xl'}`}>{n}</span>
-      {thumb && !failed && (
+      {source && (
         <img
-          decoding="async" src={thumb} alt="" loading="lazy"
+          decoding="async" src={source} alt="" loading="lazy"
           onError={() => setFailed(true)}
+          style={!thumb && fallback ? { objectPosition: position } : undefined}
           className={`absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105 ${seen ? 'opacity-55 grayscale-[35%]' : ''}`}
         />
       )}
@@ -99,24 +107,34 @@ function Stat({ label, value, tone = 'default' }) {
 
 /**
  * Episode hub under the player: progress, resume card, filters, animated
- * episode cards, bulk marking and infinite scroll. Every aired episode is
+ * episode cards, bulk marking and explicit pagination. Every aired episode is
  * available from 1 → latest, with official titles and thumbnails when known.
  */
 export default function EpisodeList({
-  malId, aired, titles = {}, labels = {}, current, onPlay, workKey = '',
+  malId, aired, titles = {}, labels = {}, current, onPlay, workKey = '', poster = '', sidebar = false,
   sourceLoading = false, sourceStatus = '', onRetrySources,
   availability = null, onOfficial = null, onNotify = null,
 }) {
   const { t, dir, lang } = useLang();
   const reduceMotion = useReducedMotion();
   const [jikanTitles, setJikanTitles] = useState({});
+  const [jikanAired, setJikanAired] = useState({});
+  const [, setThumbVersion] = useState(0);
   const [fillerSet, setFillerSet] = useState(() => new Set());
   const [noFiller, setNoFiller] = useState(false);
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
   const [q, setQ] = useState('');
   const [desc, setDesc] = useState(() => readPref('zord_ep_sort', 'newest') !== 'oldest');
-  const [shown, setShown] = useState(PAGE_SIZE);
-  const [view, setView] = useState(() => (readPref('zord_ep_view', 'grid') === 'list' ? 'list' : 'grid'));
+  const [pageSize, setPageSize] = useState(() => {
+    const saved = parseInt(readPref('zord_ep_page_size', String(PAGE_SIZE_DEFAULT)), 10);
+    return PAGE_SIZE_OPTIONS.includes(saved) ? saved : PAGE_SIZE_DEFAULT;
+  });
+  const [page, setPage] = useState(1);
+  const [view, setView] = useState(() => {
+    const saved = readPref('zord_ep_view', '');
+    if (saved === 'list' || saved === 'grid') return saved;
+    return sidebar && typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches ? 'list' : 'grid';
+  });
   const filterKey = `zord_ep_filter_${malId}`;
   const [filter, setFilter] = useState(() => {
     const saved = readPref(filterKey, 'all');
@@ -126,17 +144,27 @@ export default function EpisodeList({
   const [bulkNum, setBulkNum] = useState('');
   const [customLabels, setCustomLabels] = useState(() => getCustomLabelMap('episode', workKey || malId));
   const [editing, setEditing] = useState(null);
-  const sentinel = useRef(null);
+  const listTopRef = useRef(null);
   const labelMap = useMemo(() => mergeLabelMaps(new Map(Object.entries(labels || {})), customLabels), [labels, customLabels]);
   const labelFor = (n) => labelMap.get(String(n)) || null;
+  const thumbFor = (n) => titles[n]?.thumb || getEpisodeThumb(workKey || malId, n);
+  const airedFor = (n) => {
+    const raw = jikanAired[n];
+    if (!raw) return '';
+    const date = new Date(raw);
+    if (Number.isNaN(date.getTime())) return '';
+    try { return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
+  };
   const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
 
   useEffect(() => {
     let on = true;
     setJikanTitles({});
+    setJikanAired({});
     setFillerSet(new Set());
     (async () => {
       const out = {};
+      const dates = {};
       const fillers = new Set();
       for (let page = 1; page <= 20; page++) {
         try {
@@ -144,9 +172,10 @@ export default function EpisodeList({
           (j?.data || []).forEach((e) => {
             if (!e.mal_id) return;
             if (e.title) out[e.mal_id] = e.title;
+            if (e.aired) dates[e.mal_id] = e.aired;
             if (e.filler) fillers.add(Number(e.mal_id));
           });
-          if (on) { setJikanTitles({ ...out }); setFillerSet(new Set(fillers)); }
+          if (on) { setJikanTitles({ ...out }); setJikanAired({ ...dates }); setFillerSet(new Set(fillers)); }
           if (!j?.pagination?.has_next_page) break;
           await new Promise((r) => setTimeout(r, 120));
         } catch { break; }
@@ -154,6 +183,16 @@ export default function EpisodeList({
     })();
     return () => { on = false; };
   }, [malId]);
+
+  useEffect(() => {
+    const sync = () => setThumbVersion((v) => v + 1);
+    window.addEventListener(EPISODE_THUMBS_EVENT, sync);
+    window.addEventListener('storage', sync);
+    return () => {
+      window.removeEventListener(EPISODE_THUMBS_EVENT, sync);
+      window.removeEventListener('storage', sync);
+    };
+  }, []);
 
   useEffect(() => {
     const on = (e) => {
@@ -182,7 +221,7 @@ export default function EpisodeList({
     });
   }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks, labelMap, lang]);
 
-  useEffect(() => { setShown(PAGE_SIZE); }, [q, filter, noFiller, desc]);
+  useEffect(() => { setPage(1); }, [q, filter, noFiller, desc, pageSize]);
 
   useEffect(() => {
     const key = workKey || malId;
@@ -196,15 +235,22 @@ export default function EpisodeList({
     return () => window.removeEventListener(LABELS_EVENT, onLabels);
   }, [workKey, malId]);
 
+  const totalPages = Math.max(1, Math.ceil(list.length / pageSize));
+  const pageSafe = Math.min(page, totalPages);
+  const visible = list.slice((pageSafe - 1) * pageSize, pageSafe * pageSize);
+  const pageNumbers = useMemo(() => {
+    const wanted = new Set([1, totalPages, pageSafe, pageSafe - 1, pageSafe + 1]);
+    return [...wanted].filter((n) => n >= 1 && n <= totalPages).sort((a, b) => a - b);
+  }, [pageSafe, totalPages]);
+
   useEffect(() => {
-    const el = sentinel.current;
-    if (!el || !list.length) return;
-    const ob = new IntersectionObserver((es) => {
-      if (es[0].isIntersecting) setShown((n) => n + PAGE_SIZE);
-    }, { rootMargin: '700px' });
-    ob.observe(el);
-    return () => ob.disconnect();
-  }, [list.length]);
+    if (page > totalPages) setPage(totalPages);
+  }, [page, totalPages]);
+
+  useEffect(() => {
+    if (pageSafe <= 1 || !listTopRef.current) return;
+    listTopRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
+  }, [pageSafe, reduceMotion]);
 
   if (!aired) {
     return (
@@ -240,6 +286,11 @@ export default function EpisodeList({
     const next = !desc;
     setDesc(next);
     writePref('zord_ep_sort', next ? 'newest' : 'oldest');
+  };
+  const changePageSize = (next) => {
+    const size = PAGE_SIZE_OPTIONS.includes(Number(next)) ? Number(next) : PAGE_SIZE_DEFAULT;
+    setPageSize(size);
+    writePref('zord_ep_page_size', String(size));
   };
   const changeFilter = (next) => {
     setFilter(next);
@@ -308,7 +359,7 @@ export default function EpisodeList({
       >
         <button type="button" onClick={() => onPlay?.(n)} className="block w-full text-start">
           <div className="relative">
-            <EpisodeThumb n={n} thumb={titles[n]?.thumb} seen={seen} current={cur} />
+            <EpisodeThumb n={n} thumb={thumbFor(n)} fallback={poster} seen={seen} current={cur} />
             <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/30">
               <span className="grid h-9 w-9 scale-90 place-items-center rounded-full border border-white/25 bg-black/45 text-white opacity-0 backdrop-blur-sm transition-all group-hover:scale-100 group-hover:opacity-100">
                 <Play size={15} fill="currentColor" />
@@ -331,6 +382,12 @@ export default function EpisodeList({
               <p className="mt-0.5 line-clamp-2 min-h-[26px] text-[10.5px] leading-[1.3] text-muted-foreground" dir="auto">{title}</p>
             ) : (
               <p className="mt-0.5 min-h-[26px] text-[10.5px] text-muted-foreground/45">{t('episodeList.chooseEpisode')}</p>
+            )}
+            {(airedFor(n) || fillerSet.has(n)) && (
+              <p className="mt-1 flex items-center gap-1.5 text-[8.5px] font-bold text-muted-foreground/60">
+                {airedFor(n) && <span dir="ltr">{airedFor(n)}</span>}
+                {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-amber-300/80">{t('episodeList.filler')}</span>}
+              </p>
             )}
           </div>
         </button>
@@ -375,7 +432,7 @@ export default function EpisodeList({
         }`}
       >
         <button type="button" onClick={() => onPlay?.(n)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
-          <EpisodeThumb n={n} thumb={titles[n]?.thumb} seen={seen} current={cur} compact />
+          <EpisodeThumb n={n} thumb={thumbFor(n)} fallback={poster} seen={seen} current={cur} compact />
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">
               <span className={`truncate text-[12px] font-black tabular-nums ${seen ? 'text-muted-foreground' : 'text-foreground'}`}>{t('episodeList.episodeLabel', { n })}</span>
@@ -384,6 +441,8 @@ export default function EpisodeList({
             </span>
             {title && <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground" dir="auto">{title}</span>}
             <span className="mt-1 flex min-w-0 items-center gap-1.5">
+              {airedFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">{airedFor(n)}</span>}
+              {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-[8px] font-black text-amber-300/80">{t('episodeList.filler')}</span>}
               {availabilityBadge(n)}
               {seen && <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-emerald-400/85"><Check size={9} strokeWidth={3} /> {t('episodeList.watched')}</span>}
             </span>
@@ -414,12 +473,12 @@ export default function EpisodeList({
   };
 
   return (
-    <section dir={dir} className="mt-5">
+    <section dir={dir} className={`mt-5 ${sidebar ? 'lg:mt-0 lg:flex lg:h-full lg:min-h-0 lg:flex-col lg:overflow-hidden' : ''}`}>
       <motion.div
         initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
-        className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/70 p-4 shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)] sm:p-5"
+        className="relative overflow-hidden rounded-3xl border border-border/50 bg-card/70 p-4 shadow-[0_18px_45px_-30px_rgba(0,0,0,0.9)] sm:p-5 lg:flex-shrink-0"
       >
         <div className="pointer-events-none absolute -start-16 -top-20 h-48 w-48 rounded-full bg-primary/10 blur-3xl" />
         <div className="relative flex items-start gap-3">
@@ -436,13 +495,13 @@ export default function EpisodeList({
           <ProgressRing value={progress} />
         </div>
 
-        <div className="relative mt-4 grid grid-cols-3 gap-2">
+        <div className="relative mt-4 grid grid-cols-3 gap-2 lg:hidden">
           <Stat label={t('episodeList.watchedStat')} value={watchedCount} tone="emerald" />
           <Stat label={t('episodeList.remaining')} value={remaining} tone="primary" />
           <Stat label={t('episodeList.filler')} value={fillerCount} tone="amber" />
         </div>
 
-        <div className="relative mt-3 rounded-2xl border border-border/45 bg-background/40 p-3">
+        <div className="relative mt-3 rounded-2xl border border-border/45 bg-background/40 p-3 lg:hidden">
           <div className="flex items-center gap-3">
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.14em] text-primary/85">
@@ -474,7 +533,7 @@ export default function EpisodeList({
           </div>
         </div>
 
-        <div className="relative mt-3 flex flex-wrap items-center gap-2">
+        <div className="relative mt-3 flex flex-wrap items-center gap-2 lg:hidden">
           <motion.button
             type="button"
             whileTap={{ scale: 0.96 }}
@@ -559,7 +618,7 @@ export default function EpisodeList({
             initial={reduceMotion ? false : { opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
-            className="mt-3 flex items-center gap-2 rounded-xl border border-border/40 bg-card/50 px-3 py-2"
+            className="mt-3 flex items-center gap-2 rounded-xl border border-border/40 bg-card/50 px-3 py-2 lg:hidden"
           >
             {sourceLoading ? <Loader2 size={13} className="animate-spin text-primary" /> : <Eye size={13} className="text-muted-foreground" />}
             <p className="flex-1 truncate text-[10px] text-muted-foreground">{sourceLoading ? (sourceStatus || t('episodeList.preparingEpisodes')) : sourceStatus}</p>
@@ -571,7 +630,7 @@ export default function EpisodeList({
       </AnimatePresence>
 
       <LayoutGroup>
-        <div className="mt-3 rounded-2xl border border-border/45 bg-card/55 p-2 backdrop-blur-sm">
+        <div className="mt-3 rounded-2xl border border-border/45 bg-card/55 p-2 backdrop-blur-sm lg:mt-2 lg:flex-shrink-0">
           <div className="flex items-center gap-1.5">
             <label className="flex h-10 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border/45 bg-background/45 px-3">
               <Search size={14} className="flex-shrink-0 text-muted-foreground/70" />
@@ -627,7 +686,7 @@ export default function EpisodeList({
       </LayoutGroup>
 
       {!list.length ? (
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl border border-border/45 bg-card/50 px-5 py-10 text-center">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="mt-3 rounded-2xl border border-border/45 bg-card/50 px-5 py-10 text-center lg:min-h-0 lg:flex-1 lg:overflow-y-auto">
           <EyeOff size={28} className="mx-auto mb-2 text-muted-foreground/30" />
           <p className="text-xs font-bold text-muted-foreground">{t('episodeList.emptyFilter')}</p>
           <button type="button" onClick={() => { setQ(''); setFilter('all'); setNoFiller(false); }}
@@ -636,30 +695,56 @@ export default function EpisodeList({
           </button>
         </motion.div>
       ) : view === 'list' ? (
-        <motion.div layout className="mt-3 space-y-1.5">
+        <motion.div ref={listTopRef} layout className="mt-3 space-y-1.5 lg:mt-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1">
           <AnimatePresence initial={false}>
-            {list.slice(0, shown).map((n, i) => renderRow(n, i))}
+            {visible.map((n, i) => renderRow(n, i))}
           </AnimatePresence>
         </motion.div>
       ) : (
-        <motion.div layout className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-4">
-          <AnimatePresence initial={false}>
-            {list.slice(0, shown).map((n, i) => renderCard(n, i))}
-          </AnimatePresence>
-        </motion.div>
+        <div ref={listTopRef} className="episode-grid-shell mt-3 lg:mt-2 lg:min-h-0 lg:flex-1 lg:overflow-y-auto lg:pe-1">
+          <motion.div layout className="episode-grid">
+            <AnimatePresence initial={false}>
+              {visible.map((n, i) => renderCard(n, i))}
+            </AnimatePresence>
+          </motion.div>
+        </div>
       )}
 
-      {list.length > shown && (
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.98 }}
-          onClick={() => setShown((n) => n + PAGE_SIZE)}
-          className="mt-3 flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border/50 bg-card/55 text-[11px] font-black text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground"
-        >
-          <ArrowUpDown size={13} className="rotate-90" /> {t('liveGrid.loadMore')}
-        </motion.button>
-      )}
-      <div ref={sentinel} className="h-4" />
+      <div className="mt-3 rounded-2xl border border-border/45 bg-card/55 p-2 lg:mt-2 lg:flex-shrink-0" dir={dir}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={pageSafe <= 1}
+            className="flex h-9 items-center gap-1 rounded-xl border border-border/45 bg-background/40 px-2.5 text-[10.5px] font-black text-muted-foreground transition-colors hover:text-foreground disabled:opacity-35">
+            <ChevronRight size={13} /> {t('episodeList.previousPage')}
+          </button>
+          <div className="flex items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            {pageNumbers.map((n, i) => (
+              <Fragment key={n}>
+                {i > 0 && n - pageNumbers[i - 1] > 1 && <span className="px-1 text-[10px] text-muted-foreground/50">…</span>}
+                <button type="button" onClick={() => setPage(n)} aria-label={t('episodeList.goToPage', { n })}
+                  className={`grid h-8 min-w-8 place-items-center rounded-lg px-1.5 text-[10.5px] font-black tabular-nums transition-colors ${n === pageSafe ? 'bg-primary text-black' : 'text-muted-foreground hover:bg-white/[0.06] hover:text-foreground'}`}>
+                  {n}
+                </button>
+              </Fragment>
+            ))}
+          </div>
+          <button type="button" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={pageSafe >= totalPages}
+            className="flex h-9 items-center gap-1 rounded-xl border border-border/45 bg-background/40 px-2.5 text-[10.5px] font-black text-muted-foreground transition-colors hover:text-foreground disabled:opacity-35">
+            {t('episodeList.nextPage')} <ChevronLeft size={13} />
+          </button>
+        </div>
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2">
+          <span className="text-[9.5px] font-bold tabular-nums text-muted-foreground/65">
+            {t('episodeList.pageOf', { current: pageSafe, total: totalPages })}
+          </span>
+          <label className="flex items-center gap-1.5 text-[9.5px] font-bold text-muted-foreground/65">
+            {t('episodeList.perPage')}
+            <select value={pageSize} onChange={(e) => changePageSize(e.target.value)}
+              className="h-8 rounded-lg border border-border/45 bg-background/50 px-2 text-[10px] font-black text-foreground outline-none">
+              {PAGE_SIZE_OPTIONS.map((n) => <option key={n} value={n}>{n}</option>)}
+            </select>
+          </label>
+        </div>
+      </div>
       <LabelEditor
         open={!!editing}
         unit="episode"

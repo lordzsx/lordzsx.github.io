@@ -1,8 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown, Search, X, Languages } from 'lucide-react';
 import { getTitleInfo } from '@/lib/titleSystem';
 import { useLang } from '@/lib/i18n';
+
+let discoverPromise = null;
+const loadDiscover = () => (discoverPromise ||= import('../../pages/Discover'));
 
 /**
  * The work's main name with its second name underneath. Tapping the second
@@ -17,9 +20,19 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
   const info = useMemo(() => getTitleInfo(item || {}, { mangaDexTitle }), [item, mangaDexTitle]);
   const names = info.all.length ? info.all : [info.primary].filter(Boolean);
 
+  // Warm the Discover chunk as soon as the page is idle. Without this, a
+  // cold launch can leave the old page (and this sheet's dark backdrop) on
+  // screen until React Router finishes loading the lazy route.
+  useEffect(() => {
+    const timer = setTimeout(() => { loadDiscover().catch(() => {}); }, 80);
+    return () => clearTimeout(timer);
+  }, []);
+
   const searchName = (name) => {
     setOpen(false);
-    navigate(`/discover?type=${type}&q=${encodeURIComponent(name)}`);
+    const target = `/discover?type=${type}&q=${encodeURIComponent(name)}`;
+    const go = () => requestAnimationFrame(() => navigate(target));
+    loadDiscover().then(go).catch(go);
   };
 
   if (!info.primary) return null;
@@ -33,6 +46,8 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
         <button
           type="button"
           onClick={() => setOpen(true)}
+          onPointerEnter={() => { loadDiscover().catch(() => {}); }}
+          onTouchStart={() => { loadDiscover().catch(() => {}); }}
           className="mt-1 flex items-center gap-1.5 max-w-full text-start text-[11px] text-white/45 hover:text-white/75 transition-colors"
           aria-label={t('workTitles.openAll')}
         >
@@ -71,6 +86,7 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
                   key={`${name}-${i}`}
                   type="button"
                   onClick={() => searchName(name)}
+                  onPointerEnter={() => { loadDiscover().catch(() => {}); }}
                   className="w-full flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2.5 text-start active:scale-[0.99] transition-transform"
                 >
                   <span className="flex-1 min-w-0">

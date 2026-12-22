@@ -50,7 +50,13 @@ export default class OverlayBoundary extends Component {
   }
 
   componentDidMount() {
-    this.onKey = (e) => { if (e.key === 'Escape') this.props.onClose?.(); };
+    this.onKey = (e) => {
+      if (e.key !== 'Escape') return;
+      // The player deliberately locks Escape until its bottom exit button is
+      // used; this outer boundary must not close it from underneath.
+      if (document.querySelector('[data-zord-player-locked="true"]')) return;
+      this.props.onClose?.();
+    };
     window.addEventListener('keydown', this.onKey);
   }
 

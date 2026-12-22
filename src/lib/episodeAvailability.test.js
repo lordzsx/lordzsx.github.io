@@ -40,3 +40,14 @@ test('an in-app source wins over a platform link', () => {
   assert.equal(byNumber.get(1).state, EPISODE_AVAILABILITY.IN_APP);
   assert.equal(byNumber.get(1).officialUrl, null);
 });
+
+test('in-app fallback marks episodes without an official page as playable attempts', () => {
+  const { byNumber, unavailable } = buildEpisodeAvailability({
+    total: 2,
+    platformEpisodes: { 1: { url: 'https://crunchyroll.com/watch/1' } },
+    inAppFallback: true,
+  });
+  assert.equal(byNumber.get(1).state, EPISODE_AVAILABILITY.OFFICIAL);
+  assert.equal(byNumber.get(2).state, EPISODE_AVAILABILITY.IN_APP);
+  assert.equal(unavailable, 0);
+});

@@ -19,6 +19,7 @@ export function buildEpisodeAvailability({
   officialEpisodes = [],
   platformEpisodes = {},
   platformLinks = [],
+  inAppFallback = false,
 } = {}) {
   const inApp = new Map();
   for (const ep of officialEpisodes || []) {
@@ -37,7 +38,9 @@ export function buildEpisodeAvailability({
       ? EPISODE_AVAILABILITY.IN_APP
       : url
         ? EPISODE_AVAILABILITY.OFFICIAL
-        : EPISODE_AVAILABILITY.UNAVAILABLE;
+        : inAppFallback
+          ? EPISODE_AVAILABILITY.IN_APP
+          : EPISODE_AVAILABILITY.UNAVAILABLE;
     list.push({
       n,
       state,

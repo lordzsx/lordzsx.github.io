@@ -20,6 +20,11 @@ const READER = 'https://r.jina.ai/';
 const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
 const pageCache = new Map();
 
+/** CORS-enabled relay for small text files such as WebVTT subtitles. */
+export function relayProxyUrl(url) {
+  return `${BRIDGE}${encodeURIComponent(String(url || ''))}`;
+}
+
 const VIDEO_HOSTS = [
   /(^|\.)youtube(-nocookie)?\.com$/, /(^|\.)youtu\.be$/, /(^|\.)dailymotion\.com$/,
   /(^|\.)vimeo\.com$/, /(^|\.)ok\.ru$/, /(^|\.)vk\.com$/, /(^|\.)streamable\.com$/,
@@ -78,7 +83,7 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
         ...(timeout ? { 'x-timeout': String(Math.ceil(timeout / 1000)) } : {}),
       };
       const direct = { url, headers: directHeaders };
-      const bridge = { url: `${BRIDGE}${encodeURIComponent(url)}`, headers: { Accept: html ? 'text/html' : 'text/plain' } };
+      const bridge = { url: `${BRIDGE}${encodeURIComponent(url)}${fresh ? `&_zord=${Date.now()}` : ''}`, headers: { Accept: html ? 'text/html' : 'text/plain' } };
       const reader = { url: READER + url, headers: directHeaders };
       const attempts = readerFirst ? [reader, bridge, direct] : bridgeFirst ? [bridge, direct, reader] : [direct, bridge, reader];
       let lastError;
@@ -91,7 +96,7 @@ export function smartPage(url, { html = true, fresh = false, waitFor = '', timeo
         overallCtrl.signal.addEventListener('abort', onOverallAbort, { once: true });
         const attemptTimer = setTimeout(() => attemptCtrl.abort(), perAttemptMs);
         try {
-          const res = await fetch(attempt.url, { signal: attemptCtrl.signal, headers: attempt.headers });
+          const res = await fetch(attempt.url, { signal: attemptCtrl.signal, headers: attempt.headers, cache: fresh ? 'no-store' : 'default' });
           if (!res.ok) throw new Error(`تعذّر فتح الصفحة (${res.status})`);
           const text = await res.text();
           return text;

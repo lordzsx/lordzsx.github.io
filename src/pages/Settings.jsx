@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from 'react';
 import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
-import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User, Search, X, SlidersHorizontal } from 'lucide-react';
+import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User, Search, X, SlidersHorizontal, Keyboard } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
@@ -21,6 +21,7 @@ import { scopedMigrate } from '@/lib/accountScope';
 import { LANGS, useLang } from '@/lib/i18n';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
+import { shortcutLabel } from '@/lib/playerShortcuts';
 
 const PLAYER_QUALITY_OPTIONS = ['تلقائي', '1080p', '720p', '480p'];
 const MANGA_BG_VALUES = ['#000000', '#1c1c1e', '#f2f2f2'];
@@ -120,6 +121,7 @@ const SECTIONS = [
   ['appearance', 'settings.section.appearance', 'theme color accent background cards font radius motion glass المظهر اللون الخلفية الخط'],
   ['content', 'settings.section.content', 'titles start page data saver notifications المحتوى العناوين الإشعارات'],
   ['player', 'settings.section.player', 'video player subtitles manga reader audio المشغل الترجمة القارئ'],
+  ['shortcuts', 'settings.section.shortcuts', 'shortcuts keyboard keys controls mouse gestures اختصارات لوحة المفاتيح التحكم الماوس الإيماءات'],
   ['data', 'settings.section.data', 'export import backup cache storage البيانات تصدير استيراد النسخ'],
   ['security', 'settings.section.security', 'pin password lock auto lock الأمان كلمة المرور القفل'],
   ['account', 'settings.section.account', 'permission admin logout الحساب الصلاحيات الخروج'],
@@ -556,6 +558,32 @@ export default function Settings() {
             })}
           </div>
         </SettingRow>
+      </Section>
+
+      {/* ── Controls & Shortcuts ── */}
+      <Section hidden={!sectionMatch('shortcuts')} id="shortcuts" title={t('settings.section.shortcuts')} icon={Keyboard} delay={0.075}>
+        <SettingRow icon={<Keyboard size={15} className="text-neon" />} label={t('settings.shortcuts.label')} sub={t('settings.shortcuts.sub')}>
+          <button
+            onClick={() => window.dispatchEvent(new Event('zord-open-shortcuts'))}
+            className="flex items-center gap-1.5 rounded-xl border border-neon/30 bg-neon/10 px-3 py-1.5 text-[11px] font-black text-neon transition-transform active:scale-95"
+          >
+            <Keyboard size={13} /> {t('settings.shortcuts.open')}
+          </button>
+        </SettingRow>
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {[
+            ['playPause', t('settings.shortcuts.play')],
+            ['toggleSubLang', t('settings.shortcuts.subtitles')],
+            ['fullscreen', t('settings.shortcuts.screen')],
+            ['jumpForward', t('settings.shortcuts.seek')],
+          ].map(([id, label]) => (
+            <div key={id} className="flex items-center justify-between gap-2 rounded-xl border border-border/35 bg-muted/15 px-2.5 py-2">
+              <span className="truncate text-[10px] font-bold text-muted-foreground">{label}</span>
+              <kbd dir="ltr" className="rounded-md border border-white/10 bg-background/70 px-1.5 py-0.5 text-[9.5px] font-black text-foreground">{shortcutLabel(id)}</kbd>
+            </div>
+          ))}
+        </div>
+        <p className="mt-2 text-[10px] leading-relaxed text-muted-foreground">{t('settings.shortcuts.hint')}</p>
       </Section>
 
       {/* ── Data ── */}

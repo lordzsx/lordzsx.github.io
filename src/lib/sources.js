@@ -149,5 +149,5 @@ export function allKnownSourcesFor(kind) {
 export const AUTHORIZED_SOURCE_POLICY = {
   message: 'Anime4up is enabled at the product owner\'s request for the in-app anime player; all other third-party sources need an official API or written permission.',
   manga: 'MangaDex official API',
-  anime: 'Licensed YouTube channels via the official YouTube Data API',
+  anime: 'Anime4up (authorized in-app source); YouTube is used for trailers only',
 };

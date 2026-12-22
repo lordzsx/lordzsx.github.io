@@ -11,6 +11,51 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.18.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'تحديث كبير: مشغل الحلقات على سطح المكتب أصبح بشاشة مقسّمة مع شريط حلقات ثابت وقابل للتمرير، وتحسينات قوية لاستمرارية البث واستعادة التشغيل.',
+      en: 'A large update: the desktop episode view is now split-screen with a fixed, scrollable episode sidebar, plus stronger stream continuity and playback recovery.',
+    },
+    features: {
+      ar: [
+        'على سطح المكتب (lg/xl) أصبحت صفحة الحلقات والمشاهدة بشاشة مقسّمة ثابتة: شريط الحلقات على اليمين بعرض 350–360px، والمشغل يشغل المساحة اليسرى كاملة.',
+        'رأس شريط الحلقات مع حلقة التقدم والبحث والفلاتر يبقى ثابتاً، وقائمة الحلقات وحدها قابلة للتمرير مع الحفاظ على الصفوف والألوان والأزرار كما هي.',
+        'المشغل يتمدد ليملأ المساحة اليسرى، وإعدادات المشغل تفتح كطبقة علوية داخل المشغل دون دفع الصفحة أو تغطية الشريط.',
+        'عند فشل البث يتم تجربة سيرفر آخر، ثم إعادة جلب الحلقة للحصول على توكن CDN جديد، مع استكمال المشاهدة من نفس الثانية.',
+        'مراقب توقف تلقائي يعيد جلب المصدر إذا توقف تقدم الفيديو أكثر من 20 ثانية أثناء التشغيل.',
+        'زر الخروج من المشغل أصبح الخيار الوحيد للإغلاق على سطح المكتب، مع إخفاء أزرار الصفحة العائمة التي كانت تتداخل معه.',
+      ],
+      en: [
+        'On desktop (lg/xl), the Episodes and Watch view is a fixed split screen: the episode sidebar sits on the right at 350–360px, and the player fills the entire left area.',
+        'The episode header, progress ring, search, and filters stay fixed; only the episode list scrolls, preserving every row detail, colour, and action button.',
+        'The player stretches to fill the left column, and player settings open as an upper overlay inside the player without shifting the page or covering the sidebar.',
+        'When a stream fails, the player tries another server, then resolves the episode again for a fresh CDN token and resumes from the same second.',
+        'A stall watchdog refreshes the source when video progress stops for more than 20 seconds during playback.',
+        'The player exit button is now the only close action on desktop, and overlapping floating page buttons are hidden.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'الضغط على Escape أو الخروج من ملء الشاشة لم يعد يغلق المشغل المقفول؛ الطبقة الخارجية تحترم قفل المشغل.',
+        'توكنات البث المخزنة مؤقتاً في جسر الصفحات لم تعد تعيد نفس الرابط المنتهي عند إعادة المحاولة.',
+        'إعادة تشغيل الحلقة بعد خطأ لا تعود إلى البداية، بل تستأنف من الموضع الذي توقف عنده.',
+        'قائمة الحلقات لا تسبب تمرير الصفحة الخارجية على سطح المكتب؛ التمرير داخل القائمة فقط.',
+      ],
+      en: [
+        'Pressing Escape or leaving fullscreen no longer closes the locked player; the outer overlay respects the player lock.',
+        'Cached page-bridge responses no longer return the same expired stream token when retrying.',
+        'Restarting an episode after an error no longer jumps to the beginning; playback resumes where it stopped.',
+        'The episode list no longer scrolls the outer page on desktop; only the list itself scrolls.',
+      ],
+    },
+    other: {
+      ar: [],
+      en: [],
+    },
+  },
+  {
     version: '2.17.0',
     date: '2026-12-19',
     status: 'published',

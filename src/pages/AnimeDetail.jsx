@@ -6,7 +6,6 @@ import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraL
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
-import OfficialWatch from '../components/OfficialWatch';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
@@ -17,7 +16,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users,
-  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
+  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2, Images,
   PlayCircle, CalendarDays, Clapperboard,
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
 } from 'lucide-react';
@@ -32,11 +31,9 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 const loadVideoPlayer = () => import('../components/VideoPlayer');
 const loadMangaReader = () => import('../components/MangaReader');
 const loadSmartSource = () => import('../components/SmartSource');
-const loadYouTubePlayer = () => import('../components/YouTubePlayer');
 const VideoPlayer = lazy(loadVideoPlayer);
 const MangaReader = lazy(loadMangaReader);
 const SmartSource = lazy(loadSmartSource);
-const YouTubePlayer = lazy(loadYouTubePlayer);
 const OverlayFallback = ({ onClose }) => <OverlayLoading onClose={onClose} />;
 const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
 
@@ -72,11 +69,11 @@ import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
+import WorkCovers from '../components/work/WorkCovers';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { getWorkBundle, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
 import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
-import { cachedOfficial, resolveOfficialEpisodes, getYtKey } from '../lib/officialAnime';
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
 import { latestChapterNumber } from '../lib/chapterCount';
@@ -87,6 +84,20 @@ import { BarChart3 } from 'lucide-react';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
 
 const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
+
+const requestPlayerFullscreen = () => {
+  try {
+    if (document.fullscreenElement) return;
+    const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+    p?.catch?.(() => {});
+  } catch { /* the fixed overlay is still a full-screen fallback */ }
+};
+
+const exitPlayerFullscreen = () => {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {});
+  } catch { /* ignore */ }
+};
 const yearOf = (iso) => (iso ? new Date(iso).getFullYear() : null);
 // Demographic label, also a pure display mapping -- translated via t().
 const demoLabel = (name, t) => {
@@ -216,6 +227,8 @@ export default function AnimeDetail({ immersive = null }) {
 
   const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
+  const [imageViewerStart, setImageViewerStart] = useState(0);
+  const [coversOpen, setCoversOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
@@ -236,13 +249,12 @@ export default function AnimeDetail({ immersive = null }) {
   const [mdxStatus, setMdxStatus]           = useState(null);     // MangaDex: ongoing / completed / hiatus / cancelled
   const [loadingChapters, setLoadingChapters] = useState(false);
   const [chaptersError, setChaptersError]   = useState(null);
-  const [officialEpisodes, setOfficialEpisodes] = useState([]);
   const [officialLinks, setOfficialLinks] = useState([]);
-  const [ytIndex, setYtIndex] = useState(null);
   const [currentChapterIdx, setCurrentChapterIdx] = useState(0);
   // Chapter language: chosen inside the reader / Settings; "auto" follows the app language.
   const [chLang, setChLang] = useState(chapterLang);
   const [startPage, setStartPage] = useState(0);
+  const [startRatio, setStartRatio] = useState(0);
   const [readerPages, setReaderPages]       = useState([]);
   const [readerOpen, setReaderOpen]         = useState(false);
   const [readerLoading, setReaderLoading]   = useState(false);
@@ -289,7 +301,6 @@ export default function AnimeDetail({ immersive = null }) {
     setMdxTitle('');
     setMdxChapters([]);
     setChaptersError(null);
-    setYtIndex(null);
     setSourceOpen(null);
 
     const endpoint = isAnime
@@ -648,6 +659,13 @@ export default function AnimeDetail({ immersive = null }) {
   // One tap on an episode: resolve the exact number in the public sources,
   // prefer the in-app player/reader, and only fall back to an external page.
   const openEpisode = useCallback((n) => {
+    // Clicking an episode is a user gesture, so the browser can enter real
+    // fullscreen here; the overlay remains the fallback on iOS.
+    requestPlayerFullscreen();
+    // Start downloading the player before the route state is committed, so a
+    // tap never leaves the old screen behind.
+    loadVideoPlayer().catch(() => {});
+    loadSmartSource().catch(() => {});
     const nextPath = `/watch/${id}/${encodeURIComponent(String(n))}`;
     if (window.location.pathname !== nextPath) {
       if (immersive) window.history.replaceState(window.history.state, '', nextPath);
@@ -657,53 +675,37 @@ export default function AnimeDetail({ immersive = null }) {
       type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
       imageUrl: getBestImage(item?.images), unit: 'episode', number: n, time: 0,
       duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
-      episodesTotal: item?.episodes || officialEpisodes?.length || undefined,
+      episodesTotal: item?.episodes || undefined,
     });
     setCurEp(n);
-    // A licensed YouTube episode plays in the native YouTube player instead
-    // of sending the viewer to an external site.
-    const officialIndex = officialEpisodes.findIndex(e => Number(e.n) === Number(n) && e.videoId);
-    if (officialIndex >= 0) {
-      setYtIndex(officialIndex);
-      setSourceOpen(null);
-      return;
-    }
     setRequestedEp({ ep: n, n: Date.now() });
     const match = animeSourceMap.get(Number(n));
     const ordered = orderSources(otherSourcesFor('anime'), chLang);
     const sources = match?.group?.source
       ? [match.group.source, ...ordered.filter(s => s.key !== match.group.source.key)]
       : ordered;
-    if (sources.length || match?.chapter?.url) {
-      setSourceOpen({
-        source: match?.group?.source || null,
-        sources,
-        target: n,
-        chapterUrl: match?.chapter?.url || '',
-        chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
-      });
-    } else {
-      // No licensed source: keep the normal player mounted. It shows the
-      // official-platform action (or the notify action) for this episode
-      // instead of replacing the page with an empty source overlay.
-      setSourceOpen(null);
-    }
-  }, [animeSourceMap, chLang, id, navigate, immersive, officialEpisodes]);
+    // Always let SmartSource try the full source catalogue. It is the only
+    // layer that can resolve an episode when the live catalogue did not have
+    // an exact row yet; keeping the old player mounted here was the reason a
+    // tap could appear to do nothing for some works.
+    setSourceOpen({
+      source: match?.group?.source || null,
+      sources,
+      target: n,
+      chapterUrl: match?.chapter?.url || '',
+      chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
+    });
+  }, [animeSourceMap, chLang, id, navigate, immersive]);
+
+  useEffect(() => {
+    if (!sourceOpen) exitPlayerFullscreen();
+  }, [sourceOpen]);
 
   useEffect(() => {
     if (!deepEpisode || deepEpisodeOpened.current) return;
     deepEpisodeOpened.current = true;
     openEpisode(deepEpisode);
   }, [deepEpisode, openEpisode]);
-
-  // The official playlist can resolve after the first open. When it does, a
-  // deep-linked episode upgrades from the external fallback to the in-app
-  // YouTube player instead of staying on an "open the site" screen.
-  useEffect(() => {
-    if (!deepEpisode || !officialEpisodes.length) return;
-    const idx = officialEpisodes.findIndex(e => Number(e.n) === Number(deepEpisode) && e.videoId);
-    if (idx >= 0) setYtIndex(idx);
-  }, [deepEpisode, officialEpisodes]);
 
   // MangaDex often has a chapter row with no pages (DMCA / missing upload).
   // In that case, read the same numbered chapter from the public sources
@@ -732,9 +734,10 @@ export default function AnimeDetail({ immersive = null }) {
   }, [sourceGroups, openSourceChapter, chLang]);
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
-  const openChapter = useCallback(async (idx, page = 0, forceMdx = false) => {
+  const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
+    setStartRatio(scrollRatio || 0);
     const routeChapterNumber = chapter.chapter ?? chapter.num;
     if (routeChapterNumber != null && routeChapterNumber !== '') {
       const nextPath = `/read/${id}/${encodeURIComponent(String(routeChapterNumber))}`;
@@ -836,12 +839,16 @@ export default function AnimeDetail({ immersive = null }) {
     deepChapterOpened.current = true;
     setActiveTab('chapters');
     let savedPage = 0;
+    let savedRatio = 0;
     try {
       const r = JSON.parse(localStorage.getItem('zord_reader_resume') || 'null');
-      if (r && String(r.id) === String(id) && String(r.num) === String(chapter.num)) savedPage = r.page || 0;
+      if (r && String(r.id) === String(id) && String(r.num) === String(chapter.num)) {
+        savedPage = r.page || 0;
+        savedRatio = r.ratio || 0;
+      }
     } catch { /* ignore */ }
     if (shouldOpenSource(chapter, src)) openSourceChapter(src.group, src.chapter);
-    else openChapter(idx, savedPage);
+    else openChapter(idx, savedPage, false, savedRatio);
   }, [isAnime, deepChapter, readingList, sourceLoading, sourcesReady, sourceGroups, openChapter, openSourceChapter, chLang]);
 
   // One reader, many chapters: the reader asks for the next chapter as the
@@ -1013,18 +1020,18 @@ export default function AnimeDetail({ immersive = null }) {
 
   // ── Render guards ───────────────────────────────────────────────────────────
   // Skeleton of the hero + tabs, so the page has shape while it loads.
-  // Warm the on-demand chunks while the page is idle so play/read opens instantly.
+  // Warm the on-demand player/reader chunks immediately. This is what keeps
+  // the first tap on an episode from looking like a dead button while the
+  // overlay chunk downloads.
   useEffect(() => {
     if (!item?.title) return undefined;
     const conn = navigator.connection;
-    if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return undefined;
-    const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2500));
-    const cancel = window.cancelIdleCallback || clearTimeout;
-    const h = idle(() => {
+    if (conn && conn.saveData) return undefined;
+    const h = setTimeout(() => {
       (isAnime ? loadVideoPlayer() : loadMangaReader()).catch(() => {});
       loadSmartSource().catch(() => {});
-    }, { timeout: 5000 });
-    return () => cancel(h);
+    }, 0);
+    return () => clearTimeout(h);
   }, [item?.title, isAnime]);
 
   // Pre-render the share card once the work is loaded, so tapping "share"
@@ -1050,35 +1057,34 @@ export default function AnimeDetail({ immersive = null }) {
       ? buildChapterLabels({ chapters: readingList, total: chapterTotal, status: bundle?.status || item?.status, hasSequel })
       : new Map()
   ), [isAnime, readingList, chapterTotal, bundle?.status, item?.status, hasSequel]);
-  const airedCount = useMemo(() => (isAnime
-    ? (airedEpisodes(bundle, item?.status === 'Finished Airing' ? item?.episodes : 0)
-      || (item?.status === 'Finished Airing' ? item?.episodes || 0 : 0))
-    : 0), [isAnime, bundle, item?.status, item?.episodes]);
+  const airedCount = useMemo(() => {
+    if (!isAnime) return 0;
+    const scheduled = airedEpisodes(bundle, item?.status === 'Finished Airing' ? item?.episodes : 0);
+    if (scheduled > 0) return scheduled;
+    // A malformed/missing airing window must not make the whole episode list
+    // disappear. A released work always has at least the episodes the metadata
+    // knows about; a currently-airing work has at least one.
+    const known = Number(bundle?.episodes) || Number(item?.episodes) || 0;
+    if (known > 0 && item?.status !== 'Not yet aired') return known;
+    return item?.status === 'Currently Airing' ? 1 : 0;
+  }, [isAnime, bundle, item?.status, item?.episodes]);
   const episodeTotal = Number(bundle?.episodes) || Number(item?.episodes) || airedCount;
 
-  // Licensed in-app episodes (official YouTube channels) plus the exact
-  // official platform page per episode. Both are optional; the list stays
-  // complete either way and every row gets an action.
+  // Official platform pages only. YouTube videos are promotional trailers,
+  // never episode sources; episode playback stays inside SmartSource.
   useEffect(() => {
     if (!isAnime || !id) return undefined;
     let on = true;
-    const cached = cachedOfficial(id);
-    setOfficialEpisodes(cached?.episodes?.length ? cached.episodes : []);
     getOfficialPlatformLinks(id, 'anime').then((links) => { if (on) setOfficialLinks(links); }).catch(() => {});
-    if (getYtKey()) {
-      resolveOfficialEpisodes({ malId: id, title: getDisplayTitle(titleItem), episodeCount: episodeTotal })
-        .then((res) => { if (on && res?.status === 'ok') setOfficialEpisodes(res.episodes || []); })
-        .catch(() => {});
-    }
     return () => { on = false; };
-  }, [isAnime, id, titleItem?.title, episodeTotal]);
+  }, [isAnime, id]);
 
   const episodeAvailability = useMemo(() => buildEpisodeAvailability({
     total: episodeTotal,
-    officialEpisodes,
     platformEpisodes: episodeSources(bundle),
     platformLinks: officialLinks,
-  }), [episodeTotal, officialEpisodes, bundle, officialLinks]);
+    inAppFallback: true,
+  }), [episodeTotal, bundle, officialLinks]);
   const episodeLabels = useMemo(() => (
     isAnime
       ? buildEpisodeLabels({
@@ -1193,9 +1199,10 @@ export default function AnimeDetail({ immersive = null }) {
   const chapterTitle = currentChapter
     ? `${getDisplayTitle(titleItem)} • ${t('animeDetail.chapterWord')} ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
     : '';
+  const desktopEpisodes = activeTab === 'episodes' && isAnime;
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-10">
+    <div className={`min-h-dvh pb-28 lg:pb-10 ${desktopEpisodes ? 'lg:h-dvh lg:overflow-hidden lg:pb-0' : ''}`}>
       <button
         onClick={async () => {
           if (!item) return;
@@ -1203,12 +1210,12 @@ export default function AnimeDetail({ immersive = null }) {
           if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
         }}
         aria-label={t('animeDetail.aria.share')}
-        className="fixed left-4 z-50 p-2"
+        className={`fixed left-4 z-50 p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`}
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
       </button>
-      <button onClick={() => navigate(-1)} className="fixed right-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+      <button onClick={() => navigate(-1)} className={`fixed right-4 z-50 p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`} style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
       </button>
 
@@ -1227,18 +1234,31 @@ export default function AnimeDetail({ immersive = null }) {
           {/* Poster + Info side by side */}
           <div className="flex gap-4 items-start mb-4">
             {/* Poster */}
-            <motion.button
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
-              onClick={() => image && setImageViewerOpen(true)}
-              className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
-              style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
-            >
-              {image && !posterBroken
-                ? <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
-                : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
-              }
-              <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
-            </motion.button>
+            <div className="w-[132px] flex-shrink-0">
+              <motion.button
+                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+                onClick={() => { if (image) { setImageViewerStart(0); setImageViewerOpen(true); } }}
+                className="relative w-full rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
+                style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
+              >
+                {image && !posterBroken
+                  ? <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
+                  : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
+                }
+                <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
+              </motion.button>
+              {gallery.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCoversOpen(true)}
+                  aria-label={t('workCovers.title')}
+                  className="mt-2 w-full h-8 rounded-lg flex items-center justify-center gap-1.5 border border-white/10 bg-white/[0.04] text-[10px] font-bold text-white/60 hover:text-white active:scale-95 transition-transform"
+                >
+                  <Images size={12} className="text-primary" />
+                  <span className="truncate">{t('workCovers.button', { n: gallery.length })}</span>
+                </button>
+              )}
+            </div>
 
             {/* Right side: title + meta + actions */}
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
@@ -1467,8 +1487,19 @@ export default function AnimeDetail({ immersive = null }) {
         {activeTab === 'episodes' && isAnime && (() => {
           const aired = airedCount;
           return (
-            <div className="mb-8">
-              <div id="zord-player-anchor" className="rounded-3xl shadow-[0_18px_44px_-18px_rgba(0,0,0,0.85)]">
+            <div className={`mb-8 lg:fixed lg:inset-0 lg:z-[130] lg:mb-0 lg:flex lg:h-dvh lg:overflow-hidden lg:bg-background ${dir === 'rtl' ? 'lg:flex-row' : 'lg:flex-row-reverse'}`} dir={dir}>
+              <aside className="lg:h-full lg:min-h-0 lg:w-[350px] lg:flex-shrink-0 lg:overflow-hidden lg:px-3 lg:py-3 xl:w-[360px]">
+                <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
+                  sidebar
+                  onPlay={openEpisode}
+                  availability={episodeAvailability.byNumber}
+                  onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
+                  onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
+                  sourceLoading={sourceLoading} sourceStatus={sourceStatus}
+                  onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
+              </aside>
+              <div id="zord-player-anchor" className="lg:relative lg:z-30 lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden lg:px-3 lg:py-3">
+                <div className="lg:h-full lg:min-h-0">
                 <Suspense fallback={<PlayerFallback />}>
                 <VideoPlayer
                   malId={String(id)}
@@ -1487,15 +1518,8 @@ export default function AnimeDetail({ immersive = null }) {
                   onBack={() => setActiveTab('overview')}
                 />
                 </Suspense>
+                </div>
               </div>
-              <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
-                onPlay={openEpisode}
-                availability={episodeAvailability.byNumber}
-                onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
-                onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
-                sourceLoading={sourceLoading} sourceStatus={sourceStatus}
-                onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
-              <OfficialWatch malId={String(id)} title={getDisplayTitle(titleItem)} episodeCount={aired || item.episodes || null} />
             </div>
           );
         })()}
@@ -1566,35 +1590,15 @@ export default function AnimeDetail({ immersive = null }) {
       </div>
 
       {/* ── Modals ── */}
-      <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
+      <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} startIndex={imageViewerStart} onClose={() => setImageViewerOpen(false)} />
+      <WorkCovers
+        images={gallery}
+        title={getDisplayTitle(titleItem)}
+        open={coversOpen}
+        onClose={() => setCoversOpen(false)}
+        onPick={(i) => { setCoversOpen(false); setImageViewerStart(i); setImageViewerOpen(true); }}
+      />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
-
-      {ytIndex != null && officialEpisodes[ytIndex] && (
-        <Suspense fallback={<OverlayFallback onClose={() => setYtIndex(null)} />}>
-          <OverlayBoundary resetKey={`yt:${id}:${ytIndex}`} onClose={() => setYtIndex(null)}>
-          <YouTubePlayer
-            episodes={officialEpisodes}
-            index={ytIndex}
-            malId={String(id)}
-            title={getDisplayTitle(titleItem)}
-            onIndex={(i) => {
-              setYtIndex(i);
-              const ep = officialEpisodes[i];
-              if (ep?.n != null) {
-                setCurEp(ep.n);
-                ensureContinue({
-                  type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
-                  imageUrl: getBestImage(item?.images), unit: 'episode', number: ep.n, time: 0,
-                  duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
-                  episodesTotal: officialEpisodes.length || undefined,
-                });
-              }
-            }}
-            onClose={() => setYtIndex(null)}
-          />
-          </OverlayBoundary>
-        </Suspense>
-      )}
 
       {sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
         <Suspense fallback={<OverlayFallback onClose={() => {
@@ -1683,14 +1687,15 @@ export default function AnimeDetail({ immersive = null }) {
             changeChapterLang(lang);
           }}
           initialPage={startPage}
+          initialScrollRatio={startRatio}
           attribution={null}
-          onPageChange={(pg, total) => {
-            readerPosRef.current = { page: pg, total };
+          onPageChange={(pg, total, ratio = 0) => {
+            readerPosRef.current = { page: pg, total, ratio };
             if (!currentChapter) return;
             if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
-            try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, t: Date.now() })); } catch { /* full */ }
+            try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, ratio, t: Date.now() })); } catch { /* full */ }
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
-              unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, pages: total, chaptersTotal: readingList.length || undefined });
+              unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, ratio, pages: total, chaptersTotal: readingList.length || undefined });
           }}
           onClose={closeReader}
           onNextChapter={currentChapterIdx < readingList.length - 1 ? () => openChapter(currentChapterIdx + 1) : null}

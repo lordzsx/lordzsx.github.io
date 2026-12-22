@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.17.0';
+export const APP_VERSION = '2.18.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'تسميات مخصصة للفصول والحلقات، عودة تلقائية لموضع الصفحة بعد التحديث، وتحسينات في الأحدث وأسماء الأعمال الآسيوية',
-  en: 'Custom chapter/episode labels, automatic scroll/page restoration after refresh, and better Latest and Asian-title handling',
+  ar: 'مشغل الحلقات بواجهة سطح مكتب مقسّمة، شريط حلقات قابل للتمرير، واستعادة تلقائية للبث عند انتهاء صلاحية الرابط',
+  en: 'A desktop split-screen episode player, a scrollable episode sidebar, and automatic stream recovery when a CDN token expires',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

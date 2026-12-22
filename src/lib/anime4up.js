@@ -38,6 +38,15 @@ function cleanHttpUrl(raw) {
   return value && /^https?:\/\//i.test(value) ? value : null;
 }
 
+function cleanTextUrl(raw) {
+  const value = String(raw || '')
+    .replace(/\\\//g, '/')
+    .replace(/&amp;/g, '&')
+    .trim();
+  if (!/^https?:\/\//i.test(value)) return null;
+  return value;
+}
+
 /** Build the server-rendered VnxPlayer URLs for a MAL id + episode number. */
 export function vnxEpisodeUrls(malId, episode) {
   const id = String(malId ?? '').replace(/^(?:mal_|mal:)/i, '').trim();
@@ -105,6 +114,19 @@ export function extractVnxServers(html) {
       }))
       .filter((item) => item.watchUrl),
   };
+}
+
+/** Parse the subtitle tracks embedded in a VnxPlayer page. */
+export function extractVnxTracks(html) {
+  const source = String(html || '').replace(/\\\//g, '/');
+  const raw = readJsonArray(source, 'tracks');
+  return raw.map((item) => ({
+    file: cleanTextUrl(item?.file) || cleanTextUrl(item?.fallbacks?.[0]),
+    label: String(item?.label || item?.srclang || ''),
+    lang: String(item?.srclang || item?.language || '').toLowerCase(),
+    kind: 'captions',
+    default: item?.default === true,
+  })).filter((track) => track.file);
 }
 
 function shortLabel(server, index) {
@@ -204,6 +226,7 @@ export async function resolveAnime4upStream({ malId, episode, signal = null, onS
 
     return {
       ...media,
+      subtitleTracks: extractVnxTracks(html),
       currentServerKey: directServer.key,
       servers: servers.length ? servers : [{
         ...directServer, url: media.url, type: media.type, direct: true, current: true,
