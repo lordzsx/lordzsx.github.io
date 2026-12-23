@@ -15,6 +15,7 @@ import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useBulkSelection } from '@/hooks/useBulkSelection';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { releasedEpisodeCount } from '@/lib/episodeCount';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
 const ANIME_TYPE_KEY = { TV: 'anime.type.tv', MOVIE: 'anime.type.movie', OVA: 'anime.type.ova', ONA: 'anime.type.ona', SPECIAL: 'anime.type.special', TV_SHORT: 'anime.type.tvshort' };
@@ -33,7 +34,10 @@ const yearSeason = (it, t) => {
   return [s, y].filter(Boolean).join(' ') || (y ? String(y) : '');
 };
 const epInfo = (it, t) => {
-  if (it.episodes) return t('home.episodesCount', { n: it.episodes });
+  const total = Number(it.episodes) || 0;
+  const released = releasedEpisodeCount(it);
+  if (released && total && released < total) return t('home.episodesOfTotal', { released, total });
+  if (total) return t('home.episodesCount', { n: total });
   if (it.chapters) return t('home.chaptersCount', { n: it.chapters });
   if (it.nextEpisode) return t('home.nextEpisode', { n: it.nextEpisode });
   return '';

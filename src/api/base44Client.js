@@ -235,8 +235,11 @@ const auth = {
     const { error } = await supabase.auth.resend({ type: 'signup', email });
     if (error) throw new Error(error.message);
   },
-  async resetPasswordRequest(email) {
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${window.location.origin}/reset-password` });
+  async resetPasswordRequest(email, captchaToken = '') {
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/reset-password`,
+      ...(captchaToken ? { captchaToken } : {}),
+    });
     if (error) throw new Error(error.message);
   },
   async resetPassword({ newPassword }) {

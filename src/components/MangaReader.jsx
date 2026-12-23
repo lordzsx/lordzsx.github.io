@@ -12,6 +12,7 @@
  * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'framer-motion';
 import { findNonStory, croppedPage } from '../lib/readerSmart';
 import { isEco } from '../lib/ecoMode';
@@ -1316,7 +1317,7 @@ export default function MangaReader({
     );
   } else if (!paged) {
     body = (
-      <div ref={scrollRef} data-no-drag className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain"
+      <div ref={scrollRef} data-no-drag className="absolute inset-0 overflow-y-auto overflow-x-auto overscroll-contain" style={{ touchAction: 'pan-y' }}
         onPointerDown={onStripDown}
         onPointerUp={onStripUp}
         onPointerCancel={() => { stripTap.current = null; }}
@@ -1401,10 +1402,11 @@ export default function MangaReader({
     );
   }
 
-  return (
-    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg, touchAction: 'manipulation' }} dir={dir}>
+  const shell = (
+    <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg, touchAction: 'pan-y' }} dir={dir}>
       {body}
       {tools}
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(shell, document.body) : shell;
 }

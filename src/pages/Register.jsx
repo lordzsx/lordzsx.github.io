@@ -243,7 +243,7 @@ export default function Register() {
           </div>
         </div>
         <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
-        <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
+        <Button type="submit" className="w-full h-12 font-medium" disabled={loading || (captchaConfigured && !captchaToken)}>
           {loading ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />

@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Heart, Loader2, Mic, Search, Users, X } from 'lucide-react';
+import { Cake, Droplets, Flag, Heart, Loader2, Mic, Ruler, Scale, Search, Shield, UserRound, Users, X } from 'lucide-react';
 import { anilistCharacter, anilistCharactersPage } from '@/lib/anilist';
+import { jikanGet } from '@/lib/jikan';
+import { favoriteCount, mergeCharacterData, parseCharacterStats } from '@/lib/characterProfile';
 import { cachedCharacterAr, translateCharacterSession } from '@/lib/synopsisAr';
 import { normalizeForSearch } from '@/lib/titleSystem';
 import { useLang } from '../../lib/i18n';
@@ -65,6 +67,38 @@ function CharacterCard({ character, onOpen }) {
   );
 }
 
+function CharacterFacts({ about, role }) {
+  const { t } = useLang();
+  const stats = parseCharacterStats(about);
+  const rows = [
+    stats.age && { Icon: UserRound, label: t('characterDetail.age'), value: stats.age },
+    stats.height && { Icon: Ruler, label: t('characterDetail.height'), value: stats.height },
+    stats.weight && { Icon: Scale, label: t('characterDetail.weight'), value: stats.weight },
+    stats.birthday && { Icon: Cake, label: t('characterDetail.birthday'), value: stats.birthday },
+    stats.bloodType && { Icon: Droplets, label: t('characterDetail.bloodType'), value: stats.bloodType },
+    stats.affiliation && { Icon: Flag, label: t('characterDetail.affiliation'), value: stats.affiliation },
+    stats.occupation && { Icon: Shield, label: t('characterDetail.occupation'), value: stats.occupation },
+    role && { Icon: Shield, label: t('characterDetail.storyRole'), value: roleLabel(role, t) },
+  ].filter(Boolean);
+  if (!rows.length) return null;
+  return (
+    <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
+      <p className="mb-2 text-[11px] font-black text-white/80">{t('characterDetail.data')}</p>
+      <dl className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+        {rows.map(({ Icon, label, value }) => (
+          <div key={label} className="flex min-w-0 items-start gap-2 rounded-xl bg-white/[0.035] px-2.5 py-2">
+            <Icon size={11} className="mt-0.5 shrink-0 text-[rgb(var(--neon-rgb))]" />
+            <div className="min-w-0">
+              <dt className="text-[9px] font-bold text-white/35">{label}</dt>
+              <dd className="break-words text-[11px] font-bold leading-snug text-white/75" dir="auto">{value}</dd>
+            </div>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function SkeletonCard() {
   return (
     <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.035]">
@@ -111,13 +145,31 @@ function CharacterModal({ selected, onClose, type }) {
         .finally(() => { if (alive) setTranslating(false); });
     }
 
-    if (!/^\d+$/.test(String(selected.alId))) {
-      setLoading(false);
-      return () => { alive = false; };
-    }
-    anilistCharacter(selected.alId)
-      .then((data) => { if (alive) setDetail(data); })
-      .catch(() => { if (alive) setFailed(true); })
+    const alId = String(selected.alId);
+    const malCharacterId = Number(selected.malId) || null;
+    const anilistPromise = /^\d+$/.test(alId)
+      ? anilistCharacter(alId).catch(() => null)
+      : Promise.resolve(null);
+    // MAL carries the complete bio, the favourite totals and the structured
+    // facts (age/height/weight/affiliation) that AniList does not expose.
+    const malPromise = malCharacterId
+      ? jikanGet(`/characters/${malCharacterId}/full`).then((json) => {
+          const data = json?.data;
+          return data && !Array.isArray(data) ? data : null;
+        }).catch(() => null)
+      : Promise.resolve(null);
+
+    Promise.all([anilistPromise, malPromise])
+      .then(([anilistData, malData]) => {
+        if (!alive) return;
+        const merged = mergeCharacterData(anilistData, malData) || (selected ? {
+          ...selected,
+          about: selected.about || '',
+          favorites: selected.favorites || 0,
+        } : null);
+        if (merged) setDetail(merged);
+        else setFailed(true);
+      })
       .finally(() => { if (alive) setLoading(false); });
 
     return () => { alive = false; };
@@ -129,7 +181,7 @@ function CharacterModal({ selected, onClose, type }) {
   const native = detail?.name_kanji || selected?.native || '';
   const image = detail?.images?.jpg?.image_url || selected?.image || '';
   const role = selected?.role || 'supporting';
-  const favorites = detail?.favorites ?? selected?.favorites ?? 0;
+  const favorites = favoriteCount(detail?.favorites, selected?.favorites);
   const voice = detail?.voices?.[0]?.person || selected?.voiceActor;
   const about = detail?.about || '';
   const shownAbout = lang === 'ar' ? (aboutAr || about) : about;
@@ -171,7 +223,7 @@ function CharacterModal({ selected, onClose, type }) {
                 </div>
                 <div className="min-w-0 flex-1 pb-1">
                   <p className="text-[9px] font-black uppercase tracking-[0.16em] text-[rgb(var(--neon-rgb))]">
-                    {type === 'manga' ? t('characterDetail.manga') : t('characterDetail.anime')}
+                    {type === 'manga' ? t('characterDetail.manga') : type === 'movie' ? t('movies.badge') : t('characterDetail.anime')}
                   </p>
                   <h2 className="mt-1 break-words text-xl font-black leading-tight text-white" dir="auto">{name}</h2>
                   {native && <p className="mt-0.5 truncate text-[11px] font-bold text-white/45" dir="auto">{native}</p>}
@@ -200,6 +252,8 @@ function CharacterModal({ selected, onClose, type }) {
                   </span>
                 )}
               </div>
+
+              <CharacterFacts about={shownAbout || about} role={role} />
 
               <section className="rounded-2xl border border-white/[0.07] bg-white/[0.025] p-3.5">
                 <div className="mb-2 flex items-center justify-between gap-2">
@@ -237,7 +291,7 @@ function CharacterModal({ selected, onClose, type }) {
 }
 
 /** Characters tab: AniList pagination, live search, role filters and a detail sheet. */
-export default function CharactersTab({ type = 'anime', malId, anilistId = null, characters = [] }) {
+export default function CharactersTab({ type = 'anime', kind = type, malId, anilistId = null, characters = [], hideHeader = false }) {
   const { t, dir } = useLang();
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
@@ -248,15 +302,33 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState('all');
   const [selected, setSelected] = useState(null);
+  const [malCharacters, setMalCharacters] = useState([]);
   const sentinelRef = useRef(null);
   const loadingRef = useRef(false);
   const requestRef = useRef(0);
 
-  const fallback = useMemo(() => (characters || []).map((c, index) => ({
+  const sourceCharacters = (characters?.length ? characters : malCharacters) || [];
+
+  // MAL has the real favourite totals and the character ids needed for the
+  // full bio sheet. Fetch that list once per work, even when the caller only
+  // supplied AniList characters.
+  const suppliedCount = characters?.length || 0;
+  useEffect(() => {
+    if (!malId || suppliedCount) return undefined;
+    let on = true;
+    jikanGet(`/${type}/${malId}/characters`)
+      .then((json) => { if (on) setMalCharacters(Array.isArray(json?.data) ? json.data : []); })
+      .catch(() => { if (on) setMalCharacters([]); });
+    return () => { on = false; };
+  }, [malId, type, suppliedCount]);
+
+  const fallback = useMemo(() => sourceCharacters.map((c, index) => ({
     alId: `fallback-${c.character?.mal_id || index}`,
     malId: Number(c.character?.mal_id) || null,
     name: c.character?.name || '',
     native: c.character?.name_kanji || '',
+    about: c.character?.about || '',
+    name_kanji: c.character?.name_kanji || '',
     image: c.character?.images?.webp?.image_url || c.character?.images?.jpg?.image_url || '',
     role: c.role === 'Main' ? 'main' : 'supporting',
     favorites: Number(c.favorites) || 0,
@@ -264,13 +336,8 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
       name: c.voice_actors[0].person.name || '',
       image: c.voice_actors[0].person.images?.jpg?.image_url || '',
     } : null,
-  })).filter((c) => c.name), [characters]);
+  })).filter((c) => c.name), [sourceCharacters]);
 
-  const malIdByName = useMemo(() => new Map(
-    fallback
-      .filter((c) => c.malId && c.name)
-      .map((c) => [normalizeForSearch(c.name), c.malId]),
-  ), [fallback]);
 
   const loadPage = useCallback(async (targetPage, replace = false) => {
     if (loadingRef.current) return;
@@ -289,10 +356,21 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
       if (request !== requestRef.current) return;
       // AniList does not expose a MAL id on Character; match the Jikan fallback
       // by name so on-demand bio translation still has a MAL id to work with.
-      const withMal = result.items.map((c) => ({
-        ...c,
-        malId: c.malId || malIdByName.get(normalizeForSearch(c.name)) || null,
-      }));
+      const jikanByName = new Map(fallback.map((c) => [normalizeForSearch(c.name), c]));
+      const withMal = result.items.map((c) => {
+        const matched = jikanByName.get(normalizeForSearch(c.name));
+        return {
+          ...c,
+          malId: c.malId || matched?.malId || null,
+          favorites: favoriteCount(c.favorites, matched?.favorites),
+        };
+      });
+      if (!withMal.length && fallback.length) {
+        setItems(fallback);
+        setTotal(fallback.length);
+        setHasNext(false);
+        return;
+      }
       if (replace) {
         setItems(withMal);
         setPage(1);
@@ -317,7 +395,7 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
       if (request === requestRef.current) setLoading(false);
       loadingRef.current = false;
     }
-  }, [malId, anilistId, type, fallback, malIdByName]);
+  }, [malId, anilistId, type, fallback]);
 
   useEffect(() => {
     setItems([]);
@@ -357,17 +435,19 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
 
   return (
     <div dir={dir} className="pb-2">
-      <div className="mb-3 flex items-center justify-between gap-2">
-        <div className="min-w-0">
-          <h3 className="flex items-center gap-1.5 text-base font-black text-white">
-            <Users size={15} className="text-[rgb(var(--neon-rgb))]" /> {t('charactersTab.mainCharacters')}
-          </h3>
-          <p className="mt-0.5 text-[10px] font-bold text-white/35">
-            {total > 0 ? t('charactersTab.total', { n: total }) : t('charactersTab.loading')}
-          </p>
+      {!hideHeader && (
+        <div className="mb-3 flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <h3 className="flex items-center gap-1.5 text-base font-black text-white">
+              <Users size={15} className="text-[rgb(var(--neon-rgb))]" /> {t('charactersTab.mainCharacters')}
+            </h3>
+            <p className="mt-0.5 text-[10px] font-bold text-white/35">
+              {total > 0 ? t('charactersTab.total', { n: total }) : t('charactersTab.loading')}
+            </p>
+          </div>
+          {loading && items.length > 0 && <Loader2 size={15} className="animate-spin text-white/30" />}
         </div>
-        {loading && items.length > 0 && <Loader2 size={15} className="animate-spin text-white/30" />}
-      </div>
+      )}
 
       <div className="relative mb-2.5">
         <Search size={14} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-white/30" />
@@ -447,7 +527,7 @@ export default function CharactersTab({ type = 'anime', malId, anilistId = null,
         </>
       )}
 
-      <CharacterModal selected={selected} onClose={() => setSelected(null)} type={type} />
+      <CharacterModal selected={selected} onClose={() => setSelected(null)} type={kind} />
     </div>
   );
 }

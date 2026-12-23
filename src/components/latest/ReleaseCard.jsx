@@ -122,11 +122,19 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     || item.airedAt
     || (item._airedAt ? item._airedAt * 1000 : null);
   const number = item.nextEpisode ?? item.latestChapter ?? item.chapter ?? null;
-  // A chapter 0 / episode 0 is almost always an introduction or trailer, so
-  // it gets a label even on the Latest card. Finale labels need the total and
-  // sequel state, which only the detail page has, so they are added there.
-  const specialLabel = number != null && Number(number) === 0
-    ? labelForRelease({ unit: section === 'anime' ? 'episode' : 'chapter', number: 0 })
+  // Labels come from the same deterministic rules as the detail page. The
+  // feed carries the total/status for most works, so a finished series can
+  // show "Series finale" on its card too; when it does not, no label is safer
+  // than a guessed one.
+  const specialLabel = number != null
+    ? labelForRelease({
+      unit: section === 'anime' ? 'episode' : 'chapter',
+      number,
+      total: item.episodes || item.chapters || 0,
+      status: item.status || item.airingStatus || '',
+      seasonNumber: item.seasonNumber || null,
+      hasSequel: item.hasSequel || false,
+    })
     : null;
   const release = number != null && number !== ''
     ? {

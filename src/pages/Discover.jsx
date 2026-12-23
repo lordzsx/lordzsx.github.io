@@ -50,7 +50,6 @@ const MANGA_STATUSES = [
 
 const ANIME_TYPES = [
   { value: 'tv', labelKey: 'anime.type.tv' },
-  { value: 'movie', labelKey: 'anime.type.movie' },
   { value: 'ova', labelKey: 'anime.type.ova' },
   { value: 'ona', labelKey: 'anime.type.ona' },
   { value: 'special', labelKey: 'anime.type.special' },
@@ -69,6 +68,13 @@ const SORT_OPTIONS = [
 ];
 
 // Adult categories (Hentai / Erotica / BL / GL) are always excluded
+
+const isMovieResult = (item) => {
+  const values = [item?.type, item?.format, item?.mediaType, item?.kind]
+    .filter(Boolean)
+    .map((value) => String(value).trim().toLowerCase());
+  return values.some((value) => value === 'movie' || value === 'film' || value === 'movies');
+};
 
 const currentYear = new Date().getFullYear();
 
@@ -169,6 +175,14 @@ export default function Discover() {
     const current = location.search.replace(/^\?/, '');
     if (next !== current) navigate(`/discover${next ? `?${next}` : ''}`, { replace: true });
   }, [type, search, sortBy, filterStatus, filterAnimeType, filterYear, filterSeason, filterRating, filterMinScore, filterGenres, blockedGenres, location.search, navigate]);
+
+  // Films have their own catalogue now. Never show them inside Discover, and
+  // send an old ?format=movie link to the Movies page instead of an empty page.
+  useEffect(() => {
+    if (filterAnimeType !== 'movie') return;
+    setFilterAnimeType('');
+    navigate('/movies', { replace: true });
+  }, [filterAnimeType, navigate]);
 
   // A saved anime type/status must not leak into manga (and vice versa).
   useEffect(() => {
@@ -324,6 +338,7 @@ export default function Discover() {
       .then(({ items, hasNext, total, jikanUnavailable }) => {
         if (controller.signal.aborted) return;
         const newItems = filterItems(items).filter(item => {
+          if (isMovieResult(item)) return false;
           if (!passesMinScore(item)) return false;
           const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
           if (seenIdsRef.current.has(key)) return false;
@@ -365,6 +380,7 @@ export default function Discover() {
       }
       const { items, hasNext, total, jikanUnavailable } = result;
       const newItems = filterItems(items).filter(item => {
+        if (isMovieResult(item)) return false;
         if (!passesMinScore(item)) return false;
         const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
         if (seenIdsRef.current.has(key)) return false;
@@ -444,7 +460,6 @@ export default function Discover() {
     { label: t('discover.preset.airingNow'), apply: { filterStatus: 'airing' } },
     { label: t('discover.preset.upcomingSoon'), apply: { filterStatus: 'upcoming', sortBy: 'popularity' } },
     { label: t('discover.preset.bingeComplete'), apply: { filterStatus: 'complete', sortBy: 'rating' } },
-    { label: t('discover.preset.movies'), apply: { filterAnimeType: 'movie', sortBy: 'rating' } },
     { label: t('discover.preset.seasonYear', { year: currentYear }), apply: { filterYear: String(currentYear) } },
     { label: t('discover.preset.isekai'), apply: { filterGenres: [62] } },
     { label: t('discover.preset.romcom'), apply: { filterGenres: [22, 4] } },

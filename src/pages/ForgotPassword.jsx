@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useRef } from "react";
 import { Link } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
@@ -7,18 +7,24 @@ import { Label } from "@/components/ui/label";
 import { Mail, ArrowLeft, Loader2 } from "lucide-react";
 import AuthLayout from "@/components/AuthLayout";
 import { useLang } from "@/lib/i18n";
+import CaptchaField, { captchaConfigured } from "@/components/CaptchaField";
 
 export default function ForgotPassword() {
   const { t } = useLang();
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState("");
+  const captchaRef = useRef(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     try {
-      await base44.auth.resetPasswordRequest(email);
+      let token = captchaToken;
+      if (captchaConfigured && !token) token = await captchaRef.current?.execute();
+      if (captchaConfigured && !token) throw new Error(t("login.captchaPending"));
+      await base44.auth.resetPasswordRequest(email, token);
     } catch {
       // Always show success regardless
     } finally {
@@ -61,7 +67,8 @@ export default function ForgotPassword() {
               />
             </div>
           </div>
-          <Button type="submit" className="w-full h-12 font-medium" disabled={loading}>
+          <CaptchaField ref={captchaRef} onToken={setCaptchaToken} />
+          <Button type="submit" className="w-full h-12 font-medium" disabled={loading || (captchaConfigured && !captchaToken)}>
             {loading ? (
               <>
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />

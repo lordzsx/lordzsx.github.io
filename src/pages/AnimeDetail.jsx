@@ -72,6 +72,8 @@ import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
 import AutoRetry from '../components/AutoRetry';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
+import { movieRuntime } from '@/lib/movieMeta';
+import { episodeCountLabel } from '@/lib/episodeCount';
 import { getWorkBundle, getWorkStaff, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
 import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
@@ -160,6 +162,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     deepEpisodeOpened.current = false;
     deepChapterOpened.current = false;
   }, [id, type, deepEpisode, deepChapter]);
+
+  // A data retry for the same work must not tear down a player that the deep
+  // link already opened. Only a real work change closes it.
+  useEffect(() => {
+    setSourceOpen(null);
+  }, [id, type]);
 
 
   // Back/close from /read or /watch must tear down the overlay even when the
@@ -255,6 +263,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const [synopsisExpanded, setSynopsisExpanded] = useState(false);
 
   // ── Manga reader state ──────────────────────────────────────────────────────
+  const [, setMdxId]                   = useState(null);      // MangaDex UUID
   const [mdxTitle, setMdxTitle]             = useState('');        // MangaDex's popular English title
   const [mdxChapters, setMdxChapters]       = useState([]);
   const [mdxStatus, setMdxStatus]           = useState(null);     // MangaDex: ongoing / completed / hiatus / cancelled
@@ -313,7 +322,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     setMdxTitle('');
     setMdxChapters([]);
     setChaptersError(null);
-    setSourceOpen(null);
 
     const endpoint = isAnime
       ? `/anime/${id}`
@@ -331,7 +339,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     // A detail page must never sit on the black skeleton forever: if neither
     // Jikan nor the AniList backup answers, show the retry screen instead.
     let settled = false;
-    const watchdog = setTimeout(() => { if (!settled) setLoading(false); }, 18000);
+    const watchdog = setTimeout(() => { if (!settled) setLoading(false); }, 12000);
 
     jikanGet(endpoint)
       .then(json => {
@@ -681,6 +689,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // One tap on an episode: resolve the exact number in the public sources,
   // prefer the in-app player/reader, and only fall back to an external page.
   const openEpisode = useCallback((n) => {
+    const ep = Number(n);
+    if (!Number.isFinite(ep) || ep < 1) return;
     // Clicking an episode is a user gesture, so the browser can enter real
     // fullscreen here; the overlay remains the fallback on iOS.
     requestPlayerFullscreen();
@@ -688,36 +698,54 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     // tap never leaves the old screen behind.
     loadVideoPlayer().catch(() => {});
     loadSmartSource().catch(() => {});
-    const nextPath = `/watch/${id}/${encodeURIComponent(String(n))}`;
-    if (window.location.pathname !== nextPath) {
-      if (immersive) window.history.replaceState(window.history.state, '', nextPath);
-      else navigate(nextPath);
-    }
-    ensureContinue({
-      type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
-      imageUrl: getBestImage(item?.images), unit: 'episode', number: n, time: 0,
-      duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
-      episodesTotal: item?.episodes || undefined,
-    });
-    setCurEp(n);
-    setRequestedEp({ ep: n, n: Date.now() });
-    const match = animeSourceMap.get(Number(n));
+    const match = animeSourceMap.get(ep);
     const ordered = orderSources(otherSourcesFor('anime'), chLang);
     const sources = match?.group?.source
       ? [match.group.source, ...ordered.filter(s => s.key !== match.group.source.key)]
       : ordered;
-    // Always let SmartSource try the full source catalogue. It is the only
-    // layer that can resolve an episode when the live catalogue did not have
-    // an exact row yet; keeping the old player mounted here was the reason a
-    // tap could appear to do nothing for some works.
+    // Mount the overlay before any library/route work. A storage failure or a
+    // route transition must never swallow the tap and leave the detail page
+    // looking as if nothing happened.
     setSourceOpen({
       source: match?.group?.source || null,
       sources,
-      target: n,
+      target: ep,
       chapterUrl: match?.chapter?.url || '',
       chapters: match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [],
     });
-  }, [animeSourceMap, chLang, id, navigate, immersive]);
+    setCurEp(ep);
+    setRequestedEp({ ep, n: Date.now() });
+    try {
+      const nextPath = `/watch/${id}/${encodeURIComponent(String(ep))}`;
+      if (window.location.pathname !== nextPath) {
+        if (immersive) window.history.replaceState(window.history.state, '', nextPath);
+        else navigate(nextPath);
+      }
+      ensureContinue({
+        type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
+        imageUrl: getBestImage(item?.images), unit: 'episode', number: ep, time: 0,
+        duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+        episodesTotal: item?.episodes || undefined,
+      });
+      // Starting an episode is the library's "Watching" signal. Existing
+      // planned/coming-soon entries move to Watching; completed entries stay
+      // completed so replaying an old episode does not reset progress.
+      if (isAnime && item) {
+        const existing = getSection('anime').find(i => String(i.malId) === String(id));
+        if (!existing) {
+          addItem('anime', {
+            title: getDisplayTitle(item), type: item.type || 'تلفاز', score: item.score || null,
+            imageUrl: getBestImage(item.images), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
+            rating: item.rating || null, isAdult: isAdultWork(item), status: 'يشاهد حالياً', notes: '',
+            episodes: item.episodes || null, malId: String(id), airingStatus: item.status || null,
+            releaseDate: item.aired?.from || null,
+          });
+        } else if (['مشاهدة لاحقاً', 'قريباً'].includes(existing.status)) {
+          updateItem('anime', existing.id, { status: 'يشاهد حالياً' });
+        }
+      }
+    } catch { /* the player is already open; library sync is best-effort */ }
+  }, [animeSourceMap, chLang, id, navigate, immersive, isAnime, item]);
 
   useEffect(() => {
     if (!sourceOpen) exitPlayerFullscreen();
@@ -966,10 +994,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     const existing = getSection(section).find(i => i.malId === String(id));
     if (existing?.status === status) {
       deleteItem(section, existing.id);
+      toast({ title: t('animeDetail.toast.removedFromList') });
       return;
     }
     if (existing) {
       updateItem(section, existing.id, { status });
+      toast({ title: t('animeDetail.toast.statusChanged') });
     } else {
       addItem(section, {
         title: getDisplayTitle(titleItem),
@@ -998,7 +1028,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   const handleFav = () => {
     if (!item) return;
-    toggleFavorite({
+    const next = toggleFavorite({
       id: `mal_${id}`,
       title: item.title,
       genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
@@ -1008,11 +1038,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       score: item.score,
     }, type);
     setIsFav(isFavorite(`mal_${id}`, type)); // read back the real saved state
+    toast({ title: next ? t('animeDetail.toast.favoriteAdded') : t('animeDetail.toast.favoriteRemoved') });
   };
 
   const handleNotif = () => {
     const next = toggleNotifEnabled(`mal_${id}`, type);
     setNotifOn(next);
+    toast({ title: next ? t('animeDetail.toast.notifOn') : t('animeDetail.toast.notifOff') });
   };
 
   // Notification eligibility — single source of truth (see lib/workState.js)
@@ -1091,6 +1123,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     return item?.status === 'Currently Airing' ? 1 : 0;
   }, [isAnime, bundle, item?.status, item?.episodes]);
   const episodeTotal = Number(bundle?.episodes) || Number(item?.episodes) || airedCount;
+  const episodeCountText = episodeCountLabel(airedCount, episodeTotal);
 
   // Official platform pages only. YouTube videos are promotional trailers,
   // never episode sources; episode playback stays inside SmartSource.
@@ -1326,7 +1359,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 )}
                 {isMovie && item.duration && (
                   <span className="flex items-center gap-1 text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">
-                    <Clock3 size={10} /> {typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(/\s*per ep.*$/i, '')}
+                    <Clock3 size={10} /> {movieRuntime(item.duration, lang)}
                   </span>
                 )}
                 {isMovie && item.aired?.from && (
@@ -1359,11 +1392,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   </span>
                 )}
               </motion.button>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label={t('animeDetail.aria.favorite')}
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleFav} aria-label={t('animeDetail.aria.favorite')} aria-pressed={isFav}
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'bg-red-500/10 border-red-500/30 text-red-400' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
                 <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
               </motion.button>
-              <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')}
+              <motion.button whileTap={{ scale: 0.88 }} onClick={handleNotif} aria-label={t('animeDetail.aria.notifications')} aria-pressed={notifOn}
                 className={`w-11 h-11 flex flex-shrink-0 items-center justify-center rounded-xl border transition-all ${notifOn ? 'bg-primary/10 border-primary/40 text-primary' : 'bg-[#1c1c1c] border-white/10 text-white/60'}`}>
                 <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
               </motion.button>
@@ -1526,7 +1559,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 {(isMovie ? [
                   { icon: Film,          label: t('animeDetail.info.type'),        value: typeLabelAr(item, lang) },
                   { icon: CalendarDays,  label: t('animeDetail.info.releaseDate'), value: item.aired?.from ? String(item.aired.from).slice(0, 10) : (item.year ? String(item.year) : null) },
-                  { icon: Clock3,        label: t('animeDetail.info.runtime'),     value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(/\s*per ep.*$/i, '')) : null },
+                  { icon: Clock3,        label: t('animeDetail.info.runtime'),     value: item.duration ? movieRuntime(item.duration, lang) : null },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),      value: studios.join(', ') || null },
                   { icon: BookOpen,      label: t('animeDetail.info.source'),      value: item.source },
                   { icon: ShieldHalf,    label: t('animeDetail.info.rating'),      value: item.rating },
@@ -1538,7 +1571,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
                   { icon: Clock3,        label: t('animeDetail.info.episodeDuration'), value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
-                  { icon: Hash,          label: t('animeDetail.info.episodes'),  value: item.episodes ? String(item.episodes) : null },
+                  { icon: Hash,          label: t('animeDetail.info.episodes'),  value: episodeCountText || null },
                   { icon: ShieldHalf,    label: t('animeDetail.info.rating'),    value: item.rating },
                   { icon: Trophy,        label: t('animeDetail.info.rank'),      value: item.rank ? `#${item.rank}` : null },
                   { icon: MessageCircle, label: t('animeDetail.info.members'),   value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
@@ -1583,7 +1616,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           return (
             <div className={`mb-8 lg:fixed lg:inset-0 lg:z-[130] lg:mb-0 lg:flex lg:h-dvh lg:overflow-hidden lg:bg-background ${dir === 'rtl' ? 'lg:flex-row' : 'lg:flex-row-reverse'}`} dir={dir}>
               <aside className="lg:h-full lg:min-h-0 lg:w-[350px] lg:flex-shrink-0 lg:overflow-hidden lg:px-3 lg:py-3 xl:w-[360px]">
-                <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
+                <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} total={episodeTotal} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                   sidebar
                   onPlay={openEpisode}
                   availability={episodeAvailability.byNumber}
@@ -1600,7 +1633,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   animeTitle={getDisplayTitle(titleItem)}
                   genre={item.genres?.map(g => g.name).join(', ') || item.genre || ''}
                   imageUrl={image}
-                  totalEpisodes={aired || item.episodes || null}
+                  totalEpisodes={aired || null}
                   episodeDuration={item.duration ? parseInt(item.duration) || 24 : 24}
                   trailer={bundle?.trailer || null}
                   requestedEpisode={requestedEp}
@@ -1677,7 +1710,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         )}
 
         {/* ── CHARACTERS ── */}
-        {activeTab === 'characters' && <CharactersTab type={type} malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={characters} />}
+        {activeTab === 'characters' && <CharactersTab type={type} kind={isMovie ? 'movie' : type} malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={characters} />}
 
         {/* ── STATISTICS ── */}
         {activeTab === 'stats' && <WorkStats type={type} malId={id} item={item} />}
@@ -1715,13 +1748,43 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           preferLang={chLang}
           title={getDisplayTitle(titleItem)}
           titles={sourceTitles}
+          officialLinks={officialLinks}
           malId={String(id)}
           imageUrl={image}
           episodeDuration={item.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60}
+          episodeTotal={airedCount}
+          onEpisodeNavigate={(n) => openEpisode(n)}
           onComplete={(unit, number) => {
             if (number == null || number === '') return;
             setMark(unit, id, number, true);
             finishItem(unit, id, number);
+            if (unit !== 'anime' || !isAnime) return;
+            const n = Number(number);
+            const lastReleased = Math.max(1, Number(airedCount) || Number(episodeTotal) || 1);
+            if (n < lastReleased) {
+              // The primary detail button must point at N+1 after the end card
+              // (and after a reload), not back at the episode just finished.
+              saveContinue({
+                type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
+                imageUrl: getBestImage(item?.images), unit: 'episode', number: n + 1, time: 0,
+                duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+                episodesTotal: episodeTotal || undefined,
+              });
+              return;
+            }
+            // Airing shows have a last *released* episode but are not complete.
+            if (!workFinished) return;
+            const existing = getSection('anime').find(i => String(i.malId) === String(id));
+            if (existing) updateItem('anime', existing.id, { status: 'مكتمل' });
+            else if (item) {
+              addItem('anime', {
+                title: getDisplayTitle(item), type: item.type || 'تلفاز', score: item.score || null,
+                imageUrl: getBestImage(item.images), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
+                rating: item.rating || null, isAdult: isAdultWork(item), status: 'مكتمل', notes: '',
+                episodes: episodeTotal || item.episodes || null, malId: String(id), airingStatus: item.status || null,
+                releaseDate: item.aired?.from || null,
+              });
+            }
           }}
           onLangChange={changeChapterLang}
           onClose={() => {

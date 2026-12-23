@@ -7,6 +7,7 @@ import LibraryMark from './LibraryMark';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
+import { movieRuntime } from '@/lib/movieMeta';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -42,7 +43,7 @@ export default function PosterCard({
   contextItem = null,
   className = '',
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const ms = useMultiSelect();
   const libIndex = useLibraryIndex();
   const markEntry = libraryId ? libIndex.get(libraryKey(librarySection, libraryId)) : null;
@@ -59,7 +60,7 @@ export default function PosterCard({
     selectItem.type === 'Movie' || selectItem.type === 'MOVIE' || selectItem.format === 'MOVIE'
   ));
   const movieDuration = isMovieCard && selectItem?.duration
-    ? String(selectItem.duration).replace(/\s*per ep.*$/i, '').trim()
+    ? movieRuntime(selectItem.duration, lang)
     : '';
   const autoMovieBadge = isMovieCard ? t('movies.badge') : null;
   // A cover whose URL is dead must show the initial, never an empty dark box.

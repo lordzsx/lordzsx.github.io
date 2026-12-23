@@ -9,9 +9,9 @@ import { useLang } from '../lib/i18n';
  * between the two neon rules and LOADING... underneath — the same layout as
  * the supplied brand artwork, but driven by real boot progress.
  */
-const MIN_MS = 650;      // never flash by too fast
-const MAX_MS = 2600;     // normal finish target once the page is ready
-const HARD_MAX_MS = 9000; // slow network: keep the ring alive, never hang forever
+const MIN_MS = 480;      // never flash by too fast
+const MAX_MS = 1800;     // normal finish target once the page is ready
+const HARD_MAX_MS = 5200; // slow network: keep the ring alive, never hang forever
 
 export default function SplashScreen({ ready = false, onDone }) {
   const { t, dir, lang } = useLang();

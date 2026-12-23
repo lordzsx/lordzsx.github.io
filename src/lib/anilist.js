@@ -519,7 +519,7 @@ export async function anilistCharactersPage({ malId = null, anilistId = null, ty
   const q = `query($page:Int,$perPage:Int){ Media(${mediaArg}, type:${mediaType}){ id
     characters(page:$page, perPage:$perPage, sort:[ROLE, FAVOURITES_DESC]){
       pageInfo{ hasNextPage currentPage total }
-      edges{ role node{ id name{ full native alternative } image{ large medium } favourites }
+      edges{ role node{ id idMal name{ full native alternative } image{ large medium } favourites age gender bloodType }
         voiceActors(language:JAPANESE){ name{ full } image{ medium } } }
     } } }`;
   const d = await gql(q, { page, perPage });
@@ -533,13 +533,16 @@ export async function anilistCharactersPage({ malId = null, anilistId = null, ty
       const va = (e.voiceActors || [])[0];
       return {
         alId: n.id,
-        malId: null,
+        malId: n.idMal || null,
         name: n.name?.full || '',
         native: n.name?.native || '',
         alternative: (n.name?.alternative || []).filter(Boolean),
         image: n.image?.large || n.image?.medium || '',
         role: e.role === 'MAIN' ? 'main' : 'supporting',
         favorites: n.favourites || 0,
+        age: n.age || '',
+        gender: n.gender || '',
+        bloodType: n.bloodType || '',
         voiceActor: va ? { name: va.name?.full || '', image: va.image?.medium || '' } : null,
       };
     }),
@@ -566,6 +569,10 @@ export async function anilistCharactersDirectory({ page = 1, perPage = 30, searc
       alternative: (c.name?.alternative || []).filter(Boolean),
       image: c.image?.large || c.image?.medium || '',
       favorites: c.favourites || 0,
+    age: c.age || '',
+    gender: c.gender || '',
+    bloodType: c.bloodType || '',
+    birthday,
       gender: c.gender || '',
       age: c.age || null,
     })),
@@ -574,7 +581,7 @@ export async function anilistCharactersDirectory({ page = 1, perPage = 30, searc
 
 /** AniList character page in Jikan's /characters/{id}/full shape. */
 export async function anilistCharacter(alId){
-  const q = `{ Character(id:${Number(alId)}){ id name{ full native alternative } image{ large } description(asHtml:false) favourites
+  const q = `{ Character(id:${Number(alId)}){ id idMal name{ full native alternative } image{ large } description(asHtml:false) favourites age gender bloodType dateOfBirth{ year month day }
     media(sort:POPULARITY_DESC, perPage:20){ edges{ characterRole voiceActors(language:JAPANESE){ id name{ full } image{ medium } } node{ ${MEDIA_FIELDS} } } } } }`;
   const d = await gql(q);
   const c = d?.Character;
@@ -583,8 +590,9 @@ export async function anilistCharacter(alId){
   const role = (r) => (r === 'MAIN' ? 'Main' : 'Supporting');
   const entry = (e) => { const n = normalizeMedia(e.node); return { role: role(e.characterRole), [e.node.type === 'ANIME' ? 'anime' : 'manga']: { mal_id: n.mal_id, title: n.title, images: n.images } }; };
   const va = edges.flatMap(e => e.voiceActors || [])[0];
+  const birthday = c.dateOfBirth ? [c.dateOfBirth.month, c.dateOfBirth.day].filter(Boolean).join('/') : '';
   return {
-    mal_id: `al-${c.id}`,
+    mal_id: c.idMal || `al-${c.id}`,
     name: c.name?.full || '', name_kanji: c.name?.native || '', nicknames: (c.name?.alternative || []).filter(Boolean),
     images: { jpg: { image_url: c.image?.large }, webp: { image_url: c.image?.large } },
     about: stripHtml((c.description || '').replace(/~!([\s\S]*?)!~/g, '')),

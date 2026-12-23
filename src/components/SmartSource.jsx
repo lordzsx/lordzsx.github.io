@@ -6,6 +6,7 @@
  * the remote HTML, only renders the extracted media URLs in its own UI.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
@@ -13,6 +14,7 @@ import {
   ChevronLeft, Film, Loader2, Play, Pause, Search,
   Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, Maximize2,
   Maximize, Minimize, Volume2, VolumeX, PictureInPicture2, RotateCcw, RotateCw,
+  SkipBack, SkipForward, CheckCircle2,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -21,7 +23,9 @@ import { resolveAnime4upStream, resolveAnime4upServer, extractVnxStream } from '
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
+import AutoRetry from './AutoRetry';
 import { openMiniPlayer, openMiniScreen } from '../lib/miniScreen';
+import { logPlaybackFailure } from '../lib/playbackLog';
 
 const ACCENT = '#DC143C';
 
@@ -39,14 +43,27 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
     const prevOverscroll = document.documentElement.style.overscrollBehavior;
     document.body.style.overflow = 'hidden';
     document.documentElement.style.overscrollBehavior = 'none';
+    const focusables = () => Array.from(root?.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])') || [])
+      .filter((el) => el.offsetParent !== null);
     const onKey = (e) => {
-      if (e.key !== 'Escape') return;
-      if (lockedRef.current) { e.preventDefault(); return; }
-      e.preventDefault();
-      closeRef.current?.();
+      if (e.key === 'Escape') {
+        if (lockedRef.current) { e.preventDefault(); return; }
+        e.preventDefault();
+        closeRef.current?.();
+        return;
+      }
+      if (e.key !== 'Tab') return;
+      const items = focusables();
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     };
+    const timer = setTimeout(() => focusables()[0]?.focus(), 40);
     window.addEventListener('keydown', onKey);
     return () => {
+      clearTimeout(timer);
       window.removeEventListener('keydown', onKey);
       document.body.style.overflow = prevOverflow;
       document.documentElement.style.overscrollBehavior = prevOverscroll;
@@ -57,8 +74,8 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
     };
   }, []);
 
-  return (
-    <div ref={rootRef} data-zord-overlay data-zord-player-locked={locked ? 'true' : undefined} className="fixed inset-0 z-[175] flex flex-col bg-black" dir={dir}>
+    const shell = (
+    <div ref={rootRef} role="dialog" aria-modal="true" tabIndex={-1} data-zord-overlay data-zord-player-locked={locked ? 'true' : undefined} className="fixed inset-0 z-[175] flex flex-col bg-black outline-none" dir={dir}>
       <div className="flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0"
         style={{ paddingTop: 'var(--safe-top)' }}>
         {!locked && (onBack ? (
@@ -90,6 +107,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
       {children}
     </div>
   );
+  return typeof document !== 'undefined' ? createPortal(shell, document.body) : shell;
 }
 
 function formatClock(value) {
@@ -108,7 +126,7 @@ function PlayerButton({ label, onClick, children, active = false, className = ''
       onClick={onClick}
       whileTap={{ scale: 0.86 }}
       transition={{ type: 'spring', stiffness: 520, damping: 28 }}
-      className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/[0.08] bg-white/[0.055] text-white shadow-[0_8px_24px_-14px_rgba(220,20,60,.8)] transition-colors hover:bg-white/[0.12] ${active ? 'text-[#ff4057]' : ''} ${className}`}
+      className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9 border border-white/[0.08] bg-white/[0.055] text-white shadow-[0_8px_24px_-14px_rgba(220,20,60,.8)] transition-colors hover:bg-white/[0.12] ${active ? 'text-[#ff4057]' : ''} ${className}`}
     >
       {children}
     </motion.button>
@@ -124,7 +142,7 @@ function SeekBadge({ forward, seconds }) {
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', episodeNumber = null }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false }) {
   const { t } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
@@ -145,6 +163,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [fullscreen, setFullscreen] = useState(false);
   const [pip, setPip] = useState(false);
   const [seekFx, setSeekFx] = useState(null);
+  const [endCard, setEndCard] = useState(null); // { next: boolean }
+  const [endCountdown, setEndCountdown] = useState(10);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
+  const autoNext = (() => { try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; } })();
   const playerRef = useRef(null);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
@@ -168,6 +190,34 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   onRetryRef.current = onRetry;
 
   useEffect(() => { autoRecoverRef.current = 0; }, [workKey, episodeNumber]);
+
+  // End card: a real finish (not the 92% watched threshold) gets a
+  // 10-second next-episode prompt. Auto advances only when the viewer has the
+  // existing Auto setting on; otherwise Play now / Cancel are explicit.
+  useEffect(() => {
+    if (!endCard?.next || !autoNext || !onNextEpisode) return undefined;
+    if (endCountdown <= 0) { onNextEpisode(); setEndCard(null); return undefined; }
+    const timer = setTimeout(() => setEndCountdown((n) => n - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [endCard, endCountdown, autoNext, onNextEpisode]);
+
+  // Keyboard control inside the full-screen player. Shift+N / Shift+P match
+  // the page player's next/previous shortcuts; arrows seek 10 seconds.
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || document.activeElement?.isContentEditable) return;
+      if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-10); }
+      else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(10); }
+      else if (e.key === ' ' && !e.shiftKey) { e.preventDefault(); togglePlay(); }
+      else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
+      else if (e.key.toLowerCase() === 'm') { e.preventDefault(); toggleMute(); }
+      else if (e.shiftKey && e.key.toLowerCase() === 'n' && hasNext) { e.preventDefault(); onNextEpisode?.(); }
+      else if (e.shiftKey && e.key.toLowerCase() === 'p' && hasPrev) { e.preventDefault(); onPrevEpisode?.(); }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode]);
 
   useEffect(() => {
     const el = ref.current;
@@ -211,6 +261,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       if (cancelled) return;
       setLoading(false);
       setError(message);
+      logPlaybackFailure({
+        malId: workKey,
+        episode: episodeNumber,
+        source: media.currentServerKey || media.pageUrl || media.url,
+        error: message,
+      });
       if (!failedOnceRef.current) {
         failedOnceRef.current = true;
         recover();
@@ -218,7 +274,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     };
     const tryPlay = () => {
       if (cancelled) return;
-      el.play().then(() => setPaused(false)).catch(() => setPaused(true));
+      el.play().then(() => { setPaused(false); setAutoplayMuted(false); }).catch(() => {
+        // Browsers often block audible autoplay. Try muted autoplay and show
+        // an explicit Unmute prompt instead of silently parking at 0:00.
+        el.muted = true;
+        el.play().then(() => { setPaused(false); setMuted(true); setAutoplayMuted(true); }).catch(() => setPaused(true));
+      });
     };
     const finish = () => {
       if (completed) return;
@@ -248,9 +309,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
         lastProgressAt = Date.now();
       }
       const now = Date.now();
-      if (now - lastSaved >= 5000) { lastSaved = now; onProgressRef.current?.(el.currentTime, d); }
+      if (!completed && now - lastSaved >= 5000) { lastSaved = now; onProgressRef.current?.(el.currentTime, d); }
       // The last ~90 seconds of a normal episode are its ending/credits.
-      if (el.currentTime / d >= 0.92 || (d > 300 && el.currentTime >= d - 90)) finish();
+      if (el.currentTime / d >= 0.90 || (d > 300 && el.currentTime >= d - 90)) finish();
     };
     // A stalled segment (expired token / dead CDN) stops timeupdate forever.
     // Detect it and refresh the source instead of leaving a frozen frame.
@@ -264,7 +325,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
         recover();
       }
     }, 5000);
-    const onEnded = () => finish();
+    const onEnded = () => {
+      finish();
+      if (!cancelled) { setEndCard({ next: Boolean(hasNext) }); setEndCountdown(10); }
+    };
     const onVideoError = () => fail(t('smartSource.cannotPlayLinkInApp'));
     const onPlay = () => { setPaused(false); markReady(); };
     const onPause = () => setPaused(true);
@@ -335,7 +399,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       hls?.destroy();
       if (hlsRef.current === hls) hlsRef.current = null;
     };
-  }, [media, initialTime, isHls, reloadKey, t, workKey, episodeNumber]);
+  }, [media, initialTime, isHls, reloadKey, t, workKey, episodeNumber, hasNext]);
 
   // Anime4up embeds WebVTT tracks in the stream page. Fetch through the
   // CORS relay and turn them into blob tracks so the native player can show
@@ -615,6 +679,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 className="h-9 px-4 rounded-xl text-white text-xs font-black" style={{ background: ACCENT }}>
                 {t('smartSource.retry')}
               </button>
+              {onServerFailed && (
+                <button type="button" onClick={() => { setError(''); setLoading(true); onServerFailed(); }}
+                  className="h-9 px-4 rounded-xl text-white/85 text-xs font-bold bg-white/10 border border-white/15">
+                  {t('smartSource.tryAnotherServer')}
+                </button>
+              )}
               {onOpenSource && (
                 <button type="button" onClick={onOpenSource}
                   className="h-9 px-4 rounded-xl text-white/85 text-xs font-bold bg-white/10 border border-white/15">
@@ -697,6 +767,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 )}
               </AnimatePresence>
 
+              {autoplayMuted && !loading && !paused && (
+                <button type="button" onClick={() => { const el = ref.current; if (el) { el.muted = false; setMuted(false); } setAutoplayMuted(false); }}
+                  className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-4 py-2 text-[11px] font-black text-white backdrop-blur">
+                  {t('videoPlayer.unmute')}
+                </button>
+              )}
+
               <AnimatePresence>
                 {!loading && paused && (
                   <motion.button
@@ -750,7 +827,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                         />
                       </div>
 
-                      <div className="flex items-center gap-1 sm:gap-1.5">
+                      <div className="flex flex-wrap items-center gap-1 gap-y-1.5 sm:gap-1.5">
                         <PlayerButton
                           label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
                           onClick={togglePlay}
@@ -766,11 +843,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                         <PlayerButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}>
                           <SeekBadge forward seconds={10} />
                         </PlayerButton>
+                        <PlayerButton label={t('videoPlayer.previous')} onClick={() => onPrevEpisode?.()} active={hasPrev} className={!hasPrev ? 'opacity-35' : ''}>
+                          <SkipBack size={17} />
+                        </PlayerButton>
+                        <PlayerButton label={t('videoPlayer.next')} onClick={() => onNextEpisode?.()} active={hasNext} className={!hasNext ? 'opacity-35' : ''}>
+                          <SkipForward size={17} />
+                        </PlayerButton>
                         <span className="ms-0.5 flex-shrink-0 rounded-md border border-white/10 bg-white/[0.055] px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/80" dir="ltr">
                           {formatClock(now)}<span className="mx-0.5 text-white/25">/</span>{formatClock(total)}
                         </span>
 
-                        <div className="flex-1" />
+                        <div className="hidden flex-1 sm:block" />
 
                         <div className="hidden items-center gap-1 sm:flex">
                           <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute}>
@@ -812,6 +895,40 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                   </motion.div>
                 )}
               </AnimatePresence>
+
+              {endCard && (
+                <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
+                  <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#111216] p-5 text-center shadow-2xl" dir="auto">
+                    {endCard.next ? (
+                      <>
+                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">{t('smartSource.upNext')}</p>
+                        <p className="mt-2 text-lg font-black text-white">{t('episodeList.episodeLabel', { n: Number(episodeNumber) + 1 })}</p>
+                        {autoNext ? <p className="mt-1 text-[11px] font-bold text-white/55">{t('smartSource.autoNextIn', { n: endCountdown })}</p> : null}
+                        <div className="mt-4 flex gap-2">
+                          <button type="button" onClick={() => { onNextEpisode?.(); setEndCard(null); }}
+                            className="h-11 flex-1 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                            {t('smartSource.playNow')}
+                          </button>
+                          <button type="button" onClick={() => setEndCard(null)}
+                            className="h-11 flex-1 rounded-xl border border-white/15 bg-white/[0.06] text-xs font-black text-white/75">
+                            {t('smartSource.cancel')}
+                          </button>
+                        </div>
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2 size={28} className="mx-auto text-emerald-400" />
+                        <p className="mt-2 text-base font-black text-white">{t('smartSource.allCaughtUp')}</p>
+                        <p className="mt-1 text-[11px] text-white/50">{t('smartSource.allCaughtUpHint')}</p>
+                        <button type="button" onClick={onClose}
+                          className="mt-4 h-11 w-full rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                          {t('smartSource.backToWork')}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              )}
 
               {loading && (
                 <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-3 bg-black/55">
@@ -905,23 +1022,55 @@ function SmartEmbed({ media, onClose, onBack, title }) {
   );
 }
 
-function SmartExternal({ media, onClose, onBack, title, target }) {
+function SmartExternal({ media, onClose, onBack, title, target, sourceName = '', officialLinks = [], onRetry = null }) {
   const { t } = useLang();
+  const fallbackKind = media?.searchFallback ? 'search' : 'episode';
+  const sourceLabel = sourceName || t('smartSource.sourceWord');
+  const primaryLabel = fallbackKind === 'search'
+    ? t('smartSource.openSourceSearchNamed', { source: sourceLabel })
+    : t('smartSource.openEpisodeOnSource', { source: sourceLabel });
+  const official = (Array.isArray(officialLinks) ? officialLinks : []).filter((link) => link?.url).slice(0, 3);
+  const youtubeQuery = encodeURIComponent(`${title || ''} ${target != null ? `episode ${target}` : ''}`.trim());
   return (
     <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={onBack}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.cannotPlayInAppSubtitle') })) onClose?.(); }}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
-        <div className="max-w-sm text-center">
-          <ExternalLink size={28} className="mx-auto mb-3 text-white/50" />
-          <p className="text-sm font-bold text-white">{t('smartSource.cannotOpenEpisodeInApp')}</p>
-          <p className="text-[11px] text-white/40 mt-2 leading-relaxed">
-            {target != null ? t('smartSource.linkPinnedToEpisode', { n: target }) : ''}{t('smartSource.openInBrowserThenReturn')}
+        <div className="w-full max-w-sm text-center">
+          <ExternalLink size={30} className="mx-auto mb-3 text-white/50" />
+          <p className="text-sm font-black text-white">
+            {fallbackKind === 'search' ? t('smartSource.searchFallbackTitle') : t('smartSource.episodeFallbackTitle')}
           </p>
+          <p className="text-[11px] text-white/45 mt-2 leading-relaxed">
+            {fallbackKind === 'search' ? t('smartSource.searchFallbackHint') : t('smartSource.episodeFallbackHint')}
+          </p>
+          {target != null ? (
+            <p className="mt-2 text-[10px] font-bold text-white/30">{t('smartSource.linkPinnedToEpisode', { n: target })}</p>
+          ) : null}
           <a href={media.url} target="_blank" rel="noreferrer"
-            className="mt-4 inline-flex items-center gap-2 h-10 px-4 rounded-xl text-xs font-black text-white"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 h-11 px-4 rounded-xl text-xs font-black text-white"
             style={{ background: ACCENT }}>
-            <ExternalLink size={14} /> {t('smartSource.openInBrowser')}
+            <ExternalLink size={15} /> {primaryLabel}
           </a>
+          {onRetry ? (
+            <button type="button" onClick={onRetry}
+              className="mt-2 inline-flex w-full items-center justify-center gap-2 h-10 px-4 rounded-xl border border-white/15 bg-white/[0.06] text-[11px] font-black text-white/80">
+              <RotateCcw size={14} /> {t('smartSource.retryInApp')}
+            </button>
+          ) : null}
+          <div className="mt-3 flex flex-wrap justify-center gap-1.5">
+            {official.map((link) => (
+              <a key={link.id || link.url} href={link.url} target="_blank" rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[10px] font-bold text-white/65">
+                {link.label || link.site || 'Official'}
+              </a>
+            ))}
+            {youtubeQuery ? (
+              <a href={`https://www.youtube.com/results?search_query=${youtubeQuery}`} target="_blank" rel="noreferrer"
+                className="inline-flex h-8 items-center gap-1 rounded-lg border border-white/10 bg-white/[0.04] px-2.5 text-[10px] font-bold text-white/65">
+                <Search size={11} /> YouTube
+              </a>
+            ) : null}
+          </div>
         </div>
       </div>
     </StageShell>
@@ -973,7 +1122,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, onClose, onFallback, onComplete, onLangChange }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, episodeTotal = 0, officialLinks = [], onEpisodeNavigate = null, onClose, onComplete, onLangChange }) {
   const { t } = useLang();
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
@@ -1039,10 +1188,24 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [preferLang, onLangChange]);
 
   const isManga = kind !== 'anime';
-  const searchUrl = useMemo(() => (activeSource ? activeSource.url(title) : ''), [activeSource, title]);
+  const goEpisode = useCallback((n) => {
+    if (!n || n < 1 || !onEpisodeNavigate) return;
+    onEpisodeNavigate(n);
+  }, [onEpisodeNavigate]);
+  const targetNum = Number(target) || 0;
+  const totalForNav = Math.max(Number(episodeTotal) || 0, targetNum, chapters.length || 0);
+  const hasPrevEpisode = targetNum > 1;
+  const hasNextEpisode = totalForNav > 0 ? targetNum < totalForNav : targetNum > 0;
+
   const sourceList = useMemo(() => (sources.length ? sources : (source ? [source] : [])), [sources, source]);
   const sourceKey = sourceList.map((item) => item.key).join(',');
+  const titlesKey = useMemo(() => (Array.isArray(titles) ? titles.join('\u0001') : ''), [titles]);
   const shownMedia = useMemo(() => sourcePlayerMedia(media, activeSource), [media, activeSource]);
+  const sourceSearchUrl = useMemo(() => {
+    const src = activeSource || sourceList[0];
+    if (!src) return '';
+    try { return src.url?.(title) || src.base || ''; } catch { return src.base || ''; }
+  }, [activeSource, sourceList, title]);
 
   const markComplete = useCallback((number) => {
     const n = number ?? target;
@@ -1218,7 +1381,6 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setStep('works');
     if (visible.length === 1 && visible[0].score >= 0.8) openWork(visible[0]);
     return true;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [run, activeSource, title]);
 
   const openWork = useCallback(async (work) => {
@@ -1361,6 +1523,18 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       });
       if (!alive.current) return;
       if (!result) {
+        const src = sourceList[0];
+        let url = '';
+        try { url = src?.url?.(title) || src?.base || ''; } catch { url = src?.base || ''; }
+        if (url) {
+          setActiveSource(src);
+          setWorks([]);
+          setChapters(knownChaptersRef.current || []);
+          setChapterIndex(-1);
+          setMedia({ kind: 'external', url, pageUrl: url, searchFallback: true, source: src?.key || '' });
+          setStep('media');
+          return true;
+        }
         setAutoError(t('smartSource.noOpenableVersionFound'));
         return false;
       }
@@ -1395,7 +1569,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (!alive.current) return;
       setAutoLoading(false);
       setAutoError((prev) => prev || t('smartSource.autoTimeout'));
-    }, 30000);
+    }, 20000);
     return () => window.clearTimeout(id);
   }, [autoLoading, t]);
 
@@ -1439,7 +1613,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       last = now;
       const elapsed = watchedMs / 1000;
       saveEpisodeProgress(elapsed, duration);
-      if (!done && elapsed >= duration * 0.92) { done = true; markComplete(target); }
+      if (!done && elapsed >= duration * 0.90) { done = true; markComplete(target); }
     };
     tick();
     const id = setInterval(tick, 15000);
@@ -1469,8 +1643,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       autoAbortRef.current?.abort();
       autoAbortRef.current = null;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, sourceKey, title, kind, auto, target, chapterUrl, preferLang]);
+  }, [open, sourceKey, title, titlesKey, kind, auto, target, chapterUrl, preferLang]);
 
 
   useEffect(() => { if (!open) { setReader(null); setMedia(null); } }, [open]);
@@ -1560,7 +1733,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return <SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} />;
     }
     if (shownMedia.kind === 'external') {
-      return <SmartExternal media={shownMedia} title={mediaTitle} target={target} onBack={back} onClose={onClose} />;
+      return <SmartExternal media={shownMedia} title={mediaTitle} target={target}
+        sourceName={activeSource?.name || shownMedia.source || ''}
+        officialLinks={officialLinks}
+        onRetry={auto ? () => resolveAuto() : null}
+        onBack={back} onClose={onClose} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
       workKey={String(malId || title || '')} episodeNumber={Number(target) || null}
@@ -1570,16 +1747,19 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       serverError={serverError}
       onServerFailed={onServerFailed}
       onProgress={saveEpisodeProgress} onComplete={() => markComplete(target)}
+      onPrevEpisode={() => goEpisode(targetNum - 1)} onNextEpisode={() => goEpisode(targetNum + 1)}
+      hasPrev={hasPrevEpisode} hasNext={hasNextEpisode} episodeTotal={totalForNav}
       onOpenSource={shownMedia.pageUrl && shownMedia.pageUrl !== shownMedia.url ? () => {
         const pageUrl = shownMedia.pageUrl;
         setMedia(canFocus(pageUrl)
           ? { kind: 'focus', url: pageUrl, pageUrl, focusOffset: activeSource?.focusOffset || 0 }
           : { kind: 'external', url: pageUrl, pageUrl });
       } : null}
-      onRetry={chapters[chapterIndex] ? (at = 0) => {
+      onRetry={(at = 0) => {
         resumeRef.current = { ...resumeRef.current, time: Number(at) || 0 };
-        loadChapter(chapters[chapterIndex], chapterIndex);
-      } : null}
+        if (chapters[chapterIndex]) loadChapter(chapters[chapterIndex], chapterIndex);
+        else resolveAuto();
+      }}
       initialTime={resumeRef.current.time}
       langButton={onLangChange ? (
         <button onClick={() => switchLang()} aria-label={preferLang === 'ar' ? t('smartSource.switchToEnglish') : t('smartSource.switchToArabic')}
@@ -1626,6 +1806,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
                 className="text-left"
               />
               <button onClick={() => setShowManual(true)} className="h-9 px-3 rounded-lg bg-white/10 text-white text-[11px] font-bold flex items-center gap-1"><Link2 size={13} /> {t('smartSource.pasteLink')}</button>
+              {sourceSearchUrl ? (
+                <a href={sourceSearchUrl} target="_blank" rel="noreferrer" className="h-9 px-3 rounded-lg bg-white/10 text-white text-[11px] font-bold flex items-center gap-1">
+                  <ExternalLink size={13} /> {t('smartSource.openSourceSearch')}
+                </a>
+              ) : null}
             </div>
           </div>
         )}
@@ -1653,7 +1838,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
                 className="w-full h-10 rounded-xl bg-white/[0.05] border border-white/10 pr-9 pl-3 text-xs text-white placeholder:text-white/25 outline-none focus:border-white/25" />
             </div>
             <div className="grid grid-cols-2 gap-1.5">
-              {visible.map((c, i) => (
+              {visible.map((c) => (
                 <button key={c.url} onClick={() => loadChapter(c, chapters.indexOf(c))}
                   className={`h-10 rounded-lg px-2 text-[11px] font-bold border text-right truncate ${chapters[chapterIndex]?.url === c.url ? 'border-white/30 text-white bg-white/10' : 'border-white/[0.07] bg-white/[0.035] text-white/70'}`}>
                   {c.label}

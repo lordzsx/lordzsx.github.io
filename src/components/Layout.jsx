@@ -24,7 +24,7 @@ export default function Layout() {
   // padding from Layout — the page handles its own back button + insets).
   const mainClass = layout.isFullscreen
     ? 'min-h-dvh'
-    : 'min-h-dvh lg:mr-16 xl:mr-20 pt-header-safe pb-nav-safe';
+    : 'min-h-dvh pt-header-safe pb-nav-safe';
 
   return (
     <div className="min-h-dvh bg-background font-cairo">

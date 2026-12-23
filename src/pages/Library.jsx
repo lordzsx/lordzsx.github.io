@@ -17,11 +17,11 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '../lib/workId';
+import { isMovieItem } from '../lib/movieMeta';
+import { toast } from '@/components/ui/use-toast';
 
 const ANIME_STATUSES = ['الكل', 'يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
 const MANGA_STATUSES = ['الكل', 'يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
-// "All" view merges anime + manga into one status bar using shared buckets.
-const ALL_STATUSES = ['الكل', 'يشاهد/يقرأ', 'مكتمل', 'لاحقاً', 'معلّق', 'متروك', 'قريباً', 'المفضلة', 'الإشعارات'];
 
 const WATCHING = ['يشاهد حالياً', 'يقرأ حالياً'];
 const PLAN = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
@@ -222,13 +222,44 @@ export default function Library() {
     () => getSection('manga').map(i => ({ ...i, section: 'manga' })),
     [libVersion],
   );
-  const allItems = section === 'anime' ? animeItems : mangaItems;
-
   const favorites = useMemo(() => getFavorites(), [libVersion]);
   const favoriteKeys = useMemo(
     () => new Set(favorites.map(f => `${f.type}:${String(f.originalId || '').replace(/^mal_/, '')}`)),
     [favorites],
   );
+  // A favourite is a standalone relationship, not a library status. Build a
+  // minimal card for every favourite that has no library row so the Favorites
+  // tab can show it (and its count) immediately after favouriting.
+  const favoriteOnly = useMemo(() => {
+    const libraryKeys = new Set([...animeItems, ...mangaItems].map(i => `${i.section}:${String(i.malId)}`));
+    const build = (type) => favorites
+      .filter(f => f.type === type)
+      .map(f => {
+        const malId = String(f.originalId || f.malId || f.mal_id || '').replace(/^mal_/, '');
+        return malId && !libraryKeys.has(`${type}:${malId}`) ? {
+          id: f.id || `fav_${type}_${malId}`,
+          malId,
+          title: f.title || '',
+          imageUrl: f.imageUrl || '',
+          score: f.score || null,
+          genre: f.genre || '',
+          type: f.type === 'manga' ? 'مانجا' : 'تلفاز',
+          status: '',
+          section: type,
+          favoriteOnly: true,
+        } : null;
+      })
+      .filter(Boolean);
+    return { anime: build('anime'), manga: build('manga') };
+  }, [favorites, animeItems, mangaItems]);
+
+  const baseItems = section === 'anime' ? animeItems : mangaItems;
+  // The Favorites tab must show favourites that were never added to the
+  // library. Other tabs keep the library-only list (and its semantics).
+  const allItems = activeTab === 'المفضلة'
+    ? [...baseItems, ...favoriteOnly[section]]
+    : baseItems;
+
   // Only the genres/tags that exist in the current section (anime and manga are separate)
   const libGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
 
@@ -238,13 +269,16 @@ export default function Library() {
     statusesForSection.forEach(label => { counts[label] = 0; });
     // One pass over the library instead of one filter per tab. This keeps the
     // 5,000-item case responsive (the old favorites.some() was O(n × tabs × favs)).
-    for (const item of allItems) {
+    for (const item of (section === 'anime' ? animeItems : mangaItems)) {
       for (const label of statusesForSection) {
         if (statusMatch(label, item, favoriteKeys)) counts[label] += 1;
       }
     }
+    // Favourites are independent of library membership: count every visible
+    // favourite for this section, including ones with no library row.
+    counts['المفضلة'] = favorites.filter(f => f.type === section).length;
     return counts;
-  }, [allItems, favoriteKeys, section]);
+  }, [animeItems, mangaItems, favoriteKeys, favorites, section]);
 
   const availableTypes = useMemo(
     () => Array.from(new Set(allItems.map(i => i.type).filter(Boolean))),
@@ -345,6 +379,13 @@ export default function Library() {
   };
 
 
+  // A film already saved in the library must use the standalone film page,
+  // not the series work page that AnimeDetail would otherwise redirect from.
+  const openLibraryItem = (item, section) => {
+    if (!item?.malId) return;
+    navigate(isMovieItem(item) ? `/movies/${item.malId}` : detailPathFor(section, item.malId));
+  };
+
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
 
@@ -357,8 +398,8 @@ export default function Library() {
         {/* Unified section switch: All / Anime / Manga */}
         <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1">
           {[
-            { key: 'anime', label: t('library.tab.anime'), icon: Tv, count: animeItems.length },
-            { key: 'manga', label: t('library.tab.manga'), icon: BookOpen, count: mangaItems.length },
+            { key: 'anime', label: t('library.tab.anime'), icon: Tv, count: animeItems.length + favoriteOnly.anime.length },
+            { key: 'manga', label: t('library.tab.manga'), icon: BookOpen, count: mangaItems.length + favoriteOnly.manga.length },
           ].map(t => {
             const Icon = t.icon;
             const active = section === t.key;
@@ -476,8 +517,8 @@ export default function Library() {
                     selectionMode={selectionMode}
                     selectedIds={selectedIds}
                     onSelect={handleSelect}
-                    onClick={(item) => item.malId && navigate(detailPathFor(item.section || groupSection, item.malId))}
-                    onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section || groupSection); setRefresh(r => r + 1); }}
+                    onClick={(item) => openLibraryItem(item, item.section || groupSection)}
+                    onFavorite={(item) => { const next = toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section || groupSection); toast({ title: next ? t('library.toast.favoriteAdded') : t('library.toast.favoriteRemoved') }); setRefresh(r => r + 1); }}
                     onLongPress={(item) => { setSelectionMode(true); handleSelect(item.id); }}
                   />
                 );
@@ -493,8 +534,8 @@ export default function Library() {
                   selectionMode={selectionMode}
                   selected={selectedIds.includes(item.id)}
                   onSelect={handleSelect}
-                  onClick={() => item.malId && navigate(detailPathFor(item.section, item.malId))}
-                  onFavorite={() => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section); setRefresh(r => r + 1); }}
+                  onClick={() => openLibraryItem(item, item.section)}
+                  onFavorite={() => { const next = toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section); toast({ title: next ? t('library.toast.favoriteAdded') : t('library.toast.favoriteRemoved') }); setRefresh(r => r + 1); }}
                   onLongPress={() => { setSelectionMode(true); handleSelect(item.id); }}
                 />
               );

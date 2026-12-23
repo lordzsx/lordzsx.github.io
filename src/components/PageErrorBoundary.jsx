@@ -1,6 +1,7 @@
 import { Component } from 'react';
 import { AlertTriangle, Copy, Check } from 'lucide-react';
 import { getLang, dirFor, STRINGS } from '../lib/i18n';
+import AutoRetry from './AutoRetry';
 
 // Class component: can't use the useLang() hook, so this reads the
 // current language directly (same STRINGS dictionary, same fallback rule).
@@ -28,7 +29,6 @@ export default class PageErrorBoundary extends Component {
 
   componentDidCatch(error, info) {
     this.setState({ info });
-    // eslint-disable-next-line no-console
     console.error('[PageErrorBoundary]', error, info?.componentStack);
   }
 

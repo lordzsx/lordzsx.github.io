@@ -4,7 +4,8 @@ import { jikanGet } from '../lib/jikan';
 import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
 import ImageViewer from '@/components/ImageViewer';
-import { ArrowRight, Eye, EyeOff, Sword, User, Mic } from 'lucide-react';
+import { ArrowRight, Cake, Droplets, Eye, EyeOff, Flag, Mic, Ruler, Scale, Shield, Sword, User, UserRound } from 'lucide-react';
+import { parseCharacterStats } from '../lib/characterProfile';
 import { useLang } from '../lib/i18n';
 
 export default function CharacterDetail() {
@@ -78,6 +79,7 @@ export default function CharacterDetail() {
 
   // Parse about for abilities/stats keywords
   const aboutText = arabicAbout || char.about || '';
+  const stats = parseCharacterStats(aboutText);
 
   const gallery = [...new Set([...(pics.length ? [...pics].reverse() : []), char.images?.jpg?.image_url].filter(Boolean))];
 
@@ -136,6 +138,35 @@ export default function CharacterDetail() {
             <span>{t('characterDetail.fans')}</span>
           </div>
         )}
+
+        {(() => {
+          const rows = [
+            stats.age && { Icon: UserRound, label: t('characterDetail.age'), value: stats.age },
+            stats.height && { Icon: Ruler, label: t('characterDetail.height'), value: stats.height },
+            stats.weight && { Icon: Scale, label: t('characterDetail.weight'), value: stats.weight },
+            stats.birthday && { Icon: Cake, label: t('characterDetail.birthday'), value: stats.birthday },
+            stats.bloodType && { Icon: Droplets, label: t('characterDetail.bloodType'), value: stats.bloodType },
+            stats.affiliation && { Icon: Flag, label: t('characterDetail.affiliation'), value: stats.affiliation },
+            stats.occupation && { Icon: Shield, label: t('characterDetail.occupation'), value: stats.occupation },
+          ].filter(Boolean);
+          if (!rows.length) return null;
+          return (
+            <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+              <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.data')}</p>
+              <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {rows.map(({ Icon, label, value }) => (
+                  <div key={label} className="flex min-w-0 items-start gap-2 rounded-xl bg-muted/20 px-3 py-2">
+                    <Icon size={12} className="mt-0.5 shrink-0 text-red-400" />
+                    <div className="min-w-0">
+                      <dt className="text-[9px] font-bold text-muted-foreground">{label}</dt>
+                      <dd className="break-words text-[11px] font-bold text-foreground/85" dir="auto">{value}</dd>
+                    </div>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          );
+        })()}
 
         {/* Work Reference */}
         {work && (

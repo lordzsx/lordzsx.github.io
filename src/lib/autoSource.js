@@ -57,8 +57,15 @@ async function fetchJson(url, timeout = 12000) {
   }
 }
 
+function seasonOf(text) {
+  const value = String(text || '').toLowerCase();
+  const match = value.match(/\b(?:season|part)\s*(\d+)\b/) || value.match(/\b(\d+)(?:st|nd|rd|th)\s+season\b/);
+  return match ? Number(match[1]) : null;
+}
+
 function rankWorks(works, titles) {
   const wanted = (Array.isArray(titles) ? titles : [titles]).filter(Boolean);
+  const wantedSeason = wanted.map(seasonOf).find((n) => n != null) ?? null;
   const slugify = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9\u0600-\u06FF]+/g, '-').replace(/^-|-$/g, '');
   const wantedSlugs = wanted.map(slugify).filter(Boolean);
   const slugOf = (url) => {
@@ -79,10 +86,14 @@ function rankWorks(works, titles) {
       // main work the user asked for.
       const sideStory = /\(\s*(?:0*\d+|side|special|extra|omake)\s*\)/i.test(work.title || '')
         && !wanted.some((title) => /\(\s*0*\d+\s*\)/.test(title));
+      const workSeason = seasonOf(work.title);
+      const seasonBoost = wantedSeason == null ? 0
+        : workSeason === wantedSeason ? 0.06
+          : workSeason == null && wantedSeason > 1 ? -0.15 : -0.25;
       return {
         ...work,
         score,
-        scoreAdjust: (exactSlug ? 0.08 : 0) - Math.min(0.05, bestWords * 0.008) - (sideStory ? 0.2 : 0),
+        scoreAdjust: (exactSlug ? 0.08 : 0) + seasonBoost - Math.min(0.05, bestWords * 0.008) - (sideStory ? 0.2 : 0),
       };
     })
     .filter((work) => work.url && !isBlocked(work))
@@ -279,27 +290,41 @@ async function chaptersFor(source, work, kind, target, onStatus, signal = null) 
   let html = await smartPage(pageUrl, withSignal(source.workPageOpts, signal));
   let chapters = findChapters(html, pageUrl, kind);
   const allUrl = findAllChaptersUrl(html, pageUrl);
-  if (allUrl && (wantAll || chapters.length < 80)) {
+  if (allUrl && kind !== 'anime' && (wantAll || chapters.length < 80)) {
     try {
       const allHtml = await smartPage(allUrl, withSignal(source.workPageOpts, signal));
       const all = findChapters(allHtml, allUrl, kind);
-      const seen = new Set(chapters.map((chapter) => chapter.url));
-      chapters = [...chapters, ...all.filter((chapter) => !seen.has(chapter.url))];
+      const seen = new Map(chapters.map((chapter) => [chapter.url, chapter]));
+      for (const chapter of all) {
+        const prev = seen.get(chapter.url);
+        if (!prev) { chapters.push(chapter); seen.set(chapter.url, chapter); }
+        else if (prev.number == null && chapter.number != null) Object.assign(prev, chapter);
+      }
       pageUrl = allUrl;
       html = allHtml;
     } catch { /* keep the work page list */ }
   }
 
   let next = findNextPage(html, pageUrl);
-  const maxPages = wantAll ? Math.min(source.maxWorkPages || 12, 12) : 4;
+  const knownNumbers = chapters.map((c) => c.number).filter((n) => Number.isFinite(n));
+  const latest = knownNumbers.length ? Math.max(...knownNumbers) : 0;
+  const perPage = Math.max(knownNumbers.length, 20);
+  const neededPages = wantAll ? 12 : Math.ceil((latest - wanted + 1) / perPage) + 1;
+  const maxPages = Math.min(source.maxWorkPages || 12, Math.max(4, neededPages));
   for (let i = 0; i < maxPages && next && (wantAll || !chapters.some((c) => c.number === wanted)); i += 1) {
     onStatus?.('أكمل قراءة قائمة الفصول…');
     pageUrl = next;
     html = await smartPage(pageUrl, withSignal(source.workPageOpts, signal));
     const more = findChapters(html, pageUrl, kind);
-    const seen = new Set(chapters.map((c) => c.url));
+    const seen = new Map(chapters.map((c) => [c.url, c]));
     const before = chapters.length;
-    chapters = [...chapters, ...more.filter((c) => !seen.has(c.url))];
+    for (const chapter of more) {
+      const prev = seen.get(chapter.url);
+      if (!prev) { chapters.push(chapter); seen.set(chapter.url, chapter); }
+      // The first page can link the first episode as a generic "watch now"
+      // card with no number; a later page has the same URL with the number.
+      else if (prev.number == null && chapter.number != null) Object.assign(prev, chapter);
+    }
     next = findNextPage(html, pageUrl);
     if (wantAll && chapters.length === before) break;
   }
@@ -322,11 +347,11 @@ function chooseChapter(chapters, target) {
 }
 
 async function mediaFor(source, chapter, kind = 'manga', signal = null) {
-  // Anime4up episodes are resolved from MAL id + episode number before this
-  // point. Its episode pages cannot be framed, so there is no useful page to
-  // fall back to here; the caller keeps the clean "no direct server" state.
+  // Anime4up's direct VnxPlayer route is tried before this point. When it has
+  // no mapping for the work, the episode page still exists; hand it to the
+  // explicit open-on-source fallback instead of dropping the whole result.
   if (kind === 'anime' && source.key === 'anime4up') {
-    return { kind: 'none' };
+    return { kind: 'external', url: chapter.url, pageUrl: chapter.url, source: 'anime4up', episodeFallback: true };
   }
   const opts = source.chapterPageOpts || {};
   const html = await smartPage(chapter.url, withSignal(opts, signal));
@@ -369,7 +394,28 @@ async function searchWorksWithRetry(source, title, wantedTitles = [title], signa
 }
 
 function titleCandidates(title, titles = []) {
-  return [...new Set([title, ...titles].map((item) => String(item || '').trim()).filter(Boolean))].slice(0, 8);
+  const raw = [title, ...titles].map((item) => String(item || '').trim()).filter(Boolean);
+  const variants = [];
+  const add = (value) => {
+    const text = String(value || '').replace(/\s+/g, ' ').trim();
+    if (text.length > 1 && !variants.includes(text)) variants.push(text);
+  };
+  // Exact titles first, in the caller's order. Stripped variants come after
+  // them so a season-1 base title cannot win before the season-2 synonym.
+  for (const item of raw) add(item);
+  for (const item of raw) {
+    // Source search engines often miss the long marketing subtitle. Try the
+    // clean base title and a few progressively shorter forms as well.
+    add(item.replace(/\s*[\(\[].*?[\)\]]\s*/g, ' '));
+    add(item.replace(/[×✕]/g, 'x').replace(/[^\p{L}\p{N}\s]/gu, ' '));
+    add(item.split(/\s*[:–—]\s*|\s+-\s+/)[0]);
+    add(item.replace(/\b(?:season|part)\s*\d+\b/ig, ' ').replace(/\b\d+(?:st|nd|rd|th)\s+season\b/ig, ' '));
+    add(item.replace(/\b(?:the\s+)?final\s+season\b/ig, ' '));
+    add(item.replace(/\b(?:sub|dub|english|arabic)\b/ig, ' '));
+    add(item.split(/\s+/).slice(0, 4).join(' '));
+    add(item.split(/\s+/).slice(0, 3).join(' '));
+  }
+  return variants.slice(0, 12);
 }
 
 /** Search engines such as Mgeko only autocomplete a short prefix. */
@@ -400,13 +446,14 @@ async function searchAnyTitle(source, candidates, signal = null) {
   const matchScore = (work) => (work?.score || 0) + (work?.scoreAdjust || 0);
   for (const candidate of candidatesFor(source, candidates)) {
     try {
-      const works = await searchWorksWithRetry(source, candidate, candidates, signal);
+      const works = await searchWorksWithRetry(source, candidate, [candidate, ...candidates], signal);
       if (works.length && matchScore(works[0]) > bestScore) {
         best = works;
         bestScore = matchScore(works[0]);
-        // A strong match is enough; keep the short query fallback for sites
-        // such as Mgeko where the full autocomplete string finds nothing.
-        if (bestScore >= 0.84) break;
+        // A near-exact match is enough; keep trying shorter/variant queries
+        // until then. Breaking at 0.84 used to lock onto season 1 when the
+        // viewer asked for season 2 (the season word is ignored by the scorer).
+        if (bestScore >= 0.94) break;
       }
     } catch (error) { lastError = error; }
   }
@@ -494,13 +541,28 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
 
   if (!ordered.length) return null;
 
-  // The caller may already know the source's episode URLs. If the direct
-  // stream resolve failed and Anime4up is the only real source, return the
-  // clean "unavailable" result instead of reopening its unframeable page.
-  if (kind === 'anime' && knownChapters.length) {
-    const source = ordered.find((item) => item.key === 'anime4up');
-    const chapter = chooseChapter(knownChapters, target);
-    if (source && chapter && ordered.every((item) => item.key === 'anime4up')) return null;
+  // The detail page often already knows the exact episode/chapter URL from its
+  // catalogue scan. Use it before any search: this survives a rate-limited or
+  // temporarily broken source search page and opens the episode immediately.
+  const knownChapter = chooseChapter(knownChapters, target);
+  if (knownChapter?.url) {
+    let host = '';
+    try { host = new URL(knownChapter.url).hostname.replace(/^www\./, ''); } catch { /* ignore */ }
+    const source = ordered.find((item) => {
+      try { return new URL(item.base).hostname.replace(/^www\./, '') === host; } catch { return false; }
+    }) || ordered[0];
+    try {
+      const media = await mediaFor(source, knownChapter, kind, signal);
+      if (media && media.kind !== 'none') {
+        return {
+          source,
+          work: { url: knownChapter.url, title: title || '', score: 1 },
+          chapter: knownChapter,
+          media,
+          chapters: Array.isArray(knownChapters) ? knownChapters : [],
+        };
+      }
+    } catch { /* fall through to the normal search */ }
   }
 
   onStatus?.('جاري تجهيز الجزء المطلوب…');
@@ -541,13 +603,40 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
   });
 
   // Try the requested language first. If its sites are slow, fall back after
-  // two seconds so the episode/chapter still opens instead of hanging.
-  if (preferred.length) {
+  // two seconds so the episode/chapter still opens instead of hanging. Keep
+  // the original promise: a slow first source can still be the only one that
+  // has the work, and discarding its late answer was a dead-end for long
+  // episode lists such as Hunter x Hunter.
+  const preferredPromise = preferred.length ? searchBatch(preferred) : null;
+  if (preferredPromise) {
     const result = await Promise.race([
-      searchBatch(preferred),
+      preferredPromise,
       new Promise((resolve) => setTimeout(() => resolve(null), 2200)),
     ]);
     if (result) return result;
   }
-  return searchBatch(fallback);
+  const fallbackResult = fallback.length ? await searchBatch(fallback) : null;
+  if (fallbackResult) return fallbackResult;
+  if (preferredPromise) {
+    const late = await preferredPromise.catch(() => null);
+    if (late) return late;
+  }
+
+  // Last line of defence: never leave the viewer on a dead error screen when
+  // the source's own search page is known. The exact episode link is used when
+  // the caller already has it; otherwise the source search is one tap away.
+  const source = ordered[0];
+  if (!source) return null;
+  const known = chooseChapter(knownChapters, target);
+  let searchUrl = '';
+  try { searchUrl = source.url?.(title) || source.base || ''; } catch { searchUrl = source.base || ''; }
+  const url = known?.url || searchUrl;
+  if (!url) return null;
+  return {
+    source,
+    work: { url, title: title || '', score: 1 },
+    chapter: known || { url, number: cleanNumber(target), label: String(target ?? '') },
+    media: { kind: 'external', url, pageUrl: url, source: source.key, searchFallback: !known },
+    chapters: Array.isArray(knownChapters) ? knownChapters : [],
+  };
 }

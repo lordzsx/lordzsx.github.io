@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Sparkles, Wrench, CheckCircle2, Calendar, Tag, RefreshCw } from 'lucide-react';
 import { getPendingUpdate, markVersionSeen } from '../lib/releaseHistory';
@@ -9,13 +9,22 @@ export default function UpdatePopup() {
   const [open, setOpen] = useState(() => !!getPendingUpdate(lang));
   const [update, setUpdate] = useState(() => getPendingUpdate(lang));
   const onAuthPage = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(window.location.pathname);
+  const [playerOpen, setPlayerOpen] = useState(() => Boolean(document.querySelector('[data-zord-overlay]')));
+
+  useEffect(() => {
+    const sync = () => setPlayerOpen(Boolean(document.querySelector('[data-zord-overlay]')));
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-zord-overlay'] });
+    return () => observer.disconnect();
+  }, []);
 
   const close = () => {
     if (update) markVersionSeen(update.version);
     setOpen(false);
   };
 
-  if (!open || !update || onAuthPage) return null;
+  if (!open || !update || onAuthPage || playerOpen) return null;
 
   return (
     <AnimatePresence>

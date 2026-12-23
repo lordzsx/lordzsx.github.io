@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
@@ -12,6 +12,29 @@ export const ROW_ITEM = 'w-[112px] sm:w-[124px] xl:w-[136px] shrink-0';
 export default function HScrollRow({ children, className = '' }) {
   const ref = useRef(null);
   const { t } = useLang();
+
+  // A mouse wheel is vertical, but these rows are horizontal. Translate it
+  // while the row still has somewhere to go, then let the page scroll again
+  // at the left/right edge instead of trapping the pointer.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const onWheel = (event) => {
+      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+      if (el.scrollWidth <= el.clientWidth + 2) return;
+      const max = el.scrollWidth - el.clientWidth;
+      const pos = Math.abs(el.scrollLeft);
+      const atStart = pos <= 2;
+      const atEnd = pos >= max - 2;
+      const next = event.deltaY > 0;
+      if ((next && atEnd) || (!next && atStart)) return;
+      event.preventDefault();
+      const sign = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
+      el.scrollLeft += event.deltaY * sign;
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, []);
 
   const scroll = (dir) => {
     const el = ref.current;

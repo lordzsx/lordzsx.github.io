@@ -23,12 +23,7 @@ import CharactersTab from '@/components/work/CharactersTab';
 import { FranchiseSection, useFranchise } from '@/components/work/Franchise';
 import RelatedSections from '@/components/RelatedSections';
 import AutoRetry from '@/components/AutoRetry';
-
-const runtimeText = (value) => {
-  if (value === null || value === undefined || value === '') return '';
-  if (typeof value === 'number') return `${value} min`;
-  return String(value).replace(/\s*per ep.*$/i, '').trim();
-};
+import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
 
 const yearOf = (value) => (value ? String(value).slice(0, 4) : '');
 
@@ -120,6 +115,7 @@ export default function MovieDetail() {
           return;
         }
         setItem(data);
+        setError(false);
         setLoading(false);
         jikanGet(`/anime/${id}/relations`).then((j) => { if (on) setRelations(Array.isArray(j?.data) ? j.data : []); }).catch(() => {});
       })
@@ -145,11 +141,22 @@ export default function MovieDetail() {
           duration: null,
           aired: fallback.startDate ? { from: `${fallback.startDate.year}-01-01` } : null,
         });
+        setError(false);
         setLoading(false);
       });
 
     return () => { on = false; };
   }, [id, retry]);
+
+  // The film page must not stay on its dark skeleton if both providers hang.
+  useEffect(() => {
+    if (!loading) return undefined;
+    const timer = setTimeout(() => {
+      setLoading(false);
+      setError((current) => current || true);
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [loading]);
 
   useEffect(() => {
     let on = true;
@@ -206,7 +213,7 @@ export default function MovieDetail() {
   const backdrop = bundle?.bannerImage || image;
   const studios = (item.studios || []).map((studio) => studio.name).filter(Boolean);
   const year = item.year || yearOf(item.aired?.from);
-  const runtime = runtimeText(item.duration);
+  const runtime = movieRuntime(item.duration, lang);
   const releaseDate = item.aired?.from ? String(item.aired.from).slice(0, 10) : '';
   const originalSynopsis = item.synopsis || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
   const synopsis = lang === 'ar' && !showOriginal ? (arabicSynopsis || '') : originalSynopsis;
@@ -270,8 +277,10 @@ export default function MovieDetail() {
     if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
   };
 
+  const statusKey = movieStatusKey(item.status);
   const facts = [
     { icon: Clapperboard, label: t('movieDetail.facts.format'), value: t('movies.badge') },
+    { icon: ShieldHalf, label: t('movieDetail.facts.status'), value: statusKey ? t(statusKey) : item.status },
     { icon: CalendarDays, label: t('movieDetail.facts.release'), value: releaseDate || year },
     { icon: Clock3, label: t('movieDetail.facts.runtime'), value: runtime },
     { icon: Clapperboard, label: t('movieDetail.facts.studio'), value: studios.join(', ') },
@@ -409,8 +418,10 @@ export default function MovieDetail() {
           </section>
         )}
 
-        <section>
-          <p className="mb-3 text-xs font-bold text-red-400">{t('movieDetail.facts.title')}</p>
+        <section id="movie-data" className="rounded-2xl border border-white/5 bg-[#161616] p-4">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+            <Info size={13} /> {t('movieDetail.facts.title')}
+          </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {facts.map((fact, index) => <Fact key={index} {...fact} />)}
           </div>
@@ -453,8 +464,11 @@ export default function MovieDetail() {
           </section>
         )}
 
-        <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-          <CharactersTab type="anime" malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={[]} />
+        <section id="movie-characters" className="rounded-2xl border border-white/5 bg-[#161616] p-4">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+            <Users size={13} /> {t('movieDetail.characters')}
+          </p>
+          <CharactersTab type="anime" kind="movie" malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={[]} hideHeader />
         </section>
 
         <FranchiseSection type="anime" malId={id} list={franchise} />

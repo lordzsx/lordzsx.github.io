@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { BookMarked, ChevronDown, Eye, CheckCircle, Clock, Pause, Trash2 } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -50,6 +50,24 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
   const STATUS_LIST = section === 'manga' ? MANGA_STATUS_LIST : ANIME_STATUS_LIST;
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
+  const sheetRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); setOpen(false); return; }
+      if (e.key !== 'Tab') return;
+      const items = Array.from(sheetRef.current?.querySelectorAll('button:not([disabled])') || []);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    };
+    const timer = setTimeout(() => sheetRef.current?.querySelector('button')?.focus(), 30);
+    window.addEventListener('keydown', onKey);
+    return () => { clearTimeout(timer); window.removeEventListener('keydown', onKey); };
+  }, [open]);
 
 
   const statusColor = selectedStatus ? STATUS_COLOR[selectedStatus] : null;
@@ -58,6 +76,8 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
     <div ref={ref} className="relative" dir={dir}>
       <button
         onClick={() => setOpen(o => !o)}
+        aria-haspopup="dialog"
+        aria-expanded={open}
         className="w-full min-w-0 flex items-center gap-1.5 px-2.5 py-2.5 rounded-xl bg-[#1c1c1c] border border-border/30 hover:bg-[#242424] transition-all"
       >
         <BookMarked size={14} className="text-white/60 flex-shrink-0 hidden sm:block" />
@@ -73,6 +93,10 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
             <div className="fixed inset-0 z-[300]" dir={dir}>
               <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="absolute inset-0 bg-black/60" onClick={() => setOpen(false)} />
               <motion.div
+                ref={sheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-label={t('libraryButton.workStatus')}
                 initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }} transition={{ duration: 0.18 }}
                 className="absolute inset-x-0 bottom-0 rounded-t-3xl bg-[#1a1a1a] border-t border-white/10 pb-[max(env(safe-area-inset-bottom),12px)] pt-2"
               >

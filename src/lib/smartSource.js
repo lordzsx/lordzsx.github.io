@@ -272,7 +272,17 @@ export function findNextPage(html, base) {
   doc.querySelectorAll('a[href]').forEach((a) => {
     const href = absolute(a.getAttribute('href'), base);
     const m = href.match(/\/page\/(\d+)\/?/);
-    if (m) pages.set(Number(m[1]), href);
+    if (m) {
+      // Some Anime4up pagination links carry ?ep_order=asc, which changes the
+      // page from "newest 49" to a different slice and can skip episodes.
+      let nextHref = href;
+      try {
+        const clean = new URL(href);
+        ['ep_order', 'order', 'sort'].forEach((key) => clean.searchParams.delete(key));
+        nextHref = clean.href;
+      } catch { /* keep the original href */ }
+      pages.set(Number(m[1]), nextHref);
+    }
   });
   const next = [...pages.keys()].filter((n) => n > current).sort((a, b) => a - b)[0];
   return next ? pages.get(next) : '';
@@ -297,7 +307,9 @@ export function findChapters(html, base, kind = 'manga') {
   doc.querySelectorAll('a[href]').forEach((a) => {
     const href = absolute(a.getAttribute('href'), base);
     if (!/^https?:\/\//i.test(href)) return;
-    const text = textOf(a);
+    // Some source cards (notably the first episode) are an icon-only overlay
+    // with the number in aria-label/title instead of link text.
+    const text = textOf(a) || a.getAttribute('aria-label') || a.getAttribute('title') || '';
     if (!text && !CHAPTER_HINT.test(href)) return;
     if (!CHAPTER_HINT.test(`${text} ${href}`)) return;
     if (/(privacy|terms|login|register|donate|discord|telegram|facebook|twitter|\/cmt\/guidelines|all-chapters|#chapter$|#)$/i.test(href)) return;
@@ -315,6 +327,14 @@ export function findChapters(html, base, kind = 'manga') {
         url: href,
         label: (label || (number != null ? `${kind === 'manga' ? 'فصل' : 'حلقة'} ${number}` : 'فتح')).slice(0, 90),
         number,
+      });
+    } else if (prev.number == null && number != null) {
+      // The same link can appear twice: once as a generic "watch now" card and
+      // once with the real episode number in its label/aria-label.
+      out.set(href, {
+        ...prev,
+        number,
+        label: `${kind === 'manga' ? 'فصل' : 'حلقة'} ${number}`,
       });
     }
   });

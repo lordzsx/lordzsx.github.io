@@ -4,17 +4,8 @@ import { Clapperboard, Play, Star } from 'lucide-react';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { useLang } from '@/lib/i18n';
+import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
 
-export function movieRuntime(value, lang = 'ar') {
-  if (!value) return '';
-  const raw = String(value).replace(/\s*per ep.*$/i, '').trim();
-  if (!raw) return '';
-  if (lang === 'ar') {
-    if (/^\d+$/.test(raw)) return `${raw} د`;
-    return raw.replace(/\s*hrs?\s*/i, 'س ').replace(/\s*mins?\s*/i, 'د').replace(/\s+/g, ' ').trim();
-  }
-  return /^\d+$/.test(raw) ? `${raw} min` : raw;
-}
 
 export function movieYear(item) {
   return item?.year || item?.aired?.prop?.from?.year || String(item?.aired?.from || '').slice(0, 4) || '';
@@ -27,6 +18,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
   const image = getBestImage(item?.images);
   const title = getDisplayTitle(item);
   const runtime = movieRuntime(item?.duration, lang);
+  const statusKey = movieStatusKey(item?.status || item?.airingStatus);
   const year = movieYear(item);
   const studio = item?.studios?.[0]?.name || '';
   const score = Number(item?.score) || null;
@@ -63,6 +55,12 @@ export default function MovieCard({ item, index = 0, onClick }) {
           <Clapperboard size={9} /> {t('movies.badge')}
         </span>
 
+        {statusKey ? (
+          <span className="absolute end-1.5 top-1.5 max-w-[68%] truncate rounded-md border border-white/15 bg-black/75 px-1.5 py-0.5 text-[8px] font-black leading-none text-white/85 backdrop-blur-sm">
+            {t(statusKey)}
+          </span>
+        ) : null}
+
         {score ? (
           <span className="absolute bottom-1.5 start-1.5 inline-flex items-center gap-0.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
             <Star size={9} className="text-yellow-400" fill="currentColor" /> {score.toFixed(1)}
@@ -85,7 +83,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
       <div className="px-0.5 pt-1.5">
         <p className="line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{title}</p>
         <p className="mt-0.5 truncate text-[10px] text-muted-foreground/80">
-          {[year, studio].filter(Boolean).join(' • ') || t('movies.metaFallback')}
+          {[year, studio, statusKey ? t(statusKey) : ''].filter(Boolean).join(' • ') || t('movies.metaFallback')}
         </p>
       </div>
     </button>

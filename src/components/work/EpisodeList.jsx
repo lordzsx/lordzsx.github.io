@@ -12,6 +12,7 @@ import LabelEditor from './LabelEditor';
 import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import { getEpisodeThumb, EPISODE_THUMBS_EVENT } from '@/lib/episodeThumbs';
+import { episodeCountLabel } from '@/lib/episodeCount';
 
 const LABEL_TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -111,7 +112,7 @@ function Stat({ label, value, tone = 'default' }) {
  * available from 1 → latest, with official titles and thumbnails when known.
  */
 export default function EpisodeList({
-  malId, aired, titles = {}, labels = {}, current, onPlay, workKey = '', poster = '', sidebar = false,
+  malId, aired, total = 0, titles = {}, labels = {}, current, onPlay, workKey = '', poster = '', sidebar = false,
   sourceLoading = false, sourceStatus = '', onRetrySources,
   availability = null, onOfficial = null, onNotify = null,
 }) {
@@ -119,6 +120,7 @@ export default function EpisodeList({
   const reduceMotion = useReducedMotion();
   const [jikanTitles, setJikanTitles] = useState({});
   const [jikanAired, setJikanAired] = useState({});
+  const [jikanDurations, setJikanDurations] = useState({});
   const [, setThumbVersion] = useState(0);
   const [fillerSet, setFillerSet] = useState(() => new Set());
   const [noFiller, setNoFiller] = useState(false);
@@ -142,12 +144,14 @@ export default function EpisodeList({
   });
   const [bulkOpen, setBulkOpen] = useState(false);
   const [bulkNum, setBulkNum] = useState('');
+  const [jumpNum, setJumpNum] = useState('');
   const [customLabels, setCustomLabels] = useState(() => getCustomLabelMap('episode', workKey || malId));
   const [editing, setEditing] = useState(null);
   const listTopRef = useRef(null);
   const labelMap = useMemo(() => mergeLabelMaps(new Map(Object.entries(labels || {})), customLabels), [labels, customLabels]);
   const labelFor = (n) => labelMap.get(String(n)) || null;
   const thumbFor = (n) => titles[n]?.thumb || getEpisodeThumb(workKey || malId, n);
+  const durationFor = (n) => jikanDurations[n] || titles[n]?.duration || '';
   const airedFor = (n) => {
     const raw = jikanAired[n];
     if (!raw) return '';
@@ -156,6 +160,8 @@ export default function EpisodeList({
     try { return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
   };
   const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
+  const totalCount = Math.max(Number(total) || 0, aired || 0);
+  const countText = episodeCountLabel(aired, totalCount);
 
   useEffect(() => {
     let on = true;
@@ -165,6 +171,7 @@ export default function EpisodeList({
     (async () => {
       const out = {};
       const dates = {};
+      const durations = {};
       const fillers = new Set();
       for (let page = 1; page <= 20; page++) {
         try {
@@ -173,9 +180,10 @@ export default function EpisodeList({
             if (!e.mal_id) return;
             if (e.title) out[e.mal_id] = e.title;
             if (e.aired) dates[e.mal_id] = e.aired;
+            if (e.duration) durations[e.mal_id] = e.duration;
             if (e.filler) fillers.add(Number(e.mal_id));
           });
-          if (on) { setJikanTitles({ ...out }); setJikanAired({ ...dates }); setFillerSet(new Set(fillers)); }
+          if (on) { setJikanTitles({ ...out }); setJikanAired({ ...dates }); setJikanDurations({ ...durations }); setFillerSet(new Set(fillers)); }
           if (!j?.pagination?.has_next_page) break;
           await new Promise((r) => setTimeout(r, 120));
         } catch { break; }
@@ -343,6 +351,7 @@ export default function EpisodeList({
   const renderCard = (n, index) => {
     const seen = marks.has(String(n));
     const cur = n === currentNum;
+    const next = n === nextUp && !seen;
     const title = epTitle(n);
     const a = availabilityFor(n);
     return (
@@ -354,7 +363,9 @@ export default function EpisodeList({
         transition={{ duration: 0.22, delay: Math.min(index, 8) * 0.018 }}
         whileHover={reduceMotion ? undefined : { y: -3 }}
         className={`group relative overflow-hidden rounded-2xl border bg-card/80 transition-colors ${
-          cur ? 'border-primary/65 shadow-[0_0_0_1px_rgba(57,255,20,0.2),0_12px_30px_-18px_rgba(57,255,20,0.55)]' : 'border-border/45 hover:border-primary/30'
+          cur ? 'border-primary/65 shadow-[0_0_0_1px_rgba(57,255,20,0.2),0_12px_30px_-18px_rgba(57,255,20,0.55)]'
+            : next ? 'border-primary/45 ring-1 ring-primary/20 hover:border-primary/60'
+              : 'border-border/45 hover:border-primary/30'
         }`}
       >
         <button type="button" onClick={() => onPlay?.(n)} className="block w-full text-start">
@@ -386,6 +397,7 @@ export default function EpisodeList({
             {(airedFor(n) || fillerSet.has(n)) && (
               <p className="mt-1 flex items-center gap-1.5 text-[8.5px] font-bold text-muted-foreground/60">
                 {airedFor(n) && <span dir="ltr">{airedFor(n)}</span>}
+                {durationFor(n) && <span dir="ltr">• {durationFor(n)}</span>}
                 {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-amber-300/80">{t('episodeList.filler')}</span>}
               </p>
             )}
@@ -418,6 +430,7 @@ export default function EpisodeList({
   const renderRow = (n, index) => {
     const seen = marks.has(String(n));
     const cur = n === currentNum;
+    const next = n === nextUp && !seen;
     const title = epTitle(n);
     const a = availabilityFor(n);
     return (
@@ -428,7 +441,9 @@ export default function EpisodeList({
         exit={reduceMotion ? undefined : { opacity: 0, x: dir === 'rtl' ? 8 : -8 }}
         transition={{ duration: 0.2, delay: Math.min(index, 8) * 0.015 }}
         className={`group relative flex items-center gap-2 rounded-2xl border p-1.5 pe-2 transition-colors ${
-          cur ? 'border-primary/55 bg-primary/[0.055]' : 'border-border/40 bg-card/65 hover:border-primary/25 hover:bg-card'
+          cur ? 'border-primary/55 bg-primary/[0.055]'
+            : next ? 'border-primary/35 bg-primary/[0.035] hover:border-primary/55'
+              : 'border-border/40 bg-card/65 hover:border-primary/25 hover:bg-card'
         }`}
       >
         <button type="button" onClick={() => onPlay?.(n)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
@@ -442,6 +457,7 @@ export default function EpisodeList({
             {title && <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground" dir="auto">{title}</span>}
             <span className="mt-1 flex min-w-0 items-center gap-1.5">
               {airedFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">{airedFor(n)}</span>}
+              {durationFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">• {durationFor(n)}</span>}
               {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-[8px] font-black text-amber-300/80">{t('episodeList.filler')}</span>}
               {availabilityBadge(n)}
               {seen && <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-emerald-400/85"><Check size={9} strokeWidth={3} /> {t('episodeList.watched')}</span>}
@@ -488,6 +504,11 @@ export default function EpisodeList({
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-base font-black text-foreground">{t('episodeList.hubTitle')}</h2>
+              {countText && (
+                <span className="rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[9px] font-black tabular-nums text-primary" dir="ltr">
+                  {countText}
+                </span>
+              )}
               {allWatched && <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-black text-emerald-300">{t('episodeList.completed')}</span>}
             </div>
             <p className="mt-0.5 text-[11px] text-muted-foreground">{t('episodeList.hubSubtitle', { total: aired, watched: watchedCount })}</p>
@@ -711,7 +732,7 @@ export default function EpisodeList({
       )}
 
       <div className="mt-3 rounded-2xl border border-border/45 bg-card/55 p-2 lg:mt-2 lg:flex-shrink-0" dir={dir}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
+        {totalPages > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
           <button type="button" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={pageSafe <= 1}
             className="flex h-9 items-center gap-1 rounded-xl border border-border/45 bg-background/40 px-2.5 text-[10.5px] font-black text-muted-foreground transition-colors hover:text-foreground disabled:opacity-35">
             <ChevronRight size={13} /> {t('episodeList.previousPage')}
@@ -731,11 +752,29 @@ export default function EpisodeList({
             className="flex h-9 items-center gap-1 rounded-xl border border-border/45 bg-background/40 px-2.5 text-[10.5px] font-black text-muted-foreground transition-colors hover:text-foreground disabled:opacity-35">
             {t('episodeList.nextPage')} <ChevronLeft size={13} />
           </button>
-        </div>
+        </div>}
         <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-border/30 pt-2">
           <span className="text-[9.5px] font-bold tabular-nums text-muted-foreground/65">
             {t('episodeList.pageOf', { current: pageSafe, total: totalPages })}
           </span>
+          <label className="flex items-center gap-1.5 text-[9.5px] font-bold text-muted-foreground/65">
+            <input
+              value={jumpNum}
+              onChange={(e) => setJumpNum(e.target.value.replace(/[^\d]/g, ''))}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                const n = Number(jumpNum);
+                if (n >= 1 && n <= aired) setPage(Math.ceil(n / pageSize));
+              }}
+              inputMode="numeric"
+              placeholder={t('episodeList.jumpPlaceholder')}
+              className="h-8 w-20 rounded-lg border border-border/45 bg-background/50 px-2 text-[10px] font-bold text-foreground outline-none placeholder:text-muted-foreground/45"
+            />
+            <button type="button" onClick={() => { const n = Number(jumpNum); if (n >= 1 && n <= aired) setPage(Math.ceil(n / pageSize)); }}
+              className="h-8 rounded-lg border border-border/45 bg-background/50 px-2 text-[10px] font-black text-muted-foreground hover:text-foreground">
+              {t('episodeList.jumpGo')}
+            </button>
+          </label>
           <label className="flex items-center gap-1.5 text-[9.5px] font-bold text-muted-foreground/65">
             {t('episodeList.perPage')}
             <select value={pageSize} onChange={(e) => changePageSize(e.target.value)}

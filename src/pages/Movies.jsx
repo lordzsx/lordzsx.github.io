@@ -18,6 +18,18 @@ const SORTS = [
   { value: 'newest', labelKey: 'movies.sort.newest' },
 ];
 
+const STATUS_OPTIONS = [
+  { value: 'airing', labelKey: 'discover.status.airing' },
+  { value: 'complete', labelKey: 'discover.status.complete.anime' },
+  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
+];
+
+const RATING_OPTIONS = [
+  { value: 'g', labelKey: 'filter.rating.g' },
+  { value: 'pg13', label: '13+' },
+  { value: 'r17', label: '17+' },
+];
+
 function MovieSkeletonGrid() {
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
@@ -53,6 +65,8 @@ export default function Movies() {
   const [search, setSearch] = useState('');
   const [sort, setSort] = useState(DEFAULT_SORT);
   const [filterYear, setFilterYear] = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+  const [filterRating, setFilterRating] = useState('');
   const [genres, setGenres] = useState([]);
   const [showFilters, setShowFilters] = useState(false);
   const [showTop, setShowTop] = useState(false);
@@ -73,9 +87,11 @@ export default function Movies() {
     params.set('order_by', sort === 'rating' ? 'score' : sort === 'newest' ? 'start_date' : 'popularity');
     params.set('sort', 'desc');
     if (filterYear) params.set('start_date', `${filterYear}-01-01`);
+    if (filterStatus) params.set('status', filterStatus);
+    if (filterRating) params.set('rating', filterRating);
     if (genres.length) params.set('genres', genres.join(','));
     return `/anime?${params.toString()}`;
-  }, [search, sort, filterYear, genres]);
+  }, [search, sort, filterYear, filterStatus, filterRating, genres]);
 
   const fetchPage = useCallback(async (targetPage, replace = false) => {
     const request = ++requestRef.current;
@@ -91,6 +107,8 @@ export default function Movies() {
       const result = await jikanList(buildPath(targetPage), { timeoutMs: 5500, maxAttempts: 2 });
       if (request !== requestRef.current) return;
       const rows = (result.items || []).filter((row) => String(row?.type || '').toLowerCase() === 'movie');
+      setError(false);
+      setMoreError(false);
       if (replace) {
         setItems(rows);
         setPage(1);
@@ -133,6 +151,24 @@ export default function Movies() {
     return () => { requestRef.current += 1; };
   }, [fetchPage]);
 
+  // A provider can stall without rejecting (Jikan rate limit + backup). Never
+  // leave the catalogue on a skeleton forever: show the retry state instead.
+  useEffect(() => {
+    if (!loading && !loadingMore) return undefined;
+    const timer = setTimeout(() => {
+      if (loading) {
+        setLoading(false);
+        if (items.length === 0) setError(true);
+      }
+      if (loadingMore) {
+        setLoadingMore(false);
+        loadingMoreRef.current = false;
+        setMoreError(true);
+      }
+    }, 12000);
+    return () => clearTimeout(timer);
+  }, [loading, loadingMore, items.length]);
+
   const loadMore = useCallback(() => {
     if (loadingMoreRef.current || loading || !hasMore) return;
     loadingMoreRef.current = true;
@@ -157,20 +193,24 @@ export default function Movies() {
   }, []);
 
   const fv = {
-    sort, types: [], status: '', year: filterYear, season: '', rating: '', minScore: '', genres, exclude: [],
+    sort, types: [], status: filterStatus, year: filterYear, season: '', rating: filterRating, minScore: '', genres, exclude: [],
   };
   const setFv = (value) => {
     setSort(value.sort || DEFAULT_SORT);
     setFilterYear(value.year || '');
+    setFilterStatus(value.status || '');
+    setFilterRating(value.rating || '');
     setGenres(value.genres || []);
   };
-  const activeFilters = (sort !== DEFAULT_SORT ? 1 : 0) + (filterYear ? 1 : 0) + genres.length;
+  const activeFilters = (sort !== DEFAULT_SORT ? 1 : 0) + (filterYear ? 1 : 0) + (filterStatus ? 1 : 0) + (filterRating ? 1 : 0) + genres.length;
   const hasFilters = !!search || activeFilters > 0;
   const clearAll = () => {
     setSearchInput('');
     setSearch('');
     setSort(DEFAULT_SORT);
     setFilterYear('');
+    setFilterStatus('');
+    setFilterRating('');
     setGenres([]);
   };
   const totalLabel = total ? total.toLocaleString('en-US') : '…';
@@ -241,7 +281,7 @@ export default function Movies() {
         )}
       </div>
 
-      <FilterChips value={fv} onChange={setFv} defaultSort={DEFAULT_SORT} options={{ sort: SORTS }} />
+      <FilterChips value={fv} onChange={setFv} defaultSort={DEFAULT_SORT} options={{ sort: SORTS, status: STATUS_OPTIONS, rating: RATING_OPTIONS }} />
 
       {loading && items.length === 0 ? (
         <MovieSkeletonGrid />
@@ -309,8 +349,8 @@ export default function Movies() {
         value={fv}
         onChange={setFv}
         defaultSort={DEFAULT_SORT}
-        facets={['sort', 'year', 'genres']}
-        options={{ sort: SORTS }}
+        facets={['sort', 'status', 'year', 'rating', 'genres']}
+        options={{ sort: SORTS, status: STATUS_OPTIONS, rating: RATING_OPTIONS }}
         resultCount={items.length}
       />
     </div>

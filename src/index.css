@@ -327,6 +327,71 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   to { opacity: 1; transform: none; }
 }
 .page-enter { animation: zord-page-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+
+/* Launch screen. The splash component supplies the artwork; these rules keep
+   it a real full-screen layer on every device instead of a flow element that
+   can be scrolled away or leave the app visible behind it. */
+.zord-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 250;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+}
+.zord-splash .zord-logo-wrap { flex: 0 0 auto; }
+.zord-splash .zord-loading-wrap { flex: 0 0 auto; }
+.zord-progress-rail {
+  position: relative;
+  height: 4px;
+  margin-top: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.08);
+}
+.zord-progress-fill {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ff3048, #ff7a86);
+  box-shadow: 0 0 12px rgba(255,48,72,.75);
+  transition: width .18s linear;
+}
+.zord-progress-head {
+  position: absolute;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 14px rgba(255,48,72,.95);
+  transform: translate(-50%, -50%);
+  transition: left .18s linear;
+}
+.zord-steps { display: flex; justify-content: center; gap: 6px; margin-top: 8px; }
+.zord-step {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255,255,255,.14);
+  transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
+}
+.zord-step.is-done { background: rgba(255,48,72,.55); }
+.zord-step.is-current {
+  background: #ff3048;
+  box-shadow: 0 0 10px rgba(255,48,72,.9);
+  transform: scale(1.35);
+}
+@media (max-height: 620px) and (orientation: landscape) {
+  .zord-splash { padding-block: 8px; }
+  .zord-splash .zord-logo-wrap { max-height: 52vh; }
+}
 @media (prefers-reduced-motion: reduce) { .page-enter { animation: none; } }
 .quick-resume .page-enter { animation: none; }
 

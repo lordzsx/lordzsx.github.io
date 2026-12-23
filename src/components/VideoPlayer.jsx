@@ -39,7 +39,7 @@ import {
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
 const AUTO_NEXT_SEC    = 5;
-const COMPLETE_PCT     = 0.92;
+const COMPLETE_PCT     = 0.90;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
@@ -168,6 +168,8 @@ export default function VideoPlayer({
   const [theater, setTheater]         = useState(false);
   const [pip, setPip]                 = useState(false);
   const [showUi, setShowUi]           = useState(true);
+  const [autoplayMuted, setAutoplayMuted] = useState(false);
+  const [resumePrompt, setResumePrompt] = useState(null);
   const [panel, setPanel]             = useState(null);     // null | 'settings'
   const [settingsTab, setSettingsTab] = useState('play');
   const [speed, setSpeed]             = useState(1);
@@ -310,6 +312,7 @@ export default function VideoPlayer({
     setAudioTracks([]);
     setSubs([]);
     setSubDelay(0);
+    setResumePrompt(null);
     if (revokeRef.current) { revokeRef.current(); revokeRef.current = null; }
 
     if (local?.url) {
@@ -370,7 +373,12 @@ export default function VideoPlayer({
 
     const url = videoUrl.url;
     const isHls = /\.m3u8(\?|$)/i.test(url);
-    const autoStart = () => video.play().then(() => setPlaying(true)).catch(() => {});
+    const autoStart = () => video.play().then(() => { setPlaying(true); setAutoplayMuted(false); }).catch(() => {
+      // Audible autoplay is blocked until the viewer interacts. Muted playback
+      // keeps the timeline moving and exposes a clear Unmute control.
+      video.muted = true;
+      video.play().then(() => { setPlaying(true); setMuted(true); setAutoplayMuted(true); }).catch(() => {});
+    });
 
     let cancelled = false;
     const attachHls = (Hls) => {
@@ -381,6 +389,8 @@ export default function VideoPlayer({
       hls.attachMedia(video);
       hls.on(Hls.Events.MANIFEST_PARSED, (_, data) => {
         setQualities([{ id: -1, label: 'Auto' }, ...data.levels.map((l, i) => ({ id: i, label: l.height ? `${l.height}p` : `Level ${i}` }))]);
+        const savedQuality = Number(pref('zord_quality', '-1'));
+        if (Number.isFinite(savedQuality) && savedQuality >= 0 && savedQuality < data.levels.length) hls.currentLevel = savedQuality;
         const subsList = (data.subtitleTracks || hls.subtitleTracks || []).map((tr, i) => ({ id: `hls:${i}`, idx: i, lang: String(tr.lang || '').toLowerCase(), label: tr.name || tr.lang || t('videoPlayer.subtitleTrackN', { n: i + 1 }) }));
         setHlsSubs(subsList);
         const wanted = pref('zord_sub_lang', appLang());
@@ -422,8 +432,14 @@ export default function VideoPlayer({
     }
 
     const onMeta = () => {
+      video.volume = Math.max(0, Math.min(1, Number(pref('zord_volume', '1')) || 1));
+      video.muted = pref('zord_muted', 'false') === 'true';
+      video.playbackRate = Number(pref('zord_speed', '1')) || 1;
       const saved = loadP(malId, episodeRef.current);
-      if (saved > 5 && video.duration && saved < video.duration - 10) video.currentTime = saved;
+      if (saved > 30 && video.duration && saved < video.duration - 10) {
+        setResumePrompt(saved);
+        video.pause();
+      } else if (saved > 5 && video.duration && saved < video.duration - 10) video.currentTime = saved;
       // Native multi-audio (Safari, Chromium with the flag)
       const at = video.audioTracks;
       if (at && at.length > 1) {
@@ -599,9 +615,14 @@ export default function VideoPlayer({
   // ── Basic controls ────────────────────────────────────────────────────────
   const togglePlay = useCallback(() => {
     const v = videoRef.current;
-    if (!v) return;
+    // No direct/local stream: the page player has nothing to play. Re-open the
+    // in-app source player instead of leaving a dead Play button.
+    if (!v || (!v.currentSrc && !videoUrl?.url)) {
+      if (onOpenSource) onOpenSource(episode);
+      return;
+    }
     if (v.paused) v.play().catch(() => {}); else v.pause();
-  }, []);
+  }, [videoUrl, onOpenSource, episode]);
   const seek = useCallback((delta) => {
     const v = videoRef.current;
     if (v && v.duration) v.currentTime = Math.max(0, Math.min(v.duration - 0.1, v.currentTime + delta));
@@ -653,10 +674,12 @@ export default function VideoPlayer({
     const x = Math.max(0, Math.min(1, val));
     v.volume = x;
     v.muted = x === 0;
+    setPref('zord_volume', x);
+    setPref('zord_muted', x === 0);
   }, []);
-  const toggleMute = useCallback(() => { const v = videoRef.current; if (v) v.muted = !v.muted; }, []);
-  const setPlaybackSpeed = (s) => { const v = videoRef.current; if (v) v.playbackRate = s; setSpeed(s); };
-  const setQualityLevel = (id) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setQuality(id === -1 ? 'auto' : String(id)); };
+  const toggleMute = useCallback(() => { const v = videoRef.current; if (v) { v.muted = !v.muted; setPref('zord_muted', v.muted); } }, []);
+  const setPlaybackSpeed = (s) => { const v = videoRef.current; if (v) v.playbackRate = s; setSpeed(s); setPref('zord_speed', s); };
+  const setQualityLevel = (id) => { if (hlsRef.current) hlsRef.current.currentLevel = id; setQuality(id === -1 ? 'auto' : String(id)); setPref('zord_quality', id); };
   const setAudio = (id) => {
     if (hlsRef.current && hlsRef.current.audioTracks?.length) hlsRef.current.audioTrack = id;
     const at = videoRef.current?.audioTracks;
@@ -925,8 +948,19 @@ export default function VideoPlayer({
       }
       return;
     }
+    if (!g.moved && Math.abs(dx) > 24 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+      g.moved = true;
+      g.horizontal = true;
+      try { e.currentTarget.setPointerCapture(g.id); } catch { /* ignore */ }
+    }
     if (!g.moved && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) { g.moved = true; try { e.currentTarget.setPointerCapture(g.id); } catch { /* ignore */ } }
     if (!g.moved) return;
+    if (g.horizontal) {
+      const seconds = Math.sign(dx) * Math.max(10, Math.round(Math.abs(dx) / 60) * 10);
+      g.seekDelta = seconds;
+      setSeekFx({ side: dx < 0 ? 'left' : 'right', total: seconds, at: Date.now() });
+      return;
+    }
     const delta = dy / (g.h * 0.8);
     if (g.side === 'left') {
       const b = Math.max(0.3, Math.min(1.5, g.startBright + delta));
@@ -970,6 +1004,12 @@ export default function VideoPlayer({
       return;
     }
 
+    if (g.horizontal) {
+      seekWithFx(g.seekDelta || 0);
+      clearTimeout(seekFxTimer.current);
+      seekFxTimer.current = setTimeout(() => setSeekFx(null), 900);
+      return;
+    }
     if (g.moved) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
     const now = Date.now();
@@ -1357,6 +1397,32 @@ export default function VideoPlayer({
           )}
         </AnimatePresence>
 
+        {resumePrompt && !loadingVideo && !failure && (
+          <div className="absolute inset-0 z-[18] flex items-center justify-center bg-black/55 px-5" dir={dir}>
+            <div className="w-full max-w-sm rounded-2xl border border-white/15 bg-[#111216]/95 p-4 text-center shadow-2xl">
+              <p className="text-sm font-black text-white">{t('videoPlayer.resumeTitle')}</p>
+              <p className="mt-1 text-[11px] text-white/55">{t('videoPlayer.resumeAt', { time: fmt(resumePrompt) })}</p>
+              <div className="mt-3 flex gap-2">
+                <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.currentTime = resumePrompt; v.play().catch(() => {}); } setResumePrompt(null); }}
+                  className="h-10 flex-1 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                  {t('videoPlayer.resume')}
+                </button>
+                <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.currentTime = 0; v.play().catch(() => {}); } setResumePrompt(null); }}
+                  className="h-10 flex-1 rounded-xl border border-white/15 bg-white/[0.06] text-xs font-black text-white/75">
+                  {t('videoPlayer.startOver')}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {autoplayMuted && playing && (
+          <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.muted = false; setMuted(false); } setAutoplayMuted(false); }}
+            className="absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-4 py-2 text-[11px] font-black text-white backdrop-blur">
+            {t('videoPlayer.unmute')}
+          </button>
+        )}
+
         {/* Big centre play when paused */}
         {!playing && !loadingVideo && !failure && (
           <button onClick={(e) => { e.stopPropagation(); togglePlay(); }} aria-label={t('videoPlayer.play')}
@@ -1422,8 +1488,8 @@ export default function VideoPlayer({
           <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-11 h-11 flex-shrink-0 bg-white/[0.07] border border-white/10 shadow-[0_8px_24px_-10px_rgba(220,20,60,.8)]">
             {playing ? <Pause size={24} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={24} fill={ACCENT} style={{ color: ACCENT }} />}
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-10 h-10"><SeekIcon n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-10 h-10"><SeekIcon fwd n={10} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-11 h-11"><SeekIcon n={10} /></IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-11 h-11"><SeekIcon fwd n={10} /></IconBtn>
           <span className="h-7 px-2 rounded-lg bg-white/[0.06] border border-white/10 text-white text-[11px] sm:text-xs font-bold tabular-nums flex-shrink-0 flex items-center" dir="ltr">{fmt(currentTime)} <span className="text-white/30 mx-1">/</span> {fmt(duration)}</span>
 
           <div className="flex-1" />
@@ -1436,11 +1502,11 @@ export default function VideoPlayer({
               onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
               className="w-20 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
           </div>
-          <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="md:hidden flex-shrink-0 w-8 h-8">
+          <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="md:hidden flex-shrink-0 w-11 h-11">
             {muted || volume === 0 ? <VolumeX size={20} style={{ color: ACCENT }} /> : <Volume2 size={20} style={{ color: ACCENT }} />}
           </IconBtn>
           <button onClick={(e) => { e.stopPropagation(); setSettingsTab('play'); setPanel('settings'); touchUi(); }}
-            className="h-8 px-1.5 rounded-lg text-white/90 text-[11px] font-black tabular-nums hover:bg-white/10 flex-shrink-0" aria-label={t('videoPlayer.playbackSpeed')}>{speed}x</button>
+            className="h-11 min-w-11 px-1.5 rounded-lg text-white/90 text-[11px] font-black tabular-nums hover:bg-white/10 flex-shrink-0" aria-label={t('videoPlayer.playbackSpeed')}>{speed}x</button>
           {(subs.length > 0 || hlsSubs.length > 0) && (
             <IconBtn onTouch={touchUi} onClick={() => { setSettingsTab('subs'); setPanel('settings'); }} label={t('videoPlayer.subtitles')} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
               <Captions size={19} style={{ color: currentSub || hlsSubs.length ? ACCENT : undefined }} />
@@ -1456,7 +1522,7 @@ export default function VideoPlayer({
               <RectangleHorizontal size={19} />
             </IconBtn>
           )}
-          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-8 h-8 flex-shrink-0">
+          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-11 h-11 flex-shrink-0">
             {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
           </IconBtn>
         </div>
