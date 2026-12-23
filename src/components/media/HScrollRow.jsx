@@ -94,7 +94,7 @@ export default function HScrollRow({ children, className = '' }) {
     <div
       ref={zoneRef}
       data-no-swipe
-      className={`relative -my-1 py-1 ${className}`}
+      className={`group/row relative -my-1 py-1 ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={endDrag}
@@ -114,7 +114,7 @@ export default function HScrollRow({ children, className = '' }) {
         type="button"
         aria-label={t("list.next")}
         onClick={() => scroll(-1)}
-        className="hidden lg:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full bg-black/80 border border-white/10 text-white/80 hover:text-white"
+        className="zord-mouse-only absolute left-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white/80 opacity-0 pointer-events-none transition-opacity hover:text-white group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:flex"
       >
         <ChevronLeft size={16} />
       </button>
@@ -122,7 +122,7 @@ export default function HScrollRow({ children, className = '' }) {
         type="button"
         aria-label={t("list.previous")}
         onClick={() => scroll(1)}
-        className="hidden lg:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-8 h-8 items-center justify-center rounded-full bg-black/80 border border-white/10 text-white/80 hover:text-white"
+        className="zord-mouse-only absolute right-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white/80 opacity-0 pointer-events-none transition-opacity hover:text-white group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:flex"
       >
         <ChevronRight size={16} />
       </button>

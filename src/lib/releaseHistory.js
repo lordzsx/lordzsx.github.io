@@ -11,6 +11,58 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.25.0',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'قسم «مميز» في الرئيسية أصبح واجهة سينمائية واسعة على طريقة المنصات الكبرى، مع صور غلاف عريضة وتحكم صفوف لا يتأثر باللمس.',
+      en: 'The home Featured section is now a wide cinematic hero with key art, plus row controls that stay mouse-only.',
+    },
+    features: {
+      ar: [
+        'قسم «مميز» أصبح غلافاً سينمائياً كاملاً بصورة عريضة من AniList، وتدرّج داكن يجعل الاسم والوصف والأزرار واضحة.',
+        'شريط تقدم تلقائي محسّن، عدّاد شرائح، وأسهم تنقّل، مع دعم كامل للاتجاه العربي RTL.',
+        'العمل الذي يملك صورة banner يظهر بها أولاً، وإذا لم تتوفر يبقى غلافه العمودي كاملاً فوق خلفية ضبابية بدل قصّه.',
+        'تاريخ ومعلومات العمل والتقييم والأنواع والوصف وأزرار المشاهدة والتفاصيل كلها في واجهة واحدة.',
+        'مناطق التحكم المخفية على بطاقات الصفوف وأسهم التمرير أصبحت تظهر بالفأرة فقط ولا تعمل باللمس.',
+      ],
+      en: [
+        'The Featured section is now a full cinematic hero using AniList banner art, with a dark gradient that keeps the title, synopsis and actions readable.',
+        'A refined autoplay progress bar, slide counter and navigation arrows, with full RTL support.',
+        'Works with a banner are prioritised; when one is missing, the portrait cover is preserved intact over a blurred backdrop instead of being cropped.',
+        'Work year, score, genres, synopsis, and watch/details actions now live in one clear hero panel.',
+        'Hidden row-card controls and scroll arrows now appear for a mouse only and no longer respond to touch.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'صور AniList العريضة (banner) أصبحت متاحة لكل بطاقات الأعمال، لا لقسم الرئيسية فقط.',
+        'انتقال الشرائح يسبق تحميل الصورة التالية مسبقاً، فلا تظهر مساحة سوداء أثناء التبديل.',
+        'الخطوط الطويلة جداً تتقلّص تلقائياً وتحافظ على مساحة الوصف والأزرار داخل الغلاف.',
+        'الأسهم لا تظهر إلا عند المرور بالفأرة على الصف، وتحتفظ بإمكانية الوصول من لوحة المفاتيح.',
+      ],
+      en: [
+        'AniList wide banner artwork is now available to work cards, not just the home hero.',
+        'Slide changes preload the next image, so there is no black gap during a transition.',
+        'Very long titles scale down automatically, keeping the synopsis and actions inside the hero.',
+        'Row arrows appear only while the pointer is over the row and remain keyboard-accessible.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'المنطقة الشفافة لاختيار البطاقة أعلى الغلاف لم تعد قابلة للنقر باللمس على الأجهزة اللوحية والهواتف.',
+        'لا يظهر أي تأثير hover عالق بعد لمس الصفوف أو البطاقات.',
+        'مدة شريط تقدم الشريحة أصبحت 8 ثوانٍ لتطابق مؤقت الانتقال الفعلي.',
+      ],
+      en: [
+        'The invisible card-selection target no longer accepts taps on phones and tablets.',
+        'No sticky hover effect remains after touching a row or card.',
+        'The slide progress bar now lasts 8 seconds to match the actual rotation timer.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.24.0',
     date: '2026-12-24',
     status: 'published',

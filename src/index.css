@@ -242,11 +242,21 @@
 
 /* Hero autoplay progress on the active dot (pausable) */
 .hero-progress {
-  animation: zord-hero-progress 7s linear forwards;
+  animation: zord-hero-progress 8s linear forwards;
 }
 @keyframes zord-hero-progress {
   from { transform: scaleX(0); }
   to { transform: scaleX(1); }
+}
+
+/* Hover-only affordances are hidden on touch-only screens. */
+@media (hover: none) {
+  .zord-mouse-only { display: none !important; }
+}
+/* Card lift and accent are mouse-only; touch gets the tap-scale feedback only. */
+@media (hover: hover) {
+  .group:hover .zord-card-art { transform: scale(1.04); }
+  .group:hover .zord-card-frame { border-color: rgb(var(--neon-rgb) / 0.4); }
 }
 
 /* Glassmorphism utility */

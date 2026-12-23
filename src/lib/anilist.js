@@ -75,6 +75,7 @@ function normalizeMedia(m){
       jpg: { large_image_url: big, image_url: med, small_image_url: img.medium || big },
       webp: { large_image_url: big, image_url: med, small_image_url: img.medium || big },
     },
+    banner_image: m.bannerImage || null,
     trailer: (m.trailer?.id && m.trailer?.site === 'youtube')
       ? { youtube_id: m.trailer.id, url: `https://www.youtube.com/watch?v=${m.trailer.id}`, embed_url: `https://www.youtube.com/embed/${m.trailer.id}` }
       : null,

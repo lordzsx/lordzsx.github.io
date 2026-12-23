@@ -140,7 +140,7 @@ export default function PosterCard({
       >
         <div
           className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 transition-colors ${
-            isSel ? 'border-2 border-neon ring-2 ring-neon/60' : markEntry ? 'border-2' : 'border border-border/40 group-hover:border-neon/40'
+            isSel ? 'border-2 border-neon ring-2 ring-neon/60' : markEntry ? 'border-2' : 'border border-border/40 zord-card-frame'
           }`}
           style={markEntry && !isSel ? { borderColor: markEntry.color, boxShadow: `0 0 0 1px ${markEntry.color}77, 0 0 20px ${markEntry.color}33` } : undefined}
         >
@@ -154,7 +154,7 @@ export default function PosterCard({
                 draggable={false}
                 onLoad={() => setLoaded(true)}
                 onError={(e) => { setBroken(true); onImageError?.(e); }}
-                className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.04] ${loaded ? 'opacity-100' : 'opacity-0'}`}
+                className={`zord-card-art h-full w-full object-cover transition-[opacity,transform] duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
               />
               {!loaded && <span className="shimmer absolute inset-0" aria-hidden="true" />}
             </>
@@ -223,7 +223,7 @@ export default function PosterCard({
                 event.stopPropagation();
                 startMultiSelect(selectItem, selectSection);
               }}
-              className="absolute left-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-black/55 text-transparent opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
+              className="zord-mouse-only absolute left-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-black/55 text-transparent opacity-0 pointer-events-none backdrop-blur-sm transition-all group-hover:pointer-events-auto group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
             >
               {isSel && <CheckCircle2 size={13} className="text-neon" fill="currentColor" />}
             </span>

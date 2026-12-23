@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.24.0';
-export const APP_RELEASE_DATE = '2026-12-24';
+export const APP_VERSION = '2.25.0';
+export const APP_RELEASE_DATE = '2026-12-23';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'تشخيص أخطاء أوضح مع نسخ التفاصيل، ترجمة رسمية بقواعد احترافية، وصندوق بلاغات للمشرف',
-  en: 'Clearer error diagnostics with copyable details, professional subtitle styling, and an admin incident inbox',
+  ar: 'واجهة رئيسية سينمائية، صور عريضة للأعمال، وتحكم صفوف يعمل بالفأرة فقط',
+  en: 'A cinematic home hero, wide key art, and mouse-only row controls',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
