@@ -51,139 +51,171 @@ function FeaturedHero({ items }) {
   const [paused, setPaused] = useState(false);
   const [arSyn, setArSyn] = useState({});
   const touchX = useRef(null);
-  // Re-read on every library change (add/remove/status edit anywhere in the
-  // app), not just once at mount -- otherwise the "في مكتبتك" badge here goes
-  // stale the moment the item is added/changed without a full page reload.
   const libVersion = useLibraryVersion();
   const lib = useMemo(() => getSection('anime'), [libVersion]);
   const heroImgRef = useRef(null);
+
   useLayoutEffect(() => {
-    // React 18.2 does not forward fetchPriority as a prop; set it directly so
-    // the hero (the LCP image) downloads ahead of card covers.
+    // The poster is the LCP image; cards below must not download ahead of it.
     heroImgRef.current?.setAttribute('fetchpriority', 'high');
   }, [idx, items]);
 
   useEffect(() => { if (items.length) setIdx(0); }, [items]);
   useEffect(() => {
-    if (paused || items.length <= 1) return;
-    const t = setInterval(() => setIdx(i => (i + 1) % items.length), 7000);
-    return () => clearInterval(t);
+    if (paused || items.length <= 1) return undefined;
+    const timer = setInterval(() => setIdx(i => (i + 1) % items.length), 8000);
+    return () => clearInterval(timer);
   }, [paused, items.length]);
 
   const go = useCallback((d) => setIdx(i => (i + d + items.length) % items.length), [items.length]);
-  // Arabic summary for the visible slide (shared translation cache)
   useEffect(() => {
     const id = items[idx]?.mal_id;
     if (!id || arSyn[id]) return;
     const cached = cachedSynopsisAr('anime', id);
     if (cached) { setArSyn(m => ({ ...m, [id]: cached })); return; }
-    getSynopsisAr('anime', id).then(t => { if (t) setArSyn(m => ({ ...m, [id]: t })); }).catch(() => {});
-  }, [idx, items]);  
-  if (!items.length) return <div className="h-[56vh] min-h-[340px] rounded-b-3xl shimmer" />;
+    getSynopsisAr('anime', id).then(text => { if (text) setArSyn(m => ({ ...m, [id]: text })); }).catch(() => {});
+  }, [idx, items]);
+
+  if (!items.length) {
+    return (
+      <section className="px-4 pb-2 pt-4 lg:px-6">
+        <div className="h-[520px] rounded-[28px] bg-[#0b0b0d] shimmer" />
+      </section>
+    );
+  }
 
   const it = items[idx];
   const img = getBestImage(it.images);
   const inLib = lib.find(l => String(l.malId) === String(it.mal_id));
   const watching = inLib?.status === 'يشاهد حالياً';
+  const meta = [formatMeta(it, t), yearSeason(it, t), epInfo(it, t)].filter(Boolean).join('  •  ');
 
   return (
-    <div
-      className="relative w-full h-[58vh] min-h-[360px] max-h-[560px] overflow-hidden"
+    <section
       dir={dir}
-      onMouseEnter={() => setPaused(true)} onMouseLeave={() => setPaused(false)}
+      data-no-swipe
+      className="relative mx-auto w-full max-w-[1680px] overflow-hidden px-3 pt-3 sm:px-4 lg:px-6 lg:pt-5"
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
       onTouchStart={e => { touchX.current = e.touches[0].clientX; setPaused(true); }}
       onTouchEnd={e => {
         if (touchX.current == null) return;
         const dx = e.changedTouches[0].clientX - touchX.current;
-        if (Math.abs(dx) > 40) go(dx > 0 ? -1 : 1); // RTL: swipe right → prev
-        touchX.current = null; setPaused(false);
+        if (Math.abs(dx) > 44) go(dx > 0 ? -1 : 1);
+        touchX.current = null;
+        setPaused(false);
       }}
     >
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={it.mal_id}
-          initial={{ opacity: 0, scale: 1.04 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.6, ease: 'easeOut' }}
-          className="absolute inset-0"
-        >
-          {img && <img ref={heroImgRef} decoding="async" src={img} alt={getDisplayTitle(it)} className="w-full h-full object-cover" />}
-        </motion.div>
-      </AnimatePresence>
-      {/* Cinematic overlays */}
-      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/55 to-black/20" />
-      <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-transparent to-transparent" />
+      <div className="relative overflow-hidden rounded-[26px] border border-white/[0.07] bg-[#08080a] shadow-[0_30px_90px_-38px_rgba(0,0,0,1)]">
+        {/* Ambient backdrop: never a crop of the poster, just atmosphere. */}
+        {img && <img src={img} alt="" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full scale-125 object-cover opacity-20 blur-3xl" />}
+        <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(110%_130%_at_15%_-10%,rgb(var(--neon-rgb)/.16),transparent_52%),linear-gradient(90deg,#08080a_0%,rgba(8,8,10,.84)_50%,rgba(8,8,10,.55)_100%)]" />
 
-      {/* Content */}
-      <div className="absolute inset-x-0 bottom-0 p-4 lg:p-8 max-w-3xl lg:max-w-5xl">
-        <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider px-2 py-0.5 rounded-full mb-2"
-          style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))', border: '1px solid rgb(var(--neon-rgb) / 0.3)' }}>
-          <Sparkles size={10} /> {t('home.featured')}
-        </span>
-        <h1 className="text-2xl lg:text-4xl font-black text-white leading-tight mb-1.5 drop-shadow-lg line-clamp-2 sm:line-clamp-3">
-          {getDisplayTitle(it)}
-        </h1>
-        <p className="text-[11px] lg:text-xs text-white/70 mb-2">{formatMeta(it, t)}{yearSeason(it, t) ? `  •  ${yearSeason(it, t)}` : ''}{epInfo(it, t) ? `  •  ${epInfo(it, t)}` : ''}</p>
-        {Array.isArray(it.genres) && it.genres.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mb-2">
-            {it.genres.slice(0, 3).map(g => {
-              const name = typeof g === 'string' ? g : (g?.name || g?.mal_id);
-              return name ? <span key={g?.mal_id || name} className="text-[10px] px-2 py-0.5 rounded-full bg-white/10 text-white/80 border border-white/10">{name}</span> : null;
-            })}
+        <div className="relative grid min-h-[560px] lg:min-h-[540px] lg:grid-cols-[minmax(260px,34%)_minmax(0,1fr)] lg:items-stretch">
+          {/* Poster panel — object-contain so portrait, landscape and square art
+              are all shown completely, never cropped and never under text. */}
+          <div className="relative flex items-center justify-center p-5 sm:p-7 lg:p-8">
+            <div className="absolute inset-5 rounded-[22px] bg-white/[0.025] border border-white/[0.05]" aria-hidden="true" />
+            <AnimatePresence initial={false} mode="wait">
+              <motion.div
+                key={it.mal_id}
+                initial={{ opacity: 0, scale: 0.975 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.985 }}
+                transition={{ duration: 0.35, ease: 'easeOut' }}
+                className="relative flex h-[300px] w-full items-center justify-center sm:h-[390px] lg:h-[430px]"
+              >
+                {img ? (
+                  <img
+                    ref={heroImgRef}
+                    decoding="async"
+                    src={img}
+                    alt={getDisplayTitle(it)}
+                    className="max-h-full max-w-full rounded-2xl object-contain shadow-[0_28px_60px_-18px_rgba(0,0,0,.9)]"
+                  />
+                ) : (
+                  <div className="grid h-full w-full place-items-center rounded-2xl bg-white/[0.04] text-5xl font-black text-white/20">
+                    {getDisplayTitle(it).charAt(0)}
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
+          </div>
+
+          {/* Information panel — completely separate from the cover. */}
+          <div className="relative flex min-w-0 flex-col justify-center px-5 pb-6 pt-1 sm:px-8 lg:px-10 lg:py-9">
+            <div className="mb-3 flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--neon-rgb)/.32)] bg-[rgb(var(--neon-rgb)/.12)] px-2.5 py-1 text-[9.5px] font-black tracking-[0.12em] text-[rgb(var(--neon-rgb))]">
+                <Sparkles size={11} /> {t('home.featured')}
+              </span>
+              {it.airing ? (
+                <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9.5px] font-black text-emerald-300">
+                  {t('status.airingNow')}
+                </span>
+              ) : null}
+            </div>
+            <h1 className="max-w-3xl text-[26px] font-black leading-[1.08] tracking-[-0.02em] text-white sm:text-4xl lg:text-[46px]" dir="auto">
+              {getDisplayTitle(it)}
+            </h1>
+            <p className="mt-2.5 text-[11px] font-bold text-white/55 sm:text-xs" dir="auto">{meta}</p>
+            {Array.isArray(it.genres) && it.genres.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {it.genres.slice(0, 4).map(g => {
+                  const name = typeof g === 'string' ? g : (g?.name || g?.mal_id);
+                  return name ? <span key={g?.mal_id || name} className="rounded-full border border-white/10 bg-white/[0.055] px-2.5 py-1 text-[9.5px] font-bold text-white/65">{name}</span> : null;
+                })}
+              </div>
+            )}
+            {(arSyn[it.mal_id] || it.synopsis) && (
+              <p className="mt-4 max-w-2xl text-[11.5px] leading-6 text-white/62 line-clamp-3 sm:text-xs sm:leading-6" dir="auto">
+                {arSyn[it.mal_id] || it.synopsis}
+              </p>
+            )}
+            <div className="mt-6 flex flex-wrap items-center gap-2">
+              <button
+                onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`, { state: { autoTab: 'episodes' } })}
+                className="inline-flex h-11 items-center gap-2 rounded-xl px-5 text-xs font-black text-black transition-transform active:scale-95"
+                style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 10px 30px -12px rgb(var(--neon-rgb)/.8)' }}
+              >
+                <Play size={15} fill="currentColor" /> {watching ? t('home.continue') : (inLib ? t('home.continue') : t('home.startWatching'))}
+              </button>
+              <button
+                onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`)}
+                className="inline-flex h-11 items-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-black text-white/85 transition-transform active:scale-95"
+              >
+                {t('home.details')}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Slide controls */}
+        {items.length > 1 && (
+          <div className="relative flex items-center justify-between gap-3 border-t border-white/[0.06] px-5 py-3 sm:px-8">
+            <div className="flex items-center gap-1.5">
+              {items.map((_, i) => {
+                const active = i === idx;
+                return (
+                  <button
+                    key={i}
+                    onClick={() => setIdx(i)}
+                    aria-label={t('home.slide', { n: i + 1 })}
+                    className="h-1.5 overflow-hidden rounded-full transition-all duration-200"
+                    style={{ width: active ? 26 : 7, background: active ? 'rgb(var(--neon-rgb)/.25)' : 'rgba(255,255,255,.22)' }}
+                  >
+                    {active && <span className="block h-full w-full origin-right rounded-full hero-progress" style={{ background: 'rgb(var(--neon-rgb))', animationPlayState: paused ? 'paused' : 'running' }} />}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center gap-1.5">
+              <button onClick={() => go(-1)} aria-label={t('list.previous')} className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 hover:text-white"><span aria-hidden="true">‹</span></button>
+              <button onClick={() => go(1)} aria-label={t('list.next')} className="grid h-8 w-8 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/65 hover:text-white"><span aria-hidden="true">›</span></button>
+            </div>
           </div>
         )}
-        {(arSyn[it.mal_id] || it.synopsis) && (
-          <p className="text-xs text-white/70 line-clamp-2 mb-3 max-w-xl leading-relaxed" dir="auto">{arSyn[it.mal_id] || it.synopsis}</p>
-        )}
-        <div className="flex items-center gap-2">
-          <button
-            onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`, { state: { autoTab: 'episodes' } })}
-            className="flex items-center gap-1.5 px-5 py-2.5 rounded-xl font-black text-sm text-black active:scale-95 transition-transform"
-            style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 18px rgb(var(--neon-rgb) / 0.4)' }}
-          >
-            <Play size={15} fill="currentColor" /> {watching ? t('home.continue') : (inLib ? t('home.continue') : t('home.startWatching'))}
-          </button>
-          <button
-            onClick={() => it.mal_id && navigate(`/discover/anime/${it.mal_id}`)}
-            className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl font-bold text-sm text-white bg-white/10 border border-white/15 active:scale-95 transition-transform"
-          >
-            {t('home.details')}
-          </button>
-        </div>
       </div>
-
-      {/* Pagination dots — the active one carries the autoplay progress */}
-      {items.length > 1 && (
-        <div className="absolute bottom-3 left-4 flex items-center gap-1.5">
-          {items.map((_, i) => {
-            const active = i === idx;
-            return (
-              <button
-                key={i}
-                onClick={() => setIdx(i)}
-                aria-label={t('home.slide', { n: i + 1 })}
-                className="h-1.5 rounded-full overflow-hidden transition-all duration-200"
-                style={{
-                  width: active ? 24 : 6,
-                  background: active ? 'rgb(var(--neon-rgb) / 0.25)' : 'rgba(255,255,255,0.35)',
-                }}
-              >
-                {active && (
-                  <span
-                    className="block h-full w-full rounded-full origin-right hero-progress"
-                    style={{
-                      background: 'rgb(var(--neon-rgb))',
-                      animationPlayState: paused ? 'paused' : 'running',
-                    }}
-                  />
-                )}
-              </button>
-            );
-          })}
-        </div>
-      )}
-    </div>
+    </section>
   );
 }
 
@@ -235,9 +267,9 @@ export default function Home() {
     <div className="mx-auto w-full max-w-[1680px] pb-4" dir={dir}>
       <FeaturedHero items={heroItems} />
 
-      <div className="page-x pt-4 relative z-10">
+      <div className="page-x relative z-10 pt-4">
         <ContinueRow />
-        <div className="grid gap-x-8 lg:grid-cols-2">
+        <div className="mt-1">
           <DiscoverSection mode="trending"  emoji="🔥" title={t('home.section.trendingNow')}   type="anime" />
           <HomeRow title={t('home.section.newReleases')} emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
             loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }}

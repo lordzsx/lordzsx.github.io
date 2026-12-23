@@ -24,6 +24,7 @@ import {
 import { samplePageFills } from '../lib/pageFill';
 import { fitType, SUB_FONT, SUB_WEIGHT, LATIN_LINE, ARABIC_LINE, FALLBACK_FILL, FALLBACK_INK } from '../lib/subStyle';
 import AutoRetry from '@/components/AutoRetry';
+import { getPref, setPref as setPrefLogical, getScopedPref, setScopedPref } from '@/lib/prefs';
 import { openMiniReader } from '@/lib/miniScreen';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
@@ -32,8 +33,21 @@ import {
 } from 'lucide-react';
 
 const ACCENT = '#DC143C';
-const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
-const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
+const PREF_ALIASES = {
+  zord_reader_mode: 'readerMode', zord_reader_rtl: 'readerRtl', zord_manga_bg: 'mangaBg',
+  zord_quality: 'quality', zord_sub_size: 'subSize', zord_sub_color: 'subColor',
+  zord_sub_bg: 'subBg', zord_sub_lang: 'subLang', zord_autoplay: 'autoplay',
+};
+const pref = (k, d) => {
+  const key = PREF_ALIASES[k] || k;
+  const value = PREF_ALIASES[k] ? getPref(key, d) : getScopedPref(key, d, key);
+  return value === null || value === undefined ? d : String(value);
+};
+const setPref = (k, v) => {
+  const key = PREF_ALIASES[k] || k;
+  if (PREF_ALIASES[k]) setPrefLogical(key, v);
+  else setScopedPref(key, v);
+};
 
 // Smart translation target: always the opposite of the page's own language.
 // English chapters are shown in Arabic, Arabic chapters in English.

@@ -4,10 +4,11 @@ import { getFavorites } from '@/lib/storage';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
+import { scopedMigrate } from '@/lib/accountScope';
 
 function readActivity() {
   try {
-    return JSON.parse(localStorage.getItem('zord_activity_log') || '[]')
+    return JSON.parse(localStorage.getItem(scopedMigrate('zord_activity_log')) || '[]')
       .filter(item => !isBlockedStorageItem(item));
   } catch { return []; }
 }

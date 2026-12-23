@@ -14,6 +14,7 @@ import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
 import { useLang } from '../lib/i18n';
 import AutoRetry from './AutoRetry';
+import { getPref, setPref } from '../lib/prefs';
 
 // This quick-filter grid's own (id, ar, en) genre list -- these ids feed the
 // discover page's genreId filter and are independent of lib/genres.js.
@@ -52,7 +53,8 @@ export default function GlobalSearch({ open, onClose }) {
   const [query, setQuery] = useState('');
   const [scope, setScope] = useState('all');
   const [recent, setRecent] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('zord_recent_searches') || '[]').slice(0, 8); } catch { return []; }
+    const saved = getPref('recentSearches', []);
+    return Array.isArray(saved) ? saved.slice(0, 8) : [];
   });
   const [animeResults, setAnimeResults] = useState([]);
   const [mangaResults, setMangaResults] = useState([]);
@@ -154,7 +156,7 @@ export default function GlobalSearch({ open, onClose }) {
     if (v.length < 2) return;
     setRecent(prev => {
       const next = [v, ...prev.filter(x => x.toLowerCase() !== v.toLowerCase())].slice(0, 8);
-      try { localStorage.setItem('zord_recent_searches', JSON.stringify(next)); } catch { /* ignore */ }
+      setPref('recentSearches', next);
       return next;
     });
   }, []);
@@ -347,7 +349,7 @@ export default function GlobalSearch({ open, onClose }) {
                     <div className="mb-5">
                       <div className="flex items-center justify-between mb-2">
                         <p className="text-[11px] text-muted-foreground font-bold flex items-center gap-1.5"><Clock3 size={11} /> {t('search.recent')}</p>
-                        <button type="button" onClick={() => { setRecent([]); try { localStorage.removeItem('zord_recent_searches'); } catch { /* ignore */ } }}
+                        <button type="button" onClick={() => { setRecent([]); setPref('recentSearches', []); }}
                           className="text-[10px] font-bold text-white/35">{t('search.clear')}</button>
                       </div>
                       <div className="flex flex-wrap gap-1.5">

@@ -78,7 +78,8 @@ export default function PosterCard({
   const statusTone = airingStatus ? (STATUS_TONE[airingStatus.code] || '#d4d4d8') : '';
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
-  useEffect(() => { setBroken(false); }, [image]);
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => { setBroken(false); setLoaded(false); }, [image]);
 
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
   // Cards outside Latest have no explicit release prop. Derive the latest
@@ -144,15 +145,19 @@ export default function PosterCard({
           style={markEntry && !isSel ? { borderColor: markEntry.color, boxShadow: `0 0 0 1px ${markEntry.color}77, 0 0 20px ${markEntry.color}33` } : undefined}
         >
           {image && !broken ? (
-            <img
-              src={image}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onError={(e) => { setBroken(true); onImageError?.(e); }}
-              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-            />
+            <>
+              <img
+                src={image}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                onLoad={() => setLoaded(true)}
+                onError={(e) => { setBroken(true); onImageError?.(e); }}
+                className={`h-full w-full object-cover transition-[opacity,transform] duration-500 group-hover:scale-[1.04] ${loaded ? 'opacity-100' : 'opacity-0'}`}
+              />
+              {!loaded && <span className="shimmer absolute inset-0" aria-hidden="true" />}
+            </>
           ) : (
             <div className="w-full h-full flex items-center justify-center">
               <span className="text-2xl font-black text-muted-foreground/25">{label.charAt(0)}</span>
@@ -279,8 +284,10 @@ export default function PosterCard({
               </p>
             ) : null}
             {release?.date ? (
-              <p className="text-[9.5px] text-muted-foreground/65 mt-0.5 truncate">
-                {release.date}
+              <p className="mt-0.5 flex items-center gap-1 truncate text-[9.5px] text-muted-foreground/65">
+                <span dir="auto">{release.date}</span>
+                {release.relative ? <span className="text-white/35">•</span> : null}
+                {release.relative ? <span dir="auto" className="text-primary/75">{release.relative}</span> : null}
               </p>
             ) : null}
           </div>

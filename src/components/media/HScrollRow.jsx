@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 /** Fixed width of one poster inside a horizontal row (identical everywhere). */
-export const ROW_ITEM = 'w-[112px] sm:w-[124px] xl:w-[136px] shrink-0';
+export const ROW_ITEM = 'w-[116px] sm:w-[132px] lg:w-[146px] xl:w-[158px] 2xl:w-[172px] shrink-0';
 
 /**
  * Horizontal row of posters. Mouse users cannot drag a scroll container, so
@@ -93,6 +93,7 @@ export default function HScrollRow({ children, className = '' }) {
   return (
     <div
       ref={zoneRef}
+      data-no-swipe
       className={`relative -my-1 py-1 ${className}`}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}

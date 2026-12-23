@@ -60,23 +60,23 @@ function relativeMs(ms, isEn) {
   const abs = Math.abs(ms);
   const mins = Math.round(abs / 60000);
   if (mins < 1) return isEn ? 'now' : 'الآن';
-  if (mins < 60) return isEn ? `${mins}m` : `${mins} د`;
+  if (mins < 60) return `${mins}m`;
   const hours = Math.floor(mins / 60);
   const rest = mins % 60;
-  if (hours < 24) return isEn ? `${hours}h${rest ? ` ${rest}m` : ''}` : `${hours}س${rest ? ` ${rest}د` : ''}`;
+  if (hours < 24) return `${hours}h${rest ? ` ${rest}m` : ''}`;
   const days = Math.floor(hours / 24);
-  return isEn ? `${days}d` : `${days}ي`;
+  return `${days}day${days === 1 ? '' : 's'}`;
 }
 
 function dateShort(date, isEn) {
   try {
-    return new Intl.DateTimeFormat(isEn ? 'en' : 'ar', { day: 'numeric', month: 'short' }).format(date);
+    return new Intl.DateTimeFormat(isEn ? 'en' : 'ar-u-nu-latn', { day: 'numeric', month: 'short' }).format(date);
   } catch { return `${date.getDate()}`; }
 }
 
 function fullDate(date, isEn) {
   try {
-    return new Intl.DateTimeFormat(isEn ? 'en' : 'ar', {
+    return new Intl.DateTimeFormat(isEn ? 'en' : 'ar-u-nu-latn', {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
     }).format(date);
   } catch { return date.toDateString(); }

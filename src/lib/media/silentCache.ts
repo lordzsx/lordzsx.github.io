@@ -11,6 +11,7 @@
  *    simply streamed normally next time.
  */
 import { getSection } from '../storage';
+import { getPref } from '../prefs';
 import { isEco } from '../ecoMode';
 import { getChapterPages as mdxPages } from '../mangadex';
 import { getChapterPages as cachedPagesFor, getManifest, getVideoUrl, isCached, itemKey, putChapter, putVideo, removeItem, removeWork, protectWork, enforceCacheLimit } from './offlineCache';
@@ -23,7 +24,7 @@ export function isActive(type: 'anime' | 'manga', malId: string | number): boole
   return !!item && ACTIVE.has(item.status);
 }
 
-const dataSaver = () => { try { return localStorage.getItem('zord_data_saver') === 'true'; } catch { return false; } };
+const dataSaver = () => { try { return getPref('dataSaver', false) === true; } catch { return false; } };
 const slowNetwork = () => {
   const c = (navigator as any).connection;
   return isEco() || (!!c && (c.saveData || /2g/.test(c.effectiveType || '')));

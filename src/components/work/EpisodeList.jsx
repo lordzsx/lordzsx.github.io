@@ -13,6 +13,7 @@ import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import { getEpisodeThumb, EPISODE_THUMBS_EVENT } from '@/lib/episodeThumbs';
 import { episodeCountLabel } from '@/lib/episodeCount';
+import { getScopedPref, setScopedPref } from '@/lib/prefs';
 
 const LABEL_TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -26,11 +27,11 @@ const PAGE_SIZE_DEFAULT = 24;
 const PAGE_SIZE_OPTIONS = [12, 24, 36, 48, 60];
 
 function readPref(key, fallback) {
-  try { return localStorage.getItem(key) || fallback; } catch { return fallback; }
+  return getScopedPref(key, fallback, key);
 }
 
 function writePref(key, value) {
-  try { localStorage.setItem(key, value); } catch { /* ignore */ }
+  setScopedPref(key, value);
 }
 
 function ProgressRing({ value }) {
@@ -157,7 +158,7 @@ export default function EpisodeList({
     if (!raw) return '';
     const date = new Date(raw);
     if (Number.isNaN(date.getTime())) return '';
-    try { return date.toLocaleDateString(lang === 'ar' ? 'ar-EG' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
+    try { return date.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
   };
   const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
   const totalCount = Math.max(Number(total) || 0, aired || 0);

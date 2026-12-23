@@ -31,6 +31,7 @@ import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subt
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
 import { openMiniPlayer } from '../lib/miniScreen';
+import { getPref, setPref as setPrefLogical, getScopedPref, setScopedPref } from '@/lib/prefs';
 import {
   SHORTCUT_ACTIONS, getShortcuts, subscribeShortcuts, getGesturePrefs,
   normalizeKey, openShortcutsHub,
@@ -41,18 +42,18 @@ const SAVE_INTERVAL_MS = 10_000;
 const AUTO_NEXT_SEC    = 5;
 const COMPLETE_PCT     = 0.90;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
-const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
+const SUB_SIZES = { sm: 16, md: 22, lg: 28, xl: 34 };
+const SUB_SIZE_ALIASES = { 'صغير': 'sm', 'متوسط': 'md', 'كبير': 'lg', 'كبير جداً': 'xl' };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
 const ACCENT = '#DC143C';
 const PLAYER_PURPLE = '#8B5CF6';
 const PLAYER_PROGRESS = 'linear-gradient(90deg, #DC143C, #8B5CF6)';
 
 
-// Display label for a SUB_SIZES key -- the key itself (an Arabic word) is the
-// stored/matched value and must never change; only its on-screen label follows
-// the app language.
-const SUB_SIZE_LABEL_EN = { 'صغير': 'Small', 'متوسط': 'Medium', 'كبير': 'Large', 'كبير جداً': 'Extra large' };
-const subSizeLabel = (key, lang) => (lang === 'en' ? (SUB_SIZE_LABEL_EN[key] || key) : key);
+// Display label for a SUB_SIZES key. Stored values are stable ids; only the
+// on-screen label follows the app language.
+const SUB_SIZE_LABEL_EN = { sm: 'Small', md: 'Medium', lg: 'Large', xl: 'Extra large' };
+const subSizeLabel = (key, lang) => (lang === 'en' ? (SUB_SIZE_LABEL_EN[key] || key) : (key === 'sm' ? 'صغير' : key === 'md' ? 'متوسط' : key === 'lg' ? 'كبير' : 'كبير جداً'));
 
 // ── Local storage helpers ────────────────────────────────────────────────────
 // Read/watched marks live in readMarks.js so they are account-scoped and
@@ -68,8 +69,21 @@ const directKey = (id, ep) => `zord_direct_${id}_${ep}`;
 const subsKey   = (id, ep) => `zord_subs_${id}_${ep}`;
 const loadSubsCfg = (id, ep) => { try { return JSON.parse(localStorage.getItem(subsKey(id, ep)) || '[]'); } catch { return []; } };
 
-const pref = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } };
-const setPref = (k, v) => { try { localStorage.setItem(k, String(v)); } catch { /* ignore */ } };
+const PREF_ALIASES = {
+  zord_reader_mode: 'readerMode', zord_reader_rtl: 'readerRtl', zord_manga_bg: 'mangaBg',
+  zord_quality: 'quality', zord_sub_size: 'subSize', zord_sub_color: 'subColor',
+  zord_sub_bg: 'subBg', zord_sub_lang: 'subLang', zord_autoplay: 'autoplay',
+};
+const pref = (k, d) => {
+  const key = PREF_ALIASES[k] || k;
+  const value = PREF_ALIASES[k] ? getPref(key, d) : getScopedPref(key, d, key);
+  return value === null || value === undefined ? d : String(value);
+};
+const setPref = (k, v) => {
+  const key = PREF_ALIASES[k] || k;
+  if (PREF_ALIASES[k]) setPrefLogical(key, v);
+  else setScopedPref(key, v);
+};
 
 const fmt = s => {
   if (!s || isNaN(s)) return '0:00';
@@ -184,7 +198,7 @@ export default function VideoPlayer({
   const [subs, setSubs]               = useState([]);       // [{ id, label, lang, cues }]
   const [hlsSubs, setHlsSubs]         = useState([]);
   const [activeSub, setActiveSub]     = useState(() => pref('zord_sub_lang', appLang())); // sub id, lang code, or 'off'
-  const [subSize, setSubSize]         = useState(() => pref('zord_sub_size', 'متوسط'));
+  const [subSize, setSubSize]         = useState(() => SUB_SIZE_ALIASES[pref('zord_sub_size', 'md')] || pref('zord_sub_size', 'md'));
   const [subColor, setSubColor]       = useState(() => pref('zord_sub_color', '#ffffff'));
   const [subBg, setSubBg]             = useState(() => (pref('zord_sub_bg', 'true') === 'false' ? 0 : Number(pref('zord_sub_bg_opacity', '0.75'))));
   const [subOffset, setSubOffset]     = useState(() => Number(pref('zord_sub_offset', '8')));   // % from the bottom
@@ -764,7 +778,7 @@ export default function VideoPlayer({
     const next = sizes[Math.max(0, Math.min(sizes.length - 1, idx + direction))];
     setSubSize(next);
     setPref('zord_sub_size', next);
-    showSubToast(`حجم الترجمة: ${subSizeLabel(next, lang)}`, `${Math.round((SUB_SIZES[next] / SUB_SIZES['متوسط']) * 100)}%`);
+    showSubToast(`حجم الترجمة: ${subSizeLabel(next, lang)}`, `${Math.round((SUB_SIZES[next] / SUB_SIZES.md) * 100)}%`);
   }, [subSize, showSubToast, lang]);
 
   const saveEpisodeSources = () => {

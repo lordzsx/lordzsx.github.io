@@ -5,6 +5,40 @@
  * so the player, the shortcuts hub and the settings page always agree. Mouse
  * gesture toggles live next to them because both are desktop-only affordances.
  */
+// Account-scoped local storage without importing prefs (this module is also
+// loaded by node:test, where the browser-only auth client is unavailable).
+function accountId() {
+  try {
+    for (let i = 0; i < localStorage.length; i += 1) {
+      const key = localStorage.key(i);
+      if (!key || !/^sb-.*-auth-token$/.test(key)) continue;
+      const value = JSON.parse(localStorage.getItem(key) || 'null');
+      const id = value?.user?.id || value?.currentSession?.user?.id;
+      if (id) return id;
+    }
+  } catch { /* guest */ }
+  return null;
+}
+function scopedRead(key, fallback) {
+  try {
+    const id = accountId();
+    const scoped = (name) => (id ? `${name}::acct_${id}` : name);
+    const raw = localStorage.getItem(scoped(`zord_pref_${key}`))
+      ?? localStorage.getItem(scoped(key))
+      ?? localStorage.getItem(key);
+    return raw === null ? fallback : JSON.parse(raw);
+  } catch { return fallback; }
+}
+function scopedWrite(key, value) {
+  try {
+    const id = accountId();
+    const name = `zord_pref_${key}`;
+    localStorage.setItem(id ? `${name}::acct_${id}` : name, JSON.stringify(value));
+  } catch { /* ignore */ }
+  // Mirror global shortcut/gesture settings to the signed-in account.
+  import('./prefs').then((p) => p.setScopedPref(key, value)).catch(() => {});
+}
+
 export const SHORTCUT_GROUPS = [
   { id: 'playback', label: { ar: 'التشغيل والتوقيت', en: 'Playback & timing' } },
   { id: 'subtitles', label: { ar: 'الترجمة والـ AI', en: 'Subtitles & AI' } },
@@ -81,7 +115,7 @@ export function keyLabel(key) {
 
 export function getShortcuts() {
   try {
-    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+    const saved = scopedRead(STORE_KEY, null);
     if (!saved || typeof saved !== 'object') return { ...DEFAULT_SHORTCUTS };
     const merged = { ...DEFAULT_SHORTCUTS };
     for (const action of SHORTCUT_ACTIONS) {
@@ -95,7 +129,7 @@ export function getShortcuts() {
 }
 
 export function saveShortcuts(map) {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(map)); } catch { /* ignore */ }
+  scopedWrite(STORE_KEY, map);
   window.dispatchEvent(new Event(CHANGE_EVENT));
 }
 
@@ -112,7 +146,7 @@ export function setShortcut(actionId, key) {
 }
 
 export function resetShortcuts() {
-  try { localStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
+  scopedWrite(STORE_KEY, { ...DEFAULT_SHORTCUTS });
   window.dispatchEvent(new Event(CHANGE_EVENT));
   return { ...DEFAULT_SHORTCUTS };
 }
@@ -130,7 +164,7 @@ export function shortcutLabel(actionId, map = getShortcuts()) {
 
 export function getGesturePrefs() {
   try {
-    const saved = JSON.parse(localStorage.getItem(GESTURE_KEY) || 'null');
+    const saved = scopedRead(GESTURE_KEY, null);
     return { ...DEFAULT_GESTURES, ...(saved && typeof saved === 'object' ? saved : {}) };
   } catch {
     return { ...DEFAULT_GESTURES };
@@ -139,7 +173,7 @@ export function getGesturePrefs() {
 
 export function setGesturePref(id, value) {
   const prefs = { ...getGesturePrefs(), [id]: !!value };
-  try { localStorage.setItem(GESTURE_KEY, JSON.stringify(prefs)); } catch { /* ignore */ }
+  scopedWrite(GESTURE_KEY, prefs);
   window.dispatchEvent(new Event(CHANGE_EVENT));
   return prefs;
 }

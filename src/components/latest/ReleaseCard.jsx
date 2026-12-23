@@ -159,7 +159,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       title={getDisplayTitle(item) || item.title}
       meta={meta}
       score={item.score}
-      topRight={badge || (number != null && number !== '' ? `${section === 'anime' ? 'EP' : 'CH'} ${number}` : null)}
+      topRight={badge || null}
       topLeft={release?.relative || null}
       release={release}
       isNew={isNew}

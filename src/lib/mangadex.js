@@ -205,6 +205,62 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
   return { items, hasNext };
 }
 
+
+/**
+ * Last-resort Latest feed: MangaDex manga ordered by its last uploaded
+ * chapter. The chapter feed above is more precise, but if it is blocked,
+ * rate-limited or empty this still gives every update a real cover, a latest
+ * chapter number and an update date instead of an empty page.
+ */
+export async function recentMangaUpdates(perPage = 48) {
+  const p = new URLSearchParams({
+    limit: String(Math.min(100, Math.max(1, Number(perPage) || 48))),
+    'order[latestUploadedChapter]': 'desc',
+    'includes[]': 'cover_art',
+    'contentRating[]': 'safe',
+  });
+  p.append('contentRating[]', 'suggestive');
+  const json = await mdFetchJson(`${BASE}/manga?${p.toString()}`);
+  const now = Date.now();
+  const items = [];
+  for (const m of (json?.data || [])) {
+    const a = m.attributes || {};
+    const file = (m.relationships || []).find(r => r.type === 'cover_art')?.attributes?.fileName;
+    const titles = mangaTitles(a);
+    const malId = a.links?.mal ? String(a.links.mal) : null;
+    const workId = malId || mangaDexWorkId(m.id);
+    const updated = a.updatedAt || a.createdAt || null;
+    const updatedMs = updated ? new Date(updated).getTime() : 0;
+    if (updatedMs > now + 24 * 60 * 60 * 1000) continue;
+    const originalLanguage = a.originalLanguage || null;
+    const last = Number(a.lastChapter);
+    items.push({
+      mal_id: workId, malId: workId, workId,
+      mangaDexId: m.id, id: m.id,
+      title: titles.primary,
+      title_english: titles.primary,
+      title_synonyms: titles.all,
+      countryOfOrigin: originalLanguage === 'ko' ? 'KR' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'CN' : (originalLanguage === 'ja' ? 'JP' : null),
+      _country: originalLanguage === 'ko' ? 'KR' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'CN' : null,
+      images: file ? (() => {
+        const url = mdCoverUrl(m.id, file);
+        return { jpg: { large_image_url: url, image_url: url }, webp: { large_image_url: url, image_url: url } };
+      })() : { jpg: {}, webp: {} },
+      latestChapter: Number.isFinite(last) && last > 0 ? String(last) : null,
+      releaseChapter: Number.isFinite(last) && last > 0 ? String(last) : null,
+      chapters: Number.isFinite(last) && last > 0 ? last : null,
+      releasedAt: updated,
+      year: a.year || null,
+      status: a.status || null,
+      description: a.description?.en || Object.values(a.description || {})[0] || null,
+      type: originalLanguage === 'ko' ? 'Manhwa' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'Manhua' : 'Manga',
+      score: null,
+      _fallback: true,
+    });
+  }
+  return { items, hasNext: false };
+}
+
 /** English/primary title plus every known title for a MangaDex manga object. */
 export function mangaTitles(attrs = {}) {
   const t = attrs.title || {};

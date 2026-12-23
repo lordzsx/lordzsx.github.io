@@ -11,6 +11,62 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.23.0',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'إعادة ضبط التخطيط على التابلت والكمبيوتر، وربط كل الإعدادات بالحساب، وتحديث صفحة «آخر التحديثات» وبطاقات المكتبة والمشغل.',
+      en: 'A cleaner tablet and desktop layout, every setting saved to your account, and rebuilt Latest, library cards and player controls.',
+    },
+    features: {
+      ar: [
+        'الغلاف الرئيسي في الرئيسية أصبح كاملاً داخل إطار مستقل، بجودة عالية وفي أي اتجاه، دون أن يغطي النص الغلاف.',
+        'صفحات «آخر التحديثات» تعرض تاريخ نزول الحلقة أو الفصل وكم مرّ عليه، مع رقم آخر حلقة أو فصل على الغلاف.',
+        'بطاقات المكتبة تُظهر حالة المتابعة كجزء من لون البطاقة في أعلى اليسار، مع نوع العمل والتقييم، وبلا اسم فوق الغلاف.',
+        'صفحة التحديث أصبحت صفحة كاملة واضحة بدل النافذة العائمة، ويمكن فتحها من قائمة البرغر.',
+        'السحب يميناً أو يساراً بين الصفحات الرئيسية، مع انتقال سلس وعدم تعارض مع الصفوف الأفقية.',
+        'الأعمال الصينية والكورية تعرض دائماً الاسم الإنجليزي/الأشهر، والاسم الثاني في صفحة العمل يفتح كل الأسماء ويبحث بها.',
+      ],
+      en: [
+        'The home featured cover now lives in its own contained frame, at full quality and any aspect ratio, with no text over the artwork.',
+        'Latest release cards show the episode/chapter release date and age, plus the newest number on the cover.',
+        'Library cards show the follow status as part of the card colour at the top-left, beside the work type and score, with no title over the cover.',
+        'Update notes are now a full, readable page instead of a floating card, and can be reopened from the hamburger menu.',
+        'Swipe left or right between the main pages, with a smooth transition that does not fight horizontal rows.',
+        'Chinese and Korean works always show their English/popular name, and the second title on a work page opens every known name and searches by it.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'التخطيط على التابلت واللابتوب والكمبيوتر اتسع وأصبح صفوفاً كاملة بدل شبكة عمودين، مع تبويبات أوضح ومساحات قراءة أفضل.',
+        'إعدادات المشغل والقارئ والمظهر والاختصارات تُحفظ في الحساب، وتُستعاد على أي جهاز عند تسجيل الدخول.',
+        'المشغل: زر خروج بنفسجي ثابت أعلى اليسار، واسم الحلقة والعمل في سطر أبيض قابل للفتح، ولوحات الحلقات والإعدادات بجانب الفيديو.',
+        'التحكم بالصوت من الحافة اليمنى والسطوع من الحافة اليسرى، ومؤشر التحكم يظهر عند السحب فقط.',
+      ],
+      en: [
+        'Tablet, laptop and desktop layouts now use full-width rows instead of a two-column grid, with clearer tabs and better reading space.',
+        'Player, reader, appearance and shortcut settings are stored in the account and restored on any device after sign-in.',
+        'Player: a fixed purple exit button at the top-left, episode and work name in one expandable white line, and episode/settings panels beside the video.',
+        'Volume is controlled from the right edge and brightness from the left; the HUD appears only while adjusting.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'فصول المانجا تظهر الآن في «آخر التحديثات» حتى لو تعطّل مصدر الفصول، عبر مصدر احتياطي يعرض آخر فصل وتاريخه.',
+        'مؤشرات التحميل والصور أصبحت أنظف وأكثر ثباتاً، والرجوع من المشغل يخرج منه بدل فتح صفحات البحث والفصول.',
+        'الأرقام والاختصارات تظهر بالإنجليزية في كل اللغات، بما فيها «1day» بدل «1ي».',
+        'العودة إلى الموقع أو تحديث الصفحة يحافظ على موضع التمرير بدل الرجوع إلى الأعلى.',
+      ],
+      en: [
+        'Manga chapters now appear in Latest even when the chapter feed fails, through a fallback feed with the latest chapter and date.',
+        'Loading indicators and images are cleaner and steadier, and leaving the player exits it instead of opening search and chapter screens.',
+        'Numbers and shortcuts stay in English in every language, including “1day” instead of the Arabic suffix.',
+        'Returning to the site or refreshing keeps the scroll position instead of jumping to the top.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.22.0',
     date: '2026-12-19',
     status: 'published',

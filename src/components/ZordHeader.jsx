@@ -146,11 +146,16 @@ export default function ZordHeader() {
               const active = navActive(location.pathname, path);
               return (
                 <Link key={path} to={path} title={t(key)} aria-label={t(key)}
-                  className={`flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-black transition-colors ${
-                    active ? 'bg-white/[0.09] text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'
-                  }`}>
+                  className={`relative flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[10.5px] font-black transition-colors ${
+                    active ? 'text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'
+                  }`}
+                  style={active ? {
+                    background: 'linear-gradient(145deg, rgb(var(--neon-rgb) / 0.18), rgb(var(--neon-rgb) / 0.035))',
+                    border: '1px solid rgb(var(--neon-rgb) / 0.38)',
+                    boxShadow: '0 8px 20px -14px rgb(var(--neon-rgb) / 0.9)',
+                  } : undefined}>
                   <Icon size={15} strokeWidth={active ? 2.3 : 1.8} style={{ color: active ? 'rgb(var(--neon-rgb))' : undefined }} />
-                  <span className="hidden 2xl:inline">{t(key)}</span>
+                  <span className="hidden lg:inline">{t(key)}</span>
                 </Link>
               );
             })}

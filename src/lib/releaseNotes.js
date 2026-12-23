@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.22.0';
-export const APP_RELEASE_DATE = '2026-12-19';
+export const APP_VERSION = '2.23.0';
+export const APP_RELEASE_DATE = '2026-12-23';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'مشغل جديد: قائمة حلقات داخل الشاشة، ترجمة نصوص الشاشة اليابانية، وتحكم بالصوت من اليسار والسطوع من اليمين',
-  en: 'A new player: in-screen episode hub, Japanese on-screen text translation, plus left-side volume and right-side brightness gestures',
+  ar: 'تخطيط أنسب للتابلت والكمبيوتر، إعدادات محفوظة في الحساب، وسحب بين الصفحات الرئيسية',
+  en: 'A better tablet/desktop layout, account-saved settings, and swipe navigation between main pages',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

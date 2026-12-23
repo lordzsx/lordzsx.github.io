@@ -209,6 +209,16 @@ export async function getWatchProgress(malId) {
 
 // ─── User Preferences ─────────────────────────────────────────────────────────
 
+/** One round-trip for every saved preference (used by first sign-in hydration). */
+export async function getAllPreferences() {
+  try {
+    const items = await base44.entities.UserPreferences.list('-updated_date', 500);
+    return Object.fromEntries((items || []).filter((item) => item?.key).map((item) => [item.key, item.value]));
+  } catch {
+    return null;
+  }
+}
+
 export async function getPreference(key, defaultValue = null) {
   try {
     const items = await base44.entities.UserPreferences.filter({ key });

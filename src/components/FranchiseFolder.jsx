@@ -150,7 +150,8 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
     <>
       <div
         onClick={() => setOpen(true)}
-        className="group relative flex flex-col h-full rounded-xl overflow-hidden bg-card border border-border/50 hover:border-neon/20 transition-all duration-300 cursor-pointer select-none"
+        className="group relative flex flex-col h-full rounded-2xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none"
+        style={{ borderColor: `${accentColor}88`, boxShadow: `inset 0 0 0 1px ${accentColor}18, 0 12px 30px -24px ${accentColor}aa` }}
       >
         {/* Cover — newest part + stack hint for the older ones */}
         <div className="aspect-[3/4] relative overflow-hidden bg-muted/20">
@@ -177,14 +178,15 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
           </div>
 
           {seriesStatus && (
-            <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5" style={{ background: 'rgba(0,0,0,0.7)' }}>
-              <span className="text-[8.5px] font-black" style={{ color: accentColor }}>{seriesStatusLabel(seriesStatus, t)}</span>
+            <div className="absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5" style={{ background: accentColor }}>
+              <span className="text-[8.5px] font-black text-white">{seriesStatusLabel(seriesStatus, t)}</span>
             </div>
           )}
         </div>
 
         {/* Same title block as a single card, so every row stays level */}
-        <div className="bg-black px-2 py-1.5 h-[50px] flex flex-col overflow-hidden">
+        <div className="px-2 py-1.5 h-[54px] flex flex-col overflow-hidden border-t"
+          style={{ borderColor: `${accentColor}55`, background: `linear-gradient(180deg, ${accentColor}1f, #08080a 92%)` }}>
           <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{seriesName}</h3>
           <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{t('franchiseFolder.partsCount', { n: partsCount })}</span>
         </div>

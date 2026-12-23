@@ -17,23 +17,24 @@ import { canAccessAdmin } from '@/lib/auditLog';
 import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
 import { clearAll as clearOfflineCache } from '@/lib/media/offlineCache';
 import { CHAPTER_LANGS, chapterLangPref } from '@/lib/chapterLang';
-import { scopedMigrate } from '@/lib/accountScope';
 import { LANGS, useLang } from '@/lib/i18n';
+import { scopedMigrate } from '@/lib/accountScope';
 import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 import { shortcutLabel } from '@/lib/playerShortcuts';
+import { getPref, setPref } from '@/lib/prefs';
 
 const PLAYER_QUALITY_OPTIONS = ['تلقائي', '1080p', '720p', '480p'];
 const MANGA_BG_VALUES = ['#000000', '#1c1c1e', '#f2f2f2'];
 const READER_MODE_IDS = ['rtl', 'ltr', 'vertical'];
-const SUBTITLE_SIZES = ['صغير', 'متوسط', 'كبير'];
+const SUBTITLE_SIZES = ['sm', 'md', 'lg'];
 const SUBTITLE_COLOR_VALUES = ['#ffffff', '#ffff00', '#39FF14'];
 
 function subSizeLabel(sz, t) {
   const map = {
-    'صغير': t('settings.subtitleSize.small'),
-    'متوسط': t('settings.subtitleSize.medium'),
-    'كبير': t('settings.subtitleSize.large'),
+    sm: t('settings.subtitleSize.small'),
+    md: t('settings.subtitleSize.medium'),
+    lg: t('settings.subtitleSize.large'),
   };
   return map[sz] || sz;
 }
@@ -143,7 +144,7 @@ export default function Settings() {
   const [pinConfirm, setPinConfirm] = useState('');
   const [pinError, setPinError] = useState('');
   const [autoLock, setAutoLock] = useState(() => {
-    const v = localStorage.getItem('zord_autolock');
+    const v = getPref('autolock', 'immediately');
     return !v || v === 'never' ? 'immediately' : v;
   });
 
@@ -231,29 +232,29 @@ export default function Settings() {
   const [deleteConfirmText, setDeleteConfirmText] = useState('');
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
-  const [theme, setTheme] = useState(() => localStorage.getItem('zord_theme') || 'dark');
+  const [theme, setTheme] = useState(() => getPref('theme', 'dark'));
   const fileRef = useRef(null);
 
   // Player prefs
-  const [playerQuality, setPlayerQuality] = useState(() => localStorage.getItem('zord_quality') || 'تلقائي');
-  const [autoPlay, setAutoPlay] = useState(() => localStorage.getItem('zord_autoplay') !== 'false');
-  const [subtitleSize, setSubtitleSize] = useState(() => localStorage.getItem('zord_sub_size') || 'متوسط');
-  const [subtitleColor, setSubtitleColor] = useState(() => localStorage.getItem('zord_sub_color') || '#ffffff');
-  const [subtitleBg, setSubtitleBg] = useState(() => localStorage.getItem('zord_sub_bg') !== 'false');
+  const [playerQuality, setPlayerQuality] = useState(() => getPref('quality', 'تلقائي'));
+  const [autoPlay, setAutoPlay] = useState(() => getPref('autoplay', true) !== false);
+  const [subtitleSize, setSubtitleSize] = useState(() => getPref('subSize', 'md'));
+  const [subtitleColor, setSubtitleColor] = useState(() => getPref('subColor', '#ffffff'));
+  const [subtitleBg, setSubtitleBg] = useState(() => getPref('subBg', true) !== false);
 
   // Manga prefs
-  const [mangaReadMode, setMangaReadMode] = useState(() => localStorage.getItem('zord_manga_mode') || 'vertical');
-  const [mangaFlipDir, setMangaFlipDir] = useState(() => localStorage.getItem('zord_manga_flip') || 'rtl');
-  const [dataSaver, setDataSaver] = useState(() => localStorage.getItem('zord_data_saver') === 'true');
+  const [mangaReadMode, setMangaReadMode] = useState(() => getPref('mangaMode', 'vertical'));
+  const [mangaFlipDir, setMangaFlipDir] = useState(() => getPref('mangaFlip', 'rtl'));
+  const [dataSaver, setDataSaver] = useState(() => getPref('dataSaver', false) === true);
   const [chLangPref, setChLangPref] = useState(chapterLangPref);
   const [readerMode, setReaderMode] = useState(() => {
-    const m = localStorage.getItem('zord_reader_mode') || 'vertical';
-    if (m === 'paged') return localStorage.getItem('zord_reader_rtl') === 'false' ? 'ltr' : 'rtl';
+    const m = getPref('readerMode', 'vertical');
+    if (m === 'paged') return getPref('readerRtl', true) === false ? 'ltr' : 'rtl';
     return m;
   });
-  const [mangaBg, setMangaBg] = useState(() => localStorage.getItem('zord_manga_bg') || '#000000');
+  const [mangaBg, setMangaBg] = useState(() => getPref('mangaBg', '#000000'));
 
-  const savePref = (key, val) => localStorage.setItem(key, String(val));
+  const savePref = (key, val) => setPref(key, val);
 
   const handleImport = async (e) => {
     const file = e.target.files?.[0];
@@ -278,7 +279,7 @@ export default function Settings() {
 
   const handleClearCache = () => {
     clearOfflineCache().catch(() => {});
-    localStorage.removeItem('zord_activity_log');
+    localStorage.removeItem(scopedMigrate('zord_activity_log'));
     try {
       Object.keys(localStorage).filter(k => k.startsWith('zord_jikan_cache:')).forEach(k => localStorage.removeItem(k));
       sessionStorage.clear();
@@ -501,7 +502,7 @@ export default function Settings() {
           <button onClick={() => window.dispatchEvent(new Event('zord_play_intro'))} className="px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">{t('settings.content.watch')}</button>
         </SettingRow>
         <SettingRow icon={<HardDrive size={15} className="text-orange-400" />} label={t('settings.content.dataSaver')} sub={t('settings.content.dataSaverSub')}>
-          <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('zord_data_saver', v); }} />
+          <ToggleSwitch value={dataSaver} onChange={v => { setDataSaver(v); savePref('dataSaver', v); }} />
         </SettingRow>
         <SettingRow icon={<Bell size={15} className="text-violet-400" />} label={t('settings.content.notifications')} sub={t('settings.content.notificationsSub')}>
           <button onClick={() => navigate('/notifications')} className="flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-muted/30 text-foreground">
@@ -513,12 +514,12 @@ export default function Settings() {
       {/* ── Player & reader ── */}
       <Section hidden={!sectionMatch('player')} id="player" title={t('settings.section.player')} icon={Video} delay={0.06}>
         <SettingRow label={t('settings.player.autoPlay')} sub={t('settings.player.autoPlaySub')}>
-          <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('zord_autoplay', v); }} />
+          <ToggleSwitch value={autoPlay} onChange={v => { setAutoPlay(v); savePref('autoplay', v); }} />
         </SettingRow>
         <SettingRow label={t('settings.player.subtitleSize')}>
           <div className="flex gap-1">
             {SUBTITLE_SIZES.map(sz => (
-              <button key={sz} onClick={() => { setSubtitleSize(sz); savePref('zord_sub_size', sz); }}
+              <button key={sz} onClick={() => { setSubtitleSize(sz); savePref('subSize', sz); }}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition-all ${subtitleSize === sz ? 'bg-neon text-primary-foreground' : 'bg-muted/30 text-muted-foreground'}`}>
                 {subSizeLabel(sz, t)}
               </button>
@@ -530,7 +531,7 @@ export default function Settings() {
             {SUBTITLE_COLOR_VALUES.map(value => {
               const label = { '#ffffff': t('settings.subtitleColor.white'), '#ffff00': t('settings.subtitleColor.yellow'), '#39FF14': t('settings.subtitleColor.green') }[value];
               return (
-                <button key={value} onClick={() => { setSubtitleColor(value); savePref('zord_sub_color', value); }}
+                <button key={value} onClick={() => { setSubtitleColor(value); savePref('subColor', value); }}
                   className={`w-7 h-7 rounded-full border-2 transition-all ${subtitleColor === value ? 'border-neon scale-110' : 'border-border/40'}`}
                   style={{ background: value }} title={label} aria-label={label} />
               );
@@ -538,20 +539,20 @@ export default function Settings() {
           </div>
         </SettingRow>
         <SettingRow label={t('settings.player.subtitleBg')} sub={t('settings.player.subtitleBgSub')}>
-          <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('zord_sub_bg', v); }} />
+          <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('subBg', v); }} />
         </SettingRow>
         <SettingRow icon={<Languages size={15} className="text-blue-400" />} label={t('settings.player.chapterLang')} sub={t('settings.player.chapterLangSub')} stack>
-          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? t('settings.player.auto') : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); localStorage.setItem(scopedMigrate('zord_ch_lang'), String(v)); }} />
+          <Segmented options={CHAPTER_LANGS.map(l => ({ ...l, label: l.id === 'auto' ? t('settings.player.auto') : l.label }))} value={chLangPref} onChange={v => { setChLangPref(v); setPref('chLang', v); }} />
         </SettingRow>
         <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label={t('settings.player.mangaReadMode')} sub={t('settings.player.mangaReadModeSub')} stack>
-          <Segmented options={READER_MODE_IDS.map(id => ({ id, label: t(`settings.readerMode.${id}`) }))} value={readerMode} onChange={v => { setReaderMode(v); savePref('zord_reader_mode', v); }} />
+          <Segmented options={READER_MODE_IDS.map(id => ({ id, label: t(`settings.readerMode.${id}`) }))} value={readerMode} onChange={v => { setReaderMode(v); savePref('readerMode', v); }} />
         </SettingRow>
         <SettingRow icon={<BookOpen size={15} className="text-blue-400" />} label={t('settings.player.mangaReaderBg')} sub={t('settings.player.mangaReaderBgSub')}>
           <div className="flex gap-2">
             {MANGA_BG_VALUES.map(value => {
               const label = { '#000000': t('settings.mangaBg.amoled'), '#1c1c1e': t('settings.mangaBg.dark'), '#f2f2f2': t('settings.mangaBg.light') }[value];
               return (
-                <button key={value} onClick={() => { setMangaBg(value); savePref('zord_manga_bg', value); }}
+                <button key={value} onClick={() => { setMangaBg(value); savePref('mangaBg', value); }}
                   className={`w-7 h-7 rounded-full border-2 transition-all ${mangaBg === value ? 'border-neon scale-110' : 'border-border/40'}`}
                   style={{ background: value }} title={label} aria-label={label} />
               );
@@ -670,7 +671,7 @@ export default function Settings() {
           <SettingRow icon={<Lock size={18} className="text-blue-400" />} label={t('settings.security.autoLock')}>
             <select
               value={autoLock}
-              onChange={e => { setAutoLock(e.target.value); localStorage.setItem('zord_autolock', e.target.value); }}
+              onChange={e => { setAutoLock(e.target.value); setPref('autolock', e.target.value); }}
               className="appearance-none bg-muted/30 border border-border/40 text-foreground text-xs rounded-lg px-3 py-1.5 outline-none cursor-pointer"
             >
               {AUTO_LOCK_OPTIONS.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}

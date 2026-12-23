@@ -16,15 +16,27 @@
  *   3. Native title (title_japanese) as a last resort.
  */
 
-// Title language chosen in Settings > Appearance ('main' | 'english' | 'native')
+// Title language chosen in Settings > Appearance ('main' | 'english' | 'native').
+// Read the saved preference directly so this pure helper stays usable in
+// node:test without pulling React/DOM modules into the test process.
 let _titleLang = null;
 function titleLang() {
   if (_titleLang === null) {
-    try { _titleLang = JSON.parse(localStorage.getItem('zord_appearance') || '{}').titleLang || 'main'; } catch { _titleLang = 'main'; }
+    _titleLang = 'main';
+    try {
+      const keys = Object.keys(localStorage).filter((key) => key === 'zord_pref_appearance' || key.includes('zord_pref_appearance') || key === 'zord_appearance');
+      for (const key of keys) {
+        const saved = JSON.parse(localStorage.getItem(key) || '{}');
+        if (saved?.titleLang) { _titleLang = saved.titleLang; break; }
+      }
+    } catch { /* fall back to main */ }
   }
   return _titleLang;
 }
-if (typeof window !== 'undefined') window.addEventListener('zord_appearance', () => { _titleLang = null; });
+if (typeof window !== 'undefined') {
+  window.addEventListener('zord_appearance', () => { _titleLang = null; });
+  window.addEventListener('zord_pref_changed', () => { _titleLang = null; });
+}
 
 /**
  * A small, verified override table for Chinese/Korean works whose most-famous
@@ -102,7 +114,8 @@ export function getTitleInfo(item = {}, opts = {}) {
       || '';
   } else {
     const pref = titleLang();
-    if (pref === 'english') { primary = (item.title_english || '').trim(); }
+    if (pref === 'native') primary = (item.title_japanese || '').trim();
+    if (pref === 'english') primary = (item.title_english || '').trim();
     if (!primary) primary = (item.title || '').trim();
     if (!primary) primary = (item.title_english || '').trim();
     if (!primary) primary = (item.title_romaji || '').trim() || (item.title_japanese || '').trim();
@@ -141,6 +154,10 @@ export function collectSearchTitles(item = {}) {
     ...(item.synonyms ? String(item.synonyms).split(',').map(s => s.trim()) : []),
     ...alt,
   ];
+  // Make the curated popular name searchable even when the source forgot to
+  // list it among the synonyms.
+  const override = titles.map(t => POPULAR_TITLE_OVERRIDES[normalizeTitleKey(t)]).find(Boolean);
+  if (override) titles.unshift(override);
   return Array.from(new Set(titles.map(t => (t || '').trim()).filter(Boolean)));
 }
 

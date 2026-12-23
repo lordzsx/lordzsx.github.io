@@ -62,7 +62,7 @@ import { otherSourcesFor } from '../lib/sources';
 import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
-import { scopedMigrate } from '../lib/accountScope';
+import { getPref, setPref } from '../lib/prefs';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
 import WorkStatusBadge from '../components/work/WorkStatusBadge';
@@ -667,7 +667,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }, [readingList]);  
 
   const changeChapterLang = useCallback((lang) => {
-    try { localStorage.setItem(scopedMigrate('zord_ch_lang'), lang); } catch { /* ignore */ }
+    setPref('chLang', lang);
     setChLang(chapterLang());
   }, []);
 
@@ -863,7 +863,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         setReaderPages(cached.pages);
         return;
       }
-      const saver = localStorage.getItem('zord_data_saver') === 'true';
+      const saver = getPref('dataSaver', false) === true;
       const pages = await getChapterPages(chapter.id, saver);
       if (req !== readerReqRef.current) return;
       if (!pages.length) {
@@ -922,7 +922,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     try {
       const cached = await cachedChapter(id, ch.num);
       if (cached?.pages?.length) return { ...meta, pages: cached.pages };
-      const saver = localStorage.getItem('zord_data_saver') === 'true';
+      const saver = getPref('dataSaver', false) === true;
       const pages = await getChapterPages(ch.id, saver);
       if (!pages.length) { readerChainRef.current = idx - 1; return undefined; }
       return { ...meta, pages };

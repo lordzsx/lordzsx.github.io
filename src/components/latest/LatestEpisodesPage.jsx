@@ -4,7 +4,7 @@ import LiveGrid from './LiveGrid';
 import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { recentAiredEpisodes } from '@/lib/anilist';
-import { recentMangaChapters } from '@/lib/mangadex';
+import { recentMangaChapters, recentMangaUpdates } from '@/lib/mangadex';
 import { recentComixUpdates } from '@/lib/comix';
 import { normalizeForSearch } from '@/lib/titleSystem';
 import { useLang } from '../../lib/i18n';
@@ -23,7 +23,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     if (isAnime) return recentAiredEpisodes(48, page);
     const comixPromise = page === 1 ? recentComixUpdates(32).catch(() => []) : Promise.resolve([]);
     const [md, cx] = await Promise.allSettled([
-      recentMangaChapters(48, page),
+      recentMangaChapters(48, page).catch(() => (page === 1 ? recentMangaUpdates(48) : { items: [], hasNext: false })),
       page === 1
         ? Promise.race([
             comixPromise,
@@ -32,11 +32,19 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
         : Promise.resolve([]),
     ]);
     if (md.status === 'rejected' && cx.status === 'rejected') throw md.reason;
-    const mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
+    let mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
     let cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
     // MangaDex can be empty/blocked while Comix is merely slow. Wait for the
     // real Comix result only in that case, so a working MangaDex feed never
     // sits behind the slower reader fallback.
+    if (page === 1 && mdItems.length < 12) {
+      const fill = await recentMangaUpdates(48).then((r) => r.items || []).catch(() => []);
+      const known = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));
+      mdItems = [...mdItems, ...fill.filter((it) => {
+        const key = normalizeForSearch(it.title || '');
+        return key && !known.has(key);
+      })];
+    }
     if (page === 1 && mdItems.length === 0 && cxItems.length === 0) {
       cxItems = await comixPromise.catch(() => []);
     }
@@ -78,7 +86,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     <LiveGrid
       key={`eps-${mediaType}`}
       clientFilter={filter ? clientFilter : undefined}
-      cacheKey={`latest:eps:${mediaType}:v6`}
+      cacheKey={`latest:eps:${mediaType}:v7`}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

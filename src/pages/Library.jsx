@@ -16,6 +16,7 @@ import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '../lib/pageState';
 import { useLang } from '@/lib/i18n';
+import { getPref, setPref } from '@/lib/prefs';
 import { detailPathFor } from '../lib/workId';
 import { isMovieItem } from '../lib/movieMeta';
 import { toast } from '@/components/ui/use-toast';
@@ -170,7 +171,7 @@ export default function Library() {
   const [selectionMode, setSelectionMode] = useState(false);
   const [selectedIds, setSelectedIds] = useState([]);
   const [sortBy, setSortBy] = useState(() => {
-    const s = localStorage.getItem('zord_lib_sort');
+    const s = getPref('libSort', null);
     return (s && ['type', 'recent', 'oldest', 'az', 'za', 'rating', 'popularity'].includes(s)) ? s : 'type';
   });
   const [typeFilter, setTypeFilter] = useState(Array.isArray(savedLib.typeFilter) ? savedLib.typeFilter : []);
@@ -183,7 +184,7 @@ export default function Library() {
   const [visibleCount, setVisibleCount] = useState(LIB_PAGE_SIZE);
   const loadMoreRef = useRef(null);
 
-  useEffect(() => { localStorage.setItem('zord_lib_sort', sortBy); }, [sortBy]);
+  useEffect(() => { setPref('libSort', sortBy); }, [sortBy]);
   useEffect(() => { savePageState('library', { section, activeStatus, search, typeFilter, genreFilter }); }, [section, activeStatus, search, typeFilter, genreFilter]);
 
   // Every new view starts from the first batch, so a filter never mounts

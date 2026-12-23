@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, Flame, Shield, Users, Info, LogOut, Film,
-  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper,
+  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper, Sparkles,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
@@ -42,6 +42,7 @@ const GROUPS = [
     titleKey: 'drawer.group.more',
     items: [
       { path: '/news', icon: Newspaper, labelKey: 'nav.news', subKey: 'drawer.nav.news.sub' },
+      { action: 'update', icon: Sparkles, labelKey: 'drawer.nav.update', subKey: 'drawer.nav.update.sub' },
       { path: '/chrono', icon: Flame, label: 'Chrono Drop', subKey: 'drawer.nav.chrono.sub' },
       { path: '/about', icon: Info, labelKey: 'drawer.nav.about', subKey: 'drawer.nav.about.sub' },
     ],
@@ -175,9 +176,15 @@ export default function SystemDrawer({ open, onClose }) {
                       const Icon = item.icon;
                       return (
                         <Link
-                          key={item.path}
-                          to={item.path}
-                          onClick={onClose}
+                          key={item.path || item.action}
+                          to={item.path || location.pathname}
+                          onClick={(event) => {
+                            onClose();
+                            if (item.action === 'update') {
+                              event.preventDefault();
+                              setTimeout(() => window.dispatchEvent(new Event('zord-open-update')), 60);
+                            }
+                          }}
                           aria-current={active ? 'page' : undefined}
                           className={`group flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${active ? 'border-primary/35' : 'border-transparent hover:border-white/[0.06] hover:bg-white/[0.035]'}`}
                           style={active ? { background: 'linear-gradient(135deg, rgb(var(--neon-rgb) / 0.15), rgb(var(--neon-rgb) / 0.04))' } : undefined}

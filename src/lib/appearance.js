@@ -3,8 +3,9 @@
 // applied instantly through CSS variables / classes on <html>, so every page
 // updates without a reload.
 import { useEffect, useState } from 'react';
+import { getPref, setPref, PREFS_EVENT } from './prefs';
 
-const KEY = 'zord_appearance';
+const KEY = 'appearance';
 const EVENT = 'zord_appearance';
 
 // label is the Arabic fallback (used wherever no t() is available, e.g. the
@@ -75,8 +76,8 @@ export const START_PAGES = [
 ];
 
 export function getAppearance() {
-  let saved = {};
-  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch { /* ignore */ }
+  let saved = getPref(KEY, {}) || {};
+  if (typeof saved !== 'object' || Array.isArray(saved)) saved = {};
   // Older builds kept the background in its own key
   if (!saved.background) {
     try { const t = localStorage.getItem('zord_theme'); if (t === 'dim') saved.background = 'dim'; } catch { /* ignore */ }
@@ -111,17 +112,16 @@ export function applyAppearance(a = getAppearance()) {
 
 export function setAppearance(patch) {
   const next = { ...getAppearance(), ...patch };
-  try {
-    localStorage.setItem(KEY, JSON.stringify(next));
-    localStorage.setItem('zord_theme', next.background === 'dim' ? 'dim' : 'dark');
-  } catch { /* ignore */ }
+  setPref(KEY, next);
+  try { localStorage.setItem('zord_theme', next.background === 'dim' ? 'dim' : 'dark'); } catch { /* ignore */ }
   applyAppearance(next);
   window.dispatchEvent(new Event(EVENT));
   return next;
 }
 
 export function resetAppearance() {
-  try { localStorage.removeItem(KEY); localStorage.setItem('zord_theme', 'dark'); } catch { /* ignore */ }
+  setPref(KEY, { ...DEFAULTS });
+  try { localStorage.setItem('zord_theme', 'dark'); } catch { /* ignore */ }
   applyAppearance({ ...DEFAULTS });
   window.dispatchEvent(new Event(EVENT));
 }
@@ -132,8 +132,9 @@ export function useAppearance() {
   useEffect(() => {
     const on = () => setA(getAppearance());
     window.addEventListener(EVENT, on);
+    window.addEventListener(PREFS_EVENT, on);
     window.addEventListener('storage', on);
-    return () => { window.removeEventListener(EVENT, on); window.removeEventListener('storage', on); };
+    return () => { window.removeEventListener(EVENT, on); window.removeEventListener(PREFS_EVENT, on); window.removeEventListener('storage', on); };
   }, []);
   return a;
 }

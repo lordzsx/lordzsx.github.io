@@ -7,6 +7,8 @@ import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavo
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
 import { hydrateLangFromAccount } from '@/lib/i18n';
 import { hydrateMarksFromAccount } from '@/lib/readMarks';
+import { hydratePrefsFromAccount } from '@/lib/prefs';
+import { applyAppearance, getAppearance } from '@/lib/appearance';
 
 const AuthContext = createContext();
 
@@ -20,15 +22,27 @@ export const AuthProvider = ({ children }) => {
 
   const checkUserAuth = useCallback(async () => {
     const seq = ++authSeq.current;
-    const applyUser = (currentUser) => {
+    const applyUser = async (currentUser) => {
       if (seq !== authSeq.current) return;
       setUser(currentUser);
-      setIsAuthenticated(true);
       hadUserRef.current = true;
       setAuthError(null);
       setCurrentUserEmail(currentUser?.email || null);
       initUserStore(currentUser?.id, currentUser?.email);
       enableCloudStorage();
+      // Settings must be in place before the first authenticated screen
+      // mounts, otherwise /settings briefly shows device defaults. The timeout
+      // keeps a slow preferences table from holding the whole app at boot.
+      try {
+        await Promise.race([
+          hydratePrefsFromAccount(),
+          new Promise((resolve) => setTimeout(resolve, 4000)),
+        ]);
+      } catch { /* use device prefs until the next sign-in */ }
+      if (seq === authSeq.current) {
+        applyAppearance(getAppearance());
+        setIsAuthenticated(true);
+      }
       Promise.all([
         syncSectionFromCloud('anime'),
         syncSectionFromCloud('manga'),
@@ -42,7 +56,7 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(true);
       const me = await base44.auth.me();
       if (seq !== authSeq.current) return;
-      applyUser(me);
+      await applyUser(me);
     } catch {
       // A transient profile/network failure must not send a signed-in user
       // back to /login in a loop. If Supabase still has the session, use it.
@@ -54,7 +68,7 @@ export const AuthProvider = ({ children }) => {
       if (seq !== authSeq.current) return;
       if (session?.user) {
         const u = session.user;
-        applyUser({
+        await applyUser({
           id: u.id,
           email: u.email,
           full_name: u.user_metadata?.full_name || '',

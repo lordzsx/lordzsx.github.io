@@ -5,12 +5,15 @@ import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
+import { scopedMigrate } from '@/lib/accountScope';
+
+const LOG_KEY = () => scopedMigrate('zord_activity_log');
 
 const MAX_LOG = 30;
 
 function getLog() {
   try {
-    const log = JSON.parse(localStorage.getItem('zord_activity_log') || '[]');
+    const log = JSON.parse(localStorage.getItem(LOG_KEY()) || '[]');
     return log.filter(item => !isBlockedStorageItem(item));
   } catch { return []; }
 }
@@ -22,7 +25,7 @@ export function addToActivityLog(item) {
     log = log.filter(i => i.id !== item.id);
     log.unshift({ ...item, openedAt: Date.now() });
     if (log.length > MAX_LOG) log = log.slice(0, MAX_LOG);
-    localStorage.setItem('zord_activity_log', JSON.stringify(log));
+    localStorage.setItem(LOG_KEY(), JSON.stringify(log));
   } catch {}
 }
 
@@ -47,13 +50,13 @@ export default function ActivityLog() {
 
   const deleteItem = (itemId) => {
     const updated = log.filter(i => i.id !== itemId);
-    localStorage.setItem('zord_activity_log', JSON.stringify(updated));
+    localStorage.setItem(LOG_KEY(), JSON.stringify(updated));
     setLog(updated);
   };
 
   const clearSection = (section) => {
     const updated = log.filter(i => i.section !== section);
-    localStorage.setItem('zord_activity_log', JSON.stringify(updated));
+    localStorage.setItem(LOG_KEY(), JSON.stringify(updated));
     setLog(updated);
   };
 

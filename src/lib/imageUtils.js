@@ -1,3 +1,5 @@
+import { getPref } from './prefs';
+
 /**
  * High-Resolution Asset Pipeline
  * Forces highest quality images from Jikan/MAL
@@ -11,7 +13,7 @@ export function getBestImage(images, fallback = null) {
   if (!images) return fallback;
   // Data saver (Settings): medium images instead of large ones
   let saver = false;
-  try { saver = localStorage.getItem('zord_data_saver') === 'true'; } catch { /* ignore */ }
+  try { saver = getPref('dataSaver', false) === true; } catch { /* ignore */ }
   if (saver) {
     const small = images.webp?.image_url || images.jpg?.image_url;
     if (small) return small;

@@ -76,8 +76,8 @@ export default function LatestReleases() {
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       {/* Sticky header: the three pages + the anime/manga switch */}
-      <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x flex items-center justify-between gap-3 pt-3">
+      <div className="sticky top-header-safe z-30 sticky-bar border-b border-white/[0.05] bg-background/92 backdrop-blur-xl">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-3 px-4 pt-4 sm:px-6 lg:px-8">
           <div className="min-w-0">
             <h1 className="text-lg font-black text-white leading-none">{t('latest.title')}</h1>
             <p className="text-[10.5px] text-muted-foreground/65 mt-1 truncate">{t('latest.subtitle')}</p>
@@ -87,14 +87,14 @@ export default function LatestReleases() {
             {t('latest.live')}
           </span>
         </div>
-        <div className="page-x flex flex-wrap items-center gap-2 pt-2">
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-2 px-3 pt-3 sm:px-6 lg:px-8">
           {TABS.map(({ key, labelKey, Icon, accent }) => {
             const active = tab === key;
             return (
               <button
                 key={key}
                 onClick={() => changeTab(key)}
-                className={`relative flex items-center gap-1.5 h-9 px-3.5 rounded-full border transition-colors active:scale-95 ${
+                className={`relative flex h-10 items-center gap-1.5 rounded-full border px-4 transition-colors active:scale-95 ${
                   active ? 'border-transparent' : 'border-white/[0.07] text-muted-foreground'
                 }`}
               >
@@ -113,7 +113,7 @@ export default function LatestReleases() {
           })}
         </div>
 
-        <div className="page-x flex items-center justify-between gap-2 py-2.5">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex bg-[#141414] rounded-xl p-0.5 border border-border/30">
             {[
               { key: 'anime', labelKey: 'discover.type.anime', Icon: Tv },
@@ -149,12 +149,12 @@ export default function LatestReleases() {
           </div>
         </div>
 
-        <p className="page-x pb-2.5 text-[11px] text-muted-foreground/70 leading-snug">
+        <p className="mx-auto w-full max-w-[1680px] px-4 pb-3 text-[11px] leading-snug text-muted-foreground/70 sm:px-6 lg:px-8">
           {t(DESCRIPTIONS[tab][type])}
         </p>
       </div>
 
-      <div className="page-x py-4">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-8">
         <FilterChips value={fv} onChange={setFv} options={filterOptions} />
         {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} />}
         {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} />}

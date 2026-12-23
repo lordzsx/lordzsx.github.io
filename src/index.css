@@ -332,6 +332,18 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   animation: zord-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: 50% 8%;
 }
+/* Main-tab swipes follow the physical order of the bottom bar, in RTL and LTR. */
+@keyframes zord-page-swipe-left {
+  from { opacity: .25; transform: translate3d(7%, 0, 0) scale(.992); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes zord-page-swipe-right {
+  from { opacity: .25; transform: translate3d(-7%, 0, 0) scale(.992); }
+  to { opacity: 1; transform: none; }
+}
+.page-swipe-left { animation: zord-page-swipe-left .36s cubic-bezier(.22,1,.36,1) both; }
+.page-swipe-right { animation: zord-page-swipe-right .36s cubic-bezier(.22,1,.36,1) both; }
+@media (prefers-reduced-motion: reduce) { .page-swipe-left, .page-swipe-right { animation: none; } }
 
 /* Launch screen. The splash component supplies the artwork; these rules keep
    it a real full-screen layer on every device instead of a flow element that

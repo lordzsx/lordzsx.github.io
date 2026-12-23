@@ -12,6 +12,7 @@ import LibraryContextMenu from '../components/LibraryContextMenu';
 import { Search } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
+import { useScrollRestoration } from '../hooks/useScrollRestoration';
 
 const STATUS_TABS = ['الكل', 'يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
 const STATUS_COLORS = {
@@ -55,6 +56,7 @@ function groupByFranchise(items) {
 }
 
 export default function Manga() {
+  useScrollRestoration('manga');
   const { t, dir } = useLang();
   useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();

@@ -6,7 +6,8 @@ import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import { AnimatePresence, MotionConfig } from 'framer-motion';
-import { useAppearance } from '@/lib/appearance';
+import { useAppearance, getAppearance } from '@/lib/appearance';
+import { getPref } from '@/lib/prefs';
 import SplashScreen from './components/SplashScreen';
 import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
@@ -161,7 +162,7 @@ function StartPage() {
         navigate(last, { replace: true, state: { restoredRoute: true } });
         return;
       }
-      const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
+      const start = getAppearance().startPage;
       const map = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
       if (map[start]) navigate(map[start], { replace: true });
     } catch { /* ignore */ }
@@ -174,13 +175,16 @@ function RouteWatcher({ onChange }) {
   const first = useRef(true);
   useEffect(() => {
     onChange(pathname);
-    // The first pass is the cold-launch entry URL ("/"). Saving it before
-    // StartPage reads the saved route would erase the page we want to restore.
+    // The first pass may be the cold-launch entry URL ("/"). Saving that
+    // before StartPage reads the saved route would erase the page we want to
+    // restore; a real deep-link entry, however, should become the new last
+    // route immediately.
+    const route = restorableRoute(`${pathname}${search}`);
     if (first.current) {
       first.current = false;
+      if (pathname !== '/' && route) saveLastRoute(route);
       return;
     }
-    const route = restorableRoute(`${pathname}${search}`);
     if (route) saveLastRoute(route);
   }, [pathname, search, onChange]);
   return null;
@@ -525,7 +529,7 @@ function App() {
     if (!isPinEnabled()) return true;
     // Check auto-lock setting
     // PIN on => the app always locks; "never" is no longer an option
-    const autolock = localStorage.getItem('zord_autolock') || 'immediately';
+    const autolock = getPref('autolock', 'immediately');
     if (autolock === 'restart' || autolock === 'immediately' || autolock === 'never') return false;
     const lastUnlock = parseInt(localStorage.getItem('zord_last_unlock') || '0');
     const minutes = parseInt(autolock);
@@ -550,7 +554,7 @@ function App() {
       if (!isPinEnabled()) return;
       if (document.visibilityState === 'hidden') { hiddenAt = Date.now(); return; }
       if (!hiddenAt) return;
-      const mode = localStorage.getItem('zord_autolock') || 'immediately';
+      const mode = getPref('autolock', 'immediately');
       if (mode === 'restart') return;
       const mins = parseInt(mode);
       const away = Date.now() - hiddenAt;

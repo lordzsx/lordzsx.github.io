@@ -31,6 +31,7 @@ import { ocrJapaneseFrame } from '../lib/frameOcr';
 import AutoRetry from './AutoRetry';
 import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
+import { getPref, setPref } from '../lib/prefs';
 
 const ACCENT = '#DC143C';
 const PLAYER_PURPLE = '#8b5cf6';
@@ -43,6 +44,13 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
   closeRef.current = onClose;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
+  const [titleOpen, setTitleOpen] = useState(false);
+
+  useEffect(() => {
+    const collapse = () => setTitleOpen(false);
+    window.addEventListener('zord-player-title-collapse', collapse);
+    return () => window.removeEventListener('zord-player-title-collapse', collapse);
+  }, []);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -86,20 +94,23 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
       className={`fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset ? 'sm:pr-[30%]' : ''}`
-          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset ? 'sm:pr-[30%]' : ''}`}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset ? 'sm:pr-[30%]' : ''}`
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset ? 'sm:pr-[30%]' : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {onBack ? (
           <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
             {(forceLtr ? false : dir === 'rtl') ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         ) : (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
+          <button onClick={onClose} aria-label={t('smartSource.close')}
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[#8b5cf6]/55 bg-[#8b5cf6]/20 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
             <X size={18} />
           </button>
         )}
         <div className="min-w-0 flex-1">
-          <p className={`truncate font-black text-white ${overlay ? 'text-[15px] sm:text-lg' : 'text-sm'}`}>{title}</p>
+          <button type="button" onClick={() => setTitleOpen((open) => !open)} className="block max-w-full text-start" aria-expanded={titleOpen}>
+            <p className={`font-black text-white ${titleOpen ? 'whitespace-normal break-words' : 'truncate'} ${overlay ? 'text-[15px] sm:text-lg' : 'text-sm'}`}>{title}</p>
+          </button>
           <p className={`truncate font-bold text-white/45 ${overlay ? 'text-[10.5px] sm:text-xs' : 'text-[10px]'}`}>{subtitle}</p>
         </div>
         {onMini ? (
@@ -183,13 +194,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [reloadKey, setReloadKey] = useState(0);
   const [trackList, setTrackList] = useState([]);
   const [levels, setLevels] = useState([]);
+  const savedQualityRef = useRef(getPref('quality', 'auto'));
   const [quality, setQuality] = useState(-1);
   const [now, setNow] = useState(initialTime || 0);
   const [total, setTotal] = useState(0);
   const [buffered, setBuffered] = useState(0);
-  const [volume, setVolume] = useState(1);
+  const [volume, setVolume] = useState(() => Math.max(0, Math.min(1, Number(getPref('volume', 1)) || 1)));
   const [muted, setMuted] = useState(false);
-  const [speed, setSpeed] = useState(1);
+  const [speed, setSpeed] = useState(() => Math.max(0.25, Math.min(4, Number(getPref('speed', 1)) || 1)));
   const [hud, setHud] = useState(true);
   const [hudTick, setHudTick] = useState(0);
   const [fullscreen, setFullscreen] = useState(false);
@@ -204,7 +216,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const captionIdxRef = useRef(-1);
   const [locked, setLocked] = useState(false);
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [brightness, setBrightness] = useState(1);
+  const [brightness, setBrightness] = useState(() => Math.max(0.2, Math.min(1, Number(getPref('brightness', 1)) || 1)));
   const [buffering, setBuffering] = useState(false);
   const [assSigns, setAssSigns] = useState([]);
   const [signTranslations, setSignTranslations] = useState(() => new Map());
@@ -212,30 +224,29 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [scanState, setScanState] = useState('idle');
   const [scanProgress, setScanProgress] = useState(0);
   const [videoFrame, setVideoFrame] = useState({ left: 0, top: 0, width: 100, height: 100 });
-  const [signsEnabled, setSignsEnabled] = useState(() => {
-    try { return localStorage.getItem('zord_player_signs') !== 'false'; } catch { return true; }
-  });
-  const [signPlacement, setSignPlacement] = useState(() => {
-    try { return localStorage.getItem('zord_player_sign_place') === 'overlay' ? 'overlay' : 'side'; } catch { return 'side'; }
-  });
+  const [signsEnabled, setSignsEnabled] = useState(() => getPref('signs', true) !== false);
+  const [signPlacement, setSignPlacement] = useState(() => (getPref('signPlacement', 'side') === 'overlay' ? 'overlay' : 'side'));
   const [gestureHud, setGestureHud] = useState(null);
   const [holdSpeed, setHoldSpeed] = useState(false);
   const [skipTimes, setSkipTimes] = useState({ op: null, ed: null, source: null });
   const [osd, setOsd] = useState(null);
-  const [subtitlePref, setSubtitlePref] = useState('ar');
-  const [subDelay, setSubDelay] = useState(0);
-  const [subSize, setSubSize] = useState('md');
-  const [aspect, setAspect] = useState('fit');
-  const [ambient, setAmbient] = useState(false);
-  const [theater, setTheater] = useState(() => {
-    try { return localStorage.getItem('zord_player_theater') === 'true'; } catch { return false; }
+  const [subtitlePref, setSubtitlePref] = useState(() => {
+    const saved = getPref('subLang', 'ar');
+    return ['ar', 'en', 'ja', 'none'].includes(saved) ? saved : 'ar';
   });
-  const [autoSkip, setAutoSkip] = useState(() => {
-    try { return localStorage.getItem('zord_autoskip') !== 'false'; } catch { return true; }
+  const [subDelay, setSubDelay] = useState(() => Number(getPref('subDelay', 0)) || 0);
+  const [subSize, setSubSize] = useState(() => {
+    const saved = getPref('subSize', 'md');
+    return ['sm', 'md', 'lg'].includes(saved) ? saved : 'md';
   });
-  const [autoNext, setAutoNext] = useState(() => {
-    try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; }
+  const [aspect, setAspect] = useState(() => {
+    const saved = getPref('aspect', 'fit');
+    return ['fit', 'fill', 'zoom'].includes(saved) ? saved : 'fit';
   });
+  const [ambient, setAmbient] = useState(() => getPref('ambient', false) === true);
+  const [theater, setTheater] = useState(() => getPref('theater', false) === true);
+  const [autoSkip, setAutoSkip] = useState(() => getPref('autoskip', true) !== false);
+  const [autoNext, setAutoNext] = useState(() => getPref('autoplay', true) !== false);
   const osdTimer = useRef(null);
   const holdTimer = useRef(null);
   const opSkippedRef = useRef(false);
@@ -243,6 +254,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const playerRef = useRef(null);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
+  const gestureHudTimer = useRef(null);
   const frameCacheRef = useRef(new Map());
   const lastTapRef = useRef({ t: 0, side: null });
   const lastMouseRef = useRef(0);
@@ -284,23 +296,25 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     return () => { cancelled = true; };
   }, [malId, episodeNumber]);
 
+  useEffect(() => { setPref('autoskip', Boolean(autoSkip)); }, [autoSkip]);
+  useEffect(() => { setPref('autoplay', Boolean(autoNext)); }, [autoNext]);
+  useEffect(() => { setPref('theater', Boolean(theater)); }, [theater]);
+  useEffect(() => { setPref('signs', Boolean(signsEnabled)); }, [signsEnabled]);
+  useEffect(() => { setPref('signPlacement', signPlacement); }, [signPlacement]);
+  useEffect(() => { setPref('subLang', subtitlePref); }, [subtitlePref]);
+  useEffect(() => { setPref('subDelay', Number(subDelay) || 0); }, [subDelay]);
+  useEffect(() => { setPref('subSize', subSize); }, [subSize]);
+  useEffect(() => { setPref('aspect', aspect); }, [aspect]);
+  useEffect(() => { setPref('ambient', Boolean(ambient)); }, [ambient]);
+  useEffect(() => { setPref('speed', Number(speed) || 1); if (ref.current) ref.current.playbackRate = Number(speed) || 1; }, [speed]);
   useEffect(() => {
-    try { localStorage.setItem('zord_autoskip', String(autoSkip)); } catch { /* ignore */ }
-  }, [autoSkip]);
+    const id = setTimeout(() => setPref('volume', Number(volume) || 0), 350);
+    return () => clearTimeout(id);
+  }, [volume]);
   useEffect(() => {
-    try { localStorage.setItem('zord_autoplay', String(autoNext)); } catch { /* ignore */ }
-  }, [autoNext]);
-  useEffect(() => {
-    try { localStorage.setItem('zord_player_theater', String(theater)); } catch { /* ignore */ }
-  }, [theater]);
-
-  useEffect(() => {
-    try { localStorage.setItem('zord_player_signs', String(signsEnabled)); } catch { /* ignore */ }
-  }, [signsEnabled]);
-
-  useEffect(() => {
-    try { localStorage.setItem('zord_player_sign_place', signPlacement); } catch { /* ignore */ }
-  }, [signPlacement]);
+    const id = setTimeout(() => setPref('brightness', Number(brightness) || 1), 350);
+    return () => clearTimeout(id);
+  }, [brightness]);
 
   const screenLang = subtitlePref === 'ar' || subtitlePref === 'en'
     ? subtitlePref
@@ -453,8 +467,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       if (!cancelled) { setEndCard({ next: Boolean(hasNext) }); setEndCountdown(10); }
     };
     const onVideoError = () => fail(t('smartSource.cannotPlayLinkInApp'));
-    const onPlay = () => { setPaused(false); markReady(); };
-    const onPause = () => setPaused(true);
+    const onPlay = () => { setPaused(false); markReady(); window.dispatchEvent(new Event('zord-player-title-collapse')); };
+    const onPause = () => { setPaused(true); window.dispatchEvent(new Event('zord-player-title-collapse')); };
     const onCanPlay = () => markReady();
     el.addEventListener('loadedmetadata', onLoadedMeta);
     el.addEventListener('canplay', onCanPlay);
@@ -483,7 +497,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               }))
               .sort((a, b) => b.height - a.height);
             setLevels(parsed);
-            setQuality(-1);
+            const wanted = savedQualityRef.current;
+            const saved = wanted === 'auto' ? null : parsed.find((level) => level.label === wanted || String(level.id) === String(wanted));
+            const level = saved ? saved.id : -1;
+            setQuality(level);
+            if (level >= 0) hls.currentLevel = level;
             markReady();
             tryPlay();
           });
@@ -618,6 +636,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const changeQuality = (id) => {
     if (hlsRef.current) hlsRef.current.currentLevel = id;
     setQuality(id);
+    const label = id === -1 ? 'auto' : (levels.find((level) => level.id === id)?.label || 'auto');
+    savedQualityRef.current = label;
+    setPref('quality', label);
   };
   const qualityOptions = [{ id: -1, label: t('smartSource.qualityAuto') }, ...levels];
 
@@ -919,14 +940,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     if (dx > 8 || dy > 8) { g.moved = true; clearTimeout(holdTimer.current); }
     if (dy < 12 || dx > dy * 1.25 || g.held) return;
     const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
-    if (g.side === 'left') {
+    // The right edge controls volume; the left edge controls brightness.
+    if (g.side === 'right') {
       const value = Math.max(0, Math.min(1, g.startVolume + ratio));
       applyVolume(value);
-      setGestureHud({ side: 'left', value, icon: 'volume' });
+      setGestureHud({ side: 'right', value, icon: 'volume' });
     } else {
       const value = Math.max(0.2, Math.min(1, g.startBrightness + ratio));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'right', value: (value - 0.2) / 0.8, icon: 'brightness' });
+      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
     }
   };
 
@@ -985,20 +1007,23 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     e.preventDefault();
     const rect = e.currentTarget.getBoundingClientRect();
     const side = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
-    if (side === 'left') {
+    if (side === 'right') {
       const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.05));
       applyVolume(value);
-      setGestureHud({ side: 'left', value, icon: 'volume' });
+      setGestureHud({ side: 'right', value, icon: 'volume' });
     } else {
       const value = Math.max(0.2, Math.min(1, brightness - Math.sign(e.deltaY) * 0.04));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'right', value: (value - 0.2) / 0.8, icon: 'brightness' });
+      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
     }
+    clearTimeout(gestureHudTimer.current);
+    gestureHudTimer.current = setTimeout(() => setGestureHud(null), 900);
     clearTimeout(osdTimer.current);
   };
 
   const cancelSurface = () => {
     clearTimeout(holdTimer.current);
+    clearTimeout(gestureHudTimer.current);
     gestureRef.current = null;
     setGestureHud(null);
     setHoldSpeed(false);
@@ -1037,16 +1062,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
   const chromeHidden = !loading && !error && !paused && !hud && !panel;
-  const headerTitle = String(title || '').split(' • ')[0] || title;
+  const workTitle = String(title || '').split(' • ')[0] || title;
+  const headerTitle = episodeNumber != null
+    ? `${t('videoPlayer.episodeNumber', { n: episodeNumber })} • ${workTitle}`
+    : workTitle;
   const episodeSubtitle = episodeNumber != null
-    ? `${t('videoPlayer.episodeNumber', { n: episodeNumber })}${episodeLabel ? ` — ${episodeLabel}` : ''}`
+    ? (episodeLabel || t('smartSource.playerInAppSubtitle'))
     : t('smartSource.playerInAppSubtitle');
   const opPct = total > 0 ? Math.max(2, Math.min(98, (opStart / total) * 100)) : 10;
   const edPct = total > 0 ? Math.max(2, Math.min(98, (edStart / total) * 100)) : 90;
 
   return (
-    <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={onBack} forceLtr
-      headerInset={panel === 'settings'}
+    <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr
+      headerInset={panel === 'episodes' ? 'episodes' : panel === 'settings' ? true : false}
       extra={(
         <div className="flex flex-shrink-0 items-center gap-1">
           {canPip && (
@@ -1058,7 +1086,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
         </div>
       )} locked
       overlay chromeHidden={chromeHidden || locked}>
-      <div className={`relative flex-1 flex items-center justify-center bg-black ${panel === 'settings' ? 'sm:pr-[30%]' : ''}`}>
+      <div className={`relative flex-1 flex items-center justify-center bg-black ${panel === 'settings' ? 'sm:pr-[30%]' : panel === 'episodes' ? 'sm:pr-[390px]' : ''}`}>
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
@@ -1099,16 +1127,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               data-sub-size={subSize}
               dir="ltr"
               className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${theater ? 'sm:px-0' : ''}`}
-              onPointerMove={(event) => {
-                bumpHud();
-                if (event.pointerType !== 'mouse' || event.buttons !== 0 || gestureRef.current) return;
-                const rect = event.currentTarget.getBoundingClientRect();
-                const x = (event.clientX - rect.left) / Math.max(1, rect.width);
-                if (x < 0.12) setGestureHud({ side: 'left', value: volume, icon: 'volume' });
-                else if (x > 0.88) setGestureHud({ side: 'right', value: (brightness - 0.2) / 0.8, icon: 'brightness' });
-                else setGestureHud(null);
-              }}
-              onPointerLeave={() => { if (!gestureRef.current) setGestureHud(null); }}
+              onPointerMove={() => bumpHud()}
               onWheel={onWheel}
             >
               {ambient && (
@@ -1684,22 +1703,23 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               )}
 
               {loading && (
-                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-4 bg-black/65 backdrop-blur-sm">
-                  <div className="relative flex h-14 w-14 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full border-2 border-white/10" />
-                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#ffffff' }} />
-                      <Play size={20} className="translate-x-0.5 text-white" fill="currentColor" />
+                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-4 bg-black/45 backdrop-blur-[3px]">
+                  <div className="relative flex h-16 w-16 items-center justify-center">
+                    <span className="absolute inset-0 rounded-full border border-white/10" />
+                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#ffffff', borderRightColor: 'rgba(139,92,246,.72)', animationDuration: '1.15s' }} />
+                    <span className="absolute inset-2 rounded-full bg-white/[0.035]" />
+                    <span className="relative text-2xl font-black tracking-tight text-white/90">Z</span>
                   </div>
-                  <p className="text-xs font-bold text-white/70">{t('smartSource.startingPlayer')}</p>
-                  <span className="relative h-1 w-44 overflow-hidden rounded-full bg-white/10">
-                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #ffffff, transparent)' }} />
+                  <p className="text-[11px] font-black tracking-[0.12em] text-white/70">{t('smartSource.startingPlayer')}</p>
+                  <span className="relative h-[3px] w-48 overflow-hidden rounded-full bg-white/10">
+                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent)' }} />
                   </span>
                 </div>
               )}
                 {buffering && !loading && !error && (
-                  <div className="pointer-events-none absolute inset-0 z-[31] flex flex-col items-center justify-center gap-3 bg-black/20">
-                    <Loader2 size={36} className="animate-spin text-white" />
-                    <p className="text-[11px] font-bold text-white/75">
+                  <div className="pointer-events-none absolute right-3 top-3 z-[31] flex items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5 backdrop-blur-md">
+                    <Loader2 size={13} className="animate-spin text-white/80" />
+                    <p className="text-[10px] font-bold text-white/75">
                       {lang === 'ar' ? 'جارٍ التحميل…' : 'Buffering…'}
                     </p>
                   </div>
@@ -1776,7 +1796,7 @@ function SmartEmbed({ media, onClose, onBack, title }) {
   const { t } = useLang();
   useSourceNavigationGuard();
   return (
-    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={onBack}
+    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={null}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.embedSubtitle') })) onClose?.(); }}>
       <div className="flex-1 bg-black min-h-0">
         <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
@@ -1795,7 +1815,7 @@ function SmartExternal({ media, onClose, onBack, title, target, sourceName = '',
   const official = (Array.isArray(officialLinks) ? officialLinks : []).filter((link) => link?.url).slice(0, 3);
   const youtubeQuery = encodeURIComponent(`${title || ''} ${target != null ? `episode ${target}` : ''}`.trim());
   return (
-    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={onBack}
+    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={null}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.cannotPlayInAppSubtitle') })) onClose?.(); }}>
       <div className="flex-1 flex items-center justify-center bg-black px-6">
         <div className="w-full max-w-sm text-center">
@@ -1846,11 +1866,11 @@ function SmartFocus({ media, onClose, onBack, title }) {
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
   const move = (d) => setOffset((v) => {
     const next = Math.max(0, Math.min(1400, v + d));
-    try { localStorage.setItem('zord_focus_offset', String(next)); } catch { /* ignore */ }
+    setPref('focusOffset', next);
     return next;
   });
   return (
-    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={onBack}
+    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={null}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.focusSubtitle') })) onClose?.(); }}>
       <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
         <PlayerFrame key={media.url} src={media.url} title={title}
@@ -2451,7 +2471,9 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }
 
   const back = () => {
-    if (step === 'media') { setMedia(null); setStep(chapters.length ? 'chapters' : 'works'); return; }
+    // The player's back/close is an exit, never a tour through the source
+    // search, work picker and chapter lists.
+    if (step === 'media') { onClose?.(); return; }
     if (step === 'chapters') { setStep('works'); return; }
     if (step === 'works') { setStep('search'); }
   };

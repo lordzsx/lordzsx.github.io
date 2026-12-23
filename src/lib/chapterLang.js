@@ -1,5 +1,5 @@
 import { isWhitelisted } from './contentFilter';
-import { scopedMigrate } from './accountScope';
+import { getPref } from './prefs';
 
 // Language used for manga chapters. 'auto' (the default) follows the app language.
 // The owner account always reads Arabic; English is only a fallback when no
@@ -13,7 +13,7 @@ export const CHAPTER_LANGS = [
 export function chapterLangPref() {
   if (isWhitelisted()) return 'ar';
   try {
-    const v = localStorage.getItem(scopedMigrate('zord_ch_lang'));
+    const v = getPref('chLang', 'auto');
     return v === 'ar' || v === 'en' ? v : 'auto';   // old 'all' → auto
   } catch { return 'auto'; }
 }
