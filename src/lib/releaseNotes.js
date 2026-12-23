@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.21.0';
+export const APP_VERSION = '2.22.0';
 export const APP_RELEASE_DATE = '2026-12-19';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'صفحة أفلام كاملة: بطاقات سينمائية، بحث وفلترة، وصفحة فيلم مفصلة بالمدّة والإعلان وطاقم العمل',
-  en: 'A complete Movies section: cinematic cards, search and filters, plus dedicated film pages with runtime, trailer and staff',
+  ar: 'مشغل جديد: قائمة حلقات داخل الشاشة، ترجمة نصوص الشاشة اليابانية، وتحكم بالصوت من اليسار والسطوع من اليمين',
+  en: 'A new player: in-screen episode hub, Japanese on-screen text translation, plus left-side volume and right-side brightness gestures',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

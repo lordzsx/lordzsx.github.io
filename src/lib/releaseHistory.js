@@ -11,6 +11,48 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.22.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'مشغل فيديو جديد بالكامل: تشغيل الحلقات داخل الصفحة، ترجمة النصوص اليابانية المثبتة على الشاشة، وتحكم صوت وسطوع باللمس من طرفي الشاشة.',
+      en: 'A rebuilt video player: in-page episode playback, Japanese on-screen sign translation, and edge-swipe volume and brightness controls.',
+    },
+    features: {
+      ar: [
+        'قائمة الحلقات أصبحت داخل المشغل نفسه: افتحها من زر «الحلقات» أسفل المشغل واختر أي حلقة دون مغادرة الصفحة أو الدخول في ملء الشاشة.',
+        'المشغل يعرض الحلقات بنفس التصميم الأصلي: التقدم، البحث، الترتيب، الفلاتر، التحديد الجماعي، وصور الحلقات وعناوينها.',
+        'زر التشغيل في المنتصف أصبح بنفسجياً وبدون دائرة، ومؤشر التحميل دائري أبيض، مع زر سريع للوضع المحيط وإعدادات العرض.',
+        'تحكم الصوت باللمس والسحب من الجهة اليسرى، والسطوع من الجهة اليمنى، مع مؤشر واضح لكل منهما.',
+        'ترجمة النصوص اليابانية المثبتة على الشاشة من ملفات الترجمة ASS بإحداثياتها الأصلية فوق الفيديو، مع إمكانية إظهارها أو إخفائها واختيار موضع الترجمة.',
+        'قراءة النص الياباني من إطار الفيديو المتوقف عند الطلب، وعرض الترجمة فوق مكان النص مع نسخها أو إغلاقها.',
+        'إعدادات جديدة لترجمة نصوص الشاشة: تشغيل/إيقاف وموضع الترجمة، واختصار X لقراءة الإطار، ومفتاح C للترجمة.',
+      ],
+      en: [
+        'The episode list now lives inside the player: open it from the Episodes button under the player and pick any episode without leaving the page or entering fullscreen.',
+        'The in-player list uses the original episode hub with progress, search, sorting, filters, bulk marking, thumbnails and titles.',
+        'The centre play control is now a circle-less purple icon, the buffering indicator is a white spinner, and quick ambient/display controls sit beside it.',
+        'Touch and drag on the left edge for volume and on the right edge for brightness, each with a clear on-screen indicator.',
+        'ASS-positioned Japanese signs are translated in place over the video, with a show/hide setting and a choice of side or overlay placement.',
+        'Paused frames can be OCR-scanned for Japanese text on demand, with the translation anchored to the detected text and copy/dismiss actions.',
+        'New screen-text settings for on/off and placement, an X shortcut to scan the frame, and C to toggle translation.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'لم يعد فتح حلقة من صفحة العمل يفرض ملء الشاشة تلقائياً؛ التشغيل يبدأ داخل الصفحة.',
+        'إصلاح ترقيم الفصول ليستخدم رقم الفصل الحقيقي عند توفره بدل رقم الصفحة.',
+        'إصلاح تخطيط النص المترجم فوق الفيديو مع الحواف السوداء والوضع المسرحي وملء الشاشة.',
+      ],
+      en: [
+        'Opening an episode from the work page no longer forces browser fullscreen; playback starts inline.',
+        'Chapter numbering now uses the real chapter number when available instead of the list index.',
+        'Translated on-screen text now stays aligned through letterboxing, theater mode and fullscreen.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.21.0',
     date: '2026-12-19',
     status: 'published',
