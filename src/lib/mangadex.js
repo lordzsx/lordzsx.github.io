@@ -496,12 +496,49 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   return out.sort((x, y) => ((y.num ?? -1) - (x.num ?? -1)) || String(y.publishAt).localeCompare(String(x.publishAt)));
 }
 
+const PAGE_CACHE_TTL = 10 * 60 * 1000;
+const pageCache = new Map();
+const pagePending = new Map();
+
+function rememberPages(key, pages) {
+  pageCache.delete(key);
+  pageCache.set(key, { at: Date.now(), pages });
+  while (pageCache.size > 24) pageCache.delete(pageCache.keys().next().value);
+  return pages;
+}
+
 /** Page URLs for a chapter (full quality or data-saver). */
 export async function getChapterPages(chapterId, saver = false) {
-  const json = await mdFetchJson(`${BASE}/at-home/server/${chapterId}`);
-  if (!json.chapter) return [];
-  const { baseUrl, chapter: { hash, data, dataSaver } } = json;
-  return saver
-    ? (dataSaver || []).map(f => `${baseUrl}/data-saver/${hash}/${f}`)
-    : (data || []).map(f => `${baseUrl}/data/${hash}/${f}`);
+  const key = `${chapterId}:${saver ? 'saver' : 'data'}`;
+  const cached = pageCache.get(key);
+  if (cached && Date.now() - cached.at <= PAGE_CACHE_TTL) return cached.pages;
+  if (cached) pageCache.delete(key);
+  if (pagePending.has(key)) return pagePending.get(key);
+  const task = (async () => {
+    const json = await mdFetchJson(`${BASE}/at-home/server/${chapterId}`);
+    if (!json.chapter) return [];
+    const { baseUrl, chapter: { hash, data, dataSaver } } = json;
+    const pages = saver
+      ? (dataSaver || []).map(f => `${baseUrl}/data-saver/${hash}/${f}`)
+      : (data || []).map(f => `${baseUrl}/data/${hash}/${f}`);
+    return rememberPages(key, pages);
+  })().finally(() => pagePending.delete(key));
+  pagePending.set(key, task);
+  return task;
+}
+
+/** Warm page URLs without opening the reader. */
+export function prefetchChapterPages(chapterId, saver = false) {
+  if (!chapterId) return Promise.resolve([]);
+  return getChapterPages(chapterId, saver).catch(() => []);
+}
+
+/** Decode the first pages now so the reader has pixels ready on its first paint. */
+export function warmChapterPages(pages = [], count = 2) {
+  if (typeof Image === 'undefined') return;
+  for (const src of pages.slice(0, Math.max(0, count))) {
+    const img = new Image();
+    img.decoding = 'async';
+    img.src = src;
+  }
 }

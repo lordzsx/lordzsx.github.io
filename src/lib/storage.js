@@ -18,6 +18,7 @@ import {
 import { scopedMigrate } from './accountScope';
 import { dedupeNotifications } from './notificationDedupe';
 import { safeSetItem, compactLibraryPayload } from './safeStorage';
+import { nextAutoLibraryStatus } from './smartStatus';
 
 // ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
 // Scoped per account (see accountScope.js) so this local cache never shows
@@ -305,6 +306,8 @@ export function addItem(section, item) {
   // Optimistic local write
   const data = loadLocalData();
   const newItem = { ...item, id: Date.now().toString(), createdAt: new Date().toISOString() };
+  const autoStatus = nextAutoLibraryStatus(newItem);
+  if (autoStatus) newItem.status = autoStatus;
   data[section] = [newItem, ...(data[section] || [])];
   saveData(data);
 
@@ -328,12 +331,16 @@ export function addItem(section, item) {
 export function updateItem(section, id, updates) {
   const data = loadLocalData();
   const current = (data[section] || []).find(item => item.id === id);
-  data[section] = (data[section] || []).map(item => item.id === id ? { ...item, ...updates } : item);
-  if (updates?.status) markStatusPending(section, current || id, updates.status);
+  const nextUpdates = { ...(updates || {}) };
+  const merged = { ...(current || {}), ...nextUpdates };
+  const autoStatus = nextAutoLibraryStatus(merged);
+  if (autoStatus && autoStatus !== merged.status) nextUpdates.status = autoStatus;
+  data[section] = (data[section] || []).map(item => item.id === id ? { ...item, ...nextUpdates } : item);
+  if (nextUpdates?.status) markStatusPending(section, current || id, nextUpdates.status);
   saveData(data);
   if (_useCloud) {
-    updateLibraryItem(section, id, updates)
-      .then(() => { if (updates?.status) clearStatusPending(section, current || id, updates.status); })
+    updateLibraryItem(section, id, nextUpdates)
+      .then(() => { if (nextUpdates?.status) clearStatusPending(section, current || id, nextUpdates.status); })
       .catch(() => {});
   }
 }
@@ -347,13 +354,19 @@ export function updateItemsBatch(section, updatesById) {
   if (!updatesById || !updatesById.size) return;
   const data = loadLocalData();
   const current = new Map((data[section] || []).map(item => [item.id, item]));
-  data[section] = (data[section] || []).map(item => (updatesById.has(item.id) ? { ...item, ...updatesById.get(item.id) } : item));
+  const nextById = new Map();
   updatesById.forEach((updates, id) => {
+    const merged = { ...(current.get(id) || {}), ...(updates || {}) };
+    const autoStatus = nextAutoLibraryStatus(merged);
+    nextById.set(id, autoStatus && autoStatus !== merged.status ? { ...(updates || {}), status: autoStatus } : updates);
+  });
+  data[section] = (data[section] || []).map(item => (nextById.has(item.id) ? { ...item, ...nextById.get(item.id) } : item));
+  nextById.forEach((updates, id) => {
     if (updates?.status) markStatusPending(section, current.get(id) || id, updates.status);
   });
   saveData(data);
   if (!_useCloud) return;
-  const queue = [...updatesById.entries()];
+  const queue = [...nextById.entries()];
   const worker = async () => {
     while (queue.length) {
       const [id, updates] = queue.shift();

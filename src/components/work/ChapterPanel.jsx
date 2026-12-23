@@ -33,6 +33,7 @@ export default function ChapterPanel({
   onToggleMark,
   onBulkUpTo,
   onClearMarks,
+  onIntent = null,
   continueChapter = null,
   latestNumber = null,
   workKey = '',
@@ -305,7 +306,7 @@ export default function ChapterPanel({
                     : 'border-white/[0.055] bg-[#121212]'
               }`}
             >
-              <button type="button" onClick={() => openChapter(ch, i)} className="flex-1 min-w-0 h-full flex items-center justify-between gap-3 text-start">
+              <button type="button" onClick={() => openChapter(ch, i)} onPointerEnter={() => onIntent?.(ch, i)} onTouchStart={() => onIntent?.(ch, i)} onFocus={() => onIntent?.(ch, i)} className="flex-1 min-w-0 h-full flex items-center justify-between gap-3 text-start">
                 <span className="min-w-0 flex-shrink-0 text-end">
                   <span className={`block text-[12px] font-black tabular-nums ${read ? 'text-white/45' : 'text-white/90'}`}>
                     {t('animeDetail.chapterWord')} {num ?? '—'}

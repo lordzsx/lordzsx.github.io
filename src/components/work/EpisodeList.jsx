@@ -120,7 +120,7 @@ export default function EpisodeList({
   malId, aired, total = 0, titles = {}, labels = {}, current, onPlay, workKey = '', poster = '', sidebar = false,
   startDate = '', broadcast = '', year = null, anilistId = null,
   sourceLoading = false, sourceStatus = '', onRetrySources,
-  availability = null, onOfficial = null, onNotify = null,
+  availability = null, onOfficial = null, onNotify = null, onIntent = null,
 }) {
   const { t, dir, lang } = useLang();
   const reduceMotion = useReducedMotion();
@@ -455,7 +455,7 @@ export default function EpisodeList({
               : 'border-border/45 hover:border-primary/30'
         }`}
       >
-        <button type="button" onClick={() => onPlay?.(n)} className="block w-full text-start">
+        <button type="button" onClick={() => onPlay?.(n)} onPointerEnter={() => onIntent?.(n)} onTouchStart={() => onIntent?.(n)} onFocus={() => onIntent?.(n)} className="block w-full text-start">
           <div className="relative">
             <EpisodeThumb n={n} thumb={thumbFor(n)} fallback={poster} seen={seen} current={cur} />
             <span className="absolute inset-0 grid place-items-center bg-black/0 transition-colors group-hover:bg-black/30">
@@ -535,7 +535,7 @@ export default function EpisodeList({
               : 'border-border/40 bg-card/65 hover:border-primary/25 hover:bg-card'
         }`}
       >
-        <button type="button" onClick={() => onPlay?.(n)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
+        <button type="button" onClick={() => onPlay?.(n)} onPointerEnter={() => onIntent?.(n)} onTouchStart={() => onIntent?.(n)} onFocus={() => onIntent?.(n)} className="flex min-w-0 flex-1 items-center gap-2.5 text-start">
           <EpisodeThumb n={n} thumb={thumbFor(n)} fallback={poster} seen={seen} current={cur} compact />
           <span className="min-w-0 flex-1">
             <span className="flex min-w-0 items-center gap-1.5">

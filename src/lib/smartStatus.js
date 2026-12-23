@@ -34,6 +34,22 @@ export function planStatusFor(item) {
   return section === 'manga' ? 'قراءة لاحقاً' : 'مشاهدة لاحقاً';
 }
 
+const PLAN_STATUSES = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
+
+/**
+ * Automatic library status: an unstarted work is stored as «قريباً»; once the
+ * source says it started, it returns to the same watch/read-later status.
+ * Completed, dropped and every other manual status are left alone.
+ */
+export function nextAutoLibraryStatus(item) {
+  if (!item) return null;
+  const status = item.status;
+  if (isNotStarted(item)) {
+    return PLAN_STATUSES.includes(status) ? UPCOMING_LABEL : null;
+  }
+  return status === UPCOMING_LABEL ? planStatusFor(item) : null;
+}
+
 const STATUS_COLORS = {
   'يشاهد حالياً':  '#22c55e',
   'يقرأ حالياً':   '#22c55e',

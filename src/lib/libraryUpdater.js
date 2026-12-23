@@ -16,6 +16,7 @@
 
 import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
 import { isAiringNow, WATCHING_STATUSES } from './workState';
+import { nextAutoLibraryStatus } from './smartStatus';
 import { dispatch } from './notificationService';
 import { detailPathFor, isMalWorkId, parseWorkId, aniListWorkId } from './workId';
 import { getMangaDexMangaMany } from './mangadex';
@@ -193,6 +194,13 @@ export async function updateLibraryOnce() {
           updates.status = item.previousStatus;
           updates.previousStatus = null;
         }
+
+        // The source is the authority here: an unstarted plan entry moves to
+        // «قريباً» immediately, and a «قريباً» entry only returns to
+        // watch/read-later once the work has actually started. Completed,
+        // dropped and other manual statuses are never touched.
+        const autoStatus = nextAutoLibraryStatus({ ...item, ...updates });
+        if (autoStatus && autoStatus !== (updates.status ?? userStatus)) updates.status = autoStatus;
 
         // Only a work that is actually releasing now may alert. Adding a
         // finished work (or a completed library entry) never produces an

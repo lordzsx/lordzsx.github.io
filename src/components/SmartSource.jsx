@@ -38,6 +38,7 @@ import { logPlaybackFailure } from '../lib/playbackLog';
 import { getPref, setPref } from '../lib/prefs';
 import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
+import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
 
 const ACCENT = '#DC143C';
 const PLAYER_PURPLE = '#8b5cf6';
@@ -2431,6 +2432,32 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const sourceKey = sourceList.map((item) => item.key).join(',');
   const titlesKey = useMemo(() => (Array.isArray(titles) ? titles.join('\u0001') : ''), [titles]);
   const shownMedia = useMemo(() => sourcePlayerMedia(media, activeSource), [media, activeSource]);
+
+  // Hand a resolved/cached result straight to the player or reader. The
+  // fallback list keeps the sidebar complete when a fast direct lookup only
+  // carries the requested episode/chapter.
+  const applyResolved = useCallback((result, fallbackChapters = initialChapters) => {
+    if (!result?.media) return;
+    const list = (result.chapters?.length || 0) >= (fallbackChapters?.length || 0)
+      ? result.chapters
+      : fallbackChapters;
+    const safeList = list || [];
+    let idx = safeList.findIndex((item) => item?.url === result.chapter?.url);
+    if (idx < 0) idx = safeList.findIndex((item) => Number(item?.number) === Number(result.chapter?.number ?? target));
+    if (idx < 0) idx = 0;
+    setActiveSource(result.source || sourceList[0]);
+    setWorks(result.work ? [result.work] : []);
+    setChapters(safeList);
+    setChapterIndex(idx);
+    setMedia(result.media);
+    setStep('media');
+    setReader(result.media.kind === 'pages'
+      ? { pages: result.media.pages, chapter: result.chapter || safeList[idx], index: idx }
+      : null);
+  }, [initialChapters, sourceList, target]);
+  const applyResolvedRef = useRef(null);
+  applyResolvedRef.current = applyResolved;
+
   const sourceSearchUrl = useMemo(() => {
     const src = activeSource || sourceList[0];
     if (!src) return '';
@@ -2685,6 +2712,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       if (fallback) resolveAutoRef.current?.();
       return;
     }
+    rememberInstantSource(
+      { kind, malId, target, preferLang },
+      { source: currentSource, chapter, media: result, chapters: chapters.length ? chapters : initialChapters },
+    );
     const listIndex = index >= 0 ? index : chapters.findIndex((item) => item.url === chapter.url);
     setChapterIndex(listIndex);
     setMedia(result);
@@ -2692,7 +2723,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     if (result.kind === 'pages') {
       setReader({ pages: result.pages, chapter, index: listIndex });
     }
-  }, [activeSource, chapters, kind, malId, run, t]);
+  }, [activeSource, chapters, initialChapters, kind, malId, preferLang, run, t, target]);
 
   const loadManual = useCallback(async () => {
     const url = manual.trim();
@@ -2768,16 +2799,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         setAutoError(t('smartSource.noOpenableVersionFound'));
         return false;
       }
-      setActiveSource(result.source);
-      setWorks([result.work]);
-      setChapters(result.chapters || []);
-      const idx = Math.max(0, (result.chapters || []).findIndex((item) => item.url === result.chapter.url));
-      setChapterIndex(idx);
-      setMedia(result.media);
-      setStep('media');
-      if (result.media.kind === 'pages') {
-        setReader({ pages: result.media.pages, chapter: result.chapter, index: idx });
-      }
+      rememberInstantSource(
+        { kind, malId, target, preferLang },
+        result,
+      );
+      applyResolved(result);
       return true;
     } catch (e) {
       if (alive.current && !ctrl.signal.aborted) setAutoError(e?.message || t('smartSource.autoSourceFailed'));
@@ -2788,7 +2814,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         if (alive.current) setAutoLoading(false);
       }
     }
-  }, [sourceList, title, titles, kind, target, malId, preferLang]);
+  }, [applyResolved, sourceList, title, titles, kind, target, malId, preferLang]);
   resolveAutoRef.current = resolveAuto;
 
   // A source that never answers must not leave the player as a dead black
@@ -2858,7 +2884,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setAutoError(''); setAutoStatus('');
     if (auto) {
       setActiveSource(sourceList[0]);
-      if (chapterUrl) {
+      const cached = getInstantSource({ kind, malId, target, preferLang });
+      if (cached?.media) {
+        applyResolvedRef.current?.(cached);
+      } else if (chapterUrl) {
         loadChapter({ url: chapterUrl, label: title, number: target }, -1, sourceList[0], true);
       } else {
         resolveAuto();

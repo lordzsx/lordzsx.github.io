@@ -2,7 +2,7 @@ import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } fro
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
+import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { mangaKind, typeLabelAr, normalizeWorkType, KIND_BADGE } from '../lib/workKind';
@@ -62,6 +62,7 @@ import { GENRE_COLORS } from '../lib/genreColors';
 import { otherSourcesFor } from '../lib/sources';
 import { findSourceChapters } from '../lib/autoSource';
 import { prefetchChapter, cachedChapter, finishItem, purgeWork } from '../lib/media/silentCache';
+import { prefetchAnimeEpisode, prefetchInstantSource } from '../lib/media/instantOpen';
 import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import { getPref, setPref } from '../lib/prefs';
 import { useAuth } from '../lib/AuthContext';
@@ -653,6 +654,97 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const readingList = chapterStats.list;
   const missingChapterCount = chapterStats.missing;
 
+  const episodeIntentTimer = useRef(null);
+  const chapterIntentTimer = useRef(null);
+
+  const prefetchEpisodeSource = useCallback((n) => {
+    const ep = Number(n);
+    if (!Number.isFinite(ep) || ep < 1) return;
+    clearTimeout(episodeIntentTimer.current);
+    episodeIntentTimer.current = setTimeout(() => {
+      const sources = orderSources(otherSourcesFor('anime'), chLang);
+      const match = animeSourceMap.get(ep);
+      const known = match ? [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)) : [];
+      prefetchAnimeEpisode({
+        malId: id,
+        episode: ep,
+        source: sources.find((src) => src.key === 'anime4up') || null,
+        knownChapters: known,
+        preferLang: chLang,
+      }).then((fast) => {
+        if (fast) return;
+        prefetchInstantSource({
+          sources,
+          title: getDisplayTitle(titleItem),
+          titles: sourceTitles,
+          kind: 'anime',
+          target: ep,
+          malId: String(id),
+          knownChapters: known,
+          preferLang: chLang,
+        });
+      });
+    }, 120);
+  }, [animeSourceMap, chLang, id, sourceTitles, titleItem]);
+
+  const prefetchChapterSource = useCallback((chapter) => {
+    if (!chapter) return;
+    clearTimeout(chapterIntentTimer.current);
+    chapterIntentTimer.current = setTimeout(() => {
+      const target = Number(chapter.num ?? chapter.chapter);
+      if (chapter.pages && !chapter.externalUrl && chapter.id) {
+        const saver = getPref('dataSaver', false) === true;
+        prefetchChapterPages(chapter.id, saver).then((pages) => warmChapterPages(pages, 2));
+        return;
+      }
+      if (!sourceGroups.length || !Number.isFinite(target)) return;
+      const match = sourceForChapter(sourceGroups, target, chLang, false);
+      if (!match) return;
+      prefetchInstantSource({
+        sources: orderSources(otherSourcesFor('manga'), chLang),
+        title: getDisplayTitle(titleItem),
+        titles: sourceTitles,
+        kind: 'manga',
+        target,
+        malId: String(id),
+        knownChapters: [...(match.group.chapters || [])].sort((a, b) => (a.number ?? 1e9) - (b.number ?? 1e9)),
+        preferLang: chLang,
+      });
+    }, 120);
+  }, [chLang, id, sourceGroups, sourceTitles, titleItem]);
+
+  useEffect(() => () => {
+    clearTimeout(episodeIntentTimer.current);
+    clearTimeout(chapterIntentTimer.current);
+  }, []);
+
+  // Warm the player/reader chunk before the first tap so opening an episode or
+  // chapter never waits on a lazy import.
+  useEffect(() => {
+    loadSmartSource().catch(() => {});
+    if (isAnime) loadVideoPlayer().catch(() => {});
+  }, [id, isAnime]);
+
+  useEffect(() => {
+    if (!isAnime || !item || notReleased(item.status)) return;
+    const cont = getContinueFor('anime', String(id));
+    const target = Number(deepEpisode || curEp || cont?.number || 1);
+    if (Number.isFinite(target) && target > 0) prefetchEpisodeSource(target);
+  }, [curEp, deepEpisode, id, isAnime, item?.status, prefetchEpisodeSource]);
+
+  useEffect(() => {
+    if (isAnime || !item || !readingList.length || notReleased(item.status)) return;
+    const cont = getContinueFor('manga', String(id));
+    const wanted = Number(cont?.number);
+    let idx = Number.isFinite(wanted)
+      ? readingList.findIndex((chapter) => Number(chapter.num ?? chapter.chapter) === wanted)
+      : -1;
+    if (idx < 0) idx = readingList.findIndex((chapter) => !chapter.gap && chapter.pages);
+    if (idx < 0) idx = 0;
+    prefetchChapterSource(readingList[idx]);
+  }, [id, isAnime, item?.status, prefetchChapterSource, readingList]);
+
+
   const lastChapterReleaseAt = useMemo(() => latestReleaseTimestamp(mdxChapters), [mdxChapters]);
   const workStatus = useMemo(() => resolveWorkStatus({
     type, item, bundle, mangaDexStatus: mdxStatus, lastReleaseAt: lastChapterReleaseAt,
@@ -863,9 +955,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     const req = ++readerReqRef.current;
     readerRevokeRef.current?.();
     readerRevokeRef.current = null;
+    const saver = getPref('dataSaver', false) === true;
     // Quietly get the NEXT chapter ready while this one is read ("يقرأ حالياً" only).
     const next = readingList[idx + 1];
-    if (next && next.pages && !next.externalUrl) prefetchChapter(id, next.num, next.id, getDisplayTitle(item || {}));
+    if (next && next.pages && !next.externalUrl) {
+      prefetchChapter(id, next.num, next.id, getDisplayTitle(item || {}));
+      prefetchChapterPages(next.id, saver).then((urls) => warmChapterPages(urls, 2));
+    }
     try {
       const num = chapter.num;
       const cached = await cachedChapter(id, num);
@@ -877,7 +973,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         setReaderPages(cached.pages);
         return;
       }
-      const saver = getPref('dataSaver', false) === true;
       const pages = await getChapterPages(chapter.id, saver);
       if (req !== readerReqRef.current) return;
       if (!pages.length) {
@@ -886,6 +981,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       }
       setStartPage(toPage(pages.length));
       setReaderPages(pages);
+      warmChapterPages(pages, 2);
     } catch (err) {
       if (req !== readerReqRef.current) return;
       if (openSourceFallback(chapter)) return;
@@ -1768,6 +1864,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   anilistId={bundle?.id || item?._anilist_id || null}
                   broadcast={item?.broadcast || bundle?.broadcast || ''}
                   onPlay={openEpisode}
+                  onIntent={prefetchEpisodeSource}
                   availability={episodeAvailability.byNumber}
                   onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
                   onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
@@ -1823,6 +1920,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 emptyText={t('animeDetail.chapters.noChapterFound')}
                 missingCount={missingChapterCount}
                 onContinue={openContinue}
+                onIntent={(ch) => prefetchChapterSource(ch)}
                 onOpen={(ch, idx) => {
                   const src = mangaSourceMap.get(Number(ch.num ?? ch.chapter));
                   if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);

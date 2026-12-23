@@ -11,6 +11,51 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.28.0',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'أصبحت الحلقات والفصول تُفتح فوراً تقريباً: يبدأ التطبيق تجهيز الحلقة/الفصل التالي مسبقاً ويعيد استخدام النتيجة الجاهزة، وحالات الأعمال غير المبدوءة تنتقل تلقائياً إلى «قريباً» في المكتبة.',
+      en: 'Episodes and chapters now open almost instantly: the app warms the next episode/chapter ahead of time and reuses the resolved result, and unstarted library entries move automatically to Coming Soon.',
+    },
+    features: {
+      ar: [
+        'تجهيز مسبق للحلقة الحالية عند فتح صفحة العمل، وعند تمرير اليد أو المؤشر فوق أي حلقة، فتصبح جاهزة للفتح بضغطة واحدة.',
+        'تجهيز مسبق للفصل الحالي وتحميل أول صفحتين قبل فتح القارئ، مع إعادة استخدام روابط صفحات MangaDex لمدة قصيرة.',
+        'نتيجة المصدر (المشغل/الصفحات) تُحفظ في ذاكرة مؤقتة، فلا تتكرر رحلة البحث عن العمل ثم الحلقة ثم الرابط عند إعادة الفتح.',
+        'أعمال المكتبة غير المبدوءة تنتقل تلقائياً إلى «قريباً» وتعود إلى مشاهدة/قراءة لاحقاً فقط عند بدء البث أو النشر.',
+      ],
+      en: [
+        'The current episode is warmed when the work page opens, and hovering or touching any episode row warms that exact episode for a one-tap start.',
+        'The current chapter and its first two pages are warmed before the reader opens, with short-lived reuse of MangaDex page URLs.',
+        'The resolved source (player or pages) is kept in a short-lived memory cache, so reopening never repeats the work -> chapter -> media lookup.',
+        'Unstarted library entries move automatically to Coming Soon and return to watch/read later only when the source says they started.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'وحدة المشغل/القارئ تُحمَّل مسبقاً مع صفحة العمل، فلا ينتظر أول ضغط على تحميل ملفات الواجهة.',
+        'الحلقة المباشرة من Anime4up تُجهَّز أولاً لأنها الأسرع، وتُستخدم نتائج المصادر الأخرى تلقائياً عند الحاجة.',
+        'إعادة فتح حلقة أو فصل خلال عشر دقائق لا تُجري أي بحث جديد، مع إعادة المحاولة تلقائياً إذا انتهت صلاحية رابط المشغل.',
+      ],
+      en: [
+        'The player/reader bundle is preloaded with the work page, so the first tap never waits for a lazy chunk.',
+        'The direct Anime4up episode route is warmed first because it is fastest; other source results remain the automatic fallback.',
+        'Reopening an episode or chapter within ten minutes performs no new lookup, while an expired player URL still retries automatically.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'أُصلح بقاء بعض الأعمال القادمة في «مشاهدة لاحقاً» بعد إضافتها للمكتبة؛ أصبح التحويل إلى «قريباً» فورياً عند الإضافة أو التعديل.',
+        'تُحفظ حالة العمل الجديدة في السحابة أيضاً، وليس محلياً فقط، حتى تظهر نفس الحالة على كل الأجهزة.',
+      ],
+      en: [
+        'Fixed upcoming works remaining under watch-later after being added; the move to Coming Soon is now immediate on add or edit.',
+        'The new library status is written to the cloud as well as locally, so every device shows the same state.',
+      ],
+    },
+  },
+  {
     version: '2.27.0',
     date: '2026-12-23',
     status: 'published',

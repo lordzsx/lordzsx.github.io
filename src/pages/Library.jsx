@@ -11,6 +11,7 @@ import { libraryMatches } from '../lib/libraryFilter';
 import { presentGenreIds } from '../lib/genres';
 import { getFavorites } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
+import { nextAutoLibraryStatus } from '../lib/smartStatus';
 import { motion } from 'framer-motion';
 import { titleMatches, getDisplayTitle } from '../lib/titleSystem';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
@@ -164,6 +165,20 @@ export default function Library() {
   const navigate = useNavigate();
   const { t, dir, lang } = useLang();
   useScrollRestoration('library');
+
+  // Upcoming works are stored as «قريباً» immediately; once the source says
+  // they started, they return to watch/read-later. Runs on every library
+  // change, so it also repairs older locally-stored statuses.
+  useEffect(() => {
+    for (const sec of ['anime', 'manga']) {
+      const updates = new Map();
+      for (const item of getSection(sec)) {
+        const next = nextAutoLibraryStatus(item);
+        if (next && next !== item.status) updates.set(item.id, { status: next });
+      }
+      if (updates.size) updateItemsBatch(sec, updates);
+    }
+  }, [libVersion]);
   const [savedLib] = useState(() => loadPageState('library') || {});
   const [section, setSection] = useState(['anime', 'manga'].includes(savedLib.section) ? savedLib.section : 'anime');
   const [activeStatus, setActiveStatus] = useState(typeof savedLib.activeStatus === 'string' ? savedLib.activeStatus : 'الكل');
