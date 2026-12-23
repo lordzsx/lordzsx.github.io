@@ -150,18 +150,19 @@ export default function SelectableItemCard({
           </button>
         )}
 
-        {/* Keep the artwork itself nearly clean: rating and type only. */}
+        {typeLabel ? (
+          <span className="absolute start-1.5 top-7 z-20 max-w-[62%] truncate rounded-md bg-black/55 px-1.5 py-0.5 text-[8.5px] font-black text-yellow-300 backdrop-blur-sm">
+            {typeLabel}
+          </span>
+        ) : null}
+
+        {/* Keep the artwork itself nearly clean: rating only. */}
         <div className="absolute inset-x-2 bottom-2 z-20 flex items-end justify-between gap-1">
           {item.score ? (
-            <span className="flex items-center gap-1 text-[9.5px] font-black text-white zord-cover-label">
+            <span className="flex items-center gap-1 text-[9.5px] font-black text-yellow-400 zord-cover-label">
               ★ <span>{Number(item.score) ? Number(item.score).toFixed(1) : item.score}</span>
             </span>
           ) : <span />}
-          {typeLabel ? (
-            <span className="max-w-[62%] truncate text-[8.5px] font-black text-white/90 zord-cover-label">
-              {typeLabel}
-            </span>
-          ) : null}
         </div>
       </div>
 

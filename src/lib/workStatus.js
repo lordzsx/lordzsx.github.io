@@ -52,7 +52,7 @@ export function resolveWorkStatus({
     return { code: 'CANCELLED', kind: 'cancelled', inferred: false, labelKey: 'animeDetail.status.discontinued' };
   }
 
-  if (jikan === 'not_yet_aired' || jikan === 'not_yet_published' || aniList === 'not_yet_released') {
+  if (jikan === 'not_yet_aired' || jikan === 'not_yet_published' || jikan === 'not_yet_released' || aniList === 'not_yet_released' || mangaDex === 'not_yet_published') {
     return { code: 'UPCOMING', kind: 'upcoming', inferred: false, labelKey: 'animeDetail.status.upcoming' };
   }
 

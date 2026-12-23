@@ -7,6 +7,7 @@ import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { isNewRelease } from '@/lib/newBadge';
 import { openQuickActions } from '@/lib/quickActions';
+import { typeLabelAr } from '@/lib/workKind';
 import { prefetchDetail } from '@/lib/prefetch';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
@@ -23,7 +24,7 @@ export default function HomeRow({
   loading, error, onRetry, onViewAll,
 }) {
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const list = items || [];
   const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
 
@@ -59,6 +60,7 @@ export default function HomeRow({
               title={getDisplayTitle(it) || it.title}
               meta={it.year ? String(it.year) : ''}
               score={it.score}
+              topLeft={typeLabelAr(it, lang)}
               topRight={badgeFn?.(it)}
               isNew={isNewRelease(badgeKeyFn?.(it))}
               selectionMode={selectionMode}

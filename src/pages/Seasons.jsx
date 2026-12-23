@@ -1,9 +1,9 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Loader2, Search, RefreshCw, X, ChevronRight, ChevronLeft, ChevronDown, CalendarDays,
-  AlertCircle,
+  AlertCircle, Check,
 } from 'lucide-react';
 import { jikanGet } from '../lib/jikan';
 import { seasonsState, setSeasonsState } from '../lib/seasonsStore';
@@ -53,7 +53,8 @@ const clean = (raw) => {
 };
 
 export default function Seasons() {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
+  const isEn = lang === 'en';
   const navigate = useNavigate();
   useScrollRestoration('seasons');
 
@@ -284,70 +285,90 @@ export default function Seasons() {
         </div>
 
         {/* Year + season picker */}
-        {pickerOpen && (
-          <div className="px-3 pb-3 space-y-2 border-t border-border/20 pt-2.5">
-            <p className="text-[11px] font-bold text-muted-foreground">{t('seasons.year')}</p>
-
-            <div className="flex gap-1.5 overflow-x-auto pb-0.5" style={{ scrollbarWidth: 'none' }}>
-              {years.map(y => {
-                const active = y === view.year;
-                return (
-                  <button
-                    key={y}
-                    onClick={() => openView({ year: y, season: view.season })}
-                    className="relative flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-black border border-white/[0.08] active:scale-95"
-                    style={{ color: active ? 'rgb(var(--neon-rgb))' : 'hsl(var(--muted-foreground))' }}
-                  >
-                    {active && (
-                      <motion.span
-                        layoutId="season-year"
-                        transition={indicatorTransition}
-                        className="absolute inset-0 rounded-xl"
-                        style={{ background: 'rgb(var(--neon-rgb) / 0.15)', border: '1px solid rgb(var(--neon-rgb) / 0.5)' }}
-                      />
-                    )}
-                    <span className="relative">{y}</span>
+        <AnimatePresence initial={false}>
+          {pickerOpen && (
+            <motion.div
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: 'auto', opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="overflow-hidden border-t border-white/[0.07] bg-[#08090b]/98"
+            >
+              <div className="mx-auto w-full max-w-5xl px-3 pb-3 pt-3">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[12px] font-black text-white">{isEn ? 'Choose a season' : 'اختر الموسم'}</p>
+                    <p className="mt-0.5 text-[9.5px] font-bold text-white/35">{isEn ? 'Jump to any year and season' : 'انتقل إلى أي سنة وموسم فوراً'}</p>
+                  </div>
+                  <button type="button" onClick={() => setPickerOpen(false)} aria-label={t('nav.close')}
+                    className="grid h-8 w-8 place-items-center rounded-full bg-white/[0.06] text-white/45 active:scale-90">
+                    <X size={15} />
                   </button>
-                );
-              })}
-            </div>
+                </div>
 
-            <div className="grid grid-cols-4 gap-1.5">
-              {SEASONS.map(s => {
-                const active = view.season === s;
-                return (
+                <p className="mb-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-white/30">{t('seasons.year')}</p>
+                <div className="mb-3 flex gap-1.5 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+                  {years.map((y) => {
+                    const active = y === view.year;
+                    return (
+                      <button
+                        key={y}
+                        type="button"
+                        onClick={() => openView({ year: y, season: view.season })}
+                        className={`relative flex-shrink-0 rounded-xl border px-3.5 py-2 text-[11px] font-black transition-colors active:scale-95 ${
+                          active ? 'border-transparent text-white' : 'border-white/[0.07] bg-white/[0.025] text-white/45 hover:text-white/75'
+                        }`}
+                      >
+                        {active && (
+                          <motion.span
+                            layoutId="season-year"
+                            transition={indicatorTransition}
+                            className="absolute inset-0 rounded-xl bg-primary shadow-[0_8px_20px_-10px_rgba(220,20,60,.9)]"
+                          />
+                        )}
+                        <span className="relative">{y}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <p className="mb-1.5 text-[9px] font-black uppercase tracking-[0.14em] text-white/30">{isEn ? 'Season' : 'الفصل'}</p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {SEASONS.map((season) => {
+                    const active = view.season === season;
+                    return (
+                      <button
+                        key={season}
+                        type="button"
+                        onClick={() => openView({ year: view.year, season })}
+                        className={`relative flex items-center gap-2.5 overflow-hidden rounded-2xl border p-3 text-start transition-colors active:scale-[0.98] ${
+                          active ? 'border-primary/40 bg-primary/[0.10]' : 'border-white/[0.07] bg-white/[0.025] hover:bg-white/[0.05]'
+                        }`}
+                      >
+                        <span className={`grid h-9 w-9 flex-shrink-0 place-items-center rounded-xl text-lg ${active ? 'bg-primary/20' : 'bg-white/[0.05]'}`}>{SEASON_EMOJI[season]}</span>
+                        <span className="min-w-0 flex-1">
+                          <span className={`block text-[11.5px] font-black ${active ? 'text-primary' : 'text-white/75'}`}>{t(`season.${season}`)}</span>
+                          <span className="mt-0.5 block text-[8.5px] font-bold text-white/30">{view.year}</span>
+                        </span>
+                        {active ? <Check size={14} className="flex-shrink-0 text-primary" /> : null}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {!isCurrent && (
                   <button
-                    key={s}
-                    onClick={() => openView({ year: view.year, season: s })}
-                    className="relative flex flex-col items-center gap-1 py-2 rounded-xl border border-white/[0.08] active:scale-95"
+                    type="button"
+                    onClick={() => openView(getCurrentSeasonInfo())}
+                    className="mt-2.5 w-full rounded-xl border border-primary/20 bg-primary/[0.06] py-2.5 text-[10.5px] font-black text-primary active:scale-[0.99]"
                   >
-                    {active && (
-                      <motion.span
-                        layoutId="season-part"
-                        transition={indicatorTransition}
-                        className="absolute inset-0 rounded-xl"
-                        style={{ background: 'rgb(var(--neon-rgb) / 0.12)', border: '1px solid rgb(var(--neon-rgb) / 0.45)' }}
-                      />
-                    )}
-                    <span className="relative text-sm leading-none">{SEASON_EMOJI[s]}</span>
-                    <span className="relative text-[11px] font-black" style={{ color: active ? 'rgb(var(--neon-rgb))' : 'hsl(var(--muted-foreground))' }}>
-                      {t(`season.${s}`)}
-                    </span>
+                    {t('seasons.backToCurrent')}
                   </button>
-                );
-              })}
-            </div>
-
-            {!isCurrent && (
-              <button
-                onClick={() => openView(getCurrentSeasonInfo())}
-                className="w-full py-2 rounded-xl text-[11px] font-bold border border-border/30 bg-white/[0.03] text-muted-foreground active:scale-[0.99]"
-              >
-                {t('seasons.backToCurrent')}
-              </button>
-            )}
-          </div>
-        )}
+                )}
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Search + refresh */}
         <div className="border-t border-border/20 px-3 py-2.5 flex items-center gap-2">
@@ -509,7 +530,7 @@ function SeasonCard({ item, index, onClick }) {
       title={getDisplayTitle(item)}
       meta={item.year ? String(item.year) : ''}
       score={item.score}
-      topRight={item.type ? <span className="font-bold text-white">{typeLabelAr(item, lang)}</span> : null}
+      topLeft={item.type ? <span className="font-bold text-white">{typeLabelAr(item, lang)}</span> : null}
       isNew={!!item.airing}
       newLabel={t('seasons.ongoing')}
       onClick={onClick}

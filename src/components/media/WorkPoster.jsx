@@ -31,7 +31,8 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       title={getDisplayTitle(item)}
       meta={meta !== undefined ? meta : workMeta(item, type, lang)}
       score={item.score}
-      topRight={topRight !== undefined ? topRight : (workType || null)}
+      topLeft={workType || null}
+      topRight={topRight !== undefined ? topRight : null}
       bottomRight={bottomRight}
       isNew={isNew}
       newLabel={newLabel}

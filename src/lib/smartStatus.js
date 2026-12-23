@@ -14,11 +14,24 @@ export const UPCOMING_LABEL = 'قريباً';
 
 const NOT_STARTED = ['not yet aired', 'not yet released', 'not yet published', 'upcoming'];
 
+const normalizeStatus = (value) => String(value || '')
+  .toLowerCase()
+  .replace(/[_\-]+/g, ' ')
+  .replace(/\s+/g, ' ')
+  .trim();
+
 export function isNotStarted(item) {
   if (!item) return false;
-  const s = String(item.airingStatus || '').toLowerCase();
+  const s = normalizeStatus(item.airingStatus || item.status);
   if (!s) return false;
-  return NOT_STARTED.some(n => s.includes(n));
+  return NOT_STARTED.some((needle) => s.includes(needle));
+}
+
+/** The plan status an unstarted work is filed under until it begins airing. */
+export function planStatusFor(item) {
+  const section = item?.section
+    || (/manga|manhwa|manhua|novel|one.?shot|مانجا|مانهوا|مانها|رواية/i.test(String(item?.type || '')) ? 'manga' : 'anime');
+  return section === 'manga' ? 'قراءة لاحقاً' : 'مشاهدة لاحقاً';
 }
 
 const STATUS_COLORS = {
@@ -45,6 +58,8 @@ const STATUS_COLORS = {
 export function getDisplayStatus(item) {
   if (!item) return { label: null, color: null, locked: false };
   if (isNotStarted(item)) return { label: UPCOMING_LABEL, color: UPCOMING_COLOR, locked: true };
-  const label = item.status || null;
-  return { label, color: STATUS_COLORS[item.status] || '#6b7280', locked: false };
+  // Older rows could store the automatic label as a manual status. Once the
+  // work starts, that stale value must fall back to the chosen plan status.
+  const label = item.status === UPCOMING_LABEL ? planStatusFor(item) : (item.status || null);
+  return { label, color: STATUS_COLORS[label] || '#6b7280', locked: false };
 }

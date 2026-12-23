@@ -7,15 +7,6 @@ import { matchesFilter } from '@/lib/filterMatch';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '../../lib/i18n';
 
-const isUpcoming = (item) => {
-  const status = String(item.status || '');
-  if (/not yet|upcoming/i.test(status)) return true;
-  const start = item.aired?.from || item.published?.from;
-  if (!start) return false;
-  const t = new Date(start).getTime();
-  return !isNaN(t) && t > Date.now();
-};
-
 // Each feed is capped, so one slow endpoint can never hold the whole page on
 // skeletons — whatever arrived is shown, the rest is skipped.
 const FEED_CAP_MS = 7000;
@@ -74,17 +65,12 @@ export default function NewWorksPage({ mediaType, filter }) {
   }, [mediaType, t]);
 
   const renderCard = (item, i) => {
-    const soon = isUpcoming(item);
     return (
       <ReleaseCard
         key={String(item.workId ?? item.mal_id)}
         item={item}
         index={i}
         section={mediaType}
-        badgeKey={`new_${item.workId ?? item.mal_id}`}
-        badge={soon
-          ? <span className="text-[10px] font-bold text-neon">{t('newWorksPage.comingSoon')}</span>
-          : null}
       />
     );
   };

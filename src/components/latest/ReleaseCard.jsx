@@ -145,7 +145,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     }
   };
 
-  const meta = [typeLabelAr(item, lang), item.year, item._source === 'comix' ? (lang === 'en' ? 'Comix' : 'كوميكس') : null].filter(Boolean).join(' • ');
+  const meta = [item.year, item._source === 'comix' ? (lang === 'en' ? 'Comix' : 'كوميكس') : null].filter(Boolean).join(' • ');
   const releasedAt = item.releasedAt
     || item.publishAt
     || item.readableAt
@@ -189,6 +189,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       title={getDisplayTitle(item) || item.title}
       meta={meta}
       score={item.score}
+      topLeft={typeLabelAr(item, lang)}
       topRight={badge || null}
       release={release}
       onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}

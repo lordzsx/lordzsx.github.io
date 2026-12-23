@@ -11,6 +11,60 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.27.0',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'أُصلح تعطّل الصفحة الرئيسية بسبب نوع العمل، وأصبحت بطاقات أحدث الأعمال تعرض حالة النشر نفسها الموجودة في صفحة العمل، مع قائمة ضغط مطوّل وبحث هاتف بتصميم جديد.',
+      en: 'Fixed the home page crash caused by the work type, latest cards now show the exact publication status used on the work page, and the long-press menu and mobile search were redesigned.',
+    },
+    features: {
+      ar: [
+        'بطاقات أحدث الأعمال تعرض شارة حالة النشر نفسها المستخدمة في صفحة العمل: ONGOING أو FINISHED أو UPCOMING أو ON HIATUS أو CANCELLED.',
+        'الأعمال غير المنشورة تُحفظ تلقائياً في «لاحقاً»، وتظهر دائماً كـ«قريباً»، ثم تتحول إلى مشاهدة/قراءة لاحقاً عند بدء البث أو النشر.',
+        'قائمة الضغط المطوّل أو النقر بالزر الأيمن أصبحت لوحة سفلية كاملة: غلاف العمل، نوعه، تقييمه، اختيار الحالة بأيقونات واضحة، المفضلة، التفاصيل، والحذف.',
+        'زر البحث انتقل إلى شريط الرأس على الهاتف، وأُزيل من قائمة الهامبرغر، وصفحة البحث أصبحت بملء الشاشة على الهاتف مع بحث سابق ونتائج أكبر.',
+        'مُنتقي السنة والموسم في صفحة المواسم أُعيد تصميمه ببطاقات مواسم واضحة واختيار سنة أفقي سريع.',
+      ],
+      en: [
+        'Latest cards now carry the same publication badge used on the work page: ONGOING, FINISHED, UPCOMING, ON HIATUS, or CANCELLED.',
+        'Unreleased works are saved automatically under the plan tab, always show as upcoming, and switch to watch/read later when airing or publishing starts.',
+        'Long-press and right-click now open a complete bottom sheet: cover, type, score, icon-led status choices, favourites, details, and removal.',
+        'The search button now lives in the phone header instead of the hamburger menu, and mobile search is a full-screen sheet with recents and larger results.',
+        'The year and season picker on Seasons was rebuilt with clear season cards and a fast horizontal year selector.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'نوع العمل يظهر في الزاوية العلوية اليسرى على البطاقات، ونجمة التقييم أصبحت صفراء في كل البطاقات.',
+        'بطاقة الجدول تعرض النوع في الأعلى، وقت العرض مرة واحدة، حلقة العدد أسفل العنوان، وشريط تقدم أخضر للبث المباشر.',
+        'أُضيف تاريخ صدور الحلقة أو الفصل وكم مرّ عليه، مع رقم آخر حلقة/فصل على الغلاف.',
+        'تُحفظ نقطة التمرير قبل أن تصفّرها الصفحة التالية، فلا يعود القارئ إلى أعلى الصفحة عند فتحها من جديد.',
+      ],
+      en: [
+        'Work type moved to the top-left corner of cards, and the rating star is yellow across all card styles.',
+        'Schedule cards now show type at the top, air time once, episode count under the title, and a green progress line while live.',
+        'Release date and elapsed time are shown with the latest episode/chapter number stamped on the cover.',
+        'Scroll position is protected before a new route resets it, so reopening the site keeps the reader in place.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'أُصلح تعطّل صفحة الرئيسية الناتج عن استدعاء دالة نوع العمل قبل استيرادها.',
+        'أُصلح التعرف على حالة AniList NOT_YET_RELEASED حتى تظهر الأعمال القادمة كـ«قريباً» فوراً.',
+        'أُصلح بقاء الأعمال القديمة على «قريباً» بعد بدء البث؛ تعود تلقائياً إلى تبويب «لاحقاً».',
+        'أُزيل تكرار وقت العرض في بطاقة الجدول.',
+      ],
+      en: [
+        'Fixed the home page crash caused by calling the work-type helper before importing it.',
+        'AniList NOT_YET_RELEASED is now recognised so upcoming works show as upcoming immediately.',
+        'Older rows stuck on the upcoming label after release now fall back to the plan tab automatically.',
+        'Removed the duplicated air time from schedule cards.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.26.2',
     date: '2026-12-23',
     status: 'published',

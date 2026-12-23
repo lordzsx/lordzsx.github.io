@@ -9,6 +9,7 @@ import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
 import { movieRuntime } from '@/lib/movieMeta';
 import { resolveWorkStatus } from '@/lib/workStatus';
+import WorkStatusBadge from '@/components/work/WorkStatusBadge';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -67,12 +68,7 @@ export default function PosterCard({
     item: menuItem,
     bundle: selectItem?.bundle || null,
   }), [cardSection, menuItem, selectItem?.bundle]);
-  const statusLabel = airingStatus ? t(airingStatus.labelKey) : '';
-  const STATUS_TONE = {
-    ONGOING: '#5eead4', FINISHED: '#d4d4d8', UPCOMING: '#7dd3fc',
-    ON_HIATUS: '#fcd34d', CANCELLED: '#fda4af',
-  };
-  const statusTone = airingStatus ? (STATUS_TONE[airingStatus.code] || '#d4d4d8') : '';
+
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -180,19 +176,14 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {(topRight || statusLabel) ? (
-            <div className="zord-cover-label absolute top-1.5 end-1.5 flex max-w-[86%] flex-col items-end gap-1 text-end">
+          {(topRight || airingStatus) ? (
+            <div className="zord-cover-label absolute top-1.5 end-1.5 flex max-w-[88%] flex-col items-end gap-1 text-end">
               {topRight ? (
                 <div className="flex items-center gap-1 text-[9.5px] font-black leading-none text-white">
                   {topRight}
                 </div>
               ) : null}
-              {statusLabel ? (
-                <div className="flex items-center gap-1 text-[8.5px] font-black leading-none" style={{ color: statusTone }}>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: statusTone, boxShadow: `0 0 7px ${statusTone}` }} />
-                  {statusLabel}
-                </div>
-              ) : null}
+              {airingStatus ? <WorkStatusBadge status={airingStatus} className="!gap-1 !px-1.5 !py-1 !text-[7.5px]" /> : null}
             </div>
           ) : null}
 

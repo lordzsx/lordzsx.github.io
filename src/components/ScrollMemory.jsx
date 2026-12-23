@@ -32,6 +32,9 @@ export default function ScrollMemory() {
   const location = useLocation();
   const key = `${location.pathname}${location.search}`;
   const keyRef = useRef(key);
+  // While a saved offset is being re-applied, scroll events at 0 must not
+  // overwrite it with the top of a still-rendering page.
+  const restoringRef = useRef(false);
 
   useEffect(() => {
     keyRef.current = key;
@@ -41,6 +44,7 @@ export default function ScrollMemory() {
     let frame = 0;
     const save = () => {
       frame = 0;
+      if (restoringRef.current) return;
       const positions = readPositions();
       positions[keyRef.current] = Math.round(window.scrollY || 0);
       writePositions(positions);
@@ -52,6 +56,7 @@ export default function ScrollMemory() {
     // Save the position before a click can navigate; the next route may
     // scroll to the top before this page unmounts.
     const pin = () => {
+      if (restoringRef.current) return;
       const positions = readPositions();
       positions[keyRef.current] = Math.round(window.scrollY || 0);
       writePositions(positions);
@@ -76,11 +81,19 @@ export default function ScrollMemory() {
     // another site, and browser back/forward. Forward navigation to a page
     // with no saved position still starts at the top.
     const target = Number(readPositions()[key] || 0);
-    if (!target || target < 8) return undefined;
+    if (!target || target < 8) {
+      restoringRef.current = false;
+      return undefined;
+    }
 
     let cancelled = false;
     let timer = 0;
     let tries = 0;
+    restoringRef.current = true;
+    const finish = () => { restoringRef.current = false; };
+    // A real gesture means the reader chose a new position; stop protecting
+    // the old one and let the save watcher take over again.
+    const onGesture = () => finish();
     const tick = () => {
       if (cancelled) return;
       const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
@@ -91,12 +104,21 @@ export default function ScrollMemory() {
       tries += 1;
       if (tries < 80 && Math.abs((window.scrollY || 0) - target) > 2) {
         timer = window.setTimeout(tick, 80);
+      } else {
+        finish();
       }
     };
+    window.addEventListener('wheel', onGesture, { passive: true });
+    window.addEventListener('touchmove', onGesture, { passive: true });
+    window.addEventListener('keydown', onGesture);
     timer = window.setTimeout(tick, 80);
     return () => {
       cancelled = true;
+      finish();
       window.clearTimeout(timer);
+      window.removeEventListener('wheel', onGesture);
+      window.removeEventListener('touchmove', onGesture);
+      window.removeEventListener('keydown', onGesture);
     };
   }, [key, location.state?.restoredRoute]);
 

@@ -27,6 +27,7 @@ import { shareWork, prepareShareCard } from '../lib/shareCard';
 import { useLang } from '../lib/i18n';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { isBootPath } from '../lib/bootPath';
+import { isNotStarted, planStatusFor } from '../lib/smartStatus';
 
 // Heavy, on-demand parts of the work page load as separate chunks.
 const loadVideoPlayer = () => import('../components/VideoPlayer');
@@ -1005,6 +1006,9 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     if (!item) return;
     const section = isAnime ? 'anime' : 'manga';
     const image = getBestImage(item.images);
+    // Unreleased works are filed under the plan tab until they actually start,
+    // so they automatically move from «قريباً» to watch/read later on release.
+    const nextStatus = isNotStarted(item) ? planStatusFor({ section }) : status;
     const existing = getSection(section).find(i => i.malId === String(id));
     if (existing?.status === status) {
       deleteItem(section, existing.id);
@@ -1012,7 +1016,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       return;
     }
     if (existing) {
-      updateItem(section, existing.id, { status });
+      updateItem(section, existing.id, { status: nextStatus });
       toast({ title: t('animeDetail.toast.statusChanged') });
     } else {
       addItem(section, {
@@ -1023,7 +1027,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
         rating: item.rating || null,
         isAdult: isAdultWork(item),
-        status, notes: '',
+        status: nextStatus, notes: '',
         episodes: item.episodes || null,
         chapters: item.chapters || null,
         volumes: item.volumes || null,
@@ -1034,9 +1038,9 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         title_japanese: item.title_japanese || '',
         synonyms: (item.title_synonyms || []).join(','),
       });
-      addNotification({ message: t('animeDetail.toast.addedToList', { title: getDisplayTitle(titleItem), status }) });
+      addNotification({ message: t('animeDetail.toast.addedToList', { title: getDisplayTitle(titleItem), status: nextStatus }) });
       // Offer the rest of the series (anime ⇄ manga ⇄ movies) right away
-      setFranchiseAsk(status);
+      setFranchiseAsk(nextStatus);
     }
   };
 

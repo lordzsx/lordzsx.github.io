@@ -27,7 +27,7 @@ export function isComingSoon(item) {
  */
 export function isAiringNow(item) {
   if (!item) return false;
-  const status = String(item.airingStatus || '').toLowerCase();
+  const status = String(item.airingStatus || item.status || '').toLowerCase().replace(/[_\-]+/g, ' ');
   if (status) {
     if (/finished|completed|not yet|upcoming|hiatus|cancelled|discontinued/.test(status)) return false;
     return /currently airing|publishing|releasing|ongoing|مستمر|يُعرض|يعرض/.test(status);

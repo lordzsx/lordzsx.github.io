@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Calendar, CalendarDays, Radio, RefreshCw, Sparkles, WifiOff,
+  Calendar, CalendarDays, Radio, RefreshCw, Sparkles, WifiOff, Clock3,
 } from 'lucide-react';
 import PosterCard from '@/components/media/PosterCard';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
@@ -16,6 +16,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '@/lib/pageState';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { typeLabelAr } from '@/lib/workKind';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import {
   readScheduleCache, writeScheduleCache, fetchScheduleDay,
@@ -108,15 +109,16 @@ function ScheduleCard({ anime, index, state, time, isEn, onOpen }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 360, damping: 30, delay: Math.min(index, 14) * 0.012 }}
-      className="relative"
+      className={`relative ${state?.kind === 'live' ? 'rounded-2xl ring-1 ring-emerald-400/30' : ''}`}
       onPointerDown={() => workId && prefetchDetail('anime', workId, anime)}
     >
       <PosterCard
         image={getBestImage(anime.images)}
         title={getDisplayTitle(anime)}
-        meta={[time, anime.episodes ? (isEn ? `${anime.episodes} eps` : `${anime.episodes} حلقة`) : ''].filter(Boolean).join(' • ')}
+        meta={anime.episodes ? (isEn ? `${anime.episodes} episodes` : `${anime.episodes} حلقة`) : ''}
         score={anime.score}
-        topRight={time || null}
+        topLeft={typeLabelAr(anime, isEn ? 'en' : 'ar')}
+        topRight={time ? <span className="inline-flex items-center gap-1"><Clock3 size={9} />{time}</span> : null}
         bottomRight={state?.kind === 'live' ? (isEn ? 'LIVE' : 'الآن') : state?.kind === 'soon' ? (isEn ? `in ${relativeMs(state.inMs, true)}` : `بعد ${relativeMs(state.inMs, false)}`) : null}
         index={index}
         onLongPress={() => openQuickActions(anime, 'anime')}

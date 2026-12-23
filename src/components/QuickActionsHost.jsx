@@ -2,7 +2,11 @@ import { askFranchise } from '@/lib/franchiseSync';
 import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Heart, Trash2, ArrowLeft, Info } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import {
+  X, Heart, Trash2, Info, PlayCircle, CheckCircle2, Clock3,
+  PauseCircle, MinusCircle, Star, ExternalLink,
+} from 'lucide-react';
 import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites, useLibraryVersion } from '../lib/storage';
 import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
@@ -10,12 +14,22 @@ import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
+import { normalizeWorkType } from '../lib/workKind';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
 
-// Status value is the internal matching/storage key (never translate); this
-// only maps it to a display label.
+const STATUS_META = {
+  'يشاهد حالياً': { Icon: PlayCircle, tone: '#22c55e' },
+  'يقرأ حالياً': { Icon: PlayCircle, tone: '#22c55e' },
+  'مكتمل': { Icon: CheckCircle2, tone: '#DC143C' },
+  'مشاهدة لاحقاً': { Icon: Clock3, tone: '#3b82f6' },
+  'قراءة لاحقاً': { Icon: Clock3, tone: '#3b82f6' },
+  'معلّق': { Icon: PauseCircle, tone: '#f97316' },
+  'متروك': { Icon: MinusCircle, tone: '#6b7280' },
+};
+
 function statusLabel(status, t) {
   const map = {
     'يشاهد حالياً': t('library.status.watching'),
@@ -49,6 +63,7 @@ function normalizeItem(rawItem, section) {
   const rating = rawItem.rating || rawItem.contentRating || rawItem.content_rating || null;
   return {
     malId, title, imageUrl, score, airingStatus, type: rawItem.type, genre, rating,
+    year: rawItem.year || (rawItem.aired?.from || rawItem.published?.from || '').slice(0, 4),
     isAdult: rawItem.isAdult === true || rawItem.adult === true || rawItem.nsfw === true || isAdultWork({ ...rawItem, genre, rating }),
   };
 }
@@ -60,12 +75,15 @@ export default function QuickActionsHost() {
   const [open, setOpen] = useState(false);
   const [payload, setPayload] = useState(null);
   const [warning, setWarning] = useState('');
-  const [tick, setTick] = useState(0);
-  const openedAt = useRef(0); // hooks must stay above the early return below
+  const [, setTick] = useState(0);
+  const sheetRef = useRef(null);
+  const openedAt = useRef(0);
+
+  useBodyScrollLock(open);
 
   useEffect(() => {
-    const handler = (e) => {
-      const { item, section } = e.detail || {};
+    const handler = (event) => {
+      const { item, section } = event.detail || {};
       if (!item) return;
       setPayload({ item, section });
       openedAt.current = Date.now();
@@ -83,7 +101,36 @@ export default function QuickActionsHost() {
     };
   }, []);
 
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        setOpen(false);
+      }
+      if (event.key !== 'Tab') return;
+      const items = Array.from(sheetRef.current?.querySelectorAll('button:not([disabled])') || []);
+      if (!items.length) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    const focusTimer = setTimeout(() => sheetRef.current?.querySelector('button:not([disabled])')?.focus(), 80);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      clearTimeout(focusTimer);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   if (!payload) return null;
+
   const { item: rawItem, section } = payload;
   const isAnime = section === 'anime';
   const norm = normalizeItem(rawItem, section);
@@ -92,29 +139,28 @@ export default function QuickActionsHost() {
   const inLibrary = !!existing;
   const favId = `mal_${norm.malId}`;
   const isFav = getFavorites().some(f => f.originalId === favId && f.type === section);
-
-  // locked = upcoming (not started) → manual status change disabled
   const locked = isNotStarted(existing || norm);
   const statuses = isAnime ? ANIME_STATUSES : MANGA_STATUSES;
-  // Upcoming works may still be saved as "watch/read later" — the card shows
-  // «قريباً» automatically and returns to that tab once airing starts.
   const PLAN_STATUSES = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
-  const canPick = (s) => !locked || PLAN_STATUSES.includes(s);
+  const canPick = (status) => !locked || PLAN_STATUSES.includes(status);
+  const display = getDisplayStatus(existing || norm);
+  const typeLabel = normalizeWorkType(norm, isAnime ? 'anime' : 'manga');
 
   const close = () => setOpen(false);
-  // The finger lift after a long-press lands on the backdrop — ignore it
-  const closeFromBackdrop = () => { if (Date.now() - openedAt.current > 600) setOpen(false); };
+  const closeFromBackdrop = () => {
+    if (Date.now() - openedAt.current > 450) setOpen(false);
+  };
 
   const doFavorite = () => {
     toggleFavorite({
       id: favId, title: norm.title, imageUrl: norm.imageUrl, score: norm.score,
       genre: norm.genre, rating: norm.rating, isAdult: norm.isAdult,
     }, section);
-    setTick(t => t + 1);
+    setTick(value => value + 1);
   };
 
   const doStatus = (status) => {
-    if (locked && !PLAN_STATUSES.includes(status)) {
+    if (!canPick(status)) {
       setWarning(t('quickActionsHost.notStartedWarning'));
       return;
     }
@@ -142,123 +188,165 @@ export default function QuickActionsHost() {
       });
       askFranchise(section, norm.malId, status);
     }
-    setTick(t => t + 1);
+    setWarning('');
+    setTick(value => value + 1);
   };
 
   const doRemove = () => {
     if (existing) deleteItem(section, existing.id);
-    setTick(t => t + 1);
-    close();
+    setTick(value => value + 1);
+    setOpen(false);
   };
 
   const doDetails = () => {
-    close();
+    setOpen(false);
     if (norm.malId) navigate(detailPathFor(section, norm.malId));
   };
 
-  const display = getDisplayStatus(existing || norm);
-
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
-        <>
-          <motion.div
+        <div className="fixed inset-0 z-[120]" dir={dir}>
+          <motion.button
+            type="button"
+            aria-label={t('nav.close')}
             initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
             onClick={closeFromBackdrop}
-            className="fixed inset-0 z-[120] bg-black/70"
+            className="absolute inset-0 bg-black/70 backdrop-blur-[2px]"
           />
-          <motion.div
+          <motion.section
+            ref={sheetRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={norm.title}
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
-            className="fixed bottom-0 left-0 right-0 z-[121] rounded-t-3xl border-t border-border/40 pb-nav-safe"
-            style={{ background: 'rgba(8,8,8,0.98)', backdropFilter: 'blur(28px)' }}
-            dir={dir}
+            transition={{ type: 'spring', damping: 32, stiffness: 360 }}
+            className="absolute inset-x-0 bottom-0 max-h-[92dvh] overflow-y-auto overscroll-contain rounded-t-[28px] border-t border-white/10 bg-[#0b0b0d]/98 shadow-[0_-24px_80px_-24px_rgba(0,0,0,.95)] backdrop-blur-2xl"
+            style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }}
           >
-            {/* Header */}
-            <div className="flex items-center gap-3 p-4 border-b border-border/20">
-              <div className="w-11 h-14 rounded-lg overflow-hidden bg-muted/20 flex-shrink-0">
-                {norm.imageUrl
-                  ? <img decoding="async" src={norm.imageUrl} alt={norm.title} className="w-full h-full object-cover" />
-                  : <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 font-black text-lg">{norm.title?.charAt(0)}</div>}
+            <div className="sticky top-0 z-20 bg-[#0b0b0d]/95 px-4 pb-2 pt-2 backdrop-blur-xl">
+              <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/20" />
+              <div className="flex items-start gap-3">
+                <div className="h-16 w-11 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
+                  {norm.imageUrl
+                    ? <img decoding="async" src={norm.imageUrl} alt="" className="h-full w-full object-cover" />
+                    : <div className="flex h-full w-full items-center justify-center text-lg font-black text-white/20">{norm.title?.charAt(0)}</div>}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-start gap-2">
+                    <h2 className="min-w-0 flex-1 text-[15px] font-black leading-snug text-white" dir="auto">{norm.title}</h2>
+                    <button type="button" onClick={close} aria-label={t('nav.close')}
+                      className="-me-1 grid h-8 w-8 flex-shrink-0 place-items-center rounded-full bg-white/[0.06] text-white/55 active:scale-90">
+                      <X size={17} />
+                    </button>
+                  </div>
+                  <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[9.5px] font-bold text-white/45">
+                    {typeLabel ? <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-white/65">{typeLabel}</span> : null}
+                    {norm.year ? <span>{norm.year}</span> : null}
+                    {norm.score ? <span className="inline-flex items-center gap-1 text-yellow-400"><Star size={9} fill="currentColor" />{Number(norm.score).toFixed(1)}</span> : null}
+                    {display.label ? <span className="rounded-full px-2 py-0.5 font-black text-white" style={{ background: display.color }}>{display.label}</span> : null}
+                  </div>
+                </div>
               </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-bold text-foreground line-clamp-1">{norm.title}</p>
-                {display.label && (
-                  <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style={{ background: display.color }}>
-                    {display.label}
-                  </span>
-                )}
-              </div>
-              <button onClick={close} className="p-2 text-muted-foreground"><X size={18} /></button>
             </div>
 
-            {/* Warning for locked works */}
-            <AnimatePresence>
-              {warning && (
-                <motion.div
-                  initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-                  className="mx-4 mt-3 rounded-xl px-3 py-2 text-xs font-bold flex items-center gap-2"
-                  style={{ background: 'rgba(250,204,21,0.12)', border: '1px solid rgba(250,204,21,0.4)', color: '#FACC15' }}
-                >
-                  <Info size={13} /> {warning}
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <div className="px-4 pt-1">
+              <AnimatePresence initial={false}>
+                {warning ? (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
+                    className="mb-3 flex items-center gap-2 overflow-hidden rounded-xl border border-yellow-400/30 bg-yellow-400/10 px-3 py-2 text-[10.5px] font-bold text-yellow-300"
+                  >
+                    <Info size={13} className="flex-shrink-0" /> {warning}
+                  </motion.div>
+                ) : null}
+              </AnimatePresence>
 
-            {/* Statuses */}
-            <div className="p-4">
-              <p className="text-[11px] text-muted-foreground mb-2 font-bold">{t('quickActionsHost.status')}</p>
-              <div className="grid grid-cols-3 gap-2">
-                {statuses.map(s => {
-                  const active = inLibrary && existing?.status === s;
-                  const disabled = !canPick(s);
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="text-[10px] font-black uppercase tracking-[0.12em] text-white/35">{t('quickActionsHost.status')}</p>
+                {locked ? (
+                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/20 bg-sky-400/10 px-2 py-0.5 text-[8.5px] font-black text-sky-200">
+                    <Clock3 size={9} /> {UPCOMING_LABEL}
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {statuses.map((status) => {
+                  const active = inLibrary && existing?.status === status;
+                  const disabled = !canPick(status);
+                  const meta = STATUS_META[status] || STATUS_META['متروك'];
+                  const Icon = meta.Icon;
                   return (
                     <button
-                      key={s}
-                      onClick={() => doStatus(s)}
+                      key={status}
+                      type="button"
+                      onClick={() => doStatus(status)}
                       disabled={disabled}
-                      className={`py-2.5 rounded-xl text-[11px] font-bold border transition-all ${
+                      aria-pressed={active}
+                      className={`relative flex min-h-[46px] items-center gap-2.5 rounded-2xl border px-3 text-start transition-all active:scale-[0.98] ${
                         disabled
-                          ? 'border-white/5 text-white/20 bg-white/[0.02] cursor-not-allowed'
+                          ? 'cursor-not-allowed border-white/[0.04] bg-white/[0.015] text-white/20'
                           : active
-                          ? 'text-white'
-                          : 'border-border/30 text-muted-foreground bg-white/[0.03] active:scale-95'
+                          ? 'border-white/15 bg-white/[0.08] text-white'
+                          : 'border-white/[0.07] bg-white/[0.035] text-white/70 hover:bg-white/[0.06]'
                       }`}
-                      style={!disabled && active ? { background: '#DC143C', borderColor: '#DC143C' } : {}}
                     >
-                      {statusLabel(s, t)}
+                      <span className="grid h-7 w-7 flex-shrink-0 place-items-center rounded-lg" style={{ background: `${meta.tone}${disabled ? '14' : '24'}`, color: disabled ? undefined : meta.tone }}>
+                        <Icon size={15} />
+                      </span>
+                      <span className="min-w-0 flex-1 text-[11px] font-black">{statusLabel(status, t)}</span>
+                      {active ? <CheckCircle2 size={14} className="flex-shrink-0" style={{ color: meta.tone }} /> : null}
                     </button>
                   );
                 })}
               </div>
-              {locked && (
-                <p className="text-[10px] text-yellow-400/80 mt-2 text-center">
-                  {UPCOMING_LABEL} — {t('quickActionsHost.lockedNote')}
-                </p>
-              )}
-            </div>
 
-            {/* Actions */}
-            <div className="px-4 pb-4 space-y-2">
-              <ActionRow icon={<Heart size={16} className={isFav ? 'text-crimson fill-crimson' : 'text-foreground'} />} label={isFav ? t('quickActionsHost.removeFromFavorites') : t('quickActionsHost.addToFavorites')} onClick={doFavorite} />
-              {inLibrary && <ActionRow icon={<Trash2 size={16} className="text-crimson" />} label={t('quickActionsHost.removeFromLibrary')} onClick={doRemove} danger />}
-              <ActionRow icon={<ArrowLeft size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} />
+              {locked ? (
+                <div className="mt-2.5 flex items-start gap-2 rounded-xl border border-sky-300/15 bg-sky-400/[0.06] px-3 py-2 text-[9.5px] leading-relaxed text-sky-100/70">
+                  <Info size={12} className="mt-0.5 flex-shrink-0 text-sky-300/80" />
+                  <span>{t('quickActionsHost.notStartedWarning')}</span>
+                </div>
+              ) : null}
+
+              <div className="my-3 h-px bg-white/[0.06]" />
+
+              <div className="grid grid-cols-2 gap-2">
+                <ActionRow
+                  icon={<Heart size={16} className={isFav ? 'text-crimson' : 'text-white/65'} fill={isFav ? 'currentColor' : 'none'} />}
+                  label={isFav ? t('quickActionsHost.removeFromFavorites') : t('quickActionsHost.addToFavorites')}
+                  onClick={doFavorite}
+                />
+                <ActionRow icon={<ExternalLink size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} />
+              </div>
+
+              {inLibrary ? (
+                <button
+                  type="button"
+                  onClick={doRemove}
+                  className="mt-2 flex w-full items-center justify-center gap-2 rounded-2xl border border-crimson/20 bg-crimson/[0.06] px-4 py-3 text-[11.5px] font-black text-crimson transition-all active:scale-[0.99]"
+                >
+                  <Trash2 size={15} /> {t('quickActionsHost.removeFromLibrary')}
+                </button>
+              ) : null}
             </div>
-          </motion.div>
-        </>
+          </motion.section>
+        </div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
-function ActionRow({ icon, label, onClick, danger }) {
+function ActionRow({ icon, label, onClick }) {
   return (
     <button
+      type="button"
       onClick={onClick}
-      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-white/[0.03] border border-border/20 active:scale-[0.98] transition-all"
+      className="flex min-h-[46px] w-full items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-3 text-start text-[11px] font-black text-white/75 transition-all active:scale-[0.98]"
     >
       {icon}
-      <span className={`text-sm font-bold ${danger ? 'text-crimson' : 'text-foreground'}`}>{label}</span>
+      <span className="min-w-0 flex-1">{label}</span>
     </button>
   );
 }

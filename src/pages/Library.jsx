@@ -56,9 +56,10 @@ function statusMatch(label, item, favoriteKeys) {
   if (label === 'الإشعارات') return getWorkNotifState(item).eligible;
   if (label === 'قريباً') return isComingSoon(item);
   if (label === 'يشاهد/يقرأ') return WATCHING.includes(item.status);
-  if (label === 'لاحقاً') return PLAN.includes(item.status) && !isComingSoon(item);
-  // Upcoming works live in «قريباً» only; once airing starts they return to their plan tab.
-  if (PLAN.includes(label)) return item.status === label && !isComingSoon(item);
+  if (label === 'لاحقاً') return (PLAN.includes(item.status) || item.status === 'قريباً') && !isComingSoon(item);
+  // Upcoming works live in «قريباً» only; once airing starts they return to
+  // their plan tab, even if an older row stored the automatic label itself.
+  if (PLAN.includes(label)) return (item.status === label || item.status === 'قريباً') && !isComingSoon(item);
   return item.status === label;
 }
 
