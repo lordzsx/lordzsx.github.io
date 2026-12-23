@@ -14,7 +14,7 @@ import {
   Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Gauge, Languages, Link2,
   List, Loader2, Lock, Maximize, Maximize2, Minimize, Pause, PictureInPicture2, Play,
   RectangleHorizontal, RotateCcw, RotateCw, Search, Settings, SkipForward, SlidersHorizontal, Sparkles,
-  Sun, TriangleAlert, Unlock, Volume2, VolumeX, X, BookOpen, ExternalLink,
+  Sun, TriangleAlert, Unlock, Volume2, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -23,6 +23,11 @@ import { resolveAnime4upStream, resolveAnime4upServer, extractVnxStream } from '
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
+import EpisodeList from './work/EpisodeList';
+import SpatialSignOverlay from './player/SpatialSignOverlay';
+import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
+import { translateShortTexts } from '../lib/signTranslate';
+import { ocrJapaneseFrame } from '../lib/frameOcr';
 import AutoRetry from './AutoRetry';
 import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
@@ -169,7 +174,7 @@ function SettingsToggle({ checked, onChange, label }) {
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false }) {
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
@@ -200,6 +205,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [locked, setLocked] = useState(false);
   const [unlockOpen, setUnlockOpen] = useState(false);
   const [brightness, setBrightness] = useState(1);
+  const [buffering, setBuffering] = useState(false);
+  const [assSigns, setAssSigns] = useState([]);
+  const [signTranslations, setSignTranslations] = useState(() => new Map());
+  const [ocrSigns, setOcrSigns] = useState([]);
+  const [scanState, setScanState] = useState('idle');
+  const [scanProgress, setScanProgress] = useState(0);
+  const [videoFrame, setVideoFrame] = useState({ left: 0, top: 0, width: 100, height: 100 });
+  const [signsEnabled, setSignsEnabled] = useState(() => {
+    try { return localStorage.getItem('zord_player_signs') !== 'false'; } catch { return true; }
+  });
+  const [signPlacement, setSignPlacement] = useState(() => {
+    try { return localStorage.getItem('zord_player_sign_place') === 'overlay' ? 'overlay' : 'side'; } catch { return 'side'; }
+  });
   const [gestureHud, setGestureHud] = useState(null);
   const [holdSpeed, setHoldSpeed] = useState(false);
   const [skipTimes, setSkipTimes] = useState({ op: null, ed: null, source: null });
@@ -225,6 +243,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const playerRef = useRef(null);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
+  const frameCacheRef = useRef(new Map());
   const lastTapRef = useRef({ t: 0, side: null });
   const lastMouseRef = useRef(0);
   const clickTimerRef = useRef(null);
@@ -274,6 +293,38 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   useEffect(() => {
     try { localStorage.setItem('zord_player_theater', String(theater)); } catch { /* ignore */ }
   }, [theater]);
+
+  useEffect(() => {
+    try { localStorage.setItem('zord_player_signs', String(signsEnabled)); } catch { /* ignore */ }
+  }, [signsEnabled]);
+
+  useEffect(() => {
+    try { localStorage.setItem('zord_player_sign_place', signPlacement); } catch { /* ignore */ }
+  }, [signPlacement]);
+
+  const screenLang = subtitlePref === 'ar' || subtitlePref === 'en'
+    ? subtitlePref
+    : (lang === 'en' ? 'en' : 'ar');
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!signsEnabled || !assSigns.length) { setSignTranslations(new Map()); return undefined; }
+    translateShortTexts(assSigns.map(sign => sign.text), screenLang)
+      .then((map) => { if (!cancelled) setSignTranslations(map); })
+      .catch(() => { if (!cancelled) setSignTranslations(new Map()); });
+    return () => { cancelled = true; };
+  }, [assSigns, signsEnabled, screenLang]);
+
+  useEffect(() => {
+    frameCacheRef.current.clear();
+    setAssSigns([]);
+    setOcrSigns([]);
+    setScanState('idle');
+  }, [media?.url]);
+
+  useEffect(() => {
+    if (!paused) { setOcrSigns([]); setScanState('idle'); }
+  }, [paused]);
 
   useEffect(() => {
     if (!unlockOpen) return undefined;
@@ -478,11 +529,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   // Arabic/English captions without touching the source HTML.
   useEffect(() => {
     const raw = Array.isArray(media?.subtitleTracks) ? media.subtitleTracks : [];
-    if (!raw.length) { setTrackList([]); return undefined; }
+    if (!raw.length) { setTrackList([]); setAssSigns([]); return undefined; }
     let cancelled = false;
     const blobs = [];
     (async () => {
       const out = [];
+      const signs = [];
       for (const track of raw) {
         if (!track?.file) continue;
         let text = null;
@@ -492,12 +544,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
             if (r.ok) { text = await r.text(); break; }
           } catch { /* try the next route */ }
         }
-        if (!text || !/^WEBVTT/i.test(text.trim())) continue;
+        if (!text) continue;
+        if (/^\s*\[script info\]/i.test(text.replace(/^\uFEFF/, '')) || /\.(ass|ssa)(\?|$)/i.test(track.file)) {
+          signs.push(...parseAssSpatial(text));
+          continue;
+        }
+        if (!/^WEBVT/i.test(text.trim())) continue;
         const blob = new Blob([text], { type: 'text/vtt' });
         blobs.push(blob);
         out.push({ ...track, url: URL.createObjectURL(blob) });
       }
-      if (!cancelled) setTrackList(out);
+      if (!cancelled) { setTrackList(out); setAssSigns(signs); }
     })();
     return () => {
       cancelled = true;
@@ -520,6 +577,43 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     el.addEventListener('loadedmetadata', show);
     return () => el.removeEventListener('loadedmetadata', show);
   }, [trackList]);
+
+  useEffect(() => {
+    const player = playerRef.current;
+    const video = ref.current;
+    if (!player || !video) return undefined;
+    const update = () => {
+      const rect = player.getBoundingClientRect();
+      if (!rect.width || !rect.height || !video.videoWidth || !video.videoHeight) {
+        setVideoFrame({ left: 0, top: 0, width: 100, height: 100 });
+        return;
+      }
+      if (aspect !== 'fit') {
+        setVideoFrame({ left: 0, top: 0, width: 100, height: 100 });
+        return;
+      }
+      const videoRatio = video.videoWidth / video.videoHeight;
+      const shellRatio = rect.width / rect.height;
+      if (videoRatio > shellRatio) {
+        const height = (shellRatio / videoRatio) * 100;
+        setVideoFrame({ left: 0, top: (100 - height) / 2, width: 100, height });
+      } else {
+        const width = (videoRatio / shellRatio) * 100;
+        setVideoFrame({ left: (100 - width) / 2, top: 0, width, height: 100 });
+      }
+    };
+    update();
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(update) : null;
+    observer?.observe(player);
+    video.addEventListener('loadedmetadata', update);
+    window.addEventListener('resize', update);
+    return () => {
+      observer?.disconnect();
+      video.removeEventListener('loadedmetadata', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [aspect, media?.url]);
+
 
   const changeQuality = (id) => {
     if (hlsRef.current) hlsRef.current.currentLevel = id;
@@ -672,6 +766,57 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     setPanel(null);
     bumpHud(true);
   }, [bumpHud]);
+
+  const scanFrame = useCallback(async () => {
+    if (!signsEnabled) { flashOsd(lang === 'ar' ? 'ترجمة الشاشة مغلقة' : 'SCREEN TEXT OFF', 'captions'); return; }
+    const video = ref.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    if (scanState === 'scanning') return;
+    const key = `${media?.url || ''}|${screenLang}|${video.currentTime.toFixed(1)}`;
+    const cached = frameCacheRef.current.get(key);
+    if (cached) {
+      setOcrSigns(cached);
+      setScanState(cached.length ? 'ready' : 'empty');
+      return;
+    }
+    const scale = Math.min(1, 1280 / video.videoWidth);
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    if (!ctx) { setScanState('error'); return; }
+    try {
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    } catch {
+      setScanState('cors');
+      return;
+    }
+    setScanState('scanning');
+    setScanProgress(0);
+    try {
+      const lines = await ocrJapaneseFrame(canvas, (progress) => setScanProgress(progress));
+      if (!lines.length) {
+        frameCacheRef.current.set(key, []);
+        setOcrSigns([]);
+        setScanState('empty');
+        return;
+      }
+      const translations = await translateShortTexts(lines.map(line => line.original), screenLang,
+        (done, total) => setScanProgress(total ? done / total : 0));
+      const next = lines.map((line, index) => ({
+        ...line,
+        id: `ocr-${index}-${Math.round(line.box.x)}-${Math.round(line.box.y)}`,
+        text: translations.get(line.original) || line.original,
+      }));
+      frameCacheRef.current.set(key, next);
+      setOcrSigns(next);
+      setScanState('ready');
+      if (document.pointerLockElement) document.exitPointerLock?.();
+    } catch {
+      setScanState('error');
+    }
+  }, [flashOsd, lang, media?.url, scanState, screenLang, signsEnabled]);
+
   // Keyboard control inside the full-screen player.
   useEffect(() => {
     const onKey = (e) => {
@@ -687,6 +832,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
       if (key === 'f') { e.preventDefault(); toggleFullscreen(); flashOsd('FULLSCREEN', 'display'); return; }
       if (key === 'm') { e.preventDefault(); toggleMute(); flashOsd(muted ? 'UNMUTE' : 'MUTE', 'volume'); return; }
       if (key === 'c') { e.preventDefault(); toggleCaptions(); return; }
+      if (key === 'x') { e.preventDefault(); if (paused) scanFrame(); else flashOsd(lang === 'ar' ? 'أوقف الحلقة أولاً' : 'PAUSE FIRST', 'captions'); return; }
       if (key === 'g') { e.preventDefault(); adjustSubtitleDelay(-0.5); return; }
       if (key === 'h') { e.preventDefault(); adjustSubtitleDelay(0.5); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); const step = e.shiftKey ? -30 : -5; seekBy(step); flashOsd(`${step}s`, 'skip'); return; }
@@ -700,7 +846,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode, paused, total, muted, togglePlay, triggerSkip, toggleTheater, toggleMute, toggleCaptions, adjustSubtitleDelay, seekBy, seekTo, flashOsd]);
+  }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode, paused, total, muted, togglePlay, triggerSkip, toggleTheater, toggleMute, toggleCaptions, adjustSubtitleDelay, seekBy, seekTo, flashOsd, scanFrame, lang]);
 
   useEffect(() => {
     if (!autoSkip || !skipTarget) return;
@@ -773,14 +919,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     if (dx > 8 || dy > 8) { g.moved = true; clearTimeout(holdTimer.current); }
     if (dy < 12 || dx > dy * 1.25 || g.held) return;
     const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
-    if (g.side === 'right') {
+    if (g.side === 'left') {
       const value = Math.max(0, Math.min(1, g.startVolume + ratio));
       applyVolume(value);
-      setGestureHud({ side: 'right', value, icon: 'volume' });
+      setGestureHud({ side: 'left', value, icon: 'volume' });
     } else {
       const value = Math.max(0.2, Math.min(1, g.startBrightness + ratio));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
+      setGestureHud({ side: 'right', value: (value - 0.2) / 0.8, icon: 'brightness' });
     }
   };
 
@@ -837,9 +983,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const onWheel = (e) => {
     if (Math.abs(e.deltaY) < 2) return;
     e.preventDefault();
-    const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.05));
-    applyVolume(value);
-    setGestureHud({ side: 'right', value, icon: 'volume' });
+    const rect = e.currentTarget.getBoundingClientRect();
+    const side = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
+    if (side === 'left') {
+      const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.05));
+      applyVolume(value);
+      setGestureHud({ side: 'left', value, icon: 'volume' });
+    } else {
+      const value = Math.max(0.2, Math.min(1, brightness - Math.sign(e.deltaY) * 0.04));
+      applyBrightnessLevel(value);
+      setGestureHud({ side: 'right', value: (value - 0.2) / 0.8, icon: 'brightness' });
+    }
     clearTimeout(osdTimer.current);
   };
 
@@ -850,6 +1004,34 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     setHoldSpeed(false);
     if (ref.current) ref.current.playbackRate = speed;
   };
+
+  const copySign = useCallback(async (text) => {
+    try {
+      await navigator.clipboard.writeText(String(text || ''));
+      flashOsd(lang === 'ar' ? 'تم النسخ' : 'COPIED', 'captions');
+    } catch {
+      flashOsd(lang === 'ar' ? 'تعذر النسخ' : 'COPY FAILED', 'captions');
+    }
+  }, [flashOsd, lang]);
+
+  const visibleSigns = useMemo(() => {
+    if (!signsEnabled) return [];
+    const active = activeSpatialSigns(assSigns, now).map((sign) => ({
+      ...sign,
+      text: signTranslations.get(sign.text) || sign.text,
+    }));
+    return paused ? [...active, ...ocrSigns] : active;
+  }, [assSigns, now, ocrSigns, paused, signTranslations, signsEnabled]);
+
+  const scanLabel = scanState === 'scanning'
+    ? (lang === 'ar' ? `جاري قراءة الشاشة ${Math.round(scanProgress * 100)}%` : `Reading screen ${Math.round(scanProgress * 100)}%`)
+    : scanState === 'cors'
+      ? (lang === 'ar' ? 'تعذر قراءة الإطار بسبب حماية المصدر' : 'Source CORS blocks frame capture')
+      : scanState === 'empty'
+        ? (lang === 'ar' ? 'لم يتم العثور على نص ياباني' : 'No Japanese text found')
+        : scanState === 'error'
+          ? (lang === 'ar' ? 'تعذرت ترجمة الشاشة' : 'Screen translation failed')
+          : (lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen');
 
   const progress = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
@@ -917,7 +1099,16 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               data-sub-size={subSize}
               dir="ltr"
               className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${theater ? 'sm:px-0' : ''}`}
-              onPointerMove={() => bumpHud()}
+              onPointerMove={(event) => {
+                bumpHud();
+                if (event.pointerType !== 'mouse' || event.buttons !== 0 || gestureRef.current) return;
+                const rect = event.currentTarget.getBoundingClientRect();
+                const x = (event.clientX - rect.left) / Math.max(1, rect.width);
+                if (x < 0.12) setGestureHud({ side: 'left', value: volume, icon: 'volume' });
+                else if (x > 0.88) setGestureHud({ side: 'right', value: (brightness - 0.2) / 0.8, icon: 'brightness' });
+                else setGestureHud(null);
+              }}
+              onPointerLeave={() => { if (!gestureRef.current) setGestureHud(null); }}
               onWheel={onWheel}
             >
               {ambient && (
@@ -953,9 +1144,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                   setVolume(e.currentTarget.volume);
                   setMuted(e.currentTarget.muted);
                 }}
-                onPlay={() => { setPaused(false); bumpHud(true); }}
+                onPlay={() => { setPaused(false); setBuffering(false); bumpHud(true); }}
+                onPlaying={() => setBuffering(false)}
+                onWaiting={() => setBuffering(true)}
+                onStalled={() => setBuffering(true)}
+                onSeeking={() => setBuffering(true)}
+                onSeeked={() => setBuffering(false)}
+                onCanPlay={() => setBuffering(false)}
                 onPause={() => { setPaused(true); setHud(true); }}
-                onEnded={() => { setPaused(true); setHud(true); }}
+                onEnded={() => { setPaused(true); setHud(true); setBuffering(false); }}
               >
                 {trackList.map((track, index) => (
                   <track key={`${track.file}-${index}`} kind="captions" src={track.url}
@@ -963,6 +1160,25 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                     default={track.default || index === 0} />
                 ))}
               </video>
+
+              {visibleSigns.length > 0 && (
+                <SpatialSignOverlay
+                  signs={visibleSigns}
+                  frame={videoFrame}
+                  placement={signPlacement}
+                  lang={lang}
+                  onCopy={copySign}
+                  onDismiss={paused && ocrSigns.length ? () => { setOcrSigns([]); setScanState('idle'); } : null}
+                />
+              )}
+              {paused && scanState !== 'idle' && scanState !== 'ready' && (
+                <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center px-4">
+                  <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[10px] font-bold text-white/80 backdrop-blur-md">
+                    {scanLabel}
+                  </span>
+                </div>
+              )}
+
 
               {/* Gesture surface: tap shows controls, double-tap seeks, mouse double-click toggles fullscreen. */}
               {!loading && (
@@ -1046,10 +1262,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                     whileTap={{ scale: 0.9 }}
                     onClick={togglePlay}
                     aria-label={t('smartSource.tapToPlay')}
-                    className="absolute inset-0 z-[12] m-auto flex h-[72px] w-[72px] items-center justify-center rounded-full text-white shadow-[0_18px_45px_-12px_rgba(220,20,60,.9)]"
-                    style={{ background: `${ACCENT}e6` }}
+                    className="absolute inset-0 z-[12] m-auto flex h-[72px] w-[72px] items-center justify-center text-[#8b5cf6] drop-shadow-[0_0_24px_rgba(139,92,246,.55)]"
                   >
-                    <Play size={30} fill="currentColor" className="translate-x-0.5" />
+                    <Play size={58} fill="currentColor" className="translate-x-1" />
                   </motion.button>
                 )}
               </AnimatePresence>
@@ -1117,18 +1332,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
 
                         <div className="flex-1" />
 
-                        <div className="flex flex-shrink-0 items-center gap-1.5">
-                          <button type="button" onClick={toggleMute}
-                            aria-label={muted ? t('videoPlayer.unmute') : t('videoPlayer.mute')}
-                            title={muted ? t('videoPlayer.unmute') : t('videoPlayer.mute')}
-                            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
-                            {muted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                        {paused && signsEnabled && (
+                          <button type="button" onClick={scanFrame}
+                            title={scanLabel} aria-label={scanLabel}
+                            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[#c4b5fd] transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
+                            {scanState === 'scanning' ? <Loader2 size={19} className="animate-spin" /> : <Languages size={19} />}
+                            <span className="hidden text-[11px] font-bold lg:inline">{scanLabel}</span>
                           </button>
-                          <input type="range" min={0} max={1} step={0.02} value={muted ? 0 : volume}
-                            onChange={(e) => applyVolume(Number(e.target.value))}
-                            aria-label={t('videoPlayer.volume')}
-                            className="hidden h-1 w-16 cursor-pointer accent-[#8b5cf6] sm:block lg:w-24" />
-                        </div>
+                        )}
 
                         {hasNext && (
                           <button type="button" onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}
@@ -1138,9 +1349,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                             <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.nextEpisode')}</span>
                           </button>
                         )}
-                        <button type="button" onClick={() => (onBack || onClose)?.()}
+                        <button type="button" onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}
                           title={t('videoPlayer.episodesList')} aria-label={t('videoPlayer.episodesList')}
-                          className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
+                          className={`flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-white/10 sm:px-2.5 ${panel === 'episodes' ? 'text-[#8b5cf6]' : 'text-white/85 hover:text-white'}`}>
                           <List size={20} />
                           <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
                         </button>
@@ -1158,6 +1369,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                           title={t('videoPlayer.lockScreen')} aria-label={t('videoPlayer.lockScreen')}
                           className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
                           <Lock size={20} />
+                        </button>
+                        <button type="button" onClick={() => { setAmbient(v => !v); bumpHud(true); }}
+                          title={ambient ? (lang === 'ar' ? 'إيقاف الإضاءة المحيطة' : 'Ambient off') : (lang === 'ar' ? 'الإضاءة المحيطة' : 'Ambient mode')}
+                          aria-label={lang === 'ar' ? 'الإضاءة المحيطة' : 'Ambient mode'}
+                          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${ambient ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
+                          <Sparkles size={19} />
                         </button>
                         <button type="button" onClick={toggleTheater}
                           title={theater ? t('videoPlayer.exitTheater') : t('videoPlayer.theaterMode')} aria-label={t('videoPlayer.theaterMode')}
@@ -1288,6 +1505,29 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                               </SettingsChip>
                             ))}
                           </SettingsSection>
+
+                            <SettingsSection icon={Languages} label={lang === 'ar' ? 'ترجمة نصوص الشاشة' : 'On-screen text'}>
+                              <div className="w-full">
+                                <SettingsToggle checked={signsEnabled} onChange={setSignsEnabled}
+                                  label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
+                                <p className="mt-1 px-1 text-[10px] leading-relaxed text-white/35">
+                                  {lang === 'ar'
+                                    ? 'تظهر تلقائيًا مع ملفات ASS، ولقطة الشاشة عند الإيقاف المؤقت أو الضغط على X.'
+                                    : 'Shows automatically with ASS signs; scan a paused frame with the button or X.'}
+                                </p>
+                                <p className="mt-2 px-1 text-[9.5px] font-black uppercase tracking-[0.14em] text-white/30">
+                                  {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
+                                </p>
+                                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                                  <SettingsChip active={signPlacement === 'side'} onClick={() => setSignPlacement('side')}>
+                                    {lang === 'ar' ? 'بجانب النص الأصلي' : 'Beside original'}
+                                  </SettingsChip>
+                                  <SettingsChip active={signPlacement === 'overlay'} onClick={() => setSignPlacement('overlay')}>
+                                    {lang === 'ar' ? 'فوق النص' : 'Overlay'}
+                                  </SettingsChip>
+                                </div>
+                              </div>
+                            </SettingsSection>
                         </div>
                       )}
 
@@ -1318,6 +1558,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                             ['T / F', lang === 'ar' ? 'وضع السينما / ملء الشاشة' : 'Theater / fullscreen'],
                             ['M', lang === 'ar' ? 'كتم / إلغاء الكتم' : 'Mute / unmute'],
                             ['C', lang === 'ar' ? 'إظهار / إخفاء الترجمة' : 'Toggle subtitles'],
+                              ['X', lang === 'ar' ? 'ترجمة الشاشة عند الإيقاف المؤقت' : 'Scan paused frame']
                             ['G / H', lang === 'ar' ? 'تأخير الترجمة -/+ 0.5s' : 'Subtitle delay -/+ 0.5s'],
                             ['← / →', lang === 'ar' ? 'تقديم 5 ثوانٍ' : 'Seek 5 seconds'],
                             ['Shift + ← / →', lang === 'ar' ? 'تقديم 30 ثانية' : 'Seek 30 seconds'],
@@ -1336,6 +1577,70 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                   </motion.div>
                 )}
               </AnimatePresence>
+
+
+              <AnimatePresence>
+                {panel === 'episodes' && (
+                  <motion.div
+                    initial={{ x: 36, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    exit={{ x: 36, opacity: 0 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                    className="fixed inset-x-0 bottom-0 z-[60] flex max-h-[86vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[390px] sm:border-l sm:border-t-0"
+                    dir={dir}
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-4">
+                      <div className="min-w-0">
+                        <p className="text-base font-black text-white">{t('videoPlayer.episodesList')}</p>
+                        <p className="mt-0.5 text-[10px] text-white/35">
+                          {episodeMeta?.aired ? `${episodeMeta.aired} ${lang === 'ar' ? 'حلقة' : 'episodes'}` : (lang === 'ar' ? 'اختر حلقة للمتابعة' : 'Pick an episode')}
+                        </p>
+                      </div>
+                      <button type="button" onClick={() => setPanel(null)}
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white"
+                        aria-label={t('videoPlayer.close')}>
+                        <X size={20} />
+                      </button>
+                    </div>
+                    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                      {episodeMeta?.malId ? (
+                        <EpisodeList
+                          malId={String(episodeMeta.malId)}
+                          workKey={String(episodeMeta.workKey || episodeMeta.malId)}
+                          aired={episodeMeta.aired}
+                          total={episodeMeta.total}
+                          poster={episodeMeta.poster}
+                          titles={episodeMeta.titles || {}}
+                          labels={episodeMeta.labels || {}}
+                          current={episodeMeta.current}
+                          availability={episodeMeta.availability || null}
+                          sidebar
+                          onPlay={(n) => { onSelectEpisode?.(n); setPanel(null); }}
+                          onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
+                        />
+                      ) : (
+                        <div className="space-y-1.5">
+                          {(episodeMeta?.chapters || []).map((chapter, index) => {
+                            const number = chapter.number ?? chapter.chapter ?? index + 1;
+                            const active = Number(number) === Number(episodeNumber);
+                            return (
+                              <button key={`${number}-${index}`} type="button"
+                                onClick={() => { onSelectEpisode?.(number); setPanel(null); }}
+                                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start ${active ? 'border-[#8b5cf6]/55 bg-[#8b5cf6]/12 text-white' : 'border-white/[0.06] bg-white/[0.025] text-white/70 hover:bg-white/[0.06]'}`}>
+                                <span className="w-9 flex-shrink-0 text-[11px] font-black tabular-nums text-[#c4b5fd]">#{number}</span>
+                                <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold">{chapter.label || chapter.title || (lang === 'ar' ? `الحلقة ${number}` : `Episode ${number}`)}</span>
+                                {active && <span className="text-[9px] font-black text-[#c4b5fd]">{lang === 'ar' ? 'الآن' : 'NOW'}</span>}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
 
               {endCard && (
                 <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
@@ -1382,15 +1687,23 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-4 bg-black/65 backdrop-blur-sm">
                   <div className="relative flex h-14 w-14 items-center justify-center">
                     <span className="absolute inset-0 rounded-full border-2 border-white/10" />
-                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: ACCENT }} />
-                    <Play size={20} className="translate-x-0.5" style={{ color: ACCENT }} fill="currentColor" />
+                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#ffffff' }} />
+                      <Play size={20} className="translate-x-0.5 text-white" fill="currentColor" />
                   </div>
                   <p className="text-xs font-bold text-white/70">{t('smartSource.startingPlayer')}</p>
                   <span className="relative h-1 w-44 overflow-hidden rounded-full bg-white/10">
-                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${ACCENT}, transparent)` }} />
+                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #ffffff, transparent)' }} />
                   </span>
                 </div>
               )}
+                {buffering && !loading && !error && (
+                  <div className="pointer-events-none absolute inset-0 z-[31] flex flex-col items-center justify-center gap-3 bg-black/20">
+                    <Loader2 size={36} className="animate-spin text-white" />
+                    <p className="text-[11px] font-bold text-white/75">
+                      {lang === 'ar' ? 'جارٍ التحميل…' : 'Buffering…'}
+                    </p>
+                  </div>
+                )}
             </div>
           </>
         )}
@@ -1398,6 +1711,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     </StageShell>
   );
 }
+
 
 // No top navigation and no popups: an embed must never replace My Zord or
 // open extra tabs. Presentation is allowed for fullscreen playback.
@@ -1571,7 +1885,7 @@ function sourcePlayerMedia(media, source) {
   return { kind: 'external', url: pageUrl, pageUrl };
 }
 
-export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, episodeTotal = 0, officialLinks = [], onEpisodeNavigate = null, onClose, onComplete, onLangChange }) {
+export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, episodeTotal = 0, episodeAired = 0, episodeTitlesMap = {}, episodeLabelsMap = {}, episodeAvailability = null, posterUrl = '', officialLinks = [], onEpisodeNavigate = null, onClose, onComplete, onLangChange }) {
   const { t } = useLang();
   const [step, setStep] = useState('search');       // search | works | chapters | media
   const [activeSource, setActiveSource] = useState(source || null);
@@ -1645,6 +1959,18 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const totalForNav = Math.max(Number(episodeTotal) || 0, targetNum, chapters.length || 0);
   const hasPrevEpisode = targetNum > 1;
   const hasNextEpisode = totalForNav > 0 ? targetNum < totalForNav : targetNum > 0;
+  const episodeMeta = useMemo(() => ({
+    malId: String(malId || ''),
+    workKey: String(malId || ''),
+    aired: Math.max(Number(episodeAired) || 0, chapters.length || 0),
+    total: totalForNav,
+    titles: episodeTitlesMap || {},
+    labels: episodeLabelsMap || {},
+    current: targetNum,
+    poster: posterUrl || imageUrl || '',
+    availability: episodeAvailability,
+    chapters,
+  }), [chapters, episodeAired, episodeAvailability, episodeLabelsMap, episodeTitlesMap, imageUrl, malId, posterUrl, targetNum, totalForNav]);
 
   const sourceList = useMemo(() => (sources.length ? sources : (source ? [source] : [])), [sources, source]);
   const sourceKey = sourceList.map((item) => item.key).join(',');
@@ -2191,6 +2517,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
       workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}
       episodeLabel={chapters[chapterIndex]?.label || chapters[chapterIndex]?.title || ''}
+      episodeMeta={episodeMeta} onSelectEpisode={goEpisode}
       servers={shownMedia.servers || []}
       onPickServer={pickServer}
       serverBusyKey={serverBusyKey}

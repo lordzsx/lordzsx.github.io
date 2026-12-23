@@ -90,14 +90,6 @@ import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeaso
 
 const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
 
-const requestPlayerFullscreen = () => {
-  try {
-    if (document.fullscreenElement) return;
-    const p = document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
-    p?.catch?.(() => {});
-  } catch { /* the fixed overlay is still a full-screen fallback */ }
-};
-
 const exitPlayerFullscreen = () => {
   try {
     if (document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {});
@@ -701,9 +693,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const openEpisode = useCallback((n) => {
     const ep = Number(n);
     if (!Number.isFinite(ep) || ep < 1) return;
-    // Clicking an episode is a user gesture, so the browser can enter real
-    // fullscreen here; the overlay remains the fallback on iOS.
-    requestPlayerFullscreen();
+    // Play inside the app player. Entering browser fullscreen is the viewer's
+    // choice from the player controls, not a side effect of picking an episode.
     // Start downloading the player before the route state is committed, so a
     // tap never leaves the old screen behind.
     loadVideoPlayer().catch(() => {});
@@ -1799,6 +1790,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           imageUrl={image}
           episodeDuration={item.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60}
           episodeTotal={airedCount}
+          episodeAired={airedCount}
+          episodeTitlesMap={episodeTitles(bundle)}
+          episodeLabelsMap={episodeLabels}
+          episodeAvailability={episodeAvailability.byNumber}
+          posterUrl={image}
           onEpisodeNavigate={(n) => openEpisode(n)}
           onComplete={(unit, number) => {
             if (number == null || number === '') return;
