@@ -24,6 +24,8 @@ import {
 import { samplePageFills } from '../lib/pageFill';
 import { fitType, SUB_FONT, SUB_WEIGHT, LATIN_LINE, ARABIC_LINE, FALLBACK_FILL, FALLBACK_INK } from '../lib/subStyle';
 import AutoRetry from '@/components/AutoRetry';
+import ErrorDetails from '@/components/diagnostics/ErrorDetails';
+import { reportError } from '@/lib/errorMonitor';
 import { getPref, setPref as setPrefLogical, getScopedPref, setScopedPref } from '@/lib/prefs';
 import { openMiniReader } from '@/lib/miniScreen';
 import {
@@ -943,6 +945,18 @@ export default function MangaReader({
 
   const showTools = ui || !!panel;
   const preparing = !!error && /قيد التجهيز/.test(String(error));
+  const reportedErrorRef = useRef('');
+  useEffect(() => {
+    if (!error || preparing || reportedErrorRef.current === error) return;
+    reportedErrorRef.current = error;
+    reportError({
+      details: error,
+      source: 'MangaReader',
+      notify: false,
+      severity: 'warning',
+      context: { workId: malId || workKey, chapter: currentChapter, chapterNumber },
+    }).catch(() => {});
+  }, [error, preparing, malId, workKey, currentChapter, chapterNumber]);
   const toolsFade = showTools ? 'opacity-100' : 'opacity-0 pointer-events-none';
 
   // ── Floating chapter pill (‹ الفصل 80 / 82 ›) ────────────────────────────
@@ -1305,6 +1319,15 @@ export default function MangaReader({
           ? <span className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: `${ACCENT}22` }}><Hourglass size={28} style={{ color: ACCENT }} /></span>
           : <AlertCircle size={34} className="text-orange-400" />}
         <p className={`text-base font-black ${light ? 'text-black/85' : 'text-white/90'}`}>{error || t('mangaReader.noPagesInChapter')}</p>
+        {!preparing && (
+          <ErrorDetails
+            details={error || t('mangaReader.noPagesInChapter')}
+            context={{ source: 'MangaReader', workId: malId || workKey, chapter: currentChapter, chapterNumber }}
+            compact
+            light={light}
+            className="max-w-sm"
+          />
+        )}
         {preparing && <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>{t('mangaReader.chapterPreparingHint')}</p>}
         {externalUrl && !preparing && (
           <p className={`text-xs max-w-xs ${light ? 'text-black/50' : 'text-white/50'}`}>{t('mangaReader.officialPublisherNote')}</p>

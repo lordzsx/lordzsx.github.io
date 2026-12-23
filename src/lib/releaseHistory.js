@@ -11,6 +11,47 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.24.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'كل خطأ أصبح قابلاً للفهم والنسخ، والترجمة أصبحت بقواعد بث احترافية، مع فرز ذكي للبلاغات وصندوق خاص بالمشرف.',
+      en: 'Every failure is now explainable and copyable, subtitles use professional broadcast rules, and incidents are triaged into an admin inbox.',
+    },
+    features: {
+      ar: [
+        'كل شاشة فشل تعرض التفاصيل التقنية كاملة مع زر نسخ، بما فيها المشغل والقارئ والبحث والقوائم والطبقات المنبثقة.',
+        'مراقب أخطاء عام يلتقط أخطاء النافذة والوعود غير المعالجة ويعرض تنبيهًا قابلًا للنسخ بدل شاشة صامتة.',
+        'فرز تلقائي للبلاغات: يميز انقطاع الإنترنت ومهلة الطلب عن عطل حقيقي، ويحدد الوكيل المسؤول وأول خطوات الإصلاح.',
+        'صندوق بلاغات في لوحة الإدارة مع تصفية بالحالة والبحث وتجميع البلاغات المتكررة وتحديث حالتها.',
+        'أنماط ترجمة رسمية قابلة للاختيار: رسمي، محدد، خلفية، وناعم، مع شفافية الخلفية وحجم الخط محفوظين في الحساب.',
+        'أنماط الترجمة تعمل في مشغل الحلقات وفي المشغل العائم والقارئ دون أن تفقد التفضيلات.',
+      ],
+      en: [
+        'Every failure screen shows full technical details and a copy button, including the player, reader, search, lists and overlays.',
+        'A global error monitor catches window errors and unhandled rejections and shows a copyable notice instead of a silent dead end.',
+        'Automatic incident triage separates offline and timeout conditions from real bugs, then assigns the responsible agent and first repair steps.',
+        'An admin incident inbox with status filters, search, repeat grouping and status updates.',
+        'Selectable official subtitle styles: official, outline, boxed and soft, with persisted background opacity and font size.',
+        'Subtitle styles apply in the episode player, floating mini player and reader while keeping preferences.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'الترجمة الافتراضية أصبحت بيضاء بظل خفيف وحواف نظيفة على طريقة البث، بدل الخلفية السوداء الثقيلة.',
+        'الأخطاء المتوقعة مثل إلغاء الطلب لا تزعج المستخدم، وأخطاء الشبكة لا تُرسل كأعطال برمجية قبل التأكد من عمل الإنترنت.',
+        'حدود الصفحة والمشغل والطبقات المنبثقة كلها تلتقط أعطالها وتعرض تفاصيل قابلة للنسخ.',
+      ],
+      en: [
+        'Default subtitles are white with a light shadow and clean broadcast-style edges instead of a heavy black box.',
+        'Expected cancellations stay quiet, and network errors are not uploaded as code bugs until connectivity is checked.',
+        'Page, player and overlay boundaries all catch their failures and expose copyable details.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.23.0',
     date: '2026-12-23',
     status: 'published',

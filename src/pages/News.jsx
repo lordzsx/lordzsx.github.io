@@ -7,6 +7,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import AutoRetry from '../components/AutoRetry';
+import ErrorDetails from '../components/diagnostics/ErrorDetails';
 import TrailerModal from '@/components/TrailerModal';
 import { getNewsTrailer, getNewsOfficialUrl, isPromoNews } from '@/lib/trailer';
 import { newsHeadline, newsSummary, newsCategoryLabel } from '@/lib/news';
@@ -397,6 +398,7 @@ export default function News() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <Newspaper size={36} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{error}</p>
+            <ErrorDetails details={error} context={{ source: 'News' }} compact />
             <AutoRetry
               id="news:feed"
               onRetry={() => load(true)}

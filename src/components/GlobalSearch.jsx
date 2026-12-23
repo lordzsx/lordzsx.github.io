@@ -14,6 +14,8 @@ import LibraryMark from './media/LibraryMark';
 import LibraryLegend from './media/LibraryLegend';
 import { useLang } from '../lib/i18n';
 import AutoRetry from './AutoRetry';
+import ErrorDetails from './diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 import { getPref, setPref } from '../lib/prefs';
 
 // This quick-filter grid's own (id, ar, en) genre list -- these ids feed the
@@ -61,6 +63,7 @@ export default function GlobalSearch({ open, onClose }) {
   const [charResults, setCharResults] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  const [errorDetail, setErrorDetail] = useState('');
   const inputRef = useRef(null);
   const debounceRef = useRef(null);
   const containerRef = useRef(null);
@@ -115,6 +118,8 @@ export default function GlobalSearch({ open, onClose }) {
       if (reqIdRef.current !== reqId) return true;
       setAnimeResults([]); setMangaResults([]); setCharResults([]);
       console.error('GlobalSearch failed', err);
+      setErrorDetail(err?.message || String(err || ''));
+      reportError({ error: err, source: 'GlobalSearch', notify: false, severity: 'warning', context: { query: String(v).slice(0, 80) } }).catch(() => {});
       setError(true);
       setLoading(false);
       return false;
@@ -326,6 +331,7 @@ export default function GlobalSearch({ open, onClose }) {
                   {!loading && error && (
                     <div className="flex flex-col items-center gap-2 py-6">
                       <p className="text-center text-sm text-muted-foreground">{t('search.failed')}</p>
+                      <ErrorDetails details={errorDetail} context={{ source: 'GlobalSearch', query }} compact />
                       <AutoRetry
                         id={`search:${query}`}
                         onRetry={() => runSearch(query)}

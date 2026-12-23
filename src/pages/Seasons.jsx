@@ -18,6 +18,7 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
+import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 
 // 'winter'/'spring'/... are the API's own season keys (also used for
 // indexOf-based stepping below) -- not translated. Display label comes
@@ -415,6 +416,7 @@ export default function Seasons() {
           <div className="flex flex-col items-center justify-center py-20 gap-3 text-center">
             <AlertCircle size={26} className="text-muted-foreground/30" />
             <p className="text-sm text-muted-foreground">{error}</p>
+            <ErrorDetails details={error} context={{ source: 'Seasons' }} compact className="mt-2" />
             <AutoRetry
               id={`seasons:${view.year}:${view.season}`}
               onRetry={() => fetchView(view, { force: true })}

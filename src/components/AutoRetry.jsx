@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { reportError } from '@/lib/errorMonitor';
+import ErrorDetails from './diagnostics/ErrorDetails';
 
 // Retry attempts are shared across mounts of the same error surface: many
 // parents unmount their error card while a retry is loading, then mount it
@@ -39,7 +41,9 @@ export default function AutoRetry({
   const { t } = useLang();
   const [phase, setPhase] = useState('running');
   const [detail, setDetail] = useState('');
+  const [failure, setFailure] = useState(null);
   const [attempt, setAttempt] = useState(1);
+  const reportedRef = useRef(false);
   const [tick, setTick] = useState(0);
   const retryRef = useRef(onRetry);
   retryRef.current = onRetry;
@@ -87,6 +91,7 @@ export default function AutoRetry({
         if (result === false) throw new Error(t('autoRetry.retryReturnedFalse'));
       } catch (e) {
         failure = e;
+        setFailure(e);
       }
 
       rec.running = false;
@@ -112,6 +117,17 @@ export default function AutoRetry({
         if (rec.failed) {
           setDetail(rec.error);
           setPhase('failed');
+          if (!reportedRef.current) {
+            reportedRef.current = true;
+            reportError({
+              error: failure,
+              details: rec.error,
+              source: 'AutoRetry',
+              notify: false,
+              severity: 'warning',
+              context: { surface: id, reason, attempts: rec.count },
+            }).catch(() => {});
+          }
         } else {
           setPhase('waiting');
           timer = setTimeout(() => { if (!cancelled) setTick((n) => n + 1); }, delay);
@@ -151,6 +167,8 @@ export default function AutoRetry({
     rec.updated = Date.now();
     attempts.set(id, rec);
     setDetail('');
+    setFailure(null);
+    reportedRef.current = false;
     setPhase('running');
     setTick((n) => n + 1);
   };
@@ -180,6 +198,13 @@ export default function AutoRetry({
         className="mt-2 inline-flex items-center gap-1.5 h-7 px-2.5 rounded-lg bg-white/[0.07] border border-white/10 text-[10.5px] font-bold text-white/70 active:scale-95 transition-transform">
         <RefreshCw size={11} /> {t('autoRetry.manual')}
       </button>
+      <ErrorDetails
+        error={failure}
+        details={detail || reason}
+        context={{ surface: id, reason, attempts: attempt }}
+        compact
+        className="mt-2"
+      />
     </div>
   );
 }

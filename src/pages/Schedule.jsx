@@ -16,6 +16,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { loadPageState, savePageState } from '@/lib/pageState';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import {
   readScheduleCache, writeScheduleCache, fetchScheduleDay,
   parseBroadcast, ksaTime, airingState,
@@ -358,6 +359,7 @@ export default function Schedule() {
           <WifiOff size={34} className="mb-3 text-red-400/60" />
           <p className="text-sm font-bold text-foreground">{isEn ? 'Schedule unavailable' : 'تعذّر تحميل الجدول'}</p>
           <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">{error}</p>
+          <ErrorDetails details={error} context={{ source: 'Schedule' }} compact className="mt-2" />
           <button onClick={() => loadDay(activeDay, { force: true })} className="mt-4 flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-[11px] font-black text-white active:scale-95">
             <RefreshCw size={13} /> {isEn ? 'Try again' : 'إعادة المحاولة'}
           </button>

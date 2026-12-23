@@ -6,11 +6,17 @@ import {
 import { useLang } from '@/lib/i18n';
 import { exitMiniScreenFullscreen, miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
 import { loadHls } from '@/lib/loadHls';
+import ErrorDetails from '@/components/diagnostics/ErrorDetails';
+import { reportError } from '@/lib/errorMonitor';
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
 function MiniVideo({ panel, videoRef }) {
   const { t } = useLang();
   const [error, setError] = useState('');
+  useEffect(() => {
+    if (!error) return;
+    reportError({ details: error, source: 'FloatingMiniScreen', notify: false, severity: 'warning', context: { mediaType: panel.media.type } }).catch(() => {});
+  }, [error, panel.media.type]);
 
   useEffect(() => {
     const el = videoRef.current;
@@ -102,6 +108,7 @@ function MiniVideo({ panel, videoRef }) {
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/85 p-4 text-center text-white/80">
           <TriangleAlert size={22} className="text-amber-400" />
           <p className="text-[11px] font-bold">{error}</p>
+          <ErrorDetails details={error} context={{ source: 'FloatingMiniScreen', mediaType: panel.media.type }} compact />
           <a href={panel.media.url} target="_blank" rel="noopener noreferrer"
             className="mt-1 inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/10 px-3 text-[10px] font-black">
             <ExternalLink size={12} /> {t('miniScreen.openTab')}

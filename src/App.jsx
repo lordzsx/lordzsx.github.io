@@ -25,6 +25,7 @@ const UpdatePopup = lazy(() => import('./components/UpdatePopup'));
 const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_version') !== CURRENT_VERSION; } catch { return false; } };
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
+import GlobalErrorToast from './components/diagnostics/GlobalErrorToast';
 import MultiSelectBar from './components/MultiSelectBar';
 import DesktopShortcuts from './components/DesktopShortcuts';
 import DesktopContextMenu from './components/DesktopContextMenu';
@@ -618,6 +619,7 @@ function App() {
         )}
 
         <ForceUpdate />
+        <GlobalErrorToast />
         <Toaster />
         </MotionConfig>
       </QueryClientProvider>

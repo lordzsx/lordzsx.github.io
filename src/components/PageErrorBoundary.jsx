@@ -1,7 +1,9 @@
 import { Component } from 'react';
-import { AlertTriangle, Copy, Check } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { getLang, dirFor, STRINGS } from '../lib/i18n';
 import AutoRetry from './AutoRetry';
+import ErrorDetails from './diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 
 // Class component: can't use the useLang() hook, so this reads the
 // current language directly (same STRINGS dictionary, same fallback rule).
@@ -21,7 +23,7 @@ function t(key) {
  * said "something went wrong" could never be chased down; this one can.
  */
 export default class PageErrorBoundary extends Component {
-  state = { hasError: false, error: null, info: null, showDetails: false, copied: false };
+  state = { hasError: false, error: null, info: null };
 
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
@@ -30,11 +32,19 @@ export default class PageErrorBoundary extends Component {
   componentDidCatch(error, info) {
     this.setState({ info });
     console.error('[PageErrorBoundary]', error, info?.componentStack);
+    reportError({
+      error,
+      componentStack: info?.componentStack,
+      source: 'PageErrorBoundary',
+      severity: 'fatal',
+      notify: false,
+      context: { route: window.location.pathname + window.location.search },
+    }).catch(() => {});
   }
 
   componentDidUpdate(prevProps) {
     if (prevProps.resetKey !== this.props.resetKey && this.state.hasError) {
-      this.setState({ hasError: false, error: null, info: null, showDetails: false, copied: false });
+      this.setState({ hasError: false, error: null, info: null });
     }
   }
 
@@ -48,7 +58,6 @@ export default class PageErrorBoundary extends Component {
 
   render() {
     if (!this.state.hasError) return this.props.children;
-    const { showDetails, copied } = this.state;
     return (
       <div dir={dirFor(getLang())} className="min-h-[55vh] flex flex-col items-center justify-center gap-4 px-6 text-center">
         <AlertTriangle size={40} className="text-orange-400/70" />
@@ -57,7 +66,7 @@ export default class PageErrorBoundary extends Component {
         <div className="flex gap-2">
           <AutoRetry
             id="page-error-boundary"
-            onRetry={() => this.setState({ hasError: false, error: null, info: null, showDetails: false, copied: false })}
+            onRetry={() => this.setState({ hasError: false, error: null, info: null })}
             reason={t('autoRetry.reasonGeneric')}
             maxAttempts={2}
             className="items-center text-center max-w-sm"
@@ -69,27 +78,12 @@ export default class PageErrorBoundary extends Component {
             {t('pageErrorBoundary.reload')}
           </button>
         </div>
-        <button
-          onClick={() => this.setState((s) => ({ showDetails: !s.showDetails }))}
-          className="text-[10px] text-muted-foreground/70 underline underline-offset-2"
-        >
-          {showDetails ? t('pageErrorBoundary.hideDetails') : t('pageErrorBoundary.details')}
-        </button>
-        {showDetails && (
-          <div className="w-full max-w-sm text-right">
-            <pre dir="ltr" className="w-full max-h-40 overflow-auto text-[9px] leading-relaxed text-muted-foreground/80 bg-black/20 rounded-lg p-2 whitespace-pre-wrap break-words">
-              {this.detailsText() || t('pageErrorBoundary.noDetails')}
-            </pre>
-            <button
-              onClick={async () => {
-                try { await navigator.clipboard.writeText(this.detailsText()); this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1500); } catch { /* ignore */ }
-              }}
-              className="mt-1.5 flex items-center gap-1 text-[10px] text-muted-foreground/80"
-            >
-              {copied ? <Check size={11} /> : <Copy size={11} />} {copied ? t('pageErrorBoundary.copied') : t('pageErrorBoundary.copyDetails')}
-            </button>
-          </div>
-        )}
+        <ErrorDetails
+          error={this.state.error}
+          details={this.detailsText()}
+          context={{ source: 'PageErrorBoundary', componentStack: this.state.info?.componentStack }}
+          className="w-full max-w-sm"
+        />
       </div>
     );
   }

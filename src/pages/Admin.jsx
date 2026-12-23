@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
-import { Shield, LayoutDashboard, Users, Inbox, ScrollText, Lock } from 'lucide-react';
+import { Shield, LayoutDashboard, Users, Inbox, ScrollText, Lock, Bug } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
 import AdminOverview from '@/components/admin/AdminOverview';
 import AdminUsers from '@/components/admin/AdminUsers';
 import AdminRequests from '@/components/admin/AdminRequests';
 import AdminAuditLog from '@/components/admin/AdminAuditLog';
+import AdminErrors from '@/components/admin/AdminErrors';
 import { useLang } from '@/lib/i18n';
 
 function adminTabs(t) {
@@ -14,6 +15,7 @@ function adminTabs(t) {
     { key: 'users', label: t('admin.tab.users'), icon: Users },
     { key: 'requests', label: t('admin.tab.requests'), icon: Inbox },
     { key: 'audit', label: t('admin.tab.audit'), icon: ScrollText },
+    { key: 'errors', label: t('admin.tab.errors'), icon: Bug },
   ];
 }
 
@@ -78,6 +80,7 @@ export default function Admin() {
       {tab === 'users' && <AdminUsers />}
       {tab === 'requests' && <AdminRequests />}
       {tab === 'audit' && <AdminAuditLog />}
+      {tab === 'errors' && <AdminErrors />}
     </div>
   );
 }

@@ -29,6 +29,8 @@ import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
 import { translateShortTexts } from '../lib/signTranslate';
 import { ocrJapaneseFrame } from '../lib/frameOcr';
 import AutoRetry from './AutoRetry';
+import ErrorDetails from './diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
 import { getPref, setPref } from '../lib/prefs';
@@ -189,6 +191,18 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
+  const reportedErrorRef = useRef('');
+  useEffect(() => {
+    if (!error || reportedErrorRef.current === error) return;
+    reportedErrorRef.current = error;
+    reportError({
+      details: error,
+      source: 'SmartVideo',
+      notify: false,
+      severity: 'warning',
+      context: { workId: workKey, malId, episode: episodeNumber, mediaType: media?.type },
+    }).catch(() => {});
+  }, [error, workKey, malId, episodeNumber, media?.type]);
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
@@ -238,6 +252,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [subSize, setSubSize] = useState(() => {
     const saved = getPref('subSize', 'md');
     return ['sm', 'md', 'lg'].includes(saved) ? saved : 'md';
+  });
+  const [subStyle, setSubStyle] = useState(() => {
+    const saved = getPref('subStyle', 'official');
+    return ['official', 'outline', 'box', 'clean'].includes(saved) ? saved : 'official';
+  });
+  const [subColor, setSubColor] = useState(() => getPref('subColor', '#ffffff') || '#ffffff');
+  const [subBg, setSubBg] = useState(() => {
+    const legacy = getPref('subBg', '__unset__');
+    const saved = getPref('subBgOpacity', '__unset__');
+    if (saved !== '__unset__') {
+      const n = Number(saved);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+    }
+    return legacy === '__unset__' || legacy === 'false' || legacy === false ? 0 : 0.75;
   });
   const [aspect, setAspect] = useState(() => {
     const saved = getPref('aspect', 'fit');
@@ -304,6 +332,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   useEffect(() => { setPref('subLang', subtitlePref); }, [subtitlePref]);
   useEffect(() => { setPref('subDelay', Number(subDelay) || 0); }, [subDelay]);
   useEffect(() => { setPref('subSize', subSize); }, [subSize]);
+  useEffect(() => { setPref('subStyle', subStyle); }, [subStyle]);
+  useEffect(() => { setPref('subColor', subColor); }, [subColor]);
+  useEffect(() => { setPref('subBgOpacity', subBg); }, [subBg]);
   useEffect(() => { setPref('aspect', aspect); }, [aspect]);
   useEffect(() => { setPref('ambient', Boolean(ambient)); }, [ambient]);
   useEffect(() => { setPref('speed', Number(speed) || 1); if (ref.current) ref.current.playbackRate = Number(speed) || 1; }, [speed]);
@@ -1097,6 +1128,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           <div className="text-center px-6">
             <TriangleAlert size={26} className="mx-auto mb-2 text-amber-400" />
             <p className="text-sm text-white/80">{error}</p>
+            <ErrorDetails details={error} context={{ source: 'SmartVideo', workId: workKey, malId, episode: episodeNumber }} compact className="mt-2" />
             <p className="text-[10px] text-white/35 mt-3">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button type="button" onClick={() => {
@@ -1125,6 +1157,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
             <div
               ref={playerRef}
               data-sub-size={subSize}
+              data-sub-style={subStyle}
+              style={{ '--zord-sub-color': subColor, '--zord-sub-bg': subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent' }}
               dir="ltr"
               className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${theater ? 'sm:px-0' : ''}`}
               onPointerMove={() => bumpHud()}
@@ -1520,6 +1554,24 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                           <SettingsSection icon={Captions} label={lang === 'ar' ? 'حجم الخط' : 'Font size'}>
                             {[['sm', lang === 'ar' ? 'صغير' : 'Small'], ['md', lang === 'ar' ? 'متوسط' : 'Medium'], ['lg', lang === 'ar' ? 'كبير' : 'Large']].map(([value, label]) => (
                               <SettingsChip key={value} active={subSize === value} onClick={() => setSubSize(value)}>
+                                {label}
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'شكل الترجمة' : 'Subtitle style'}>
+                            {[
+                              ['official', lang === 'ar' ? 'رسمي' : 'Official'],
+                              ['outline', lang === 'ar' ? 'محدد' : 'Outline'],
+                              ['box', lang === 'ar' ? 'خلفية' : 'Boxed'],
+                              ['clean', lang === 'ar' ? 'ناعم' : 'Soft'],
+                            ].map(([value, label]) => (
+                              <SettingsChip key={value} active={subStyle === value} onClick={() => {
+                                setSubStyle(value);
+                                if (value === 'official') { setSubColor('#ffffff'); setSubBg(0); }
+                                if (value === 'outline') setSubBg(0);
+                                if (value === 'box') setSubBg(0.75);
+                                if (value === 'clean') setSubBg(0.35);
+                              }}>
                                 {label}
                               </SettingsChip>
                             ))}
@@ -1920,6 +1972,18 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const [reader, setReader] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const sourceReportedRef = useRef('');
+  useEffect(() => {
+    if (!error || sourceReportedRef.current === error) return;
+    sourceReportedRef.current = error;
+    reportError({
+      details: error,
+      source: 'SmartSource',
+      notify: false,
+      severity: 'warning',
+      context: { workId: malId, kind, title: String(title || '').slice(0, 120) },
+    }).catch(() => {});
+  }, [error, malId, kind, title]);
   const [manual, setManual] = useState('');
   const [showManual, setShowManual] = useState(false);
   const [chQuery, setChQuery] = useState('');
@@ -2591,6 +2655,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
             <TriangleAlert size={24} className="mx-auto mb-2 text-amber-400" />
             <p className="text-sm font-bold text-white mb-1">{t('smartSource.cannotOpenThisPart')}</p>
             <p className="text-[11px] leading-relaxed text-white/50">{autoError || error}</p>
+            <ErrorDetails details={autoError || error} context={{ source: 'SmartSource', workId: malId, kind, title: String(title || '').slice(0, 120) }} compact className="mt-2" />
             <div className="flex flex-wrap justify-center gap-1.5 mt-4">
               <AutoRetry
                 id={`smart-source:${kind}:${target}:${title}`}

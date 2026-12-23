@@ -101,6 +101,7 @@ export default function LiveGrid({
   const [loadingMore, setLoadingMore] = useState(false);
   const [hasMore, setHasMore] = useState(true);
   const [error, setError] = useState(null);
+  const [errorDetail, setErrorDetail] = useState('');
   const [refreshError, setRefreshError] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
 
@@ -134,6 +135,7 @@ export default function LiveGrid({
       setHasMore(!!res.hasNext);
       pageRef.current = 2;
       setError(null);
+      setErrorDetail('');
       setRefreshError(false);
       setLastUpdated(new Date());
       if (cacheKey) writeFeed(cacheKey, fresh);
@@ -142,7 +144,10 @@ export default function LiveGrid({
       // Never throw away cards that are already on screen: a background
       // refresh failure only shows a small retry bar.
       if (refresh || itemsRef.current.length > 0) setRefreshError(true);
-      else setError(err?.message || t('liveGrid.loadFailed'));
+      else {
+        setError(err?.message || t('liveGrid.loadFailed'));
+        setErrorDetail(err?.message || String(err || ''));
+      }
       return false;
     } finally {
       setLoading(false);
@@ -187,7 +192,10 @@ export default function LiveGrid({
     if (!loading) return;
     const timer = setTimeout(() => {
       setLoading(false);
-      if (!itemsRef.current.length) setError(t('liveGrid.loadFailed'));
+      if (!itemsRef.current.length) {
+        setError(t('liveGrid.loadFailed'));
+        setErrorDetail(t('liveGrid.loadFailed'));
+      }
     }, SKELETON_TIMEOUT);
     return () => clearTimeout(timer);
   }, [loading]);
@@ -244,7 +252,7 @@ export default function LiveGrid({
           <AutoRetry
             id="live-grid:first"
             onRetry={() => { setError(null); setLoading(true); return loadFirst(); }}
-            reason={error || t('autoRetry.reasonNetwork')}
+            reason={errorDetail || error || t('autoRetry.reasonNetwork')}
             maxAttempts={3}
             className="items-center text-center max-w-sm"
           />
@@ -291,7 +299,7 @@ export default function LiveGrid({
             compact
             id="live-grid:refresh"
             onRetry={() => { setRefreshError(false); return loadFirst({ refresh: true }); }}
-            reason={t('autoRetry.reasonNetwork')}
+            reason={errorDetail || t('autoRetry.reasonNetwork')}
             maxAttempts={3}
             className="justify-center text-center"
           />

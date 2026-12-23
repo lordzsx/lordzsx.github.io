@@ -6,6 +6,7 @@ import { AlertCircle, Inbox } from 'lucide-react';
 import { ROW_ITEM } from './HScrollRow';
 import { useLang } from '@/lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
+import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 
 export function RowSkeleton({ count = 6 }) {
   return (
@@ -48,9 +49,12 @@ export function ListError({ message, onRetry, retryId }) {
   const { t } = useLang();
   return (
     <div className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl border border-crimson/25 bg-crimson/[0.06]">
-      <div className="flex items-center gap-2 min-w-0 pt-0.5">
-        <AlertCircle size={14} className="text-crimson shrink-0" />
-        <p className="text-[11px] text-foreground/70">{message || t('list.loadFailed')}</p>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <div className="flex items-center gap-2 min-w-0">
+          <AlertCircle size={14} className="text-crimson shrink-0" />
+          <p className="text-[11px] text-foreground/70">{message || t('list.loadFailed')}</p>
+        </div>
+        <ErrorDetails details={message} context={{ source: 'ListError', retryId }} compact className="mt-1.5" />
       </div>
       {onRetry && (
         <AutoRetry

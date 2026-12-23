@@ -1,6 +1,8 @@
 import { Component, useEffect } from 'react';
 import { AlertTriangle, Loader2, RotateCcw, X } from 'lucide-react';
 import { getLang, dirFor, STRINGS, useLang } from '../lib/i18n';
+import ErrorDetails from './diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 
 const tx = (key) => {
   const dict = STRINGS[getLang()] || STRINGS.ar;
@@ -47,6 +49,14 @@ export default class OverlayBoundary extends Component {
   componentDidCatch(error, info) {
     // eslint-disable-next-line no-console
     console.error('[OverlayBoundary]', error, info?.componentStack);
+    reportError({
+      error,
+      componentStack: info?.componentStack,
+      source: 'OverlayBoundary',
+      severity: 'fatal',
+      notify: false,
+      context: { route: window.location.pathname + window.location.search },
+    }).catch(() => {});
   }
 
   componentDidMount() {
@@ -97,6 +107,12 @@ export default class OverlayBoundary extends Component {
               {tx('overlay.reload')}
             </button>
           </div>
+          <ErrorDetails
+            error={this.state.error}
+            details={this.state.error?.message || String(this.state.error || '')}
+            context={{ source: 'OverlayBoundary' }}
+            className="mt-2 max-w-sm"
+          />
         </div>
       </div>
     );

@@ -26,6 +26,8 @@ export const LEGACY_KEYS = {
   subSize: 'zord_sub_size',
   subColor: 'zord_sub_color',
   subBg: 'zord_sub_bg',
+  subBgOpacity: 'zord_sub_bg_opacity',
+  subStyle: 'zord_sub_style',
   subLang: 'zord_sub_lang',
   subDelay: 'zord_sub_delay',
   speed: 'zord_speed',

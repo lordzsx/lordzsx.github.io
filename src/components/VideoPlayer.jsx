@@ -28,6 +28,8 @@ import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
+import ErrorDetails from './diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
 import { openMiniPlayer } from '../lib/miniScreen';
@@ -45,6 +47,13 @@ const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { sm: 16, md: 22, lg: 28, xl: 34 };
 const SUB_SIZE_ALIASES = { 'صغير': 'sm', 'متوسط': 'md', 'كبير': 'lg', 'كبير جداً': 'xl' };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
+const SUB_STYLES = ['official', 'outline', 'box', 'clean'];
+const SUB_STYLE_KEYS = {
+  official: 'videoPlayer.styleOfficial',
+  outline: 'videoPlayer.styleOutline',
+  box: 'videoPlayer.styleBox',
+  clean: 'videoPlayer.styleClean',
+};
 const ACCENT = '#DC143C';
 const PLAYER_PURPLE = '#8B5CF6';
 const PLAYER_PROGRESS = 'linear-gradient(90deg, #DC143C, #8B5CF6)';
@@ -72,7 +81,7 @@ const loadSubsCfg = (id, ep) => { try { return JSON.parse(localStorage.getItem(s
 const PREF_ALIASES = {
   zord_reader_mode: 'readerMode', zord_reader_rtl: 'readerRtl', zord_manga_bg: 'mangaBg',
   zord_quality: 'quality', zord_sub_size: 'subSize', zord_sub_color: 'subColor',
-  zord_sub_bg: 'subBg', zord_sub_lang: 'subLang', zord_autoplay: 'autoplay',
+  zord_sub_bg: 'subBg', zord_sub_bg_opacity: 'subBgOpacity', zord_sub_style: 'subStyle', zord_sub_lang: 'subLang', zord_autoplay: 'autoplay',
 };
 const pref = (k, d) => {
   const key = PREF_ALIASES[k] || k;
@@ -164,6 +173,21 @@ export default function VideoPlayer({
   const [videoUrl, setVideoUrl]         = useState(null);   // { url, sourceLabel, offline? }
   const [loadingVideo, setLoadingVideo] = useState(true);
   const [failure, setFailure]           = useState(null);   // null | { kind: 'none' | 'permission' | 'error', message }
+  const reportedFailureRef = useRef('');
+  useEffect(() => {
+    if (failure?.kind !== 'error') return;
+    const key = `${failure.message}|${failure.details || ''}`;
+    if (reportedFailureRef.current === key) return;
+    reportedFailureRef.current = key;
+    reportError({
+      error: failure.cause,
+      details: failure.details || failure.message,
+      source: 'VideoPlayer',
+      notify: false,
+      severity: 'warning',
+      context: { workId: malId, episode, sourceLabel: videoUrl?.sourceLabel || '' },
+    }).catch(() => {});
+  }, [failure, malId, episode, videoUrl?.sourceLabel]);
   const [showTrailer, setShowTrailer]   = useState(false);
 
   // Playback
@@ -200,8 +224,26 @@ export default function VideoPlayer({
   const [activeSub, setActiveSub]     = useState(() => pref('zord_sub_lang', appLang())); // sub id, lang code, or 'off'
   const [subSize, setSubSize]         = useState(() => SUB_SIZE_ALIASES[pref('zord_sub_size', 'md')] || pref('zord_sub_size', 'md'));
   const [subColor, setSubColor]       = useState(() => pref('zord_sub_color', '#ffffff'));
-  const [subBg, setSubBg]             = useState(() => (pref('zord_sub_bg', 'true') === 'false' ? 0 : Number(pref('zord_sub_bg_opacity', '0.75'))));
-  const [subOffset, setSubOffset]     = useState(() => Number(pref('zord_sub_offset', '8')));   // % from the bottom
+  const [subStyle, setSubStyle]       = useState(() => {
+    const saved = pref('zord_sub_style', '');
+    if (SUB_STYLES.includes(saved)) return saved;
+    const savedBg = pref('zord_sub_bg', '__unset__');
+    return savedBg === '__unset__' || savedBg === 'false' ? 'official' : 'box';
+  });
+  const [subBg, setSubBg]             = useState(() => {
+    const off = pref('zord_sub_bg', '__unset__');
+    if (off === 'false') return 0;
+    const opacity = pref('zord_sub_bg_opacity', '__unset__');
+    if (opacity !== '__unset__') {
+      const n = Number(opacity);
+      return Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0;
+    }
+    return off === '__unset__' ? 0 : 0.75;
+  });
+  const [subOffset, setSubOffset]     = useState(() => {
+    const n = Number(pref('zord_sub_offset', '8'));
+    return Number.isFinite(n) ? n : 8;
+  });   // % from the bottom
   const [subDelay, setSubDelay]       = useState(0);                                            // ms, per episode
   const [directUrl, setDirectUrl]     = useState('');
   const [subDraft, setSubDraft]       = useState({ ar: '', en: '' });
@@ -428,13 +470,28 @@ export default function VideoPlayer({
           hls.recoverMediaError();
           return;
         }
-        setFailure({ kind: 'error', message: t('videoPlayer.streamError') });
+        const errorDetails = data
+          ? `HLS ${data.type || 'error'}: ${data.details || 'unknown'}${data.reason ? ` — ${data.reason}` : ''}${data.fatal ? ' (fatal)' : ''}`
+          : '';
+        setFailure({
+          kind: 'error',
+          message: t('videoPlayer.streamError'),
+          details: errorDetails,
+          cause: new Error(errorDetails || t('videoPlayer.streamError')),
+        });
       });
       hlsRef.current = hls;
     };
     // hls.js is fetched on demand; without MSE support it falls back to native playback.
     if (isHls) {
-      loadHls().then(attachHls).catch(() => { if (!cancelled) setFailure({ kind: 'error', message: t('videoPlayer.streamError') }); });
+      loadHls().then(attachHls).catch((err) => {
+        if (!cancelled) setFailure({
+          kind: 'error',
+          message: t('videoPlayer.streamError'),
+          details: `HLS loader: ${err?.message || String(err || '')}`,
+          cause: err,
+        });
+      });
     } else {
       video.src = url;
       autoStart();
@@ -504,7 +561,13 @@ export default function VideoPlayer({
       if (autoPlay && canNext) setAutoNextCountdown(AUTO_NEXT_SEC);
     };
     const onVol = () => { setVolume(video.volume); setMuted(video.muted); };
-    const onError = () => { if (video.currentSrc) setFailure({ kind: 'error', message: t('videoPlayer.streamError') }); };
+    const onError = () => {
+      if (!video.currentSrc) return;
+      const media = video.error;
+      const code = media?.code ? `MediaError ${media.code}` : 'MediaError';
+      const detail = `${code}${media?.message ? ` — ${media.message}` : ''}`;
+      setFailure({ kind: 'error', message: t('videoPlayer.streamError'), details: detail, cause: new Error(detail) });
+    };
     const onEnterPip = () => setPip(true);
     const onLeavePip = () => setPip(false);
     video.addEventListener('timeupdate', onTime);
@@ -724,6 +787,44 @@ export default function VideoPlayer({
 
   const cuesNow = currentSub ? activeCues(currentSub.cues, currentTime, subDelay) : [];
   const subPx = SUB_SIZES[subSize] || 22;
+  const subtitleLook = useMemo(() => {
+    const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
+    const background = subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent';
+    const outline = subStyle === 'official';
+    const shadow = outline
+      ? '0 0 1px #000, 0 0 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000'
+      : subStyle === 'outline'
+        ? '0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000, 0 -1px 2px #000'
+        : subStyle === 'clean'
+          ? '0 1px 2px rgba(0,0,0,.75)'
+          : '0 1px 2px rgba(0,0,0,.9)';
+    return {
+      color: ink,
+      background,
+      fontFamily: "Cairo,'Noto Sans Arabic','Noto Naskh Arabic',sans-serif",
+      fontWeight: outline ? 800 : 700,
+      lineHeight: 1.28,
+      letterSpacing: outline ? '0.01em' : 0,
+      textShadow: shadow,
+      WebkitTextStroke: outline ? '0.45px #000' : undefined,
+      padding: background === 'transparent' ? '0 2px' : '1px 7px',
+      borderRadius: background === 'transparent' ? 0 : 5,
+      unicodeBidi: 'plaintext',
+    };
+  }, [subBg, subColor, subStyle]);
+
+  const cueCss = useMemo(() => {
+    const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
+    const background = subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent';
+    const shadow = subStyle === 'official'
+      ? '0 0 1px #000, 0 0 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000'
+      : subStyle === 'outline'
+        ? '0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000, 0 -1px 2px #000'
+        : subStyle === 'clean'
+          ? '0 1px 2px rgba(0,0,0,.75)'
+          : '0 1px 2px rgba(0,0,0,.9)';
+    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:Cairo,'Noto Sans Arabic','Noto Naskh Arabic',sans-serif;font-weight:${subStyle === 'official' ? 800 : 700};line-height:1.28;text-shadow:${shadow}}`;
+  }, [subBg, subColor, subStyle, subPx]);
 
   useEffect(() => {
     if (activeSub !== 'off') lastSubRef.current = activeSub;
@@ -1274,6 +1375,12 @@ export default function VideoPlayer({
                     : unavailableMessage || (officialUrl ? t('videoPlayer.officialOnly') : t('videoPlayer.notAvailableYet'))}
                 </p>
                 <p className="text-[10px] text-white/35">{animeTitle} • {t('videoPlayer.episodeNumber', { n: episode })}</p>
+                <ErrorDetails
+                  details={failure.details || failure.message}
+                  context={{ source: 'VideoPlayer', workId: malId, episode, sourceLabel: videoUrl?.sourceLabel || '' }}
+                  compact
+                  className="mt-1"
+                />
                 {onOpenSource && (
                   <button onClick={() => onOpenSource(episode)}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-black mt-1 active:scale-95 transition-transform"
@@ -1302,7 +1409,7 @@ export default function VideoPlayer({
           </div>
         )}
 
-        <style>{`.zord-vp video::cue{font-size:${subPx}px;color:${/^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff'};background:rgba(0,0,0,${subBg});font-family:Cairo,'Noto Naskh Arabic',sans-serif}`}</style>
+        <style>{cueCss}</style>
         <div className="zord-vp absolute inset-0">
           <video
             ref={videoRef}
@@ -1328,10 +1435,8 @@ export default function VideoPlayer({
             {cuesNow.map((c, i) => (
               <span key={`${c.start}-${i}`} dir="auto" className="whitespace-pre-line text-center leading-snug rounded-md px-2 py-0.5 max-w-[92%]"
                 style={{
+                  ...subtitleLook,
                   fontSize: `${fullscreen || theater ? subPx * 1.25 : subPx}px`,
-                  color: subColor, background: `rgba(0,0,0,${subBg})`,
-                  fontFamily: "Cairo,'Noto Naskh Arabic',sans-serif", fontWeight: 600,
-                  textShadow: '0 1px 3px rgba(0,0,0,0.95), 0 0 2px rgba(0,0,0,0.9)', unicodeBidi: 'plaintext',
                 }}>
                 {c.text}
               </span>
@@ -1824,6 +1929,28 @@ export default function VideoPlayer({
                     <input type="file" accept=".srt,.vtt,.ass,.ssa,text/vtt,application/x-subrip" className="hidden"
                       onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; loadSubFile(f); }} />
                   </label>
+                </div>
+                <div>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleStyle')}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {SUB_STYLES.map((style) => (
+                      <Chip key={style} active={subStyle === style} onClick={() => {
+                        setSubStyle(style);
+                        setPref('zord_sub_style', style);
+                        if (style === 'official') {
+                          setSubColor('#ffffff'); setPref('zord_sub_color', '#ffffff');
+                          setSubBg(0); setPref('zord_sub_bg_opacity', 0); setPref('zord_sub_bg', false);
+                        } else if (style === 'outline') {
+                          setSubBg(0); setPref('zord_sub_bg_opacity', 0); setPref('zord_sub_bg', false);
+                        } else if (style === 'box') {
+                          setSubBg(0.75); setPref('zord_sub_bg_opacity', 0.75); setPref('zord_sub_bg', true);
+                        } else if (style === 'clean') {
+                          setSubBg(0.35); setPref('zord_sub_bg_opacity', 0.35); setPref('zord_sub_bg', true);
+                        }
+                      }}>{t(SUB_STYLE_KEYS[style])}</Chip>
+                    ))}
+                  </div>
+                  <p className="mt-1 text-[9.5px] leading-relaxed text-white/30">{t('videoPlayer.styleHint')}</p>
                 </div>
                 <div>
                   <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.fontSize')}</p>
