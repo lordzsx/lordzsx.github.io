@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Download, Share2, ChevronLeft, ChevronRight, Loader2, Check } from 'lucide-react';
 import { saveImage } from '@/lib/saveImage';
 import { useLang } from '@/lib/i18n';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /**
  * Full-screen image viewer. Pass `images` (array) for a gallery — swipe or use
@@ -15,6 +17,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
   const [i, setI] = useState(startIndex);
   const [saving, setSaving] = useState('idle'); // idle | busy | done | error
   const touch = useRef(null);
+  useBodyScrollLock(!!open);
 
   useEffect(() => { if (open) { setI(Math.min(startIndex, Math.max(0, list.length - 1))); setSaving('idle'); } }, [open, startIndex]);  
   useEffect(() => {
@@ -44,11 +47,12 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
     } catch { /* cancelled */ }
   };
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && cur && (
         <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[180] flex flex-col bg-black/95" dir={dir} onClick={onClose}
+          className="fixed inset-0 z-[180] flex touch-pan-y flex-col overscroll-contain bg-black" dir={dir} onClick={onClose}
+          role="dialog" aria-modal="true" aria-label={title || t('imageViewer.image')}
           onTouchStart={(e) => { touch.current = e.touches[0].clientX; }}
           onTouchEnd={(e) => {
             if (touch.current == null) return;
@@ -92,9 +96,10 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
               ))}
             </div>
           )}
-          {title && list.length <= 1 && <p className="text-center pb-8 text-white/70 text-sm font-bold">{title}</p>}
+          {title && list.length <= 1 && <p className="text-center pb-8 text-white/70 text-sm font-bold" onClick={e => e.stopPropagation()}>{title}</p>}
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }

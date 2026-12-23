@@ -5,10 +5,9 @@ import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useNavig
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
-import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { MotionConfig } from 'framer-motion';
 import { useAppearance, getAppearance } from '@/lib/appearance';
 import { getPref } from '@/lib/prefs';
-import SplashScreen from './components/SplashScreen';
 import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
@@ -294,54 +293,8 @@ const AuthenticatedApp = () => {
 };
 
 
-// Splash is for a true cold start only. A reload/tab-restore in a session that
-// already booted must never show the ring again.
-const SESSION_ACTIVE_KEY = 'myzord_session_active';
-const AUTH_PAGE = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(typeof window !== 'undefined' ? window.location.pathname : '');
-if (AUTH_PAGE) { try { sessionStorage.setItem(SESSION_ACTIVE_KEY, '1'); } catch { /* ignore */ } }
-const COLD_START = (() => {
-  try {
-    // The launch animation is a first-run introduction, not a reload screen.
-    // A returning reader must land straight back on their page and position.
-    if (sessionStorage.getItem(SESSION_ACTIVE_KEY) === '1') return false;
-    if (localStorage.getItem('zord_splash_seen') === '1') return false;
-    return true;
-  } catch { return true; }
-})();
-
-// If the system reloaded the app shortly after it went to the background (Android
-// frees WebView memory), come back silently: no launch ring, same page state.
-// A real cold start is never a resume, even if the app was closed recently.
-const QUICK_RESUME = (() => {
-  if (COLD_START) return false;
-  try {
-    const t = Number(localStorage.getItem('zord_hidden_at') || 0);
-    return t > 0 && Date.now() - t < 30 * 60 * 1000;
-  } catch { return false; }
-})();
-if (typeof window !== 'undefined') {
-  const mark = () => { try { localStorage.setItem('zord_hidden_at', String(Date.now())); } catch { /* storage full */ } };
-  const clear = () => { try { localStorage.removeItem('zord_hidden_at'); } catch { /* ignore */ } };
-  document.addEventListener('visibilitychange', () => (document.visibilityState === 'hidden' ? mark() : clear()));
-  window.addEventListener('pagehide', mark);
-  // A visible, running app is not "resuming" — forget the mark once we are up.
-  if (document.visibilityState === 'visible') setTimeout(clear, 1500);
-  if (QUICK_RESUME) {
-    document.documentElement.classList.add('quick-resume');
-    setTimeout(() => document.documentElement.classList.remove('quick-resume'), 1200);
-  }
-}
-
 function App() {
   useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
-  const [showSplash, setShowSplash] = useState(COLD_START && !AUTH_PAGE);
-  const finishSplash = useCallback(() => {
-    try {
-      sessionStorage.setItem(SESSION_ACTIVE_KEY, '1');
-      localStorage.setItem('zord_splash_seen', '1');
-    } catch { /* ignore */ }
-    setShowSplash(false);
-  }, []);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');
   const startPathRef = useRef(null);        // route the app opened on
@@ -542,13 +495,10 @@ function App() {
     return () => timers.forEach(clearTimeout);
   }, []);
 
-  // Allow manual splash test from Settings
   useEffect(() => {
-    const handler = () => setShowSplash(true);
-    window.addEventListener('zord_test_splash', handler);
     const playIntro = () => setShowWelcome(true);
     window.addEventListener('zord_play_intro', playIntro);
-    return () => { window.removeEventListener('zord_test_splash', handler); window.removeEventListener('zord_play_intro', playIntro); };
+    return () => window.removeEventListener('zord_play_intro', playIntro);
   }, []);
   const [pinUnlocked, setPinUnlocked] = useState(() => {
     // Check if PIN is enabled; if not, skip lock
@@ -562,15 +512,6 @@ function App() {
     if (!isNaN(minutes) && Date.now() - lastUnlock < minutes * 60 * 1000) return true;
     return false;
   });
-
-  // Launch ring: completes once the page has fully loaded (SplashScreen caps the wait).
-  const [bootReady, setBootReady] = useState(() => typeof document !== 'undefined' && document.readyState === 'complete');
-  useEffect(() => {
-    if (bootReady) return;
-    const on = () => setBootReady(true);
-    window.addEventListener('load', on, { once: true });
-    return () => window.removeEventListener('load', on);
-  }, [bootReady]);
 
   // Lock again when the app goes to the background and comes back
   // (immediately, or after the chosen number of minutes).
@@ -614,7 +555,7 @@ function App() {
           <DesktopInputEnhancements />
           <DesktopTools />
           <StartPage />
-          <div style={{ visibility: (showSplash || (!pinUnlocked && isPinEnabled())) ? 'hidden' : 'visible' }}>
+          <div style={{ visibility: (!pinUnlocked && isPinEnabled()) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />
             <DesktopContextMenu />
@@ -623,23 +564,18 @@ function App() {
           </div>
         </Router>
 
-        {/* Splash on top */}
-        <AnimatePresence>
-          {showSplash && <SplashScreen key="splash" ready={bootReady} onDone={finishSplash} />}
-        </AnimatePresence>
-
         {/* PIN lock after splash */}
-        {!showSplash && !pinUnlocked && isPinEnabled() && (
+        {!pinUnlocked && isPinEnabled() && (
           <PinLock onUnlock={handleUnlock} />
         )}
 
         {/* First-run / new-account welcome video (after splash & PIN) */}
-        {!showSplash && (!isPinEnabled() || pinUnlocked) && showWelcome && (
+        {(!isPinEnabled() || pinUnlocked) && showWelcome && (
           <WelcomeVideo onEnded={handleWelcomeEnded} />
         )}
 
         {/* Update popup — shown once after a new confirmed version, before the main app */}
-        {!showSplash && (!isPinEnabled() || pinUnlocked) && !showWelcome && hasUnseenVersion() && (
+        {(!isPinEnabled() || pinUnlocked) && !showWelcome && hasUnseenVersion() && (
           <Suspense fallback={null}><UpdatePopup /></Suspense>
         )}
 

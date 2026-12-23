@@ -52,10 +52,10 @@ const MANGA_STATUSES = [
 ];
 
 const ANIME_TYPES = [
-  { value: 'tv', labelKey: 'anime.type.tv' },
-  { value: 'ova', labelKey: 'anime.type.ova' },
-  { value: 'ona', labelKey: 'anime.type.ona' },
-  { value: 'special', labelKey: 'anime.type.special' },
+  { value: 'tv', label: 'TV' },
+  { value: 'ova', label: 'OVA' },
+  { value: 'ona', label: 'ONA' },
+  { value: 'special', label: 'Special' },
 ];
 
 

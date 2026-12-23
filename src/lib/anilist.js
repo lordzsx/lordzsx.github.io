@@ -23,7 +23,7 @@ const ANILIST_URL = 'https://graphql.anilist.co';
 
 const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
 
-const FORMAT_MAP = { TV:'TV', TV_SHORT:'TV', MOVIE:'Movie', OVA:'OVA', ONA:'ONA', SPECIAL:'Special', MUSIC:'Music', NOVEL:'Novel', MANGA:'Manga', ONE_SHOT:'One-shot' };
+const FORMAT_MAP = { TV:'TV', TV_SHORT:'TV Short', MOVIE:'Movie', OVA:'OVA', ONA:'ONA', SPECIAL:'Special', MUSIC:'Music', NOVEL:'Novel', MANGA:'Manga', ONE_SHOT:'One-shot' };
 const STATUS_MAP = { RELEASING:'Currently Airing', FINISHED:'Finished Airing', NOT_YET_RELEASED:'Not yet aired', CANCELLED:'Cancelled', HIATUS:'On hiatus' };
 
 const HTML_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
@@ -83,6 +83,9 @@ function normalizeMedia(m){
     scored_by: null, rank: null, popularity: m.popularity || null, members: m.popularity || null, favorites: m.favourites || 0,
     synopsis: stripHtml(m.description),
     background: null,
+    // Keep the source format alongside the display type so a TV work can
+    // never be reclassified as ONA by a stale cache.
+    format: m.format || null,
     // Manga from Korea / China is Manhwa / Manhua (same labels Jikan uses).
     type: (isManga && m.format === 'MANGA' && m.countryOfOrigin === 'KR') ? 'Manhwa'
       : (isManga && m.format === 'MANGA' && (m.countryOfOrigin === 'CN' || m.countryOfOrigin === 'TW')) ? 'Manhua'

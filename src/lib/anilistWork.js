@@ -376,6 +376,7 @@ function mapSearchMedia(m) {
     title_romaji: m.title?.romaji || null,
     title_japanese: m.title?.native || null,
     title_synonyms: m.synonyms || [],
+    format: m.format || null,
     type: isManga && m.format === 'MANGA' && m.countryOfOrigin === 'KR' ? 'Manhwa'
       : isManga && m.format === 'MANGA' && ['CN', 'TW'].includes(m.countryOfOrigin) ? 'Manhua'
       : m.format === 'TV' ? 'TV'

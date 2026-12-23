@@ -7,6 +7,7 @@ import { getDisplayStatus } from '../lib/smartStatus';
 import { resolveWorkStatus } from '../lib/workStatus';
 import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
+import { normalizeWorkType, typeLabelAr } from '../lib/workKind';
 
 const LIBRARY_STATUS_KEYS = {
   'يشاهد حالياً': 'library.status.watching',
@@ -40,9 +41,10 @@ export default function SelectableItemCard({
   const statusLabel = display.label
     ? t(LIBRARY_STATUS_KEYS[display.label] || display.label)
     : t('library.status.all');
-  const publicationLabel = publication ? t(publication.labelKey) : '';
-  const publicationTone = publication ? (PUBLICATION_TONES[publication.code] || '#d4d4d8') : '';
-  const typeLabel = item.type || (section === 'manga' ? t('library.tab.manga') : t('library.tab.anime'));
+  const publicationText = publication ? t(publication.labelKey) : '';
+  const publicationLabel = publicationText && publicationText !== statusLabel ? publicationText : '';
+  const publicationTone = publication && publicationLabel ? (PUBLICATION_TONES[publication.code] || '#d4d4d8') : '';
+  const typeLabel = section === 'manga' ? typeLabelAr(item) : normalizeWorkType(item, 'anime');
 
   const lp = useLongPress(
     () => { if (!selectionMode) openQuickActions(item, section); },
@@ -84,7 +86,10 @@ export default function SelectableItemCard({
         selected ? 'ring-2 ring-primary/45' : ''
       } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={{
-        ...(selected ? { borderColor: 'rgb(var(--neon-rgb))' } : {}),
+        borderColor: selected ? 'rgb(var(--neon-rgb))' : statusColor,
+        boxShadow: selected
+          ? '0 0 0 1px rgb(var(--neon-rgb) / .55)'
+          : `0 0 0 1px ${statusColor}66, 0 12px 28px -20px ${statusColor}`,
         ...(index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : {}),
       }}
     >
@@ -156,11 +161,19 @@ export default function SelectableItemCard({
         </div>
       </div>
 
-      <div className="relative flex min-h-[58px] flex-col justify-center border-t border-white/[0.07] px-2.5 py-2">
+      <div
+        className="relative flex min-h-[58px] flex-col justify-center border-t px-2.5 py-2"
+        style={{
+          borderTopColor: `${statusColor}99`,
+          background: `linear-gradient(180deg, ${statusColor}0d, ${statusColor}1f)`,
+        }}
+      >
         <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{item.title}</h3>
-        <p className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65" dir="auto">
-          {[typeLabel, item.episodes ? `${item.episodes} EP` : item.chapters ? `${item.chapters} CH` : ''].filter(Boolean).join(' • ')}
-        </p>
+        {(item.episodes || item.chapters) ? (
+          <p className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65" dir="ltr">
+            {item.episodes ? `${item.episodes} EP` : `${item.chapters} CH`}
+          </p>
+        ) : null}
       </div>
     </div>
   );

@@ -11,6 +11,52 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.26.0',
+    date: '2026-12-19',
+    status: 'published',
+    summary: {
+      ar: 'بطاقات المكتبة أصبحت محاطة بلون الحالة مع طرف سفلي ملون، ونوع العمل يظهر بالإنجليزية دائماً، وغلاف العمل يُفتح بملء الشاشة دون التأثير على الصفحة.',
+      en: 'Library cards now carry their status colour around every edge, work types always read in English, and covers open in a locked fullscreen viewer.',
+    },
+    features: {
+      ar: [
+        'كل بطاقة في المكتبة — بما فيها مجلدات السلاسل — لها حد بلون حالتها وحد سفلي وظل خفيف، مع بقاء تحديد البطاقة واضحاً.',
+        'نوع العمل (TV / Movie / OVA / ONA / Special / Manhwa / Manhua) يظهر دائماً بالإنجليزية مهما كانت لغة الواجهة.',
+        'الضغط على غلاف العمل في صفحة التفاصيل يفتحه فوراً بملء الشاشة، مع قفل تمرير الصفحة وإغلاق عند الضغط على أي مساحة فارغة.',
+        'حُذفت صفحة التحميل الافتتاحية بالكامل من التطبيق ومن HTML؛ لا شاشة انتظار قبل الواجهة.',
+      ],
+      en: [
+        'Every library card — including franchise folders — is bordered with its status colour on all edges, plus a matching bottom edge and soft glow.',
+        'Work type (TV / Movie / OVA / ONA / Special / Manhwa / Manhua) always renders in English regardless of UI language.',
+        'Tapping a work cover on the detail page opens it fullscreen instantly, locks background scrolling, and closes on an empty-area tap.',
+        'The download/launch loading screen was removed completely from the app and the static HTML shell.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'أُزيلت المعلومات المكررة من بطاقات المكتبة وأحدث الأعمال: النوع والتقييم ورقم الحلقة لا تظهر مرتين.',
+        'حالة النشر لا تكرر شارة الحالة عندما تكون الكلمتان متطابقتين.',
+        'رقم آخر حلقة أو فصل يظهر مرة واحدة فقط على الغلاف بدل تعارضه مع تسمية أخرى.',
+      ],
+      en: [
+        'Duplicate metadata was removed from library and latest cards: type, score and episode number no longer appear twice.',
+        'The publication badge is hidden when it would repeat the user status word.',
+        'The latest episode/chapter number appears once on the cover instead of competing with another label.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'أُصلح تحويل نوع العمل من TV إلى ONA: يُحفظ format الأصلي ويُعطى TV الأولوية عند التعارض.',
+        'أُضيفت اختبارات تضمن أن TV لا يُستبدل بـ ONA وأن الأفلام والأونا الحقيقية تبقى كما هي.',
+      ],
+      en: [
+        'Fixed TV works being relabelled as ONA: the source format is kept and TV wins any conflict.',
+        'Added tests proving TV never becomes ONA while genuine movies and ONAs keep their format.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.25.0',
     date: '2026-12-23',
     status: 'published',

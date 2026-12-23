@@ -192,7 +192,7 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   const d = startDate(item);
   const dateLabel = formatReleaseDate(d, lang) || t('chrono.dateUnknown');
   const lp = useLongPress(() => openQuickActions(item, section));
-  const kind = section === 'manga' ? typeLabelAr(item, lang) : ({ TV: t('chrono.kind.tv'), Movie: t('chrono.kind.movie'), OVA: 'OVA', ONA: 'ONA', Special: t('chrono.kind.special') }[item.type] || item.type);
+  const kind = typeLabelAr(item, lang);
   const count = section === 'manga' ? (item.chapters ? t('chrono.chapters', { n: item.chapters }) : '') : (item.episodes ? t('chrono.episodes', { n: item.episodes }) : '');
   const enSyn = (item.synopsis || '').replace(/\[Written by MAL Rewrite\]/g, '').trim();
   const [arSyn, setArSyn] = useState(() => (item.mal_id ? cachedSynopsisAr(section, item.mal_id) : null));

@@ -1,6 +1,5 @@
 import { useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Play, BookMarked } from 'lucide-react';
 import LiveGrid from './LiveGrid';
 import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
@@ -79,21 +78,14 @@ export default function FollowingPage({ mediaType, filter }) {
     return { items: [...merged, ...rest], hasNext: false };
   }, [isAnime, mediaType]);
 
-  const renderCard = (item, i) => {
-    const num = isAnime ? (item.nextEpisode || item.episodes) : (item.latestChapter || item.chapters);
-    return (
-      <ReleaseCard
-        key={String(item.mal_id || item.malId || item.id)}
-        item={item}
-        index={i}
-        section={mediaType}
-        badgeKey={num ? (isAnime ? `ep_${item.mal_id}_${num}` : `ch_${item.mal_id}_${num}`) : null}
-        badge={num ? (isAnime
-          ? <><Play size={9} className="text-crimson" fill="currentColor" /><span className="text-[10px] font-bold text-crimson">EP {num}</span></>
-          : <><BookMarked size={9} className="text-crimson" /><span className="text-[10px] font-bold text-crimson">CH {num}</span></>) : null}
-      />
-    );
-  };
+  const renderCard = (item, i) => (
+    <ReleaseCard
+      key={String(item.mal_id || item.malId || item.id)}
+      item={item}
+      index={i}
+      section={mediaType}
+    />
+  );
 
   return (
     <LiveGrid

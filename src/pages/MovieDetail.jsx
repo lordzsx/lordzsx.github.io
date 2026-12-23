@@ -280,7 +280,7 @@ export default function MovieDetail() {
       title: getDisplayTitle(titleItem),
       url: `${window.location.origin}/movies/${id}`,
       imageUrl: image,
-      kindLabel: t('movies.badge'),
+      kindLabel: 'Movie',
       meta: [year, runtime, item.score ? `⭐ ${Number(item.score).toFixed(1)}` : ''].filter(Boolean).join(' • '),
       genres: (item.genres || []).map((genre) => genre.name).filter(Boolean),
       hook: t('movieDetail.shareHook'),
@@ -290,7 +290,7 @@ export default function MovieDetail() {
 
   const statusKey = movieStatusKey(item.status);
   const facts = [
-    { icon: Clapperboard, label: t('movieDetail.facts.format'), value: t('movies.badge') },
+    { icon: Clapperboard, label: t('movieDetail.facts.format'), value: 'Movie' },
     { icon: ShieldHalf, label: t('movieDetail.facts.status'), value: statusKey ? t(statusKey) : item.status },
     { icon: CalendarDays, label: t('movieDetail.facts.release'), value: releaseDate || year },
     { icon: Clock3, label: t('movieDetail.facts.runtime'), value: runtime },
@@ -355,7 +355,7 @@ export default function MovieDetail() {
                     <Star size={11} fill="currentColor" /> {item.score}
                   </span>
                 ) : null}
-                <span className="rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">{t('movies.badge')}</span>
+                <span className="rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/70">{'Movie'}</span>
                 {year ? <span className="rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60">{year}</span> : null}
                 {runtime ? (
                   <span className="flex items-center gap-1 rounded-full border border-white/10 bg-white/10 px-2 py-0.5 text-[10px] font-bold text-white/60">

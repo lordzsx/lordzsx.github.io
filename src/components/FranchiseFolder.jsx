@@ -61,14 +61,8 @@ function typeBucket(t, sec) {
   return 'tv';
 }
 const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona', 'manga', 'novel'];
-function bucketLabel(b, t) {
-  const map = {
-    tv: t('franchiseFolder.bucket.tv'), movie: t('franchiseFolder.bucket.movie'),
-    special: t('franchiseFolder.bucket.special'), ova: t('franchiseFolder.bucket.ova'),
-    ona: t('franchiseFolder.bucket.ona'), manga: t('franchiseFolder.bucket.manga'),
-    novel: t('franchiseFolder.bucket.novel'),
-  };
-  return map[b] || b;
+function bucketLabel(b) {
+  return ({ tv: 'TV', movie: 'Movie', special: 'Special', ova: 'OVA', ona: 'ONA', manga: 'Manga', novel: 'Novel' })[b] || b;
 }
 
 function ts(v) { const t = new Date(v?.createdAt || v?.id || 0).getTime(); return isNaN(t) ? 0 : t; }
@@ -138,7 +132,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
     const buckets = {};
     group.forEach(p => { const b = typeBucket(p.type, p.section); (buckets[b] = buckets[b] || []).push(p); });
     BUCKET_ORDER.forEach(b => { if (buckets[b]) buckets[b].sort(partOrder); });
-    return BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: bucketLabel(b, t), items: buckets[b] }));
+    return BUCKET_ORDER.filter(b => buckets[b]?.length).map(b => ({ bucket: b, label: bucketLabel(b), items: buckets[b] }));
   }, [open, group, t]);
 
   const handlePartClick = (item) => {
@@ -151,7 +145,8 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
       <div
         onClick={() => setOpen(true)}
         dir={dir}
-        className="group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-card transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
+        className="group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 hover:-translate-y-1"
+        style={{ borderColor: accentColor, boxShadow: `0 0 0 1px ${accentColor}66, 0 12px 28px -20px ${accentColor}` }}
       >
         {/* Cover — newest part + stack hint for the older ones */}
         <div className="relative aspect-[2/3] overflow-hidden bg-muted/20">
@@ -183,11 +178,11 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
           </span>
         </div>
 
-        <div className="flex min-h-[58px] flex-col justify-center border-t border-white/[0.07] px-2.5 py-2">
+        <div
+          className="flex min-h-[58px] flex-col justify-center border-t px-2.5 py-2"
+          style={{ borderTopColor: `${accentColor}99`, background: `linear-gradient(180deg, ${accentColor}0d, ${accentColor}1f)` }}
+        >
           <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{seriesName}</h3>
-          <span className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65">
-            {t('franchiseFolder.partsCount', { n: partsCount })}{seriesStatus ? ` • ${seriesStatusLabel(seriesStatus, t)}` : ''}
-          </span>
         </div>
       </div>
 

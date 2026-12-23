@@ -4,18 +4,13 @@ import { getDisplayTitle } from '@/lib/titleSystem';
 import { getBestImage } from '@/lib/imageUtils';
 import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
-import { mangaKind, typeLabelAr } from '@/lib/workKind';
+import { normalizeWorkType, typeLabelAr } from '@/lib/workKind';
 import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 
-const ANIME_TYPE_AR = { TV: 'مسلسل', Movie: 'فلم', OVA: 'OVA', ONA: 'ONA', Special: 'خاصة', Music: 'موسيقى', 'TV Special': 'خاصة' };
-const ANIME_TYPE_EN = { TV: 'TV', Movie: 'Movie', OVA: 'OVA', ONA: 'ONA', Special: 'Special', Music: 'Music', 'TV Special': 'TV Special' };
-
 export function workMeta(item, section, lang = 'ar') {
   const year = item.year || item.aired?.prop?.from?.year || (item.aired?.from || item.published?.from || '').slice(0, 4) || '';
-  const animeDict = lang === 'en' ? ANIME_TYPE_EN : ANIME_TYPE_AR;
-  const kind = section === 'manga' ? typeLabelAr(item, lang) : (animeDict[item.type] || item.type);
-  return [kind, year].filter(Boolean).join(' • ');
+  return [year].filter(Boolean).join(' • ');
 }
 
 /**
@@ -27,8 +22,8 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
   const { lang } = useLang();
   if (!item) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
-  const kind = type === 'manga' ? mangaKind(item) : null;
-  const isMovie = type === 'anime' && (item.type === 'Movie' || item.type === 'MOVIE' || item.format === 'MOVIE');
+  const workType = type === 'manga' ? typeLabelAr(item, lang) : normalizeWorkType(item, type);
+  const isMovie = type === 'anime' && workType === 'Movie';
   const workId = item.workId || item.mal_id || item.malId;
   return (
     <PosterCard
@@ -36,7 +31,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       title={getDisplayTitle(item)}
       meta={meta !== undefined ? meta : workMeta(item, type, lang)}
       score={item.score}
-      topRight={topRight !== undefined ? topRight : (kind ? typeLabelAr(item, lang) : null)}
+      topRight={topRight !== undefined ? topRight : (workType || null)}
       bottomRight={bottomRight}
       isNew={isNew}
       newLabel={newLabel}

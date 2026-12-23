@@ -744,12 +744,6 @@ export const STRINGS = {
 
     // Splash screen (boot loader) -- SPLASH_NOTE itself (release-note prose)
     // is left as authored, same as the rest of releaseHistory.js content.
-    'splash.loadingAria': 'جاري التحميل',
-    'splash.stage.ui': 'تجهيز الواجهة',
-    'splash.stage.sync': 'مزامنة مكتبتك',
-    'splash.stage.data': 'تحميل البيانات',
-    'splash.stage.ready': 'جاهز',
-    'splash.new': 'جديد:',
 
     // Update popup chrome -- the changelog entries themselves (summary,
     // features, improvements, fixes) stay authored Arabic content, same as
@@ -2857,12 +2851,6 @@ export const STRINGS = {
     'search.type.manga': 'Manga',
     'search.type.animeDefault': 'Anime',
 
-    'splash.loadingAria': 'Loading',
-    'splash.stage.ui': 'Preparing the interface',
-    'splash.stage.sync': 'Syncing your library',
-    'splash.stage.data': 'Loading data',
-    'splash.stage.ready': 'Ready',
-    'splash.new': 'New:',
 
     'update.close': 'Close',
     'update.title': 'An update is available',

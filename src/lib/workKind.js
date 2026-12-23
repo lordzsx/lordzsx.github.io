@@ -1,25 +1,10 @@
 /**
  * One place that names a work's kind (Manga / Manhwa / Manhua and anime
- * formats), so every page tells them apart the same way. Pass the current
- * app language (from useLang()) to get it in English; omitted, it stays
- * Arabic, so every existing call site keeps working unchanged.
+ * formats). Work types are always shown in English, regardless of the UI
+ * language, because TV/ONA/OVA are catalogue terms rather than prose.
  */
 
-const TYPE_AR = {
-  tv: 'مسلسل', 'tv special': 'حلقة خاصة', tv_short: 'مسلسل قصير', movie: 'فلم', ova: 'أوفا',
-  ona: 'أونا', special: 'خاصة', music: 'موسيقي', cm: 'إعلان', pv: 'عرض ترويجي',
-  manga: 'مانجا', manhwa: 'مانهوا', manhua: 'مانها', novel: 'رواية', 'light novel': 'رواية خفيفة',
-  lightnovel: 'رواية خفيفة', 'one-shot': 'ون شوت', one_shot: 'ون شوت', oneshot: 'ون شوت',
-  doujinshi: 'دوجينشي', doujin: 'دوجينشي', oel: 'كوميك إنجليزي',
-};
 
-const TYPE_EN = {
-  tv: 'TV', 'tv special': 'TV Special', tv_short: 'TV Short', movie: 'Movie', ova: 'OVA',
-  ona: 'ONA', special: 'Special', music: 'Music', cm: 'Commercial', pv: 'Promo',
-  manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua', novel: 'Novel', 'light novel': 'Light Novel',
-  lightnovel: 'Light Novel', 'one-shot': 'One-shot', one_shot: 'One-shot', oneshot: 'One-shot',
-  doujinshi: 'Doujinshi', doujin: 'Doujinshi', oel: 'OEL',
-};
 
 /** 'manga' | 'manhwa' | 'manhua' | 'novel' | 'oneshot' | null (anime) */
 export function mangaKind(item) {
@@ -32,11 +17,45 @@ export function mangaKind(item) {
   return null;
 }
 
-export function typeLabelAr(item, lang = 'ar') {
-  const t = String(item?.type || '').toLowerCase();
-  const dict = lang === 'en' ? TYPE_EN : TYPE_AR;
-  return dict[t] || item?.type || '';
+const TYPE_ALIASES = {
+  tv: 'TV', 'tv special': 'TV Special', 'tv specials': 'TV Special', 'tv short': 'TV Short',
+  tvshort: 'TV Short', tv_short: 'TV Short', movie: 'Movie', film: 'Movie', ova: 'OVA',
+  ona: 'ONA', special: 'Special', specials: 'Special', music: 'Music', cm: 'Commercial',
+  pv: 'Promo', manga: 'Manga', manhwa: 'Manhwa', manhua: 'Manhua', novel: 'Novel',
+  'light novel': 'Light Novel', lightnovel: 'Light Novel', 'one-shot': 'One-shot',
+  one_shot: 'One-shot', oneshot: 'One-shot', doujinshi: 'Doujinshi', doujin: 'Doujinshi', oel: 'OEL',
+  'مسلسل': 'TV', 'تلفاز': 'TV', 'تلفزيون': 'TV', 'فلم': 'Movie', 'فيلم': 'Movie', 'أوفا': 'OVA',
+  'أونا': 'ONA', 'خاصة': 'Special', 'مانجا': 'Manga', 'مانهوا': 'Manhwa', 'مانها': 'Manhua',
+  'رواية': 'Novel', 'رواية خفيفة': 'Light Novel', 'ون شوت': 'One-shot',
+};
+
+function canonicalType(value) {
+  const raw = String(value || '').trim().toLowerCase().replace(/[_\s]+/g, ' ');
+  return TYPE_ALIASES[raw] || TYPE_ALIASES[raw.replace(/\s/g, '')] || '';
 }
+
+/**
+ * Normalize the format without ever letting a broadcast TV work drift to ONA:
+ * if either the explicit format or the type says TV, TV wins.
+ */
+export function normalizeWorkType(item, section = 'anime') {
+  const raw = canonicalType(item?.type);
+  const format = canonicalType(item?.format || item?.media_type || item?.mediaType);
+  if (section === 'manga') return raw || format || '';
+  if (raw === 'TV Short' || format === 'TV Short') return 'TV Short';
+  if (raw === 'TV Special' || format === 'TV Special') return 'TV Special';
+  if (raw === 'Movie' || format === 'Movie') return 'Movie';
+  if (raw === 'OVA' || format === 'OVA') return 'OVA';
+  if (raw === 'Special' || format === 'Special') return 'Special';
+  if (raw === 'TV' || format === 'TV') return 'TV';
+  return raw || format || '';
+}
+
+export function typeLabelAr(item, lang = 'ar') {
+  void lang;
+  return normalizeWorkType(item, 'anime') || item?.type || '';
+}
+
 
 /** Badge colours per kind: manga red, manhwa blue, manhua amber. */
 export const KIND_BADGE = {
@@ -48,23 +67,14 @@ export const KIND_BADGE = {
 };
 
 export const MANGA_TYPE_FILTERS = [
-  { value: 'manga', label: 'مانجا' },
-  { value: 'manhwa', label: 'مانهوا' },
-  { value: 'manhua', label: 'مانها' },
-  { value: 'lightnovel', label: 'رواية خفيفة' },
-  { value: 'novel', label: 'رواية' },
-  { value: 'oneshot', label: 'ون شوت' },
+  { value: 'manga', label: 'Manga' },
+  { value: 'manhwa', label: 'Manhwa' },
+  { value: 'manhua', label: 'Manhua' },
+  { value: 'lightnovel', label: 'Light Novel' },
+  { value: 'novel', label: 'Novel' },
+  { value: 'oneshot', label: 'One-shot' },
 ];
 
-/** Same filter list, translated -- pass the current app language. */
-export function mangaTypeFilters(lang = 'ar') {
-  if (lang !== 'en') return MANGA_TYPE_FILTERS;
-  return [
-    { value: 'manga', label: 'Manga' },
-    { value: 'manhwa', label: 'Manhwa' },
-    { value: 'manhua', label: 'Manhua' },
-    { value: 'lightnovel', label: 'Light Novel' },
-    { value: 'novel', label: 'Novel' },
-    { value: 'oneshot', label: 'One-shot' },
-  ];
+export function mangaTypeFilters() {
+  return MANGA_TYPE_FILTERS;
 }

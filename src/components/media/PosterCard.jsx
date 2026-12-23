@@ -61,7 +61,6 @@ export default function PosterCard({
   const movieDuration = isMovieCard && selectItem?.duration
     ? movieRuntime(selectItem.duration, lang)
     : '';
-  const autoMovieBadge = isMovieCard ? t('movies.badge') : null;
   const menuItem = contextItem || selectItem;
   const airingStatus = useMemo(() => resolveWorkStatus({
     type: cardSection === 'manga' ? 'manga' : 'anime',
@@ -83,6 +82,7 @@ export default function PosterCard({
   // Cards outside Latest have no explicit release prop. Derive the latest
   // chapter/episode (or total count) so every page ends with the same line.
   const autoLatest = release?.number == null ? cardRelease(menuItem, selectSection || librarySection) : null;
+  const hasReleaseNumber = release?.number !== null && release?.number !== undefined && release?.number !== '';
   const detailPath = menuWorkId
     ? (isMovieCard ? `/movies/${menuWorkId}` : detailPathFor(selectSection, menuWorkId))
     : null;
@@ -180,11 +180,11 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {(topRight || autoMovieBadge || statusLabel) ? (
+          {(topRight || statusLabel) ? (
             <div className="zord-cover-label absolute top-1.5 end-1.5 flex max-w-[86%] flex-col items-end gap-1 text-end">
-              {(topRight || autoMovieBadge) ? (
+              {topRight ? (
                 <div className="flex items-center gap-1 text-[9.5px] font-black leading-none text-white">
-                  {topRight || autoMovieBadge}
+                  {topRight}
                 </div>
               ) : null}
               {statusLabel ? (
@@ -234,13 +234,13 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {release?.number !== null && release?.number !== undefined && release?.number !== '' ? (
+          {hasReleaseNumber ? (
             <div dir="ltr" className="zord-cover-label absolute bottom-1.5 end-1.5 text-[10px] font-black leading-none">
               {release.unit} {release.number}
             </div>
           ) : null}
 
-          {bottomRight || movieDuration ? (
+          {!hasReleaseNumber && (bottomRight || movieDuration) ? (
             <div className="zord-cover-label absolute bottom-1.5 end-1.5 text-[9.5px] font-black leading-none">
               {bottomRight || movieDuration}
             </div>

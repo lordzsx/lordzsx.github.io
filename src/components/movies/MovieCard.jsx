@@ -54,7 +54,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
         )}
 
         <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 text-[8.5px] font-black leading-none text-white zord-cover-label">
-          <Clapperboard size={9} /> {t('movies.badge')}
+          <Clapperboard size={9} /> Movie
         </span>
 
         {statusKey ? (
@@ -85,7 +85,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
       <div className="px-0.5 pt-1.5">
         <p className="line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{title}</p>
         <p className="mt-0.5 truncate text-[10px] text-muted-foreground/80">
-          {[year, studio, statusKey ? t(statusKey) : ''].filter(Boolean).join(' • ') || t('movies.metaFallback')}
+          {[year, studio].filter(Boolean).join(' • ') || t('movies.metaFallback')}
         </p>
       </div>
     </button>

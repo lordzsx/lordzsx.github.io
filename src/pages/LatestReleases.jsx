@@ -24,7 +24,7 @@ const DESCRIPTIONS = {
   following: { anime: 'latest.desc.following.anime', manga: 'latest.desc.following.manga' },
 };
 
-const ANIME_TYPE_OPTS = [{ value: 'tv', labelKey: 'anime.type.tv' }, { value: 'movie', labelKey: 'anime.type.movie' }, { value: 'ova', labelKey: 'anime.type.ova' }, { value: 'ona', labelKey: 'anime.type.ona' }, { value: 'special', labelKey: 'anime.type.special' }];
+const ANIME_TYPE_OPTS = [{ value: 'tv', label: 'TV' }, { value: 'movie', label: 'Movie' }, { value: 'ova', label: 'OVA' }, { value: 'ona', label: 'ONA' }, { value: 'special', label: 'Special' }];
 const ANIME_STATUS_OPTS = [
   { value: 'airing', labelKey: 'discover.status.airing' },
   { value: 'complete', labelKey: 'discover.status.complete.anime' },

@@ -5,12 +5,9 @@ import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
 import { getFranchise, franchiseKey } from '@/lib/anilistWork';
 import { addItem, getSection, updateItem } from '@/lib/storage';
 import { useLang } from '../../lib/i18n';
+import { normalizeWorkType } from '@/lib/workKind';
 
-const FORMAT_KEYS = ['TV', 'TV_SHORT', 'MOVIE', 'OVA', 'ONA', 'SPECIAL', 'MANGA', 'NOVEL', 'ONE_SHOT'];
-export const formatLabel = (f, t) => (FORMAT_KEYS.includes(f) ? t(`franchise.format.${f}`) : (f || ''));
-// Arabic-only format text persisted into stored library records — never localized (see i18n "never translate" rule for persisted fallbacks).
-const FORMAT_AR_PERSISTED = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
-
+export const formatLabel = (f) => normalizeWorkType({ format: f }, 'anime') || f || '';
 // Tag every part of this franchise that is already in the library with the
 // same franchiseId, derived from AniList's own relation graph (prequel/
 // sequel/side-story edges). This is cheap (no new items added) and safe to
@@ -199,7 +196,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       if (!sel.has(`${e.type}:${e.malId}`) || inLib(e)) continue;
       addItem(e.type, {
         title: e.title, imageUrl: e.cover || '', status: e.type === type && addedStatus === 'مكتمل' ? 'مكتمل' : LATER[e.type],
-        type: FORMAT_AR_PERSISTED[e.format] || e.format || '', malId: e.malId, franchiseId: key, timelineIndex: e.timelineIndex ?? null, notes: '', genre: '',
+        type: normalizeWorkType({ format: e.format }, 'anime') || e.format || '', malId: e.malId, franchiseId: key, timelineIndex: e.timelineIndex ?? null, notes: '', genre: '',
         releaseDate: e.year ? `${e.year}-01-01` : null,
       });
     }

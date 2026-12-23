@@ -18,11 +18,7 @@ import { useLang } from '@/lib/i18n';
 import { releasedEpisodeCount } from '@/lib/episodeCount';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 
-const ANIME_TYPE_KEY = { TV: 'anime.type.tv', MOVIE: 'anime.type.movie', OVA: 'anime.type.ova', ONA: 'anime.type.ona', SPECIAL: 'anime.type.special', TV_SHORT: 'anime.type.tvshort' };
-const formatMeta = (it, t) => {
-  if (!it.type) return '';
-  return ANIME_TYPE_KEY[it.type] ? t(ANIME_TYPE_KEY[it.type]) : it.type;
-};
+const formatMeta = (it) => (it.type || it.format ? typeLabelAr(it) : '');
 const SEASON_KEY = { winter: 'season.winter', spring: 'season.spring', summer: 'season.summer', fall: 'season.fall' };
 const yearSeason = (it, t) => {
   const y = it.year || it.seasonYear || (it.startDate?.year);
@@ -106,7 +102,7 @@ function FeaturedHero({ items }) {
   const showBanner = !!banner && !bannerFailed;
   const inLib = lib.find(l => String(l.malId) === String(it.mal_id));
   const watching = inLib?.status === 'يشاهد حالياً';
-  const meta = [formatMeta(it, t), yearSeason(it, t), epInfo(it, t)].filter(Boolean).join('  •  ');
+  const meta = [formatMeta(it), yearSeason(it, t), epInfo(it, t)].filter(Boolean).join('  •  ');
   const title = getDisplayTitle(it);
   const titleSize = title.length > 90
     ? 'text-[clamp(1.25rem,1.9vw,1.75rem)] leading-[1.14]'

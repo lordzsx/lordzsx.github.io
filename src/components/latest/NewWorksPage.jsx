@@ -84,9 +84,7 @@ export default function NewWorksPage({ mediaType, filter }) {
         badgeKey={`new_${item.workId ?? item.mal_id}`}
         badge={soon
           ? <span className="text-[10px] font-bold text-neon">{t('newWorksPage.comingSoon')}</span>
-          : item.year
-            ? <span className="text-[10px] font-bold text-neon">{item.year}</span>
-            : null}
+          : null}
       />
     );
   };

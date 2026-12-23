@@ -5,7 +5,7 @@ import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
+import { mangaKind, typeLabelAr, normalizeWorkType, KIND_BADGE } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
@@ -399,7 +399,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         if (b?.title) {
           const cover = b.coverImage?.extraLarge || b.coverImage?.large || '';
           setItem({
-            mal_id: Number(id), type: isAnime ? 'TV' : 'Manga',
+            mal_id: Number(id), format: b.format || null,
+            type: isAnime ? (normalizeWorkType({ format: b.format }, 'anime') || 'TV') : 'Manga',
             title: b.title?.english || b.title?.romaji || b.title?.native || '',
             title_english: b.title?.english || null,
             title_romaji: b.title?.romaji || null,
@@ -465,9 +466,10 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     title_japanese: bundle?.title?.native || item.title_japanese,
     title_synonyms: [...new Set([...(item.title_synonyms || []), ...(bundle?.synonyms || [])])],
     countryOfOrigin: bundle?.countryOfOrigin || item.countryOfOrigin || item._country,
+    format: bundle?.format || item.format || null,
     type: bundle?.type === 'MANGA'
       ? (bundle?.countryOfOrigin === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(bundle?.countryOfOrigin) ? 'Manhua' : item.type)
-      : item.type,
+      : (normalizeWorkType({ type: item.type, format: bundle?.format || item.format }, 'anime') || item.type),
   } : item), [item, bundle]);
 
   useEffect(() => {
