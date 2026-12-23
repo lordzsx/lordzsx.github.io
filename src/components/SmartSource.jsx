@@ -928,6 +928,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     }
   }, [media]);
 
+  useEffect(() => () => {
+    try { audioCtxRef.current?.close?.(); } catch { /* already closed */ }
+    audioCtxRef.current = null;
+    gainRef.current = null;
+    boostedRef.current = false;
+  }, []);
+
   const setElementVolume = useCallback((value) => {
     const el = ref.current;
     if (!el) return;
@@ -2499,13 +2506,6 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     setServerError('');
   }, [kind, malId, target]);
 
-  useEffect(() => () => {
-    try { audioCtxRef.current?.close?.(); } catch { /* already closed */ }
-    audioCtxRef.current = null;
-    gainRef.current = null;
-    boostedRef.current = false;
-  }, []);
-
   const saveMangaProgress = useCallback((page, total, chapter) => {
     lastPageRef.current = page;
     if (!malId) return;
@@ -2876,7 +2876,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     return (
       <MangaReader
         pages={reader.pages}
-        genres={[]}
+        malId={malId}
         chapterNumber={reader.chapter?.number ?? ''}
         currentChapter={idx + 1}
         activeChapterIndex={idx + 1}
@@ -2934,7 +2934,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   if (step === 'media' && shownMedia) {
     if (shownMedia.kind === 'pages') {
       return (
-        <MangaReader pages={shownMedia.pages} genres={[]} chapterNumber={chapters[chapterIndex]?.number ?? ''}
+        <MangaReader pages={shownMedia.pages} malId={malId} chapterNumber={chapters[chapterIndex]?.number ?? ''}
           currentChapter={chapterIndex + 1} chapters={chapters.map((c, i) => ({ key: i, number: c.number ?? '', title: c.label }))}
           onSelectChapter={(i) => loadChapter(chapters[i], i)}
           onNextChapter={chapterIndex + 1 < chapters.length ? () => loadChapter(chapters[chapterIndex + 1], chapterIndex + 1) : undefined}

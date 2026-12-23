@@ -537,12 +537,8 @@ export default function VideoPlayer({
 
   // ── Completion: ending/credits window (≥ 92 %, or last 90 s) ──────────────
   const markWatched = useCallback((ep) => {
-    setWatchedEps(prev => {
-      if (prev.includes(ep)) return prev;
-      const merged = [...prev, ep];
-      saveW(malId, merged);
-      return merged;
-    });
+    const watched = loadW(malId);
+    if (!watched.includes(Number(ep))) saveW(malId, [...watched, Number(ep)]);
   }, [malId]);
 
   const finishEpisode = useCallback((ep) => {

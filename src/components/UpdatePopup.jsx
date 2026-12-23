@@ -38,8 +38,11 @@ export default function UpdatePopup() {
     setOpen(false);
   };
 
+  // Lock the page only while the notes are really on screen: on a login page
+  // or behind the player the popup is hidden and scrolling must keep working.
+  const visible = open && !!update && !onAuthPage && !playerOpen;
   useEffect(() => {
-    if (!open) return undefined;
+    if (!visible) return undefined;
     const onKey = (event) => { if (event.key === 'Escape') close(); };
     const previous = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -48,9 +51,9 @@ export default function UpdatePopup() {
       document.body.style.overflow = previous;
       window.removeEventListener('keydown', onKey);
     };
-  }, [open]);
+  }, [visible]);
 
-  if (!open || !update || onAuthPage || playerOpen) return null;
+  if (!visible) return null;
 
   return (
     <motion.div

@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye } from 'lucide-react';
 import { addItem, toggleFavorite, getSection, useLibraryVersion } from '../lib/storage';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const ANIME_ACTIONS = [
   { value: 'يُشاهد حالياً', label: 'يُشاهد حالياً', icon: Eye, color: 'border-blue-400/40 text-blue-300 hover:bg-blue-400/10' },

@@ -262,7 +262,7 @@ export default function PosterCard({
                 {t(autoLatest.isTotal
                   ? (autoLatest.kind === 'manga' ? 'poster.chapters' : 'poster.episodes')
                   : (autoLatest.kind === 'manga' ? 'poster.latestChapter' : 'poster.latestEpisode'))}
-                <span dir="ltr" className="tabular-nums"> {autoLatest.number}</span>
+                {' '}<span dir="ltr" className="tabular-nums">{autoLatest.number}</span>
               </p>
             ) : null}
             {release?.date ? (

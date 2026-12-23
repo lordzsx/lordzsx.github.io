@@ -1911,6 +1911,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           loading={readerLoading}
           error={readerError}
           externalUrl={readerExternal}
+          malId={String(id)}
           workTitle={getDisplayTitle(titleItem)}
           chapterTitle={chapterTitle}
           totalChapters={readingList.length}

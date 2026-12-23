@@ -11,6 +11,37 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.26.1',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح عاجل لأعطال كانت توقف الصفحة الرئيسية وقارئ المانجا والمشغل.',
+      en: 'Urgent fixes for crashes in the home page, the manga reader and the player.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['لم يعد الموقع يحمّل صورة شاشة البداية المحذوفة عند كل فتح.'],
+      en: ['The image of the removed launch screen is no longer downloaded on every visit.'],
+    },
+    fixes: {
+      ar: [
+        'عادت الصفحة الرئيسية للعمل بعد أن كانت تعرض رسالة خطأ.',
+        'قارئ المانجا يفتح الفصول من جديد.',
+        'إغلاق المشغل أو القارئ لم يعد يسبب خطأ في الصفحة.',
+        'الحلقة المكتملة في المشغل تُسجَّل كمشاهدة.',
+        'صفحة الدخول لم تعد تتجمد عن التمرير عند وجود تحديث جديد.',
+      ],
+      en: [
+        'The home page works again instead of showing an error.',
+        'The manga reader opens chapters again.',
+        'Closing the player or reader no longer breaks the page.',
+        'Finishing an episode in the player marks it as watched.',
+        'The login page no longer stops scrolling when an update is pending.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.26.0',
     date: '2026-12-19',
     status: 'published',

@@ -103,7 +103,6 @@ function AuthPages() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const { pathname } = useLocation();
   const devPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview');
-  console.log('[zord dev] AuthPages', { devPreview, isAuthenticated, isLoadingAuth, pathname, search: window.location.search });
   if (devPreview) {
     const dest = new URLSearchParams(window.location.search).get('from_url') || '/';
     return <Navigate to={dest} replace />;
@@ -226,7 +225,6 @@ const AuthenticatedApp = () => {
   // Handle authentication errors (skipped by the dev-only preview shortcut;
   // production builds cannot set devPreview to true).
   const devPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview');
-  console.log('[zord dev] App', { devPreview, authError, isLoadingAuth, pathname, search: window.location.search });
   if (authError && !devPreview) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;

@@ -260,6 +260,8 @@ export default function MangaReader({
   loading = false,
   error = null,
   externalUrl = null,        // official page for a chapter that only exists as a link
+  malId = '',                // work ids, only used to label error reports
+  workKey = '',
   chapterNumber = '',
   lastChapterNumber = '',
   currentChapter,            // 1-based position in the reading list

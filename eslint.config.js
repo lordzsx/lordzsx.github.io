@@ -5,6 +5,8 @@ import pluginReactHooks from "eslint-plugin-react-hooks";
 import pluginUnusedImports from "eslint-plugin-unused-imports";
 
 export default [
+  // Built output: thousands of minified files, never linted.
+  { ignores: ["assets/**", "dist/**"] },
   {
     files: [
       "src/components/**/*.{js,mjs,cjs,jsx}",
@@ -15,7 +17,7 @@ export default [
     ...pluginJs.configs.recommended,
     ...pluginReact.configs.flat.recommended,
     languageOptions: {
-      globals: globals.browser,
+      globals: { ...globals.browser, __APP_BUILD__: "readonly" },
       parserOptions: {
         ecmaVersion: 2022,
         sourceType: "module",
@@ -35,6 +37,7 @@ export default [
       "unused-imports": pluginUnusedImports,
     },
     rules: {
+      "no-undef": "error",
       "no-unused-vars": "off",
       "react/jsx-uses-vars": "error",
       "react/jsx-uses-react": "error",
@@ -57,5 +60,17 @@ export default [
       ],
       "react-hooks/rules-of-hooks": "error",
     },
+  },
+  {
+    // A name that is used but never defined or imported passes the build and
+    // then crashes the page in the browser, so it is an error everywhere.
+    files: ["src/**/*.{js,jsx}"],
+    ignores: ["src/**/*.test.js"],
+    languageOptions: {
+      globals: { ...globals.browser, __APP_BUILD__: "readonly" },
+      parserOptions: { ecmaVersion: 2022, sourceType: "module", ecmaFeatures: { jsx: true } },
+    },
+    plugins: { "react-hooks": pluginReactHooks },
+    rules: { "no-undef": "error" },
   },
 ];
