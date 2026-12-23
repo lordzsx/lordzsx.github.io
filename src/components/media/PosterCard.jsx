@@ -64,6 +64,7 @@ export default function PosterCard({
     ? movieRuntime(selectItem.duration, lang)
     : '';
   const autoMovieBadge = isMovieCard ? t('movies.badge') : null;
+  const menuItem = contextItem || selectItem;
   const airingStatus = useMemo(() => resolveWorkStatus({
     type: cardSection === 'manga' ? 'manga' : 'anime',
     item: menuItem,
@@ -79,7 +80,6 @@ export default function PosterCard({
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
 
-  const menuItem = contextItem || selectItem;
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
   // Cards outside Latest have no explicit release prop. Derive the latest
   // chapter/episode (or total count) so every page ends with the same line.
