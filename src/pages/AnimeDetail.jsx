@@ -4,7 +4,7 @@ import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
@@ -1198,12 +1198,17 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     </div>
   );
 
-  if (blocked) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
-      <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
-      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
-    </div>
-  );
+  if (blocked) {
+    // The app restores the last route on a cold launch. If that work is now
+    // hidden, opening the app on this dead-end screen is a bug — go home.
+    if (location.state?.restoredRoute) return <Navigate to="/" replace />;
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
+        <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
+        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
+      </div>
+    );
+  }
 
   if (!item) return (
     <div className="min-h-screen flex flex-col items-center justify-center gap-4" dir={dir}>

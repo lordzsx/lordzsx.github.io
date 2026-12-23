@@ -139,7 +139,11 @@ function StartPage() {
       if (pathname !== '/') return;
       const last = restorableRoute(localStorage.getItem(LAST_ROUTE_KEY));
       if (last && last !== '/') {
-        navigate(last, { replace: true });
+        // A restored work can now be blocked by content settings (for example
+        // an adult work opened while the session unlock was active). Mark the
+        // navigation so the detail page can send the user home instead of
+        // opening every launch on a dead "hidden work" screen.
+        navigate(last, { replace: true, state: { restoredRoute: true } });
         return;
       }
       const start = JSON.parse(localStorage.getItem('zord_appearance') || '{}').startPage;
