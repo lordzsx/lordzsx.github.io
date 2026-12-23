@@ -326,7 +326,7 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 @keyframes zord-page-in {
   from { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(3px); }
   60% { opacity: 1; filter: blur(0.4px); }
-  to { opacity: 1; transform: none; filter: blur(0); }
+  to { opacity: 1; transform: none; filter: none; }
 }
 .page-enter {
   animation: zord-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
