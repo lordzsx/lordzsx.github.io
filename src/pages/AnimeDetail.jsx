@@ -1153,33 +1153,46 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   ), [isAnime, episodeTotal, bundle, item?.status, seasonNumber, hasSequel]);
 
   if (loading) return (
-    <div className="min-h-dvh pb-28 lg:pb-10">
+    <div className="min-h-dvh pb-28 lg:pb-10" role="status" aria-live="polite">
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-white/[0.03] animate-pulse" />
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-5" dir={dir}>
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(220,20,60,0.11),transparent_62%)]" />
+        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-8 pb-5" dir={dir}>
+          <button onClick={() => navigate(-1)}
+            className="mb-5 inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-white/75 active:scale-95">
+            <ArrowRight size={14} className={dir === 'rtl' ? '' : 'rotate-180'} /> {t('animeDetail.back')}
+          </button>
+          <div className="flex flex-col items-center text-center py-5">
+            <div className="relative h-12 w-12 mb-3">
+              <div className="absolute inset-0 rounded-full border-2 border-white/10" />
+              <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin" />
+              <div className="absolute inset-[9px] rounded-full bg-primary/15" />
+            </div>
+            <p className="text-sm font-black text-white">{t('animeDetail.loading')}</p>
+            <p className="mt-1 text-[11px] font-medium text-white/45">{t('animeDetail.loadingHint')}</p>
+          </div>
           <div className="flex gap-4 items-start mb-4">
-            <div className="w-[140px] flex-shrink-0 rounded-2xl bg-white/[0.09] animate-pulse" style={{ aspectRatio: '2/3' }} />
+            <div className="w-[140px] flex-shrink-0 rounded-2xl bg-white/[0.10] animate-pulse" style={{ aspectRatio: '2/3' }} />
             <div className="flex-1 min-w-0 pt-1 space-y-2.5">
-              <div className="h-5 w-3/4 rounded bg-white/[0.09] animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-white/[0.07] animate-pulse" />
-              <div className="h-6 w-24 rounded-full bg-white/[0.07] animate-pulse" />
-              <div className="h-9 w-full rounded-xl bg-white/[0.09] animate-pulse" />
+              <div className="h-5 w-3/4 rounded bg-white/[0.12] animate-pulse" />
+              <div className="h-3 w-1/2 rounded bg-white/[0.09] animate-pulse" />
+              <div className="h-6 w-24 rounded-full bg-white/[0.09] animate-pulse" />
+              <div className="h-9 w-full rounded-xl bg-white/[0.12] animate-pulse" />
               <div className="flex gap-2">
-                <div className="h-9 flex-1 rounded-xl bg-white/[0.07] animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-white/[0.07] animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-white/[0.07] animate-pulse" />
+                <div className="h-9 flex-1 rounded-xl bg-white/[0.09] animate-pulse" />
+                <div className="h-9 w-11 rounded-xl bg-white/[0.09] animate-pulse" />
+                <div className="h-9 w-11 rounded-xl bg-white/[0.09] animate-pulse" />
               </div>
             </div>
           </div>
         </div>
       </div>
       <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
-        <div className="h-12 rounded-2xl bg-white/[0.05] animate-pulse mb-5" />
+        <div className="h-12 rounded-2xl bg-white/[0.07] animate-pulse mb-5" />
         <div className="space-y-2">
-          <div className="h-3 w-24 rounded bg-white/[0.07] animate-pulse" />
-          <div className="h-3 w-full rounded bg-white/[0.05] animate-pulse" />
-          <div className="h-3 w-11/12 rounded bg-white/[0.05] animate-pulse" />
-          <div className="h-3 w-10/12 rounded bg-white/[0.05] animate-pulse" />
+          <div className="h-3 w-24 rounded bg-white/[0.09] animate-pulse" />
+          <div className="h-3 w-full rounded bg-white/[0.07] animate-pulse" />
+          <div className="h-3 w-11/12 rounded bg-white/[0.07] animate-pulse" />
+          <div className="h-3 w-10/12 rounded bg-white/[0.07] animate-pulse" />
         </div>
       </div>
     </div>

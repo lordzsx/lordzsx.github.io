@@ -968,6 +968,8 @@ export const STRINGS = {
     // data; they are translated in place (statusLabel/demoLabel helpers)
     // and are NOT listed as separate matching keys here.
     'animeDetail.back': 'رجوع',
+    'animeDetail.loading': 'جارٍ تحميل بيانات العمل…',
+    'animeDetail.loadingHint': 'لحظات قليلة ثم تظهر كل التفاصيل',
     'animeDetail.retry': 'إعادة المحاولة',
     'animeDetail.copied': 'تم النسخ',
     'animeDetail.chapterWord': 'الفصل',
@@ -2988,6 +2990,8 @@ export const STRINGS = {
 
     // AnimeDetail page
     'animeDetail.back': 'Back',
+    'animeDetail.loading': 'Loading work details…',
+    'animeDetail.loadingHint': 'A moment while we fetch everything',
     'animeDetail.retry': 'Retry',
     'animeDetail.copied': 'Copied',
     'animeDetail.chapterWord': 'Chapter',

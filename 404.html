@@ -24,11 +24,49 @@
     <title>My Zord</title>
     <style>
       html, body, #root { background-color: #000000 !important; margin: 0; padding: 0; }
+      #boot-fallback {
+        position: fixed; inset: 0; z-index: 400;
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        gap: 14px; background: #000; color: #fff;
+        font-family: Cairo, system-ui, -apple-system, sans-serif;
+        padding: 24px; text-align: center;
+      }
+      #boot-fallback .boot-ring {
+        width: 54px; height: 54px; border-radius: 999px;
+        border: 2px solid rgba(255,255,255,.12); border-top-color: #dc143c;
+        box-shadow: 0 0 28px rgba(220,20,60,.25);
+        animation: boot-spin .9s linear infinite;
+      }
+      #boot-fallback .boot-word { font-size: 19px; font-weight: 900; letter-spacing: .22em; }
+      #boot-fallback .boot-word span { color: #dc143c; }
+      #boot-fallback .boot-sub { font-size: 10px; font-weight: 800; letter-spacing: .28em; color: rgba(255,255,255,.42); }
+      #boot-fallback .boot-slow {
+        margin-top: 6px; font-size: 11px; color: rgba(255,255,255,.55);
+        text-decoration: underline; text-underline-offset: 3px;
+        opacity: 0; animation: boot-fade .25s ease 8s forwards;
+      }
+      @keyframes boot-spin { to { transform: rotate(360deg); } }
+      @keyframes boot-fade { to { opacity: 1; } }
+      @media (prefers-reduced-motion: reduce) {
+        #boot-fallback .boot-ring { animation-duration: 2.4s; }
+      }
     </style>
-    <script type="module" crossorigin src="/assets/index-wmEHWsLd.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-EKU3DKNy.css">
+    <script type="module" crossorigin src="/assets/index-Jn9xsGbk.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DLXguDik.css">
   </head>
   <body style="background:#000000;margin:0">
-    <div id="root" style="background:#000000"></div>
+    <div id="root" style="background:#000000">
+      <div id="boot-fallback" role="status" aria-live="polite">
+        <div class="boot-ring"></div>
+        <div class="boot-word">MY <span>ZORD</span></div>
+        <div class="boot-sub">LOADING…</div>
+        <a class="boot-slow" href="/">تعذر التحميل؟ أعد المحاولة</a>
+      </div>
+    </div>
+    <noscript>
+      <div style="position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Cairo,system-ui,sans-serif;padding:24px;text-align:center">
+        يحتاج My Zord إلى JavaScript للتشغيل. / My Zord needs JavaScript to run.
+      </div>
+    </noscript>
   </body>
 </html>
