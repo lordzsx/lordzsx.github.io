@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Megaphone, Loader2 } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
-import { buildChannelMessage, buildWhatsAppMessage } from '@/lib/channelMessages';
+import { buildChannelMessage } from '@/lib/channelMessages';
+import { buildAnnouncementPost } from '@/lib/whatsappFormat';
 import { useLang } from '../../lib/i18n';
 
 /** Admin-only: post one formatted announcement to the selected channels. */
@@ -28,7 +29,7 @@ export default function AnnouncePanel() {
   const [channels, setChannels] = useState(() => CHANNELS.map((c) => c.id));
   const lines = body.split('\n').map(l => l.trim()).filter(Boolean);
   const preview = buildChannelMessage({ kind, title: title.trim(), lines });
-  const waPreview = buildWhatsAppMessage({ kind, title: title.trim(), lines, spoiler });
+  const waPreview = buildAnnouncementPost({ kind, title: title.trim(), lines, spoiler });
   const toggleChannel = (id) => setChannels((prev) => (
     prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
   ));

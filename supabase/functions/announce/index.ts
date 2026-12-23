@@ -4,9 +4,11 @@
 // POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[],
 //        image_url?: string (https, attached as the WhatsApp post's poster/
 //        cover image), spoiler?: boolean (adds a spoiler warning line before
-//        the details in the WhatsApp caption) }
+//        the details in the WhatsApp caption), channels?: string[] (any of
+//        'telegram', 'discord', 'whatsapp'; all of them when left out) }
 // Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { buildAnnouncementPost, sendWhatsAppPost } from "./whatsappFormat.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -44,59 +46,6 @@ async function secrets() {
   };
 }
 
-async function postWhatsAppChannel(apiBase: string, token: string, channelId: string, text: string) {
-  if (!token || !channelId) return false;
-  try {
-    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/text`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ to: channelId, body: text }),
-    });
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
-// Same channel, but with an attached poster/cover image and the text as its
-// caption (Whapi.Cloud's image-message shape: { to, media: <url>, caption }).
-async function postWhatsAppChannelImage(apiBase: string, token: string, channelId: string, imageUrl: string, caption: string) {
-  if (!token || !channelId) return false;
-  try {
-    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/image`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ to: channelId, media: imageUrl, caption }),
-    });
-    return r.ok;
-  } catch {
-    return false;
-  }
-}
-
-const WA_HASHTAGS: Record<string, string> = { update: "#تحديث", news: "#خبر", problem: "#تنبيه", fixed: "#إصلاح" };
-
-// WhatsApp-channel caption styled after "Anime Spotlight"-type anime/manga
-// channels: a short bold headline led by a prominent emoji (WhatsApp bolds
-// with single asterisks, not Discord/Telegram's conventions), an optional
-// spoiler warning placed before any sensitive details, bullet lines, then a
-// link and hashtags at the very end. Kept as its own builder — mirrors
-// src/lib/channelMessages.js's buildWhatsAppMessage, duplicated here since
-// this edge function runs in Deno and can't import the app's src/ modules.
-function buildWhatsAppCaption(kind: string, title: string, lines: string[], spoiler: boolean) {
-  const K = KINDS[kind];
-  return [
-    `${K.icon} *${title}*`,
-    "",
-    ...(spoiler ? ["⚠️ تحذير حرق (سبويلر) — تابع فقط إن كنت لا تمانع معرفة التفاصيل", ""] : []),
-    ...lines.map((l) => `▪ ${l}`),
-    "",
-    `🔗 ${SITE}`,
-    "",
-    `${WA_HASHTAGS[kind] || WA_HASHTAGS.news} #My_Zord`,
-  ].join("\n");
-}
-
 async function callerIsAdmin(auth: string | null) {
   const token = (auth || "").replace(/^Bearer\s+/i, "");
   const u = await fetch(`${URL_}/auth/v1/user`, { headers: { apikey: SRK, Authorization: `Bearer ${token}` } });
@@ -126,31 +75,33 @@ Deno.serve(async (req) => {
   const rawImageUrl = String(body?.image_url || "").trim().slice(0, 600);
   const imageUrl = /^https:\/\/.+/.test(rawImageUrl) ? rawImageUrl : "";
 
+  const wanted = (id: string) => !Array.isArray(body?.channels) || body.channels.includes(id);
+
   const s = await secrets();
   const K = KINDS[kind];
   const head = `${K.label} • ${title}`;
   const text = lines.map((l: string) => `• ${l}`).join("\n");
 
   let discord = false, telegram = false, whatsapp = false;
-  if (s.discord) {
+  if (s.discord && wanted("discord")) {
     const r = await fetch(s.discord, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       username: "My Zord", avatar_url: `${SITE}/icon-512-v2.png`,
       embeds: [{ title: head, url: SITE, color: K.color, description: text || undefined, thumbnail: { url: `${SITE}/icon-512-v2.png` }, footer: { text: "My Zord • القناة الرسمية" }, timestamp: new Date().toISOString() }],
     }) });
     discord = r.ok;
   }
-  if (s.tgToken && s.tgChat) {
+  if (s.tgToken && s.tgChat && wanted("telegram")) {
     const r = await fetch(`https://api.telegram.org/bot${s.tgToken}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
       chat_id: s.tgChat, parse_mode: "HTML", disable_web_page_preview: true,
       text: `${K.icon} <b>${esc(K.label)}</b>\n\n<b>${esc(title)}</b>${text ? `\n\n${esc(text)}` : ""}\n\n<a href="${SITE}">افتح My Zord</a>\n\n#${K.tag} #MyZord`,
     }) });
     telegram = r.ok;
   }
-  if (s.waToken && s.waChannel) {
-    const waCaption = buildWhatsAppCaption(kind, title, lines, spoiler);
-    whatsapp = imageUrl
-      ? await postWhatsAppChannelImage(s.waApiBase, s.waToken, s.waChannel, imageUrl, waCaption)
-      : await postWhatsAppChannel(s.waApiBase, s.waToken, s.waChannel, waCaption);
+  if (s.waToken && s.waChannel && wanted("whatsapp")) {
+    const text = buildAnnouncementPost({ kind, title, lines, spoiler }, SITE);
+    const sent = await sendWhatsAppPost({ apiBase: s.waApiBase, token: s.waToken, channelId: s.waChannel, text, imageUrl });
+    if (sent.error) console.warn("whatsapp", sent.error);
+    whatsapp = sent.ok;
   }
   await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
   return json({ ok: discord || telegram || whatsapp, discord, telegram, whatsapp });

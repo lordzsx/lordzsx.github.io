@@ -27,6 +27,7 @@
 //  - Only RELEASING-status media are posted as new episodes/chapters.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { buildAnnouncementPost, buildNewsPost, sendWhatsAppPost } from "./whatsappFormat.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
@@ -35,6 +36,8 @@ const MAX_MANGA_POSTS = 15;
 const MAX_NEWS_POSTS = 8;
 const NEWS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 const NEWS_LOOKUP_BATCH = 25;
+// The platform stops a run after about 150 s; the rest waits for the next one.
+const NEWS_TIME_BUDGET_MS = 90 * 1000;
 const FETCH_TIMEOUT_MS = 10000;
 const COLORS = { anime: 0x8b5cf6, manga: 0xdc2626, manhwa: 0x2563eb, manhua: 0xd97706, notify: 0xdc2626 };
 const KIND_AR: Record<string, string> = { anime: "أنمي", manga: "مانجا", manhwa: "مانهوا", manhua: "مانها", news: "خبر" };
@@ -228,21 +231,20 @@ async function newsToPost(dry: boolean) {
     .sort((a, b) => String(a.published_at || "").localeCompare(String(b.published_at || ""))); // oldest first
 }
 
-async function postWhatsApp(token: string, channelId: string, text: string, apiBase = "https://gate.whapi.cloud") {
-  if (!token || !channelId) return false;
-  try {
-    const r = await fetch(`${apiBase.replace(/\/$/, "")}/messages/text`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ to: channelId, body: text }),
-    });
-    return r.ok;
-  } catch {
-    return false;
-  }
+async function postWhatsApp(text: string, imageUrl = "") {
+  const result = await sendWhatsAppPost({
+    apiBase: await secret("WHATSAPP_API_BASE", "whatsapp_api_base"),
+    token: await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"),
+    channelId: await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"),
+    text,
+    imageUrl,
+  });
+  if (result.error) console.warn("whatsapp", result.error);
+  return result;
 }
 
 Deno.serve(async (req) => {
+  const startedAt = Date.now();
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
   const cron = await secret("CRON_SECRET", "cron_secret");
   const given = req.headers.get("x-cron-secret") || "";
@@ -269,12 +271,7 @@ Deno.serve(async (req) => {
     const text = lines.map((l: string) => `• ${l}`).join("\n").slice(0, 3800);
     const d = await postDiscord(hooks.notify, { title, url: SITE, color: COLORS.notify, description: text, thumbnail: { url: `${SITE}/icon-512.png` }, footer: { text: "My Zord • التحديثات" }, timestamp: new Date().toISOString() });
     const t = await postTelegram(tg.token, tg.chat, undefined, `📢 <b>تحديث</b>\n\n<b>${esc(title)}</b>\n\n${esc(text)}\n\n${SITE}\n\n#تحديث #MyZord`);
-    const wa = await postWhatsApp(
-      await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"),
-      await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"),
-      `📢 *تحديث My Zord*\n\n*${title}*\n\n${text}\n\n${SITE}`,
-      (await secret("WHATSAPP_API_BASE", "whatsapp_api_base")) || undefined,
-    );
+    const wa = (await postWhatsApp(buildAnnouncementPost({ kind: "update", title, lines }, SITE))).ok;
     return json({ ok: d || t || wa, discord: d, telegram: t, whatsapp: wa });
   }
 
@@ -283,7 +280,7 @@ Deno.serve(async (req) => {
     ok: true,
     anime: { found: 0, new: 0, sent: 0 },
     manga: { found: 0, new: 0, sent: 0, error: null },
-    news: { found: 0, sent: 0, error: null },
+    news: { found: 0, sent: 0, whatsapp: 0, whatsapp_images: 0, error: null },
     channels: { discord_anime: !!hooks.anime, discord_manga: !!hooks.manga, discord_notify: !!hooks.notify, telegram_bot: !!tg.token, telegram_channel: !!tg.chat },
   };
 
@@ -337,12 +334,13 @@ Deno.serve(async (req) => {
     await new Promise((r) => setTimeout(r, 400));
   }
 
-  // ── News (Telegram only) ──
+  // ── News (Telegram, then Discord and WhatsApp) ──
   let news: any[] = [];
   try { news = await newsToPost(dry); } catch (e) { report.news.error = String(e); }
   report.news.found = news.length;
   if (dry) report.news.sample = news.slice(0, 3).map((a) => a.headline);
   for (const a of dry ? [] : news.slice(0, MAX_NEWS_POSTS)) {
+    if (Date.now() - startedAt > NEWS_TIME_BUDGET_MS) break;
     // Claim the URL first so a parallel run can never post it twice
     const { error } = await SB.from("news_posts").insert({ url: a.source_url, posted: false });
     if (error) continue;
@@ -351,10 +349,15 @@ Deno.serve(async (req) => {
     const caption = `📰 <b>خبر${esc(cat)}</b>\n\n<b>${esc(a.headline)}</b>\n\n${esc(summary)}\n\n${a.work?.malId ? `<a href="${SITE}/discover/${a.work.type}/${a.work.malId}">${esc(a.work.title)}</a> • ` : ""}<a href="${esc(a.source_url)}">${esc(a.source_name || "المصدر")}</a>\n\n#خبر #MyZord`;
     const ok = await postTelegram(tg.token, tg.chat, a.image_url, caption);
     if (ok) { try { await postDiscord(hooks.notify, { title: a.headline, url: a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url, color: COLORS.notify, description: summary, image: { url: a.image_url }, footer: { text: `My Zord • ${a.category}` } }); } catch { /* ignore */ } }
-    if (ok) { try { await postWhatsApp(await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"), await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"), `📰 *${a.headline}*\n\n${summary}\n\n${a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url}`, (await secret("WHATSAPP_API_BASE", "whatsapp_api_base")) || undefined); } catch { /* ignore */ } }
+    if (ok) {
+      const wa = await postWhatsApp(buildNewsPost(a, SITE), a.image_url);
+      if (wa.ok) report.news.whatsapp++;
+      if (wa.ok && wa.image) report.news.whatsapp_images++;
+    }
     await SB.from("news_posts").update({ posted: ok, posted_at: new Date().toISOString() }).eq("url", a.source_url);
     if (ok) report.news.sent++;
     await new Promise((r) => setTimeout(r, 400));
   }
+  if (!dry) console.log("news", JSON.stringify(report.news));
   return json(report);
 });
