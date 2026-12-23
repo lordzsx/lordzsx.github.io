@@ -33,6 +33,8 @@ const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
 const WINDOW_SEC = 40 * 60;
 const MAX_MANGA_POSTS = 15;
 const MAX_NEWS_POSTS = 8;
+const NEWS_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+const NEWS_LOOKUP_BATCH = 25;
 const FETCH_TIMEOUT_MS = 10000;
 const COLORS = { anime: 0x8b5cf6, manga: 0xdc2626, manhwa: 0x2563eb, manhua: 0xd97706, notify: 0xdc2626 };
 const KIND_AR: Record<string, string> = { anime: "أنمي", manga: "مانجا", manhwa: "مانهوا", manhua: "مانها", news: "خبر" };
@@ -196,9 +198,14 @@ async function newsToPost(dry: boolean) {
   const articles: any[] = ((await r.json())?.articles || []).filter((a: any) => a?.source_url && a?.headline && a?.image_url && (a.category === "أنمي" || a.category === "مانغا"));
   if (!articles.length) return [];
   const urls = articles.map((a) => a.source_url);
-  const { data: seen, error } = await SB.from("news_posts").select("url").in("url", urls);
-  if (error) throw new Error(`news_posts: ${error.message}`);
-  const seenSet = new Set((seen || []).map((x: any) => x.url));
+  // The URLs travel in the request's query string, so look them up in small
+  // batches: the whole feed at once is too long and the request is rejected.
+  const seenSet = new Set<string>();
+  for (let i = 0; i < urls.length; i += NEWS_LOOKUP_BATCH) {
+    const { data: seen, error } = await SB.from("news_posts").select("url").in("url", urls.slice(i, i + NEWS_LOOKUP_BATCH));
+    if (error) throw new Error(`news_posts: ${error.message}`);
+    for (const row of seen || []) seenSet.add(row.url);
+  }
   // First run ever: mark the whole current feed as seen so the channel is not
   // flooded with old articles — only articles that appear after today get posted.
   const { count } = await SB.from("news_posts").select("url", { count: "exact", head: true });
@@ -206,8 +213,18 @@ async function newsToPost(dry: boolean) {
     if (!dry) await SB.from("news_posts").upsert(urls.map((url) => ({ url, posted: false })), { onConflict: "url", ignoreDuplicates: true });
     return [];
   }
-  return articles
-    .filter((a) => !seenSet.has(a.source_url))
+  // After an outage, mark old unseen articles as seen instead of flooding the
+  // channels with them; only the last day's news is posted.
+  const unseen = articles.filter((a) => !seenSet.has(a.source_url));
+  const cutoff = Date.now() - NEWS_MAX_AGE_MS;
+  const isStale = (a: any) => Date.parse(a.published_at || "") < cutoff;
+  const stale = unseen.filter(isStale);
+  if (stale.length && !dry) {
+    const { error } = await SB.from("news_posts").upsert(stale.map((a) => ({ url: a.source_url, posted: false })), { onConflict: "url", ignoreDuplicates: true });
+    if (error) throw new Error(`news_posts: ${error.message}`);
+  }
+  return unseen
+    .filter((a) => !isStale(a))
     .sort((a, b) => String(a.published_at || "").localeCompare(String(b.published_at || ""))); // oldest first
 }
 
