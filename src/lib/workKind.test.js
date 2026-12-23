@@ -24,3 +24,9 @@ test('manga kinds remain English and distinct', () => {
   assert.equal(normalizeWorkType({ type: 'مانها' }, 'manga'), 'Manhua');
   assert.equal(normalizeWorkType({ type: 'manga' }, 'manga'), 'Manga');
 });
+
+test('Arabic types saved by older versions keep an English label', () => {
+  assert.equal(normalizeWorkType({ type: 'خاص' }), 'Special');
+  assert.equal(normalizeWorkType({ type: 'مسلسل قصير' }), 'TV Short');
+  assert.equal(normalizeWorkType({ type: 'فيلم' }), 'Movie');
+});

@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, cloneElement, isValidElement } from 'react';
 import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
@@ -39,11 +39,15 @@ function subSizeLabel(sz, t) {
   return map[sz] || sz;
 }
 
-function ToggleSwitch({ value, onChange }) {
+function ToggleSwitch({ value, onChange, label }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={!!value}
+      aria-label={label}
       onClick={() => onChange(!value)}
-      className={`w-12 h-6 rounded-full transition-colors relative ${value ? 'bg-primary/70' : 'bg-muted/50'}`}
+      className={`before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] w-12 h-6 rounded-full transition-colors relative ${value ? 'bg-primary/70' : 'bg-muted/50'}`}
     >
       <div className={`w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-all ${value ? 'right-0.5' : 'left-0.5'}`} />
     </button>
@@ -64,7 +68,10 @@ function SettingRow({ icon, label, sub, children, stack = false }) {
           {sub && <p className="text-[10.5px] leading-snug text-muted-foreground">{sub}</p>}
         </div>
       </div>
-      <div className={stack ? '' : 'flex-shrink-0'}>{children}</div>
+      {/* The switch has no text of its own: it is announced by the row's label. */}
+      <div className={stack ? '' : 'flex-shrink-0'}>
+        {isValidElement(children) && children.type === ToggleSwitch ? cloneElement(children, { label }) : children}
+      </div>
     </div>
   );
 }
@@ -74,7 +81,7 @@ function Segmented({ options, value, onChange }) {
     <div className="flex rounded-xl p-0.5 bg-muted/30 border border-border/40">
       {options.map(o => (
         <button key={o.id} onClick={() => onChange(o.id)}
-          className={`flex-1 px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all whitespace-nowrap ${value === o.id ? 'bg-neon text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
+          className={`min-h-9 flex-1 px-3 py-1.5 rounded-[10px] text-xs font-bold transition-all whitespace-nowrap ${value === o.id ? 'bg-neon text-primary-foreground shadow' : 'text-muted-foreground hover:text-foreground'}`}>
           {o.label}
         </button>
       ))}
@@ -560,7 +567,7 @@ export default function Settings() {
               const label = { '#ffffff': t('settings.subtitleColor.white'), '#ffff00': t('settings.subtitleColor.yellow'), '#39FF14': t('settings.subtitleColor.green') }[value];
               return (
                 <button key={value} onClick={() => { setSubtitleColor(value); savePref('subColor', value); }}
-                  className={`w-7 h-7 rounded-full border-2 transition-all ${subtitleColor === value ? 'border-neon scale-110' : 'border-border/40'}`}
+                  className={`w-8 h-8 rounded-full border-2 transition-all ${subtitleColor === value ? 'border-neon scale-110' : 'border-border/40'}`}
                   style={{ background: value }} title={label} aria-label={label} />
               );
             })}
@@ -581,7 +588,7 @@ export default function Settings() {
               const label = { '#000000': t('settings.mangaBg.amoled'), '#1c1c1e': t('settings.mangaBg.dark'), '#f2f2f2': t('settings.mangaBg.light') }[value];
               return (
                 <button key={value} onClick={() => { setMangaBg(value); savePref('mangaBg', value); }}
-                  className={`w-7 h-7 rounded-full border-2 transition-all ${mangaBg === value ? 'border-neon scale-110' : 'border-border/40'}`}
+                  className={`w-8 h-8 rounded-full border-2 transition-all ${mangaBg === value ? 'border-neon scale-110' : 'border-border/40'}`}
                   style={{ background: value }} title={label} aria-label={label} />
               );
             })}

@@ -43,7 +43,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
                     {progress}
                   </span>
                 </div>
-                <p className="mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
+                <p className="zord-title mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
                 <span className="mt-1.5 flex items-center gap-2">
                   <span className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
                     <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct)}%`, background: isEpisode ? '#7c3aed' : '#DC143C' }} />

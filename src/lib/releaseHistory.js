@@ -11,6 +11,49 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.26.2',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'تحسينات للمشغل والبطاقات والصفحة الرئيسية على الجوال.',
+      en: 'Player, card and home page improvements, mostly on phones.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'أسماء الأعمال في البطاقات والصفحة الرئيسية تصطف مع جهة الصفحة بدل أن تنفصل عن باقي البطاقة.',
+        'العمل المميز في الصفحة الرئيسية يظهر مع أزراره كاملة على شاشة الجوال.',
+        'أزرار أكبر للمس: المفضلة وتخطي المقدمة وخيارات الإعدادات.',
+        'الخط العربي لم يعد يؤخر ظهور الصفحة الأولى.',
+      ],
+      en: [
+        'Titles on cards and the home page line up with the page side instead of drifting away from the card.',
+        'The featured work on the home page fits a phone screen with its buttons visible.',
+        'Larger touch targets: favourite, skip intro and settings options.',
+        'The Arabic font no longer delays the first paint.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'المشغل كان يقفز تلقائياً عن أول 85 ثانية وآخر 90 ثانية حتى دون معرفة وقت المقدمة. الآن يتخطى فقط عند توفر توقيت مؤكد.',
+        'شريط الصفحات في القارئ كان معكوساً عند القراءة من اليمين لليسار، وأصبح يطابق الصفحة الحالية.',
+        'زر ملء الشاشة لم يعد يخرج عن حافة الجوال.',
+        'التنقل السريع بين الحلقات لا يعيد تشغيل الحلقة السابقة.',
+        'رقم الحلقات لم يعد ملتصقاً بالكلمة في البطاقات، وترتيب معلومات العمل المميز صحيح بالعربية.',
+        'أنواع الأعمال المحفوظة بالعربية من نسخ قديمة تظهر بشكل صحيح.',
+      ],
+      en: [
+        'The player jumped past the first 85 and last 90 seconds even when the intro time was unknown. It now skips only with confirmed timestamps.',
+        'The reader page bar was mirrored in right-to-left mode; it now matches the current page.',
+        'The fullscreen button no longer runs off the edge of a phone.',
+        'Switching episodes quickly no longer loads the previous episode.',
+        'Episode counts are spaced from their label, and the featured work details read in the right order in Arabic.',
+        'Work types saved in Arabic by older versions are labelled correctly.',
+      ],
+    },
+    other: { ar: [], en: [] },
+  },
+  {
     version: '2.26.1',
     date: '2026-12-23',
     status: 'published',

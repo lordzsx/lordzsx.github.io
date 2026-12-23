@@ -54,8 +54,8 @@ function computeSeriesStatus(parts, section) {
 function typeBucket(t, sec) {
   const s = String(t || '').toLowerCase();
   if (sec === 'manga') return /novel|رواية/.test(s) ? 'novel' : 'manga';
-  if (s.includes('movie') || s.includes('فلم')) return 'movie';
-  if (s.includes('special') || s.includes('خاصة')) return 'special';
+  if (s.includes('movie') || s.includes('فلم') || s.includes('فيلم')) return 'movie';
+  if (s.includes('special') || s.includes('خاص')) return 'special';
   if (s.includes('ova') || s.includes('أوفا')) return 'ova';
   if (s.includes('ona') || s.includes('أونا')) return 'ona';
   return 'tv';
@@ -182,7 +182,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
           className="flex min-h-[58px] flex-col justify-center border-t px-2.5 py-2"
           style={{ borderTopColor: `${accentColor}99`, background: `linear-gradient(180deg, ${accentColor}0d, ${accentColor}1f)` }}
         >
-          <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{seriesName}</h3>
+          <h3 className="zord-title line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{seriesName}</h3>
         </div>
       </div>
 

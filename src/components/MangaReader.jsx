@@ -1086,7 +1086,9 @@ export default function MangaReader({
   // a finger or pointer is actually on the bar.
   const scrubDisplay = scrubPage ?? page;
   const scrubFrac = pages.length > 1 ? scrubDisplay / (pages.length - 1) : 0;
-  const scrubPct = (rtl ? 1 - scrubFrac : scrubFrac) * 100;
+  // The bar is anchored to the reading side below (right for RTL), so the
+  // fraction itself must not be flipped as well.
+  const scrubPct = scrubFrac * 100;
   const pageScrubber = pages.length > 0 && (
     <div className={`absolute z-20 left-4 right-4 transition-opacity ${toolsFade}`}
       style={{ bottom: 'calc(var(--safe-bottom, 0px) + 62px)' }}

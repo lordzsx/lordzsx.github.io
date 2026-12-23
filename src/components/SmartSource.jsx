@@ -826,11 +826,16 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const opEnd = Math.max(opStart + 1, Number(skipTimes.op?.endTime) || 85);
   const edStart = Math.max(0, Number(skipTimes.ed?.startTime) || Math.max(0, total - 90));
   const edEnd = Math.max(edStart + 1, Number(skipTimes.ed?.endTime) || Math.max(1, total - 2));
-  const inOpWindow = total > 0 && now >= opStart - 1 && now < opEnd - 1;
-  const inEdWindow = total > 0 && now >= edStart - 1 && now < edEnd - 1;
+  // Without real timestamps the windows below are only a guess (first 85 s /
+  // last 90 s). The guess may offer a manual button on a full-length episode,
+  // but must never jump on its own: it would cut the opening scene or ending.
+  const opKnown = !!skipTimes.op;
+  const edKnown = !!skipTimes.ed;
+  const inOpWindow = total > 0 && (opKnown || total > 300) && now >= opStart - 1 && now < opEnd - 1;
+  const inEdWindow = total > 0 && (edKnown || total > 300) && now >= edStart - 1 && now < edEnd - 1;
   const skipTarget = inEdWindow
-    ? { type: 'ed', start: edStart, end: edEnd }
-    : inOpWindow ? { type: 'op', start: opStart, end: opEnd } : null;
+    ? { type: 'ed', start: edStart, end: edEnd, known: edKnown }
+    : inOpWindow ? { type: 'op', start: opStart, end: opEnd, known: opKnown } : null;
   const postCreditsAt = edEnd;
   const hasPostCredits = total > 0 && total - postCreditsAt > 25 && now >= postCreditsAt - 1 && now < total - 2;
 
@@ -1122,7 +1127,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode, paused, total, muted, togglePlay, triggerSkip, toggleTheater, toggleMute, toggleCaptions, adjustSubtitleDelay, seekBy, seekTo, flashOsd, scanFrame, lang]);
 
   useEffect(() => {
-    if (!autoSkip || !skipTarget) return;
+    if (!autoSkip || !skipTarget?.known) return;
     if (skipTarget.type === 'op' && !opSkippedRef.current) {
       opSkippedRef.current = true;
       seekTo(skipTarget.end);
@@ -1623,6 +1628,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             <span className="absolute -translate-x-1/2" style={{ left: `${edPct}%` }}>ED</span>
                           </div>
                         )}
+                        {/* On a phone the clock sits above the bar: in the button row it
+                            pushed the fullscreen button past the screen edge. */}
+                        <div className="px-1 text-left text-[11px] font-bold tabular-nums text-white/80 sm:hidden" dir="ltr">
+                          {formatClock(now)}<span className="mx-1 text-white/30">/</span>{formatClock(total)}
+                        </div>
                         <div className="relative flex h-5 items-center">
                           <div className="relative h-[3px] w-full rounded-full bg-white/20">
                             <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${Math.max(progress, buffered)}%` }} />
@@ -1658,7 +1668,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                           <SeekBadge forward seconds={10} />
                         </button>
 
-                        <span className="ms-1 flex-shrink-0 text-[11px] font-bold tabular-nums text-white/80 sm:text-[13px]" dir="ltr">
+                        <span className="ms-1 hidden flex-shrink-0 font-bold tabular-nums text-white/80 sm:inline sm:text-[13px]" dir="ltr">
                           {formatClock(now)}<span className="mx-1 text-white/30">/</span>{formatClock(total)}
                         </span>
 
@@ -1730,13 +1740,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 </AnimatePresence>
               {!locked && skipTarget && (
                 <button type="button" onClick={triggerSkip}
-                  className="absolute bottom-[82px] right-4 z-30 flex items-center gap-1.5 border-0 bg-transparent p-0 text-[11px] font-black tracking-wide text-white transition-opacity hover:opacity-75 sm:bottom-[92px]">
+                  className="absolute bottom-[104px] right-3 z-30 flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-4 text-[11px] font-black tracking-wide text-white transition-[background-color,transform] hover:bg-black/80 active:scale-95 sm:bottom-[100px]">
                   <SkipForward size={19} /> SKIP {skipTarget.type.toUpperCase()}
                 </button>
               )}
               {!locked && hasPostCredits && (
                 <button type="button" onClick={() => seekTo(postCreditsAt)}
-                  className="absolute bottom-[112px] right-4 z-30 border-0 bg-transparent p-0 text-[10px] font-bold text-white/65 transition-opacity hover:text-white sm:bottom-[124px]">
+                  className="absolute bottom-[152px] right-3 z-30 flex h-9 items-center rounded-full border-0 bg-black/45 px-3 text-[10px] font-bold text-white/65 transition-opacity hover:text-white sm:bottom-[148px]">
                   POST-CREDITS
                 </button>
               )}

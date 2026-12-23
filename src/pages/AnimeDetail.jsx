@@ -1497,7 +1497,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             />
             {notifOn && !notifEligible && (
               <p className="text-[10px] text-primary/70 leading-tight">
-                {workComingSoon ? t('animeDetail.notifHint.comingSoon') : workFinished ? t('animeDetail.notifHint.finished') : t('animeDetail.notifHint.eligible')}
+                {workComingSoon ? t('animeDetail.notifHint.comingSoon') : workFinished ? t('animeDetail.notifHint.finished') : t(isAnime ? 'animeDetail.notifHint.eligible' : 'animeDetail.notifHint.eligibleManga')}
               </p>
             )}
           </div>

@@ -248,14 +248,14 @@ export default function PosterCard({
 
           {overlayTitle && (
             <div className="absolute inset-x-0 bottom-0 p-2 pb-7">
-              <p className="text-[12px] font-black text-white leading-snug line-clamp-2" dir="auto">{label}</p>
+              <p className="zord-title text-[12px] font-black text-white leading-snug line-clamp-2" dir="auto">{label}</p>
             </div>
           )}
         </div>
 
         {!overlayTitle && (
           <div data-card-title className="min-h-[46px] px-0.5 pt-1.5">
-            <p className="line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{label}</p>
+            <p className="zord-title line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{label}</p>
             {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
             {autoLatest ? (
               <p data-card-latest className="text-[9.5px] font-bold text-neon/80 mt-0.5 truncate">

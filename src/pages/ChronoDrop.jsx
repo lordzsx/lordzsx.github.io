@@ -232,13 +232,13 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       </div>
       <div className="relative flex-1 min-w-0 flex flex-col">
         <p className="text-[10px] font-bold text-neon flex items-center gap-1"><CalendarDays size={11} /> {dateLabel}</p>
-        <h3 className="text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
+        <h3 className="zord-title text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
         <div className="flex flex-wrap gap-1 mt-1.5">
           {[kind, statusLabel(item.status, t), count].filter(Boolean).map(label => (
             <span key={label} className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-muted/40 text-muted-foreground">{label}</span>
           ))}
         </div>
-        {synopsis && <p className={`text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
+        {synopsis && <p className={`zord-title text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
         {item.genres?.length > 0 && (
           <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join(' • ')}</p>
         )}

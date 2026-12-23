@@ -11,11 +11,15 @@ import { getNotifPrefs, saveNotifPrefs, LEAD_OPTIONS, toTimeInput, fromTimeInput
 import { scheduleAiringReminders, cancelAiringReminders } from '@/lib/airingReminders';
 import { useLang } from '@/lib/i18n';
 
-function ToggleSwitch({ value, onChange }) {
+function ToggleSwitch({ value, onChange, label }) {
   return (
     <button
+      type="button"
+      role="switch"
+      aria-checked={!!value}
+      aria-label={label}
       onClick={() => onChange(!value)}
-      className={`w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? 'bg-primary/70' : 'bg-muted/50'}`}
+      className={`before:absolute before:-inset-x-1 before:-inset-y-2.5 before:content-[''] w-12 h-6 rounded-full transition-colors relative flex-shrink-0 ${value ? 'bg-primary/70' : 'bg-muted/50'}`}
     >
       <div className={`w-5 h-5 rounded-full bg-white shadow absolute top-0.5 transition-all ${value ? 'right-0.5' : 'left-0.5'}`} />
     </button>
@@ -100,7 +104,7 @@ export default function NotificationSettings() {
       {/* ── New Episode Alerts ── */}
       <SectionCard title={t('notifSettings.newEpisodes.title')} icon={<Bell size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
-          <ToggleSwitch value={epsAlerts} onChange={v => { setEpsAlerts(v); setEpisodesAlertsOn(v); }} />
+          <ToggleSwitch label={t('notifSettings.newEpisodes.title')} value={epsAlerts} onChange={v => { setEpsAlerts(v); setEpisodesAlertsOn(v); }} />
           <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.newEpisodes.toggle')}</span>
         </div>
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
@@ -111,7 +115,7 @@ export default function NotificationSettings() {
       {/* ── Push Notifications ── */}
       <SectionCard title={t('notifSettings.push.title')} icon={<Smartphone size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between mb-3">
-          <ToggleSwitch value={cfg.pushOn} onChange={v => set('pushOn', v)} />
+          <ToggleSwitch label={t('notifSettings.push.title')} value={cfg.pushOn} onChange={v => set('pushOn', v)} />
           <span className="text-xs font-bold text-foreground">{t('notifSettings.push.toggle')}</span>
         </div>
 
@@ -145,7 +149,7 @@ export default function NotificationSettings() {
       {/* ── Pre-airing reminders ── */}
       <SectionCard title={t('notifSettings.reminders.title')} icon={<AlarmClock size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
-          <ToggleSwitch value={prefs.reminders} onChange={v => setPref({ reminders: v })} />
+          <ToggleSwitch label={t('notifSettings.reminders.title')} value={prefs.reminders} onChange={v => setPref({ reminders: v })} />
           <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.reminders.toggle')}</span>
         </div>
         {prefs.reminders && (
@@ -169,7 +173,7 @@ export default function NotificationSettings() {
       {/* ── Weekly digest ── */}
       <SectionCard title={t('notifSettings.digest.title')} icon={<CalendarDays size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
-          <ToggleSwitch value={prefs.weeklyDigest} onChange={v => setPref({ weeklyDigest: v })} />
+          <ToggleSwitch label={t('notifSettings.digest.title')} value={prefs.weeklyDigest} onChange={v => setPref({ weeklyDigest: v })} />
           <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.digest.toggle')}</span>
         </div>
         <p className="text-[10px] text-muted-foreground mt-3 leading-5">
@@ -180,7 +184,7 @@ export default function NotificationSettings() {
       {/* ── Quiet hours ── */}
       <SectionCard title={t('notifSettings.quiet.title')} icon={<Moon size={16} />} color="rgb(var(--neon-rgb))">
         <div className="flex items-center justify-between">
-          <ToggleSwitch value={prefs.quietOn} onChange={v => setPref({ quietOn: v })} />
+          <ToggleSwitch label={t('notifSettings.quiet.title')} value={prefs.quietOn} onChange={v => setPref({ quietOn: v })} />
           <span className="text-xs font-bold text-foreground text-right">{t('notifSettings.quiet.toggle')}</span>
         </div>
         {prefs.quietOn && (

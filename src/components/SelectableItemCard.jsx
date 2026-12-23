@@ -82,6 +82,9 @@ export default function SelectableItemCard({
         }));
       }}
       dir={dir}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.target === e.currentTarget && e.key === 'Enter') handleClick(e); }}
       className={`group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-card transition-all duration-300 hover:-translate-y-1 hover:border-white/20 ${
         selected ? 'ring-2 ring-primary/45' : ''
       } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
@@ -123,13 +126,13 @@ export default function SelectableItemCard({
         )}
 
         {/* The library state is flush to the cover corner: colour only, no gap. */}
-        <span className="absolute start-0 top-0 z-20 max-w-[78%] truncate rounded-none rounded-be-lg px-2 py-1 text-[8.5px] font-black leading-none text-white"
+        <span className="absolute start-0 top-0 z-20 max-w-[62%] truncate rounded-none rounded-be-lg px-2 py-1 text-[8.5px] font-black leading-none text-white"
           style={{ background: statusColor, boxShadow: `0 7px 18px -10px ${statusColor}` }}>
           {statusLabel}
         </span>
 
         {publicationLabel && (
-          <span className="absolute end-1.5 top-1.5 z-20 max-w-[55%] truncate text-[8.5px] font-black leading-none zord-cover-label"
+          <span className="absolute end-1.5 top-1.5 z-20 max-w-[36%] truncate text-[8.5px] font-black leading-none zord-cover-label"
             style={{ color: publicationTone }}>
             {publicationLabel}
           </span>
@@ -139,8 +142,9 @@ export default function SelectableItemCard({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onFavorite(); }}
-            aria-label={t('library.toast.favoriteAdded')}
-            className="absolute end-1.5 top-6 z-20 grid h-6 w-6 place-items-center text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,.95)] transition-transform active:scale-90"
+            aria-label={t('animeDetail.aria.favorite')}
+            aria-pressed={!!isFav}
+            className="absolute end-0 top-5 z-20 grid h-9 w-9 place-items-center text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,.95)] transition-transform active:scale-90"
           >
             <Heart size={14} className={isFav ? 'fill-crimson text-crimson' : 'text-white/70'} />
           </button>
@@ -168,9 +172,9 @@ export default function SelectableItemCard({
           background: `linear-gradient(180deg, ${statusColor}0d, ${statusColor}1f)`,
         }}
       >
-        <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{item.title}</h3>
+        <h3 className="zord-title line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{item.title}</h3>
         {(item.episodes || item.chapters) ? (
-          <p className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65" dir="ltr">
+          <p className="zord-title mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65" dir="ltr">
             {item.episodes ? `${item.episodes} EP` : `${item.chapters} CH`}
           </p>
         ) : null}

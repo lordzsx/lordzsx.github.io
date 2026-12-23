@@ -83,7 +83,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
       </div>
 
       <div className="px-0.5 pt-1.5">
-        <p className="line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{title}</p>
+        <p className="zord-title line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{title}</p>
         <p className="mt-0.5 truncate text-[10px] text-muted-foreground/80">
           {[year, studio].filter(Boolean).join(' • ') || t('movies.metaFallback')}
         </p>

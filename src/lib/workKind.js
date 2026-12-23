@@ -26,6 +26,8 @@ const TYPE_ALIASES = {
   one_shot: 'One-shot', oneshot: 'One-shot', doujinshi: 'Doujinshi', doujin: 'Doujinshi', oel: 'OEL',
   'مسلسل': 'TV', 'تلفاز': 'TV', 'تلفزيون': 'TV', 'فلم': 'Movie', 'فيلم': 'Movie', 'أوفا': 'OVA',
   'أونا': 'ONA', 'خاصة': 'Special', 'مانجا': 'Manga', 'مانهوا': 'Manhwa', 'مانها': 'Manhua',
+  'مسلسل قصير': 'TV Short', 'قصير': 'TV Short', 'خاص': 'Special', 'حلقة خاصة': 'TV Special',
+  'موسيقي': 'Music', 'موسيقى': 'Music', 'إعلان': 'Commercial', 'عرض ترويجي': 'Promo', 'دوجينشي': 'Doujinshi',
   'رواية': 'Novel', 'رواية خفيفة': 'Light Novel', 'ون شوت': 'One-shot',
 };
 

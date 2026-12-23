@@ -92,7 +92,7 @@ function FeaturedHero({ items }) {
   if (!items.length) {
     return (
       <section className="px-3 pb-2 pt-3 sm:px-4 lg:px-6 lg:pt-5">
-        <div className="h-[560px] rounded-[28px] bg-[#0b0b0d] shimmer" />
+        <div className="h-[clamp(460px,calc(100svh-170px),630px)] rounded-[28px] sm:h-[670px] lg:h-[710px] bg-[#0b0b0d] shimmer" />
       </section>
     );
   }
@@ -103,7 +103,7 @@ function FeaturedHero({ items }) {
   const showBanner = !!banner && !bannerFailed;
   const inLib = lib.find(l => String(l.malId) === String(it.mal_id));
   const watching = inLib?.status === 'يشاهد حالياً';
-  const meta = [formatMeta(it), yearSeason(it, t), epInfo(it, t)].filter(Boolean).join('  •  ');
+  const meta = [formatMeta(it), yearSeason(it, t), epInfo(it, t)].filter(Boolean);
   const title = getDisplayTitle(it);
   const titleSize = title.length > 90
     ? 'text-[clamp(1.25rem,1.9vw,1.75rem)] leading-[1.14]'
@@ -183,7 +183,7 @@ function FeaturedHero({ items }) {
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-44 bg-gradient-to-b from-black/55 to-transparent" />
         <div className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(70%_80%_at_8%_0%,rgb(var(--neon-rgb)/.14),transparent_60%)]" />
 
-        <div className="relative flex min-h-[570px] flex-col sm:min-h-[610px] lg:min-h-[650px]">
+        <div className="relative flex min-h-[clamp(400px,calc(100svh-230px),570px)] flex-col sm:min-h-[610px] lg:min-h-[650px]">
           <div className="flex flex-wrap items-start justify-between gap-2 p-5 sm:p-8 lg:px-12 lg:pt-10">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-[rgb(var(--neon-rgb)/.35)] bg-black/35 px-3 py-1.5 text-[9.5px] font-black uppercase tracking-[0.16em] text-[rgb(var(--neon-rgb))] backdrop-blur-md">
@@ -207,7 +207,7 @@ function FeaturedHero({ items }) {
 
           <div className="mt-auto px-5 pb-5 sm:px-8 sm:pb-7 lg:px-12 lg:pb-8">
             <div className="max-w-[740px]">
-              <h1 className={`max-w-3xl ${titleSize} line-clamp-3 font-black tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,.55)]`} dir="auto" title={title}>
+              <h1 className={`zord-title max-w-3xl ${titleSize} line-clamp-3 font-black tracking-[-0.03em] text-white drop-shadow-[0_6px_28px_rgba(0,0,0,.55)]`} dir="auto" title={title}>
                 {title}
               </h1>
 
@@ -218,7 +218,12 @@ function FeaturedHero({ items }) {
                     <span className="tabular-nums text-white">{Number(it.score).toFixed(1)}</span>
                   </span>
                 ) : null}
-                <span>{meta}</span>
+                {meta.map((part, i) => (
+                  <span key={part} className="inline-flex items-center gap-2.5">
+                    {i > 0 || it.score ? <span className="text-white/30" aria-hidden="true">•</span> : null}
+                    <bdi>{part}</bdi>
+                  </span>
+                ))}
               </div>
 
               {Array.isArray(it.genres) && it.genres.length > 0 && (
@@ -231,7 +236,7 @@ function FeaturedHero({ items }) {
               )}
 
               {(arSyn[it.mal_id] || it.synopsis) && (
-                <p className="mt-4 max-w-xl text-[11.5px] leading-6 text-white/70 line-clamp-2 sm:text-xs sm:leading-6 md:line-clamp-3" dir="auto">
+                <p className="zord-title mt-4 max-w-xl text-[11.5px] leading-6 text-white/70 line-clamp-2 sm:text-xs sm:leading-6 md:line-clamp-3" dir="auto">
                   {arSyn[it.mal_id] || it.synopsis}
                 </p>
               )}
@@ -266,10 +271,14 @@ function FeaturedHero({ items }) {
                     onClick={() => setIdx(i)}
                     aria-label={t('home.slide', { n: i + 1 })}
                     aria-current={active ? 'true' : undefined}
-                    className="h-1.5 overflow-hidden rounded-full transition-all duration-200"
-                    style={{ width: active ? 34 : 8, background: active ? 'rgb(var(--neon-rgb)/.28)' : 'rgba(255,255,255,.25)' }}
+                    className="grid h-8 min-w-5 place-items-center"
                   >
-                    {active && <span className="hero-progress block h-full w-full origin-right rounded-full" style={{ background: 'rgb(var(--neon-rgb))', animationPlayState: paused ? 'paused' : 'running' }} />}
+                    <span
+                      className="block h-1.5 overflow-hidden rounded-full transition-all duration-200"
+                      style={{ width: active ? 34 : 8, background: active ? 'rgb(var(--neon-rgb)/.28)' : 'rgba(255,255,255,.25)' }}
+                    >
+                      {active && <span className={`hero-progress block h-full w-full rounded-full ${dir === 'rtl' ? 'origin-right' : 'origin-left'}`} style={{ background: 'rgb(var(--neon-rgb))', animationPlayState: paused ? 'paused' : 'running' }} />}
+                    </span>
                   </button>
                 );
               })}

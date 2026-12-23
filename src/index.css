@@ -259,6 +259,11 @@
   .group:hover .zord-card-frame { border-color: rgb(var(--neon-rgb) / 0.4); }
 }
 
+/* A Latin title keeps its own reading order (dir="auto") but lines up with
+   the rest of the card on the page's side. */
+[dir="rtl"] .zord-title { text-align: right; }
+[dir="ltr"] .zord-title { text-align: left; }
+
 /* Readable cover text without a dark panel. */
 .zord-cover-label {
   color: #fff;

@@ -10,7 +10,6 @@ import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 
 const TTL = 5 * 60 * 1000;
-const TYPE_AR = { TV: 'مسلسل', TV_SHORT: 'قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة' };
 
 /**
  * A single Discover curated row: shared section header + shared poster cards.

@@ -391,8 +391,9 @@ export default function VideoPlayer({
 
     // 1) Silently pre-buffered copy (instant)
     const cached = await cachedEpisode(malId, ep);
+    // Another episode was picked while waiting: never load the old one over it.
+    if (episodeRef.current !== ep) { if (cached) URL.revokeObjectURL(cached); return; }
     if (cached) {
-      if (episodeRef.current !== ep) { URL.revokeObjectURL(cached); return; }
       revokeRef.current = () => URL.revokeObjectURL(cached);
     }
 
@@ -1685,13 +1686,15 @@ export default function VideoPlayer({
           )}
           {!local && epCount > 0 && (
             <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'episodes' ? null : 'episodes')); touchUi(); }}
-              className="flex h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
+              aria-label={t('videoPlayer.episodesList')}
+              className="flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
               <ListVideo size={19} />
               <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
             </button>
           )}
           <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'settings' ? null : 'settings')); touchUi(); }}
-            className={`flex h-9 flex-shrink-0 items-center gap-1 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2 ${panel === 'settings' ? 'bg-white/10 text-white' : ''}`}>
+            aria-label={t('videoPlayer.playerSettings')}
+            className={`flex h-9 min-w-9 flex-shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2 ${panel === 'settings' ? 'bg-white/10 text-white' : ''}`}>
             <Settings size={19} />
             <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.playerSettings')}</span>
           </button>

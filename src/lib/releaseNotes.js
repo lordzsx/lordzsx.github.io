@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.26.1';
+export const APP_VERSION = '2.26.2';
 export const APP_RELEASE_DATE = '2026-12-23';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إصلاح توقف الصفحة الرئيسية والقارئ والمشغل',
-  en: 'Fixes for the home page, reader and player crashes',
+  ar: 'المشغل لم يعد يقفز عن بداية الحلقة، وبطاقات وصفحة رئيسية أوضح على الجوال',
+  en: 'The player no longer jumps past the opening, and clearer cards and home on phones',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
