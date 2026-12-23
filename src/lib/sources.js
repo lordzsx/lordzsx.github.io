@@ -7,6 +7,8 @@
  * falls back to a focused player frame instead of the whole site.
  */
 
+import { SOURCE_CATALOG, catalogFor } from './sourceCatalog.js';
+
 const q = (t) => encodeURIComponent(String(t || '').trim());
 
 /**
@@ -141,10 +143,37 @@ export function otherSourcesFor(kind) {
     .filter(source => isAuthorizedSource(source) || USER_REQUESTED_IN_APP.has(source.key));
 }
 
-/** Full registry, including known-but-unauthorized sites (diagnostics only). */
+/**
+ * Full registry, including known-but-unauthorized sites (diagnostics only).
+ * Active adapters come from OTHER_SOURCES; the long tail is the versioned
+ * catalogue so diagnostics never claim a source is unknown.
+ */
 export function allKnownSourcesFor(kind) {
-  return OTHER_SOURCES[kind === 'anime' ? 'anime' : 'manga'] || [];
+  const type = kind === 'anime' ? 'anime' : 'manga';
+  const active = OTHER_SOURCES[type] || [];
+  const activeIds = new Set(active.map((source) => source.key));
+  const catalog = catalogFor(type)
+    .filter((source) => !activeIds.has(source.id))
+    .map((source) => ({
+      ...source,
+      base: '',
+      url: () => '',
+      external: true,
+      referenceOnly: true,
+    }));
+  return [...active, ...catalog];
 }
+
+export function sourceCatalogStatsFor(kind) {
+  const all = allKnownSourcesFor(kind);
+  return {
+    total: all.length,
+    active: all.filter((source) => !source.referenceOnly).length,
+    referenceOnly: all.filter((source) => source.referenceOnly).length,
+  };
+}
+
+export { SOURCE_CATALOG };
 
 export const AUTHORIZED_SOURCE_POLICY = {
   message: 'Anime4up is enabled at the product owner\'s request for the in-app anime player; all other third-party sources need an official API or written permission.',

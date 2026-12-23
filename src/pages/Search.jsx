@@ -17,7 +17,7 @@ const TRENDING_AR = ['ون بيس', 'جوجوتسو كايسن', 'سولو لي�
 const TRENDING_EN = ['One Piece', 'Jujutsu Kaisen', 'Solo Leveling', 'Demon Slayer', 'Attack on Titan'];
 
 function normalizeType(value) {
-  return value === 'manga' ? 'manga' : 'anime';
+  return value === 'manga' ? 'manga' : value === 'all' ? 'all' : 'anime';
 }
 
 export default function Search() {
@@ -30,7 +30,10 @@ export default function Search() {
 
   const params = new URLSearchParams(location.search);
   const urlQuery = params.get('q') || '';
-  const type = normalizeType(params.get('type'));
+  const typeParam = params.get('type');
+  // A searched manhwa often lives only in the manga catalogue. Without an
+  // explicit type, show both so an anime-only tab never looks like "no results".
+  const type = typeParam ? normalizeType(typeParam) : (urlQuery ? 'all' : 'anime');
 
   const [query, setQuery] = useState(urlQuery);
   const [anime, setAnime] = useState([]);
@@ -148,7 +151,11 @@ export default function Search() {
     inputRef.current?.focus();
   }, [type, navigate]);
 
-  const list = type === 'manga' ? manga : anime;
+  const list = type === 'manga'
+    ? manga.map((item) => ({ item, section: 'manga' }))
+    : type === 'all'
+      ? [...anime.map((item) => ({ item, section: 'anime' })), ...manga.map((item) => ({ item, section: 'manga' }))]
+      : anime.map((item) => ({ item, section: 'anime' }));
   const total = anime.length + manga.length;
   const alias = urlQuery.trim() ? expandSearchTerm(urlQuery.trim()) : '';
   const trending = lang === 'en' ? TRENDING_EN : TRENDING_AR;
@@ -197,9 +204,17 @@ export default function Search() {
                 <X size={14} />
               </button>
             )}
+            <button type="submit" aria-label={t('search.submit') || 'Search'}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-primary/30 bg-primary/10 text-primary active:scale-95">
+              <SearchIcon size={14} />
+            </button>
           </form>
 
           <div className="mt-2 flex items-center gap-1.5 overflow-x-auto scrollbar-hide pb-2">
+            <button type="button" onClick={() => changeType('all')}
+              className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[10.5px] font-black transition-colors ${type === 'all' ? 'border-primary/45 bg-primary/15 text-primary' : 'border-white/[0.07] text-white/45'}`}>
+              <Sparkles size={12} /> {lang === 'en' ? 'All' : 'الكل'} {total > 0 && <span className="tabular-nums text-[9px] opacity-70">{total}</span>}
+            </button>
             <button type="button" onClick={() => changeType('anime')}
               className={`flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[10.5px] font-black transition-colors ${type === 'anime' ? 'border-primary/45 bg-primary/15 text-primary' : 'border-white/[0.07] text-white/45'}`}>
               <Tv size={12} /> {t('searchPage.anime')} {anime.length > 0 && <span className="tabular-nums text-[9px] opacity-70">{anime.length}</span>}
@@ -209,7 +224,7 @@ export default function Search() {
               <BookOpen size={12} /> {t('searchPage.manga')} {manga.length > 0 && <span className="tabular-nums text-[9px] opacity-70">{manga.length}</span>}
             </button>
             {urlQuery.trim() && (
-              <button type="button" onClick={() => navigate(`/discover?type=${type}&q=${encodeURIComponent(urlQuery.trim())}`)}
+              <button type="button" onClick={() => navigate(`/discover?type=${type === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(urlQuery.trim())}`)}
                 className="ms-auto flex h-8 shrink-0 items-center gap-1 rounded-full border border-white/[0.07] px-2.5 text-[9.5px] font-bold text-white/40">
                 <Compass size={11} /> {t('searchPage.openDiscover')}
               </button>
@@ -308,11 +323,11 @@ export default function Search() {
                   <p className="shrink-0 text-[10px] font-black tabular-nums text-white/30">{list.length}</p>
                 </div>
                 <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
-                  {list.map((item, index) => (
-                    <WorkPoster key={`${type}:${item.workId || item.mal_id || item.title}:${index}`} item={item} section={type} index={index % 24} />
+                  {list.map(({ item, section }, index) => (
+                    <WorkPoster key={`${section}:${item.workId || item.mal_id || item.title}:${index}`} item={item} section={section} index={index % 24} />
                   ))}
                 </div>
-                <button type="button" onClick={() => navigate(`/discover?type=${type}&q=${encodeURIComponent(urlQuery.trim())}`)}
+                <button type="button" onClick={() => navigate(`/discover?type=${type === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(urlQuery.trim())}`)}
                   className="mx-auto mt-6 block rounded-full border border-white/10 bg-white/[0.04] px-4 py-2 text-[11px] font-bold text-white/55 active:scale-95">
                   {t('searchPage.viewAll')}
                 </button>

@@ -104,8 +104,9 @@ export default function HScrollRow({ children, className = '' }) {
     >
       <div
         ref={ref}
+        data-hscroll="1"
         className="flex gap-3 overflow-x-auto pb-1"
-        style={{ scrollbarWidth: 'none', touchAction: 'pan-x' }}
+        style={{ scrollbarWidth: 'none', touchAction: 'pan-x pan-y', overscrollBehaviorX: 'contain' }}
       >
         {children}
       </div>

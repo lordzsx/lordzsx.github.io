@@ -33,12 +33,12 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
                 onClick={() => navigate(detailPathFor(it.type, it.malId))}
-                className="block w-full text-right"
+                className="block w-full text-start"
               >
-                <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
-                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt="" loading="lazy" className="w-full h-full object-cover" />}
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/10 to-transparent" />
-                  <span className="absolute bottom-2 right-2 left-2 flex items-center gap-1 text-white text-[11px] font-black">
+                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-muted">
+                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />}
+                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt={it.title} loading="lazy" className="relative h-full w-full object-contain" />}
+                  <span className="absolute inset-x-2 bottom-2 flex items-center gap-1 text-[11px] font-black text-white zord-cover-label">
                     {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
                     {progress}
                   </span>
@@ -52,7 +52,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
                 </span>
               </button>
               <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')}
-                className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/60 text-white flex items-center justify-center">
+                className="absolute top-1.5 start-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
                 <X size={12} />
               </button>
             </div>

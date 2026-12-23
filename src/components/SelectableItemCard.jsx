@@ -29,7 +29,7 @@ export default function SelectableItemCard({
   selectionMode, selected, onSelect, onLongPress,
   section = 'anime',
 }) {
-  const { t } = useLang();
+  const { t, dir } = useLang();
   const [imgError, setImgError] = useState(false);
   const display = getDisplayStatus(item);
   const publication = resolveWorkStatus({
@@ -79,19 +79,18 @@ export default function SelectableItemCard({
           detail: { item, section, path: detailPath, x: e.clientX, y: e.clientY },
         }));
       }}
-      className={`group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 hover:-translate-y-1 ${
-        selected ? 'border-primary ring-2 ring-primary/45' : 'hover:border-[color:var(--status-color)]/60'
+      dir={dir}
+      className={`group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-card transition-all duration-300 hover:-translate-y-1 hover:border-white/20 ${
+        selected ? 'ring-2 ring-primary/45' : ''
       } ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={{
-        '--status-color': statusColor,
-        borderColor: selected ? 'rgb(var(--neon-rgb))' : `${statusColor}88`,
-        boxShadow: `inset 0 0 0 1px ${statusColor}18, 0 12px 30px -24px ${statusColor}aa`,
+        ...(selected ? { borderColor: 'rgb(var(--neon-rgb))' } : {}),
         ...(index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : {}),
       }}
     >
       {selectionMode && (
         <div className={`absolute inset-0 z-30 transition-all ${selected ? 'bg-primary/20' : 'bg-black/0'}`}>
-          <div className={`absolute left-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all ${
+          <div className={`absolute start-2 top-2 flex h-6 w-6 items-center justify-center rounded-full border-2 transition-all ${
             selected ? 'border-primary bg-primary' : 'border-white/50 bg-black/30'
           }`}>
             {selected && <CheckCircle2 size={14} className="text-black" fill="currentColor" />}
@@ -99,69 +98,69 @@ export default function SelectableItemCard({
         </div>
       )}
 
-      <div className="relative aspect-[3/4] overflow-hidden bg-muted/20">
+      <div className="relative aspect-[2/3] overflow-hidden bg-muted/20">
         {item.imageUrl && !imgError ? (
-          <img
-            decoding="async" src={item.imageUrl} alt={item.title} loading="lazy"
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-            onError={() => setImgError(true)}
-          />
+          <>
+            <img
+              decoding="async" src={item.imageUrl} alt="" aria-hidden="true" loading="lazy"
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl"
+            />
+            <img
+              decoding="async" src={item.imageUrl} alt={item.title} loading="lazy"
+              className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+              onError={() => setImgError(true)}
+            />
+          </>
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-deep-sea/20 to-charcoal">
+          <div className="flex h-full w-full items-center justify-center">
             <span className="text-3xl font-bold text-muted-foreground/20">{item.title?.charAt(0)}</span>
           </div>
         )}
 
-        {/* The status is one continuous part of the card, not a floating pill:
-            a colour wash from the very top-left corner into the caption. */}
-        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 h-24"
-          style={{ background: `linear-gradient(180deg, ${statusColor}cc 0%, ${statusColor}55 38%, transparent 100%)` }} />
-        <div className="absolute left-2 top-2 z-20 flex max-w-[80%] flex-col items-start gap-1">
-          {publicationLabel ? (
-            <span className="max-w-full truncate rounded-md px-1.5 py-0.5 text-[8.5px] font-black leading-none backdrop-blur-sm"
-              style={{ color: publicationTone, background: 'rgba(0,0,0,.72)', border: `1px solid ${publicationTone}55` }}>
-              {publicationLabel}
-            </span>
-          ) : null}
-          <span className="max-w-full truncate rounded-md px-1.5 py-0.5 text-[8.5px] font-black leading-none text-white"
-            style={{ background: statusColor, boxShadow: `0 5px 14px -8px ${statusColor}` }}>
-            {statusLabel}
+        {/* The library state is flush to the cover corner: colour only, no gap. */}
+        <span className="absolute start-0 top-0 z-20 max-w-[78%] truncate rounded-none rounded-be-lg px-2 py-1 text-[8.5px] font-black leading-none text-white"
+          style={{ background: statusColor, boxShadow: `0 7px 18px -10px ${statusColor}` }}>
+          {statusLabel}
+        </span>
+
+        {publicationLabel && (
+          <span className="absolute end-1.5 top-1.5 z-20 max-w-[55%] truncate text-[8.5px] font-black leading-none zord-cover-label"
+            style={{ color: publicationTone }}>
+            {publicationLabel}
           </span>
-        </div>
+        )}
 
         {onFavorite && !selectionMode && (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onFavorite(); }}
             aria-label={t('library.toast.favoriteAdded')}
-            className="absolute right-2 top-2 z-20 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-black/55 backdrop-blur-sm transition-transform active:scale-90"
+            className="absolute end-1.5 top-6 z-20 grid h-6 w-6 place-items-center text-white/70 drop-shadow-[0_1px_4px_rgba(0,0,0,.95)] transition-transform active:scale-90"
           >
-            <Heart size={12} className={isFav ? 'fill-crimson text-crimson' : 'text-white/65'} />
+            <Heart size={14} className={isFav ? 'fill-crimson text-crimson' : 'text-white/70'} />
           </button>
         )}
 
-        {/* Info inside the artwork is limited to rating + type. */}
+        {/* Keep the artwork itself nearly clean: rating and type only. */}
         <div className="absolute inset-x-2 bottom-2 z-20 flex items-end justify-between gap-1">
           {item.score ? (
-            <span className="flex items-center gap-1 rounded-md border border-white/10 bg-black/78 px-1.5 py-0.5 text-[9.5px] font-black text-yellow-400 backdrop-blur-sm">
-              ★ <span className="text-white">{Number(item.score) ? Number(item.score).toFixed(1) : item.score}</span>
+            <span className="flex items-center gap-1 text-[9.5px] font-black text-white zord-cover-label">
+              ★ <span>{Number(item.score) ? Number(item.score).toFixed(1) : item.score}</span>
             </span>
           ) : <span />}
           {typeLabel ? (
-            <span className="max-w-[62%] truncate rounded-md border border-white/10 bg-black/78 px-1.5 py-0.5 text-[8.5px] font-black text-white/80 backdrop-blur-sm">
+            <span className="max-w-[62%] truncate text-[8.5px] font-black text-white/90 zord-cover-label">
               {typeLabel}
             </span>
           ) : null}
         </div>
       </div>
 
-      {/* Caption and status share the same tint, with no gap between them. */}
-      <div className="relative flex min-h-[54px] flex-col justify-center border-t px-2.5 py-2"
-        style={{
-          borderColor: `${statusColor}55`,
-          background: `linear-gradient(180deg, ${statusColor}20, #08080a 92%)`,
-        }}>
+      <div className="relative flex min-h-[58px] flex-col justify-center border-t border-white/[0.07] px-2.5 py-2">
         <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{item.title}</h3>
+        <p className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65" dir="auto">
+          {[typeLabel, item.episodes ? `${item.episodes} EP` : item.chapters ? `${item.chapters} CH` : ''].filter(Boolean).join(' • ')}
+        </p>
       </div>
     </div>
   );

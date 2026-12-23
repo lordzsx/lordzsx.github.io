@@ -5,6 +5,7 @@ import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
 import SearchPopover from './SearchPopover';
+import RepairCenter from './repair/RepairCenter';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
@@ -37,6 +38,8 @@ export default function ZordHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
   const [novaLoaded, setNovaLoaded] = useState(false);
+  const [repairOpen, setRepairOpen] = useState(false);
+  const [repairIssue, setRepairIssue] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
@@ -71,11 +74,17 @@ export default function ZordHeader() {
 
   useEffect(() => {
     const open = () => setNovaOpen(true);
+    const openRepair = (event) => {
+      setRepairIssue(String(event?.detail?.issue || ''));
+      setRepairOpen(true);
+    };
     window.addEventListener('zord_open_nova', open);
     window.addEventListener('zord-open-search', openSearch);
+    window.addEventListener('zord-open-repair', openRepair);
     return () => {
       window.removeEventListener('zord_open_nova', open);
       window.removeEventListener('zord-open-search', openSearch);
+      window.removeEventListener('zord-open-repair', openRepair);
     };
   }, [location.pathname]);
 
@@ -205,6 +214,7 @@ export default function ZordHeader() {
 
       <SearchPopover open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
+      <RepairCenter open={repairOpen} onClose={() => setRepairOpen(false)} initialIssue={repairIssue} />
       {novaLoaded && (
         <Suspense fallback={null}>
           <NovaPanel open={novaOpen} onClose={() => setNovaOpen(false)} />

@@ -459,23 +459,50 @@ export function markdownImages(markdown) {
   return out;
 }
 
+/**
+ * Soft subtitle tracks declared by the episode page. Anime4up has its own Vnx
+ * parser, but generic pages often expose <track> elements or a `tracks` JSON
+ * array; the player can use both without knowing the source.
+ */
+function subtitleTracks(doc, html, base) {
+  const out = [];
+  const seen = new Set();
+  const add = (file, label = '', lang = '') => {
+    const src = absolute(String(file || ''), base);
+    if (!/^https?:\/\//i.test(src) || seen.has(src)) return;
+    if (!/\.(?:vtt|srt|ass|ssa)((?:\?|#|$))/i.test(src)) return;
+    seen.add(src);
+    out.push({ file: src, label: String(label || lang || ''), lang: String(lang || '').toLowerCase(), kind: 'captions' });
+  };
+  doc.querySelectorAll('track[src]').forEach((track) => {
+    add(track.getAttribute('src'), track.getAttribute('label'), track.getAttribute('srclang'));
+  });
+  const raw = String(html || '').replace(/\\\//g, '/');
+  for (const match of raw.matchAll(/["']file["']\s*:\s*["'](https?:\/\/[^"']+\.(?:vtt|srt|ass|ssa)[^"']*)["'][^}]*?["'](?:label|srclang|language)["']\s*:\s*["']([^"']*)["']/gi)) {
+    add(match[1], match[2], match[2]);
+  }
+  return out;
+}
+
 /** What can we render from this page? */
 export function extractMedia(html, base, kind = 'manga') {
   const doc = htmlDoc(html);
   const video = videoUrl(doc, html, base);
   const embed = embedUrl(doc, base);
   const pages = pageImages(doc, base, html);
+  const tracks = subtitleTracks(doc, html, base);
+  const withTracks = (media) => (tracks.length ? { ...media, subtitleTracks: tracks } : media);
   if (kind === 'anime') {
-    if (video) return { kind: 'video', url: video };
+    if (video) return withTracks({ kind: 'video', url: video });
     if (embed) return { kind: 'embed', url: embed };
     // Never treat an anime episode page as a manga chapter. Episode pages
     // often contain cover art and promo images; falling back to those opened
     // a bogus "chapter" reader instead of the site's player.
     return { kind: 'none' };
   } else {
-    if (pages.length) return { kind: 'pages', pages };
-    if (video) return { kind: 'video', url: video };
-    if (embed) return { kind: 'embed', url: embed };
+    if (pages.length) return withTracks({ kind: 'pages', pages });
+    if (video) return withTracks({ kind: 'video', url: video });
+    if (embed) return withTracks({ kind: 'embed', url: embed });
   }
   return { kind: 'none' };
 }

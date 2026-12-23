@@ -17,6 +17,7 @@ import {
 } from './userStore';
 import { scopedMigrate } from './accountScope';
 import { dedupeNotifications } from './notificationDedupe';
+import { safeSetItem, compactLibraryPayload } from './safeStorage';
 
 // ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
 // Scoped per account (see accountScope.js) so this local cache never shows
@@ -54,7 +55,16 @@ function loadLocalData() {
 
 export function saveData(data) {
   _localCache = data;
-  localStorage.setItem(storageKey(), JSON.stringify(data));
+  // A full quota must not escape as an uncaught exception from a tap. The
+  // helper frees rebuildable caches first, then compacts secondary metadata
+  // while preserving every library row and status.
+  safeSetItem(storageKey(), JSON.stringify(data), {
+    label: 'library',
+    compact: (value) => {
+      try { return JSON.stringify(compactLibraryPayload(typeof value === 'string' ? JSON.parse(value) : value)); }
+      catch { return value; }
+    },
+  });
   // let open pages (Library, Anime, Manga, Favorites) re-render with fresh data
   try { window.dispatchEvent(new Event('zord_data_changed')); } catch { /* ignore */ }
 }
@@ -505,19 +515,19 @@ export function addNotification(notif) {
   const notifications = getNotifications();
   const id = globalThis.crypto?.randomUUID?.() || `${Date.now()}-${Math.random().toString(36).slice(2)}`;
   notifications.unshift({ ...notif, id, read: false, createdAt: new Date().toISOString() });
-  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  safeSetItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)), { label: 'notifications' });
   emitNotificationsChanged();
 }
 
 export function markNotificationRead(id) {
   const notifications = getNotifications().map(n => (n.id === id ? { ...n, read: true } : n));
-  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  safeSetItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)), { label: 'notifications' });
   emitNotificationsChanged();
 }
 
 export function markAllRead() {
   const notifications = getNotifications().map(n => ({ ...n, read: true }));
-  localStorage.setItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)));
+  safeSetItem(scopedMigrate('myzord_notifications'), JSON.stringify(dedupeNotifications(notifications)), { label: 'notifications' });
   emitNotificationsChanged();
 }
 

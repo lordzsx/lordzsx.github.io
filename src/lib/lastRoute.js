@@ -65,6 +65,7 @@ export function restoreColdStartRoute() {
 
 export function installRoutePersistence() {
   if (typeof window === 'undefined') return;
+  try { window.history.scrollRestoration = 'manual'; } catch { /* browser-owned */ }
   const save = () => saveLastRoute(`${window.location.pathname}${window.location.search}`);
   window.addEventListener('pagehide', save);
   window.addEventListener('beforeunload', save);

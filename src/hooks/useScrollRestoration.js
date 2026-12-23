@@ -93,21 +93,44 @@ export function useScrollRestoration(key) {
     // long grids drop frames on mobile. A short trailing throttle still saves
     // the position on pagehide/unload, and keeps scrolling at 60fps.
     let saveTimer = null;
+    let lastKnown = Math.round(window.scrollY || 0);
+    // A click can navigate before React unmounts this page. Pinning the
+    // position on pointerdown stops the next page's scroll-to-top from being
+    // written over the place the reader actually left.
+    let leavePosition = null;
     const persist = () => {
       saveTimer = null;
       if (restoring) return;
-      try { localStorage.setItem(storageKey, String(Math.round(window.scrollY))); } catch { /* storage full or blocked — position memory is optional */ }
+      try { localStorage.setItem(storageKey, String(lastKnown)); } catch { /* storage full or blocked — position memory is optional */ }
     };
-    const onScroll = () => {
-      if (restoring || saveTimer) return;
-      saveTimer = setTimeout(persist, 150);
-    };
-    const saveNow = () => {
+    const saveAt = (position) => {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       if (restoring) return;
-      try { localStorage.setItem(storageKey, String(Math.round(window.scrollY))); } catch { /* ignore */ }
+      try { localStorage.setItem(storageKey, String(Math.round(position))); } catch { /* ignore */ }
+    };
+    const onScroll = () => {
+      if (restoring) return;
+      lastKnown = Math.round(window.scrollY || 0);
+      leavePosition = null;
+      if (!saveTimer) saveTimer = setTimeout(persist, 150);
+    };
+    const onPointerDown = () => {
+      leavePosition = Math.round(window.scrollY || 0);
+      lastKnown = leavePosition;
+    };
+    const saveNow = () => saveAt(window.scrollY || 0);
+    const saveOnLeave = () => {
+      const current = Math.round(window.scrollY || 0);
+      const fallback = leavePosition ?? lastKnown;
+      // A route change can reset the window to 0 before cleanup. Prefer the
+      // pinned/last position unless the reader actually left at the top.
+      saveAt(current === 0 && fallback > 0 ? fallback : (leavePosition ?? (lastKnown || current)));
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('pointerdown', onPointerDown, true);
+    // Keyboard activation and programmatic clicks have no pointerdown; pin
+    // the position on click capture too so navigation cannot zero it first.
+    document.addEventListener('click', onPointerDown, true);
     // Mobile browsers do not always fire one last scroll event before a tab
     // is backgrounded/closed; pagehide is the reliable final save.
     window.addEventListener('pagehide', saveNow);
@@ -115,9 +138,11 @@ export function useScrollRestoration(key) {
     document.addEventListener('visibilitychange', saveNow);
 
     return () => {
-      saveNow();
+      saveOnLeave();
       if (saveTimer) clearTimeout(saveTimer);
       window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('pointerdown', onPointerDown, true);
+      document.removeEventListener('click', onPointerDown, true);
       window.removeEventListener('wheel', onGesture);
       window.removeEventListener('touchmove', onGesture);
       window.removeEventListener('keydown', onGesture);

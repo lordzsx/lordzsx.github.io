@@ -25,8 +25,6 @@ export default function PosterCard({
   topRight,
   topLeft,
   bottomRight = null,
-  isNew = false,
-  newLabel = null,
   selected = false,
   selectionMode = false,
   index = 0,
@@ -136,7 +134,7 @@ export default function PosterCard({
             onLongPress();
           }
         }}
-        className="block w-full text-right active:scale-[0.96] transition-transform duration-100"
+        className="block w-full text-start active:scale-[0.96] transition-transform duration-100"
       >
         <div
           className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 transition-colors ${
@@ -174,25 +172,24 @@ export default function PosterCard({
             </div>
           )}
 
-          <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/30 to-transparent ${overlayTitle ? 'h-2/3' : 'h-1/3'}`} />
+          {overlayTitle && <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />}
 
           {markEntry ? (
-            <div className={`absolute ${(selectionMode || globalOn) ? 'top-7' : 'top-1.5'} left-1.5 z-[2]`}>
-              <LibraryMark entry={markEntry} />
+            <div className={`absolute ${(selectionMode || globalOn) ? 'top-7' : 'top-0'} start-0 z-[2]`}>
+              <LibraryMark entry={markEntry} flush />
             </div>
           ) : null}
 
           {(topRight || autoMovieBadge || statusLabel) ? (
-            <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1 max-w-[86%]">
+            <div className="zord-cover-label absolute top-1.5 end-1.5 flex max-w-[86%] flex-col items-end gap-1 text-end">
               {(topRight || autoMovieBadge) ? (
-                <div className="rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/80 text-white">
+                <div className="flex items-center gap-1 text-[9.5px] font-black leading-none text-white">
                   {topRight || autoMovieBadge}
                 </div>
               ) : null}
               {statusLabel ? (
-                <div className="rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[8.5px] font-black leading-none border backdrop-blur-sm"
-                  style={{ color: statusTone, borderColor: `${statusTone}66`, background: `${statusTone}1f` }}>
-                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: statusTone }} />
+                <div className="flex items-center gap-1 text-[8.5px] font-black leading-none" style={{ color: statusTone }}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: statusTone, boxShadow: `0 0 7px ${statusTone}` }} />
                   {statusLabel}
                 </div>
               ) : null}
@@ -200,22 +197,13 @@ export default function PosterCard({
           ) : null}
 
           {topLeft && !markEntry && !selectionMode && !globalOn ? (
-            <div className="absolute top-1.5 left-1.5 max-w-[78%] truncate rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[9px] font-bold leading-none text-white/85 backdrop-blur-sm">
+            <div className="zord-cover-label absolute top-1.5 start-1.5 max-w-[78%] truncate text-[9px] font-black leading-none">
               {topLeft}
             </div>
           ) : null}
 
-          {isNew && (
-            <span
-              className={`absolute right-1.5 text-[9.5px] font-black px-1.5 py-0.5 rounded-md leading-none ${topRight ? 'top-7' : 'top-1.5'}`}
-              style={{ background: 'rgb(var(--neon-rgb))', color: 'hsl(var(--primary-foreground))' }}
-            >
-              {newLabel ?? t('poster.new')}
-            </span>
-          )}
-
           {(selectionMode || globalOn) && (
-            <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2 ${isSel ? 'border-neon bg-neon' : 'border-white/60 bg-black/40'}`}>
+            <div className={`absolute top-1.5 start-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 ${isSel ? 'border-neon bg-neon' : 'border-white/70 bg-black/45'}`}>
               {isSel && <CheckCircle2 size={12} className="text-black" fill="currentColor" />}
             </div>
           )}
@@ -233,38 +221,27 @@ export default function PosterCard({
                 event.stopPropagation();
                 startMultiSelect(selectItem, selectSection);
               }}
-              className="zord-mouse-only absolute left-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-black/55 text-transparent opacity-0 pointer-events-none backdrop-blur-sm transition-all group-hover:pointer-events-auto group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
+              className="zord-mouse-only absolute start-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-black/55 text-transparent opacity-0 pointer-events-none backdrop-blur-sm transition-all group-hover:pointer-events-auto group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
             >
               {isSel && <CheckCircle2 size={13} className="text-neon" fill="currentColor" />}
             </span>
           )}
 
           {score ? (
-            <div data-score className="absolute bottom-1.5 left-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-0.5 bg-black/80">
+            <div data-score className="zord-cover-label absolute bottom-1.5 start-1.5 flex items-center gap-0.5 text-[10px] font-black">
               <Star size={9} className="text-yellow-400" fill="currentColor" />
-              <span className="text-[10px] font-black text-white leading-none">{Number(score) ? Number(score).toFixed(1) : score}</span>
+              <span className="leading-none">{Number(score) ? Number(score).toFixed(1) : score}</span>
             </div>
           ) : null}
 
           {release?.number !== null && release?.number !== undefined && release?.number !== '' ? (
-            <div className="absolute bottom-1.5 right-1.5 flex flex-col items-end gap-1 max-w-[80%]">
-              {release.label ? (
-                <span className={`rounded-md px-1.5 py-0.5 text-[9px] font-black leading-none border ${
-                  release.tone === 'finale' ? 'bg-amber-400/90 text-black border-amber-300'
-                    : release.tone === 'prologue' ? 'bg-red-500/90 text-white border-red-400'
-                      : 'bg-black/70 text-white border-white/20'
-                }`}>
-                  {release.label}
-                </span>
-              ) : null}
-              <span dir="ltr" className="rounded-md px-1.5 py-0.5 text-[10px] font-black leading-none bg-black/85 text-white border border-white/15">
-                {release.unit} {release.number}
-              </span>
+            <div dir="ltr" className="zord-cover-label absolute bottom-1.5 end-1.5 text-[10px] font-black leading-none">
+              {release.unit} {release.number}
             </div>
           ) : null}
 
           {bottomRight || movieDuration ? (
-            <div className="absolute bottom-1.5 right-1.5 rounded-md px-1.5 py-0.5 text-[9.5px] font-black leading-none bg-black/80 text-white">
+            <div className="zord-cover-label absolute bottom-1.5 end-1.5 text-[9.5px] font-black leading-none">
               {bottomRight || movieDuration}
             </div>
           ) : null}
@@ -277,13 +254,8 @@ export default function PosterCard({
         </div>
 
         {!overlayTitle && (
-          <div data-card-title className={`pt-1.5 px-0.5 ${markEntry ? 'mt-1 rounded-b-2xl border px-2 pb-1.5 pt-2' : ''}`}
-            style={markEntry ? {
-              borderColor: `${markEntry.color}55`,
-              borderTopColor: `${markEntry.color}33`,
-              background: `linear-gradient(180deg, ${markEntry.color}18, ${markEntry.color}0a)`,
-            } : undefined}>
-            <p className="text-[11.5px] font-bold text-foreground leading-snug line-clamp-2" dir="auto">{label}</p>
+          <div data-card-title className="min-h-[46px] px-0.5 pt-1.5">
+            <p className="line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{label}</p>
             {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
             {autoLatest ? (
               <p data-card-latest className="text-[9.5px] font-bold text-neon/80 mt-0.5 truncate">

@@ -150,45 +150,44 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
     <>
       <div
         onClick={() => setOpen(true)}
-        className="group relative flex flex-col h-full rounded-2xl overflow-hidden bg-card border transition-all duration-300 cursor-pointer select-none"
-        style={{ borderColor: `${accentColor}88`, boxShadow: `inset 0 0 0 1px ${accentColor}18, 0 12px 30px -24px ${accentColor}aa` }}
+        dir={dir}
+        className="group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border border-white/[0.07] bg-card transition-all duration-300 hover:-translate-y-1 hover:border-white/20"
       >
         {/* Cover — newest part + stack hint for the older ones */}
-        <div className="aspect-[3/4] relative overflow-hidden bg-muted/20">
-          {partsCount >= 2 && <div className="absolute inset-0 bg-black/30" style={{ boxShadow: 'inset -6px 6px 0 rgba(255,255,255,0.08)' }} />}
-          <div className="absolute inset-0 overflow-hidden">
-            {coverImg ? (
+        <div className="relative aspect-[2/3] overflow-hidden bg-muted/20">
+          {partsCount >= 2 && <div className="absolute inset-0 z-[1] bg-black/25" style={{ boxShadow: 'inset -6px 6px 0 rgba(255,255,255,0.08)' }} />}
+          {coverImg ? (
+            <>
+              <img src={coverImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" loading="lazy" decoding="async" />
               <img
                 src={coverImg}
                 alt={cover.title}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
                 loading="lazy" decoding="async"
               />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-gradient-to-b from-deep-sea/20 to-charcoal">
-                <span className="text-3xl font-bold text-muted-foreground/20">{cover.title?.charAt(0)}</span>
-              </div>
-            )}
-          </div>
-
-          {/* Folder badge with the number of parts */}
-          <div className="absolute top-1.5 right-1.5 flex items-center gap-1 rounded-md px-1.5 py-0.5" style={{ background: `${accentColor}dd` }}>
-            <Layers size={9} className="text-white" />
-            <span className="text-[9px] font-black text-white">{partsCount}</span>
-          </div>
-
-          {seriesStatus && (
-            <div className="absolute left-1.5 top-1.5 rounded-md px-1.5 py-0.5" style={{ background: accentColor }}>
-              <span className="text-[8.5px] font-black text-white">{seriesStatusLabel(seriesStatus, t)}</span>
+            </>
+          ) : (
+            <div className="flex h-full w-full items-center justify-center">
+              <span className="text-3xl font-bold text-muted-foreground/20">{cover.title?.charAt(0)}</span>
             </div>
           )}
+
+          {seriesStatus && (
+            <span className="absolute start-0 top-0 z-20 max-w-[78%] truncate rounded-none rounded-be-lg px-2 py-1 text-[8.5px] font-black leading-none text-white"
+              style={{ background: accentColor }}>
+              {seriesStatusLabel(seriesStatus, t)}
+            </span>
+          )}
+          <span className="absolute bottom-1.5 end-1.5 z-20 flex items-center gap-1 text-[10px] font-black text-white zord-cover-label">
+            <Layers size={10} /> {partsCount}
+          </span>
         </div>
 
-        {/* Same title block as a single card, so every row stays level */}
-        <div className="px-2 py-1.5 h-[54px] flex flex-col overflow-hidden border-t"
-          style={{ borderColor: `${accentColor}55`, background: `linear-gradient(180deg, ${accentColor}1f, #08080a 92%)` }}>
-          <h3 className="text-[11px] font-bold text-white line-clamp-2 leading-tight" dir="auto">{seriesName}</h3>
-          <span className="mt-auto text-[9px] font-black" style={{ color: accentColor }}>{t('franchiseFolder.partsCount', { n: partsCount })}</span>
+        <div className="flex min-h-[58px] flex-col justify-center border-t border-white/[0.07] px-2.5 py-2">
+          <h3 className="line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{seriesName}</h3>
+          <span className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/65">
+            {t('franchiseFolder.partsCount', { n: partsCount })}{seriesStatus ? ` • ${seriesStatusLabel(seriesStatus, t)}` : ''}
+          </span>
         </div>
       </div>
 
@@ -233,7 +232,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
                 {sections.map(sec => (
                   <div key={sec.bucket} className="mb-3">
                     <p className="text-[10px] font-black mb-1.5" style={{ color: accentColor }}>{sec.label}</p>
-                    <div dir="ltr" className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    <div dir={dir} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                       {sec.items.map((item, i) => (
                         <SelectableItemCard
                           key={item.id}

@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { useLocation, useNavigationType } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 
 const STORAGE_KEY = 'zord_scroll_positions';
 const MAX_ROUTES = 30;
@@ -30,7 +30,6 @@ function writePositions(positions) {
  */
 export default function ScrollMemory() {
   const location = useLocation();
-  const navigationType = useNavigationType();
   const key = `${location.pathname}${location.search}`;
   const keyRef = useRef(key);
 
@@ -50,20 +49,33 @@ export default function ScrollMemory() {
       if (!frame) frame = requestAnimationFrame(save);
     };
     const onHidden = () => { if (document.visibilityState === 'hidden') save(); };
+    // Save the position before a click can navigate; the next route may
+    // scroll to the top before this page unmounts.
+    const pin = () => {
+      const positions = readPositions();
+      positions[keyRef.current] = Math.round(window.scrollY || 0);
+      writePositions(positions);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', onHidden);
+    document.addEventListener('pointerdown', pin, true);
+    document.addEventListener('click', pin, true);
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', onHidden);
+      document.removeEventListener('pointerdown', pin, true);
+      document.removeEventListener('click', pin, true);
     };
   }, []);
 
   useEffect(() => {
-    const shouldRestore = Boolean(location.state?.restoredRoute) || navigationType === 'POP';
-    const target = shouldRestore ? Number(readPositions()[key] || 0) : 0;
+    // Restore a saved place for this exact URL on reloads, a return from
+    // another site, and browser back/forward. Forward navigation to a page
+    // with no saved position still starts at the top.
+    const target = Number(readPositions()[key] || 0);
     if (!target || target < 8) return undefined;
 
     let cancelled = false;
@@ -86,7 +98,7 @@ export default function ScrollMemory() {
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [key, navigationType, location.state?.restoredRoute]);
+  }, [key, location.state?.restoredRoute]);
 
   return null;
 }

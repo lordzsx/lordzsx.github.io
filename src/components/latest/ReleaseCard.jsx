@@ -4,7 +4,6 @@ import { useNavigate } from 'react-router-dom';
 import { getBestImage } from '@/lib/imageUtils';
 import { jikanGet } from '@/lib/jikan';
 import { getDisplayTitle } from '@/lib/titleSystem';
-import { useNewBadge } from '@/lib/newBadge';
 import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
 import PosterCard from '@/components/media/PosterCard';
@@ -130,7 +129,6 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     if (!image) tryFallback();
   }, [image, tryFallback]);
 
-  const isNew = useNewBadge(badgeKey);
   // "3 hours ago" would otherwise freeze until some unrelated state change.
   const [, setMinuteTick] = useState(0);
   useEffect(() => {
@@ -194,7 +192,6 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       topRight={badge || null}
       topLeft={release?.relative || null}
       release={release}
-      isNew={isNew}
       onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}
       onClick={open}
       onLongPress={item._source === 'comix' ? undefined : () => openQuickActions(item, section)}

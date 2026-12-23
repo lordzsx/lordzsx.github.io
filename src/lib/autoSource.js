@@ -15,6 +15,7 @@ import {
 } from './smartSource';
 import { isBlocked } from './contentFilter';
 import { resolveAnime4upStream } from './anime4up.js';
+import { orderSourcesByScore, recordSourceOutcome, isSourceOpen } from './sourceHealth.js';
 
 const BRIDGE = 'https://mangabridge.kh-m-ezzi2023.workers.dev/proxy?url=';
 
@@ -474,7 +475,7 @@ async function searchAnyTitle(source, candidates, signal = null) {
 const SOURCE_BUDGET_MS = 9000;
 
 export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup, signal = null } = {}) {
-  const ordered = [...sources].sort((a, b) => (a.priority || 99) - (b.priority || 99));
+  const ordered = orderSourcesByScore(sources, { preferLang: 'ar' });
   if (!ordered.length) return [];
   const candidates = titleCandidates(title, titles);
 
@@ -513,18 +514,24 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
  * @returns {Promise<{source, work, chapter, media, chapters}|null>}
  */
 export async function resolveAutoSource({ sources = [], title, titles = [], kind = 'manga', target, malId = '', knownChapters = [], onStatus, preferLang = 'ar', signal = null } = {}) {
-  const ordered = [...sources].sort((a, b) => {
-    const rank = (source) => (String(source.lang || '').toLowerCase().startsWith(preferLang) ? 0 : String(source.lang || '').toLowerCase().startsWith('en') ? 1 : 2);
-    return rank(a) - rank(b) || (a.priority || 99) - (b.priority || 99);
-  });
+  const ordered = orderSourcesByScore(sources, { preferLang });
   const candidates = titleCandidates(title, titles);
 
   // Anime4up's VnxPlayer route is server-rendered and yields the final HLS
   // URL. Try it first: it avoids the unframeable episode page and the opaque
   // POST-only provider endpoint, and usually answers in about a second.
-  if (kind === 'anime' && malId && target != null) {
+  if (kind === 'anime' && malId && target != null && !isSourceOpen({ key: 'anime4up' })) {
+    const started = Date.now();
     const direct = await resolveAnime4upStream({ malId, episode: target, signal, onStatus });
     if (direct) {
+      const tracks = direct.subtitleTracks || [];
+      recordSourceOutcome('anime4up', {
+        ok: true,
+        ttfb: Date.now() - started,
+        soft: tracks.length > 0,
+        hasAr: tracks.some((track) => /^ar/i.test(String(track.lang || ''))),
+        hasEn: tracks.some((track) => /^en/i.test(String(track.lang || ''))),
+      });
       const source = ordered.find((item) => item.key === 'anime4up')
         || { key: 'anime4up', name: 'Anime4up', lang: 'ar', base: 'https://animee4up.com', external: true };
       const chapter = { url: direct.pageUrl, number: Number(target), label: String(target) };
@@ -582,7 +589,9 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
     };
     for (const source of batch) {
       (async () => {
+        const started = Date.now();
         try {
+          if (isSourceOpen(source)) return;
           const works = await searchAnyTitle(source, candidates, signal);
           const work = works[0];
           if (!work || work.score + (work.scoreAdjust || 0) < 0.8) return;
@@ -591,8 +600,17 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
           if (!chapter) return;
           const media = await mediaFor(source, chapter, kind, signal);
           if (!media || media.kind === 'none') return;
+          const tracks = media.subtitleTracks || [];
+          recordSourceOutcome(source.key || source.id, {
+            ok: true,
+            ttfb: Date.now() - started,
+            soft: tracks.length > 0,
+            hasAr: tracks.some((track) => /^ar/i.test(String(track.lang || ''))),
+            hasEn: tracks.some((track) => /^en/i.test(String(track.lang || ''))),
+          });
           finish({ source, work, chapter, media, chapters });
-        } catch {
+        } catch (error) {
+          recordSourceOutcome(source.key || source.id, { ok: false, error: error?.message || 'source failed' });
           /* this source is unavailable; the other sources keep working */
         } finally {
           pending -= 1;

@@ -11,6 +11,7 @@
  */
 
 import { base44 } from '@/api/base44Client';
+import { safeSetItem } from './safeStorage';
 
 let _userId = null;
 let _userEmail = null;
@@ -34,9 +35,7 @@ function readCache(name) {
 }
 
 function writeCache(name, data) {
-  try {
-    localStorage.setItem(cacheKey(name), JSON.stringify(data));
-  } catch {}
+  safeSetItem(cacheKey(name), JSON.stringify(data), { label: `cache:${name}` });
 }
 
 // ─── Library (Anime / Manga) ──────────────────────────────────────────────────
@@ -225,13 +224,13 @@ export async function getPreference(key, defaultValue = null) {
     if (items.length > 0) return items[0].value;
     return defaultValue;
   } catch {
-    return localStorage.getItem(cacheKey(`pref_${key}`)) ?? defaultValue;
+    try { return localStorage.getItem(cacheKey(`pref_${key}`)) ?? defaultValue; } catch { return defaultValue; }
   }
 }
 
 export async function setPreference(key, value) {
   // Also write to the account-scoped local cache for immediate local access
-  localStorage.setItem(cacheKey(`pref_${key}`), String(value));
+  safeSetItem(cacheKey(`pref_${key}`), String(value), { label: `pref:${key}` });
   try {
     const existing = await base44.entities.UserPreferences.filter({ key });
     if (existing.length > 0) {

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AlertTriangle, WifiOff, X } from 'lucide-react';
+import { AlertTriangle, WifiOff, Wrench, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { subscribeErrorEvents } from '@/lib/errorMonitor';
 import ErrorDetails from './ErrorDetails';
@@ -10,7 +10,7 @@ import ErrorDetails from './ErrorDetails';
  * action, including when the cause is only a lost connection.
  */
 export default function GlobalErrorToast() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const [incident, setIncident] = useState(null);
 
   useEffect(() => subscribeErrorEvents((detail) => {
@@ -48,6 +48,16 @@ export default function GlobalErrorToast() {
               compact
               className="mt-2"
             />
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(new CustomEvent('zord-open-repair', { detail: { issue: incident.message } }));
+                setIncident(null);
+              }}
+              className="mt-2 inline-flex h-7 items-center gap-1 rounded-lg border border-violet-400/30 bg-violet-500/10 px-2 text-[9.5px] font-black text-violet-200 active:scale-95"
+            >
+              <Wrench size={10} /> {lang === 'en' ? 'Repair now' : 'إصلاح فوري'}
+            </button>
           </div>
           <button
             type="button"

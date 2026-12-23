@@ -21,6 +21,8 @@ import { refineSearchResults, dedupeSearchItems } from '../lib/searchCatalog';
 import { discoverStateFromParams, discoverStateToParams } from '../lib/searchUrl';
 import { useLang } from '../lib/i18n';
 import AutoRetry from '../components/AutoRetry';
+import ErrorDetails from '../components/diagnostics/ErrorDetails';
+import { reportError } from '../lib/errorMonitor';
 
 // Static (value, labelKey) pairs -- translated with t() at render time.
 const TYPES = [
@@ -120,6 +122,7 @@ export default function Discover() {
   const loaderRef = useRef(null);
   const [moreFailed, setMoreFailed] = useState(false);
   const [loadError, setLoadError] = useState(false);
+  const [loadErrorDetail, setLoadErrorDetail] = useState('');
   const [retryTick, setRetryTick] = useState(0);
   const lastUrlRef = useRef('');
 
@@ -349,6 +352,7 @@ export default function Discover() {
     setTotalResults(null);
     setMoreFailed(false);
     setLoadError(false);
+    setLoadErrorDetail('');
 
     (search ? fetchSearchPage(1, controller.signal) : jikanList(buildUrl(1), { signal: controller.signal }))
       .then(({ items, hasNext, total, jikanUnavailable }) => {
@@ -373,6 +377,8 @@ export default function Discover() {
       .catch(err => {
         if (err?.name === 'AbortError' || controller.signal.aborted) return;
         setLoadError(true);
+        setLoadErrorDetail(String(err?.message || err || ''));
+        reportError({ error: err, source: 'Discover', notify: false, severity: 'warning', context: { type, query: String(search).slice(0, 80) } }).catch(() => {});
         setLoading(false);
       });
   }, [buildUrl, fetchSearchPage, retryTick, search, filterMinScore, passesMinScore, passesFilters]);
@@ -425,6 +431,7 @@ export default function Discover() {
     } catch (err) {
       if (err?.name === 'AbortError') return false;
       // stop auto-retrying in a loop; the retry button takes over
+      setLoadErrorDetail(String(err?.message || err || ''));
       setMoreFailed(true);
       return false;
     } finally {
@@ -548,6 +555,10 @@ export default function Discover() {
                 <X size={15} />
               </button>
             )}
+            <button type="submit" aria-label={t('search.submit') || 'Search'}
+              className="grid h-8 w-8 shrink-0 place-items-center rounded-xl border border-neon/25 bg-neon/10 text-neon active:scale-95">
+              <Search size={14} />
+            </button>
           </div>
         </form>
         {aliasHint && aliasHint.toLowerCase() !== search.toLowerCase() && (
@@ -574,7 +585,10 @@ export default function Discover() {
           ))}
         </div>
       ) : loadError && items.length === 0 ? (
-        <div className="py-16 px-2"><ListError message={t('discover.loadFailed')} onRetry={() => setRetryTick(n => n + 1)} /></div>
+        <div className="flex flex-col items-center gap-3 py-16 px-2 text-center">
+          <ListError message={t('discover.loadFailed')} onRetry={() => setRetryTick(n => n + 1)} />
+          <ErrorDetails details={loadErrorDetail || 'discover load failed'} context={{ source: 'Discover', type, query: search }} compact />
+        </div>
       ) : items.length === 0 && !loading ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="w-14 h-14 rounded-2xl bg-muted/30 flex items-center justify-center mb-3"><Search size={22} className="text-muted-foreground" /></div>

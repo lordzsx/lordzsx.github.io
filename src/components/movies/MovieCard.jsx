@@ -34,41 +34,43 @@ export default function MovieCard({ item, index = 0, onClick }) {
     >
       <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-white/[0.08] bg-muted/25 transition-colors group-hover:border-neon/45">
         {image && !broken ? (
-          <img
-            src={image}
-            alt={title}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            onError={() => setBroken(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          />
+          <>
+            <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async"
+              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />
+            <img
+              src={image}
+              alt={title}
+              loading="lazy"
+              decoding="async"
+              draggable={false}
+              onError={() => setBroken(true)}
+              className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
+            />
+          </>
         ) : (
           <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-neon/10 to-card">
             <span className="text-4xl font-black text-muted-foreground/20">{title.charAt(0)}</span>
           </div>
         )}
 
-        <span className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/10 to-transparent" />
-
-        <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 rounded-md border border-white/15 bg-black/75 px-1.5 py-0.5 text-[8.5px] font-black leading-none text-white backdrop-blur-sm">
+        <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 text-[8.5px] font-black leading-none text-white zord-cover-label">
           <Clapperboard size={9} /> {t('movies.badge')}
         </span>
 
         {statusKey ? (
-          <span className="absolute end-1.5 top-1.5 max-w-[68%] truncate rounded-md border border-white/15 bg-black/75 px-1.5 py-0.5 text-[8px] font-black leading-none text-white/85 backdrop-blur-sm">
+          <span className="absolute end-1.5 top-1.5 max-w-[68%] truncate text-[8px] font-black leading-none text-white/90 zord-cover-label">
             {t(statusKey)}
           </span>
         ) : null}
 
         {score ? (
-          <span className="absolute bottom-1.5 start-1.5 inline-flex items-center gap-0.5 rounded-md bg-black/80 px-1.5 py-0.5 text-[10px] font-black leading-none text-white">
+          <span className="absolute bottom-1.5 start-1.5 inline-flex items-center gap-0.5 text-[10px] font-black leading-none text-white zord-cover-label">
             <Star size={9} className="text-yellow-400" fill="currentColor" /> {score.toFixed(1)}
           </span>
         ) : null}
 
         {runtime ? (
-          <span className="absolute bottom-1.5 end-1.5 rounded-md border border-white/15 bg-black/85 px-1.5 py-0.5 text-[9px] font-black leading-none text-white">
+          <span className="absolute bottom-1.5 end-1.5 text-[9px] font-black leading-none text-white zord-cover-label">
             {runtime}
           </span>
         ) : null}

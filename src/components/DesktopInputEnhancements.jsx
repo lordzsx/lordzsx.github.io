@@ -10,15 +10,24 @@ export default function DesktopInputEnhancements() {
   useEffect(() => {
     if (window.matchMedia('(pointer: coarse)').matches) return undefined;
 
-    const findRail = (target) => target?.closest?.('.overflow-x-auto:not([data-no-drag]), [data-hscroll]');
+    const findRail = (target) => target?.closest?.('.overflow-x-auto:not([data-no-drag]):not([data-hscroll]), [data-hscroll]:not([data-hscroll="1"])');
     const canScroll = (rail) => rail && rail.scrollWidth > rail.clientWidth + 2;
 
     const onWheel = (event) => {
-      if (!event.shiftKey) return;
+      if (event.ctrlKey || event.metaKey) return;
+      const dx = event.deltaX || 0;
+      const dy = event.deltaY || 0;
+      // A trackpad's horizontal gesture already scrolls the rail natively.
+      if (Math.abs(dx) > Math.abs(dy)) return;
       const rail = findRail(event.target);
       if (!canScroll(rail)) return;
+      const limit = Math.max(0, rail.scrollWidth - rail.clientWidth);
+      const atStart = Math.abs(rail.scrollLeft) <= 2;
+      const atEnd = Math.abs(rail.scrollLeft) >= limit - 2;
+      if ((dy > 0 && atEnd) || (dy < 0 && atStart)) return;
       event.preventDefault();
-      rail.scrollLeft += event.deltaY || event.deltaX;
+      const rtl = getComputedStyle(rail).direction === 'rtl';
+      rail.scrollLeft += dy * (rtl ? -1 : 1);
     };
 
     let drag = null;

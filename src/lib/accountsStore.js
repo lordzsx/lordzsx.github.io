@@ -6,6 +6,8 @@
  * البيانات محلية فقط (localStorage) ولا تُرسل لأي مكان.
  */
 
+import { safeSetItem } from './safeStorage';
+
 const KEY = 'zord_saved_accounts';
 export const ACCOUNTS_KEY = KEY;
 
@@ -19,7 +21,7 @@ export function readAccounts() {
 }
 
 function writeAccounts(list) {
-  try { localStorage.setItem(KEY, JSON.stringify(list)); } catch {}
+  safeSetItem(KEY, JSON.stringify(list), { label: 'saved-accounts' });
 }
 
 // Supabase keeps the signed-in session (access + refresh token) under this key.

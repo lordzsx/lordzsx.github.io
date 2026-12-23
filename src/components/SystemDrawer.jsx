@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, Flame, Shield, Users, Info, LogOut, Film,
-  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper, Sparkles, History,
+  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper, Sparkles, History, Wrench, Search,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
@@ -21,6 +21,7 @@ const GROUPS = [
   {
     titleKey: 'drawer.group.browse',
     items: [
+      { path: '/search', icon: Search, labelKey: 'drawer.nav.search', subKey: 'drawer.nav.search.sub' },
       { path: '/characters', icon: Users, labelKey: 'drawer.nav.characters', subKey: 'drawer.nav.characters.sub' },
       { path: '/movies', icon: Film, labelKey: 'drawer.nav.movies', subKey: 'drawer.nav.movies.sub' },
     ],
@@ -37,6 +38,7 @@ const GROUPS = [
     items: [
       { path: '/notifications', icon: Bell, labelKey: 'drawer.nav.notifications', subKey: 'drawer.nav.notifications.sub' },
       { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings', subKey: 'drawer.nav.settings.sub' },
+      { action: 'repair', icon: Wrench, labelKey: 'drawer.nav.repair', subKey: 'drawer.nav.repair.sub' },
     ],
   },
   {
@@ -185,6 +187,10 @@ export default function SystemDrawer({ open, onClose }) {
                               event.preventDefault();
                               setTimeout(() => window.dispatchEvent(new Event('zord-open-update')), 60);
                             }
+                            if (item.action === 'repair') {
+                              event.preventDefault();
+                              setTimeout(() => window.dispatchEvent(new CustomEvent('zord-open-repair')), 60);
+                            }
                           }}
                           aria-current={active ? 'page' : undefined}
                           className={`group flex min-w-0 items-center gap-3 rounded-2xl border px-3 py-2.5 transition-colors ${active ? 'border-primary/35' : 'border-transparent hover:border-white/[0.06] hover:bg-white/[0.035]'}`}
@@ -204,7 +210,7 @@ export default function SystemDrawer({ open, onClose }) {
                             <span className={`block truncate text-[12px] ${active ? 'font-black text-white' : 'font-bold text-white/80'}`}>
                               {item.labelKey ? t(item.labelKey) : item.label}
                             </span>
-                            <span className="mt-0.5 block truncate text-[9.5px] text-white/35">{t(item.subKey)}</span>
+                            <span className="mt-0.5 block truncate text-[9.5px] text-white/35">{item.subKey ? t(item.subKey) : item.sub}</span>
                           </span>
                           {active && <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" style={{ boxShadow: '0 0 8px rgb(var(--neon-rgb) / 0.9)' }} />}
                         </Link>

@@ -26,7 +26,9 @@ import MangaReader from './MangaReader';
 import EpisodeList from './work/EpisodeList';
 import SpatialSignOverlay from './player/SpatialSignOverlay';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
-import { translateShortTexts } from '../lib/signTranslate';
+import { translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
+import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
+import { recordEpisodePack } from '../lib/episodePackStore';
 import { ocrJapaneseFrame } from '../lib/frameOcr';
 import AutoRetry from './AutoRetry';
 import ErrorDetails from './diagnostics/ErrorDetails';
@@ -49,13 +51,15 @@ const SUB_FONTS = {
   system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
-function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false, forceLtr = false, headerInset = false, embedded = false }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false, forceLtr = false, headerInset = false, embedded = false, theater = false, onEscape = null }) {
   const { t, dir } = useLang();
   const rootRef = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
   const lockedRef = useRef(locked);
   lockedRef.current = locked;
+  const escapeRef = useRef(onEscape);
+  escapeRef.current = onEscape;
   const [titleOpen, setTitleOpen] = useState(false);
 
   useEffect(() => {
@@ -75,8 +79,9 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
       .filter((el) => el.offsetParent !== null);
     const onKey = (e) => {
       if (e.key === 'Escape') {
-        if (lockedRef.current) { e.preventDefault(); return; }
         e.preventDefault();
+        if (escapeRef.current) { escapeRef.current(); return; }
+        if (lockedRef.current) return;
         closeRef.current?.();
         return;
       }
@@ -106,12 +111,14 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
     <div ref={rootRef} role={embedded ? 'region' : 'dialog'} aria-modal={embedded ? undefined : 'true'} tabIndex={-1}
       data-zord-overlay={embedded ? undefined : true} data-zord-player-locked={locked ? 'true' : undefined}
       className={embedded
-        ? 'relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-black outline-none'
+        ? (theater
+          ? 'fixed inset-0 z-[175] flex h-dvh w-screen flex-col overflow-hidden bg-black outline-none'
+          : 'relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-black outline-none')
         : `fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[300px]' : 'sm:pr-[30vw]') : ''}`
-          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[300px]' : 'sm:pr-[30vw]') : ''}`}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[360px]' : 'sm:pr-[30vw]') : ''}`
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[360px]' : 'sm:pr-[30vw]') : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {!embedded && (onBack ? (
           <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
@@ -229,7 +236,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const [now, setNow] = useState(initialTime || 0);
   const [total, setTotal] = useState(0);
   const [buffered, setBuffered] = useState(0);
-  const [volume, setVolume] = useState(() => Math.max(0, Math.min(1, Number(getPref('volume', 1)) || 1)));
+  const [volume, setVolume] = useState(() => Math.max(0, Math.min(2, Number(getPref('volume', 1)) || 1)));
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(() => Math.max(0.25, Math.min(4, Number(getPref('speed', 1)) || 1)));
   const [hud, setHud] = useState(true);
@@ -246,7 +253,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const captionIdxRef = useRef(-1);
   const [locked, setLocked] = useState(false);
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [brightness, setBrightness] = useState(() => Math.max(0.2, Math.min(1, Number(getPref('brightness', 1)) || 1)));
+  const [brightness, setBrightness] = useState(() => Math.max(0.1, Math.min(2, Number(getPref('brightness', 1)) || 1)));
   const [buffering, setBuffering] = useState(false);
   const [assSigns, setAssSigns] = useState([]);
   const [signTranslations, setSignTranslations] = useState(() => new Map());
@@ -265,6 +272,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     return ['ar', 'en', 'ja', 'none'].includes(saved) ? saved : 'ar';
   });
   const [subDelay, setSubDelay] = useState(() => Number(getPref('subDelay', 0)) || 0);
+  const [dualSubs, setDualSubs] = useState(() => getPref('dualSubs', false) === true);
+  const [subtitlePack, setSubtitlePack] = useState(null);
+  const subtitlePackRef = useRef(null);
+  const [packPreparing, setPackPreparing] = useState(false);
+  const [packProgress, setPackProgress] = useState(0);
   const [subSize, setSubSize] = useState(() => {
     const saved = getPref('subSize', 'md');
     return ['sm', 'md', 'lg', 'xl'].includes(saved) ? saved : 'md';
@@ -293,6 +305,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   });
   const [ambient, setAmbient] = useState(() => getPref('ambient', false) === true);
   const [theater, setTheater] = useState(() => getPref('theater', false) === true);
+  const [autoScreenTranslate, setAutoScreenTranslate] = useState(() => getPref('autoScreenTranslate', false) === true);
   const [autoSkip, setAutoSkip] = useState(() => getPref('autoskip', true) !== false);
   const [autoNext, setAutoNext] = useState(() => getPref('autoplay', true) !== false);
   const osdTimer = useRef(null);
@@ -309,6 +322,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const clickTimerRef = useRef(null);
   const lastBumpRef = useRef(0);
   const hlsRef = useRef(null);
+  const audioCtxRef = useRef(null);
+  const gainRef = useRef(null);
+  const boostedRef = useRef(false);
+  const applyVolumeRef = useRef(null);
+  const applyBrightnessRef = useRef(null);
+  const scanFrameRef = useRef(null);
+  const scanStateRef = useRef('idle');
   const isHls = media.type === 'hls' || /\.m3u8(\?|$)/i.test(media.url);
   // Parent render callbacks are not part of the stream lifecycle. Keeping them
   // in refs prevents a parent re-render from tearing down and reloading HLS.
@@ -320,6 +340,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const autoRecoverRef = useRef(0);
   onCompleteRef.current = onComplete;
   onProgressRef.current = onProgress;
+  subtitlePackRef.current = subtitlePack;
   onServerFailedRef.current = onServerFailed;
   onRetryRef.current = onRetry;
 
@@ -350,6 +371,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   useEffect(() => { setPref('signs', Boolean(signsEnabled)); }, [signsEnabled]);
   useEffect(() => { setPref('signPlacement', signPlacement); }, [signPlacement]);
   useEffect(() => { setPref('subLang', subtitlePref); }, [subtitlePref]);
+  useEffect(() => { setPref('dualSubs', Boolean(dualSubs)); }, [dualSubs]);
   useEffect(() => { setPref('subDelay', Number(subDelay) || 0); }, [subDelay]);
   useEffect(() => { setPref('subSize', subSize); }, [subSize]);
   useEffect(() => { setPref('subStyle', subStyle); }, [subStyle]);
@@ -358,6 +380,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   useEffect(() => { setPref('subBgOpacity', subBg); }, [subBg]);
   useEffect(() => { setPref('aspect', aspect); }, [aspect]);
   useEffect(() => { setPref('ambient', Boolean(ambient)); }, [ambient]);
+  useEffect(() => { setPref('autoScreenTranslate', Boolean(autoScreenTranslate)); }, [autoScreenTranslate]);
+  useEffect(() => { scanStateRef.current = scanState; }, [scanState]);
   useEffect(() => { setPref('speed', Number(speed) || 1); if (ref.current) ref.current.playbackRate = Number(speed) || 1; }, [speed]);
   useEffect(() => {
     const id = setTimeout(() => setPref('volume', Number(volume) || 0), 350);
@@ -375,14 +399,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     },
     speed: (value) => setSpeed(Math.max(0.25, Math.min(4, Number(value) || 1))),
     volume: (value) => {
-      const next = Math.max(0, Math.min(1, Number(value) || 0));
+      const next = Math.max(0, Math.min(2, Number(value) || 0));
       setVolume(next);
-      if (ref.current) ref.current.volume = next;
+      applyVolumeRef.current?.(next);
     },
     brightness: (value) => {
-      const next = Math.max(0.2, Math.min(1, Number(value) || 1));
+      const next = Math.max(0.1, Math.min(2, Number(value) || 1));
       setBrightness(next);
-      if (ref.current) ref.current.style.filter = `brightness(${next})`;
+      applyBrightnessRef.current?.(next);
     },
     autoskip: (value) => setAutoSkip(Boolean(value)),
     autoplay: (value) => setAutoNext(Boolean(value)),
@@ -390,6 +414,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     signs: (value) => setSignsEnabled(Boolean(value)),
     signPlacement: (value) => setSignPlacement(value === 'overlay' ? 'overlay' : 'side'),
     subLang: (value) => setSubtitlePref(['ar', 'en', 'ja', 'none'].includes(value) ? value : 'ar'),
+    dualSubs: (value) => setDualSubs(Boolean(value)),
     subDelay: (value) => setSubDelay(Math.max(-5, Math.min(5, Number(value) || 0))),
     subSize: (value) => setSubSize(['sm', 'md', 'lg', 'xl'].includes(value) ? value : 'md'),
     subStyle: (value) => setSubStyle(['broadcast', 'official', 'outline', 'box', 'clean'].includes(value) ? value : 'broadcast'),
@@ -418,8 +443,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     frameCacheRef.current.clear();
     setAssSigns([]);
     setOcrSigns([]);
+    scanStateRef.current = 'idle';
     setScanState('idle');
   }, [media?.url]);
+
+  useEffect(() => {
+    const onRepairPlayer = () => { setError(''); setErrorDetails(''); setLoading(true); setReloadKey((key) => key + 1); };
+    const onRepairSubtitles = () => { clearShortTextCache(); frameCacheRef.current.clear(); setOcrSigns([]); scanStateRef.current = 'idle'; setScanState('idle'); };
+    window.addEventListener('zord-repair-player', onRepairPlayer);
+    window.addEventListener('zord-repair-subtitles', onRepairSubtitles);
+    return () => {
+      window.removeEventListener('zord-repair-player', onRepairPlayer);
+      window.removeEventListener('zord-repair-subtitles', onRepairSubtitles);
+    };
+  }, []);
 
   useEffect(() => {
     if (!paused) { setOcrSigns([]); setScanState('idle'); }
@@ -657,7 +694,25 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   // custom fonts and most style presets, especially on mobile browsers.
   useEffect(() => {
     const raw = Array.isArray(media?.subtitleTracks) ? media.subtitleTracks : [];
-    if (!raw.length) { setTrackList([]); setAssSigns([]); return undefined; }
+    const hardcoded = detectHardcodedSubtitle(media || {});
+    setSubtitlePack(null);
+    setPackPreparing(false);
+    setPackProgress(0);
+    if (!raw.length) {
+      setTrackList([]);
+      setAssSigns([]);
+      const emptyPack = {
+        tracks: [],
+        availability: packAvailability({ tracks: [], hardcoded, videoReady: true }),
+        complete: false,
+        hardcoded,
+        generated: [],
+        failed: false,
+      };
+      setSubtitlePack(emptyPack);
+      recordEpisodePack(workKey, episodeNumber, emptyPack);
+      return undefined;
+    }
     let cancelled = false;
     (async () => {
       const out = [];
@@ -680,10 +735,31 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
         const code = declared.match(/^(ar|en|ja)/)?.[1] || (/[\u0600-\u06FF]/.test(text.slice(0, 4000)) ? 'ar' : 'en');
         out.push({ ...track, lang: code, cues });
       }
-      if (!cancelled) { setTrackList(out); setAssSigns(signs); }
+      if (cancelled) return;
+      setTrackList(out);
+      setAssSigns(signs);
+      // Soft subtitles can be switched and synced. When the source ships only
+      // one language, build the missing AR/EN track as AI from the same cues;
+      // the episode’s video remains RAW with subtitles turned off.
+      setPackPreparing(true);
+      const pack = await buildSubtitlePack(out, {
+        media: media || {},
+        translate: translateSubtitleTexts,
+        cacheKey: `${workKey}:${episodeNumber}:${media?.url || ''}`,
+        onProgress: (done, total) => {
+          if (!cancelled) setPackProgress(total ? done / total : 0);
+        },
+      }).catch(() => null);
+      if (cancelled) return;
+      setPackPreparing(false);
+      if (pack) {
+        setTrackList(pack.tracks || out);
+        setSubtitlePack(pack);
+        recordEpisodePack(workKey, episodeNumber, pack);
+      }
     })();
     return () => { cancelled = true; };
-  }, [media]);
+  }, [media, workKey, episodeNumber]);
 
   useEffect(() => {
     if (!trackList.length) {
@@ -822,16 +898,60 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     bumpHud(true);
   }, [bumpHud]);
 
-  const applyVolume = useCallback((value) => {
+  /**
+   * Browsers cap HTMLMediaElement.volume at 1. For the upper half of the
+   * 0–200% range we route the element through a Web Audio gain node; when the
+   * graph is unavailable (native HLS, CORS-restricted MP4) we fall back to
+   * the browser’s natural 100% instead of producing silence.
+   */
+  const ensureAudioBoost = useCallback(() => {
+    if (gainRef.current) return gainRef.current;
+    const el = ref.current;
+    const Ctx = typeof window !== 'undefined' && (window.AudioContext || window['webkitAudioContext']);
+    if (!el || !Ctx) return null;
+    let sameOrigin = true;
+    try { sameOrigin = new URL(media?.url || '', window.location.href).origin === window.location.origin; } catch { /* keep default */ }
+    // A cross-origin MP4 without CORS becomes silent when routed through
+    // Web Audio. Keep its native 100% volume instead of breaking playback.
+    if (media?.type !== 'hls' && !sameOrigin && !String(media?.url || '').startsWith('blob:')) return null;
+    try {
+      const ctx = new Ctx();
+      const source = ctx.createMediaElementSource(el);
+      const gain = ctx.createGain();
+      source.connect(gain);
+      gain.connect(ctx.destination);
+      audioCtxRef.current = ctx;
+      gainRef.current = gain;
+      return gain;
+    } catch {
+      return null;
+    }
+  }, [media]);
+
+  const setElementVolume = useCallback((value) => {
     const el = ref.current;
     if (!el) return;
-    const v = Math.max(0, Math.min(1, value));
-    el.volume = v;
+    const v = Math.max(0, Math.min(2, Number(value) || 0));
+    const gain = v > 1 || boostedRef.current ? ensureAudioBoost() : null;
+    if (gain) {
+      boostedRef.current = true;
+      gain.gain.value = v;
+      el.volume = 1;
+    } else {
+      el.volume = Math.min(1, v);
+    }
     el.muted = v === 0;
+    audioCtxRef.current?.resume?.().catch?.(() => {});
     setVolume(v);
     setMuted(v === 0);
+  }, [ensureAudioBoost]);
+
+  const applyVolume = useCallback((value) => {
+    if (!ref.current) return;
+    setElementVolume(value);
     bumpHud(true);
-  }, [bumpHud]);
+  }, [bumpHud, setElementVolume]);
+  applyVolumeRef.current = applyVolume;
 
   const flashOsd = useCallback((text, icon = 'play') => {
     setOsd({ text, icon });
@@ -840,10 +960,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   }, []);
 
   const applyBrightnessLevel = useCallback((value) => {
-    const next = Math.max(0.2, Math.min(1, value));
+    // 10%–200%: below 100% dims the picture, above it genuinely brightens it.
+    const next = Math.max(0.1, Math.min(2, Number(value) || 1));
     setBrightness(next);
     if (ref.current) ref.current.style.filter = `brightness(${next})`;
   }, []);
+  applyBrightnessRef.current = applyBrightnessLevel;
 
   const triggerSkip = useCallback(() => {
     const el = ref.current;
@@ -860,25 +982,24 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   }, [skipTarget, seekTo, flashOsd]);
 
   const toggleCaptions = useCallback(() => {
-    if (!trackList.length) { flashOsd('No subtitles', 'captions'); return; }
+    if (!trackList.length) { flashOsd(lang === 'ar' ? 'لا توجد ترجمة' : 'No subtitles', 'captions'); return; }
     const next = captionIdx >= 0 ? -1 : 0;
     applyCaption(next);
     setSubtitlePref(next < 0 ? 'none' : (trackList[next]?.lang || 'ar'));
-    flashOsd(next < 0 ? 'CC OFF' : 'CC ON', 'captions');
-  }, [trackList, captionIdx, applyCaption, flashOsd]);
+  }, [trackList, captionIdx, applyCaption, flashOsd, lang]);
 
   const setSubtitleLanguage = useCallback((code) => {
     setSubtitlePref(code);
     if (code === 'none') { applyCaption(-1); return; }
     if (!trackList.length) {
-      flashOsd(lang === 'ar' ? 'لا توجد ترجمة لهذه الحلقة' : 'NO SUBTITLES FOR THIS EPISODE', 'captions');
+      flashOsd(lang === 'ar' ? 'لا توجد ترجمة لهذه الحلقة' : 'No subtitles for this episode', 'captions');
       return;
     }
     const index = trackList.findIndex((track) => String(track.lang || '').toLowerCase().startsWith(code));
     if (index >= 0) applyCaption(index);
     else {
       applyCaption(-1);
-      flashOsd(lang === 'ar' ? 'هذه اللغة غير متاحة في هذه الحلقة' : 'THIS LANGUAGE IS NOT AVAILABLE', 'captions');
+      flashOsd(lang === 'ar' ? 'هذه اللغة غير متاحة' : 'Language unavailable', 'captions');
     }
   }, [trackList, applyCaption, flashOsd, lang]);
 
@@ -900,7 +1021,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     if (!signsEnabled) { flashOsd(lang === 'ar' ? 'ترجمة الشاشة مغلقة' : 'SCREEN TEXT OFF', 'captions'); return; }
     const video = ref.current;
     if (!video || !video.videoWidth || !video.videoHeight) return;
-    if (scanState === 'scanning') return;
+    if (scanStateRef.current === 'scanning') return;
     const key = `${media?.url || ''}|${screenLang}|${video.currentTime.toFixed(1)}`;
     const cached = frameCacheRef.current.get(key);
     if (cached) {
@@ -908,7 +1029,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       setScanState(cached.length ? 'ready' : 'empty');
       return;
     }
-    const scale = Math.min(1, 1280 / video.videoWidth);
+    const scale = Math.min(1, 960 / video.videoWidth);
     const canvas = document.createElement('canvas');
     canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
     canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
@@ -917,9 +1038,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     try {
       ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     } catch {
+      scanStateRef.current = 'cors';
       setScanState('cors');
       return;
     }
+    scanStateRef.current = 'scanning';
     setScanState('scanning');
     setScanProgress(0);
     try {
@@ -927,6 +1050,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       if (!lines.length) {
         frameCacheRef.current.set(key, []);
         setOcrSigns([]);
+        scanStateRef.current = 'empty';
         setScanState('empty');
         return;
       }
@@ -939,12 +1063,25 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       }));
       frameCacheRef.current.set(key, next);
       setOcrSigns(next);
+      scanStateRef.current = 'ready';
       setScanState('ready');
       if (document.pointerLockElement) document.exitPointerLock?.();
     } catch {
+      scanStateRef.current = 'error';
       setScanState('error');
     }
-  }, [flashOsd, lang, media?.url, scanState, screenLang, signsEnabled]);
+  }, [flashOsd, lang, media?.url, screenLang, signsEnabled]);
+
+  useEffect(() => { scanFrameRef.current = scanFrame; }, [scanFrame]);
+
+  // Live OCR is opt-in. Four seconds keeps the overlay close to the frame
+  // without turning every playback into a CPU-heavy tesseract run.
+  useEffect(() => {
+    if (!autoScreenTranslate || !signsEnabled || loading || error) return undefined;
+    if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return undefined;
+    const timer = setInterval(() => { scanFrameRef.current?.(); }, 4000);
+    return () => clearInterval(timer);
+  }, [autoScreenTranslate, signsEnabled, loading, error, media?.url]);
 
   // Keyboard control inside the full-screen player.
   useEffect(() => {
@@ -961,7 +1098,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       if (key === 'f') { e.preventDefault(); toggleFullscreen(); flashOsd('FULLSCREEN', 'display'); return; }
       if (key === 'm') { e.preventDefault(); toggleMute(); flashOsd(muted ? 'UNMUTE' : 'MUTE', 'volume'); return; }
       if (key === 'c') { e.preventDefault(); toggleCaptions(); return; }
-      if (key === 'x') { e.preventDefault(); if (paused) scanFrame(); else flashOsd(lang === 'ar' ? 'أوقف الحلقة أولاً' : 'PAUSE FIRST', 'captions'); return; }
+      if (key === 'x') { e.preventDefault(); scanFrame(); return; }
       if (key === 'g') { e.preventDefault(); adjustSubtitleDelay(-0.5); return; }
       if (key === 'h') { e.preventDefault(); adjustSubtitleDelay(0.5); return; }
       if (e.key === 'ArrowLeft') { e.preventDefault(); const step = e.shiftKey ? -30 : -5; seekBy(step); flashOsd(`${step}s`, 'skip'); return; }
@@ -1050,13 +1187,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
     // The right edge controls volume; the left edge controls brightness.
     if (g.side === 'right') {
-      const value = Math.max(0, Math.min(1, g.startVolume + ratio));
+      const value = Math.max(0, Math.min(2, g.startVolume + ratio * 2));
       applyVolume(value);
-      setGestureHud({ side: 'right', value, icon: 'volume' });
+      setGestureHud({ side: 'right', value: value / 2, label: Math.round(value * 100), icon: 'volume' });
     } else {
-      const value = Math.max(0.2, Math.min(1, g.startBrightness + ratio));
+      const value = Math.max(0.1, Math.min(2, g.startBrightness + ratio * 1.9));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
+      setGestureHud({ side: 'left', value: (value - 0.1) / 1.9, label: Math.round(value * 100), icon: 'brightness' });
     }
   };
 
@@ -1117,13 +1254,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     const rect = e.currentTarget.getBoundingClientRect();
     const side = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
     if (side === 'right') {
-      const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.05));
+      const value = Math.max(0, Math.min(2, volume - Math.sign(e.deltaY) * 0.1));
       applyVolume(value);
-      setGestureHud({ side: 'right', value, icon: 'volume' });
+      setGestureHud({ side: 'right', value: value / 2, label: Math.round(value * 100), icon: 'volume' });
     } else {
-      const value = Math.max(0.2, Math.min(1, brightness - Math.sign(e.deltaY) * 0.04));
+      const value = Math.max(0.1, Math.min(2, brightness - Math.sign(e.deltaY) * 0.08));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
+      setGestureHud({ side: 'left', value: (value - 0.1) / 1.9, label: Math.round(value * 100), icon: 'brightness' });
     }
     clearTimeout(gestureHudTimer.current);
     gestureHudTimer.current = setTimeout(() => setGestureHud(null), 900);
@@ -1154,8 +1291,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       ...sign,
       text: signTranslations.get(sign.text) || sign.text,
     }));
-    return paused ? [...active, ...ocrSigns] : active;
-  }, [assSigns, now, ocrSigns, paused, signTranslations, signsEnabled]);
+    return [...active, ...ocrSigns];
+  }, [assSigns, now, ocrSigns, signTranslations, signsEnabled]);
 
   const scanLabel = scanState === 'scanning'
     ? (lang === 'ar' ? `جاري قراءة الشاشة ${Math.round(scanProgress * 100)}%` : `Reading screen ${Math.round(scanProgress * 100)}%`)
@@ -1172,9 +1309,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
   const chromeHidden = !loading && !error && !hud && !panel;
   const subtitleTrack = captionIdx >= 0 ? trackList[captionIdx] : null;
+  const secondaryTrack = dualSubs
+    ? trackList.find((track) => track !== subtitleTrack && ['ar', 'en'].includes(track.lang)) || null
+    : null;
   const subtitleText = subtitlePref !== 'none' && subtitleTrack
     ? activeCues(subtitleTrack.cues || [], now, subDelay).map((cue) => cue.text).join('\n')
     : '';
+  const secondaryText = subtitlePref !== 'none' && secondaryTrack
+    ? activeCues(secondaryTrack.cues || [], now, subDelay).map((cue) => cue.text).join('\n')
+    : '';
+  // Hardcoded subtitles already live in the pixels. Do not draw a duplicate
+  // soft caption over them; only a matching soft track changes the language.
+  const hardcodedActive = !trackList.length && subtitlePack?.hardcoded?.lang
+    && subtitlePref !== 'none' && subtitlePack.hardcoded.lang === subtitlePref;
   const subPlate = subStyle === 'broadcast'
     ? Math.max(subBg, 0.46)
     : subStyle === 'box' ? Math.max(subBg, 0.72)
@@ -1215,6 +1362,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
   return (
     <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
+      theater={theater} locked={locked}
+      onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}
       headerInset={panel === 'episodes' ? 'episodes' : panel === 'settings' ? 'settings' : false}
       extra={(
         <div className="flex flex-shrink-0 items-center gap-1">
@@ -1275,11 +1424,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               onWheel={onWheel}
             >
               {ambient && (
-                <div aria-hidden="true" className="pointer-events-none absolute -inset-8 z-0 scale-110 bg-[radial-gradient(circle_at_center,rgba(139,92,246,.32),transparent_65%)] blur-3xl" />
+                <>
+                  <div aria-hidden="true" className="pointer-events-none absolute -inset-10 z-0 scale-110 bg-[radial-gradient(circle_at_center,rgba(139,92,246,.55),rgba(220,20,60,.18)_45%,transparent_72%)] blur-3xl" />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] ring-1 ring-inset ring-violet-400/20 shadow-[inset_0_0_120px_rgba(139,92,246,.18)]" />
+                </>
               )}
               {(media?.poster || media?.imageUrl) && (
                 <img src={media.poster || media.imageUrl} alt="" aria-hidden="true"
-                  className={`pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-3xl ${ambient ? 'opacity-35' : 'opacity-20'}`} />
+                  className={`pointer-events-none absolute inset-0 z-[1] h-full w-full scale-125 object-cover blur-2xl saturate-150 transition-opacity duration-500 ${ambient ? 'opacity-55' : 'opacity-15'}`} />
               )}
               <video
                 ref={ref}
@@ -1295,8 +1447,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 onLoadedMetadata={(e) => {
                   const el = e.currentTarget;
                   setTotal(Number(el.duration) || 0);
-                  setVolume(el.volume);
-                  setMuted(el.muted);
+                  setElementVolume(volume);
+                  el.style.filter = `brightness(${brightness})`;
                 }}
                 onProgress={(e) => {
                   const el = e.currentTarget;
@@ -1304,10 +1456,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   if (ranges?.length && el.duration) setBuffered((ranges.end(ranges.length - 1) / el.duration) * 100);
                 }}
                 onVolumeChange={(e) => {
-                  setVolume(e.currentTarget.volume);
+                  if (!boostedRef.current) setVolume(e.currentTarget.volume);
                   setMuted(e.currentTarget.muted);
                 }}
-                onPlay={() => { setPaused(false); setBuffering(false); setHud(false); }}
+                onPlay={() => {
+                  setPaused(false); setBuffering(false); setHud(false);
+                  audioCtxRef.current?.resume?.().catch?.(() => {});
+                }}
                 onPlaying={() => setBuffering(false)}
                 onWaiting={() => setBuffering(true)}
                 onStalled={() => setBuffering(true)}
@@ -1319,10 +1474,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               >
               </video>
 
-              {!!subtitleText && (
-                <div className="pointer-events-none absolute inset-x-0 z-[18] flex justify-center px-3 sm:px-12"
+              {!!subtitleText && !hardcodedActive && (
+                <div className="pointer-events-none absolute inset-x-0 z-[18] flex flex-col items-center gap-1 px-3 sm:px-12"
                   style={{ bottom: subtitleBottom }}>
                   <span dir="auto" style={subtitleStyle}>{subtitleText}</span>
+                  {!!secondaryText && (
+                    <span dir="auto" style={{ ...subtitleStyle, fontSize: Math.max(12, (SUB_SIZE_PX[subSize] || 23) * 0.72), opacity: 0.92 }}>
+                      {secondaryText}
+                    </span>
+                  )}
                 </div>
               )}
 
@@ -1336,7 +1496,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   onDismiss={paused && ocrSigns.length ? () => { setOcrSigns([]); setScanState('idle'); } : null}
                 />
               )}
-              {paused && scanState !== 'idle' && scanState !== 'ready' && (
+              {scanState !== 'idle' && scanState !== 'ready' && (
                 <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center px-4">
                   <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[10px] font-bold text-white/80 backdrop-blur-md">
                     {scanLabel}
@@ -1362,7 +1522,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   <div className="flex h-24 w-7 items-end justify-center overflow-hidden rounded-full border border-white/15 bg-black/55 backdrop-blur-md">
                     <div className="w-full rounded-full bg-[#8b5cf6]" style={{ height: `${Math.round(gestureHud.value * 100)}%` }} />
                   </div>
-                  <span className="text-[9px] font-black tabular-nums text-white">{Math.round(gestureHud.value * 100)}%</span>
+                  <span className="text-[9px] font-black tabular-nums text-white">{gestureHud.label ?? Math.round(gestureHud.value * 100)}%</span>
                   {gestureHud.icon === 'brightness' ? <Sun size={13} className="text-[#c4b5fd]" /> : <Volume2 size={13} className="text-[#c4b5fd]" />}
                 </div>
               )}
@@ -1417,7 +1577,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               )}
 
               <AnimatePresence>
-                {!loading && paused && !locked && (
+                {!loading && paused && !locked && hud && !panel && (
                   <motion.button
                     type="button"
                     initial={{ opacity: 0, scale: 0.72 }}
@@ -1497,21 +1657,27 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
                         <div className="flex-1" />
 
-                        {paused && signsEnabled && (
+                        {signsEnabled && (
                           <button type="button" onClick={scanFrame}
                             title={scanLabel} aria-label={scanLabel}
-                            className="hidden h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[#c4b5fd] transition-colors hover:bg-white/10 hover:text-white sm:flex sm:px-2.5">
+                            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[#c4b5fd] transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
                             {scanState === 'scanning' ? <Loader2 size={19} className="animate-spin" /> : <Languages size={19} />}
                             <span className="hidden text-[11px] font-bold lg:inline">{scanLabel}</span>
                           </button>
                         )}
 
+                        {hasPrev && (
+                          <button type="button" onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}
+                            title={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} aria-label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')}
+                            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[#8b5cf6] transition-colors hover:bg-white/10 hover:text-[#c4b5fd] active:scale-90">
+                            <ChevronLeft size={23} strokeWidth={2.6} />
+                          </button>
+                        )}
                         {hasNext && (
                           <button type="button" onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}
-                            title={t('videoPlayer.next')} aria-label={t('videoPlayer.next')}
-                            className="hidden h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:flex sm:px-2.5">
-                            <SkipForward size={20} />
-                            <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.nextEpisode')}</span>
+                            title={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} aria-label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')}
+                            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[#8b5cf6] transition-colors hover:bg-white/10 hover:text-[#c4b5fd] active:scale-90">
+                            <ChevronRight size={23} strokeWidth={2.6} />
                           </button>
                         )}
                         <button type="button" onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}
@@ -1576,14 +1742,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                     exit={{ x: 36, opacity: 0 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                     className={embedded
-                      ? 'absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-l border-white/10 bg-[#09090b] text-white shadow-2xl sm:-right-[300px] sm:w-[300px]'
+                      ? 'absolute inset-y-0 end-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#09090b] text-white shadow-2xl sm:w-[360px]'
                       : 'fixed inset-x-0 bottom-0 z-[60] flex h-[88vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[30vw] sm:border-l sm:border-t-0'}
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="border-b border-white/[0.07] px-4 py-4 sm:px-5">
-                      <p className="text-base font-black text-white">{t('videoPlayer.playerSettings')}</p>
-                      <p className="mt-0.5 text-[10px] text-white/35">{t('videoPlayer.settingsHint')}</p>
+                    <div className="flex items-start gap-2 border-b border-white/[0.07] px-4 py-4 sm:px-5">
+                      <div className="min-w-0 flex-1">
+                        <p className="text-base font-black text-white">{t('videoPlayer.playerSettings')}</p>
+                        <p className="mt-0.5 text-[10px] text-white/35">{t('videoPlayer.settingsHint')}</p>
+                      </div>
+                      <button type="button" onClick={() => { setPanel(null); bumpHud(true); }} aria-label={t('videoPlayer.close') || 'Close'}
+                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/55 active:scale-95">
+                        <X size={15} />
+                      </button>
                     </div>
 
                     <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] px-3 py-3 sm:px-4">
@@ -1633,6 +1805,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                               </SettingsChip>
                             ))}
                           </SettingsSection>
+                          <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت (0% – 200%)' : 'Volume (0% – 200%)'}>
+                            <div className="w-full">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{Math.round(volume * 100)}%</span>
+                                <button type="button" onClick={() => applyVolume(1)} className="text-[10px] font-black text-[#c4b5fd]">
+                                  {lang === 'ar' ? 'الصوت الطبيعي' : 'Natural 100%'}
+                                </button>
+                              </div>
+                              <input type="range" min={0} max={2} step={0.01} value={volume}
+                                onChange={(e) => applyVolume(Number(e.target.value))}
+                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                            </div>
+                          </SettingsSection>
                           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
                             <SettingsToggle checked={autoSkip} onChange={setAutoSkip}
                               label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
@@ -1656,16 +1841,45 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
                               <SettingsChip key={code} active={subtitlePref === code} onClick={() => setSubtitleLanguage(code)}>
                                 {label}
+                                {trackList.some((track) => track.lang === code && track.ai) ? ' · AI' : ''}
                               </SettingsChip>
                             ))}
                           </SettingsSection>
+                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
+                            <p className="text-[9.5px] font-black uppercase tracking-[0.16em] text-white/30">
+                              {lang === 'ar' ? 'حزمة الإصدار' : 'Release pack'}
+                            </p>
+                            <p className={`mt-1 text-[11px] font-bold tabular-nums ${subtitlePack?.complete ? 'text-emerald-300' : 'text-amber-300'}`} dir="ltr">
+                              {packStatusText(subtitlePack, lang)}
+                            </p>
+                            {packPreparing && (
+                              <p className="mt-1 text-[9.5px] font-bold text-white/40">
+                                {lang === 'ar' ? 'جارٍ تجهيز الترجمة المفقودة بالذكاء الاصطناعي…' : 'Preparing the missing AI track…'} {Math.round(packProgress * 100)}%
+                              </p>
+                            )}
+                            {!packPreparing && subtitlePack?.hardcoded?.lang && !trackList.length && (
+                              <p className="mt-1 text-[9.5px] font-bold text-white/40">
+                                {lang === 'ar' ? 'الترجمة محفورة في الحلقة ولا يمكن إخفاؤها.' : 'Subtitles are burned into this episode and cannot be hidden.'}
+                              </p>
+                            )}
+                          </div>
                           <SettingsSection icon={Captions} label={lang === 'ar' ? 'مزامنة الترجمة' : 'Subtitle sync'}>
-                            {[-0.5, 0, 0.5].map((value) => (
-                              <SettingsChip key={value} active={subDelay === value} onClick={() => setSubDelay(value)}>
-                                {value > 0 ? '+' : ''}{value.toFixed(1)}s
-                              </SettingsChip>
-                            ))}
+                            <div className="w-full">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{subDelay > 0 ? '+' : ''}{Number(subDelay).toFixed(1)}s</span>
+                                <button type="button" onClick={() => setSubDelay(0)} className="text-[10px] font-black text-[#c4b5fd]">
+                                  {lang === 'ar' ? 'إعادة الضبط' : 'Reset'}
+                                </button>
+                              </div>
+                              <input type="range" min={-5} max={5} step={0.1} value={subDelay}
+                                onChange={(e) => setSubDelay(Number(e.target.value))}
+                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                            </div>
                           </SettingsSection>
+                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                            <SettingsToggle checked={dualSubs} onChange={setDualSubs}
+                              label={lang === 'ar' ? 'ترجمة مزدوجة (عربي + إنجليزي)' : 'Dual subtitles (AR + EN)'} />
+                          </div>
                           <SettingsSection icon={Captions} label={lang === 'ar' ? 'حجم الخط' : 'Font size'}>
                             {[['sm', lang === 'ar' ? 'صغير' : 'Small'], ['md', lang === 'ar' ? 'متوسط' : 'Medium'], ['lg', lang === 'ar' ? 'كبير' : 'Large'], ['xl', lang === 'ar' ? 'كبير جداً' : 'Extra large']].map(([value, label]) => (
                               <SettingsChip key={value} active={subSize === value} onClick={() => setSubSize(value)}>
@@ -1711,10 +1925,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                               <div className="w-full">
                                 <SettingsToggle checked={signsEnabled} onChange={setSignsEnabled}
                                   label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
+                                <SettingsToggle checked={autoScreenTranslate} onChange={setAutoScreenTranslate}
+                                  label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا كل 4 ثوانٍ' : 'Auto-translate the screen every 4s'} />
                                 <p className="mt-1 px-1 text-[10px] leading-relaxed text-white/35">
                                   {lang === 'ar'
-                                    ? 'تظهر تلقائيًا مع ملفات ASS، ولقطة الشاشة عند الإيقاف المؤقت أو الضغط على X.'
-                                    : 'Shows automatically with ASS signs; scan a paused frame with the button or X.'}
+                                    ? 'تظهر تلقائيًا مع ملفات ASS. زر الترجمة و X يقرآن الشاشة فورًا حتى أثناء التشغيل.'
+                                    : 'ASS signs appear automatically. The scan button and X read the screen instantly, even while playing.'}
                                 </p>
                                 <p className="mt-2 px-1 text-[9.5px] font-black uppercase tracking-[0.14em] text-white/30">
                                   {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
@@ -1741,6 +1957,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                               </SettingsChip>
                             ))}
                           </SettingsSection>
+                          <SettingsSection icon={Sun} label={lang === 'ar' ? 'الإضاءة (10% – 200%)' : 'Brightness (10% – 200%)'}>
+                            <div className="w-full">
+                              <div className="flex items-center justify-between gap-2">
+                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{Math.round(brightness * 100)}%</span>
+                                <button type="button" onClick={() => applyBrightnessLevel(1)} className="text-[10px] font-black text-[#c4b5fd]">
+                                  {lang === 'ar' ? 'الإضاءة الطبيعية' : 'Natural 100%'}
+                                </button>
+                              </div>
+                              <input type="range" min={0.1} max={2} step={0.01} value={brightness}
+                                onChange={(e) => applyBrightnessLevel(Number(e.target.value))}
+                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                            </div>
+                          </SettingsSection>
                           <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
                             <SettingsToggle checked={theater} onChange={setTheater}
                               label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
@@ -1759,7 +1988,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             ['T / F', lang === 'ar' ? 'وضع السينما / ملء الشاشة' : 'Theater / fullscreen'],
                             ['M', lang === 'ar' ? 'كتم / إلغاء الكتم' : 'Mute / unmute'],
                             ['C', lang === 'ar' ? 'إظهار / إخفاء الترجمة' : 'Toggle subtitles'],
-                              ['X', lang === 'ar' ? 'ترجمة الشاشة عند الإيقاف المؤقت' : 'Scan paused frame']
+                              ['X', lang === 'ar' ? 'ترجمة الشاشة فورًا' : 'Scan screen now'],
                             ['G / H', lang === 'ar' ? 'تأخير الترجمة -/+ 0.5s' : 'Subtitle delay -/+ 0.5s'],
                             ['← / →', lang === 'ar' ? 'تقديم 5 ثوانٍ' : 'Seek 5 seconds'],
                             ['Shift + ← / →', lang === 'ar' ? 'تقديم 30 ثانية' : 'Seek 30 seconds'],
@@ -1788,7 +2017,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                     exit={{ x: 36, opacity: 0 }}
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                     className={embedded
-                      ? 'absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-l border-white/10 bg-[#09090b] text-white shadow-2xl sm:-right-[390px] sm:w-[390px]'
+                      ? 'absolute inset-y-0 end-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#09090b] text-white shadow-2xl sm:w-[390px]'
                       : 'fixed inset-x-0 bottom-0 z-[60] flex max-h-[86vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[390px] sm:border-l sm:border-t-0'}
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
@@ -2269,6 +2498,13 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     triedServersRef.current = new Set();
     setServerError('');
   }, [kind, malId, target]);
+
+  useEffect(() => () => {
+    try { audioCtxRef.current?.close?.(); } catch { /* already closed */ }
+    audioCtxRef.current = null;
+    gainRef.current = null;
+    boostedRef.current = false;
+  }, []);
 
   const saveMangaProgress = useCallback((page, total, chapter) => {
     lastPageRef.current = page;

@@ -71,7 +71,7 @@ export default function SearchPopover({ open, onClose }) {
     clearTimeout(timerRef.current);
     const q = query.trim();
     const req = ++reqRef.current;
-    if (q.length < 2) {
+    if (!q) {
       setAnime([]);
       setManga([]);
       setLoading(false);
@@ -92,7 +92,7 @@ export default function SearchPopover({ open, onClose }) {
       } finally {
         if (req === reqRef.current) setLoading(false);
       }
-    }, 220);
+    }, 240);
     return () => clearTimeout(timerRef.current);
   }, [query]);
 

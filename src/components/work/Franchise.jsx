@@ -47,10 +47,11 @@ export function CrossMediaRow({ type, list }) {
       <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
       <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
-          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
-            <span className="block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5">
-              {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
-              <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
+          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="w-28 flex-shrink-0 text-start transition-transform active:scale-95">
+            <span className="relative mb-1.5 block aspect-[2/3] overflow-hidden rounded-xl bg-[#1c1c1c]">
+              {e.cover && <img decoding="async" src={e.cover} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />}
+              {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="relative h-full w-full object-contain" />}
+              <span className="absolute end-1.5 top-1.5 text-[9px] font-bold text-white/90 zord-cover-label">{formatLabel(e.format, t)}</span>
             </span>
             <span className="block text-[11px] font-bold text-white/80 line-clamp-2 leading-tight" dir="auto">{e.title}</span>
           </button>
@@ -81,7 +82,7 @@ const BUCKETS = [
 
 function FranchiseCard({ e, current, num, onOpen, t }) {
   return (
-    <button onClick={() => onOpen(e)} className="flex-shrink-0 w-28 text-right active:scale-95 transition-transform">
+    <button onClick={() => onOpen(e)} className="w-28 flex-shrink-0 text-start transition-transform active:scale-95">
       <span className={`block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5 ${current ? 'ring-2 ring-red-500' : ''}`}>
         {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
         <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
@@ -132,7 +133,7 @@ export function FranchiseSection({ type, malId, list }) {
             return (
               <div key={k}>
                 <p className="text-[11px] font-bold text-white/55 mb-2">{t(labelKey)} · {items.length}</p>
-                <div dir="ltr" className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+                <div dir={dir} className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
                   {items.map(e => <FranchiseCard key={`${e.type}-${e.malId}`} e={e} current={isCur(e)} onOpen={open} t={t} />)}
                 </div>
               </div>

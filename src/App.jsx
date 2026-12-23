@@ -297,8 +297,16 @@ const AuthenticatedApp = () => {
 // Splash is for a true cold start only. A reload/tab-restore in a session that
 // already booted must never show the ring again.
 const SESSION_ACTIVE_KEY = 'myzord_session_active';
+const AUTH_PAGE = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(typeof window !== 'undefined' ? window.location.pathname : '');
+if (AUTH_PAGE) { try { sessionStorage.setItem(SESSION_ACTIVE_KEY, '1'); } catch { /* ignore */ } }
 const COLD_START = (() => {
-  try { return sessionStorage.getItem(SESSION_ACTIVE_KEY) !== '1'; } catch { return true; }
+  try {
+    // The launch animation is a first-run introduction, not a reload screen.
+    // A returning reader must land straight back on their page and position.
+    if (sessionStorage.getItem(SESSION_ACTIVE_KEY) === '1') return false;
+    if (localStorage.getItem('zord_splash_seen') === '1') return false;
+    return true;
+  } catch { return true; }
 })();
 
 // If the system reloaded the app shortly after it went to the background (Android
@@ -326,9 +334,12 @@ if (typeof window !== 'undefined') {
 
 function App() {
   useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
-  const [showSplash, setShowSplash] = useState(COLD_START);
+  const [showSplash, setShowSplash] = useState(COLD_START && !AUTH_PAGE);
   const finishSplash = useCallback(() => {
-    try { sessionStorage.setItem(SESSION_ACTIVE_KEY, '1'); } catch { /* ignore */ }
+    try {
+      sessionStorage.setItem(SESSION_ACTIVE_KEY, '1');
+      localStorage.setItem('zord_splash_seen', '1');
+    } catch { /* ignore */ }
     setShowSplash(false);
   }, []);
   const [showWelcome, setShowWelcome] = useState(false);

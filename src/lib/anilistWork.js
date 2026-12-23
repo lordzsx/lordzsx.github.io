@@ -160,6 +160,47 @@ export async function getAniListCharacters(type, aniListId, { fresh = false } = 
   return data;
 }
 
+
+const AIRING_Q = `query($id:Int,$page:Int){ Page(page:$page, perPage:50){ pageInfo{ total hasNextPage } airingSchedules(mediaId:$id, sort:TIME_DESC){ episode airingAt } } }`;
+
+/**
+ * Exact episode air dates from AniList's airing schedule, used when Jikan's
+ * episode feed is down or rate-limited. Cached for one hour because a long-
+ * running show needs several pages of 50 episodes and new weeks must appear.
+ */
+export async function episodeAiringDates(aniListId, { total = 0, maxPages = 40, onPage = null } = {}) {
+  const id = Number(aniListId);
+  if (!id) return {};
+  const key = `zord_al_ep_dates_${id}`;
+  try {
+    const c = JSON.parse(localStorage.getItem(key) || 'null');
+    if (c && Date.now() - c.at < 60 * 60 * 1000) {
+      const cached = c.dates || {};
+      if (onPage) onPage({ ...cached });
+      return cached;
+    }
+  } catch { /* cache unavailable */ }
+  const wanted = Math.max(1, Math.min(maxPages, Math.ceil((Number(total) || 50) / 50) + 1));
+  const dates = {};
+  let page = 1;
+  while (page <= wanted) {
+    let data = null;
+    try { data = await gql(AIRING_Q, { id, page }); } catch { break; }
+    const schedules = data?.Page?.airingSchedules || [];
+    if (!schedules.length) break;
+    for (const row of schedules) {
+      const n = Number(row?.episode);
+      if (Number.isFinite(n) && n > 0 && row?.airingAt) dates[n] = new Date(row.airingAt * 1000).toISOString();
+    }
+    // Paint the first page immediately; a long-running show can need 24 pages.
+    if (onPage && onPage({ ...dates }) === false) break;
+    if (!data?.Page?.pageInfo?.hasNextPage) break;
+    page += 1;
+  }
+  try { localStorage.setItem(key, JSON.stringify({ at: Date.now(), dates })); } catch { /* full */ }
+  return dates;
+}
+
 /** Number of episodes that have actually aired (for the episode list). */
 export function airedEpisodes(bundle, fallbackTotal = 0) {
   if (!bundle) return fallbackTotal || 0;

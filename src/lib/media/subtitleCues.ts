@@ -59,9 +59,9 @@ export function parseSubtitles(text: string, filename = ''): Cue[] {
   return parseSrtVtt(text);
 }
 
-/** Cues showing at time t (seconds), already shifted by `delayMs`. */
-export function activeCues(cues: Cue[], t: number, delayMs: number): Cue[] {
-  const at = t - delayMs / 1000;
+/** Cues showing at time t, shifted by `delaySeconds` (positive = later). */
+export function activeCues(cues: Cue[], t: number, delaySeconds: number): Cue[] {
+  const at = t - delaySeconds;
   // cues are short lists (a few thousand at most): a linear scan per frame is fine
   return cues.filter((c) => c.start <= at && c.end >= at);
 }

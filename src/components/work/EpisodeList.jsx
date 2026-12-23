@@ -14,6 +14,9 @@ import AutoRetry from '@/components/AutoRetry';
 import { getEpisodeThumb, EPISODE_THUMBS_EVENT } from '@/lib/episodeThumbs';
 import { episodeCountLabel } from '@/lib/episodeCount';
 import { getScopedPref, setScopedPref } from '@/lib/prefs';
+import { episodeAiringDates } from '@/lib/anilistWork';
+import { getEpisodePack, PACKS_EVENT } from '@/lib/episodePackStore';
+import { formatRelativeTime } from '@/lib/relativeTime';
 
 const LABEL_TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
@@ -23,6 +26,7 @@ const LABEL_TONE = {
   custom: 'bg-primary/15 text-primary border-primary/35',
 };
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const PAGE_SIZE_DEFAULT = 24;
 const PAGE_SIZE_OPTIONS = [12, 24, 36, 48, 60];
 
@@ -114,6 +118,7 @@ function Stat({ label, value, tone = 'default' }) {
  */
 export default function EpisodeList({
   malId, aired, total = 0, titles = {}, labels = {}, current, onPlay, workKey = '', poster = '', sidebar = false,
+  startDate = '', broadcast = '', year = null, anilistId = null,
   sourceLoading = false, sourceStatus = '', onRetrySources,
   availability = null, onOfficial = null, onNotify = null,
 }) {
@@ -122,6 +127,9 @@ export default function EpisodeList({
   const [jikanTitles, setJikanTitles] = useState({});
   const [jikanAired, setJikanAired] = useState({});
   const [jikanDurations, setJikanDurations] = useState({});
+  const [alDates, setAlDates] = useState({});
+  const [needAlDates, setNeedAlDates] = useState(false);
+  const [packVersion, setPackVersion] = useState(0);
   const [, setThumbVersion] = useState(0);
   const [fillerSet, setFillerSet] = useState(() => new Set());
   const [noFiller, setNoFiller] = useState(false);
@@ -153,21 +161,57 @@ export default function EpisodeList({
   const labelFor = (n) => labelMap.get(String(n)) || null;
   const thumbFor = (n) => titles[n]?.thumb || getEpisodeThumb(workKey || malId, n);
   const durationFor = (n) => jikanDurations[n] || titles[n]?.duration || '';
+  // AniList's airing schedule knows episodes that MAL still counts as
+  // un-aired (ONE PIECE is 1189 on AniList while MAL says 1180). Use the
+  // newest schedule row that has already aired, never a future one.
+  const alLatest = useMemo(() => {
+    const now = Date.now();
+    let latest = 0;
+    for (const [n, when] of Object.entries(alDates)) {
+      const ts = Date.parse(when);
+      if (Number.isFinite(ts) && ts <= now) latest = Math.max(latest, Number(n) || 0);
+    }
+    return latest;
+  }, [alDates]);
+  const airedCount = Math.max(aired || 0, alLatest);
+  const sourceTotal = Math.max(Number(total) || 0, aired || 0);
+  const allNumbers = useMemo(() => Array.from({ length: airedCount || 0 }, (_, i) => i + 1), [airedCount]);
+  const totalCount = Math.max(sourceTotal, airedCount);
+  const countText = episodeCountLabel(airedCount, totalCount);
+  // Jikan's per-episode dates are the exact source. When Jikan is unavailable,
+  // the premiere date + weekly schedule still gives every episode a useful
+  // release age instead of hiding the feature on the whole list.
+  const estimatedDates = useMemo(() => {
+    const dates = {};
+    const start = Date.parse(startDate || (year ? `${year}-01-01` : ''));
+    if (!Number.isFinite(start) || !totalCount) return dates;
+    // A weekly estimate drifts badly across a long-running show's breaks.
+    if (totalCount > 60) return dates;
+    const daily = /daily|يومي/i.test(String(broadcast || ''));
+    const step = daily ? DAY_MS : 7 * DAY_MS;
+    const limit = Math.min(totalCount, 3000);
+    for (let n = 1; n <= limit; n += 1) dates[n] = new Date(start + (n - 1) * step).toISOString();
+    return dates;
+  }, [startDate, broadcast, totalCount, year]);
+  const airedRaw = (n) => jikanAired[n] || alDates[n] || estimatedDates[n] || '';
   const airedFor = (n) => {
-    const raw = jikanAired[n];
+    const raw = airedRaw(n);
     if (!raw) return '';
     const date = new Date(raw);
     if (Number.isNaN(date.getTime())) return '';
     try { return date.toLocaleDateString(lang === 'ar' ? 'ar-u-nu-latn' : 'en-US', { year: 'numeric', month: 'short', day: 'numeric' }); } catch { return ''; }
   };
-  const allNumbers = useMemo(() => Array.from({ length: aired || 0 }, (_, i) => i + 1), [aired]);
-  const totalCount = Math.max(Number(total) || 0, aired || 0);
-  const countText = episodeCountLabel(aired, totalCount);
+  const airedAgo = (n) => {
+    const raw = airedRaw(n);
+    return raw ? formatRelativeTime(raw, lang) : '';
+  };
 
   useEffect(() => {
     let on = true;
     setJikanTitles({});
     setJikanAired({});
+    setAlDates({});
+    setNeedAlDates(false);
     setFillerSet(new Set());
     (async () => {
       const out = {};
@@ -189,9 +233,26 @@ export default function EpisodeList({
           await new Promise((r) => setTimeout(r, 120));
         } catch { break; }
       }
+      // Jikan can be down while the page still renders. Ask AniList for the
+      // exact airing schedule instead of leaving every button without a date.
+      if (on && Object.keys(dates).length < sourceTotal) setNeedAlDates(true);
     })();
     return () => { on = false; };
-  }, [malId]);
+  }, [malId, sourceTotal]);
+
+  useEffect(() => {
+    if (!needAlDates || !anilistId) return undefined;
+    let on = true;
+    episodeAiringDates(anilistId, {
+      total: sourceTotal,
+      onPage: (dates) => {
+        if (!on) return false;
+        if (dates && Object.keys(dates).length) setAlDates(dates);
+        return true;
+      },
+    }).catch(() => {});
+    return () => { on = false; };
+  }, [needAlDates, anilistId, sourceTotal]);
 
   useEffect(() => {
     const sync = () => setThumbVersion((v) => v + 1);
@@ -216,7 +277,7 @@ export default function EpisodeList({
   }, [malId]);
 
   const list = useMemo(() => {
-    const all = Array.from({ length: aired || 0 }, (_, i) => i + 1);
+    const all = Array.from({ length: airedCount || 0 }, (_, i) => i + 1);
     const ordered = desc ? all.reverse() : all;
     const needle = q.trim().toLowerCase();
     return ordered.filter((n) => {
@@ -228,7 +289,7 @@ export default function EpisodeList({
       return String(n).startsWith(needle) || (titles[n]?.title || jikanTitles[n] || '').toLowerCase().includes(needle)
         || (labelFor(n) ? labelText(labelFor(n), lang).toLowerCase().includes(needle) : false);
     });
-  }, [aired, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks, labelMap, lang]);
+  }, [airedCount, desc, q, titles, jikanTitles, noFiller, fillerSet, filter, marks, labelMap, lang]);
 
   useEffect(() => { setPage(1); }, [q, filter, noFiller, desc, pageSize]);
 
@@ -261,7 +322,21 @@ export default function EpisodeList({
     listTopRef.current.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' });
   }, [pageSafe, reduceMotion]);
 
-  if (!aired) {
+  useEffect(() => {
+    const refresh = () => setPackVersion((value) => value + 1);
+    window.addEventListener(PACKS_EVENT, refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener(PACKS_EVENT, refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, []);
+  const packFor = useMemo(() => {
+    const id = workKey || malId;
+    return (n) => getEpisodePack(id, n);
+  }, [workKey, malId, packVersion]);
+
+  if (!airedCount) {
     return (
       <motion.div
         initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}
@@ -274,16 +349,16 @@ export default function EpisodeList({
   }
 
   const watchedCount = allNumbers.filter((n) => marks.has(String(n))).length;
-  const remaining = Math.max(0, aired - watchedCount);
+  const remaining = Math.max(0, airedCount - watchedCount);
   const fillerCount = allNumbers.filter((n) => fillerSet.has(n)).length;
-  const progress = aired ? (watchedCount / aired) * 100 : 0;
+  const progress = airedCount ? (watchedCount / airedCount) * 100 : 0;
   const currentNum = Number(current) || 0;
-  const currentValid = currentNum >= 1 && currentNum <= aired ? currentNum : null;
+  const currentValid = currentNum >= 1 && currentNum <= airedCount ? currentNum : null;
   const firstUnwatched = allNumbers.find((n) => !marks.has(String(n))) || null;
   const nextUp = (currentValid && !marks.has(String(currentValid)) ? currentValid : firstUnwatched) || null;
-  const activeEpisode = currentValid || nextUp || aired;
-  const allWatched = watchedCount >= aired && aired > 0;
-  const bulkValue = Math.max(0, Math.min(aired || 0, parseInt(bulkNum, 10) || 0));
+  const activeEpisode = currentValid || nextUp || airedCount;
+  const allWatched = watchedCount >= airedCount && airedCount > 0;
+  const bulkValue = Math.max(0, Math.min(airedCount || 0, parseInt(bulkNum, 10) || 0));
   const availabilityFor = (n) => availability?.get?.(n) || availability?.[n] || null;
   const epTitle = (n) => titles[n]?.title || jikanTitles[n] || '';
 
@@ -349,6 +424,17 @@ export default function EpisodeList({
     return <span className="inline-flex items-center rounded-md border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-black text-emerald-300/85">{t('episodeList.inApp')}</span>;
   };
 
+  const packBadge = (n) => {
+    const pack = packFor(n);
+    if (!pack) return null;
+    if (pack.complete) {
+      return <span className="inline-flex items-center rounded-md border border-emerald-400/20 bg-emerald-400/10 px-1.5 py-0.5 text-[8px] font-black text-emerald-300/85" dir="ltr">RAW+AR+EN</span>;
+    }
+    const availabilityNow = pack.availability || {};
+    const missing = ['raw', 'ar', 'en'].filter((mode) => availabilityNow[mode] !== true).map((mode) => mode.toUpperCase()).join('/');
+    return <span className="inline-flex items-center rounded-md border border-amber-400/20 bg-amber-400/10 px-1.5 py-0.5 text-[8px] font-black text-amber-300/85" dir="ltr">{missing}?</span>;
+  };
+
   const renderCard = (n, index) => {
     const seen = marks.has(String(n));
     const cur = n === currentNum;
@@ -380,6 +466,7 @@ export default function EpisodeList({
             <span className="absolute bottom-1.5 start-1.5 flex items-center gap-1">
               {labelBadge(n)}
               {availabilityBadge(n)}
+              {packBadge(n)}
             </span>
           </div>
           <div className="p-2.5">
@@ -395,9 +482,10 @@ export default function EpisodeList({
             ) : (
               <p className="mt-0.5 min-h-[26px] text-[10.5px] text-muted-foreground/45">{t('episodeList.chooseEpisode')}</p>
             )}
-            {(airedFor(n) || fillerSet.has(n)) && (
-              <p className="mt-1 flex items-center gap-1.5 text-[8.5px] font-bold text-muted-foreground/60">
-                {airedFor(n) && <span dir="ltr">{airedFor(n)}</span>}
+            {(airedFor(n) || airedAgo(n) || fillerSet.has(n)) && (
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[8.5px] font-bold text-muted-foreground/60">
+                {airedAgo(n) && <span className="text-primary/75">{airedAgo(n)}</span>}
+                {airedFor(n) && <span dir="ltr">• {airedFor(n)}</span>}
                 {durationFor(n) && <span dir="ltr">• {durationFor(n)}</span>}
                 {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-amber-300/80">{t('episodeList.filler')}</span>}
               </p>
@@ -456,11 +544,13 @@ export default function EpisodeList({
               {labelBadge(n)}
             </span>
             {title && <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground" dir="auto">{title}</span>}
-            <span className="mt-1 flex min-w-0 items-center gap-1.5">
-              {airedFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">{airedFor(n)}</span>}
+            <span className="mt-1 flex min-w-0 flex-wrap items-center gap-1.5">
+              {airedAgo(n) && <span className="text-[8.5px] font-bold text-primary/70">{airedAgo(n)}</span>}
+              {airedFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">• {airedFor(n)}</span>}
               {durationFor(n) && <span className="text-[8.5px] font-bold text-muted-foreground/55" dir="ltr">• {durationFor(n)}</span>}
               {fillerSet.has(n) && <span className="rounded bg-amber-400/10 px-1 py-0.5 text-[8px] font-black text-amber-300/80">{t('episodeList.filler')}</span>}
               {availabilityBadge(n)}
+              {packBadge(n)}
               {seen && <span className="inline-flex items-center gap-0.5 text-[8px] font-bold text-emerald-400/85"><Check size={9} strokeWidth={3} /> {t('episodeList.watched')}</span>}
             </span>
           </span>
@@ -512,7 +602,7 @@ export default function EpisodeList({
               )}
               {allWatched && <span className="rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[9px] font-black text-emerald-300">{t('episodeList.completed')}</span>}
             </div>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('episodeList.hubSubtitle', { total: aired, watched: watchedCount })}</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('episodeList.hubSubtitle', { total: airedCount, watched: watchedCount })}</p>
           </div>
           <ProgressRing value={progress} />
         </div>
@@ -577,7 +667,7 @@ export default function EpisodeList({
             <Sparkles size={12} /> {t('episodeList.noFiller')}
           </button>
           <span className="ms-auto text-[10px] font-bold tabular-nums text-muted-foreground/70">
-            {t('episodeList.episodeOf', { current: activeEpisode, total: aired })}
+            {t('episodeList.episodeOf', { current: activeEpisode, total: airedCount })}
           </span>
         </div>
       </motion.div>
@@ -605,10 +695,10 @@ export default function EpisodeList({
                     value={bulkNum}
                     onChange={(e) => setBulkNum(e.target.value.replace(/[^\d]/g, ''))}
                     inputMode="numeric"
-                    placeholder={t('episodeList.episodeNumberPlaceholder', { n: aired })}
+                    placeholder={t('episodeList.episodeNumberPlaceholder', { n: airedCount })}
                     className="h-10 w-full rounded-xl border border-border/50 bg-background/50 px-3 pe-12 text-xs font-bold text-foreground outline-none placeholder:text-muted-foreground/40 focus:border-primary/40"
                   />
-                  <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted-foreground/60">/ {aired}</span>
+                  <span className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-[10px] font-bold tabular-nums text-muted-foreground/60">/ {airedCount}</span>
                 </label>
                 <button
                   type="button"
@@ -620,7 +710,7 @@ export default function EpisodeList({
                 </button>
               </div>
               <div className="mt-2 flex gap-2">
-                <button type="button" onClick={() => { markUpTo('anime', malId, allNumbers, aired); setBulkOpen(false); }}
+                <button type="button" onClick={() => { markUpTo('anime', malId, allNumbers, airedCount); setBulkOpen(false); }}
                   className="h-9 flex-1 rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-[10.5px] font-black text-emerald-300 hover:bg-emerald-500/15">
                   {t('episodeList.allEpisodesDone')}
                 </button>
@@ -660,7 +750,7 @@ export default function EpisodeList({
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
                 inputMode="search"
-                placeholder={t('episodeList.searchPlaceholder', { n: aired })}
+                placeholder={t('episodeList.searchPlaceholder', { n: airedCount })}
                 className="min-w-0 flex-1 bg-transparent text-xs text-foreground outline-none placeholder:text-muted-foreground/45"
               />
               {q && (
@@ -701,7 +791,7 @@ export default function EpisodeList({
               </button>
             ))}
             <span className="ms-auto flex-shrink-0 text-[9.5px] font-bold tabular-nums text-muted-foreground/60">
-              {list.length} / {aired}
+              {list.length} / {airedCount}
             </span>
           </div>
         </div>
@@ -765,13 +855,13 @@ export default function EpisodeList({
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return;
                 const n = Number(jumpNum);
-                if (n >= 1 && n <= aired) setPage(Math.ceil(n / pageSize));
+                if (n >= 1 && n <= airedCount) setPage(Math.ceil(n / pageSize));
               }}
               inputMode="numeric"
               placeholder={t('episodeList.jumpPlaceholder')}
               className="h-8 w-20 rounded-lg border border-border/45 bg-background/50 px-2 text-[10px] font-bold text-foreground outline-none placeholder:text-muted-foreground/45"
             />
-            <button type="button" onClick={() => { const n = Number(jumpNum); if (n >= 1 && n <= aired) setPage(Math.ceil(n / pageSize)); }}
+            <button type="button" onClick={() => { const n = Number(jumpNum); if (n >= 1 && n <= airedCount) setPage(Math.ceil(n / pageSize)); }}
               className="h-8 rounded-lg border border-border/45 bg-background/50 px-2 text-[10px] font-black text-muted-foreground hover:text-foreground">
               {t('episodeList.jumpGo')}
             </button>

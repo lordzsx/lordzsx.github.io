@@ -1696,18 +1696,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         {activeTab === 'episodes' && isAnime && (() => {
           const aired = airedCount;
           return (
-            <div className="mb-8 flex flex-col gap-4 lg:grid lg:grid-cols-[350px_minmax(0,1fr)] lg:items-start xl:grid-cols-[370px_minmax(0,1fr)]" dir={dir}>
-              <aside className="order-2 min-w-0 lg:order-none lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-hidden">
-                <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} total={episodeTotal} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
-                  sidebar
-                  onPlay={openEpisode}
-                  availability={episodeAvailability.byNumber}
-                  onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
-                  onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
-                  sourceLoading={sourceLoading} sourceStatus={sourceStatus}
-                  onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
-              </aside>
-              <div id="zord-player-anchor" className="order-1 min-w-0 lg:order-none lg:sticky lg:top-4 lg:h-[clamp(360px,calc(100dvh-500px),720px)] lg:min-h-[420px] lg:overflow-hidden lg:rounded-3xl">
+            <div className="mb-8 space-y-4" dir={dir}>
+              <div id="zord-player-anchor" className="relative w-full min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_70px_-36px_rgba(0,0,0,0.95)]" style={{ height: 'min(78dvh, 56.25vw)', minHeight: 280 }}>
                 <div className="h-full min-h-0">
                 {inlinePlayer && sourceOpen ? (
                   <Suspense fallback={<PlayerFallback />}>
@@ -1765,6 +1755,19 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 )}
                 </div>
               </div>
+              <aside className="min-w-0">
+                <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} total={episodeTotal} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
+                  startDate={item?.aired?.from || (bundle?.startDate?.year ? `${bundle.startDate.year}-${String(bundle.startDate.month || 1).padStart(2, '0')}-${String(bundle.startDate.day || 1).padStart(2, '0')}` : '')}
+                  year={item?.year || bundle?.startDate?.year || null}
+                  anilistId={bundle?.id || item?._anilist_id || null}
+                  broadcast={item?.broadcast || bundle?.broadcast || ''}
+                  onPlay={openEpisode}
+                  availability={episodeAvailability.byNumber}
+                  onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
+                  onNotify={(n) => toast({ title: t('episodeList.notifyMe'), description: `${t('episodeList.episodeLabel', { n })}` })}
+                  sourceLoading={sourceLoading} sourceStatus={sourceStatus}
+                  onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
+              </aside>
             </div>
           );
         })()}
