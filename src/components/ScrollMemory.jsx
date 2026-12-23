@@ -1,0 +1,92 @@
+import { useEffect, useRef } from 'react';
+import { useLocation, useNavigationType } from 'react-router-dom';
+
+const STORAGE_KEY = 'zord_scroll_positions';
+const MAX_ROUTES = 30;
+
+function readPositions() {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}');
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function writePositions(positions) {
+  try {
+    const keys = Object.keys(positions);
+    if (keys.length > MAX_ROUTES) {
+      keys.slice(0, keys.length - MAX_ROUTES).forEach((key) => delete positions[key]);
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(positions));
+  } catch { /* storage unavailable */ }
+}
+
+/**
+ * Restores the reader's place after a reload or a cold app launch. Positions
+ * are saved per URL so switching tabs/pages still starts at the top, while
+ * returning to a previously visited page lands exactly where it was left.
+ */
+export default function ScrollMemory() {
+  const location = useLocation();
+  const navigationType = useNavigationType();
+  const key = `${location.pathname}${location.search}`;
+  const keyRef = useRef(key);
+
+  useEffect(() => {
+    keyRef.current = key;
+  }, [key]);
+
+  useEffect(() => {
+    let frame = 0;
+    const save = () => {
+      frame = 0;
+      const positions = readPositions();
+      positions[keyRef.current] = Math.round(window.scrollY || 0);
+      writePositions(positions);
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(save);
+    };
+    const onHidden = () => { if (document.visibilityState === 'hidden') save(); };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', onHidden);
+    return () => {
+      if (frame) cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', save);
+      document.removeEventListener('visibilitychange', onHidden);
+    };
+  }, []);
+
+  useEffect(() => {
+    const shouldRestore = Boolean(location.state?.restoredRoute) || navigationType === 'POP';
+    const target = shouldRestore ? Number(readPositions()[key] || 0) : 0;
+    if (!target || target < 8) return undefined;
+
+    let cancelled = false;
+    let timer = 0;
+    let tries = 0;
+    const tick = () => {
+      if (cancelled) return;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      const y = Math.min(target, maxY);
+      if (Math.abs((window.scrollY || 0) - y) > 2) {
+        window.scrollTo({ top: y, left: 0, behavior: 'auto' });
+      }
+      tries += 1;
+      if (tries < 80 && Math.abs((window.scrollY || 0) - target) > 2) {
+        timer = window.setTimeout(tick, 80);
+      }
+    };
+    timer = window.setTimeout(tick, 80);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [key, navigationType, location.state?.restoredRoute]);
+
+  return null;
+}

@@ -41,7 +41,7 @@ export default function InfoPages() {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
-      <div className="max-w-3xl mx-auto px-5 pt-8">
+      <div className="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-8">
         <header className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card p-5 sm:p-7">
           <div className="absolute -left-12 -top-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
           <div className="relative">

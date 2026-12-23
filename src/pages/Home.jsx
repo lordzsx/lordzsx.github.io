@@ -116,12 +116,12 @@ function FeaturedHero({ items }) {
       <div className="absolute inset-0 bg-gradient-to-l from-black/70 via-transparent to-transparent" />
 
       {/* Content */}
-      <div className="absolute inset-x-0 bottom-0 p-4 lg:p-8 max-w-3xl">
+      <div className="absolute inset-x-0 bottom-0 p-4 lg:p-8 max-w-3xl lg:max-w-5xl">
         <span className="inline-flex items-center gap-1 text-[10px] font-black tracking-wider px-2 py-0.5 rounded-full mb-2"
           style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))', border: '1px solid rgb(var(--neon-rgb) / 0.3)' }}>
           <Sparkles size={10} /> {t('home.featured')}
         </span>
-        <h1 className="text-2xl lg:text-4xl font-black text-white leading-tight mb-1.5 drop-shadow-lg">
+        <h1 className="text-2xl lg:text-4xl font-black text-white leading-tight mb-1.5 drop-shadow-lg line-clamp-2 sm:line-clamp-3">
           {getDisplayTitle(it)}
         </h1>
         <p className="text-[11px] lg:text-xs text-white/70 mb-2">{formatMeta(it, t)}{yearSeason(it, t) ? `  •  ${yearSeason(it, t)}` : ''}{epInfo(it, t) ? `  •  ${epInfo(it, t)}` : ''}</p>
@@ -232,20 +232,22 @@ export default function Home() {
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
 
   return (
-    <div className="mx-auto w-full max-w-[640px] pb-4" dir={dir}>
+    <div className="mx-auto w-full max-w-[1680px] pb-4" dir={dir}>
       <FeaturedHero items={heroItems} />
 
       <div className="page-x pt-4 relative z-10">
         <ContinueRow />
-        <DiscoverSection mode="trending"  emoji="🔥" title={t('home.section.trendingNow')}   type="anime" />
-        <HomeRow title={t('home.section.newReleases')} emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
-          loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }}
-          selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
-        <DiscoverSection mode="airing"    emoji="📺" title={t('home.section.airingNow')}     type="anime" />
-        <DiscoverSection mode="trending"  emoji="📖" title={t('home.section.trendingManga')}    type="manga" />
-        <DiscoverSection mode="recommended" emoji="✨" title={t('home.section.recommended')}    type="anime" />
-        <DiscoverSection mode="gems"      emoji="💎" title={t('home.section.gems')}    type="anime" />
-        <DiscoverSection mode="upcoming"  emoji="🕒" title={t('home.section.upcoming')}        type="anime" />
+        <div className="grid gap-x-8 lg:grid-cols-2">
+          <DiscoverSection mode="trending"  emoji="🔥" title={t('home.section.trendingNow')}   type="anime" />
+          <HomeRow title={t('home.section.newReleases')} emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
+            loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }}
+            selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
+          <DiscoverSection mode="airing"    emoji="📺" title={t('home.section.airingNow')}     type="anime" />
+          <DiscoverSection mode="trending"  emoji="📖" title={t('home.section.trendingManga')}    type="manga" />
+          <DiscoverSection mode="recommended" emoji="✨" title={t('home.section.recommended')}    type="anime" />
+          <DiscoverSection mode="gems"      emoji="💎" title={t('home.section.gems')}    type="anime" />
+          <DiscoverSection mode="upcoming"  emoji="🕒" title={t('home.section.upcoming')}        type="anime" />
+        </div>
       </div>
 
       <BulkActionBar

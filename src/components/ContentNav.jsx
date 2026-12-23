@@ -32,7 +32,7 @@ export default function ContentNav() {
   };
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-50 select-none" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }} aria-label={t('nav.primary')}>
+    <nav className="fixed inset-x-0 bottom-0 z-50 select-none lg:hidden" style={{ paddingBottom: 'calc(var(--safe-bottom) + 10px)' }} aria-label={t('nav.primary')}>
       <div
         className="relative mx-auto flex h-[64px] w-[calc(100%-24px)] max-w-[560px] items-stretch overflow-hidden rounded-[24px] border border-white/[0.08] px-1.5"
         style={{

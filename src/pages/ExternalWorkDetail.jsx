@@ -574,7 +574,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         )}
         {!cover && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir={dir}>
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6" dir={dir}>
           <div className="flex gap-4 items-start mb-4">
             <motion.button
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
@@ -649,7 +649,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         </div>
       </div>
 
-      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
+      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;

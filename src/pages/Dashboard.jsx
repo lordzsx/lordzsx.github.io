@@ -140,7 +140,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="px-3.5 pt-4 max-w-3xl mx-auto space-y-2.5">
+      <div className="px-3.5 pt-4 max-w-3xl lg:max-w-5xl mx-auto space-y-2.5">
 
         {/* العنوان */}
         <div className="px-1">

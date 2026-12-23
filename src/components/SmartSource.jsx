@@ -11,10 +11,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  ChevronLeft, Film, Loader2, Play, Pause, Search,
-  Sparkles, TriangleAlert, X, BookOpen, Link2, ExternalLink, Languages, Maximize2,
-  Maximize, Minimize, Volume2, VolumeX, PictureInPicture2, RotateCcw, RotateCw,
-  SkipBack, SkipForward, CheckCircle2,
+  Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Languages, Link2,
+  List, Loader2, Maximize, Maximize2, Minimize, Pause, PictureInPicture2, Play,
+  RotateCcw, RotateCw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
+  TriangleAlert, Volume2, VolumeX, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -29,7 +29,7 @@ import { logPlaybackFailure } from '../lib/playbackLog';
 
 const ACCENT = '#DC143C';
 
-function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false }) {
   const { t, dir } = useLang();
   const rootRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -75,31 +75,39 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
   }, []);
 
     const shell = (
-    <div ref={rootRef} role="dialog" aria-modal="true" tabIndex={-1} data-zord-overlay data-zord-player-locked={locked ? 'true' : undefined} className="fixed inset-0 z-[175] flex flex-col bg-black outline-none" dir={dir}>
-      <div className="flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0"
-        style={{ paddingTop: 'var(--safe-top)' }}>
-        {!locked && (onBack ? (
-          <button onClick={onBack} aria-label={t('smartSource.back')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
-            <ChevronLeft size={18} />
+    <div ref={rootRef} role="dialog" aria-modal="true" tabIndex={-1} data-zord-overlay data-zord-player-locked={locked ? 'true' : undefined}
+      className={`fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={dir}>
+      <div
+        className={overlay
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`
+          : 'flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0'}
+        style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
+        {overlay && locked ? (
+          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
+            <X size={18} />
+          </button>
+        ) : !locked && (onBack ? (
+          <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
+            {dir === 'rtl' ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         ) : (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
+          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
             <X size={18} />
           </button>
         ))}
-        <div className="flex-1 min-w-0">
-          <p className="text-white text-sm font-black truncate">{title}</p>
-          <p className="text-white/40 text-[10px] truncate">{subtitle}</p>
+        <div className="min-w-0 flex-1">
+          <p className={`truncate font-black text-white ${overlay ? 'text-[15px] sm:text-lg' : 'text-sm'}`}>{title}</p>
+          <p className={`truncate font-bold text-white/45 ${overlay ? 'text-[10.5px] sm:text-xs' : 'text-[10px]'}`}>{subtitle}</p>
         </div>
         {onMini ? (
           <button type="button" onClick={onMini} aria-label={t('miniScreen.open')} title={t('miniScreen.open')}
-            className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
             <Maximize2 size={16} />
           </button>
         ) : null}
         {extra}
         {!locked && onBack && onClose && (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
+          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
             <X size={18} />
           </button>
         )}
@@ -143,7 +151,7 @@ function SeekBadge({ forward, seconds }) {
 }
 
 function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false }) {
-  const { t } = useLang();
+  const { t, dir, lang } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
@@ -166,6 +174,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [endCard, setEndCard] = useState(null); // { next: boolean }
   const [endCountdown, setEndCountdown] = useState(10);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
+  const [panel, setPanel] = useState(null); // 'settings' | 'quality' | 'servers'
+  const [captionIdx, setCaptionIdx] = useState(-1);
+  const captionIdxRef = useRef(-1);
   const autoNext = (() => { try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; } })();
   const playerRef = useRef(null);
   const seekFxTimer = useRef(null);
@@ -437,9 +448,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     const el = ref.current;
     if (!el || !trackList.length) return undefined;
     const show = () => {
-      const first = el.textTracks?.[0];
-      if (first) first.mode = 'showing';
+      const idx = captionIdxRef.current;
+      Array.from(el.textTracks || []).forEach((track, i) => { track.mode = i === idx ? 'showing' : 'disabled'; });
     };
+    if (captionIdxRef.current < 0 && trackList.length) {
+      captionIdxRef.current = 0;
+      setCaptionIdx(0);
+    }
     show();
     el.addEventListener('loadedmetadata', show);
     return () => el.removeEventListener('loadedmetadata', show);
@@ -459,11 +474,27 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     setHudTick((n) => n + 1);
   }, []);
 
+  const applyCaption = useCallback((idx) => {
+    const el = ref.current;
+    const tracks = el?.textTracks;
+    if (!tracks?.length) return;
+    Array.from(tracks).forEach((track, i) => { track.mode = i === idx ? 'showing' : 'disabled'; });
+    captionIdxRef.current = idx;
+    setCaptionIdx(idx);
+    bumpHud(true);
+  }, [bumpHud]);
+
+  const cycleCaption = useCallback(() => {
+    if (!trackList.length) return;
+    const next = captionIdx + 1 >= trackList.length ? -1 : captionIdx + 1;
+    applyCaption(next);
+  }, [applyCaption, captionIdx, trackList.length]);
+
   useEffect(() => {
-    if (!hud || paused || loading || error) return undefined;
+    if (!hud || paused || loading || error || panel) return undefined;
     const timer = setTimeout(() => setHud(false), 3200);
     return () => clearTimeout(timer);
-  }, [hud, paused, loading, error, hudTick]);
+  }, [hud, paused, loading, error, hudTick, panel]);
 
   useEffect(() => {
     const onFsChange = () => {
@@ -617,8 +648,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const progress = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
+  const chromeHidden = !loading && !error && !paused && !hud && !panel;
+  const qualityLabel = quality === -1
+    ? t('smartSource.qualityAuto')
+    : (levels.find((level) => level.id === quality)?.label || t('videoPlayer.quality'));
+
   return (
     <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton} locked
+      overlay chromeHidden={chromeHidden}
       onMini={() => {
         const el = ref.current;
         if (openMiniPlayer({
@@ -634,34 +671,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           onClose?.();
         }
       }}>
-      <div className="relative flex-1 flex items-center justify-center bg-black p-2">
-        {(servers.length > 1 || levels.length > 1) && (
-          <div className="absolute top-2 left-1/2 -translate-x-1/2 z-40 flex items-center gap-1.5 max-w-[92%] overflow-x-auto rounded-full bg-black/75 border border-white/15 px-1.5 py-1.5 backdrop-blur"
-            dir="rtl">
-            {servers.length > 1 && servers.map((server, index) => {
-              const active = server.key === media.currentServerKey;
-              const busy = serverBusyKey === server.key;
-              return (
-                <button key={server.key || index} type="button"
-                  onClick={() => onPickServer?.(server)}
-                  disabled={busy}
-                  className={`h-8 px-3 rounded-full text-[10px] font-black whitespace-nowrap transition-colors ${active ? 'text-white' : 'text-white/65 hover:text-white bg-white/5'}`}
-                  style={active ? { background: ACCENT } : undefined}>
-                  {busy ? <Loader2 size={12} className="animate-spin inline-block" /> : (server.shortLabel || `سيرفر ${index + 1}`)}
-                </button>
-              );
-            })}
-            {servers.length > 1 && levels.length > 1 && <span className="w-px h-5 bg-white/15 flex-shrink-0" />}
-            {levels.length > 1 && qualityOptions.map((option) => (
-              <button key={option.id} type="button" onClick={() => changeQuality(option.id)}
-                className={`h-8 px-2.5 rounded-full text-[10px] font-black whitespace-nowrap transition-colors ${quality === option.id ? 'text-white bg-white/15' : 'text-white/55 hover:text-white'}`}>
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
+      <div className="relative flex-1 flex items-center justify-center bg-black">
         {serverError && (
-          <p className="absolute bottom-16 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
+          <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
             {serverError}
           </p>
@@ -698,9 +710,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
             <div
               ref={playerRef}
               dir="ltr"
-              className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-xl bg-black"
+              className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black"
               onPointerMove={() => bumpHud()}
             >
+              {(media?.poster || media?.imageUrl) && (
+                <img src={media.poster || media.imageUrl} alt="" aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-3xl" />
+              )}
               <video
                 ref={ref}
                 controls={false}
@@ -708,7 +724,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 playsInline
                 preload="metadata"
                 poster={media?.poster || media?.imageUrl || undefined}
-                className="h-full w-full bg-black object-contain"
+                className="relative h-full w-full bg-transparent object-contain"
                 onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
                 onDurationChange={(e) => setTotal(Number(e.currentTarget.duration) || 0)}
                 onLoadedMetadata={(e) => {
@@ -802,9 +818,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                     transition={{ duration: 0.22 }}
                     className="pointer-events-none absolute inset-0 z-[20]"
                   >
-                    <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />
+                    <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/65 to-transparent" />
                     <div
-                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-3 pt-8 sm:px-4"
+                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-5"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="relative mb-2 flex h-5 items-center">
@@ -827,35 +843,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-1 gap-y-1.5 sm:gap-1.5">
-                        <PlayerButton
-                          label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
-                          onClick={togglePlay}
-                          className="!h-10 !w-10 !border-white/[0.12] !bg-white/[0.1]"
-                        >
-                          {paused
-                            ? <Play size={20} fill={ACCENT} style={{ color: ACCENT }} />
-                            : <Pause size={20} fill={ACCENT} style={{ color: ACCENT }} />}
-                        </PlayerButton>
+                      <div className="flex flex-wrap items-center gap-1 gap-y-1.5 sm:gap-2">
+                        <button type="button" onClick={togglePlay} aria-label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
+                          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_30px_-12px_rgba(220,20,60,.9)] transition-transform active:scale-95"
+                          style={{ background: ACCENT }}>
+                          {paused ? <Play size={21} fill="currentColor" className="translate-x-0.5" /> : <Pause size={21} fill="currentColor" />}
+                        </button>
                         <PlayerButton label={t('videoPlayer.seekBack10')} onClick={() => seekBy(-10)}>
                           <SeekBadge forward={false} seconds={10} />
                         </PlayerButton>
                         <PlayerButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}>
                           <SeekBadge forward seconds={10} />
                         </PlayerButton>
-                        <PlayerButton label={t('videoPlayer.previous')} onClick={() => onPrevEpisode?.()} active={hasPrev} className={!hasPrev ? 'opacity-35' : ''}>
-                          <SkipBack size={17} />
-                        </PlayerButton>
-                        <PlayerButton label={t('videoPlayer.next')} onClick={() => onNextEpisode?.()} active={hasNext} className={!hasNext ? 'opacity-35' : ''}>
-                          <SkipForward size={17} />
-                        </PlayerButton>
-                        <span className="ms-0.5 flex-shrink-0 rounded-md border border-white/10 bg-white/[0.055] px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/80" dir="ltr">
-                          {formatClock(now)}<span className="mx-0.5 text-white/25">/</span>{formatClock(total)}
-                        </span>
 
-                        <div className="hidden flex-1 sm:block" />
-
-                        <div className="hidden items-center gap-1 sm:flex">
+                        <div className="hidden items-center gap-1.5 md:flex">
                           <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute}>
                             {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
                           </PlayerButton>
@@ -867,30 +868,161 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                             value={muted ? 0 : volume}
                             onChange={(e) => applyVolume(Number(e.target.value))}
                             aria-label={t('videoPlayer.volume')}
-                            className="h-1 w-16 cursor-pointer"
+                            className="h-1 w-20 cursor-pointer"
                             style={{ accentColor: ACCENT }}
                           />
                         </div>
-                        <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute} className="sm:hidden">
+                        <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute} className="md:hidden">
                           {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
                         </PlayerButton>
-                        <button
-                          type="button"
-                          onClick={cycleSpeed}
-                          aria-label={t('videoPlayer.playbackSpeed')}
-                          className="h-8 flex-shrink-0 rounded-md px-1.5 text-[10px] font-black tabular-nums text-white/85 hover:bg-white/10"
-                        >
-                          {speed}x
+
+                        <span className="ms-0.5 flex-shrink-0 rounded-md border border-white/10 bg-black/35 px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/85 backdrop-blur" dir="ltr">
+                          {formatClock(now)}<span className="mx-0.5 text-white/25">/</span>{formatClock(total)}
+                        </span>
+
+                        <div className="hidden flex-1 sm:block" />
+
+                        <div className="order-last flex w-full items-center justify-between gap-1 sm:order-none sm:w-auto sm:justify-start sm:contents">
+                        <button type="button" onClick={() => onPrevEpisode?.()} disabled={!hasPrev}
+                          title={t('videoPlayer.previous')} aria-label={t('videoPlayer.previous')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30">
+                          <SkipBack size={17} />
                         </button>
-                        {canPip && (
-                          <PlayerButton label={t('videoPlayer.pip')} onClick={togglePip} active={pip} className="hidden sm:flex">
-                            <PictureInPicture2 size={18} />
-                          </PlayerButton>
+                        <button type="button" onClick={() => onNextEpisode?.()} disabled={!hasNext}
+                          title={t('videoPlayer.next')} aria-label={t('videoPlayer.next')}
+                          className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-black text-white/85 transition-colors hover:bg-white/10 disabled:opacity-30">
+                          <SkipForward size={17} />
+                          <span className="hidden md:inline">{t('videoPlayer.next')}</span>
+                        </button>
+                        <button type="button" onClick={() => (onBack || onClose)?.()}
+                          title={t('videoPlayer.episodesList')} aria-label={t('videoPlayer.episodesList')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white">
+                          <List size={18} />
+                        </button>
+                        {trackList.length > 0 && (
+                          <button type="button" onClick={cycleCaption}
+                            title={t('videoPlayer.subtitles')} aria-label={t('videoPlayer.subtitles')}
+                            className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${captionIdx >= 0 ? '' : 'text-white/45'}`}
+                            style={captionIdx >= 0 ? { color: ACCENT } : undefined}>
+                            <Captions size={19} />
+                          </button>
                         )}
+                        <button type="button" onClick={() => { setPanel('quality'); bumpHud(true); }}
+                          title={t('videoPlayer.quality')} aria-label={t('videoPlayer.quality')}
+                          className="flex h-9 flex-shrink-0 items-center gap-1 rounded-lg px-1.5 text-[10px] font-black text-white/80 transition-colors hover:bg-white/10 hover:text-white">
+                          <span className="hidden sm:inline">{qualityLabel}</span>
+                          <SlidersHorizontal size={17} className="sm:hidden" />
+                        </button>
+                        </div>
+                        <PlayerButton label={t('videoPlayer.settings')} onClick={() => { setPanel('settings'); bumpHud(true); }} active={panel === 'settings'}>
+                          <Settings size={18} />
+                        </PlayerButton>
                         <PlayerButton label={t('videoPlayer.fullscreen')} onClick={toggleFullscreen}>
                           {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
                         </PlayerButton>
                       </div>
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <AnimatePresence>
+                {panel && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
+                    transition={{ duration: 0.18 }}
+                    className="absolute bottom-[92px] right-3 z-[48] w-[min(360px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/12 bg-[#0b0b0f]/95 p-4 text-white shadow-2xl backdrop-blur-2xl"
+                    dir={dir}
+                  >
+                    <div className="mb-3 flex items-center justify-between">
+                      <p className="text-sm font-black">{panel === 'quality' ? t('videoPlayer.quality') : t('videoPlayer.playerSettings')}</p>
+                      <button type="button" onClick={() => setPanel(null)} className="text-white/45 hover:text-white" aria-label={t('videoPlayer.close')}>
+                        <X size={16} />
+                      </button>
+                    </div>
+
+                    {servers.length > 1 && (
+                      <div className="mb-4">
+                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('smartSource.tryAnotherServer')}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {servers.map((server, index) => {
+                            const active = server.key === media.currentServerKey;
+                            const busy = serverBusyKey === server.key;
+                            return (
+                              <button key={server.key || index} type="button" disabled={busy}
+                                onClick={() => onPickServer?.(server)}
+                                className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${active ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
+                                style={active ? { background: ACCENT } : undefined}>
+                                {busy ? <Loader2 size={12} className="inline-block animate-spin" /> : (server.shortLabel || `${lang === 'ar' ? 'سيرفر' : 'Server'} ${index + 1}`)}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {levels.length > 1 && (
+                      <div className="mb-4">
+                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.quality')}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {qualityOptions.map((option) => (
+                            <button key={option.id} type="button" onClick={() => changeQuality(option.id)}
+                              className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${quality === option.id ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
+                              style={quality === option.id ? { background: ACCENT } : undefined}>
+                              {option.label}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="mb-4">
+                      <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.playbackSpeed')}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {[1, 1.25, 1.5, 2].map((value) => (
+                          <button key={value} type="button"
+                            onClick={() => { if (ref.current) ref.current.playbackRate = value; setSpeed(value); bumpHud(true); }}
+                            className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${speed === value ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
+                            style={speed === value ? { background: ACCENT } : undefined}>
+                            {value}x
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+
+                    {trackList.length > 0 && (
+                      <div className="mb-4">
+                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.subtitles')}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          <button type="button" onClick={() => applyCaption(-1)}
+                            className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${captionIdx < 0 ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
+                            style={captionIdx < 0 ? { background: ACCENT } : undefined}>
+                            {t('videoPlayer.noSubtitle')}
+                          </button>
+                          {trackList.map((track, index) => (
+                            <button key={`${track.url}-${index}`} type="button" onClick={() => applyCaption(index)}
+                              className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${captionIdx === index ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
+                              style={captionIdx === index ? { background: ACCENT } : undefined}>
+                              {track.label || track.lang || `CC ${index + 1}`}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
+                      {canPip && (
+                        <button type="button" onClick={togglePip}
+                          className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-black ${pip ? 'bg-white/15 text-white' : 'bg-white/[0.07] text-white/70 hover:text-white'}`}>
+                          <PictureInPicture2 size={15} /> {t('videoPlayer.pip')}
+                        </button>
+                      )}
+                      <button type="button" onClick={onClose}
+                        className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 text-[10.5px] font-black text-white/70 hover:text-white">
+                        <X size={15} /> {t('smartSource.exitPlayer')}
+                      </button>
                     </div>
                   </motion.div>
                 )}
@@ -931,20 +1063,21 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               )}
 
               {loading && (
-                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-3 bg-black/55">
-                  <Loader2 size={26} className="animate-spin" style={{ color: ACCENT }} />
-                  <p className="text-xs text-white/65">{t('smartSource.startingPlayer')}</p>
+                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-4 bg-black/65 backdrop-blur-sm">
+                  <div className="relative flex h-14 w-14 items-center justify-center">
+                    <span className="absolute inset-0 rounded-full border-2 border-white/10" />
+                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: ACCENT }} />
+                    <Play size={20} className="translate-x-0.5" style={{ color: ACCENT }} fill="currentColor" />
+                  </div>
+                  <p className="text-xs font-bold text-white/70">{t('smartSource.startingPlayer')}</p>
+                  <span className="relative h-1 w-44 overflow-hidden rounded-full bg-white/10">
+                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: `linear-gradient(90deg, transparent, ${ACCENT}, transparent)` }} />
+                  </span>
                 </div>
               )}
             </div>
           </>
         )}
-      </div>
-      <div className="flex-shrink-0 border-t border-white/10 bg-[#0b0b0f]/95 px-3 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))]" dir="auto">
-        <button type="button" onClick={onClose}
-          className="mx-auto flex h-10 w-full max-w-xs items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] text-[11px] font-black text-white/80 transition-colors hover:bg-white/[0.12] hover:text-white active:scale-[0.98]">
-          <X size={14} /> {t('smartSource.exitPlayer')}
-        </button>
       </div>
     </StageShell>
   );

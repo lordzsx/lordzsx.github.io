@@ -1160,53 +1160,68 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       : {}
   ), [isAnime, episodeTotal, bundle, item?.status, seasonNumber, hasSequel]);
 
+  if (coldHiddenWork) return <Navigate to="/" replace />;
+
   if (loading) return (
-    <div className="min-h-dvh pb-28 lg:pb-10" role="status" aria-live="polite">
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_50%_0%,rgba(220,20,60,0.11),transparent_62%)]" />
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-8 pb-5" dir={dir}>
+    <div className="relative min-h-dvh overflow-hidden bg-background" role="status" aria-live="polite">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(220,20,60,0.16),transparent_58%)]" />
+      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-12 pt-7 sm:px-6 lg:px-8">
+        <div className="mb-6 flex items-center justify-between gap-3" dir={dir}>
           <button onClick={() => navigate(-1)}
-            className="mb-5 inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-white/75 active:scale-95">
+            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-white/75 active:scale-95">
             <ArrowRight size={14} className={dir === 'rtl' ? '' : 'rotate-180'} /> {t('animeDetail.back')}
           </button>
-          <div className="flex flex-col items-center text-center py-5">
-            <div className="relative h-12 w-12 mb-3">
-              <div className="absolute inset-0 rounded-full border-2 border-white/10" />
-              <div className="absolute inset-0 rounded-full border-2 border-transparent border-t-primary animate-spin" />
-              <div className="absolute inset-[9px] rounded-full bg-primary/15" />
-            </div>
-            <p className="text-sm font-black text-white">{t('animeDetail.loading')}</p>
-            <p className="mt-1 text-[11px] font-medium text-white/45">{t('animeDetail.loadingHint')}</p>
+          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10.5px] font-bold text-white/60">
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/15 border-t-[#DC143C]" />
+            {t('animeDetail.loading')}
+          </span>
+        </div>
+
+        <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10">
+          <div className="mx-auto w-[150px] max-w-full sm:w-[180px] lg:mx-0 lg:w-full">
+            <div className="aspect-[2/3] w-full rounded-2xl border border-white/[0.06] bg-white/[0.08] shimmer" />
           </div>
-          <div className="flex gap-4 items-start mb-4">
-            <div className="w-[140px] flex-shrink-0 rounded-2xl bg-white/[0.10] animate-pulse" style={{ aspectRatio: '2/3' }} />
-            <div className="flex-1 min-w-0 pt-1 space-y-2.5">
-              <div className="h-5 w-3/4 rounded bg-white/[0.12] animate-pulse" />
-              <div className="h-3 w-1/2 rounded bg-white/[0.09] animate-pulse" />
-              <div className="h-6 w-24 rounded-full bg-white/[0.09] animate-pulse" />
-              <div className="h-9 w-full rounded-xl bg-white/[0.12] animate-pulse" />
-              <div className="flex gap-2">
-                <div className="h-9 flex-1 rounded-xl bg-white/[0.09] animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-white/[0.09] animate-pulse" />
-                <div className="h-9 w-11 rounded-xl bg-white/[0.09] animate-pulse" />
-              </div>
+
+          <div className="min-w-0">
+            <div className="mb-2 h-3 w-24 rounded bg-white/[0.08] shimmer" />
+            <div className="h-7 w-4/5 rounded-lg bg-white/[0.12] shimmer sm:h-9" />
+            <div className="mt-2 h-4 w-1/2 rounded bg-white/[0.08] shimmer" />
+            <div className="mt-4 flex flex-wrap gap-2">
+              {[0, 1, 2, 3].map((i) => <span key={i} className="h-6 w-16 rounded-full bg-white/[0.07] shimmer" />)}
             </div>
+            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {[0, 1, 2].map((i) => <span key={i} className="h-10 rounded-xl bg-white/[0.06] shimmer" />)}
+            </div>
+            <div className="mt-5 flex gap-2">
+              <span className="h-11 flex-1 rounded-xl bg-[#DC143C]/25 shimmer" />
+              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
+              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
+              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
+            </div>
+            <p className="mt-4 text-[11px] font-medium text-white/40">{t('animeDetail.loadingHint')}</p>
           </div>
         </div>
-      </div>
-      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
-        <div className="h-12 rounded-2xl bg-white/[0.07] animate-pulse mb-5" />
-        <div className="space-y-2">
-          <div className="h-3 w-24 rounded bg-white/[0.09] animate-pulse" />
-          <div className="h-3 w-full rounded bg-white/[0.07] animate-pulse" />
-          <div className="h-3 w-11/12 rounded bg-white/[0.07] animate-pulse" />
-          <div className="h-3 w-10/12 rounded bg-white/[0.07] animate-pulse" />
+
+        <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+            <div className="mb-3 h-3 w-24 rounded bg-white/[0.10] shimmer" />
+            <div className="space-y-2.5">
+              <div className="h-3 w-full rounded bg-white/[0.07] shimmer" />
+              <div className="h-3 w-11/12 rounded bg-white/[0.07] shimmer" />
+              <div className="h-3 w-10/12 rounded bg-white/[0.07] shimmer" />
+              <div className="h-3 w-9/12 rounded bg-white/[0.07] shimmer" />
+            </div>
+          </div>
+          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
+            <div className="mb-3 h-3 w-20 rounded bg-white/[0.10] shimmer" />
+            <div className="grid grid-cols-2 gap-2">
+              {[0, 1, 2, 3].map((i) => <span key={i} className="h-12 rounded-xl bg-white/[0.06] shimmer" />)}
+            </div>
+          </div>
         </div>
       </div>
     </div>
   );
-
-  if (coldHiddenWork) return <Navigate to="/" replace />;
 
   if (blocked) {
     // A cold launch can restore the last work URL directly (browser/PWA
@@ -1320,7 +1335,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl mx-auto px-4 pt-14 pb-6" dir={dir}>
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6" dir={dir}>
           {/* Poster + Info side by side */}
           <div className="flex gap-4 items-start mb-4">
             {/* Poster */}
@@ -1449,7 +1464,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         </div>
       </div>
 
-      <div className="px-4 lg:px-8 max-w-3xl mx-auto" dir={dir}>
+      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
 
         {/* ── Tabs ── */}
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">

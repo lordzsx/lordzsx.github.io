@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowRight, CalendarDays, Clapperboard, Clock3, Heart, Info, MessageCircle,
@@ -16,6 +16,7 @@ import { shareWork } from '@/lib/shareCard';
 import { getOfficialPlatformLinks } from '@/lib/officialLinks';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useLang } from '@/lib/i18n';
+import { isBootPath } from '@/lib/bootPath';
 import { toast } from '@/components/ui/use-toast';
 import LibraryButton from '@/components/LibraryButton';
 import WorkTitles from '@/components/work/WorkTitles';
@@ -46,7 +47,7 @@ function MovieSkeleton() {
   return (
     <div className="min-h-dvh">
       <div className="relative h-[330px] overflow-hidden bg-muted/10">
-        <div className="max-w-3xl mx-auto px-4 pt-16 flex gap-4">
+        <div className="max-w-3xl lg:max-w-6xl mx-auto px-4 pt-16 flex gap-4">
           <div className="h-52 w-36 flex-shrink-0 rounded-2xl bg-muted/25 animate-pulse" />
           <div className="flex-1 space-y-3 pt-5">
             <div className="h-6 w-3/4 rounded bg-muted/25 animate-pulse" />
@@ -55,7 +56,7 @@ function MovieSkeleton() {
           </div>
         </div>
       </div>
-      <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+      <div className="max-w-3xl lg:max-w-6xl mx-auto px-4 py-6 space-y-4">
         <div className="h-28 rounded-2xl bg-muted/15 animate-pulse" />
         <div className="h-48 rounded-2xl bg-muted/15 animate-pulse" />
       </div>
@@ -67,6 +68,9 @@ function MovieSkeleton() {
 export default function MovieDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const location = useLocation();
+  const coldEntry = location.state?.restoredRoute || isBootPath(`${location.pathname}${location.search}`);
+  const coldHiddenWork = coldEntry && isBlocked({ mal_id: id, section: 'anime' });
   const { t, dir, lang } = useLang();
   useScrollRestoration(`movie_${id}`);
   useLibraryVersion();
@@ -185,9 +189,14 @@ export default function MovieDetail() {
     title_synonyms: [...new Set([...(item.title_synonyms || []), ...(bundle?.synonyms || [])])],
   } : null), [item, bundle]);
 
+  if (coldHiddenWork) return <Navigate to="/" replace />;
+
   if (loading) return <MovieSkeleton />;
 
   if (blocked) {
+    // Same rule as work pages: a restored film that is now hidden must not
+    // become the app's opening screen.
+    if (coldEntry) return <Navigate to="/" replace />;
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
         <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
@@ -312,7 +321,7 @@ export default function MovieDetail() {
             <div className="absolute inset-0 bg-gradient-to-t from-red-950/20 via-transparent to-transparent" />
           </>
         )}
-        <div className="relative z-10 mx-auto max-w-3xl px-4 pb-6 pt-16">
+        <div className="relative z-10 mx-auto max-w-3xl lg:max-w-6xl px-4 pb-6 pt-16">
           <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[10px] font-black text-red-300">
             <Clapperboard size={11} /> {t('movieDetail.pageLabel')}
           </span>
@@ -367,7 +376,7 @@ export default function MovieDetail() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl space-y-5 px-4" dir={dir}>
+      <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4" dir={dir}>
         <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400"><Info size={13} /> {t('movieDetail.story')}</p>
           {synopsisWaitingAr ? (

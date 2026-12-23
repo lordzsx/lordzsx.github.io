@@ -105,6 +105,16 @@ export default function SplashScreen({ ready = false, onDone }) {
 
       <div style={{ position: 'absolute', inset: 0, background: 'radial-gradient(ellipse at 50% 42%, rgba(120,0,18,.22) 0%, #050505 52%, #000 100%)' }} />
 
+      <div style={{
+        position: 'relative', marginBottom: 10, display: 'inline-flex', alignItems: 'center', gap: 8,
+        fontSize: 9.5, fontWeight: 900, letterSpacing: '0.32em', color: 'rgba(255,255,255,.38)',
+        fontFamily: 'system-ui, sans-serif', textTransform: 'uppercase',
+      }}>
+        <span style={{ width: 18, height: 1, background: 'rgba(255,48,72,.65)', boxShadow: '0 0 8px rgba(255,48,72,.7)' }} />
+        My Zord · Anime / Manga
+        <span style={{ width: 18, height: 1, background: 'rgba(255,48,72,.65)', boxShadow: '0 0 8px rgba(255,48,72,.7)' }} />
+      </div>
+
       <div className="zord-logo-wrap" style={{ position: 'relative', width: 'min(94vw, 440px)', animation: 'zord-splash-in .5s ease-out both' }}>
         <img decoding="async"
           src={logo}
@@ -210,10 +220,14 @@ export default function SplashScreen({ ready = false, onDone }) {
         </div>
 
         <div className="zord-stage" key={stage} dir={dir} style={{
-          marginTop: 6, textAlign: 'center', color: 'rgba(255,255,255,.30)',
-          fontSize: 11, fontWeight: 700, fontFamily: 'Cairo, system-ui, sans-serif',
+          marginTop: 8, display: 'flex', width: 'fit-content', marginInline: 'auto',
+          alignItems: 'center', gap: 6, textAlign: 'center', color: 'rgba(255,255,255,.52)',
+          fontSize: 10.5, fontWeight: 800, fontFamily: 'Cairo, system-ui, sans-serif',
+          border: '1px solid rgba(255,255,255,.09)', borderRadius: 999,
+          background: 'rgba(255,255,255,.035)', padding: '5px 11px',
           animation: 'zord-stage-in .35s ease-out',
         }}>
+          <span style={{ width: 5, height: 5, borderRadius: 999, background: '#ff3048', boxShadow: '0 0 8px rgba(255,48,72,.9)' }} />
           {stage}{pct < 100 ? '…' : ''}
         </div>
 

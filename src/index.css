@@ -211,8 +211,9 @@
 }
 
 /* ── Shared layout + state utilities ────────────────────────────────────── */
-/* Page gutter: 16px on phones, 24px from desktop up */
-.page-x { padding-left: 16px; padding-right: 16px; }
+/* Page gutter: 16px on phones, 24px from desktop up. Desktop content is
+   capped so ultra-wide screens keep readable line lengths, not a phone column. */
+.page-x { width: 100%; max-width: 1680px; margin-inline: auto; padding-left: 16px; padding-right: 16px; }
 @media (min-width: 1024px) { .page-x { padding-left: 24px; padding-right: 24px; } }
 
 /* Every sticky page bar: same blur + same bottom border */

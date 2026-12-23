@@ -16,6 +16,7 @@ import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
 import Layout from './components/Layout';
+import ScrollMemory from './components/ScrollMemory';
 import WelcomeVideo from './components/WelcomeVideo';
 import { APP_VERSION as CURRENT_VERSION } from './lib/releaseNotes';
 // The changelog popup (and the changelog data) download only when this version is unseen.
@@ -36,6 +37,7 @@ import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { subscribeAdult, getAdultVersion, isBlocked } from './lib/contentFilter';
+import { isBootPath } from './lib/bootPath';
 import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
@@ -79,8 +81,17 @@ const INTRO_SEEN_KEY = 'zord_intro_seen';
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
 
 const Spinner = () => (
-  <div className="fixed inset-0 flex items-center justify-center">
-    <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
+  <div className="fixed inset-0 z-[240] flex flex-col items-center justify-center gap-3 bg-[#050506]" role="status" aria-live="polite">
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(120,0,18,.24),transparent_58%)]" />
+    <div className="relative flex h-12 w-12 items-center justify-center">
+      <span className="absolute inset-0 rounded-full border-2 border-white/10" />
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#DC143C' }} />
+      <span className="text-sm font-black tracking-tight text-white/85">Z</span>
+    </div>
+    <p className="text-[13px] font-black tracking-[0.24em] text-white">MY ZORD</p>
+    <div className="relative h-1 w-36 overflow-hidden rounded-full bg-white/10">
+      <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #DC143C, transparent)' }} />
+    </div>
   </div>
 );
 
@@ -142,8 +153,12 @@ function StartPage() {
         // A remembered restricted work stays in zord_blocked_ids. If the last
         // page was one of them, restore the app on Home instead of reopening
         // the dead "hidden work" screen on every launch.
-        const blockedWork = /^\/discover\/(anime|manga)\/(\d+)/.exec(last);
-        if (blockedWork && isBlocked({ mal_id: blockedWork[2], section: blockedWork[1] })) {
+        const blockedWork = /^\/(?:discover\/)?(anime|manga)\/(\d+)/.exec(last)
+          || /^\/movies\/(\d+)/.exec(last);
+        const blockedKey = blockedWork
+          ? { mal_id: blockedWork[2] || blockedWork[1], section: blockedWork[2] ? blockedWork[1] : 'anime' }
+          : null;
+        if (blockedKey && isBlocked(blockedKey)) {
           localStorage.removeItem(LAST_ROUTE_KEY);
           return;
         }
@@ -179,7 +194,12 @@ function RouteWatcher({ onChange }) {
 
 function LegacyDetailRedirect({ type, autoTab }) {
   const { id } = useParams();
-  return <Navigate to={`/discover/${type}/${id}`} state={{ autoTab }} replace />;
+  const location = useLocation();
+  // Keep restoredRoute so a blocked legacy URL (/anime/:id) still sends the
+  // user home instead of losing the cold-start marker on this redirect. A URL
+  // that is itself the boot URL is also treated as a restored page.
+  const bootEntry = isBootPath(`${location.pathname}${location.search}`);
+  return <Navigate to={`/discover/${type}/${id}`} state={{ ...location.state, autoTab, ...(bootEntry ? { restoredRoute: true } : {}) }} replace />;
 }
 
 const AuthenticatedApp = () => {
@@ -193,9 +213,7 @@ const AuthenticatedApp = () => {
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
-      </div>
+      <Spinner />
     );
   }
 
@@ -213,11 +231,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Suspense
-      fallback={
-        <div className="fixed inset-0 flex items-center justify-center">
-          <div className="w-8 h-8 border-4 border-border border-t-primary rounded-full animate-spin"></div>
-        </div>
-      }
+      fallback={<Spinner />}
     >
       <Routes key={adultVersion}>
         <Route element={<Layout />}>
@@ -570,6 +584,7 @@ function App() {
         <MotionConfig reducedMotion={appearance.motion ? "user" : "always"}>
         {/* Router always mounted so pages load in background */}
         <Router>
+          <ScrollMemory />
           <RouteWatcher onChange={handleRouteChange} />
           <DesktopShortcuts />
           <DesktopInputEnhancements />

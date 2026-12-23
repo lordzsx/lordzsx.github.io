@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Menu, Search } from 'lucide-react';
+import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
@@ -9,6 +9,18 @@ const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
 import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+
+const DESKTOP_NAV = [
+  { path: '/latest', key: 'nav.latest', Icon: Zap },
+  { path: '/library', key: 'nav.library', Icon: BookOpen },
+  { path: '/', key: 'nav.home', Icon: HomeIcon },
+  { path: '/schedule', key: 'nav.schedule', Icon: CalendarDays },
+  { path: '/seasons', key: 'nav.seasons', Icon: Layers },
+];
+
+function navActive(pathname, path) {
+  return pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
+}
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -133,6 +145,21 @@ export default function ZordHeader() {
               <span className="mt-1 text-[8px] font-bold tracking-[0.22em] text-white/35">ANIME · MANGA</span>
             </span>
           </Link>
+
+          <nav className="ms-2 hidden items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
+            {DESKTOP_NAV.map(({ path, key, Icon }) => {
+              const active = navActive(location.pathname, path);
+              return (
+                <Link key={path} to={path} title={t(key)} aria-label={t(key)}
+                  className={`flex h-9 items-center gap-1.5 rounded-xl px-2.5 text-[11px] font-black transition-colors ${
+                    active ? 'bg-white/[0.09] text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'
+                  }`}>
+                  <Icon size={15} strokeWidth={active ? 2.3 : 1.8} style={{ color: active ? 'rgb(var(--neon-rgb))' : undefined }} />
+                  <span className="hidden 2xl:inline">{t(key)}</span>
+                </Link>
+              );
+            })}
+          </nav>
 
           <button
             type="button"
