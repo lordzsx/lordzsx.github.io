@@ -56,8 +56,11 @@ export function useScrollRestoration(key) {
     if (window.history) window.history.scrollRestoration = 'manual';
 
     let restoring = saved > 0;
+    let lastKnown = Math.round(window.scrollY || 0);
     let timer = null;
     let apply = null;
+    let lastRestoreAt = 0;
+    let deadline = 0;
     const stopRestoring = () => {
       restoring = false;
       if (timer) {
@@ -69,19 +72,22 @@ export function useScrollRestoration(key) {
     // a link, or the browser chrome must not throw the reader back to the top.
     const onGesture = () => stopRestoring();
 
+    apply = () => {
+      if (!restoring) return;
+      const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+      // While cards/images are still mounting the document can be shorter
+      // than the saved offset. Re-apply as it grows instead of clamping to 0
+      // and ending the restore.
+      const target = Math.min(saved, maxY);
+      if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
+      if (Math.abs(window.scrollY - target) <= 2) lastKnown = target;
+      if (Date.now() < deadline) timer = setTimeout(apply, RESTORE_STEP_MS);
+      else stopRestoring();
+    };
+
     if (restoring) {
-      const deadline = Date.now() + RESTORE_MS;
-      apply = () => {
-        if (!restoring) return;
-        const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        // While cards/images are still mounting the document can be shorter
-        // than the saved offset. Re-apply as it grows instead of clamping to 0
-        // and ending the restore.
-        const target = Math.min(saved, maxY);
-        if (Math.abs(window.scrollY - target) > 1) window.scrollTo(0, target);
-        if (Date.now() < deadline) timer = setTimeout(apply, RESTORE_STEP_MS);
-        else stopRestoring();
-      };
+      lastRestoreAt = Date.now();
+      deadline = Date.now() + RESTORE_MS;
       apply();
       window.addEventListener('load', apply);
       window.addEventListener('wheel', onGesture, { passive: true });
@@ -89,11 +95,26 @@ export function useScrollRestoration(key) {
       window.addEventListener('keydown', onGesture);
     }
 
+    // A reload is not the only way a page comes back: mobile browsers restore
+    // a suspended tab, and returning from another site fires pageshow without
+    // remounting the page. Re-apply the same saved offset in those cases.
+    const restoreOnReturn = () => {
+      if (!saved || saved < 8 || restoring) return;
+      if (Date.now() - lastRestoreAt < 800) return;
+      if (window.scrollY >= 8) return;
+      restoring = true;
+      lastRestoreAt = Date.now();
+      deadline = Date.now() + RESTORE_MS;
+      apply?.();
+    };
+    const onVisible = () => { if (document.visibilityState === 'visible') restoreOnReturn(); };
+    document.addEventListener('visibilitychange', onVisible);
+    window.addEventListener('pageshow', restoreOnReturn);
+
     // localStorage is synchronous; writing it on every scroll frame makes
     // long grids drop frames on mobile. A short trailing throttle still saves
     // the position on pagehide/unload, and keeps scrolling at 60fps.
     let saveTimer = null;
-    let lastKnown = Math.round(window.scrollY || 0);
     // A click can navigate before React unmounts this page. Pinning the
     // position on pointerdown stops the next page's scroll-to-top from being
     // written over the place the reader actually left.
@@ -106,11 +127,14 @@ export function useScrollRestoration(key) {
     const saveAt = (position) => {
       if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
       if (restoring) return;
-      try { localStorage.setItem(storageKey, String(Math.round(position))); } catch { /* ignore */ }
+      const y = Math.round(position);
+      if (y > 0) saved = y;
+      try { localStorage.setItem(storageKey, String(y)); } catch { /* ignore */ }
     };
     const onScroll = () => {
       if (restoring) return;
       lastKnown = Math.round(window.scrollY || 0);
+      if (lastKnown > 0) saved = lastKnown;
       leavePosition = null;
       if (!saveTimer) saveTimer = setTimeout(persist, 150);
     };
@@ -118,10 +142,14 @@ export function useScrollRestoration(key) {
       leavePosition = Math.round(window.scrollY || 0);
       lastKnown = leavePosition;
     };
-    const saveNow = () => saveAt(window.scrollY || 0);
+    const saveNow = () => {
+      const current = Math.round(window.scrollY || 0);
+      const fallback = leavePosition ?? (lastKnown || saved);
+      saveAt(current === 0 && fallback > 0 ? fallback : current);
+    };
     const saveOnLeave = () => {
       const current = Math.round(window.scrollY || 0);
-      const fallback = leavePosition ?? lastKnown;
+      const fallback = leavePosition ?? (lastKnown || saved);
       // A route change can reset the window to 0 before cleanup. Prefer the
       // pinned/last position unless the reader actually left at the top.
       saveAt(current === 0 && fallback > 0 ? fallback : (leavePosition ?? (lastKnown || current)));
@@ -146,6 +174,8 @@ export function useScrollRestoration(key) {
       window.removeEventListener('wheel', onGesture);
       window.removeEventListener('touchmove', onGesture);
       window.removeEventListener('keydown', onGesture);
+      document.removeEventListener('visibilitychange', onVisible);
+      window.removeEventListener('pageshow', restoreOnReturn);
       if (apply) window.removeEventListener('load', apply);
       window.removeEventListener('pagehide', saveNow);
       window.removeEventListener('beforeunload', saveNow);

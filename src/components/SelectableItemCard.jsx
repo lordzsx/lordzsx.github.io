@@ -21,8 +21,8 @@ const LIBRARY_STATUS_KEYS = {
 };
 
 const PUBLICATION_TONES = {
-  ONGOING: '#5eead4', FINISHED: '#d4d4d8', UPCOMING: '#7dd3fc',
-  ON_HIATUS: '#fcd34d', CANCELLED: '#fda4af',
+  ONGOING: '#22c55e', FINISHED: '#ef4444', UPCOMING: '#a855f7',
+  ON_HIATUS: '#eab308', CANCELLED: '#6b7280',
 };
 
 export default function SelectableItemCard({

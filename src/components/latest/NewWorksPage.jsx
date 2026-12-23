@@ -6,6 +6,7 @@ import { announcedWorks } from '@/lib/announced';
 import { matchesFilter } from '@/lib/filterMatch';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '../../lib/i18n';
+import { withinFreshness } from '@/lib/latestFilters';
 
 // Each feed is capped, so one slow endpoint can never hold the whole page on
 // skeletons — whatever arrived is shown, the rest is skipped.
@@ -20,9 +21,9 @@ const capFeed = (p) => Promise.race([
  * Upcoming titles (nearest first) lead the list, then the newest ids.
  * One card per work; scrolling keeps loading until both feeds are exhausted.
  */
-export default function NewWorksPage({ mediaType, filter }) {
+export default function NewWorksPage({ mediaType, filter, freshness = 'all', sort = 'newest' }) {
   const { t } = useLang();
-  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
+  const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
   const fetchFn = useCallback(async (page) => {
     const isAnime = mediaType === 'anime';
     const upcomingPath = isAnime
@@ -79,7 +80,8 @@ export default function NewWorksPage({ mediaType, filter }) {
     <LiveGrid
       key={`new-${mediaType}`}
       cacheKey={`latest:new5:${mediaType}`}
-      clientFilter={filter ? clientFilter : undefined}
+      clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
+      sort={sort}
       fetchFn={fetchFn}
       refreshMs={180000}
       renderCard={renderCard}

@@ -7,6 +7,7 @@ import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters, recentMangaUpdates } from '@/lib/mangadex';
 import { recentComixUpdates } from '@/lib/comix';
 import { normalizeForSearch } from '@/lib/titleSystem';
+import { withinFreshness } from '@/lib/latestFilters';
 import { useLang } from '../../lib/i18n';
 
 /**
@@ -14,7 +15,7 @@ import { useLang } from '../../lib/i18n';
  * Exactly one card per work, newest release first; a work that releases again
  * jumps back to the front with its updated number.
  */
-export default function LatestEpisodesPage({ mediaType, filter }) {
+export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all', sort = 'newest' }) {
   const { t } = useLang();
   const navigate = useNavigate();
   const isAnime = mediaType === 'anime';
@@ -23,7 +24,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     if (isAnime) return recentAiredEpisodes(48, page);
     const comixPromise = page === 1 ? recentComixUpdates(32).catch(() => []) : Promise.resolve([]);
     const [md, cx] = await Promise.allSettled([
-      recentMangaChapters(48, page).catch(() => (page === 1 ? recentMangaUpdates(48) : { items: [], hasNext: false })),
+      recentMangaChapters(48, page).catch(() => ({ items: [], hasNext: false })),
       page === 1
         ? Promise.race([
             comixPromise,
@@ -63,13 +64,16 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     return { items: merged, hasNext: md.status === 'fulfilled' ? !!md.value?.hasNext : false };
   }, [isAnime]);
 
-  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
+  const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
 
   const renderCard = (item, i) => {
     const num = isAnime
       ? (item.nextEpisode ?? null)
       : (item.latestChapter ?? item.releaseChapter ?? null);
     const workKey = item.workId || item.mal_id || item.malId || item.id;
+    const released = item.releasedAt || item.publishAt || item.readableAt || item.airedAt;
+    const releasedMs = typeof released === 'number' ? released : (Date.parse(released || '') || 0);
+    const fresh = releasedMs > 0 && Date.now() - releasedMs < 6 * 60 * 60 * 1000;
     return (
       <ReleaseCard
         key={String(workKey)}
@@ -77,6 +81,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
         index={i}
         section={mediaType}
         badgeKey={isAnime ? `ep_${workKey}_${num || 0}` : `ch_${workKey}_${num || 0}`}
+        badge={fresh ? <span className="rounded-full bg-[#39FF14] px-1.5 py-0.5 text-[8px] font-black text-black">NEW</span> : null}
         onClick={item._source === 'comix' ? () => navigate(`/discover?type=manga&q=${encodeURIComponent(item.title || '')}`) : undefined}
       />
     );
@@ -85,8 +90,9 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
   return (
     <LiveGrid
       key={`eps-${mediaType}`}
-      clientFilter={filter ? clientFilter : undefined}
-      cacheKey={`latest:eps:${mediaType}:v7`}
+      clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
+      sort={sort}
+      cacheKey={`latest:eps:${mediaType}:v9`}
       fetchFn={fetchFn}
       refreshMs={60000}
       renderCard={renderCard}

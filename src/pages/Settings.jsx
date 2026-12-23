@@ -2,7 +2,7 @@ import { useState, useRef, useEffect, cloneElement, isValidElement } from 'react
 import { isWhitelisted } from '@/lib/contentFilter';
 import { toast } from '@/components/ui/use-toast';
 import ChangePassword from '@/components/ChangePassword';
-import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User, Search, X, SlidersHorizontal, Keyboard } from 'lucide-react';
+import { Download, Upload, Trash2, CheckCircle, LogOut, Trash, Video, BookOpen, Shield, Lock, Unlock, Delete, Bell, UserX, Loader2, Palette, LayoutGrid, Type, Square, Sparkles, Star, Eye, Droplets, RotateCcw, Languages, Home as HomeIcon, Info, ChevronLeft, HardDrive, Mail, Database, User, Search, X, SlidersHorizontal, Keyboard, Layers } from 'lucide-react';
 import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START_PAGES, useAppearance, setAppearance, resetAppearance } from '../lib/appearance';
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
@@ -23,12 +23,12 @@ import { useNavigate } from 'react-router-dom';
 import { setPin, clearPin, isPinEnabled, verifyPin } from '../components/PinLock';
 import { shortcutLabel } from '@/lib/playerShortcuts';
 import { getPref, setPref } from '@/lib/prefs';
+import { getFranchiseScope, setFranchiseScope } from '@/lib/franchiseSync';
 
 const PLAYER_QUALITY_OPTIONS = ['تلقائي', '1080p', '720p', '480p'];
 const MANGA_BG_VALUES = ['#000000', '#1c1c1e', '#f2f2f2'];
 const READER_MODE_IDS = ['rtl', 'ltr', 'vertical'];
 const SUBTITLE_SIZES = ['sm', 'md', 'lg'];
-const SUBTITLE_COLOR_VALUES = ['#ffffff', '#ffff00', '#39FF14'];
 
 function subSizeLabel(sz, t) {
   const map = {
@@ -240,6 +240,7 @@ export default function Settings() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const [theme, setTheme] = useState(() => getPref('theme', 'dark'));
+  const [franchiseScope, setFranchiseScopeState] = useState(getFranchiseScope);
   const fileRef = useRef(null);
 
   // Player prefs
@@ -248,7 +249,6 @@ export default function Settings() {
   const [subtitleSize, setSubtitleSize] = useState(() => getPref('subSize', 'md'));
   const [subtitleStyle, setSubtitleStyle] = useState(() => getPref('subStyle', 'broadcast'));
   const [subtitleFont, setSubtitleFont] = useState(() => getPref('subFont', 'tajawal'));
-  const [subtitleColor, setSubtitleColor] = useState(() => getPref('subColor', '#ffffff'));
   const [subtitleBg, setSubtitleBg] = useState(() => getPref('subBg', true) !== false);
 
   // Manga prefs
@@ -501,6 +501,14 @@ export default function Settings() {
         <SettingRow icon={<Languages size={15} className="text-sky-400" />} label={t('settings.content.titleLang')} sub={t('settings.content.titleLangSub')} stack>
           <Segmented options={TITLE_LANGS.map(o => ({ ...o, label: t(o.labelKey) }))} value={ap.titleLang} onChange={v => setAppearance({ titleLang: v })} />
         </SettingRow>
+        <SettingRow icon={<Layers size={15} className="text-red-400" />} label={t('settings.content.franchiseScope')} sub={t('settings.content.franchiseScopeSub')} stack>
+          <Segmented options={[
+            { id: 'both', label: t('franchise.scopeBoth') },
+            { id: 'anime', label: t('franchise.scopeAnime') },
+            { id: 'manga', label: t('franchise.scopeManga') },
+          ]} value={franchiseScope} onChange={(value) => { setFranchiseScope(value); setFranchiseScopeState(value); }} />
+        </SettingRow>
+
         <SettingRow icon={<HomeIcon size={15} className="text-neon" />} label={t('settings.content.startPage')} sub={t('settings.content.startPageSub')}>
           <select value={ap.startPage} onChange={e => setAppearance({ startPage: e.target.value })}
             className="bg-muted/30 border border-border/40 text-foreground text-xs font-bold rounded-xl px-3 py-2 outline-none">
@@ -560,18 +568,6 @@ export default function Settings() {
             value={subtitleFont}
             onChange={(v) => { setSubtitleFont(v); savePref('subFont', v); }}
           />
-        </SettingRow>
-        <SettingRow label={t('settings.player.subtitleColor')}>
-          <div className="flex gap-2">
-            {SUBTITLE_COLOR_VALUES.map(value => {
-              const label = { '#ffffff': t('settings.subtitleColor.white'), '#ffff00': t('settings.subtitleColor.yellow'), '#39FF14': t('settings.subtitleColor.green') }[value];
-              return (
-                <button key={value} onClick={() => { setSubtitleColor(value); savePref('subColor', value); }}
-                  className={`w-8 h-8 rounded-full border-2 transition-all ${subtitleColor === value ? 'border-neon scale-110' : 'border-border/40'}`}
-                  style={{ background: value }} title={label} aria-label={label} />
-              );
-            })}
-          </div>
         </SettingRow>
         <SettingRow label={t('settings.player.subtitleBg')} sub={t('settings.player.subtitleBgSub')}>
           <ToggleSwitch value={subtitleBg} onChange={v => { setSubtitleBg(v); savePref('subBg', v); }} />

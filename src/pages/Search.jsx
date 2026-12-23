@@ -88,7 +88,7 @@ export default function Search() {
       try {
         const res = await Promise.race([
           searchCatalogBoth(term),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 12000)),
+          new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 8000)),
         ]);
         if (reqRef.current !== req) return;
         const a = dedupeSearchItems(filterItems(res.anime || []));
@@ -113,6 +113,13 @@ export default function Search() {
     }, 80);
     return () => clearTimeout(id);
   }, [urlQuery, retryTick]);
+
+  const goBack = useCallback(() => {
+    // A deep link / fresh tab has no in-app history to pop; go somewhere real
+    // instead of leaving the button looking dead.
+    if (typeof window !== 'undefined' && window.history.length > 1) navigate(-1);
+    else navigate('/discover');
+  }, [navigate]);
 
   const submit = useCallback((event) => {
     event?.preventDefault();
@@ -167,7 +174,7 @@ export default function Search() {
         <div className="mx-auto w-full max-w-[1280px] px-3 pt-3 sm:px-5 lg:px-8">
           <div className="mb-2 flex items-center justify-between gap-2">
             <div className="flex min-w-0 items-center gap-2">
-              <button type="button" onClick={() => navigate(-1)} aria-label={t('videoPlayer.back')}
+              <button type="button" onClick={goBack} aria-label={t('videoPlayer.back')}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/55 active:scale-95">
                 <ArrowLeft size={16} className={dir === 'ltr' ? 'rotate-180' : ''} />
               </button>
@@ -304,17 +311,27 @@ export default function Search() {
               <div className="flex flex-col items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-10 text-center">
                 <p className="text-sm font-black text-white/75">{t('searchPage.failed')}</p>
                 <ErrorDetails details={errorDetail} context={{ source: 'SearchPage', query: urlQuery }} compact />
-                <button type="button" onClick={() => setRetryTick((n) => n + 1)}
-                  className="whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-black text-black active:scale-95"
-                  style={{ background: 'rgb(var(--neon-rgb))' }}>
-                  {t('searchPage.tryAgain')}
-                </button>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <button type="button" onClick={() => setRetryTick((n) => n + 1)}
+                    className="whitespace-nowrap rounded-xl px-4 py-2 text-[11px] font-black text-black active:scale-95"
+                    style={{ background: 'rgb(var(--neon-rgb))' }}>
+                    {t('searchPage.tryAgain')}
+                  </button>
+                  <button type="button" onClick={() => navigate(`/discover?type=${type === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(urlQuery.trim())}&focus=search`)}
+                    className="whitespace-nowrap rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-[11px] font-black text-primary active:scale-95">
+                    {t('searchPage.openDiscover')}
+                  </button>
+                </div>
               </div>
             ) : !list.length ? (
               <div className="flex flex-col items-center justify-center rounded-2xl border border-white/[0.07] bg-white/[0.025] px-6 py-14 text-center">
                 <SearchIcon size={30} className="text-white/15" />
                 <p className="mt-3 text-sm font-black text-white/75">{t('searchPage.empty')}</p>
                 <p className="mt-1 max-w-sm text-[11px] leading-relaxed text-white/35">{t('searchPage.emptyHint')}</p>
+                <button type="button" onClick={() => navigate(`/discover?type=${type === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(urlQuery.trim())}`)}
+                  className="mt-4 rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-[11px] font-black text-primary active:scale-95">
+                  {t('searchPage.openDiscover')}
+                </button>
               </div>
             ) : (
               <>

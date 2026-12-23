@@ -48,8 +48,16 @@ export function matchesFilter(it, v) {
     if (!y || String(y) !== String(v.year)) return false;
   }
   if (v.season) {
-    const season = it.season || seasonOf(from);
-    if (season !== v.season) return false;
+    const season = String(it.season || seasonOf(from)).toLowerCase();
+    if (season !== String(v.season).toLowerCase()) return false;
+  }
+  if (v.rating) {
+    // MangaDex uses safe/suggestive/erotica; AniList uses G/PG-13/R. Normalise
+    // both to the three chips the Latest/Discover filter shows.
+    const raw = String(it.rating || it.contentRating || it.ratingAge || '').toLowerCase();
+    const bucket = /porn|erotic|hentai|r\+?|18|mature|r17/.test(raw) ? 'r17'
+      : /suggest|teen|pg-?13|13/.test(raw) ? 'pg13' : 'g';
+    if (bucket !== v.rating) return false;
   }
   const ids = new Set([...(it.genres || []), ...(it.themes || []), ...(it.demographics || [])].map(g => g.mal_id ?? GENRES.find(x => x.en === g.name)?.id));
   if (v.genres?.length && !v.genres.every(id => ids.has(id))) return false;

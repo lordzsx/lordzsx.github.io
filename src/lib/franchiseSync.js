@@ -1,4 +1,5 @@
 import { getSection, addItem, updateItem, addNotification } from './storage';
+import { getPref, setPref } from './prefs';
 import { getFranchise, franchiseKey } from './anilistWork';
 import { isMalWorkId } from './workId';
 
@@ -7,6 +8,19 @@ const COVERED = 'zord_franchise_bf_covered';
 const LATER = { anime: 'مشاهدة لاحقاً', manga: 'قراءة لاحقاً' };
 const FORMAT_AR = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
 export const ASK_EVENT = 'zord-franchise-ask';
+export const FRANCHISE_SCOPE_KEY = 'franchiseAddScope';
+export const FRANCHISE_SCOPES = ['both', 'anime', 'manga'];
+
+/** Which library sections the "add the whole series" popup offers. */
+export function getFranchiseScope() {
+  const saved = getPref(FRANCHISE_SCOPE_KEY, 'both');
+  return FRANCHISE_SCOPES.includes(saved) ? saved : 'both';
+}
+export function setFranchiseScope(scope) {
+  const next = FRANCHISE_SCOPES.includes(scope) ? scope : 'both';
+  setPref(FRANCHISE_SCOPE_KEY, next);
+  return next;
+}
 
 /** Ask (via the global popup) whether to add the whole series of a work that was just added. */
 export function askFranchise(type, malId, addedStatus) {

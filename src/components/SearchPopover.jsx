@@ -137,7 +137,8 @@ export default function SearchPopover({ open, onClose }) {
     const q = query.trim();
     if (q) remember(q);
     onClose();
-    navigate(`/search${q ? `?q=${encodeURIComponent(q)}` : ''}`);
+    // The footer is labelled "Discover", so it must actually land there.
+    navigate(`/discover${q ? `?q=${encodeURIComponent(q)}&focus=search` : ''}`);
   };
 
   const openResult = (type, id) => {

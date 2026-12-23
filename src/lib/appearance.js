@@ -24,6 +24,7 @@ export const ACCENTS = [
 
 export const BACKGROUNDS = [
   { id: 'dark',     label: 'أسود',       labelKey: 'settings.background.dark',     swatch: '#000000' },
+  { id: 'amoled',   label: 'AMOLED',     labelKey: 'settings.background.amoled',   swatch: '#000000' },
   { id: 'dim',      label: 'رمادي',      labelKey: 'settings.background.dim',      swatch: '#141414' },
   { id: 'midnight', label: 'كحلي',       labelKey: 'settings.background.midnight', swatch: '#0b1020' },
 ];
@@ -95,6 +96,7 @@ export function applyAppearance(a = getAppearance()) {
   s.setProperty('--sidebar-primary-foreground', accent.fg);
   root.classList.toggle('dim', a.background === 'dim');
   root.classList.toggle('midnight', a.background === 'midnight');
+  root.classList.toggle('amoled', a.background === 'amoled');
   const font = FONT_SIZES.find(x => x.id === a.fontSize) || FONT_SIZES[1];
   root.style.fontSize = `${font.px}px`;
   const r = RADII.find(x => x.id === a.radius) || RADII[1];

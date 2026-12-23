@@ -27,6 +27,18 @@ const LABEL_TONE = {
 };
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+const FILLER_CACHE_PREFIX = 'zord_filler_cache:';
+
+function readFillerCache(malId) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(`${FILLER_CACHE_PREFIX}${malId}`) || '[]');
+    return new Set(Array.isArray(raw) ? raw.map(Number).filter(Number.isFinite) : []);
+  } catch { return new Set(); }
+}
+function writeFillerCache(malId, set) {
+  if (!set?.size) return;
+  try { localStorage.setItem(`${FILLER_CACHE_PREFIX}${malId}`, JSON.stringify([...set])); } catch { /* storage full */ }
+}
 const PAGE_SIZE_DEFAULT = 24;
 const PAGE_SIZE_OPTIONS = [12, 24, 36, 48, 60];
 
@@ -131,7 +143,7 @@ export default function EpisodeList({
   const [needAlDates, setNeedAlDates] = useState(false);
   const [packVersion, setPackVersion] = useState(0);
   const [, setThumbVersion] = useState(0);
-  const [fillerSet, setFillerSet] = useState(() => new Set());
+  const [fillerSet, setFillerSet] = useState(() => readFillerCache(malId));
   const [noFiller, setNoFiller] = useState(false);
   const [marks, setMarks] = useState(() => getMarks('anime', malId));
   const [q, setQ] = useState('');
@@ -212,7 +224,7 @@ export default function EpisodeList({
     setJikanAired({});
     setAlDates({});
     setNeedAlDates(false);
-    setFillerSet(new Set());
+    setFillerSet(readFillerCache(malId));
     (async () => {
       const out = {};
       const dates = {};
@@ -228,7 +240,11 @@ export default function EpisodeList({
             if (e.duration) durations[e.mal_id] = e.duration;
             if (e.filler) fillers.add(Number(e.mal_id));
           });
-          if (on) { setJikanTitles({ ...out }); setJikanAired({ ...dates }); setJikanDurations({ ...durations }); setFillerSet(new Set(fillers)); }
+          if (on) {
+            setJikanTitles({ ...out }); setJikanAired({ ...dates }); setJikanDurations({ ...durations });
+            if (fillers.size) writeFillerCache(malId, fillers);
+            setFillerSet((prev) => new Set([...prev, ...fillers]));
+          }
           if (!j?.pagination?.has_next_page) break;
           await new Promise((r) => setTimeout(r, 120));
         } catch { break; }

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
+import { Check, Copy, MoreHorizontal, X } from 'lucide-react';
 
 const PURPLE = '#8b5cf6';
 
@@ -12,6 +12,8 @@ function pct(value) { return `${Math.max(0, Math.min(100, value))}%`; }
  */
 export default function SpatialSignOverlay({ signs = [], frame = { left: 0, top: 0, width: 100, height: 100 }, placement = 'side', onCopy, onDismiss, lang = 'ar' }) {
   const [active, setActive] = useState(null);
+  const [menu, setMenu] = useState(null);
+  const [copied, setCopied] = useState('');
   if (!signs.length) return null;
   const ar = lang === 'ar';
 
@@ -27,6 +29,10 @@ export default function SpatialSignOverlay({ signs = [], frame = { left: 0, top:
         const flip = placement === 'side' && rightEdge + 25 > 100;
         const overlay = placement === 'overlay';
         const isActive = active === index;
+        // Scale the label with the detected text box: a large sign gets a
+        // readable label, a tiny sound effect stays compact.
+        const labelPx = Math.max(9, Math.min(23, 8 + (box.h || 4) * 1.35));
+        const menuOpen = menu === index;
         const pillLeft = overlay ? left + width / 2 : (flip ? left : rightEdge);
         const pillTop = overlay ? top + height / 2 : top + height / 2;
         return (
@@ -71,14 +77,41 @@ export default function SpatialSignOverlay({ signs = [], frame = { left: 0, top:
               onMouseEnter={() => setActive(index)}
               onMouseLeave={() => setActive((v) => (v === index ? null : v))}
             >
-              <button
-                type="button"
-                onClick={() => onCopy?.(sign.text || '')}
-                className="block max-w-full text-start text-[11px] font-bold leading-snug text-white hover:text-[#c4b5fd]"
-                title={ar ? 'نسخ الترجمة' : 'Copy translation'}
-              >
-                {sign.text || sign.original}
-              </button>
+              <div className="flex items-start gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => onCopy?.(sign.text || '')}
+                  className="block max-w-full flex-1 text-start font-bold leading-snug text-white hover:text-[#c4b5fd]"
+                  style={{ fontSize: labelPx }}
+                  title={ar ? 'نسخ الترجمة' : 'Copy translation'}
+                >
+                  {sign.text || sign.original}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setMenu((value) => (value === index ? null : index))}
+                  className="grid h-6 w-6 shrink-0 place-items-center rounded-md text-white/45 hover:bg-white/10 hover:text-white"
+                  aria-label={ar ? 'خيارات الترجمة' : 'Translation options'}
+                >
+                  <MoreHorizontal size={13} />
+                </button>
+              </div>
+              {menuOpen && (
+                <div className="mt-1 space-y-1 rounded-lg border border-white/10 bg-black/70 p-1">
+                  <button type="button"
+                    onClick={() => { onCopy?.(sign.text || sign.original); setCopied(`t${index}`); setTimeout(() => setCopied(''), 1200); }}
+                    className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-[9.5px] font-bold text-white/70 hover:bg-white/10 hover:text-white">
+                    {copied === `t${index}` ? <Check size={11} /> : <Copy size={11} />} {ar ? 'نسخ الترجمة' : 'Copy translation'}
+                  </button>
+                  {sign.original && sign.original !== sign.text && (
+                    <button type="button"
+                      onClick={() => { onCopy?.(sign.original); setCopied(`o${index}`); setTimeout(() => setCopied(''), 1200); }}
+                      className="flex w-full items-center gap-1.5 rounded-md px-1.5 py-1 text-start text-[9.5px] font-bold text-white/55 hover:bg-white/10 hover:text-white">
+                      {copied === `o${index}` ? <Check size={11} /> : <Copy size={11} />} {ar ? 'نسخ النص الأصلي' : 'Copy original'}
+                    </button>
+                  )}
+                </div>
+              )}
               {sign.original && sign.text && sign.text !== sign.original && (
                 <button
                   type="button"

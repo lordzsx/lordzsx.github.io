@@ -19,7 +19,11 @@ export function useLongPress(onLongPress, delay = 450, onHold = null, holdDelay 
     window.removeEventListener('pointercancel', clearHold);
   }, []);
 
-  const start = useCallback(() => {
+  const start = useCallback((event) => {
+    // A right/middle click is a context-menu gesture, never a long press.
+    // Ignoring it here is what keeps the desktop right-click menu and the
+    // touch long-press menu from opening on top of each other.
+    if (event && typeof event.button === 'number' && event.button !== 0) return;
     fired.current = false;
     clear(); clearHold();
     timer.current = setTimeout(() => {

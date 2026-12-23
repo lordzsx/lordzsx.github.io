@@ -6,6 +6,7 @@ import { getFranchise, franchiseKey } from '@/lib/anilistWork';
 import { addItem, getSection, updateItem } from '@/lib/storage';
 import { useLang } from '../../lib/i18n';
 import { normalizeWorkType } from '@/lib/workKind';
+import { getFranchiseScope, setFranchiseScope } from '@/lib/franchiseSync';
 
 export const formatLabel = (f) => normalizeWorkType({ format: f }, 'anime') || f || '';
 // Tag every part of this franchise that is already in the library with the
@@ -155,6 +156,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   const [list, setList] = useState(null);
   const [sel, setSel] = useState(new Set());
   const [busy, setBusy] = useState(false);
+  const [scope, setScope] = useState(getFranchiseScope);
   useBodyScrollLock(!!list);
 
   useEffect(() => {
@@ -176,7 +178,8 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
 
   if (!list) return null;
   const key = franchiseKey(list);
-  const rest = list.filter(e => !(e.type === type && e.malId === String(malId)));
+  const scopedList = list.filter((e) => scope === 'both' || e.type === scope);
+  const rest = scopedList.filter(e => !(e.type === type && e.malId === String(malId)));
   const libKeys = new Set();
   for (const section of ['anime', 'manga']) {
     for (const i of getSection(section)) libKeys.add(`${section}:${String(i.malId)}`);
@@ -205,7 +208,20 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   };
 
   const toggle = (k) => setSel(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupMangaNovels')]];
+  const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupMangaNovels')]]
+    .filter(([g]) => scope === 'both' || scope === g);
+  const selectedCount = rest.filter((e) => !inLib(e) && sel.has(`${e.type}:${e.malId}`)).length;
+  const setGroup = (items, on) => {
+    setSel((current) => {
+      const next = new Set(current);
+      for (const e of items) {
+        if (inLib(e)) continue;
+        if (on) next.add(`${e.type}:${e.malId}`);
+        else next.delete(`${e.type}:${e.malId}`);
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir={dir} onClick={dismiss}>
@@ -218,13 +234,34 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
           </div>
           <button onClick={dismiss} aria-label={t('franchise.close')} className="text-white/50"><X size={18} /></button>
         </div>
+        <div className="px-5 pb-1">
+          <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.025] p-1">
+            {[['both', t('franchise.scopeBoth')], ['anime', t('franchise.scopeAnime')], ['manga', t('franchise.scopeManga')]].map(([value, label]) => (
+              <button key={value} type="button" onClick={() => { setScope(value); setFranchiseScope(value); }}
+                className={`h-8 flex-1 rounded-lg text-[10.5px] font-black transition-colors ${scope === value ? 'bg-red-600 text-white' : 'text-white/50 hover:bg-white/[0.05] hover:text-white'}`}>
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
         <div className="overflow-y-auto px-5 pb-3 space-y-4">
           {groups.map(([g, label]) => {
             const items = rest.filter(e => e.type === g);
             if (!items.length) return null;
             return (
               <div key={g}>
-                <p className="text-[11px] font-bold text-white/50 mb-2">{label}</p>
+                <div className="mb-2 flex items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold text-white/50">{label}</p>
+                  <button type="button"
+                    onClick={() => {
+                      const selectable = items.filter((e) => !inLib(e));
+                      const allOn = selectable.length > 0 && selectable.every((e) => sel.has(`${e.type}:${e.malId}`));
+                      setGroup(items, !allOn);
+                    }}
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9.5px] font-black text-white/60 hover:border-red-400/40 hover:text-white">
+                    {items.filter((e) => !inLib(e)).every((e) => sel.has(`${e.type}:${e.malId}`)) && items.some((e) => !inLib(e)) ? t('franchise.deselectAll') : t('franchise.selectAll')}
+                  </button>
+                </div>
                 <div className="space-y-1.5">
                   {items.map(e => {
                     const k = `${e.type}:${e.malId}`;
@@ -249,7 +286,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
         </div>
         <div className="flex gap-2 p-4 border-t border-white/5" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
           <button onClick={approve} disabled={busy} className="flex-1 h-12 rounded-2xl bg-red-600 text-white font-black text-sm flex items-center justify-center gap-2">
-            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t('franchise.approveAddParts', { n: sel.size, unit: sel.size === 1 ? t('franchise.unitPartSingular') : t('franchise.unitPartPlural') })}
+            {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t('franchise.approveAddParts', { n: selectedCount, unit: selectedCount === 1 ? t('franchise.unitPartSingular') : t('franchise.unitPartPlural') })}
           </button>
           <button onClick={dismiss} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">{t('franchise.later')}</button>
         </div>

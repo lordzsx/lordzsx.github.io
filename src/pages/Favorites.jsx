@@ -1,10 +1,9 @@
 import { useMemo, useState } from 'react';
 import PosterCard from '@/components/media/PosterCard';
-import { X } from 'lucide-react';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { Heart } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { getSection, toggleFavorite, useLibraryVersion } from '../lib/storage';
+import { getSection, useLibraryVersion } from '../lib/storage';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import StatusTabs from '../components/StatusTabs';
@@ -36,10 +35,6 @@ export default function Favorites() {
     count: t.value === 'all' ? items.length : items.filter(i => i.type === t.value).length
   }));
 
-  const handleRemove = (item) => {
-    toggleFavorite({ id: item.originalId }, item.type);
-  };
-
   return (
     <div className="p-4 lg:p-6">
       <div className="flex items-center justify-between mb-4">
@@ -58,7 +53,7 @@ export default function Favorites() {
       ) : (
         <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
           {filtered.map((item, i) => (
-            <FavCard key={item.id} item={item} i={i} t={t} onRemove={() => handleRemove(item)} onClick={() => navigate(detailPathFor(item.type || 'anime', String(item.originalId || '').replace(/^mal_/, '')))} />
+            <FavCard key={item.id} item={item} i={i} t={t} onClick={() => navigate(detailPathFor(item.type || 'anime', String(item.originalId || '').replace(/^mal_/, '')))} />
           ))}
         </div>
       )}
@@ -66,7 +61,7 @@ export default function Favorites() {
   );
 }
 
-function FavCard({ item, i, onRemove, onClick, t }) {
+function FavCard({ item, i, onClick, t }) {
   const type = item.type || 'anime';
   return (
     <div className="relative">
@@ -84,10 +79,6 @@ function FavCard({ item, i, onRemove, onClick, t }) {
         selectSection={type}
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
-      <button onClick={(e) => { e.stopPropagation(); onRemove(); }} aria-label={t('favorites.remove')}
-        className="absolute top-1.5 left-1.5 w-6 h-6 rounded-full bg-black/80 flex items-center justify-center text-white/80 hover:text-red-400">
-        <X size={12} />
-      </button>
     </div>
   );
 }

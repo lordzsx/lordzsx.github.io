@@ -5,11 +5,17 @@ import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import { formatRelativeTime } from '@/lib/relativeTime';
+import { sortLatest } from '@/lib/latestFilters';
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
 const relNum = (it) =>
   Number(it.nextEpisode ?? it.latestChapter ?? it.releaseChapter ?? 0) || 0;
+const relTime = (it) => {
+  const value = it.releasedAt || it.publishAt || it.readableAt || it.airedAt
+    || (it._airedAt ? it._airedAt * 1000 : 0);
+  return typeof value === 'number' ? value : (Date.parse(value || '') || 0);
+};
 
 // A grid must never sit on skeletons longer than this.
 const SKELETON_TIMEOUT = 10000;
@@ -40,7 +46,9 @@ function mergeRelease(prev, fresh, { reorder = true } = {}) {
     const k = keyOf(f);
     const old = byId.get(k);
     if (!old) { bumped.push(f); return; }
-    if (relNum(f) > relNum(old)) {
+    // A new scanlation group can upload the same chapter number again; the
+    // timestamp makes that a real update instead of a silent in-place edit.
+    if (relNum(f) > relNum(old) || relTime(f) > relTime(old)) {
       bumped.push({ ...old, ...f });
       byId.delete(k);
     } else {
@@ -72,6 +80,7 @@ export default function LiveGrid({
   emptyHint,
   emptyAction,
   clientFilter,
+  sort = 'newest',
   refreshOnLibrary = false,
 }) {
   const { t, lang } = useLang();
@@ -231,8 +240,8 @@ export default function LiveGrid({
   }, [loadFirst, refreshMs]);
 
   const shown = useMemo(
-    () => (clientFilter ? items.filter(clientFilter) : items),
-    [items, clientFilter],
+    () => sortLatest(clientFilter ? items.filter(clientFilter) : items, sort),
+    [items, clientFilter, sort],
   );
 
   // Nothing to show yet

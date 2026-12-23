@@ -8,6 +8,7 @@ import { exitMiniScreenFullscreen, miniScreenOrigin, onMiniScreenOpen } from '@/
 import { loadHls } from '@/lib/loadHls';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import { reportError } from '@/lib/errorMonitor';
+import FramedIframe from '@/components/player/FramedIframe';
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
 function MiniVideo({ panel, videoRef }) {
@@ -272,16 +273,21 @@ export default function FloatingMiniScreen() {
                 <p className="text-[10px]">{t('miniScreen.loading')}</p>
               </div>
             )}
-            <iframe
+            <FramedIframe
               key={`${panel.url}:${reload}`}
-              ref={frameRef}
               src={panel.url}
               title={panel.title || t('miniScreen.title')}
-              loading="lazy"
+              iframeRef={frameRef}
+              controls={loaded && !blocked}
+              initialOffset={0}
+              defaultCrop={12}
+              defaultZoom={1.14}
+              className={`h-full w-full ${blocked ? 'pointer-events-none opacity-0' : ''}`}
+              iframeClassName="h-full w-full"
               sandbox="allow-scripts allow-same-origin allow-forms allow-presentation"
               allow="fullscreen; autoplay; encrypted-media; picture-in-picture"
-              allowFullScreen
               referrerPolicy="no-referrer-when-downgrade"
+              onError={() => setBlocked(true)}
               onLoad={() => {
                 setLoaded(true);
                 setBlocked(false);
@@ -292,8 +298,6 @@ export default function FloatingMiniScreen() {
                   );
                 } catch { /* cross-origin */ }
               }}
-              onError={() => setBlocked(true)}
-              className={`h-full w-full border-0 bg-black ${blocked ? 'pointer-events-none opacity-0' : ''}`}
             />
             {blocked && (
               <div className="absolute inset-0 flex items-center justify-center p-4">

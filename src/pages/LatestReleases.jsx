@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '@/components/UnifiedFilter';
 import { motion } from 'framer-motion';
-import { Play, Sparkles, Users, Tv, BookOpen } from 'lucide-react';
+import { Play, Sparkles, Users, Tv, BookOpen, Clock3, ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowDownAZ } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { loadLatestState, saveLatestState } from '@/lib/latestState';
@@ -37,6 +37,16 @@ const MANGA_STATUS_OPTS = [
   { value: 'upcoming', labelKey: 'discover.status.upcoming' },
 ];
 const RATING_OPTS = [{ value: 'g', labelKey: 'filter.rating.g' }, { value: 'pg13', label: '13+' }, { value: 'r17', label: '17+' }];
+const FRESHNESS = [
+  { key: 'all', labelKey: 'latest.fresh.all' },
+  { key: 'today', labelKey: 'latest.fresh.today' },
+  { key: 'week', labelKey: 'latest.fresh.week' },
+];
+const SORTS = [
+  { key: 'newest', labelKey: 'latest.sort.newest', Icon: ArrowDownWideNarrow },
+  { key: 'oldest', labelKey: 'latest.sort.oldest', Icon: ArrowUpNarrowWide },
+  { key: 'title', labelKey: 'latest.sort.title', Icon: ArrowDownAZ },
+];
 
 export default function LatestReleases() {
   const { t, lang, dir } = useLang();
@@ -50,12 +60,14 @@ export default function LatestReleases() {
   const [newType, setNewType] = useState(pickType('newType'));
   const [followType, setFollowType] = useState(pickType('followType'));
   const [filters, setFilters] = useState(() => (saved.filters && typeof saved.filters === 'object' ? saved.filters : {}));
+  const [freshness, setFreshness] = useState(() => (['all', 'today', 'week'].includes(saved.freshness) ? saved.freshness : 'all'));
+  const [sort, setSort] = useState(() => (['newest', 'oldest', 'title'].includes(saved.sort) ? saved.sort : 'newest'));
 
   useScrollRestoration('latest');
 
   useEffect(() => {
-    saveLatestState({ tab, epsType, newType, followType, filters });
-  }, [tab, epsType, newType, followType, filters]);
+    saveLatestState({ tab, epsType, newType, followType, filters, freshness, sort });
+  }, [tab, epsType, newType, followType, filters, freshness, sort]);
 
   const type = tab === 'episodes' ? epsType : tab === 'new' ? newType : followType;
   const setType = tab === 'episodes' ? setEpsType : tab === 'new' ? setNewType : setFollowType;
@@ -149,6 +161,44 @@ export default function LatestReleases() {
           </div>
         </div>
 
+        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-1.5 px-4 pb-2 sm:px-6 lg:px-8">
+          <span className="flex items-center gap-1 text-[9.5px] font-black uppercase tracking-[0.12em] text-white/35">
+            <Clock3 size={11} /> {t('latest.freshness')}
+          </span>
+          {FRESHNESS.map(({ key, labelKey }) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setFreshness(key)}
+              className={`h-7 rounded-lg border px-2.5 text-[10px] font-black transition-colors ${
+                freshness === key
+                  ? 'border-primary/40 bg-primary/15 text-primary'
+                  : 'border-white/[0.07] bg-white/[0.025] text-white/45'
+              }`}
+            >
+              {t(labelKey)}
+            </button>
+          ))}
+          <div className="ms-auto flex items-center gap-1">
+            {SORTS.map(({ key, labelKey, Icon }) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setSort(key)}
+                title={t(labelKey)}
+                aria-label={t(labelKey)}
+                className={`flex h-7 items-center gap-1 rounded-lg border px-2 text-[10px] font-black transition-colors ${
+                  sort === key
+                    ? 'border-primary/40 bg-primary/15 text-primary'
+                    : 'border-white/[0.07] bg-white/[0.025] text-white/45'
+                }`}
+              >
+                <Icon size={11} /> <span className="hidden sm:inline">{t(labelKey)}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+
         <p className="mx-auto w-full max-w-[1680px] px-4 pb-3 text-[11px] leading-snug text-muted-foreground/70 sm:px-6 lg:px-8">
           {t(DESCRIPTIONS[tab][type])}
         </p>
@@ -156,9 +206,9 @@ export default function LatestReleases() {
 
       <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-8">
         <FilterChips value={fv} onChange={setFv} options={filterOptions} />
-        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} />}
-        {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} />}
-        {tab === 'following' && <FollowingPage mediaType={followType} filter={fv} />}
+        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} freshness={freshness} sort={sort} />}
+        {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} freshness={freshness} sort={sort} />}
+        {tab === 'following' && <FollowingPage mediaType={followType} filter={fv} freshness={freshness} sort={sort} />}
       </div>
 
       <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv}

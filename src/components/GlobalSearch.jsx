@@ -343,7 +343,16 @@ export default function GlobalSearch({ open, onClose }) {
                   )}
 
                   {!loading && !error && !hasResults && (
-                    <p className="text-center text-sm text-muted-foreground py-6">{t('search.noResults')}</p>
+                    <div className="flex flex-col items-center gap-2 py-6">
+                      <p className="text-center text-sm text-muted-foreground">{t('search.noResults')}</p>
+                      <button
+                        type="button"
+                        onClick={() => goTo(`/discover?type=${scope === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(query.trim())}&focus=search`)}
+                        className="rounded-xl border border-primary/30 bg-primary/10 px-4 py-2 text-[11px] font-black text-primary active:scale-95"
+                      >
+                        {t('searchPage.openDiscover')}
+                      </button>
+                    </div>
                   )}
 
                   {/* The per-section "view all" buttons above open the full

@@ -109,7 +109,7 @@ export default function PosterCard({
       <button
         type="button"
         onClick={lp.wrapClick(handleClick)}
-        onPointerDown={(e) => { lp.onPointerDown(); onPointerDown?.(e); }}
+        onPointerDown={(e) => { lp.onPointerDown(e); onPointerDown?.(e); }}
         onPointerMove={(e) => { if (e.buttons === 1) lp.onPointerLeave(); }}
         onPointerUp={lp.onPointerUp}
         onPointerLeave={lp.onPointerLeave}
@@ -245,11 +245,11 @@ export default function PosterCard({
         </div>
 
         {!overlayTitle && (
-          <div data-card-title className="min-h-[46px] px-0.5 pt-1.5">
-            <p className="zord-title line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{label}</p>
-            {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
+          <div data-card-title className="min-h-[46px] overflow-hidden px-0.5 pt-1.5">
+            <p className="zord-title line-clamp-2 min-h-[2.55em] text-[11.5px] font-bold leading-[1.28] text-foreground" dir="auto">{label}</p>
+            {meta ? <p className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground/85">{meta}</p> : null}
             {autoLatest ? (
-              <p data-card-latest className="text-[9.5px] font-bold text-neon/80 mt-0.5 truncate">
+              <p data-card-latest className="mt-0.5 truncate text-[9.5px] font-bold leading-tight text-neon/80">
                 {t(autoLatest.isTotal
                   ? (autoLatest.kind === 'manga' ? 'poster.chapters' : 'poster.episodes')
                   : (autoLatest.kind === 'manga' ? 'poster.latestChapter' : 'poster.latestEpisode'))}
@@ -257,7 +257,7 @@ export default function PosterCard({
               </p>
             ) : null}
             {release?.date ? (
-              <p className="mt-0.5 flex items-center gap-1 truncate text-[9.5px] text-muted-foreground/65">
+              <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[9.5px] leading-tight text-muted-foreground/65">
                 <span dir="auto">{release.date}</span>
                 {release.relative ? <span className="text-white/35">•</span> : null}
                 {release.relative ? <span dir="auto" className="text-primary/75">{release.relative}</span> : null}

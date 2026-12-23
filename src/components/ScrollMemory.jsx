@@ -42,11 +42,18 @@ export default function ScrollMemory() {
 
   useEffect(() => {
     let frame = 0;
+    let userMoved = false;
+    const markMoved = () => { userMoved = true; };
     const save = () => {
       frame = 0;
       if (restoringRef.current) return;
       const positions = readPositions();
-      positions[keyRef.current] = Math.round(window.scrollY || 0);
+      const y = Math.round(window.scrollY || 0);
+      // While a reloaded page is still mounting, the browser reports 0 before
+      // the saved offset is restored. Never let that transient top overwrite
+      // a real saved position unless the reader actually moved the page.
+      if (y === 0 && !userMoved && Number(positions[keyRef.current] || 0) > 8) return;
+      positions[keyRef.current] = y;
       writePositions(positions);
     };
     const onScroll = () => {
@@ -58,10 +65,15 @@ export default function ScrollMemory() {
     const pin = () => {
       if (restoringRef.current) return;
       const positions = readPositions();
-      positions[keyRef.current] = Math.round(window.scrollY || 0);
+      const y = Math.round(window.scrollY || 0);
+      if (y === 0 && Number(positions[keyRef.current] || 0) > 8) return;
+      positions[keyRef.current] = y;
       writePositions(positions);
     };
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('wheel', markMoved, { passive: true });
+    window.addEventListener('touchmove', markMoved, { passive: true });
+    window.addEventListener('keydown', markMoved);
     window.addEventListener('pagehide', save);
     document.addEventListener('visibilitychange', onHidden);
     document.addEventListener('pointerdown', pin, true);
@@ -69,6 +81,9 @@ export default function ScrollMemory() {
     return () => {
       if (frame) cancelAnimationFrame(frame);
       window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('wheel', markMoved);
+      window.removeEventListener('touchmove', markMoved);
+      window.removeEventListener('keydown', markMoved);
       window.removeEventListener('pagehide', save);
       document.removeEventListener('visibilitychange', onHidden);
       document.removeEventListener('pointerdown', pin, true);
@@ -80,7 +95,7 @@ export default function ScrollMemory() {
     // Restore a saved place for this exact URL on reloads, a return from
     // another site, and browser back/forward. Forward navigation to a page
     // with no saved position still starts at the top.
-    const target = Number(readPositions()[key] || 0);
+    let target = Number(readPositions()[key] || 0);
     if (!target || target < 8) {
       restoringRef.current = false;
       return undefined;
@@ -111,6 +126,15 @@ export default function ScrollMemory() {
     window.addEventListener('wheel', onGesture, { passive: true });
     window.addEventListener('touchmove', onGesture, { passive: true });
     window.addEventListener('keydown', onGesture);
+    const onPageShow = () => {
+      if ((window.scrollY || 0) >= 8) return;
+      target = Number(readPositions()[key] || 0);
+      if (target < 8) return;
+      tries = 0;
+      restoringRef.current = true;
+      tick();
+    };
+    window.addEventListener('pageshow', onPageShow);
     timer = window.setTimeout(tick, 80);
     return () => {
       cancelled = true;
@@ -119,6 +143,7 @@ export default function ScrollMemory() {
       window.removeEventListener('wheel', onGesture);
       window.removeEventListener('touchmove', onGesture);
       window.removeEventListener('keydown', onGesture);
+      window.removeEventListener('pageshow', onPageShow);
     };
   }, [key, location.state?.restoredRoute]);
 

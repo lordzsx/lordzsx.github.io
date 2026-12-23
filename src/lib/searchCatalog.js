@@ -51,7 +51,7 @@ export async function searchCatalog(query, type, { limit = JIKAN_LIMIT, extraJik
   const q = expandSearchTerm(raw) || raw;
   // A stalled provider must not hold the whole search sheet open: the other
   // two sources usually already have the answer.
-  const safe = (p, ms = 4000) => new Promise((resolve) => {
+  const safe = (p, ms = 2800) => new Promise((resolve) => {
     const timer = setTimeout(() => resolve(null), ms);
     p.then(
       (v) => { clearTimeout(timer); resolve(v); },
@@ -67,11 +67,12 @@ export async function searchCatalog(query, type, { limit = JIKAN_LIMIT, extraJik
   if (jikanJson === null && aniList === null && kitsu === null) throw new Error('searchCatalog: all sources unreachable');
 
   const jikanItems = jikanJson?.data || [];
+  const aniItems = Array.isArray(aniList) ? aniList : (aniList?.items || []);
   const merged = new Map();
   const titleOwner = new Map(); // normalized title -> workId, only for mixed MAL/non-MAL dedupe
   // AniList first: it matches every official name (English/Romaji/native/
   // synonyms) and is the only source that can return a non-MAL work.
-  for (const it of [...(aniList || []), ...(kitsu?.items || []), ...jikanItems]) {
+  for (const it of [...aniItems, ...(kitsu?.items || []), ...jikanItems]) {
     const workId = it.workId || workIdFor(it);
     if (!workId || merged.has(workId)) continue;
     const titles = collectSearchTitles(it).map(normalizeForSearch).filter(Boolean);
@@ -145,14 +146,9 @@ export async function searchCatalogBoth(query, opts = {}) {
   }
   let anime = animeR.status === 'fulfilled' ? animeR.value : [];
   let manga = mangaR.status === 'fulfilled' ? mangaR.value : [];
-  // One provider being rate-limited for a single type is common (AniList
-  // answers the manga query but throttles the anime one in the same burst).
-  // If exactly one side came back empty, give that side one clean retry.
-  if (!anime.length && manga.length) {
-    anime = await searchCatalog(query, 'anime', opts).catch(() => []);
-  } else if (!manga.length && anime.length) {
-    manga = await searchCatalog(query, 'manga', opts).catch(() => []);
-  }
+  // Never chain a second full round here: a single throttled provider used to
+  // turn one search into an 8–16 second "hang". Partial results are shown at
+  // once; the user can retry and the result cache serves the repeat instantly.
   return { anime, manga };
 }
 

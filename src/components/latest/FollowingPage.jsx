@@ -5,8 +5,9 @@ import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { getSection } from '@/lib/storage';
 import { recentAiredEpisodes } from '@/lib/anilist';
-import { recentMangaChapters } from '@/lib/mangadex';
+import { recentMangaChapters, recentMangaUpdates } from '@/lib/mangadex';
 import { useLang } from '../../lib/i18n';
+import { withinFreshness } from '@/lib/latestFilters';
 
 const WATCHING = {
   anime: ['يشاهد حالياً'],
@@ -24,11 +25,11 @@ const itemKeys = (item) => [item.workId, item.malId, item.mal_id, item.id]
  * Works with a fresh release come first (new cards land top-right in RTL), the
  * rest follow in library order.
  */
-export default function FollowingPage({ mediaType, filter }) {
+export default function FollowingPage({ mediaType, filter, freshness = 'all', sort = 'newest' }) {
   const navigate = useNavigate();
   const { t } = useLang();
   const isAnime = mediaType === 'anime';
-  const clientFilter = useCallback((it) => matchesFilter(it, filter), [filter]);
+  const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
 
   const fetchFn = useCallback(async () => {
     const lib = getSection(mediaType)
@@ -47,8 +48,24 @@ export default function FollowingPage({ mediaType, filter }) {
     let feed = [];
     if (lib.length) {
       try {
-        const res = isAnime ? await recentAiredEpisodes(72, 1) : await recentMangaChapters(72, 1);
-        feed = res.items || [];
+        if (isAnime) {
+          feed = (await recentAiredEpisodes(72, 1)).items || [];
+        } else {
+          const [chapters, updates] = await Promise.allSettled([
+            recentMangaChapters(72, 1),
+            recentMangaUpdates(72),
+          ]);
+          feed = chapters.status === 'fulfilled' ? (chapters.value?.items || []) : [];
+          if (updates.status === 'fulfilled') {
+            const seen = new Set(feed.map((it) => String(it.workId || it.mal_id || it.id)));
+            for (const it of updates.value?.items || []) {
+              const key = String(it.workId || it.mal_id || it.id);
+              if (!key || seen.has(key)) continue;
+              seen.add(key);
+              feed.push(it);
+            }
+          }
+        }
       } catch { /* offline — show the library cards as they are */ }
     }
 
@@ -90,7 +107,8 @@ export default function FollowingPage({ mediaType, filter }) {
   return (
     <LiveGrid
       key={`following-${mediaType}`}
-      clientFilter={filter ? clientFilter : undefined}
+      clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
+      sort={sort}
       fetchFn={fetchFn}
       refreshMs={60000}
       refreshOnLibrary

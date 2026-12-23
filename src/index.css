@@ -128,6 +128,16 @@
     --border: 0 0% 20%;
   }
   html.dim, html.dim body, html.dim #root { background-color: hsl(0 0% 8%) !important; }
+  /* AMOLED and the default black both use true #000000; the explicit class
+     also keeps cards/popovers on the same pure-black canvas. */
+  html.amoled {
+    --background: 0 0% 0%;
+    --card: 0 0% 0%;
+    --popover: 0 0% 0%;
+    --muted: 0 0% 5%;
+    --border: 0 0% 12%;
+  }
+  html.amoled, html.amoled body, html.amoled #root { background-color: #000000 !important; }
   /* "Midnight" background: deep navy */
   html.midnight {
     --background: 225 45% 6%;
@@ -697,23 +707,20 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 }
 
 /* Player subtitle styling (native WebVTT cues).
-   Default matches a broadcast/official subtitle: white type, a tight black
-   outline, no box, bottom-centre. The player settings can switch presets and
-   override colour, background and vertical position. */
+   Pure white, no outline/stroke; the background plate is the only optional
+   readability aid. */
 [data-sub-size="sm"] video::cue { font-size: 16px; }
 [data-sub-size="md"] video::cue { font-size: 22px; }
 [data-sub-size="lg"] video::cue { font-size: 30px; }
 [data-sub-size="xl"] video::cue { font-size: 34px; }
 video::cue {
   background: var(--zord-sub-bg, transparent);
-  color: var(--zord-sub-color, #fff);
+  color: #fff;
   font-family: Cairo, 'Noto Sans Arabic', 'Noto Naskh Arabic', sans-serif;
   font-weight: 800;
   line-height: 1.28;
-  text-shadow: 0 0 1px #000, 0 0 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000;
+  text-shadow: none;
 }
-[data-sub-style="outline"] video::cue {
-  text-shadow: 0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000, 0 -1px 2px #000;
-}
-[data-sub-style="box"] video::cue { font-weight: 700; }
-[data-sub-style="clean"] video::cue { font-weight: 700; text-shadow: 0 1px 2px rgba(0,0,0,.75); }
+[data-sub-style="outline"] video::cue,
+[data-sub-style="box"] video::cue,
+[data-sub-style="clean"] video::cue { font-weight: 700; text-shadow: none; }

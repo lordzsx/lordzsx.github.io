@@ -202,6 +202,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     };
   });
 
+  if (!items.length) return recentMangaUpdates(perPage);
   return { items, hasNext };
 }
 

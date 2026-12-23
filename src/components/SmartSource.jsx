@@ -118,8 +118,8 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
         : `fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[360px]' : 'sm:pr-[30vw]') : ''}`
-          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? (embedded ? 'sm:pr-[360px]' : 'sm:pr-[30vw]') : ''}`}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {!embedded && (onBack ? (
           <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
@@ -127,8 +127,9 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
           </button>
         ) : (
           <button onClick={onClose} aria-label={t('smartSource.close')}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-[#8b5cf6]/55 bg-[#8b5cf6]/20 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
-            <X size={18} />
+            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#8b5cf6]/60 bg-[#8b5cf6]/20 px-2.5 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
+            <X size={17} />
+            <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
           </button>
         ))}
         <div className="min-w-0 flex-1">
@@ -145,8 +146,10 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
         ) : null}
         {!embedded && extra}
         {!embedded && !locked && onBack && onClose && (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
-            <X size={18} />
+          <button onClick={onClose} aria-label={t('smartSource.close')}
+            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#8b5cf6]/60 bg-[#8b5cf6]/20 px-2.5 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
+            <X size={17} />
+            <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
           </button>
         )}
       </div>
@@ -210,6 +213,17 @@ function SettingsToggle({ checked, onChange, label }) {
   );
 }
 
+const PLAYER_PANEL_KEY = 'zord_player_settings_panel';
+function readPlayerPanel() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PLAYER_PANEL_KEY) || '{}');
+    return {
+      open: saved.open === true && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches,
+      tab: ['play', 'subs', 'display', 'shortcuts'].includes(saved.tab) ? saved.tab : 'play',
+    };
+  } catch { return { open: false, tab: 'play' }; }
+}
+
 function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
@@ -248,8 +262,14 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const [endCard, setEndCard] = useState(null); // { next: boolean }
   const [endCountdown, setEndCountdown] = useState(10);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
-  const [panel, setPanel] = useState(null);
-  const [settingsTab, setSettingsTab] = useState('play');
+  const [initialPanel] = useState(readPlayerPanel);
+  const [panel, setPanel] = useState(() => (initialPanel.open ? 'settings' : null));
+  const [settingsTab, setSettingsTab] = useState(initialPanel.tab);
+  useEffect(() => {
+    try {
+      localStorage.setItem(PLAYER_PANEL_KEY, JSON.stringify({ open: panel === 'settings', tab: settingsTab }));
+    } catch { /* storage full */ }
+  }, [panel, settingsTab]);
   const [captionIdx, setCaptionIdx] = useState(-1);
   const captionIdxRef = useRef(-1);
   const [locked, setLocked] = useState(false);
@@ -891,9 +911,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     bumpHud(true);
   }, [bumpHud]);
 
+  // Every seek (buttons, keyboard, double-tap) accumulates into one growing
+  // indicator, so ten quick taps read as +100s instead of ten flickers.
   const seekBy = useCallback((delta) => {
     const el = ref.current;
-    if (el) seekTo(el.currentTime + delta);
+    if (!el) return;
+    seekTo(el.currentTime + delta);
+    const side = delta > 0 ? 'right' : 'left';
+    const at = Date.now();
+    setSeekFx((prev) => {
+      const same = prev && prev.side === side && at - prev.at < 900;
+      return { side, total: same ? prev.total + delta : delta, at };
+    });
+    clearTimeout(seekFxTimer.current);
+    seekFxTimer.current = setTimeout(() => setSeekFx(null), 1000);
   }, [seekTo]);
 
   const toggleMute = useCallback(() => {
@@ -1092,9 +1123,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   useEffect(() => {
     if (!autoScreenTranslate || !signsEnabled || loading || error) return undefined;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return undefined;
-    const timer = setInterval(() => { scanFrameRef.current?.(); }, 4000);
+    // "Instant" on-screen translation: scan often enough that signs change
+    // with the scene, while the X shortcut/pause still forces a scan now.
+    const timer = setInterval(() => { scanFrameRef.current?.(); }, 1500);
     return () => clearInterval(timer);
   }, [autoScreenTranslate, signsEnabled, loading, error, media?.url]);
+
+  useEffect(() => {
+    if (!paused || !signsEnabled || loading || error) return undefined;
+    const id = setTimeout(() => scanFrameRef.current?.(), 120);
+    return () => clearTimeout(id);
+  }, [paused, signsEnabled, loading, error]);
 
   // Keyboard control inside the full-screen player.
   useEffect(() => {
@@ -1223,7 +1262,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     setGestureHud(null);
     if (!g || g.moved) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
-    if (panel) { setPanel(null); bumpHud(true); return; }
+    if (panel === 'episodes') { setPanel(null); bumpHud(true); return; }
 
     if (g.mouse) {
       const ts = Date.now();
@@ -1245,14 +1284,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
     const ts = Date.now();
     if (ts - lastTapRef.current.t < 300 && lastTapRef.current.side === g.side) {
-      const side = g.side;
-      seekBy(side === 'left' ? -10 : 10);
-      setSeekFx((prev) => {
-        const same = prev && prev.side === side && ts - prev.at < 900;
-        return { side, total: same ? prev.total + (side === 'left' ? -10 : 10) : (side === 'left' ? -10 : 10), at: ts };
-      });
-      clearTimeout(seekFxTimer.current);
-      seekFxTimer.current = setTimeout(() => setSeekFx(null), 900);
+      seekBy(g.side === 'left' ? -10 : 10);
       lastTapRef.current = { t: 0, side: null };
       return;
     }
@@ -1341,7 +1373,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       : subStyle === 'clean' ? Math.min(subBg, 0.35)
         : subStyle === 'outline' ? 0 : subBg;
   const subtitleStyle = {
-    color: subColor,
+    color: '#ffffff',
     background: subPlate > 0 ? `rgba(0,0,0,${subPlate})` : 'transparent',
     fontFamily: SUB_FONTS[subFont],
     fontSize: SUB_SIZE_PX[subSize] || 23,
@@ -1351,10 +1383,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     maxWidth: 'min(94%, 1000px)',
     padding: subStyle === 'broadcast' ? '0.16em 0.62em' : subStyle === 'box' ? '0.14em 0.55em' : subStyle === 'outline' ? '0 0.1em' : '0.03em 0.22em',
     borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 9 : 2,
-    textShadow: subStyle === 'clean'
-      ? '0 1px 3px rgba(0,0,0,.8)'
-      : '0 1px 2px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.9), 1px 0 2px rgba(0,0,0,.9), -1px 0 2px rgba(0,0,0,.9)',
-    WebkitTextStroke: ['broadcast', 'official', 'outline'].includes(subStyle) ? '0.55px rgba(0,0,0,.95)' : '0.25px rgba(0,0,0,.65)',
+    // Pure white, no outline/stroke/shadow: the subtitle must never look
+    // like it has a black border, whatever style the reader selected.
+    textShadow: 'none',
+    WebkitTextStroke: '0',
     whiteSpace: 'pre-line',
     textWrap: 'balance',
     overflowWrap: 'anywhere',
@@ -1389,7 +1421,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
         </div>
       )} locked
       overlay chromeHidden={chromeHidden || locked}>
-      <div className={`relative flex-1 flex items-center justify-center bg-black ${panel === 'settings' ? (embedded ? 'sm:pr-[300px]' : 'sm:pr-[30vw]') : panel === 'episodes' ? 'sm:pr-[390px]' : ''}`}>
+      <div className={`relative flex flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${panel === 'settings' ? 'sm:pr-[360px]' : panel === 'episodes' ? 'sm:pr-[390px]' : ''}`}>
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
@@ -1568,10 +1600,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 {seekFx && (
                   <motion.div
                     key={`${seekFx.side}-${seekFx.total}`}
-                    initial={{ opacity: 0, scale: 0.72 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    transition={{ type: 'spring', stiffness: 500, damping: 28 }}
+                    initial={{ opacity: 0, scale: 0.55, x: seekFx.side === 'left' ? -18 : 18 }}
+                    animate={{ opacity: 1, scale: 1, x: 0 }}
+                    exit={{ opacity: 0, scale: 1.18 }}
+                    transition={{ type: 'spring', stiffness: 520, damping: 25 }}
                     className={`pointer-events-none absolute top-1/2 z-[15] flex h-16 w-16 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-white/15 bg-black/55 text-white shadow-[0_0_30px_rgba(220,20,60,.25)] backdrop-blur-md ${seekFx.side === 'left' ? 'left-5' : 'right-5'}`}
                   >
                     <span className="text-[10px] font-black tabular-nums">
@@ -1761,7 +1793,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                     transition={{ type: 'spring', stiffness: 380, damping: 34 }}
                     className={embedded
                       ? 'absolute inset-y-0 end-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#09090b] text-white shadow-2xl sm:w-[360px]'
-                      : 'fixed inset-x-0 bottom-0 z-[60] flex h-[88vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[30vw] sm:border-l sm:border-t-0'}
+                      : 'absolute inset-x-0 bottom-0 z-[60] flex h-[88vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:end-0 sm:start-auto sm:h-full sm:w-[360px] sm:border-s sm:border-t-0'}
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
                   >
@@ -1944,7 +1976,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                                 <SettingsToggle checked={signsEnabled} onChange={setSignsEnabled}
                                   label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
                                 <SettingsToggle checked={autoScreenTranslate} onChange={setAutoScreenTranslate}
-                                  label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا كل 4 ثوانٍ' : 'Auto-translate the screen every 4s'} />
+                                  label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا فور تغيّر المشهد' : 'Auto-translate as the scene changes'} />
                                 <p className="mt-1 px-1 text-[10px] leading-relaxed text-white/35">
                                   {lang === 'ar'
                                     ? 'تظهر تلقائيًا مع ملفات ASS. زر الترجمة و X يقرآن الشاشة فورًا حتى أثناء التشغيل.'

@@ -47,7 +47,6 @@ const COMPLETE_PCT     = 0.90;
 const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { sm: 16, md: 22, lg: 28, xl: 34 };
 const SUB_SIZE_ALIASES = { 'صغير': 'sm', 'متوسط': 'md', 'كبير': 'lg', 'كبير جداً': 'xl' };
-const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
 const SUB_STYLES = ['broadcast', 'official', 'outline', 'box', 'clean'];
 const SUB_FONT_STACKS = {
   tajawal: "Tajawal, Cairo, 'Noto Sans Arabic', sans-serif",
@@ -66,6 +65,13 @@ const SUB_STYLE_KEYS = {
 const ACCENT = '#DC143C';
 const PLAYER_PURPLE = '#8B5CF6';
 const PLAYER_PROGRESS = 'linear-gradient(90deg, #DC143C, #8B5CF6)';
+const PANEL_KEY = 'zord_video_settings_panel';
+function readPanelOpen() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(PANEL_KEY) || '{}');
+    return saved.open === true && window.matchMedia?.('(min-width: 1024px)').matches;
+  } catch { return false; }
+}
 
 
 // Display label for a SUB_SIZES key. Stored values are stable ids; only the
@@ -212,8 +218,13 @@ export default function VideoPlayer({
   const [showUi, setShowUi]           = useState(true);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(null);
-  const [panel, setPanel]             = useState(null);     // null | 'settings'
-  const [settingsTab, setSettingsTab] = useState('play');
+  const [panel, setPanel]             = useState(() => (readPanelOpen() ? 'settings' : null));     // null | 'settings'
+  const [settingsTab, setSettingsTab] = useState(() => {
+    try { const saved = JSON.parse(localStorage.getItem(PANEL_KEY) || '{}'); return saved.tab || 'play'; } catch { return 'play'; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(PANEL_KEY, JSON.stringify({ open: panel === 'settings', tab: settingsTab })); } catch { /* ignore */ }
+  }, [panel, settingsTab]);
   const [speed, setSpeed]             = useState(1);
   const [quality, setQuality]         = useState('auto');
   const [qualities, setQualities]     = useState([]);
@@ -828,17 +839,13 @@ export default function VideoPlayer({
   const cuesNow = currentSub ? activeCues(currentSub.cues, currentTime, subDelay) : [];
   const subPx = SUB_SIZES[subSize] || 22;
   const subtitleLook = useMemo(() => {
-    const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
+    const ink = '#ffffff';
     const plate = subStyle === 'broadcast'
       ? Math.max(subBg, 0.46)
       : subStyle === 'box' ? Math.max(subBg, 0.72)
         : subStyle === 'clean' ? Math.min(subBg, 0.35)
           : subStyle === 'outline' ? 0 : subBg;
     const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
-    const outlined = subStyle === 'broadcast' || subStyle === 'official' || subStyle === 'outline';
-    const shadow = subStyle === 'clean'
-      ? '0 1px 3px rgba(0,0,0,.8)'
-      : '0 1px 2px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.9), 1px 0 2px rgba(0,0,0,.9), -1px 0 2px rgba(0,0,0,.9)';
     return {
       color: ink,
       background,
@@ -846,23 +853,20 @@ export default function VideoPlayer({
       fontWeight: 800,
       lineHeight: 1.32,
       letterSpacing: 0,
-      textShadow: shadow,
-      WebkitTextStroke: outlined ? '0.55px rgba(0,0,0,.95)' : '0.25px rgba(0,0,0,.65)',
+      textShadow: 'none',
+      WebkitTextStroke: '0',
       padding: subStyle === 'broadcast' ? '1px 8px' : subStyle === 'box' ? '1px 7px' : background === 'transparent' ? '0 2px' : '1px 7px',
       borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 8 : background === 'transparent' ? 0 : 5,
       unicodeBidi: 'plaintext',
     };
-  }, [subBg, subColor, subStyle, subFont]);
+  }, [subBg, subStyle, subFont]);
 
   const cueCss = useMemo(() => {
-    const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
+    const ink = '#ffffff';
     const plate = subStyle === 'broadcast' ? Math.max(subBg, 0.46) : subStyle === 'box' ? Math.max(subBg, 0.72) : subBg;
     const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
-    const shadow = subStyle === 'clean'
-      ? '0 1px 3px rgba(0,0,0,.8)'
-      : '0 1px 2px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.9), 1px 0 2px rgba(0,0,0,.9), -1px 0 2px rgba(0,0,0,.9)';
-    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:${shadow}}`;
-  }, [subBg, subColor, subStyle, subPx, subFont]);
+    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:none}`;
+  }, [subBg, subStyle, subPx, subFont]);
 
   useEffect(() => {
     if (activeSub !== 'off') lastSubRef.current = activeSub;
@@ -936,7 +940,6 @@ export default function VideoPlayer({
     const prev = episodeRef.current;
     if (v && malId && v.currentTime > 0) { saveP(malId, prev, v.currentTime); v.pause(); }
     setAutoNextCountdown(null);
-    setPanel(null);
     setShowTrailer(false);
     setPlaying(false);
     setCurrentTime(0);
@@ -1352,7 +1355,7 @@ export default function VideoPlayer({
       {/* ── Top bar ── */}
       <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 py-3 bg-gradient-to-b from-black/90 via-black/55 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         {onBack && (
-          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0">
+          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0 !border-[#8b5cf6]/50 !bg-[#8b5cf6]/20 !text-[#ddd6fe]">
             <ArrowLeft size={23} />
           </IconBtn>
         )}
@@ -1374,7 +1377,7 @@ export default function VideoPlayer({
 
       {/* ── Picture ── */}
       <div ref={pictureRef}
-        className={`relative bg-black ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'} lg:aspect-auto lg:flex-1 lg:min-h-0`}
+        className={`relative bg-black transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'} lg:aspect-auto lg:flex-1 lg:min-h-0`}
         style={theater && !immersive ? { height: 'min(78vh, 56.25vw)' } : undefined}
         onMouseMove={touchUi}
         onContextMenu={openContextMenu}>
@@ -1623,7 +1626,7 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`px-3 sm:px-6 pt-2 pb-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
+      <div className={`px-3 sm:px-6 pt-2 pb-3 transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
         {/* progress with OP / episode / ED markers */}
         <div className="relative">
           {duration > 300 && (
@@ -1647,13 +1650,13 @@ export default function VideoPlayer({
           <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
             {playing ? <Pause size={23} className="text-white" fill="currentColor" /> : <Play size={23} className="text-white" fill="currentColor" />}
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
+          <IconBtn onTouch={touchUi} onClick={() => seekWithFx(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
             <span className="relative inline-flex items-center justify-center">
               <RotateCcw size={21} strokeWidth={1.8} className="text-white/85" />
               <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
             </span>
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
+          <IconBtn onTouch={touchUi} onClick={() => seekWithFx(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
             <span className="relative inline-flex items-center justify-center">
               <RotateCcw size={21} strokeWidth={1.8} className="-scale-x-100 text-white/85" />
               <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
@@ -2020,15 +2023,6 @@ export default function VideoPlayer({
                   <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.fontSize')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {Object.keys(SUB_SIZES).map(sz => <Chip key={sz} active={subSize === sz} onClick={() => { setSubSize(sz); setPref('zord_sub_size', sz); }}>{subSizeLabel(sz, lang)}</Chip>)}
-                  </div>
-                </div>
-                <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.textColor')}</p>
-                  <div className="flex gap-2">
-                    {SUB_COLORS.map(c => (
-                      <button key={c} onClick={() => { setSubColor(c); setPref('zord_sub_color', c); }} aria-label={c}
-                        className="w-7 h-7 rounded-full border-2" style={{ background: c, borderColor: subColor === c ? ACCENT : 'rgba(255,255,255,0.2)' }} />
-                    ))}
                   </div>
                 </div>
                 <div>
