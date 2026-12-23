@@ -27,7 +27,7 @@
 //  - Only RELEASING-status media are posted as new episodes/chapters.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { buildAnnouncementPost, buildNewsPost, sendWhatsAppPost } from "./whatsappFormat.js";
+import { announcementImage, buildAnnouncementPost, buildNewsPost, newsImage, sendWhatsAppPost } from "./whatsappFormat.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
@@ -271,7 +271,7 @@ Deno.serve(async (req) => {
     const text = lines.map((l: string) => `• ${l}`).join("\n").slice(0, 3800);
     const d = await postDiscord(hooks.notify, { title, url: SITE, color: COLORS.notify, description: text, thumbnail: { url: `${SITE}/icon-512.png` }, footer: { text: "My Zord • التحديثات" }, timestamp: new Date().toISOString() });
     const t = await postTelegram(tg.token, tg.chat, undefined, `📢 <b>تحديث</b>\n\n<b>${esc(title)}</b>\n\n${esc(text)}\n\n${SITE}\n\n#تحديث #MyZord`);
-    const wa = (await postWhatsApp(buildAnnouncementPost({ kind: "update", title, lines }, SITE))).ok;
+    const wa = (await postWhatsApp(buildAnnouncementPost({ kind: "update", title, lines }, SITE), announcementImage("update", SITE))).ok;
     return json({ ok: d || t || wa, discord: d, telegram: t, whatsapp: wa });
   }
 
@@ -350,7 +350,7 @@ Deno.serve(async (req) => {
     const ok = await postTelegram(tg.token, tg.chat, a.image_url, caption);
     if (ok) { try { await postDiscord(hooks.notify, { title: a.headline, url: a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url, color: COLORS.notify, description: summary, image: { url: a.image_url }, footer: { text: `My Zord • ${a.category}` } }); } catch { /* ignore */ } }
     if (ok) {
-      const wa = await postWhatsApp(buildNewsPost(a, SITE), a.image_url);
+      const wa = await postWhatsApp(buildNewsPost(a, SITE), await newsImage(a));
       if (wa.ok) report.news.whatsapp++;
       if (wa.ok && wa.image) report.news.whatsapp_images++;
     }

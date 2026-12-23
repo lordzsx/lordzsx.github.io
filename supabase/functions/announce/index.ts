@@ -3,12 +3,12 @@
 // WhatsApp Channel).
 // POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[],
 //        image_url?: string (https, attached as the WhatsApp post's poster/
-//        cover image), spoiler?: boolean (adds a spoiler warning line before
+//        cover image; the branded picture of its kind when left out), spoiler?: boolean (adds a spoiler warning line before
 //        the details in the WhatsApp caption), channels?: string[] (any of
 //        'telegram', 'discord', 'whatsapp'; all of them when left out) }
 // Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { buildAnnouncementPost, sendWhatsAppPost } from "./whatsappFormat.js";
+import { announcementImage, buildAnnouncementPost, sendWhatsAppPost } from "./whatsappFormat.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -99,7 +99,7 @@ Deno.serve(async (req) => {
   }
   if (s.waToken && s.waChannel && wanted("whatsapp")) {
     const text = buildAnnouncementPost({ kind, title, lines, spoiler }, SITE);
-    const sent = await sendWhatsAppPost({ apiBase: s.waApiBase, token: s.waToken, channelId: s.waChannel, text, imageUrl });
+    const sent = await sendWhatsAppPost({ apiBase: s.waApiBase, token: s.waToken, channelId: s.waChannel, text, imageUrl: imageUrl || announcementImage(kind, SITE) });
     if (sent.error) console.warn("whatsapp", sent.error);
     whatsapp = sent.ok;
   }

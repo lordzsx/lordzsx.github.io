@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Megaphone, Loader2 } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
 import { buildChannelMessage } from '@/lib/channelMessages';
-import { buildAnnouncementPost } from '@/lib/whatsappFormat';
+import { announcementImage, buildAnnouncementPost } from '@/lib/whatsappFormat';
 import { useLang } from '../../lib/i18n';
 
 /** Admin-only: post one formatted announcement to the selected channels. */
@@ -102,6 +102,7 @@ export default function AnnouncePanel() {
       {channels.includes('whatsapp') && (
         <div className="rounded-xl bg-background/70 border border-border/30 p-2.5">
           <p className="text-[10px] font-bold text-muted-foreground mb-1">{t('announcePanel.whatsappPreview')}</p>
+          <img src={/^https:\/\/.+/.test(imageUrl.trim()) ? imageUrl.trim() : announcementImage(kind)} alt="" className="w-40 rounded-lg mb-2" />
           <pre dir={dir} className="whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-foreground/75 font-sans">{waPreview}</pre>
         </div>
       )}

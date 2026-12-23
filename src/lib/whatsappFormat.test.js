@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { buildAnnouncementPost, buildNewsPost, newsIcon, sendWhatsAppPost } from './whatsappFormat.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { announcementImage, buildAnnouncementPost, buildNewsPost, newsCardName, newsImage, newsTopic, sendWhatsAppPost } from './whatsappFormat.js';
 
 test('edge function copies match the app file', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -16,7 +16,8 @@ test('a news post has the headline, links and tags in order', () => {
     trailer: { id: 'abc', site: 'youtube' }, work: { malId: '1', type: 'anime', title: "Frieren: Beyond Journey's End" },
   });
   assert.equal(post, [
-    '🚨 *الإعلان عن اقتباس أنمي: Frieren*', '',
+    '🚨 *إعلان رسمي*',
+    '*الإعلان عن اقتباس أنمي: Frieren*', '',
     'ملخص قصير.', '',
     '🎬 العرض: https://youtu.be/abc',
     '📲 صفحة العمل: https://lordzsx.github.io/discover/anime/1',
@@ -35,11 +36,11 @@ test('missing parts leave no empty lines, and long text is cut', () => {
 });
 
 test('icons follow the subject', () => {
-  assert.equal(newsIcon('الكشف عن عرض دعائي ثان لأنمي X'), '🎬');
-  assert.equal(newsIcon('تحديد مواعيد بث الموسم الثاني'), '📅');
-  assert.equal(newsIcon('أي شيء', 'مانغا'), '📖');
-  assert.equal(newsIcon('أنمي جديد معلن عنه: X'), '🚨');
-  assert.equal(newsIcon('أي شيء'), '📰');
+  assert.equal(newsTopic('الكشف عن عرض دعائي ثان لأنمي X').icon, '🎬');
+  assert.equal(newsTopic('تحديد مواعيد بث الموسم الثاني').icon, '📅');
+  assert.equal(newsTopic('أي شيء', 'مانغا').icon, '📖');
+  assert.equal(newsTopic('أنمي جديد معلن عنه: X').icon, '🚨');
+  assert.equal(newsTopic('أي شيء').icon, '📰');
 });
 
 test('announcements list several lines and keep one as text', () => {
@@ -63,4 +64,26 @@ test('a refused picture falls back to text, a timeout does not', async () => {
     assert.equal((await sendWhatsAppPost(args)).ok, false);
     assert.equal(calls.length, 1);
   } finally { globalThis.fetch = original; }
+});
+
+test('every announcement kind has its branded picture', () => {
+  for (const kind of ['update', 'news', 'problem', 'fixed']) {
+    assert.ok(existsSync(new URL(`../..${announcementImage(kind, '')}`, import.meta.url)), kind);
+  }
+  assert.equal(announcementImage('unknown', ''), announcementImage('news', ''));
+});
+
+test('news uses its card once published, else the article picture', async () => {
+  const original = globalThis.fetch;
+  const article = { source_url: 'https://a.b/1', image_url: 'https://a.b/1.jpg' };
+  try {
+    globalThis.fetch = async () => new Response(null, { status: 200 });
+    assert.ok((await newsImage(article)).endsWith(await newsCardName(article.source_url)));
+    globalThis.fetch = async () => new Response(null, { status: 404 });
+    assert.equal(await newsImage(article), article.image_url);
+    globalThis.fetch = async () => { throw new Error('offline'); };
+    assert.equal(await newsImage(article), article.image_url);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
