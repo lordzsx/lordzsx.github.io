@@ -35,7 +35,7 @@ import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
-import { subscribeAdult, getAdultVersion } from './lib/contentFilter';
+import { subscribeAdult, getAdultVersion, isBlocked } from './lib/contentFilter';
 import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
@@ -139,10 +139,16 @@ function StartPage() {
       if (pathname !== '/') return;
       const last = restorableRoute(localStorage.getItem(LAST_ROUTE_KEY));
       if (last && last !== '/') {
-        // A restored work can now be blocked by content settings (for example
-        // an adult work opened while the session unlock was active). Mark the
-        // navigation so the detail page can send the user home instead of
-        // opening every launch on a dead "hidden work" screen.
+        // A remembered restricted work stays in zord_blocked_ids. If the last
+        // page was one of them, restore the app on Home instead of reopening
+        // the dead "hidden work" screen on every launch.
+        const blockedWork = /^\/discover\/(anime|manga)\/(\d+)/.exec(last);
+        if (blockedWork && isBlocked({ mal_id: blockedWork[2], section: blockedWork[1] })) {
+          localStorage.removeItem(LAST_ROUTE_KEY);
+          return;
+        }
+        // Other blocked works (genre/title rules) are caught once their data
+        // arrives. Mark the navigation so the detail page sends the user home.
         navigate(last, { replace: true, state: { restoredRoute: true } });
         return;
       }

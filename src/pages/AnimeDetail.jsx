@@ -26,6 +26,7 @@ import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
 import { useLang } from '../lib/i18n';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { isBootPath } from '../lib/bootPath';
 
 // Heavy, on-demand parts of the work page load as separate chunks.
 const loadVideoPlayer = () => import('../components/VideoPlayer');
@@ -155,6 +156,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const routeChapter = immersive === 'read' ? routeNumber(params.chapter) : null;
   const deepEpisode = routeEpisode ?? (routeNumber(deepParams.get('ep')) || null);
   const deepChapter = routeChapter ?? (routeNumber(deepParams.get('chapter')) ?? null);
+  const coldEntry = location.state?.restoredRoute || isBootPath(`${location.pathname}${location.search}`);
+  // A remembered restricted id is enough to reject a cold-start URL before the
+  // network request, so the user never sits on the hidden-work screen.
+  const coldHiddenWork = coldEntry && isBlocked({
+    mal_id: id,
+    section: type === 'manga' ? 'manga' : 'anime',
+  });
   const deepEpisodeOpened = useRef(false);
   const deepChapterOpened = useRef(false);
 
@@ -1198,10 +1206,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     </div>
   );
 
+  if (coldHiddenWork) return <Navigate to="/" replace />;
+
   if (blocked) {
-    // The app restores the last route on a cold launch. If that work is now
-    // hidden, opening the app on this dead-end screen is a bug — go home.
-    if (location.state?.restoredRoute) return <Navigate to="/" replace />;
+    // A cold launch can restore the last work URL directly (browser/PWA
+    // session restore) instead of going through StartPage. In that case the
+    // hidden-work screen is the first thing the user sees — go home instead.
+    if (coldEntry) return <Navigate to="/" replace />;
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
         <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
