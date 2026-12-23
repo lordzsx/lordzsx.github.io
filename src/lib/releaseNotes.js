@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.28.0';
+export const APP_VERSION = '2.29.0';
 export const APP_RELEASE_DATE = '2026-12-23';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'الحلقات والفصول تُفتح فوراً تقريباً، والأعمال غير المبدوءة تنتقل تلقائياً إلى «قريباً»',
-  en: 'Episodes and chapters open almost instantly, and unstarted works move automatically to Coming Soon',
+  ar: 'بحث وفلاتر أدق، صفحة Latest جديدة، أسماء أعمال متعددة، وتسميات مخصصة للفصول',
+  en: 'Sharper search and filters, a rebuilt Latest page, multi-name works, and custom chapter labels',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

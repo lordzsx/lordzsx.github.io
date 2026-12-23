@@ -11,6 +11,65 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.29.0',
+    date: '2026-12-23',
+    status: 'published',
+    summary: {
+      ar: 'اكتملت المرحلة الثانية من البحث والاكتشاف: بحث لا يتوقف عند مصدر بطيء، فلاتر مواسم وتصنيفات دقيقة، صفحة Latest جديدة بتاريخ الإصدار ورقم آخر فصل، أسماء أعمال متعددة قابلة للبحث، وتسميات مخصصة للفصول والحلقات.',
+      en: 'Stage 2 of search and discovery is complete: search no longer stalls on a slow provider, season and rating filters are accurate, Latest shows release dates and the latest chapter/episode number, works expose every known name to search, and chapters/episodes accept custom labels.',
+    },
+    features: {
+      ar: [
+        'صفحة العمل تعرض الاسم الرئيسي وتحته الاسم الثاني؛ الضغط على الاسم الثاني يفتح كل أسماء العمل، والضغط على أي اسم يبحث به مباشرة.',
+        'الأعمال الصينية والكورية تعرض الاسم الإنجليزي الأشهر أولاً، مثل The Devil Butler الذي يظهر باسم Magic Emperor، مع إبقاء الاسم الرسمي ضمن الأسماء البديلة.',
+        'تسميات تلقائية للفصول والحلقات: المقدمة أو ch0، الإعلان/Trailer، نهاية الموسم، نهاية الجزء، ونهاية العمل، مع زر لكتابة تسمية مخصصة لكل فصل أو حلقة.',
+        'صفحة Latest أعيد بناؤها: تاريخ الإصدار وكم مضى عليه، رقم آخر حلقة/فصل على الغلاف، شارة جديد، فلتر الفترة، والترتيب بالأحدث أو الأقدم أو أبجدياً.',
+        'تحديثات المانجا في Latest وFollowing صارت تظهر عبر بدائل MangaDex وComix حتى عند تعذر المصدر الأساسي.',
+        'إعداد «إضافة السلسلة كاملة» يحدد الأقسام التي تعرضها النافذة: الأنمي والمانجا أو أحدهما، مع تحديد الكل وإلغاء الكل لكل قسم.',
+        'إعدادات المشغل تفتح من الجهة اليمنى بنظام تقسيم الشاشة مع بقاء الفيديو، وتُحفظ حالة اللوحة والتبويب.',
+      ],
+      en: [
+        'Work pages show the primary title with the alternate name beneath it; tapping the alternate opens every known name, and tapping any name searches for it directly.',
+        'Chinese and Korean works show their most-famous English name first, such as Magic Emperor instead of The Devil Butler, while keeping the official name among the alternates.',
+        'Automatic chapter/episode labels cover prologue or ch0, trailer, season finale, part finale, and series finale, with a per-release editor for a custom label.',
+        'Latest was rebuilt with release date and elapsed time, the latest episode/chapter number on the cover, a new badge, a period filter, and newest/oldest/A-Z sorting.',
+        'Manga updates now appear on Latest and Following through MangaDex and Comix fallbacks even when the primary source is unavailable.',
+        'The whole-series setting chooses whether the prompt offers anime, manga, or both, with select-all and deselect-all per section.',
+        'Player settings open on the right in split-screen while the video keeps playing, and the panel and tab state persist.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'البحث يعرض النتائج الجزئية بدل التعليق عند بطء أحد المصادر، ويقترح الانتقال إلى Discover عند عدم وجود نتائج.',
+        'حفظ واستعادة موضع التمرير لكل رابط، بما في ذلك العودة من موقع آخر أو بعد تحديث الصفحة.',
+        'بطاقات Latest أصبحت موحّدة مع بقية التطبيق وتعرض النوع والتقييم وحالة النشر والتاريخ ورقم الإصدار دون تداخل.',
+        'الترجمة في المشغل بيضاء نقية، وترجمة النصوص داخل الصورة تتناسب مع حجم النص المكتشف.',
+      ],
+      en: [
+        'Search shows partial results instead of stalling on a slow provider and offers Discover when nothing matches.',
+        'Scroll position is saved and restored per URL, including after returning from another site or refreshing the page.',
+        'Latest cards now share the app card language and show type, score, publication status, date, and release number without overlap.',
+        'Player subtitles are pure white, and on-image text translation scales with the detected text size.',
+      ],
+    },
+    fixes: {
+      ar: [
+        'أُصلح تعليق البحث وعدم ظهور نتائج عند تعذر أحد المصادر أو إرجاع AniList لصيغة items.',
+        'أُصلح فلتر الموسم الذي كان حساساً لحالة الأحرف، وفلتر التصنيف العمري الذي لم يكن يطابق قيم المصادر.',
+        'أُصلح فراغ تحديثات المانجا في Latest، وتكرار البطاقات عند تحديث القائمة.',
+        'أُصلح رجوع الصفحة إلى الأعلى عند مغادرة الموقع والعودة إليه.',
+        'أُصلح تعارض الضغط الطويل مع النقر العادي، وتداخل بطاقات صفحة المفضلة.',
+      ],
+      en: [
+        'Fixed search hanging or returning nothing when a provider failed or AniList replied with its items shape.',
+        'Fixed the case-sensitive season filter and the age-rating filter that did not match provider values.',
+        'Fixed empty manga updates on Latest and duplicate cards during feed refreshes.',
+        'Fixed the page jumping to the top after leaving and returning to the site.',
+        'Fixed long-press conflicting with normal clicks and overlapping cards on Favorites.',
+      ],
+    },
+  },
+  {
     version: '2.28.0',
     date: '2026-12-23',
     status: 'published',
