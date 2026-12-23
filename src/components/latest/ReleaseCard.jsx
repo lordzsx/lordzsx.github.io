@@ -49,11 +49,17 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   const imgSrcRef = useRef(image);
   const triedRef = useRef(new Set(image ? [image] : []));
   const retriedMdRef = useRef(false);
+  const blobUrlsRef = useRef([]);
   useEffect(() => {
     setImgSrc(image);
     imgSrcRef.current = image;
     triedRef.current = new Set(image ? [image] : []);
     retriedMdRef.current = false;
+  }, [image]);
+
+  useEffect(() => () => {
+    for (const url of blobUrlsRef.current) URL.revokeObjectURL(url);
+    blobUrlsRef.current = [];
   }, [image]);
 
   const tryFallback = useCallback(async () => {
@@ -85,6 +91,14 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       }, 1200);
       return;
     }
+    if (/uploads\.mangadex\.org/i.test(current)) {
+      const { mangadexCoverObjectUrl } = await import('@/lib/imageProxy');
+      const relayed = await mangadexCoverObjectUrl(current.replace(/[?&]retry=\d+$/, ''));
+      if (relayed) {
+        blobUrlsRef.current.push(relayed);
+        if (accept(relayed)) return;
+      }
+    }
     if (/^\d+$/.test(String(workId || ''))) {
       try {
         const json = await jikanGet(`/${section === 'manga' ? 'manga' : 'anime'}/${workId}`);
@@ -98,7 +112,18 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
         if (accept(m?.coverImage?.extraLarge || m?.coverImage?.large)) return;
       } catch { /* next source */ }
     }
-    try { accept(await anilistCoverFor(item, section)); } catch { /* keep placeholder */ }
+    try { accept(await anilistCoverFor(item, section)); } catch { /* next source */ }
+    // Kitsu often has a cover for the obscure MangaDex titles AniList has not
+    // linked yet. It runs last so it never delays a working cover.
+    try {
+      const title = getDisplayTitle(item) || (typeof item.title === 'string' ? item.title : '');
+      if (title) {
+        const { searchKitsuPage } = await import('@/lib/kitsu');
+        const k = await searchKitsuPage(title, section, 1, 5);
+        const hit = (k?.items || [])[0];
+        if (accept(getBestImage(hit?.images) || hit?.images?.jpg?.large_image_url)) return;
+      }
+    } catch { /* keep placeholder */ }
   }, [item, section, workId]);
 
   useEffect(() => {
@@ -106,6 +131,12 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   }, [image, tryFallback]);
 
   const isNew = useNewBadge(badgeKey);
+  // "3 hours ago" would otherwise freeze until some unrelated state change.
+  const [, setMinuteTick] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setMinuteTick((v) => v + 1), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   const open = () => {
     if (onClick) return onClick(item);
@@ -138,6 +169,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       status: item.status || item.airingStatus || '',
       seasonNumber: item.seasonNumber || seasonNumberFromTitles([item.title, item.title_english, item.title_romaji]),
       hasSequel: item.hasSequel || false,
+      stillAiring: !!item.nextAiringEpisode?.episode,
     })
     : null;
   const release = number != null && number !== ''

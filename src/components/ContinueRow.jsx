@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Play, BookOpen } from 'lucide-react';
+import { X, Play, BookOpen, History, ChevronLeft } from 'lucide-react';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { getSection, useLibraryVersion } from '@/lib/storage';
+import { detailPathFor } from '@/lib/workId';
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
   const { t } = useLang();
@@ -31,9 +32,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
           return (
             <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
               <button
-                onClick={() => navigate(isEpisode
-                  ? `/watch/${it.malId}/${encodeURIComponent(String(it.number || 1))}`
-                  : `/read/${it.malId}/${encodeURIComponent(String(it.number || 1))}`)}
+                onClick={() => navigate(detailPathFor(it.type, it.malId))}
                 className="block w-full text-right"
               >
                 <div className="relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted">
@@ -67,7 +66,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
 // "تابع من حيث توقفت" — split by medium and synced to the signed-in account.
 export default function ContinueRow() {
   const navigate = useNavigate();
-  const { t } = useLang();
+  const { t, dir } = useLang();
   const { user } = useAuth();
   const libVersion = useLibraryVersion();
   const [items, setItems] = useState(() => getContinue());
@@ -110,6 +109,17 @@ export default function ContinueRow() {
 
   return (
     <div>
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <h2 className="flex items-center gap-1.5 text-base font-black text-foreground">
+          <History size={15} className="text-primary" /> {t('continue.title')}
+        </h2>
+        <button
+          onClick={() => navigate('/history')}
+          className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10.5px] font-bold text-white/60 active:scale-95"
+        >
+          {t('continue.history')} <ChevronLeft size={13} className={dir === 'ltr' ? 'rotate-180' : ''} />
+        </button>
+      </div>
       <Shelf title={t('continue.watchingAnime')} icon={<Play size={15} fill="currentColor" className="text-primary" />}
         items={anime} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
       <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-[#DC143C]" />}

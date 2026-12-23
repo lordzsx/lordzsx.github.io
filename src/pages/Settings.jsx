@@ -239,6 +239,8 @@ export default function Settings() {
   const [playerQuality, setPlayerQuality] = useState(() => getPref('quality', 'تلقائي'));
   const [autoPlay, setAutoPlay] = useState(() => getPref('autoplay', true) !== false);
   const [subtitleSize, setSubtitleSize] = useState(() => getPref('subSize', 'md'));
+  const [subtitleStyle, setSubtitleStyle] = useState(() => getPref('subStyle', 'broadcast'));
+  const [subtitleFont, setSubtitleFont] = useState(() => getPref('subFont', 'tajawal'));
   const [subtitleColor, setSubtitleColor] = useState(() => getPref('subColor', '#ffffff'));
   const [subtitleBg, setSubtitleBg] = useState(() => getPref('subBg', true) !== false);
 
@@ -525,6 +527,32 @@ export default function Settings() {
               </button>
             ))}
           </div>
+        </SettingRow>
+        <SettingRow label={t('settings.player.subtitleStyle')} stack>
+          <Segmented
+            options={[
+              { id: 'broadcast', label: t('videoPlayer.styleBroadcast') },
+              { id: 'official', label: t('videoPlayer.styleOfficial') },
+              { id: 'outline', label: t('videoPlayer.styleOutline') },
+              { id: 'box', label: t('videoPlayer.styleBox') },
+              { id: 'clean', label: t('videoPlayer.styleClean') },
+            ]}
+            value={subtitleStyle}
+            onChange={(v) => { setSubtitleStyle(v); savePref('subStyle', v); if (v === 'broadcast') { setSubtitleBg(true); savePref('subBg', true); } }}
+          />
+        </SettingRow>
+        <SettingRow label={t('settings.player.subtitleFont')} stack>
+          <Segmented
+            options={[
+              { id: 'tajawal', label: lang === 'ar' ? 'طجوال' : 'Tajawal' },
+              { id: 'cairo', label: 'Cairo' },
+              { id: 'kufi', label: lang === 'ar' ? 'كوفي' : 'Kufi' },
+              { id: 'naskh', label: lang === 'ar' ? 'نسخ' : 'Naskh' },
+              { id: 'system', label: lang === 'ar' ? 'النظام' : 'System' },
+            ]}
+            value={subtitleFont}
+            onChange={(v) => { setSubtitleFont(v); savePref('subFont', v); }}
+          />
         </SettingRow>
         <SettingRow label={t('settings.player.subtitleColor')}>
           <div className="flex gap-2">

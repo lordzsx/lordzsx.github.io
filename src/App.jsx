@@ -67,6 +67,8 @@ const Movies = lazy(() => import('./pages/Movies'));
 const MovieDetail = lazy(() => import('./pages/MovieDetail'));
 const AccountHub = lazy(() => import('./pages/AccountHub'));
 const LatestReleases = lazy(() => import('./pages/LatestReleases'));
+const History = lazy(() => import('./pages/History'));
+const Search = lazy(() => import('./pages/Search'));
 const News = lazy(() => import('./pages/News'));
 const NewsArticle = lazy(() => import('./pages/NewsArticle'));
 const Library = lazy(() => import('./pages/Library'));
@@ -101,6 +103,12 @@ const Spinner = () => (
 function AuthPages() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const { pathname } = useLocation();
+  const devPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview');
+  console.log('[zord dev] AuthPages', { devPreview, isAuthenticated, isLoadingAuth, pathname, search: window.location.search });
+  if (devPreview) {
+    const dest = new URLSearchParams(window.location.search).get('from_url') || '/';
+    return <Navigate to={dest} replace />;
+  }
   if (isLoadingAuth) return <Spinner />;
   // already signed in: login/register send you home (reset-password still works)
   const params = new URLSearchParams(window.location.search);
@@ -216,8 +224,11 @@ const AuthenticatedApp = () => {
     );
   }
 
-  // Handle authentication errors
-  if (authError) {
+  // Handle authentication errors (skipped by the dev-only preview shortcut;
+  // production builds cannot set devPreview to true).
+  const devPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview');
+  console.log('[zord dev] App', { devPreview, authError, isLoadingAuth, pathname, search: window.location.search });
+  if (authError && !devPreview) {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
@@ -261,6 +272,8 @@ const AuthenticatedApp = () => {
           <Route path="/movies/:id" element={<MovieDetail />} />
           <Route path="/profile" element={<AccountHub />} />
           <Route path="/latest" element={<LatestReleases />} />
+          <Route path="/history" element={<History />} />
+          <Route path="/search" element={<Search />} />
           <Route path="/news" element={<News />} />
           <Route path="/news/:key" element={<NewsArticle />} />
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
@@ -442,6 +455,7 @@ function App() {
         () => import('./pages/Seasons'), () => import('./pages/Schedule'),
         () => import('./pages/AccountHub'), () => import('./pages/Profile'), () => import('./pages/Settings'),
         () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
+        () => import('./pages/Search'), () => import('./pages/History'),
       ];
       pages.reduce((p, load) => p.then(() => new Promise((r) => setTimeout(r, 120))).then(() => load().catch(() => {})), Promise.resolve());
     };

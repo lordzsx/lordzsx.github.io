@@ -31,7 +31,6 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
           ])
         : Promise.resolve([]),
     ]);
-    if (md.status === 'rejected' && cx.status === 'rejected') throw md.reason;
     let mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
     let cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
     // MangaDex can be empty/blocked while Comix is merely slow. Wait for the
@@ -50,6 +49,7 @@ export default function LatestEpisodesPage({ mediaType, filter }) {
     }
     // MangaDex is the preferred record (it has a MAL id and a reader), so a
     // Comix row only fills a gap when the same work is not already present.
+    if (!mdItems.length && !cxItems.length && md.status === 'rejected') throw md.reason;
     const seen = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));
     const merged = [
       ...mdItems,

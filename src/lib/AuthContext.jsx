@@ -12,15 +12,33 @@ import { applyAppearance, getAppearance } from '@/lib/appearance';
 
 const AuthContext = createContext();
 
+// Development-only shortcut for visual QA. Production builds always require
+// a real session; Vite replaces import.meta.env.DEV with false there.
+const PREVIEW_USER = { id: 'preview', email: 'preview@zord.local', full_name: 'Preview', role: 'user' };
+const isDevPreview = () => {
+  try {
+    return import.meta.env.DEV && new URLSearchParams(window.location.search).has('preview');
+  } catch { return false; }
+};
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(null);
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [isLoadingAuth, setIsLoadingAuth] = useState(true);
+  const [user, setUser] = useState(() => (isDevPreview() ? PREVIEW_USER : null));
+  const [isAuthenticated, setIsAuthenticated] = useState(() => isDevPreview());
+  const [isLoadingAuth, setIsLoadingAuth] = useState(() => !isDevPreview());
   const [authError, setAuthError] = useState(null);
   const authSeq = useRef(0);
   const hadUserRef = useRef(false);
 
   const checkUserAuth = useCallback(async () => {
+    if (isDevPreview()) {
+      setUser(PREVIEW_USER);
+      setIsAuthenticated(true);
+      setIsLoadingAuth(false);
+      setAuthError(null);
+      setCurrentUserEmail(PREVIEW_USER.email);
+      initUserStore(PREVIEW_USER.id, PREVIEW_USER.email);
+      return;
+    }
     const seq = ++authSeq.current;
     const applyUser = async (currentUser) => {
       if (seq !== authSeq.current) return;

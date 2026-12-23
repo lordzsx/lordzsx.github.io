@@ -79,7 +79,7 @@ export default function PosterCard({
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
   const [loaded, setLoaded] = useState(false);
-  useEffect(() => { setBroken(false); setLoaded(false); }, [image]);
+  useEffect(() => { setBroken(false); }, [image]);
 
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
   // Cards outside Latest have no explicit release prop. Derive the latest
@@ -149,12 +149,22 @@ export default function PosterCard({
               <img
                 src={image}
                 alt=""
+                aria-hidden="true"
+                loading="lazy"
+                decoding="async"
+                draggable={false}
+                onLoad={() => setLoaded(true)}
+                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-xl"
+              />
+              <img
+                src={image}
+                alt=""
                 loading="lazy"
                 decoding="async"
                 draggable={false}
                 onLoad={() => setLoaded(true)}
                 onError={(e) => { setBroken(true); onImageError?.(e); }}
-                className={`zord-card-art h-full w-full object-cover transition-[opacity,transform] duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
+                className={`zord-card-art relative h-full w-full object-contain transition-[opacity,transform] duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
               />
               {!loaded && <span className="shimmer absolute inset-0" aria-hidden="true" />}
             </>

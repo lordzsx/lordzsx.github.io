@@ -92,6 +92,9 @@ function normalizeMedia(m){
     aired: m.startDate ? { from: iso(m.startDate), to: iso(m.endDate) } : null,
     published: m.startDate ? { from: iso(m.startDate), to: iso(m.endDate) } : null,
     episodes: m.episodes ?? null, chapters: m.chapters ?? null, volumes: m.volumes ?? null, duration: m.duration ?? null,
+    // Kept so the Latest card can tell an actively-airing show from one that
+    // just finished its run; the two must not receive the same finale label.
+    nextAiringEpisode: m.nextAiringEpisode || null,
     rating: null,
     season: cap(m.season), year: m.seasonYear || m.startDate?.year || null,
     genres: (m.genres || []).map(g => ({ mal_id: AL_GENRE_TO_MAL[g] || 0, name: g })),
@@ -350,12 +353,10 @@ async function detailPath(base){
 // recent airing time, with the verified episode number that just aired. This
 // keeps Most Recent synchronized with the Schedule (same airing data source)
 // and never guesses an episode number.
-// AniList's AiringSort enum has NO descending-by-air-time value, so the old
-// `sort:[AIRING_AT_DESC]` query 400'd and the Most Recent episodes feed never
-// loaded. Fix: fetch a recent window ASCENDING by air time, reverse + dedup
-// one-per-work client-side, cache the result, and slice by page. Keeps the
-// feed working even when Jikan (MAL) is down, and never guesses an episode
-// number — the value comes straight from each airingSchedule record.
+// Fetch the recent window newest-first. Without TIME_DESC the first page is
+// the OLDEST 50 airings of the window, which made Latest look days stale and
+// left only a handful of works after deduplication. Cache one card per work
+// and slice by page; the episode number always comes from airingSchedule.
 let _recentCache = null; // { items, ts }
 const RECENT_WINDOW_DAYS = 14;
 const RECENT_CACHE_TTL = 3 * 60 * 1000; // 3 min — keeps «الأحدث» near real-time
@@ -365,7 +366,7 @@ const RECENT_PAGE_CAP = 8;              // safety cap (~400 episodes)
 const RECENT_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium } format type status episodes averageScore popularity startDate{ year } season seasonYear genres`;
 
 async function fetchRecentWindow(page, since, nowSec) {
-  const q = `{ Page(page:${page}, perPage:50){ pageInfo{ hasNextPage } airingSchedules(airingAt_greater:${since}, airingAt_lesser:${nowSec}){ episode airingAt media{ ${RECENT_FIELDS} } } } }`;
+  const q = `{ Page(page:${page}, perPage:50){ pageInfo{ hasNextPage } airingSchedules(airingAt_greater:${since}, airingAt_lesser:${nowSec}, sort:TIME_DESC){ episode airingAt media{ ${RECENT_FIELDS} } } } }`;
   const d = await gql(q);
   const batch = d?.Page?.airingSchedules || [];
   return { batch, hasNext: !!d?.Page?.pageInfo?.hasNextPage && batch.length >= 50 };

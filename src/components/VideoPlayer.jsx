@@ -28,6 +28,7 @@ import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
+import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
@@ -47,8 +48,16 @@ const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { sm: 16, md: 22, lg: 28, xl: 34 };
 const SUB_SIZE_ALIASES = { 'صغير': 'sm', 'متوسط': 'md', 'كبير': 'lg', 'كبير جداً': 'xl' };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
-const SUB_STYLES = ['official', 'outline', 'box', 'clean'];
+const SUB_STYLES = ['broadcast', 'official', 'outline', 'box', 'clean'];
+const SUB_FONT_STACKS = {
+  tajawal: "Tajawal, Cairo, 'Noto Sans Arabic', sans-serif",
+  cairo: "Cairo, 'Noto Sans Arabic', sans-serif",
+  kufi: "'Noto Kufi Arabic', Cairo, sans-serif",
+  naskh: "'Noto Naskh Arabic', 'Noto Sans Arabic', serif",
+  system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
+};
 const SUB_STYLE_KEYS = {
+  broadcast: 'videoPlayer.styleBroadcast',
   official: 'videoPlayer.styleOfficial',
   outline: 'videoPlayer.styleOutline',
   box: 'videoPlayer.styleBox',
@@ -81,7 +90,7 @@ const loadSubsCfg = (id, ep) => { try { return JSON.parse(localStorage.getItem(s
 const PREF_ALIASES = {
   zord_reader_mode: 'readerMode', zord_reader_rtl: 'readerRtl', zord_manga_bg: 'mangaBg',
   zord_quality: 'quality', zord_sub_size: 'subSize', zord_sub_color: 'subColor',
-  zord_sub_bg: 'subBg', zord_sub_bg_opacity: 'subBgOpacity', zord_sub_style: 'subStyle', zord_sub_lang: 'subLang', zord_autoplay: 'autoplay',
+  zord_sub_bg: 'subBg', zord_sub_bg_opacity: 'subBgOpacity', zord_sub_style: 'subStyle', zord_sub_lang: 'subLang', zord_sub_font: 'subFont', zord_autoplay: 'autoplay',
 };
 const pref = (k, d) => {
   const key = PREF_ALIASES[k] || k;
@@ -228,7 +237,11 @@ export default function VideoPlayer({
     const saved = pref('zord_sub_style', '');
     if (SUB_STYLES.includes(saved)) return saved;
     const savedBg = pref('zord_sub_bg', '__unset__');
-    return savedBg === '__unset__' || savedBg === 'false' ? 'official' : 'box';
+    return savedBg === '__unset__' || savedBg === 'false' ? 'broadcast' : 'box';
+  });
+  const [subFont, setSubFont]         = useState(() => {
+    const saved = pref('zord_sub_font', 'tajawal');
+    return SUB_FONT_STACKS[saved] ? saved : 'tajawal';
   });
   const [subBg, setSubBg]             = useState(() => {
     const off = pref('zord_sub_bg', '__unset__');
@@ -615,12 +628,42 @@ export default function VideoPlayer({
   const touchUi = useCallback(() => {
     setShowUi(true);
     clearTimeout(hideUiTimer.current);
-    hideUiTimer.current = setTimeout(() => {
-      if (!videoRef.current?.paused) setShowUi(false);
-    }, 3000);
+    hideUiTimer.current = setTimeout(() => setShowUi(false), 2000);
   }, []);
-  useEffect(() => { touchUi(); return () => clearTimeout(hideUiTimer.current); }, [playing, touchUi]);
-  const hudVisible = showUi || !playing || !!panel;
+  useEffect(() => {
+    if (playing) { setShowUi(false); clearTimeout(hideUiTimer.current); }
+    else touchUi();
+    return () => clearTimeout(hideUiTimer.current);
+  }, [playing, touchUi]);
+  const hudVisible = showUi || !!panel;
+
+  useLivePlayerPrefs({
+    subSize: (value) => setSubSize(SUB_SIZE_ALIASES[value] || value),
+    subColor: (value) => setSubColor(String(value || '#ffffff')),
+    subStyle: (value) => setSubStyle(SUB_STYLES.includes(value) ? value : 'broadcast'),
+    subFont: (value) => setSubFont(SUB_FONT_STACKS[value] ? value : 'tajawal'),
+    subLang: (value) => setActiveSub(value || 'off'),
+    subBgOpacity: (value) => setSubBg(Math.max(0, Math.min(1, Number(value) || 0))),
+    subBg: (value) => setSubBg(typeof value === 'boolean' ? (value ? 0.75 : 0) : Math.max(0, Math.min(1, Number(value) || 0))),
+    speed: (value) => {
+      const next = Math.max(0.25, Math.min(4, Number(value) || 1));
+      setSpeed(next);
+      if (videoRef.current) videoRef.current.playbackRate = next;
+    },
+    volume: (value) => {
+      const next = Math.max(0, Math.min(1, Number(value) || 0));
+      setVolume(next);
+      if (videoRef.current) videoRef.current.volume = next;
+    },
+    brightness: (value) => {
+      const next = Math.max(0.2, Math.min(1, Number(value) || 1));
+      setBrightness(next);
+      if (videoRef.current) videoRef.current.style.filter = `brightness(${next})`;
+    },
+    theater: (value) => setTheater(Boolean(value)),
+    autoplay: (value) => setAutoPlayState(Boolean(value)),
+    quality: (value) => setQuality(value || 'auto'),
+  });
 
   // ── Fullscreen / theater / PiP ────────────────────────────────────────────
   useEffect(() => {
@@ -789,42 +832,40 @@ export default function VideoPlayer({
   const subPx = SUB_SIZES[subSize] || 22;
   const subtitleLook = useMemo(() => {
     const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
-    const background = subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent';
-    const outline = subStyle === 'official';
-    const shadow = outline
-      ? '0 0 1px #000, 0 0 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000'
-      : subStyle === 'outline'
-        ? '0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000, 0 -1px 2px #000'
-        : subStyle === 'clean'
-          ? '0 1px 2px rgba(0,0,0,.75)'
-          : '0 1px 2px rgba(0,0,0,.9)';
+    const plate = subStyle === 'broadcast'
+      ? Math.max(subBg, 0.46)
+      : subStyle === 'box' ? Math.max(subBg, 0.72)
+        : subStyle === 'clean' ? Math.min(subBg, 0.35)
+          : subStyle === 'outline' ? 0 : subBg;
+    const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
+    const outlined = subStyle === 'broadcast' || subStyle === 'official' || subStyle === 'outline';
+    const shadow = subStyle === 'clean'
+      ? '0 1px 3px rgba(0,0,0,.8)'
+      : '0 1px 2px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.9), 1px 0 2px rgba(0,0,0,.9), -1px 0 2px rgba(0,0,0,.9)';
     return {
       color: ink,
       background,
-      fontFamily: "Cairo,'Noto Sans Arabic','Noto Naskh Arabic',sans-serif",
-      fontWeight: outline ? 800 : 700,
-      lineHeight: 1.28,
-      letterSpacing: outline ? '0.01em' : 0,
+      fontFamily: SUB_FONT_STACKS[subFont],
+      fontWeight: 800,
+      lineHeight: 1.32,
+      letterSpacing: 0,
       textShadow: shadow,
-      WebkitTextStroke: outline ? '0.45px #000' : undefined,
-      padding: background === 'transparent' ? '0 2px' : '1px 7px',
-      borderRadius: background === 'transparent' ? 0 : 5,
+      WebkitTextStroke: outlined ? '0.55px rgba(0,0,0,.95)' : '0.25px rgba(0,0,0,.65)',
+      padding: subStyle === 'broadcast' ? '1px 8px' : subStyle === 'box' ? '1px 7px' : background === 'transparent' ? '0 2px' : '1px 7px',
+      borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 8 : background === 'transparent' ? 0 : 5,
       unicodeBidi: 'plaintext',
     };
-  }, [subBg, subColor, subStyle]);
+  }, [subBg, subColor, subStyle, subFont]);
 
   const cueCss = useMemo(() => {
     const ink = /^#[0-9a-f]{3,8}$/i.test(subColor) ? subColor : '#fff';
-    const background = subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent';
-    const shadow = subStyle === 'official'
-      ? '0 0 1px #000, 0 0 2px #000, 1px 0 1px #000, -1px 0 1px #000, 0 1px 1px #000, 0 -1px 1px #000'
-      : subStyle === 'outline'
-        ? '0 1px 3px #000, 1px 0 2px #000, -1px 0 2px #000, 0 -1px 2px #000'
-        : subStyle === 'clean'
-          ? '0 1px 2px rgba(0,0,0,.75)'
-          : '0 1px 2px rgba(0,0,0,.9)';
-    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:Cairo,'Noto Sans Arabic','Noto Naskh Arabic',sans-serif;font-weight:${subStyle === 'official' ? 800 : 700};line-height:1.28;text-shadow:${shadow}}`;
-  }, [subBg, subColor, subStyle, subPx]);
+    const plate = subStyle === 'broadcast' ? Math.max(subBg, 0.46) : subStyle === 'box' ? Math.max(subBg, 0.72) : subBg;
+    const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
+    const shadow = subStyle === 'clean'
+      ? '0 1px 3px rgba(0,0,0,.8)'
+      : '0 1px 2px rgba(0,0,0,.98), 0 0 4px rgba(0,0,0,.9), 1px 0 2px rgba(0,0,0,.9), -1px 0 2px rgba(0,0,0,.9)';
+    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:${shadow}}`;
+  }, [subBg, subColor, subStyle, subPx, subFont]);
 
   useEffect(() => {
     if (activeSub !== 'off') lastSubRef.current = activeSub;
@@ -1129,7 +1170,7 @@ export default function VideoPlayer({
       return;
     }
     lastTap.current = { t: now, side: g.side };
-    if (showUi && playing) setShowUi(false); else touchUi();
+    if (showUi) setShowUi(false); else touchUi();
   };
 
   const cancelSurface = () => {
@@ -1354,6 +1395,11 @@ export default function VideoPlayer({
                 className="absolute inset-0 w-full h-full object-cover opacity-20 blur-2xl scale-110 pointer-events-none" />
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-black/45 pointer-events-none" />
+            {failure.kind === 'none' && onOpenSource && (
+              <button type="button" onClick={() => onOpenSource(episode)}
+                aria-label={lang === 'en' ? 'Play episode' : 'تشغيل الحلقة'}
+                className="absolute inset-0 z-20 cursor-pointer" />
+            )}
             <span className={`relative rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035] border border-white/10' : 'w-16 h-16'}`}
               style={failure.kind === 'none' ? undefined : { background: `${ACCENT}1f` }}>
               {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} />
@@ -1375,31 +1421,33 @@ export default function VideoPlayer({
                     : unavailableMessage || (officialUrl ? t('videoPlayer.officialOnly') : t('videoPlayer.notAvailableYet'))}
                 </p>
                 <p className="text-[10px] text-white/35">{animeTitle} • {t('videoPlayer.episodeNumber', { n: episode })}</p>
-                <ErrorDetails
-                  details={failure.details || failure.message}
-                  context={{ source: 'VideoPlayer', workId: malId, episode, sourceLabel: videoUrl?.sourceLabel || '' }}
-                  compact
-                  className="mt-1"
-                />
-                {onOpenSource && (
+                {failure.kind !== 'none' && (
+                  <ErrorDetails
+                    details={failure.details || failure.message}
+                    context={{ source: 'VideoPlayer', workId: malId, episode, sourceLabel: videoUrl?.sourceLabel || '' }}
+                    compact
+                    className="mt-1"
+                  />
+                )}
+                {failure.kind !== 'none' && onOpenSource && (
                   <button onClick={() => onOpenSource(episode)}
                     className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-black mt-1 active:scale-95 transition-transform"
                     style={{ background: `linear-gradient(135deg, #ff4057, #b30d29)`, boxShadow: '0 10px 24px -12px rgba(220,20,60,.9)' }}>
                     <Play size={13} fill="currentColor" /> {lang === 'en' ? 'Watch in app (Anime4up)' : 'مشاهدة داخل التطبيق (Anime4up)'}
                   </button>
                 )}
-                {officialUrl && (
+                {failure.kind !== 'none' && officialUrl && (
                   <a href={officialUrl} target="_blank" rel="noopener noreferrer"
                     className="flex items-center gap-2 px-4 py-2 rounded-xl text-white/80 text-[11px] font-bold mt-1 bg-white/10 border border-white/10">
                     <ExternalLink size={13} /> {t('videoPlayer.watchOnOfficial', { platform: officialLabel || t('videoPlayer.officialPlatform') })}
                   </a>
                 )}
-                {!onOpenSource && !officialUrl && onNotify && (
+                {failure.kind !== 'none' && !onOpenSource && !officialUrl && onNotify && (
                   <button onClick={() => onNotify(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
                     <Bell size={13} /> {t('videoPlayer.notifyMe')}
                   </button>
                 )}
-                {trailer?.site === 'youtube' && trailer?.id && (
+                {failure.kind !== 'none' && trailer?.site === 'youtube' && trailer?.id && (
                   <button onClick={openTrailer} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: 'rgba(255,255,255,0.12)' }}>
                     <Play size={13} fill="currentColor" /> {t('videoPlayer.watchOfficialTrailer')}
                   </button>
@@ -1436,7 +1484,7 @@ export default function VideoPlayer({
               <span key={`${c.start}-${i}`} dir="auto" className="whitespace-pre-line text-center leading-snug rounded-md px-2 py-0.5 max-w-[92%]"
                 style={{
                   ...subtitleLook,
-                  fontSize: `${fullscreen || theater ? subPx * 1.25 : subPx}px`,
+                  fontSize: `${Math.round(fullscreen || theater ? subPx * 1.1 : subPx)}px`,
                 }}>
                 {c.text}
               </span>
@@ -1615,7 +1663,7 @@ export default function VideoPlayer({
             </span>
           </IconBtn>
 
-          <div className="flex items-center gap-1.5 min-w-0">
+          <div className="hidden items-center gap-1.5 min-w-0 sm:flex">
             <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0">
               {muted || volume === 0 ? <VolumeX size={20} className="text-white/85" /> : <Volume2 size={20} className="text-white/85" />}
             </IconBtn>
@@ -1634,7 +1682,7 @@ export default function VideoPlayer({
             <button onClick={(e) => { e.stopPropagation(); changeEpisode(nextEp); touchUi(); }}
               onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
               title={t('videoPlayer.middleClickMini')}
-              className="flex h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
+              className="hidden h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:flex sm:px-2">
               <SkipForward size={19} />
               <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.next')}</span>
             </button>
@@ -1937,7 +1985,10 @@ export default function VideoPlayer({
                       <Chip key={style} active={subStyle === style} onClick={() => {
                         setSubStyle(style);
                         setPref('zord_sub_style', style);
-                        if (style === 'official') {
+                        if (style === 'broadcast') {
+                          setSubColor('#ffffff'); setPref('zord_sub_color', '#ffffff');
+                          setSubBg(0.55); setPref('zord_sub_bg_opacity', 0.55); setPref('zord_sub_bg', true);
+                        } else if (style === 'official') {
                           setSubColor('#ffffff'); setPref('zord_sub_color', '#ffffff');
                           setSubBg(0); setPref('zord_sub_bg_opacity', 0); setPref('zord_sub_bg', false);
                         } else if (style === 'outline') {
@@ -1951,6 +2002,20 @@ export default function VideoPlayer({
                     ))}
                   </div>
                   <p className="mt-1 text-[9.5px] leading-relaxed text-white/30">{t('videoPlayer.styleHint')}</p>
+                </div>
+                <div>
+                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleFont')}</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {[
+                      ['tajawal', lang === 'ar' ? 'طجوال (واضح)' : 'Tajawal (clear)'],
+                      ['cairo', 'Cairo'],
+                      ['kufi', lang === 'ar' ? 'كوفي' : 'Kufi'],
+                      ['naskh', lang === 'ar' ? 'نسخ' : 'Naskh'],
+                      ['system', lang === 'ar' ? 'خط النظام' : 'System'],
+                    ].map(([id, label]) => (
+                      <Chip key={id} active={subFont === id} onClick={() => { setSubFont(id); setPref('zord_sub_font', id); }}>{label}</Chip>
+                    ))}
+                  </div>
                 </div>
                 <div>
                   <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.fontSize')}</p>

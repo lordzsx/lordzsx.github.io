@@ -4,7 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   X, ChevronLeft, Flame, Shield, Users, Info, LogOut, Film,
-  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper, Sparkles,
+  Settings as SettingsIcon, Languages, Heart, Bell, Newspaper, Sparkles, History,
 } from 'lucide-react';
 import { canAccessAdmin } from '@/lib/auditLog';
 import { base44 } from '@/api/base44Client';
@@ -28,6 +28,7 @@ const GROUPS = [
   {
     titleKey: 'drawer.group.library',
     items: [
+      { path: '/history', icon: History, labelKey: 'drawer.nav.history', subKey: 'drawer.nav.history.sub' },
       { path: '/favorites', icon: Heart, labelKey: 'drawer.nav.favorites', subKey: 'drawer.nav.favorites.sub' },
     ],
   },

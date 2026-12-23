@@ -72,10 +72,10 @@ export default function Characters() {
 
       <AnimatePresence>
         {modalOpen && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end lg:items-center justify-center">
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModalOpen(false)} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} className="relative w-full lg:max-w-md glass-heavy rounded-t-2xl lg:rounded-2xl p-6">
-              <div className="lg:hidden w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
+            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} className="relative w-full sm:max-w-md glass-heavy rounded-t-3xl sm:rounded-2xl p-6">
+              <div className="sm:hidden w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold">إضافة شخصية</h2>
                 <button onClick={() => setModalOpen(false)} className="w-10 h-10 rounded-full hover:bg-muted/50 flex items-center justify-center"><X size={20} className="text-muted-foreground" /></button>

@@ -717,10 +717,15 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     setCurEp(ep);
     setRequestedEp({ ep, n: Date.now() });
     try {
-      const nextPath = `/watch/${id}/${encodeURIComponent(String(ep))}`;
-      if (window.location.pathname !== nextPath) {
-        if (immersive) window.history.replaceState(window.history.state, '', nextPath);
-        else navigate(nextPath);
+      if (immersive) {
+        const nextPath = `/watch/${id}/${encodeURIComponent(String(ep))}`;
+        if (window.location.pathname !== nextPath) window.history.replaceState(window.history.state, '', nextPath);
+      } else {
+        // Stay on the work page: the episode opens in the inline player. The
+        // query keeps a reload on the same episode without a full-screen route.
+        const url = new URL(window.location.href);
+        url.searchParams.set('ep', String(ep));
+        window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
       }
       ensureContinue({
         type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
@@ -751,6 +756,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   useEffect(() => {
     if (!sourceOpen) exitPlayerFullscreen();
   }, [sourceOpen]);
+
+  // The inline player only lives in the anime Episodes tab. Leaving the tab
+  // must stop playback instead of falling back to the full-screen overlay.
+  useEffect(() => {
+    if (!immersive && activeTab !== 'episodes' && sourceOpen) setSourceOpen(null);
+  }, [activeTab, immersive, sourceOpen]);
 
   useEffect(() => {
     if (!deepEpisode || deepEpisodeOpened.current) return;
@@ -1289,10 +1300,44 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const chapterTitle = currentChapter
     ? `${getDisplayTitle(titleItem)} • ${t('animeDetail.chapterWord')} ${currentChapter.chapter || currentChapterIdx + 1}${currentChapter.title ? ' — ' + currentChapter.title : ''}`
     : '';
-  const desktopEpisodes = activeTab === 'episodes' && isAnime;
+  const handleSourceComplete = (unit, number) => {
+    if (number == null || number === '') return;
+    setMark(unit, id, number, true);
+    finishItem(unit, id, number);
+    if (unit !== 'anime' || !isAnime) return;
+    const n = Number(number);
+    const lastReleased = Math.max(1, Number(airedCount) || Number(episodeTotal) || 1);
+    if (n < lastReleased) {
+      // The primary detail button must point at N+1 after the end card
+      // (and after a reload), not back at the episode just finished.
+      saveContinue({
+        type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
+        imageUrl: getBestImage(item?.images), unit: 'episode', number: n + 1, time: 0,
+        duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
+        episodesTotal: episodeTotal || undefined,
+      });
+      return;
+    }
+    // Airing shows have a last *released* episode but are not complete.
+    if (!workFinished) return;
+    const existing = getSection('anime').find(i => String(i.malId) === String(id));
+    if (existing) updateItem('anime', existing.id, { status: 'مكتمل' });
+    else if (item) {
+      addItem('anime', {
+        title: getDisplayTitle(item), type: item.type || 'تلفاز', score: item.score || null,
+        imageUrl: getBestImage(item.images), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
+        rating: item.rating || null, isAdult: isAdultWork(item), status: 'مكتمل', notes: '',
+        episodes: episodeTotal || item.episodes || null, malId: String(id), airingStatus: item.status || null,
+        releaseDate: item.aired?.from || null,
+      });
+    }
+  };
+
+  const hasOpenSource = !!(sourceOpen && (sourceOpen.sources?.length || sourceOpen.source));
+  const inlinePlayer = !immersive && isAnime && activeTab === 'episodes' && hasOpenSource;
 
   return (
-    <div className={`min-h-dvh pb-28 lg:pb-10 ${desktopEpisodes ? 'lg:h-dvh lg:overflow-hidden lg:pb-0' : ''}`}>
+    <div className="min-h-dvh pb-28 lg:pb-10">
       <button
         onClick={async () => {
           if (!item) return;
@@ -1300,7 +1345,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
         }}
         aria-label={t('animeDetail.aria.share')}
-        className={`fixed left-4 z-50 p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`}
+        className="fixed left-4 z-50 p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
@@ -1311,7 +1356,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
         }}
         aria-label={t('animeDetail.back')}
-        className={`fixed right-4 z-[75] p-2 ${desktopEpisodes ? 'lg:hidden' : ''}`}
+        className="fixed right-4 z-[75] p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
@@ -1651,8 +1696,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         {activeTab === 'episodes' && isAnime && (() => {
           const aired = airedCount;
           return (
-            <div className={`mb-8 lg:fixed lg:inset-0 lg:z-[130] lg:mb-0 lg:flex lg:h-dvh lg:overflow-hidden lg:bg-background ${dir === 'rtl' ? 'lg:flex-row' : 'lg:flex-row-reverse'}`} dir={dir}>
-              <aside className="lg:h-full lg:min-h-0 lg:w-[350px] lg:flex-shrink-0 lg:overflow-hidden lg:px-3 lg:py-3 xl:w-[360px]">
+            <div className="mb-8 flex flex-col gap-4 lg:grid lg:grid-cols-[350px_minmax(0,1fr)] lg:items-start xl:grid-cols-[370px_minmax(0,1fr)]" dir={dir}>
+              <aside className="order-2 min-w-0 lg:order-none lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:overflow-hidden">
                 <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} total={episodeTotal} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                   sidebar
                   onPlay={openEpisode}
@@ -1662,8 +1707,43 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   sourceLoading={sourceLoading} sourceStatus={sourceStatus}
                   onRetrySources={() => { sourceCatalogCache.delete(`anime:${id}`); setSourceRetryKey(k => k + 1); }} />
               </aside>
-              <div id="zord-player-anchor" className="lg:relative lg:z-30 lg:h-full lg:min-w-0 lg:flex-1 lg:overflow-hidden lg:px-3 lg:py-3">
-                <div className="lg:h-full lg:min-h-0">
+              <div id="zord-player-anchor" className="order-1 min-w-0 lg:order-none lg:sticky lg:top-4 lg:h-[clamp(360px,calc(100dvh-500px),720px)] lg:min-h-[420px] lg:overflow-hidden lg:rounded-3xl">
+                <div className="h-full min-h-0">
+                {inlinePlayer && sourceOpen ? (
+                  <Suspense fallback={<PlayerFallback />}>
+                    <OverlayBoundary resetKey={`inline:${id}:${sourceOpen.target}:${sourceOpen.chapterUrl || ''}`} onClose={() => setSourceOpen(null)}>
+                    <SmartSource
+                      key={`inline:${id}:${sourceOpen.target}:${sourceOpen.chapterUrl || ''}`}
+                      open
+                      auto
+                      embedded
+                      source={sourceOpen.source}
+                      sources={sourceOpen.sources || (sourceOpen.source ? [sourceOpen.source] : [])}
+                      target={sourceOpen.target}
+                      chapterUrl={sourceOpen.chapterUrl}
+                      chapters={sourceOpen.chapters || []}
+                      kind="anime"
+                      preferLang={chLang}
+                      title={getDisplayTitle(titleItem)}
+                      titles={sourceTitles}
+                      officialLinks={officialLinks}
+                      malId={String(id)}
+                      imageUrl={image}
+                      episodeDuration={item.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60}
+                      episodeTotal={airedCount}
+                      episodeAired={airedCount}
+                      episodeTitlesMap={episodeTitles(bundle)}
+                      episodeLabelsMap={episodeLabels}
+                      episodeAvailability={episodeAvailability.byNumber}
+                      posterUrl={image}
+                      onEpisodeNavigate={(n) => openEpisode(n)}
+                      onComplete={handleSourceComplete}
+                      onLangChange={changeChapterLang}
+                      onClose={() => setSourceOpen(null)}
+                    />
+                    </OverlayBoundary>
+                  </Suspense>
+                ) : (
                 <Suspense fallback={<PlayerFallback />}>
                 <VideoPlayer
                   malId={String(id)}
@@ -1682,6 +1762,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   onBack={() => setActiveTab('overview')}
                 />
                 </Suspense>
+                )}
                 </div>
               </div>
             </div>
@@ -1764,7 +1845,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
-      {sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
+      {!inlinePlayer && sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
         <Suspense fallback={<OverlayFallback onClose={() => {
           setSourceOpen(null);
           if (immersive) navigate(detailPath, { replace: true });
@@ -1796,38 +1877,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           episodeAvailability={episodeAvailability.byNumber}
           posterUrl={image}
           onEpisodeNavigate={(n) => openEpisode(n)}
-          onComplete={(unit, number) => {
-            if (number == null || number === '') return;
-            setMark(unit, id, number, true);
-            finishItem(unit, id, number);
-            if (unit !== 'anime' || !isAnime) return;
-            const n = Number(number);
-            const lastReleased = Math.max(1, Number(airedCount) || Number(episodeTotal) || 1);
-            if (n < lastReleased) {
-              // The primary detail button must point at N+1 after the end card
-              // (and after a reload), not back at the episode just finished.
-              saveContinue({
-                type: 'anime', malId: String(id), title: getDisplayTitle(item || {}),
-                imageUrl: getBestImage(item?.images), unit: 'episode', number: n + 1, time: 0,
-                duration: item?.duration ? (parseInt(item.duration, 10) || 24) * 60 : 24 * 60,
-                episodesTotal: episodeTotal || undefined,
-              });
-              return;
-            }
-            // Airing shows have a last *released* episode but are not complete.
-            if (!workFinished) return;
-            const existing = getSection('anime').find(i => String(i.malId) === String(id));
-            if (existing) updateItem('anime', existing.id, { status: 'مكتمل' });
-            else if (item) {
-              addItem('anime', {
-                title: getDisplayTitle(item), type: item.type || 'تلفاز', score: item.score || null,
-                imageUrl: getBestImage(item.images), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '',
-                rating: item.rating || null, isAdult: isAdultWork(item), status: 'مكتمل', notes: '',
-                episodes: episodeTotal || item.episodes || null, malId: String(id), airingStatus: item.status || null,
-                releaseDate: item.aired?.from || null,
-              });
-            }
-          }}
+          onComplete={handleSourceComplete}
           onLangChange={changeChapterLang}
           onClose={() => {
             setSourceOpen(null);
@@ -1836,7 +1886,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         />
         </OverlayBoundary>
         </Suspense>
-      ) : sourceOpen ? (
+      ) : !inlinePlayer && sourceOpen ? (
         <PlaybackUnavailable
           kind={isAnime ? 'anime' : 'manga'}
           title={getDisplayTitle(titleItem)}

@@ -28,6 +28,10 @@ import { collectSearchTitles, normalizeForSearch } from './titleSystem';
 
 const JIKAN_LIMIT = 25;   // Jikan's max per page
 const ANILIST_LIMIT = 50; // AniList can return up to 50 per page
+const RESULT_TTL_MS = 5 * 60 * 1000;
+// Reopening the search sheet or switching Anime/Manga tabs must not spend the
+// provider rate limit on the same query again.
+const resultCache = new Map();
 
 /**
  * @param {string} query
@@ -41,6 +45,9 @@ const ANILIST_LIMIT = 50; // AniList can return up to 50 per page
 export async function searchCatalog(query, type, { limit = JIKAN_LIMIT, extraJikanQuery = '' } = {}) {
   const raw = String(query || '').trim();
   if (!raw) return [];
+  const cacheKey = `${type}|${limit}|${extraJikanQuery}|${raw.toLowerCase()}`;
+  const cached = resultCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < RESULT_TTL_MS) return cached.items;
   const q = expandSearchTerm(raw) || raw;
   // A stalled provider must not hold the whole search sheet open: the other
   // two sources usually already have the answer.
@@ -92,7 +99,12 @@ export async function searchCatalog(query, type, { limit = JIKAN_LIMIT, extraJik
     merged.set(workId, { ...it, workId });
     for (const t of titles) if (!titleOwner.has(t)) titleOwner.set(t, workId);
   }
-  return refineSearchResults(raw, [...merged.values()]).slice(0, limit);
+  const out = refineSearchResults(raw, [...merged.values()]).slice(0, limit);
+  if (out.length) {
+    if (resultCache.size >= 80) resultCache.delete(resultCache.keys().next().value);
+    resultCache.set(cacheKey, { ts: Date.now(), items: out });
+  }
+  return out;
 }
 
 /**
@@ -131,10 +143,17 @@ export async function searchCatalogBoth(query, opts = {}) {
   if (animeR.status === 'rejected' && mangaR.status === 'rejected') {
     throw new Error('searchCatalogBoth: both anime and manga search unreachable');
   }
-  return {
-    anime: animeR.status === 'fulfilled' ? animeR.value : [],
-    manga: mangaR.status === 'fulfilled' ? mangaR.value : [],
-  };
+  let anime = animeR.status === 'fulfilled' ? animeR.value : [];
+  let manga = mangaR.status === 'fulfilled' ? mangaR.value : [];
+  // One provider being rate-limited for a single type is common (AniList
+  // answers the manga query but throttles the anime one in the same burst).
+  // If exactly one side came back empty, give that side one clean retry.
+  if (!anime.length && manga.length) {
+    anime = await searchCatalog(query, 'anime', opts).catch(() => []);
+  } else if (!manga.length && anime.length) {
+    manga = await searchCatalog(query, 'manga', opts).catch(() => []);
+  }
+  return { anime, manga };
 }
 
 /**

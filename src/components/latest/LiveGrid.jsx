@@ -138,7 +138,10 @@ export default function LiveGrid({
       setErrorDetail('');
       setRefreshError(false);
       setLastUpdated(new Date());
-      if (cacheKey) writeFeed(cacheKey, fresh);
+      // Never replace a good cached feed with an empty response. A blocked
+      // MangaDex window or a slow Comix fallback must not turn Latest into
+      // "no new chapters" until the next successful refresh.
+      if (cacheKey && fresh.length) writeFeed(cacheKey, fresh);
       return true;
     } catch (err) {
       // Never throw away cards that are already on screen: a background

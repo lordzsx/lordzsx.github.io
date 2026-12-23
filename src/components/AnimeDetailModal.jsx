@@ -25,6 +25,7 @@ export default function AnimeDetailModal({ item, onClose }) {
   useLibraryVersion();
   const [added, setAdded] = useState(null);
   const [favDone, setFavDone] = useState(false);
+  useBodyScrollLock(!!item);
 
   if (!item) return null;
 
@@ -77,7 +78,7 @@ export default function AnimeDetailModal({ item, onClose }) {
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-50 flex items-end lg:items-center justify-center"
+        className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
       >
         <motion.div
           initial={{ opacity: 0 }}
@@ -92,7 +93,7 @@ export default function AnimeDetailModal({ item, onClose }) {
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
           transition={{ type: 'spring', damping: 28, stiffness: 300 }}
-          className="relative w-full lg:max-w-2xl max-h-[92vh] overflow-y-auto glass-heavy rounded-t-3xl lg:rounded-2xl"
+          className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto overscroll-contain glass-heavy rounded-t-3xl sm:rounded-2xl"
         >
           {/* Hero image */}
           <div className="relative h-52 lg:h-64 overflow-hidden rounded-t-3xl lg:rounded-t-2xl">

@@ -35,9 +35,11 @@ export function useScrollRestoration(key) {
     let routeKey = '';
     if (typeof window !== 'undefined') {
       const url = new URL(window.location.href);
-      // The update flow reloads with ?v=<build>; it must still resolve the
-      // position saved under the normal URL.
+      // Build/version and episode query params must not split one page's
+      // saved position into several keys.
       url.searchParams.delete('v');
+      url.searchParams.delete('ep');
+      url.searchParams.delete('chapter');
       routeKey = `${url.pathname}${url.search}`;
     }
     const storageKey = `${PREFIX}${key}:${routeKey}`;
@@ -63,7 +65,8 @@ export function useScrollRestoration(key) {
         timer = null;
       }
     };
-    // A real gesture always wins over a pending restore.
+    // Only a real scroll gesture may cancel restoration. A tap on the splash,
+    // a link, or the browser chrome must not throw the reader back to the top.
     const onGesture = () => stopRestoring();
 
     if (restoring) {
@@ -82,8 +85,7 @@ export function useScrollRestoration(key) {
       apply();
       window.addEventListener('load', apply);
       window.addEventListener('wheel', onGesture, { passive: true });
-      window.addEventListener('touchstart', onGesture, { passive: true });
-      window.addEventListener('pointerdown', onGesture, { passive: true });
+      window.addEventListener('touchmove', onGesture, { passive: true });
       window.addEventListener('keydown', onGesture);
     }
 
@@ -117,8 +119,7 @@ export function useScrollRestoration(key) {
       if (saveTimer) clearTimeout(saveTimer);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('wheel', onGesture);
-      window.removeEventListener('touchstart', onGesture);
-      window.removeEventListener('pointerdown', onGesture);
+      window.removeEventListener('touchmove', onGesture);
       window.removeEventListener('keydown', onGesture);
       if (apply) window.removeEventListener('load', apply);
       window.removeEventListener('pagehide', saveNow);

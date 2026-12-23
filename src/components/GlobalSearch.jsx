@@ -146,7 +146,7 @@ export default function GlobalSearch({ open, onClose }) {
     if (!query.trim()) return;
     rememberSearch(query);
     onClose();
-    navigate(`/discover?q=${encodeURIComponent(query.trim())}`);
+    navigate(`/search?q=${encodeURIComponent(query.trim())}`);
   };
 
   // Fix for mobile: blur input before closing to release keyboard lock.
@@ -283,7 +283,7 @@ export default function GlobalSearch({ open, onClose }) {
                         ))}
                       </div>
                       <button
-                        onClick={() => goTo(`/discover?type=anime&q=${encodeURIComponent(query.trim())}`)}
+                        onClick={() => goTo(`/search?type=anime&q=${encodeURIComponent(query.trim())}`)}
                         className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-primary border border-primary/20 bg-primary/5 active:scale-[0.99]"
                       >
                         {t('search.viewAllAnime')}
@@ -305,7 +305,7 @@ export default function GlobalSearch({ open, onClose }) {
                         ))}
                       </div>
                       <button
-                        onClick={() => goTo(`/discover?type=manga&q=${encodeURIComponent(query.trim())}`)}
+                        onClick={() => goTo(`/search?type=manga&q=${encodeURIComponent(query.trim())}`)}
                         className="mt-1 w-full py-2 rounded-xl text-[11px] font-bold text-blue-400 border border-blue-400/20 bg-blue-400/5 active:scale-[0.99]"
                       >
                         {t('search.viewAllManga')}

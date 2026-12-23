@@ -99,7 +99,7 @@ export default function SearchPopover({ open, onClose }) {
   const goToDiscover = () => {
     const q = query.trim();
     onClose();
-    navigate(`/discover?focus=search${q ? `&q=${encodeURIComponent(q)}` : ''}`);
+    navigate(`/search${q ? `?q=${encodeURIComponent(q)}` : ''}`);
   };
 
   const openResult = (type, id) => {
@@ -167,7 +167,7 @@ export default function SearchPopover({ open, onClose }) {
               </button>
             </form>
 
-            <div className="max-h-[min(58vh,430px)] overflow-y-auto overscroll-contain p-2">
+            <div className="max-h-[min(68vh,520px)] overflow-y-auto overscroll-contain p-2">
               {!query.trim() ? (
                 <div className="p-2">
                   <p className="mb-2 px-1 text-[9.5px] font-black uppercase tracking-wider text-white/30">
@@ -181,7 +181,11 @@ export default function SearchPopover({ open, onClose }) {
                       </button>
                     ))}
                   </div>
-                  <p className="mt-4 px-1 text-[10px] leading-relaxed text-white/30">
+                  <button type="button" onClick={goToDiscover}
+                    className="mt-4 flex w-full items-center justify-center gap-1.5 rounded-xl border border-primary/25 bg-primary/10 px-3 py-2 text-[11px] font-black text-primary active:scale-[0.99]">
+                    <Search size={13} /> {lang === 'en' ? 'Open full search' : 'فتح البحث الكامل'}
+                  </button>
+                  <p className="mt-3 px-1 text-[10px] leading-relaxed text-white/30">
                     {lang === 'en'
                       ? 'Press Enter with an empty field to open Discover with the search field focused.'
                       : 'اضغط Enter بدون كتابة لفتح صفحة استكشف مع تفعيل حقل البحث.'}

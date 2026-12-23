@@ -13,9 +13,9 @@ export * from './releaseLabelsCore.js';
 
 /**
  * Season number for an anime. Uses an explicit "Season N" in the title first;
- * otherwise walks the PREQUEL chain (max 12 hops, cached by getWorkBundle) so
- * season 3 is not mislabeled as season 2 just because its immediate prequel
- * title has no season marker.
+ * otherwise walks the PREQUEL chain (max 12 hops, cached by getWorkBundle) to
+ * find the nearest explicitly numbered season. Returns null when no season is
+ * named anywhere, because guessing from hop count produces wrong labels.
  */
 export async function resolveSeasonNumber(bundle) {
   if (!bundle) return null;
@@ -45,5 +45,8 @@ export async function resolveSeasonNumber(bundle) {
     if (!cur) break;
     count += 1;
   }
-  return count ? count + 1 : null;
+  // No explicit season number anywhere in the prequel chain. Returning the
+  // hop count here produced confident but wrong labels ("Season 3 finale" on
+  // a 1000-episode ongoing show), so unknown is the only safe answer.
+  return null;
 }

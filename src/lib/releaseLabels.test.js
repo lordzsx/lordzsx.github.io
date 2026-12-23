@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  labelFromTitle, labelForRelease, buildChapterLabels, seasonNumberFromTitles,
+  labelFromTitle, labelForRelease, buildChapterLabels, buildEpisodeLabels, seasonNumberFromTitles,
 } from './releaseLabelsCore.js';
 
 test('chapter 0 is the prologue, and a trailer title wins over numbering', () => {
@@ -27,6 +27,22 @@ test('episode finale: sequel means season finale, finished means series finale',
   assert.equal(labelForRelease({
     unit: 'episode', number: 11, total: 12, status: 'FINISHED',
   }), null);
+});
+
+test('a confirmed next episode prevents a false finale label', () => {
+  assert.equal(labelForRelease({
+    unit: 'episode', number: 1180, total: 1180, status: 'RELEASING', stillAiring: true,
+  }), null);
+  const labels = buildEpisodeLabels({
+    total: 1180, status: 'RELEASING', seasonNumber: 3, hasSequel: true, stillAiring: true,
+  });
+  assert.equal(labels[1180], undefined);
+});
+
+test('an announced last episode still gets a finale label when the show has ended', () => {
+  const labels = buildEpisodeLabels({ total: 12, status: 'FINISHED' });
+  assert.equal(labels[12].key, 'seriesFinale');
+  assert.equal(labels[11], undefined);
 });
 
 test('manga finale is only emitted for the last known chapter', () => {

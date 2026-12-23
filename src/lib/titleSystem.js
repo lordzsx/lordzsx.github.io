@@ -54,6 +54,8 @@ const POPULAR_TITLE_OVERRIDES = {
   'housekeeper is the magic emperor': 'Magic Emperor',
   'demon king steward': 'Magic Emperor',
   'demonic emperor': 'Magic Emperor',
+  'the great wizard returns after 4000 years': 'The Great Mage Returns After 4000 Years',
+  'return of the blossoming blade': 'Return of the Mount Hua Sect',
 };
 
 const normalizeTitleKey = (s = '') => String(s)
@@ -65,9 +67,13 @@ const normalizeTitleKey = (s = '') => String(s)
   .trim();
 
 function isAsianComic(item = {}) {
-  const kind = String(item.type || '').toLowerCase();
-  const country = String(item.countryOfOrigin || item._country || '').toUpperCase();
-  return kind === 'manhwa' || kind === 'manhua' || ['KR', 'CN', 'TW'].includes(country);
+  const kind = String(item.type || item.format || '').toLowerCase();
+  const country = String(item.countryOfOrigin || item._country || item.country || '').toUpperCase();
+  const language = String(item.originalLanguage || item.originLanguage || '').toLowerCase();
+  return kind === 'manhwa' || kind === 'manhua'
+    || /مانهوا|مانهوا|مانجا كورية|مانجا صينية|كورية|صينية/.test(kind)
+    || ['KR', 'CN', 'TW', 'HK'].includes(country)
+    || ['ko', 'zh', 'zh-hk'].includes(language);
 }
 
 /** Latin-script title (English/Romaji), never a CJK/Hangul native title. */

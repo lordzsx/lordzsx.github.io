@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
 import { getFranchise, franchiseKey } from '@/lib/anilistWork';
@@ -156,6 +157,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   const [list, setList] = useState(null);
   const [sel, setSel] = useState(new Set());
   const [busy, setBusy] = useState(false);
+  useBodyScrollLock(!!list);
 
   useEffect(() => {
     let on = true;

@@ -69,7 +69,7 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-50 flex items-end lg:items-center justify-center"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           {/* Backdrop */}
           <motion.div
@@ -86,10 +86,10 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0 }}
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-            className="relative w-full lg:max-w-lg max-h-[90vh] overflow-y-auto glass-heavy rounded-t-2xl lg:rounded-2xl p-6"
+            className="relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto glass-heavy rounded-t-3xl sm:rounded-2xl p-6"
           >
             {/* Handle bar (mobile) */}
-            <div className="lg:hidden w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
+            <div className="sm:hidden w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
 
             <div className="flex items-center justify-between mb-6">
               <h2 className="text-lg font-bold text-foreground">

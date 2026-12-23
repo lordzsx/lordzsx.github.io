@@ -70,10 +70,15 @@ export function labelFromTitle(title) {
   return null;
 }
 
-/** True when AniList lists a sequel (any non-music format) for this work. */
+/** True when AniList lists a real continuation (not a movie/OVA) for this work. */
+const SEQUEL_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA', 'MANGA', 'NOVEL', 'ONE_SHOT']);
+
 export function hasSequelRelation(bundle) {
+  // A sequel movie or a bonus OVA is not the next season. Ignoring those
+  // stops a still-running TV anime from showing "Season finale" on every
+  // newly aired episode.
   return (bundle?.relations?.edges || []).some(
-    (e) => e?.relationType === 'SEQUEL' && e?.node && e.node.format !== 'MUSIC',
+    (e) => e?.relationType === 'SEQUEL' && e?.node && SEQUEL_FORMATS.has(e.node.format),
   );
 }
 
@@ -90,13 +95,17 @@ const RELEASING_RE = /releasing|airing|publishing|مستمر|يعرض|ينشر/i
  * @param {string} [p.status]
  * @param {number|null} [p.seasonNumber]
  * @param {boolean} [p.hasSequel]
+ * @param {boolean} [p.stillAiring] the provider has a confirmed next episode
  */
-export function labelForRelease({ unit = 'chapter', number, title = '', total = 0, status = '', seasonNumber = null, hasSequel = false }) {
+export function labelForRelease({ unit = 'chapter', number, title = '', total = 0, status = '', seasonNumber = null, hasSequel = false, stillAiring = false }) {
   const n = Number(number);
   const byTitle = labelFromTitle(title);
   if (byTitle) return byTitle;
 
   if (!Number.isFinite(n)) return null;
+  // A confirmed next episode means the current last episode is not a finale,
+  // even if `total` happens to equal the number aired so far.
+  if (stillAiring) return null;
   if (n === 0) {
     return unit === 'chapter'
       ? { key: 'prologue', tone: 'prologue', ar: 'مقدمة', en: 'Prologue' }
@@ -150,13 +159,13 @@ export function buildChapterLabels({ chapters = [], total = 0, status = '', hasS
 }
 
 /** Object keyed by episode number → label object. */
-export function buildEpisodeLabels({ total = 0, status = '', seasonNumber = null, hasSequel = false, titles = {} }) {
+export function buildEpisodeLabels({ total = 0, status = '', seasonNumber = null, hasSequel = false, titles = {}, stillAiring = false }) {
   const out = {};
   const last = Number(total) || 0;
   for (let n = 1; n <= last; n += 1) {
     const label = labelForRelease({
       unit: 'episode', number: n, title: titles?.[n]?.title || '',
-      total: last, status, seasonNumber, hasSequel,
+      total: last, status, seasonNumber, hasSequel, stillAiring,
     });
     if (label) out[n] = label;
   }

@@ -449,13 +449,16 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const epMeta = useMemo(() => (!isManga ? episodeTitles(bundle) : {}), [isManga, bundle]);
   const episodeLabels = useMemo(() => (!isManga
     ? buildEpisodeLabels({
-      total: epAired || bundle?.episodes || 0,
+      // Use the announced episode count, never the count aired so far:
+      // otherwise a currently airing episode 5/12 looks like a finale.
+      total: Number(bundle?.episodes) || 0,
       status: bundle?.status || '',
       seasonNumber,
       hasSequel: hasSequelRelation(bundle),
       titles: epMeta,
+      stillAiring: !!bundle?.nextAiringEpisode?.episode,
     })
-    : {}), [isManga, epAired, bundle, epMeta, seasonNumber]);
+    : {}), [isManga, bundle, epMeta, seasonNumber]);
 
   const openAnimeEpisode = useCallback((n) => {
     const meta = epMeta[n] || {};

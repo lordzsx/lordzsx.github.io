@@ -9,9 +9,9 @@ import { useLang } from '../lib/i18n';
  * between the two neon rules and LOADING... underneath — the same layout as
  * the supplied brand artwork, but driven by real boot progress.
  */
-const MIN_MS = 480;      // never flash by too fast
-const MAX_MS = 1800;     // normal finish target once the page is ready
-const HARD_MAX_MS = 5200; // slow network: keep the ring alive, never hang forever
+const MIN_MS = 340;      // never flash by too fast, but never delay a ready app
+const MAX_MS = 1450;     // normal finish target once the page is ready
+const HARD_MAX_MS = 4500; // slow network: keep the ring alive, never hang forever
 
 export default function SplashScreen({ ready = false, onDone }) {
   const { t, dir, lang } = useLang();
@@ -43,7 +43,7 @@ export default function SplashScreen({ ready = false, onDone }) {
       if (display !== shownRef.current) { shownRef.current = display; setPct(display); }
       if (pctRef.current >= 99.5 && canFinish) {
         if (shownRef.current !== 100) { shownRef.current = 100; setPct(100); }
-        if (!doneRef.current) { doneRef.current = true; setTimeout(() => onDone?.(), 120); }
+        if (!doneRef.current) { doneRef.current = true; setTimeout(() => onDone?.(), 80); }
         return;
       }
       raf = requestAnimationFrame(tick);
@@ -62,7 +62,7 @@ export default function SplashScreen({ ready = false, onDone }) {
   return (
     <motion.div
       initial={{ opacity: 1 }}
-      exit={{ opacity: 0, transition: { duration: 0.28, ease: [0.22, 1, 0.36, 1] } }}
+      exit={{ opacity: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } }}
       className="zord-splash"
       role="status"
       aria-live="polite"
@@ -116,7 +116,7 @@ export default function SplashScreen({ ready = false, onDone }) {
       </div>
 
       <div className="zord-logo-wrap" style={{ position: 'relative', width: 'min(94vw, 440px)', animation: 'zord-splash-in .5s ease-out both' }}>
-        <img decoding="async"
+        <img decoding="async" loading="eager" fetchPriority="high"
           src={logo}
           alt="My Zord"
           width={760}
