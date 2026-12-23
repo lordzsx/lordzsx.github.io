@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Star, CheckCircle2 } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
@@ -8,6 +8,7 @@ import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
 import { movieRuntime } from '@/lib/movieMeta';
+import { resolveWorkStatus } from '@/lib/workStatus';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -23,14 +24,14 @@ export default function PosterCard({
   score,
   topRight,
   topLeft,
-  bottomRight,
+  bottomRight = null,
   isNew = false,
-  newLabel,
+  newLabel = null,
   selected = false,
   selectionMode = false,
   index = 0,
   onClick,
-  onToggle,
+  onToggle = null,
   onLongPress,
   selectItem,
   selectSection,
@@ -63,6 +64,17 @@ export default function PosterCard({
     ? movieRuntime(selectItem.duration, lang)
     : '';
   const autoMovieBadge = isMovieCard ? t('movies.badge') : null;
+  const airingStatus = useMemo(() => resolveWorkStatus({
+    type: cardSection === 'manga' ? 'manga' : 'anime',
+    item: menuItem,
+    bundle: selectItem?.bundle || null,
+  }), [cardSection, menuItem, selectItem?.bundle]);
+  const statusLabel = airingStatus ? t(airingStatus.labelKey) : '';
+  const STATUS_TONE = {
+    ONGOING: '#5eead4', FINISHED: '#d4d4d8', UPCOMING: '#7dd3fc',
+    ON_HIATUS: '#fcd34d', CANCELLED: '#fda4af',
+  };
+  const statusTone = airingStatus ? (STATUS_TONE[airingStatus.code] || '#d4d4d8') : '';
   // A cover whose URL is dead must show the initial, never an empty dark box.
   const [broken, setBroken] = useState(false);
   useEffect(() => { setBroken(false); }, [image]);
@@ -82,7 +94,10 @@ export default function PosterCard({
   const handleClick = (e) => {
     if (selectionMode) onToggle?.();
     else if (globalOn) ms.toggle(selectItem, selectSection);
-    else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
+    else if (e?.shiftKey && selectItem) {
+      // Mouse/keyboard shortcut: Shift+click starts or extends selection.
+      startMultiSelect(selectItem, selectSection);
+    } else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
       e.preventDefault();
       openInNewTab();
     } else onClick?.();
@@ -91,7 +106,10 @@ export default function PosterCard({
   return (
     <div
       className={`group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
-      style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
+      style={{
+        ...(index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : {}),
+        ...(markEntry ? { '--library-tone': markEntry.color } : {}),
+      }}
     >
       <button
         type="button"
@@ -120,10 +138,10 @@ export default function PosterCard({
         className="block w-full text-right active:scale-[0.96] transition-transform duration-100"
       >
         <div
-          className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 border transition-colors ${
-            isSel ? 'border-neon ring-2 ring-neon/60' : 'border-border/40 group-hover:border-neon/40'
+          className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 transition-colors ${
+            isSel ? 'border-2 border-neon ring-2 ring-neon/60' : markEntry ? 'border-2' : 'border border-border/40 group-hover:border-neon/40'
           }`}
-          style={markEntry && !isSel ? { borderColor: `${markEntry.color}99`, boxShadow: `0 0 0 1px ${markEntry.color}55, 0 0 14px ${markEntry.color}22` } : undefined}
+          style={markEntry && !isSel ? { borderColor: markEntry.color, boxShadow: `0 0 0 1px ${markEntry.color}77, 0 0 20px ${markEntry.color}33` } : undefined}
         >
           {image && !broken ? (
             <img
@@ -149,9 +167,20 @@ export default function PosterCard({
             </div>
           ) : null}
 
-          {topRight || autoMovieBadge ? (
-            <div className="absolute top-1.5 right-1.5 rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/80 text-white">
-              {topRight || autoMovieBadge}
+          {(topRight || autoMovieBadge || statusLabel) ? (
+            <div className="absolute top-1.5 right-1.5 flex flex-col items-end gap-1 max-w-[86%]">
+              {(topRight || autoMovieBadge) ? (
+                <div className="rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[9.5px] font-black leading-none bg-black/80 text-white">
+                  {topRight || autoMovieBadge}
+                </div>
+              ) : null}
+              {statusLabel ? (
+                <div className="rounded-md px-1.5 py-0.5 flex items-center gap-1 text-[8.5px] font-black leading-none border backdrop-blur-sm"
+                  style={{ color: statusTone, borderColor: `${statusTone}66`, background: `${statusTone}1f` }}>
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: statusTone }} />
+                  {statusLabel}
+                </div>
+              ) : null}
             </div>
           ) : null}
 
@@ -174,6 +203,25 @@ export default function PosterCard({
             <div className={`absolute top-1.5 left-1.5 w-5 h-5 rounded-full flex items-center justify-center border-2 ${isSel ? 'border-neon bg-neon' : 'border-white/60 bg-black/40'}`}>
               {isSel && <CheckCircle2 size={12} className="text-black" fill="currentColor" />}
             </div>
+          )}
+
+          {selectItem && !selectionMode && !globalOn && (
+            <span
+              role="checkbox"
+              tabIndex={-1}
+              aria-checked={isSel}
+              aria-label={t('multiSelectBar.select') || 'Select'}
+              title={t('multiSelectBar.select') || 'Select'}
+              onPointerDown={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                startMultiSelect(selectItem, selectSection);
+              }}
+              className="absolute left-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/35 bg-black/55 text-transparent opacity-0 backdrop-blur-sm transition-all group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
+            >
+              {isSel && <CheckCircle2 size={13} className="text-neon" fill="currentColor" />}
+            </span>
           )}
 
           {score ? (
@@ -214,7 +262,12 @@ export default function PosterCard({
         </div>
 
         {!overlayTitle && (
-          <div data-card-title className="pt-1.5 px-0.5">
+          <div data-card-title className={`pt-1.5 px-0.5 ${markEntry ? 'mt-1 rounded-b-2xl border px-2 pb-1.5 pt-2' : ''}`}
+            style={markEntry ? {
+              borderColor: `${markEntry.color}55`,
+              borderTopColor: `${markEntry.color}33`,
+              background: `linear-gradient(180deg, ${markEntry.color}18, ${markEntry.color}0a)`,
+            } : undefined}>
             <p className="text-[11.5px] font-bold text-foreground leading-snug line-clamp-2" dir="auto">{label}</p>
             {meta ? <p className="text-[10px] text-muted-foreground/85 mt-0.5 truncate">{meta}</p> : null}
             {autoLatest ? (

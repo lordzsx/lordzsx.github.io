@@ -7,6 +7,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
 import { filterItems, adultGenreIds, canViewAdult } from '../lib/contentFilter';
 import { WHITELIST_VISIBLE_GENRE_IDS } from '../lib/contentRules';
+import { matchesFilter } from '../lib/filterMatch';
 import { jikanList } from '../lib/jikan';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useAppearance, gridColsClass } from '../lib/appearance';
@@ -320,6 +321,21 @@ export default function Discover() {
     return Number.isFinite(s) && s >= parseFloat(filterMinScore);
   }, [filterMinScore]);
 
+  // The `/seasons/{year}/{season}` endpoint cannot take a format/status/genre
+  // query, so the same unified filter is also applied client-side. This keeps
+  // TV / OVA / ONA / special selections honest when a season is active (and
+  // makes search + filters compose the same way as the browse feed).
+  const unifiedFilter = useMemo(() => ({
+    types: filterAnimeType ? [filterAnimeType] : [],
+    status: filterStatus,
+    year: filterYear,
+    season: filterSeason,
+    minScore: filterMinScore,
+    genres: filterGenres,
+    exclude: blockedGenres.filter(id => !adultGenreIds().includes(id)),
+  }), [filterAnimeType, filterStatus, filterYear, filterSeason, filterMinScore, filterGenres, blockedGenres]);
+  const passesFilters = useCallback((item) => matchesFilter(item, unifiedFilter), [unifiedFilter]);
+
   // Initial fetch — reset on filter/search change
   useEffect(() => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
@@ -340,6 +356,7 @@ export default function Discover() {
         const newItems = filterItems(items).filter(item => {
           if (isMovieResult(item)) return false;
           if (!passesMinScore(item)) return false;
+          if (!passesFilters(item)) return false;
           const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
           if (seenIdsRef.current.has(key)) return false;
           seenIdsRef.current.add(key);
@@ -358,7 +375,7 @@ export default function Discover() {
         setLoadError(true);
         setLoading(false);
       });
-  }, [buildUrl, fetchSearchPage, retryTick, search, filterMinScore, passesMinScore]);
+  }, [buildUrl, fetchSearchPage, retryTick, search, filterMinScore, passesMinScore, passesFilters]);
 
   // Load more pages for infinite scroll
   const loadMore = useCallback(async (force = false) => {
@@ -382,6 +399,7 @@ export default function Discover() {
       const newItems = filterItems(items).filter(item => {
         if (isMovieResult(item)) return false;
         if (!passesMinScore(item)) return false;
+        if (!passesFilters(item)) return false;
         const key = item.workId ?? item.mal_id ?? item.anilist_id ?? item.kitsu_id ?? item.title;
         if (seenIdsRef.current.has(key)) return false;
         seenIdsRef.current.add(key);
@@ -412,7 +430,7 @@ export default function Discover() {
     } finally {
       setLoadingMore(false);
     }
-  }, [buildUrl, currentPage, fetchSearchPage, hasMore, loadingMore, moreFailed, search, passesMinScore]);
+  }, [buildUrl, currentPage, fetchSearchPage, hasMore, loadingMore, moreFailed, search, passesMinScore, passesFilters]);
 
   // Intersection observer for infinite scroll
   useEffect(() => {

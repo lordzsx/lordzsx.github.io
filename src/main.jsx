@@ -5,9 +5,13 @@ import '@/index.css'
 
 import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'
+import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
 
 try { applyAppearance() } catch { /* ignore */ }
 try { applyLang() } catch { /* ignore */ }
+
+try { restoreColdStartRoute() } catch { /* ignore */ }
+try { installRoutePersistence() } catch { /* ignore */ }
 
 // A tab opened before a deploy can still reference the previous hashed chunk
 // names. Vite reports the failed dynamic import here; reload once so the tab

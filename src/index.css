@@ -324,10 +324,15 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 
 /* Page entrance (see Layout.jsx) — ends fully visible no matter what */
 @keyframes zord-page-in {
-  from { opacity: 0; transform: translateY(10px) scale(0.995); }
-  to { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(3px); }
+  60% { opacity: 1; filter: blur(0.4px); }
+  to { opacity: 1; transform: none; filter: blur(0); }
 }
-.page-enter { animation: zord-page-in 0.36s cubic-bezier(0.22, 1, 0.36, 1) both; }
+.page-enter {
+  animation: zord-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transform-origin: 50% 8%;
+  will-change: opacity, transform;
+}
 
 /* Launch screen. The splash component supplies the artwork; these rules keep
    it a real full-screen layer on every device instead of a flow element that
@@ -658,3 +663,9 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 @container (min-width: 74rem) {
   .episode-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 }
+
+/* Player subtitle sizing (native WebVTT cues). */
+[data-sub-size="sm"] video::cue { font-size: 16px; }
+[data-sub-size="md"] video::cue { font-size: 22px; }
+[data-sub-size="lg"] video::cue { font-size: 30px; }
+video::cue { background: rgba(0, 0, 0, 0.62); color: #fff; }

@@ -41,7 +41,7 @@ function Group({ title, children }) {
   return <div><p className="text-sm font-bold text-foreground mb-3">{title}</p>{children}</div>;
 }
 
-export function FilterTrigger({ value, onOpen, defaultSort = '', summary, className = '' }) {
+export function FilterTrigger({ value, onOpen, defaultSort = '', summary = '', className = '' }) {
   const { t } = useLang();
   const n = activeCount(value, defaultSort);
   return (

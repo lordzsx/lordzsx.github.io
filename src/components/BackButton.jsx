@@ -41,18 +41,21 @@ export default function BackButton() {
       onClick={goBack}
       aria-label={t('backButton.back')}
       title={t('backButton.back')}
-      className="fixed z-[75] grid place-items-center w-9 h-9 rounded-full text-white
-                 border border-white/20 bg-black/70 backdrop-blur-md
-                 shadow-[0_8px_22px_rgba(0,0,0,0.55)] active:scale-90
-                 transition-transform touch-manipulation
-                 hover:border-primary/60 hover:text-primary"
+      className="fixed z-[75] grid place-items-center w-14 h-14 rounded-full text-white
+                 touch-manipulation group/back"
       style={{
-        // Left edge, clear of the bottom nav / safe area on phones.
-        left: 'calc(10px + env(safe-area-inset-left, 0px))',
-        bottom: 'calc(84px + env(safe-area-inset-bottom, 0px))',
+        // The visual circle stays 36px, but the button is a 56px invisible
+        // target: a mouse click 10px away from the arrow still lands on it.
+        left: 'calc(0px + env(safe-area-inset-left, 0px))',
+        bottom: 'calc(74px + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      <ChevronRight size={18} strokeWidth={2.6} />
+      <span className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-black/70 backdrop-blur-md
+                       shadow-[0_8px_22px_rgba(0,0,0,0.55)] transition-transform
+                       group-hover/back:border-primary/60 group-hover/back:text-primary
+                       group-active/back:scale-90">
+        <ChevronRight size={18} strokeWidth={2.6} />
+      </span>
     </button>
   );
 }

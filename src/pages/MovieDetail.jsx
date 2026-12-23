@@ -24,6 +24,7 @@ import CharactersTab from '@/components/work/CharactersTab';
 import { FranchiseSection, useFranchise } from '@/components/work/Franchise';
 import RelatedSections from '@/components/RelatedSections';
 import AutoRetry from '@/components/AutoRetry';
+import TrailerModal from '@/components/TrailerModal';
 import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
 
 const yearOf = (value) => (value ? String(value).slice(0, 4) : '');
@@ -87,6 +88,7 @@ export default function MovieDetail() {
   const [arabicSynopsis, setArabicSynopsis] = useState(null);
   const [translating, setTranslating] = useState(lang === 'ar');
   const [showOriginal, setShowOriginal] = useState(false);
+  const [trailerOpen, setTrailerOpen] = useState(false);
   const [isFav, setIsFav] = useState(() => isFavorite(`mal_${id}`, 'anime'));
   const franchise = useFranchise('anime', id);
 
@@ -297,7 +299,13 @@ export default function MovieDetail() {
     { icon: Trophy, label: t('movieDetail.facts.rank'), value: item.rank ? `#${item.rank}` : '' },
     { icon: MessageCircle, label: t('movieDetail.facts.members'), value: item.members ? `${(item.members / 1000).toFixed(0)}k` : '' },
     { icon: Clapperboard, label: t('movieDetail.facts.source'), value: item.source },
+    { icon: Heart, label: lang === 'en' ? 'Favorites' : 'المفضلة', value: bundle?.favourites ? bundle.favourites.toLocaleString(lang === 'en' ? 'en' : 'ar') : '' },
   ];
+  const scoreDistribution = (bundle?.stats?.scoreDistribution || [])
+    .map((row) => ({ score: Number(row.score) / 10, amount: Number(row.amount) || 0 }))
+    .filter((row) => row.score > 0)
+    .sort((a, b) => a.score - b.score);
+  const maxScoreAmount = Math.max(1, ...scoreDistribution.map((row) => row.amount));
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
@@ -411,7 +419,7 @@ export default function MovieDetail() {
         {bundle?.trailer?.id && bundle?.trailer?.site === 'youtube' && (
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
             <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400"><Clapperboard size={13} /> {t('animeDetail.trailer.title')}</p>
-            <button type="button" onClick={() => window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(bundle.trailer.id)}`, '_blank', 'noopener,noreferrer')}
+            <button type="button" onClick={() => setTrailerOpen(true)}
               className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
               <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
                 className="aspect-video w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
@@ -421,9 +429,29 @@ export default function MovieDetail() {
                 </span>
               </span>
               <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-[11px] font-black text-white">
-                {t('animeDetail.trailer.watch')}
+                {t('animeDetail.trailer.watch')} · {lang === 'en' ? 'plays here' : 'يُشغَّل هنا'}
               </span>
             </button>
+          </section>
+        )}
+
+        {scoreDistribution.length >= 3 && (
+          <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+              <Star size={13} /> {lang === 'en' ? 'Audience ratings' : 'تقييمات الجمهور'}
+            </p>
+            <div className="space-y-1.5">
+              {scoreDistribution.map((row) => (
+                <div key={row.score} className="flex items-center gap-2">
+                  <span className="w-6 text-[9px] font-bold text-white/40">{Number.isInteger(row.score) ? row.score : row.score.toFixed(1)}</span>
+                  <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
+                    <span className="block h-full rounded-full bg-gradient-to-r from-red-600 to-amber-400"
+                      style={{ width: `${Math.max(3, (row.amount / maxScoreAmount) * 100)}%` }} />
+                  </span>
+                  <span className="w-9 text-end text-[8.5px] font-bold text-white/30">{row.amount.toLocaleString(lang === 'en' ? 'en' : 'ar')}</span>
+                </div>
+              ))}
+            </div>
           </section>
         )}
 
@@ -483,6 +511,8 @@ export default function MovieDetail() {
         <FranchiseSection type="anime" malId={id} list={franchise} />
         <RelatedSections malId={id} type="anime" relations={relations} genres={item.genres} />
       </main>
+      <TrailerModal open={trailerOpen} onClose={() => setTrailerOpen(false)}
+        youtubeId={bundle?.trailer?.id} title={getDisplayTitle(titleItem)} poster={image} />
     </div>
   );
 }

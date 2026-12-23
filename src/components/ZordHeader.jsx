@@ -1,9 +1,10 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
+import SearchPopover from './SearchPopover';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
@@ -32,8 +33,8 @@ export function isNewKSA(dateStr) {
 export default function ZordHeader() {
   const { t, dir } = useLang();
   const location = useLocation();
-  const navigate = useNavigate();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
   const [novaLoaded, setNovaLoaded] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -43,13 +44,7 @@ export default function ZordHeader() {
   const adultPress = useRef(null);
   const adultFired = useRef(false);
 
-  const openSearch = () => {
-    if (location.pathname === '/discover') {
-      window.dispatchEvent(new Event('zord-focus-search'));
-      return;
-    }
-    navigate('/discover?focus=search');
-  };
+  const openSearch = () => setSearchOpen(true);
 
   const startAdultGesture = () => {
     if (!isWhitelisted()) return;
@@ -203,6 +198,7 @@ export default function ZordHeader() {
         <span className="zord-header-progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
       </header>
 
+      <SearchPopover open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       {novaLoaded && (
         <Suspense fallback={null}>

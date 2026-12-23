@@ -1,5 +1,31 @@
 import { GENRES } from './genres.js';
 
+const statusKey = (raw) => String(raw || '').trim().toLowerCase().replace(/[\s-]+/g, '_');
+
+/** Jikan + AniList status values → the four unified status buckets. */
+export function statusBucket(raw) {
+  const s = statusKey(raw);
+  if (!s) return '';
+  if (/currently_airing|publishing|releasing|ongoing|airing/.test(s)) return 'airing';
+  if (/finished|completed|complete/.test(s)) return 'complete';
+  if (/not_yet|upcoming/.test(s)) return 'upcoming';
+  if (/hiatus/.test(s)) return 'hiatus';
+  if (/discontinued|cancelled/.test(s)) return 'complete';
+  return '';
+}
+
+/** Anime calendar season from an air/release date (winter Jan–Mar …). */
+export function seasonOf(date) {
+  if (!date) return '';
+  const d = new Date(date);
+  if (!Number.isFinite(d.getTime())) return '';
+  const month = d.getUTCMonth() + 1;
+  if (month <= 3) return 'winter';
+  if (month <= 6) return 'spring';
+  if (month <= 9) return 'summer';
+  return 'fall';
+}
+
 /** Match a Jikan-shaped item (cards in Latest / Discover lists) against the unified filter value. */
 export function matchesFilter(it, v) {
   if (!v) return true;
@@ -11,14 +37,19 @@ export function matchesFilter(it, v) {
     const t = normType(it.type || it.format);
     if (!v.types.some(x => t === normType(x))) return false;
   }
+  if (v.status && statusBucket(it.status || it.airingStatus) !== v.status) return false;
   if (v.minScore && !(Number(it.score) >= Number(v.minScore))) return false;
+  const from = it.aired?.from || it.published?.from || it.releasedAt || it.publishAt || it.airedAt;
   if (v.year) {
     // Items with no real air/publish date must never silently match a year
     // filter: new Date(0) (the old fallback) resolves to 1970, so an item
     // with no date data at all would wrongly match a "1970" filter.
-    const from = it.aired?.from || it.published?.from;
     const y = it.year || (from ? new Date(from).getFullYear() : null);
     if (!y || String(y) !== String(v.year)) return false;
+  }
+  if (v.season) {
+    const season = it.season || seasonOf(from);
+    if (season !== v.season) return false;
   }
   const ids = new Set([...(it.genres || []), ...(it.themes || []), ...(it.demographics || [])].map(g => g.mal_id ?? GENRES.find(x => x.en === g.name)?.id));
   if (v.genres?.length && !v.genres.every(id => ids.has(id))) return false;

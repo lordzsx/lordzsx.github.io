@@ -11,30 +11,78 @@ export const ROW_ITEM = 'w-[112px] sm:w-[124px] xl:w-[136px] shrink-0';
  */
 export default function HScrollRow({ children, className = '' }) {
   const ref = useRef(null);
+  const zoneRef = useRef(null);
   const { t } = useLang();
 
-  // A mouse wheel is vertical, but these rows are horizontal. Translate it
-  // while the row still has somewhere to go, then let the page scroll again
-  // at the left/right edge instead of trapping the pointer.
+  // A mouse wheel is vertical, but these rows are horizontal. The listener is
+  // on the whole row zone (not just the 1px scroll box), so the pointer only
+  // has to be near the row. Scrolling is eased with rAF instead of jumping by
+  // raw wheel deltas, and lets the page scroll again at either edge.
   useEffect(() => {
     const el = ref.current;
-    if (!el) return undefined;
+    const zone = zoneRef.current;
+    if (!el || !zone) return undefined;
+    let target = null;
+    let raf = 0;
+    const max = () => Math.max(0, el.scrollWidth - el.clientWidth);
+    const tick = () => {
+      if (target == null) return;
+      const current = el.scrollLeft;
+      const diff = target - current;
+      if (Math.abs(diff) < 0.5) { el.scrollLeft = target; target = null; return; }
+      el.scrollLeft = current + diff * 0.22;
+      raf = requestAnimationFrame(tick);
+    };
     const onWheel = (event) => {
       if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      if (el.scrollWidth <= el.clientWidth + 2) return;
-      const max = el.scrollWidth - el.clientWidth;
+      const limit = max();
+      if (limit <= 2) return;
       const pos = Math.abs(el.scrollLeft);
       const atStart = pos <= 2;
-      const atEnd = pos >= max - 2;
+      const atEnd = pos >= limit - 2;
       const next = event.deltaY > 0;
       if ((next && atEnd) || (!next && atStart)) return;
       event.preventDefault();
       const sign = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
-      el.scrollLeft += event.deltaY * sign;
+      const base = target == null ? el.scrollLeft : target;
+      target = Math.max(0, Math.min(limit, base + event.deltaY * 1.55 * sign));
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
     };
-    el.addEventListener('wheel', onWheel, { passive: false });
-    return () => el.removeEventListener('wheel', onWheel);
+    zone.addEventListener('wheel', onWheel, { passive: false });
+    return () => {
+      zone.removeEventListener('wheel', onWheel);
+      cancelAnimationFrame(raf);
+    };
   }, []);
+
+  // Mouse users cannot drag a scroll container. Dragging the row works too,
+  // and a drag never triggers the card click underneath.
+  const drag = useRef(null);
+  const suppressClick = useRef(false);
+  const onPointerDown = (event) => {
+    if (event.pointerType !== 'mouse' || event.button !== 0) return;
+    const el = ref.current;
+    if (!el || el.scrollWidth <= el.clientWidth + 2) return;
+    drag.current = { x: event.clientX, left: el.scrollLeft, moved: false };
+    suppressClick.current = false;
+  };
+  const onPointerMove = (event) => {
+    const el = ref.current;
+    const d = drag.current;
+    if (!el || !d) return;
+    const dx = event.clientX - d.x;
+    if (!d.moved && Math.abs(dx) < 5) return;
+    d.moved = true;
+    suppressClick.current = true;
+    el.scrollLeft = d.left - dx;
+  };
+  const endDrag = () => { drag.current = null; setTimeout(() => { suppressClick.current = false; }, 0); };
+  const onClickCapture = (event) => {
+    if (!suppressClick.current) return;
+    event.preventDefault();
+    event.stopPropagation();
+  };
 
   const scroll = (dir) => {
     const el = ref.current;
@@ -43,11 +91,20 @@ export default function HScrollRow({ children, className = '' }) {
   };
 
   return (
-    <div className={`relative ${className}`}>
+    <div
+      ref={zoneRef}
+      className={`relative -my-1 py-1 ${className}`}
+      onPointerDown={onPointerDown}
+      onPointerMove={onPointerMove}
+      onPointerUp={endDrag}
+      onPointerLeave={endDrag}
+      onPointerCancel={endDrag}
+      onClickCapture={onClickCapture}
+    >
       <div
         ref={ref}
         className="flex gap-3 overflow-x-auto pb-1"
-        style={{ scrollbarWidth: 'none' }}
+        style={{ scrollbarWidth: 'none', touchAction: 'pan-x' }}
       >
         {children}
       </div>

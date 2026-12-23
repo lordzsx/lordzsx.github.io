@@ -11,7 +11,8 @@ import PosterCard from '@/components/media/PosterCard';
 import { useLang } from '../../lib/i18n';
 import { detailPathFor } from '@/lib/workId';
 import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
-import { labelForRelease, labelText } from '@/lib/releaseLabels';
+import { labelForRelease, labelText, seasonNumberFromTitles } from '@/lib/releaseLabels';
+import { getCustomLabelText } from '@/lib/customLabels';
 
 async function anilistCoverFor(item, section) {
   const title = getDisplayTitle(item) || (typeof item.title === 'string' ? item.title : '');
@@ -126,13 +127,16 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   // feed carries the total/status for most works, so a finished series can
   // show "Series finale" on its card too; when it does not, no label is safer
   // than a guessed one.
+  const unit = section === 'anime' ? 'episode' : 'chapter';
+  const customLabel = number != null ? getCustomLabelText(unit, workId, number) : '';
   const specialLabel = number != null
     ? labelForRelease({
-      unit: section === 'anime' ? 'episode' : 'chapter',
+      unit,
       number,
+      title: item.releaseTitle || item.chapterTitle || item.episodeTitle || '',
       total: item.episodes || item.chapters || 0,
       status: item.status || item.airingStatus || '',
-      seasonNumber: item.seasonNumber || null,
+      seasonNumber: item.seasonNumber || seasonNumberFromTitles([item.title, item.title_english, item.title_romaji]),
       hasSequel: item.hasSequel || false,
     })
     : null;
@@ -142,7 +146,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       number,
       date: formatReleaseDate(releasedAt, lang),
       relative: formatRelativeTime(releasedAt, lang),
-      label: item.releaseLabel || labelText(specialLabel, lang),
+      label: item.releaseLabel || customLabel || labelText(specialLabel, lang),
       tone: item.releaseTone || specialLabel?.tone || '',
     }
     : (releasedAt ? { date: formatReleaseDate(releasedAt, lang), relative: formatRelativeTime(releasedAt, lang) } : null);
@@ -155,7 +159,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       title={getDisplayTitle(item) || item.title}
       meta={meta}
       score={item.score}
-      topRight={badge}
+      topRight={badge || (number != null && number !== '' ? `${section === 'anime' ? 'EP' : 'CH'} ${number}` : null)}
       topLeft={release?.relative || null}
       release={release}
       isNew={isNew}

@@ -109,6 +109,33 @@ export function getSection(section) {
   return (data[section] || []).filter(item => !isBlockedStorageItem(item));
 }
 
+/**
+ * Rows that exist in storage but are hidden by the content policy. The Library
+ * page exposes these as a small "restricted" strip with a delete action —
+ * otherwise a row synced from another device could be permanently invisible
+ * and impossible to remove from the account.
+ */
+export function getBlockedSection(section) {
+  const data = loadLocalData();
+  return (data[section] || []).filter(item => isBlockedStorageItem(item));
+}
+
+export function deleteBlockedSection(section) {
+  const rows = getBlockedSection(section);
+  rows.forEach(item => { if (item?.id) deleteItem(section, item.id); });
+  return rows.length;
+}
+
+export function getBlockedFavorites() {
+  return (loadLocalData().favorites || []).filter(item => isBlockedStorageItem(item));
+}
+
+export function deleteBlockedFavorites() {
+  const rows = getBlockedFavorites();
+  rows.forEach(item => toggleFavorite({ id: item.originalId }, item.type));
+  return rows.length;
+}
+
 // ─── Status writes that must not be undone by a slower cloud read ────────────
 // The local cache is updated first (so every screen changes immediately), then
 // the cloud write follows. If a sync lands while that write is in flight, or

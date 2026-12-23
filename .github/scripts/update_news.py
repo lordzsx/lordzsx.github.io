@@ -13,8 +13,8 @@ What it does
      * drop items whose topic is already covered,
      * rewrite/translate the rest into professional Arabic,
      * classify each one as  أنمي | مانغا | أفلام | ألعاب.
-4. Keeps the newest 200 articles and writes ``data/news.json`` (the page renders
-   them in an infinite feed, so a deeper archive is useful).
+4. Keeps a deep archive and writes ``data/news.json`` (the page renders it in
+   an infinite feed, so old articles are never discarded for space).
 
 AI providers (automatic fallback)
 ---------------------------------
@@ -42,6 +42,7 @@ import time
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlparse
 
 import feedparser
 import requests
@@ -53,7 +54,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[2]
 DATA_FILE = ROOT / "data" / "news.json"
 
-MAX_ARTICLES = 200         # how many articles to keep in data/news.json
+MAX_ARTICLES = 10000       # keep a deep archive; the UI reads it in small pages
 DEFAULT_PER_SOURCE = 15    # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request
@@ -121,12 +122,15 @@ SYSTEM_PROMPT = """أنت محرر أخبار محترف لموقع عربي م�
    (أنمي = مسلسلات/مواسم/استوديوهات، مانغا = مانغا/مانهوا/فصول،
     أفلام = أفلام سينمائية، ألعاب = ألعاب فيديو أو موبايل).
 5) work_title: إن كان الخبر عن عمل أنمي/مانغا/مانهوا محدد فاكتب اسمه الرسمي بالروماجي أو الإنجليزي فقط (بحروف لاتينية، لا كورية ولا يابانية ولا صينية)، وإلا اتركه فارغاً. work_type: "anime" أو "manga" أو فارغ.
-6) لا تختلق معلومات أو أرقاماً أو تواريخ غير موجودة في النص الأصلي، ولا تكتب روابط.
-7) رتّب النتائج من الأحدث إلى الأقدم حسب published_at.
-8) إذا لم يتبقَّ أي خبر صالح، أعد: {"articles": []}
+6) headline_en و summary_en: ترجمة إنجليزية طبيعية لنفس العنوان والملخص، بنفس المعنى تماماً.
+7) official_url: إن كان في حقل links رابط الموقع الرسمي للعبة أو العمل أو الفيلم، فأعد الرابط كما هو حرفياً. لا تخترع رابطاً ولا تستخدم رابط الخبر نفسه. إن لم يوجد اتركه فارغاً.
+8) trailer_url: إن ذُكر في الخبر رابط يوتيوب لعرض دعائي/تريلر، فأعد الرابط كما هو. وإلا اتركه فارغاً.
+9) لا تختلق معلومات أو أرقاماً أو تواريخ غير موجودة في النص الأصلي.
+10) رتّب النتائج من الأحدث إلى الأقدم حسب published_at.
+11) إذا لم يتبقَّ أي خبر صالح، أعد: {"articles": []}
 
 أعد JSON صالحاً فقط بهذا الشكل، دون أي شرح أو علامات code fence:
-{"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","category":"أنمي","work_title":"Sousou no Frieren","work_type":"anime"}]}
+{"articles":[{"primary_id":"ann-0","headline":"العنوان بالعربية","summary":"الملخص بالعربية.","headline_en":"English headline","summary_en":"English summary.","category":"أنمي","work_title":"Sousou no Frieren","work_type":"anime","official_url":"","trailer_url":""}]}
 """
 
 AI_RESPONSE_SCHEMA = {
@@ -141,8 +145,12 @@ AI_RESPONSE_SCHEMA = {
                     "headline": {"type": "STRING"},
                     "summary": {"type": "STRING"},
                     "category": {"type": "STRING", "enum": list(CATEGORIES)},
+                    "headline_en": {"type": "STRING"},
+                    "summary_en": {"type": "STRING"},
                     "work_title": {"type": "STRING"},
                     "work_type": {"type": "STRING"},
+                    "official_url": {"type": "STRING"},
+                    "trailer_url": {"type": "STRING"},
                 },
                 "required": ["primary_id", "headline", "summary", "category"],
             },
@@ -178,6 +186,37 @@ def entry_html(entry: Any) -> str:
     for block in entry.get("content", []) or []:
         parts.append(block.get("value", "") or "")
     return " ".join(parts)
+
+
+SOCIAL_HOSTS = (
+    "twitter.com", "x.com", "facebook.com", "instagram.com", "tiktok.com",
+    "reddit.com", "discord.gg", "youtube.com/@", "youtu.be/", "pinterest.",
+)
+
+
+def page_links(raw_html: str, source_url: str) -> list[dict[str, str]]:
+    """Links found in the article body, used to pick an official game/work site."""
+    out: list[dict[str, str]] = []
+    seen: set[str] = set()
+    source_host = urlparse(source_url).netloc.lower()
+    for match in re.finditer(r'<a\b[^>]*href=["\']([^"\']+)["\'][^>]*>(.*?)</a>', raw_html or "", re.I | re.S):
+        href = html_lib.unescape(match.group(1)).strip()
+        label = clean_text(match.group(2))[:90]
+        if not href.startswith("http") or href in seen:
+            continue
+        host = urlparse(href).netloc.lower()
+        if not host or host == source_host or any(s in href.lower() for s in SOCIAL_HOSTS):
+            continue
+        seen.add(href)
+        out.append({"url": href, "label": label})
+        if len(out) >= 8:
+            break
+    return out
+
+
+def youtube_links(raw_html: str) -> str:
+    match = re.search(r'https?://(?:www\.)?(?:youtube\.com/(?:watch\?v=|embed/|shorts/)|youtu\.be/)[\w-]{11}', raw_html or "", re.I)
+    return match.group(0) if match else ""
 
 
 def extract_image(entry: Any) -> str:
@@ -275,6 +314,8 @@ def fetch_source(source: dict[str, str], limit: int) -> tuple[list[dict[str, str
                 "source_url": link,
                 "image_url": extract_image(entry),
                 "published_at": entry_date(entry),
+                "links": page_links(entry_html(entry), link),
+                "trailer_url": youtube_links(entry_html(entry)),
             }
         )
 
@@ -339,6 +380,7 @@ def build_user_prompt(items: list[dict[str, str]], published_titles: list[str]) 
                 "summary": item["summary"][:350],
                 "has_image": bool(item["image_url"]),
                 "published_at": item["published_at"],
+                "links": item.get("links", [])[:6],
             }
             for item in items
         ],
@@ -546,6 +588,40 @@ def run_ai(items: list[dict[str, str]], titles: list[str]) -> dict[str, Any]:
 # AI output → final articles
 # --------------------------------------------------------------------------- #
 
+YOUTUBE_RE = re.compile(
+    r"(?:youtu\.be/|youtube(?:-nocookie)?\.com/(?:watch\?v=|embed/|shorts/))([\w-]{11})",
+    re.I,
+)
+
+
+def youtube_id(value: str) -> str:
+    match = YOUTUBE_RE.search(str(value or ""))
+    return match.group(1) if match else ""
+
+
+def translate_en(text: str) -> str:
+    """Cheap English fallback when the editor model omitted the English fields."""
+    if not text:
+        return ""
+    if not re.search(r"[\u0600-\u06FF]", text):
+        return text
+    for host in ("https://clients5.google.com/translate_a/single", "https://translate.google.com/translate_a/single"):
+        try:
+            response = requests.get(
+                host,
+                params={"client": "wt", "sl": "ar", "tl": "en", "dt": "t", "q": text[:4500]},
+                headers={"User-Agent": USER_AGENT},
+                timeout=20,
+            )
+            if not response.ok:
+                continue
+            data = response.json()
+            return "".join(seg[0] for seg in data[0] if seg and seg[0]).strip()
+        except Exception:  # noqa: BLE001
+            continue
+    return ""
+
+
 def normalize_articles(
     ai_payload: dict[str, Any],
     raw_by_id: dict[str, dict[str, str]],
@@ -581,15 +657,37 @@ def normalize_articles(
         if category not in CATEGORIES:
             category = "أنمي"
 
+        headline_en = clean_text(item.get("headline_en"))
+        summary_en = clean_text(item.get("summary_en"))
+        if not headline_en or not summary_en:
+            translated = translate_en(f"{headline}\n\nZZZ\n\n{summary}")
+            if "\n\nZZZ\n\n" in translated:
+                translated_headline, _, translated_summary = translated.partition("\n\nZZZ\n\n")
+                headline_en = headline_en or translated_headline.strip()
+                summary_en = summary_en or translated_summary.strip()
+            elif translated:
+                headline_en = headline_en or translated
+                summary_en = summary_en or summary
+
+        allowed_links = {str(link.get("url") or "") for link in primary.get("links", [])}
+        official = clean_text(item.get("official_url"))
+        if official not in allowed_links:
+            official = ""
+        trailer = youtube_id(clean_text(item.get("trailer_url"))) or youtube_id(primary.get("trailer_url", ""))
+
         result.append(
             {
                 "headline": headline,
                 "summary": summary,
+                "headline_en": headline_en or headline,
+                "summary_en": summary_en or summary,
                 "category": category,
                 "source_name": primary["source_name"],
                 "source_url": primary["source_url"],
                 "image_url": primary["image_url"] or "",
                 "published_at": primary["published_at"],
+                **({"official_url": official} if official else {}),
+                **({"trailer": {"id": trailer, "site": "youtube"}} if trailer else {}),
                 "_work_title": clean_text(item.get("work_title")),
                 "_work_type": str(item.get("work_type") or "").strip().lower(),
             }
@@ -618,6 +716,8 @@ def merge_with_history(
             {
                 "headline": str(article.get("headline") or ""),
                 "summary": str(article.get("summary") or ""),
+                "headline_en": str(article.get("headline_en") or article.get("headline") or ""),
+                "summary_en": str(article.get("summary_en") or article.get("summary") or ""),
                 "category": (
                     article.get("category")
                     if article.get("category") in CATEGORIES
@@ -627,6 +727,8 @@ def merge_with_history(
                 "source_url": url,
                 "image_url": str(article.get("image_url") or ""),
                 "published_at": str(article.get("published_at") or ""),
+                **({"official_url": article["official_url"]} if article.get("official_url") else {}),
+                **({"trailer": article["trailer"]} if isinstance(article.get("trailer"), dict) else {}),
                 **({"work": article["work"]} if isinstance(article.get("work"), dict) else {}),
             }
         )
@@ -693,6 +795,7 @@ def resolve_work(title: str, kind: str) -> dict[str, Any] | None:
         "type": best["type"].lower(),
         "title": best["title"].get("english") or best["title"].get("romaji"),
         "cover": (best.get("coverImage") or {}).get("extraLarge") or "",
+        "trailer": best.get("trailer") or {},
     }
 
 
@@ -722,6 +825,9 @@ def enrich(articles: list[dict[str, Any]], budget: int = 60) -> list[dict[str, A
             w = resolve_work(hint, kind)
             if w:
                 a["work"] = {k: w[k] for k in ("malId", "type", "title")}
+                trailer = w.get("trailer") or {}
+                if trailer.get("site", "").lower() == "youtube" and trailer.get("id"):
+                    a["trailer"] = {"id": trailer["id"], "site": "youtube", "thumbnail": trailer.get("thumbnail", "")}
                 if not a.get("image_url") and w.get("cover"):
                     a["image_url"] = w["cover"]
         if not a.get("image_url") and budget > 0:
@@ -738,7 +844,7 @@ def build_announcements(blocked: set[str], limit: int = 12) -> list[dict[str, An
     """New anime / sequels / manga adaptations announced on AniList (not yet released)."""
     q = """query($t:MediaType){ Page(perPage:30){ media(type:$t,status:NOT_YET_RELEASED,sort:ID_DESC,isAdult:false){
       id idMal type format title{romaji english} coverImage{extraLarge} startDate{year month}
-      studios(isMain:true){nodes{name}} relations{edges{relationType node{type format title{romaji english}}}} } } }"""
+      studios(isMain:true){nodes{name}} trailer{id site thumbnail} relations{edges{relationType node{type format title{romaji english}}}} } } }"""
     now = saudi_now_iso()
     out: list[dict[str, Any]] = []
     for t in ("ANIME", "MANGA"):
@@ -755,9 +861,11 @@ def build_announcements(blocked: set[str], limit: int = 12) -> list[dict[str, An
             source = next((e["node"] for e in edges if e["relationType"] == "ADAPTATION"), None)
             studio = ((m.get("studios") or {}).get("nodes") or [{}])[0].get("name")
             when = ""
+            when_en = ""
             sd = m.get("startDate") or {}
             if sd.get("year"):
                 when = f" الموعد المتوقع: {sd['year']}" + (f"/{sd['month']}" if sd.get("month") else "") + "."
+                when_en = f" Expected: {sd['year']}" + (f"/{sd['month']}" if sd.get("month") else "") + "."
             if t == "ANIME":
                 if prequel:
                     pt = prequel["title"].get("english") or prequel["title"].get("romaji")
@@ -777,11 +885,33 @@ def build_announcements(blocked: set[str], limit: int = 12) -> list[dict[str, An
                 head = f"مانغا جديدة معلن عنها: {title}"
                 body = f"أُضيف عمل جديد إلى قائمة المانغا والمانهوا القادمة: {title}.{when}"
                 cat = "مانغا"
-            out.append({
-                "headline": head, "summary": body, "category": cat, "source_name": "AniList",
+            if t == "ANIME":
+                if prequel:
+                    pt_en = prequel["title"].get("english") or prequel["title"].get("romaji")
+                    head_en = f"New season announced: {title}"
+                    body_en = f"A new installment in the {pt_en} series, {title}, was officially announced.{when_en}"
+                elif source:
+                    st_en = source["title"].get("english") or source["title"].get("romaji")
+                    head_en = f"Anime adaptation announced: {title}"
+                    body_en = f"{st_en} is officially getting an anime adaptation titled {title}.{when_en}"
+                else:
+                    head_en = f"New anime announced: {title}"
+                    body_en = f"A new anime, {title}, has been added to the upcoming slate.{when_en}"
+                if studio:
+                    body_en += f" Studio: {studio}."
+            else:
+                head_en = f"New manga announced: {title}"
+                body_en = f"A new manga/manhwa title, {title}, has been added to the upcoming slate.{when_en}"
+            trailer = m.get("trailer") or {}
+            entry = {
+                "headline": head, "summary": body, "headline_en": head_en, "summary_en": body_en,
+                "category": cat, "source_name": "AniList",
                 "source_url": url, "image_url": m["coverImage"]["extraLarge"], "published_at": now,
                 "work": {"malId": str(m["idMal"]), "type": t.lower(), "title": title},
-            })
+            }
+            if trailer.get("site", "").lower() == "youtube" and trailer.get("id"):
+                entry["trailer"] = {"id": trailer["id"], "site": "youtube", "thumbnail": trailer.get("thumbnail", "")}
+            out.append(entry)
             if len(out) >= limit:
                 return out
     return out

@@ -11,10 +11,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Languages, Link2,
-  List, Loader2, Maximize, Maximize2, Minimize, Pause, PictureInPicture2, Play,
-  RotateCcw, RotateCw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
-  TriangleAlert, Volume2, VolumeX, X, BookOpen, ExternalLink,
+  Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Gauge, Languages, Link2,
+  List, Loader2, Lock, Maximize, Maximize2, Minimize, Pause, PictureInPicture2, Play,
+  RectangleHorizontal, RotateCcw, RotateCw, Search, Settings, SkipForward, SlidersHorizontal, Sparkles,
+  Sun, TriangleAlert, Unlock, Volume2, VolumeX, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -24,12 +24,14 @@ import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueSto
 import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
 import AutoRetry from './AutoRetry';
-import { openMiniPlayer, openMiniScreen } from '../lib/miniScreen';
+import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
 
 const ACCENT = '#DC143C';
+const PLAYER_PURPLE = '#8b5cf6';
+const PLAYER_PROGRESS = 'linear-gradient(90deg, #8b5cf6, #a78bfa)';
 
-function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false, forceLtr = false, headerInset = false }) {
   const { t, dir } = useLang();
   const rootRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -76,25 +78,21 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
 
     const shell = (
     <div ref={rootRef} role="dialog" aria-modal="true" tabIndex={-1} data-zord-overlay data-zord-player-locked={locked ? 'true' : undefined}
-      className={`fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={dir}>
+      className={`fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'}`
-          : 'flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0'}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset ? 'sm:pr-[30%]' : ''}`
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset ? 'sm:pr-[30%]' : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
-        {overlay && locked ? (
-          <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
-            <X size={18} />
-          </button>
-        ) : !locked && (onBack ? (
+        {onBack ? (
           <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
-            {dir === 'rtl' ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+            {(forceLtr ? false : dir === 'rtl') ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         ) : (
           <button onClick={onClose} aria-label={t('smartSource.close')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
             <X size={18} />
           </button>
-        ))}
+        )}
         <div className="min-w-0 flex-1">
           <p className={`truncate font-black text-white ${overlay ? 'text-[15px] sm:text-lg' : 'text-sm'}`}>{title}</p>
           <p className={`truncate font-bold text-white/45 ${overlay ? 'text-[10.5px] sm:text-xs' : 'text-[10px]'}`}>{subtitle}</p>
@@ -126,21 +124,6 @@ function formatClock(value) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function PlayerButton({ label, onClick, children, active = false, className = '' }) {
-  return (
-    <motion.button
-      type="button"
-      aria-label={label}
-      onClick={onClick}
-      whileTap={{ scale: 0.86 }}
-      transition={{ type: 'spring', stiffness: 520, damping: 28 }}
-      className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full sm:h-9 sm:w-9 border border-white/[0.08] bg-white/[0.055] text-white shadow-[0_8px_24px_-14px_rgba(220,20,60,.8)] transition-colors hover:bg-white/[0.12] ${active ? 'text-[#ff4057]' : ''} ${className}`}
-    >
-      {children}
-    </motion.button>
-  );
-}
-
 function SeekBadge({ forward, seconds }) {
   return (
     <span className="relative flex h-6 w-6 items-center justify-center">
@@ -150,7 +133,43 @@ function SeekBadge({ forward, seconds }) {
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, langButton = null, onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false }) {
+function SettingsSection({ icon: Icon, label, children }) {
+  return (
+    <section className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3">
+      <p className="mb-2 flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-[0.16em] text-white/35">
+        <Icon size={12} /> {label}
+      </p>
+      <div className="flex flex-wrap gap-1.5">{children}</div>
+    </section>
+  );
+}
+
+function SettingsChip({ active = false, className = '', children, ...props }) {
+  return (
+    <button
+      type="button"
+      {...props}
+      className={`h-8 rounded-full px-3 text-[10.5px] font-black transition-colors ${active ? 'text-white' : 'bg-white/[0.055] text-white/55 hover:bg-white/10 hover:text-white'} ${className}`}
+      style={active ? { background: PLAYER_PURPLE } : undefined}
+    >
+      {children}
+    </button>
+  );
+}
+
+function SettingsToggle({ checked, onChange, label }) {
+  return (
+    <button type="button" onClick={() => onChange(!checked)} role="switch" aria-checked={checked}
+      className="flex w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-start">
+      <span className="text-[12px] font-bold text-white/75">{label}</span>
+      <span className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-[#8b5cf6]' : 'bg-white/15'}`}>
+        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${checked ? 'left-6' : 'left-1'}`} />
+      </span>
+    </button>
+  );
+}
+
+function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false }) {
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
   const [error, setError] = useState('');
@@ -174,10 +193,35 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   const [endCard, setEndCard] = useState(null); // { next: boolean }
   const [endCountdown, setEndCountdown] = useState(10);
   const [autoplayMuted, setAutoplayMuted] = useState(false);
-  const [panel, setPanel] = useState(null); // 'settings' | 'quality' | 'servers'
+  const [panel, setPanel] = useState(null);
+  const [settingsTab, setSettingsTab] = useState('play');
   const [captionIdx, setCaptionIdx] = useState(-1);
   const captionIdxRef = useRef(-1);
-  const autoNext = (() => { try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; } })();
+  const [locked, setLocked] = useState(false);
+  const [unlockOpen, setUnlockOpen] = useState(false);
+  const [brightness, setBrightness] = useState(1);
+  const [gestureHud, setGestureHud] = useState(null);
+  const [holdSpeed, setHoldSpeed] = useState(false);
+  const [skipTimes, setSkipTimes] = useState({ op: null, ed: null, source: null });
+  const [osd, setOsd] = useState(null);
+  const [subtitlePref, setSubtitlePref] = useState('ar');
+  const [subDelay, setSubDelay] = useState(0);
+  const [subSize, setSubSize] = useState('md');
+  const [aspect, setAspect] = useState('fit');
+  const [ambient, setAmbient] = useState(false);
+  const [theater, setTheater] = useState(() => {
+    try { return localStorage.getItem('zord_player_theater') === 'true'; } catch { return false; }
+  });
+  const [autoSkip, setAutoSkip] = useState(() => {
+    try { return localStorage.getItem('zord_autoskip') !== 'false'; } catch { return true; }
+  });
+  const [autoNext, setAutoNext] = useState(() => {
+    try { return localStorage.getItem('zord_autoplay') !== 'false'; } catch { return true; }
+  });
+  const osdTimer = useRef(null);
+  const holdTimer = useRef(null);
+  const opSkippedRef = useRef(false);
+  const edSkippedRef = useRef(false);
   const playerRef = useRef(null);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
@@ -202,6 +246,41 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
 
   useEffect(() => { autoRecoverRef.current = 0; }, [workKey, episodeNumber]);
 
+  useEffect(() => {
+    opSkippedRef.current = false;
+    edSkippedRef.current = false;
+    setSkipTimes({ op: null, ed: null, source: null });
+    const numericId = String(malId || '').match(/^\d+$/)?.[0];
+    if (!numericId || !episodeNumber) return undefined;
+    let cancelled = false;
+    fetch(`https://api.aniskip.com/v2/skip-times/${numericId}/${episodeNumber}?types[]=op&types[]=ed&episodeLength=0`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.found) return;
+        const op = data.results?.find((item) => item.skipType === 'op')?.interval || null;
+        const ed = data.results?.find((item) => item.skipType === 'ed')?.interval || null;
+        if (op || ed) setSkipTimes({ op, ed, source: 'aniskip' });
+      })
+      .catch(() => { /* fallback timestamps stay available */ });
+    return () => { cancelled = true; };
+  }, [malId, episodeNumber]);
+
+  useEffect(() => {
+    try { localStorage.setItem('zord_autoskip', String(autoSkip)); } catch { /* ignore */ }
+  }, [autoSkip]);
+  useEffect(() => {
+    try { localStorage.setItem('zord_autoplay', String(autoNext)); } catch { /* ignore */ }
+  }, [autoNext]);
+  useEffect(() => {
+    try { localStorage.setItem('zord_player_theater', String(theater)); } catch { /* ignore */ }
+  }, [theater]);
+
+  useEffect(() => {
+    if (!unlockOpen) return undefined;
+    const timer = setTimeout(() => setUnlockOpen(false), 2600);
+    return () => clearTimeout(timer);
+  }, [unlockOpen]);
+
   // End card: a real finish (not the 92% watched threshold) gets a
   // 10-second next-episode prompt. Auto advances only when the viewer has the
   // existing Auto setting on; otherwise Play now / Cancel are explicit.
@@ -211,24 +290,6 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     const timer = setTimeout(() => setEndCountdown((n) => n - 1), 1000);
     return () => clearTimeout(timer);
   }, [endCard, endCountdown, autoNext, onNextEpisode]);
-
-  // Keyboard control inside the full-screen player. Shift+N / Shift+P match
-  // the page player's next/previous shortcuts; arrows seek 10 seconds.
-  useEffect(() => {
-    const onKey = (e) => {
-      const tag = document.activeElement?.tagName;
-      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || document.activeElement?.isContentEditable) return;
-      if (e.key === 'ArrowLeft') { e.preventDefault(); seekBy(-10); }
-      else if (e.key === 'ArrowRight') { e.preventDefault(); seekBy(10); }
-      else if (e.key === ' ' && !e.shiftKey) { e.preventDefault(); togglePlay(); }
-      else if (e.key.toLowerCase() === 'f') { e.preventDefault(); toggleFullscreen(); }
-      else if (e.key.toLowerCase() === 'm') { e.preventDefault(); toggleMute(); }
-      else if (e.shiftKey && e.key.toLowerCase() === 'n' && hasNext) { e.preventDefault(); onNextEpisode?.(); }
-      else if (e.shiftKey && e.key.toLowerCase() === 'p' && hasPrev) { e.preventDefault(); onPrevEpisode?.(); }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode]);
 
   useEffect(() => {
     const el = ref.current;
@@ -466,6 +527,18 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   };
   const qualityOptions = [{ id: -1, label: t('smartSource.qualityAuto') }, ...levels];
 
+  const opStart = Math.max(0, Number(skipTimes.op?.startTime) || 0);
+  const opEnd = Math.max(opStart + 1, Number(skipTimes.op?.endTime) || 85);
+  const edStart = Math.max(0, Number(skipTimes.ed?.startTime) || Math.max(0, total - 90));
+  const edEnd = Math.max(edStart + 1, Number(skipTimes.ed?.endTime) || Math.max(1, total - 2));
+  const inOpWindow = total > 0 && now >= opStart - 1 && now < opEnd - 1;
+  const inEdWindow = total > 0 && now >= edStart - 1 && now < edEnd - 1;
+  const skipTarget = inEdWindow
+    ? { type: 'ed', start: edStart, end: edEnd }
+    : inOpWindow ? { type: 'op', start: opStart, end: opEnd } : null;
+  const postCreditsAt = edEnd;
+  const hasPostCredits = total > 0 && total - postCreditsAt > 25 && now >= postCreditsAt - 1 && now < total - 2;
+
   const bumpHud = useCallback((force = false) => {
     const ts = Date.now();
     if (!force && ts - lastBumpRef.current < 110) return;
@@ -484,12 +557,6 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     bumpHud(true);
   }, [bumpHud]);
 
-  const cycleCaption = useCallback(() => {
-    if (!trackList.length) return;
-    const next = captionIdx + 1 >= trackList.length ? -1 : captionIdx + 1;
-    applyCaption(next);
-  }, [applyCaption, captionIdx, trackList.length]);
-
   useEffect(() => {
     if (!hud || paused || loading || error || panel) return undefined;
     const timer = setTimeout(() => setHud(false), 3200);
@@ -507,6 +574,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   useEffect(() => () => {
     clearTimeout(seekFxTimer.current);
     clearTimeout(clickTimerRef.current);
+    clearTimeout(holdTimer.current);
+    clearTimeout(osdTimer.current);
   }, []);
 
   const togglePlay = useCallback(() => {
@@ -549,14 +618,103 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     bumpHud(true);
   }, [bumpHud]);
 
-  const cycleSpeed = useCallback(() => {
+  const flashOsd = useCallback((text, icon = 'play') => {
+    setOsd({ text, icon });
+    clearTimeout(osdTimer.current);
+    osdTimer.current = setTimeout(() => setOsd(null), 1200);
+  }, []);
+
+  const applyBrightnessLevel = useCallback((value) => {
+    const next = Math.max(0.2, Math.min(1, value));
+    setBrightness(next);
+    if (ref.current) ref.current.style.filter = `brightness(${next})`;
+  }, []);
+
+  const triggerSkip = useCallback(() => {
     const el = ref.current;
     if (!el) return;
-    const next = speed === 1 ? 1.25 : speed === 1.25 ? 1.5 : speed === 1.5 ? 2 : 1;
-    el.playbackRate = next;
-    setSpeed(next);
+    if (skipTarget) {
+      seekTo(skipTarget.end);
+      flashOsd(skipTarget.type === 'ed' ? 'SKIP ED' : 'SKIP OP', 'skip');
+      if (skipTarget.type === 'ed') edSkippedRef.current = true;
+      else opSkippedRef.current = true;
+      return;
+    }
+    seekTo(Math.min(Math.max(0, (el.duration || 0) - 1), el.currentTime + 85));
+    flashOsd('+85s', 'skip');
+  }, [skipTarget, seekTo, flashOsd]);
+
+  const toggleCaptions = useCallback(() => {
+    if (!trackList.length) { flashOsd('No subtitles', 'captions'); return; }
+    const next = captionIdx >= 0 ? -1 : 0;
+    applyCaption(next);
+    setSubtitlePref(next < 0 ? 'none' : (trackList[next]?.lang || 'ar'));
+    flashOsd(next < 0 ? 'CC OFF' : 'CC ON', 'captions');
+  }, [trackList, captionIdx, applyCaption, flashOsd]);
+
+  const setSubtitleLanguage = useCallback((code) => {
+    setSubtitlePref(code);
+    if (code === 'none') { applyCaption(-1); return; }
+    const index = trackList.findIndex((track) => String(track.lang || '').toLowerCase().startsWith(code));
+    if (index >= 0) applyCaption(index);
+  }, [trackList, applyCaption]);
+
+  const adjustSubtitleDelay = useCallback((delta) => {
+    setSubDelay((value) => {
+      const next = Math.max(-5, Math.min(5, Number((value + delta).toFixed(1))));
+      flashOsd(`${next > 0 ? '+' : ''}${next.toFixed(1)}s`, 'captions');
+      return next;
+    });
+  }, [flashOsd]);
+
+  const toggleTheater = useCallback(() => {
+    setTheater((value) => !value);
+    setPanel(null);
     bumpHud(true);
-  }, [speed, bumpHud]);
+  }, [bumpHud]);
+  // Keyboard control inside the full-screen player.
+  useEffect(() => {
+    const onKey = (e) => {
+      const tag = document.activeElement?.tagName;
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes(tag) || document.activeElement?.isContentEditable) return;
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const key = e.key.toLowerCase();
+      if (e.code === 'Space' || key === 'k') { e.preventDefault(); togglePlay(); flashOsd(paused ? 'PLAY' : 'PAUSE', 'play'); return; }
+      if (key === 's') { e.preventDefault(); triggerSkip(); return; }
+      if (key === 'n' && hasNext) { e.preventDefault(); onNextEpisode?.(); flashOsd('NEXT', 'skip'); return; }
+      if (key === 'p' && hasPrev) { e.preventDefault(); onPrevEpisode?.(); flashOsd('PREV', 'skip'); return; }
+      if (key === 't') { e.preventDefault(); toggleTheater(); flashOsd('THEATER', 'display'); return; }
+      if (key === 'f') { e.preventDefault(); toggleFullscreen(); flashOsd('FULLSCREEN', 'display'); return; }
+      if (key === 'm') { e.preventDefault(); toggleMute(); flashOsd(muted ? 'UNMUTE' : 'MUTE', 'volume'); return; }
+      if (key === 'c') { e.preventDefault(); toggleCaptions(); return; }
+      if (key === 'g') { e.preventDefault(); adjustSubtitleDelay(-0.5); return; }
+      if (key === 'h') { e.preventDefault(); adjustSubtitleDelay(0.5); return; }
+      if (e.key === 'ArrowLeft') { e.preventDefault(); const step = e.shiftKey ? -30 : -5; seekBy(step); flashOsd(`${step}s`, 'skip'); return; }
+      if (e.key === 'ArrowRight') { e.preventDefault(); const step = e.shiftKey ? 30 : 5; seekBy(step); flashOsd(`+${step}s`, 'skip'); return; }
+      if (/^[0-9]$/.test(e.key) && total > 0) { e.preventDefault(); seekTo((Number(e.key) / 10) * total); flashOsd(`${Number(e.key) * 10}%`, 'skip'); return; }
+      if (paused && (e.key === ',' || e.key === '.')) {
+        e.preventDefault();
+        seekBy(e.key === ',' ? -1 / 24 : 1 / 24);
+        flashOsd(e.key === ',' ? '-1f' : '+1f', 'play');
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [hasNext, hasPrev, onNextEpisode, onPrevEpisode, paused, total, muted, togglePlay, triggerSkip, toggleTheater, toggleMute, toggleCaptions, adjustSubtitleDelay, seekBy, seekTo, flashOsd]);
+
+  useEffect(() => {
+    if (!autoSkip || !skipTarget) return;
+    if (skipTarget.type === 'op' && !opSkippedRef.current) {
+      opSkippedRef.current = true;
+      seekTo(skipTarget.end);
+      flashOsd('AUTO SKIP OP', 'skip');
+    } else if (skipTarget.type === 'ed' && !edSkippedRef.current) {
+      edSkippedRef.current = true;
+      seekTo(skipTarget.end);
+      flashOsd('AUTO SKIP ED', 'skip');
+    }
+  }, [autoSkip, skipTarget, seekTo, flashOsd]);
+
 
   const toggleFullscreen = useCallback(async () => {
     const box = playerRef.current;
@@ -585,25 +743,58 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
   }, [bumpHud]);
 
   const onSurfaceDown = (e) => {
-    if (e.button != null && e.button !== 0) return;
+    if (e.button != null && e.button !== 0 || locked) return;
     const rect = e.currentTarget.getBoundingClientRect();
+    const side = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
     gestureRef.current = {
-      x: e.clientX, y: e.clientY,
-      side: e.clientX - rect.left < rect.width / 2 ? 'left' : 'right',
+      x: e.clientX, y: e.clientY, rect, side,
       mouse: e.pointerType === 'mouse',
       moved: false,
+      startVolume: volume,
+      startBrightness: brightness,
+      started: Date.now(),
     };
+    clearTimeout(holdTimer.current);
+    holdTimer.current = setTimeout(() => {
+      const g = gestureRef.current;
+      if (!g || g.moved) return;
+      g.held = true;
+      setHoldSpeed(true);
+      if (ref.current) ref.current.playbackRate = 2;
+      flashOsd('2x >>', 'play');
+    }, 420);
   };
 
   const onSurfaceMove = (e) => {
     const g = gestureRef.current;
     if (!g) return;
-    if (Math.abs(e.clientX - g.x) > 8 || Math.abs(e.clientY - g.y) > 8) g.moved = true;
+    const dx = Math.abs(e.clientX - g.x);
+    const dy = Math.abs(e.clientY - g.y);
+    if (dx > 8 || dy > 8) { g.moved = true; clearTimeout(holdTimer.current); }
+    if (dy < 12 || dx > dy * 1.25 || g.held) return;
+    const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
+    if (g.side === 'right') {
+      const value = Math.max(0, Math.min(1, g.startVolume + ratio));
+      applyVolume(value);
+      setGestureHud({ side: 'right', value, icon: 'volume' });
+    } else {
+      const value = Math.max(0.2, Math.min(1, g.startBrightness + ratio));
+      applyBrightnessLevel(value);
+      setGestureHud({ side: 'left', value: (value - 0.2) / 0.8, icon: 'brightness' });
+    }
   };
 
   const onSurfaceUp = (e) => {
     const g = gestureRef.current;
     gestureRef.current = null;
+    clearTimeout(holdTimer.current);
+    if (g?.held) {
+      setHoldSpeed(false);
+      if (ref.current) ref.current.playbackRate = speed;
+      setGestureHud(null);
+      return;
+    }
+    setGestureHud(null);
     if (!g || g.moved) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
 
@@ -643,35 +834,49 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
     else bumpHud(true);
   };
 
-  const cancelSurface = () => { gestureRef.current = null; };
+  const onWheel = (e) => {
+    if (Math.abs(e.deltaY) < 2) return;
+    e.preventDefault();
+    const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.05));
+    applyVolume(value);
+    setGestureHud({ side: 'right', value, icon: 'volume' });
+    clearTimeout(osdTimer.current);
+  };
+
+  const cancelSurface = () => {
+    clearTimeout(holdTimer.current);
+    gestureRef.current = null;
+    setGestureHud(null);
+    setHoldSpeed(false);
+    if (ref.current) ref.current.playbackRate = speed;
+  };
 
   const progress = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
   const chromeHidden = !loading && !error && !paused && !hud && !panel;
-  const qualityLabel = quality === -1
-    ? t('smartSource.qualityAuto')
-    : (levels.find((level) => level.id === quality)?.label || t('videoPlayer.quality'));
+  const headerTitle = String(title || '').split(' • ')[0] || title;
+  const episodeSubtitle = episodeNumber != null
+    ? `${t('videoPlayer.episodeNumber', { n: episodeNumber })}${episodeLabel ? ` — ${episodeLabel}` : ''}`
+    : t('smartSource.playerInAppSubtitle');
+  const opPct = total > 0 ? Math.max(2, Math.min(98, (opStart / total) * 100)) : 10;
+  const edPct = total > 0 ? Math.max(2, Math.min(98, (edStart / total) * 100)) : 90;
 
   return (
-    <StageShell title={title} subtitle={t('smartSource.playerInAppSubtitle')} onClose={onClose} onBack={onBack} extra={langButton} locked
-      overlay chromeHidden={chromeHidden}
-      onMini={() => {
-        const el = ref.current;
-        if (openMiniPlayer({
-          media,
-          title,
-          subtitle: t('smartSource.playerInAppSubtitle'),
-          initialTime: el?.currentTime || initialTime,
-          poster: media?.poster || media?.imageUrl,
-          onProgress,
-          onComplete,
-        })) {
-          el?.pause();
-          onClose?.();
-        }
-      }}>
-      <div className="relative flex-1 flex items-center justify-center bg-black">
+    <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={onBack} forceLtr
+      headerInset={panel === 'settings'}
+      extra={(
+        <div className="flex flex-shrink-0 items-center gap-1">
+          {canPip && (
+            <button type="button" onClick={togglePip} aria-label={t('videoPlayer.pip')} title={t('videoPlayer.pip')}
+              className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:scale-95 ${pip ? 'bg-white/15' : ''}`}>
+              <PictureInPicture2 size={19} />
+            </button>
+          )}
+        </div>
+      )} locked
+      overlay chromeHidden={chromeHidden || locked}>
+      <div className={`relative flex-1 flex items-center justify-center bg-black ${panel === 'settings' ? 'sm:pr-[30%]' : ''}`}>
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
@@ -709,13 +914,18 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
           <>
             <div
               ref={playerRef}
+              data-sub-size={subSize}
               dir="ltr"
-              className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black"
+              className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${theater ? 'sm:px-0' : ''}`}
               onPointerMove={() => bumpHud()}
+              onWheel={onWheel}
             >
+              {ambient && (
+                <div aria-hidden="true" className="pointer-events-none absolute -inset-8 z-0 scale-110 bg-[radial-gradient(circle_at_center,rgba(139,92,246,.32),transparent_65%)] blur-3xl" />
+              )}
               {(media?.poster || media?.imageUrl) && (
                 <img src={media.poster || media.imageUrl} alt="" aria-hidden="true"
-                  className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-20 blur-3xl" />
+                  className={`pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover blur-3xl ${ambient ? 'opacity-35' : 'opacity-20'}`} />
               )}
               <video
                 ref={ref}
@@ -724,7 +934,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 playsInline
                 preload="metadata"
                 poster={media?.poster || media?.imageUrl || undefined}
-                className="relative h-full w-full bg-transparent object-contain"
+                className={`relative h-full w-full bg-transparent ${aspect === 'fill' ? 'object-cover' : aspect === 'zoom' ? 'scale-[1.08] object-cover' : 'object-contain'}`}
+                style={{ filter: `brightness(${brightness})` }}
                 onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
                 onDurationChange={(e) => setTotal(Number(e.currentTarget.duration) || 0)}
                 onLoadedMetadata={(e) => {
@@ -765,6 +976,40 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                 />
               )}
 
+              {gestureHud && (
+                <div className={`pointer-events-none absolute top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1.5 ${gestureHud.side === 'left' ? 'left-3' : 'right-3'}`}>
+                  <div className="flex h-24 w-7 items-end justify-center overflow-hidden rounded-full border border-white/15 bg-black/55 backdrop-blur-md">
+                    <div className="w-full rounded-full bg-[#8b5cf6]" style={{ height: `${Math.round(gestureHud.value * 100)}%` }} />
+                  </div>
+                  <span className="text-[9px] font-black tabular-nums text-white">{Math.round(gestureHud.value * 100)}%</span>
+                  {gestureHud.icon === 'brightness' ? <Sun size={13} className="text-[#c4b5fd]" /> : <Volume2 size={13} className="text-[#c4b5fd]" />}
+                </div>
+              )}
+              {holdSpeed && (
+                <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 text-[11px] font-black text-white backdrop-blur-md">
+                  2x <span className="text-[#c4b5fd]">&gt;&gt;</span>
+                </div>
+              )}
+              {osd && (
+                <div className="pointer-events-none absolute right-4 top-16 z-40 flex items-center gap-2 rounded-full border border-white/10 bg-black/70 px-3 py-1.5 text-[10px] font-black text-white backdrop-blur-md">
+                  {osd.icon === 'captions' ? <Captions size={13} style={{ color: PLAYER_PURPLE }} /> : osd.icon === 'volume' ? <Volume2 size={13} style={{ color: PLAYER_PURPLE }} /> : osd.icon === 'display' ? <RectangleHorizontal size={13} style={{ color: PLAYER_PURPLE }} /> : <SkipForward size={13} style={{ color: PLAYER_PURPLE }} />}
+                  {osd.text}
+                </div>
+              )}
+              {locked && (
+                <div className="absolute inset-0 z-[70] flex items-center justify-center bg-transparent"
+                  onClick={() => { setUnlockOpen(true); }}>
+                  {unlockOpen && (
+                    <button type="button"
+                      onClick={(e) => { e.stopPropagation(); setLocked(false); setUnlockOpen(false); setHud(true); }}
+                      className="flex h-12 w-12 items-center justify-center rounded-full border border-white/20 bg-black/55 text-white shadow-2xl backdrop-blur-md transition-colors hover:bg-white/15"
+                      aria-label={t('videoPlayer.unlockScreen')}>
+                      <Unlock size={21} />
+                    </button>
+                  )}
+                </div>
+              )}
+
               <AnimatePresence>
                 {seekFx && (
                   <motion.div
@@ -791,7 +1036,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               )}
 
               <AnimatePresence>
-                {!loading && paused && (
+                {!loading && paused && !locked && (
                   <motion.button
                     type="button"
                     initial={{ opacity: 0, scale: 0.72 }}
@@ -810,7 +1055,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
               </AnimatePresence>
 
               <AnimatePresence>
-                {(hud || paused) && !loading && (
+                {(hud || paused) && !loading && !locked && (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
@@ -823,206 +1068,270 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                       className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-5"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative mb-2 flex h-5 items-center">
-                        <div className="relative h-1.5 w-full rounded-full bg-white/20">
-                          <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${Math.max(progress, buffered)}%` }} />
-                          <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${ACCENT}, #ff5a6e)` }} />
-                          <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 4px ${ACCENT}` }} />
-                        </div>
-                        <input
-                          type="range"
-                          min={0}
-                          max={Math.max(1, total)}
-                          step={0.1}
-                          value={Math.min(now, Math.max(1, total))}
-                          onChange={(e) => seekTo(Number(e.target.value))}
-                          onPointerDown={() => bumpHud(true)}
-                          aria-label={t('videoPlayer.progress')}
-                          aria-valuetext={`${formatClock(now)} / ${formatClock(total)}`}
-                          className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                        />
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-1 gap-y-1.5 sm:gap-2">
-                        <button type="button" onClick={togglePlay} aria-label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
-                          className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full text-white shadow-[0_12px_30px_-12px_rgba(220,20,60,.9)] transition-transform active:scale-95"
-                          style={{ background: ACCENT }}>
-                          {paused ? <Play size={21} fill="currentColor" className="translate-x-0.5" /> : <Pause size={21} fill="currentColor" />}
-                        </button>
-                        <PlayerButton label={t('videoPlayer.seekBack10')} onClick={() => seekBy(-10)}>
-                          <SeekBadge forward={false} seconds={10} />
-                        </PlayerButton>
-                        <PlayerButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}>
-                          <SeekBadge forward seconds={10} />
-                        </PlayerButton>
-
-                        <div className="hidden items-center gap-1.5 md:flex">
-                          <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute}>
-                            {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
-                          </PlayerButton>
+                      <div className="relative mb-1">
+                        {total > 300 && (
+                          <div className="relative mx-1 h-3 select-none text-[7.5px] font-black uppercase tracking-[0.12em] text-white/45 sm:text-[8.5px]" aria-hidden="true">
+                            <span className="absolute -translate-x-1/2" style={{ left: `${opPct}%` }}>OP</span>
+                            <span className="absolute left-1/2 -translate-x-1/2">{lang === 'ar' ? 'الحلقة' : 'EPISODE'}</span>
+                            <span className="absolute -translate-x-1/2" style={{ left: `${edPct}%` }}>ED</span>
+                          </div>
+                        )}
+                        <div className="relative flex h-5 items-center">
+                          <div className="relative h-[3px] w-full rounded-full bg-white/20">
+                            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${Math.max(progress, buffered)}%` }} />
+                            <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: PLAYER_PROGRESS }} />
+                            <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#c4b5fd] shadow-lg" style={{ left: `${progress}%`, boxShadow: '0 0 0 3px rgba(139,92,246,.35)' }} />
+                          </div>
                           <input
                             type="range"
                             min={0}
-                            max={1}
-                            step={0.05}
-                            value={muted ? 0 : volume}
-                            onChange={(e) => applyVolume(Number(e.target.value))}
-                            aria-label={t('videoPlayer.volume')}
-                            className="h-1 w-20 cursor-pointer"
-                            style={{ accentColor: ACCENT }}
+                            max={Math.max(1, total)}
+                            step={0.1}
+                            value={Math.min(now, Math.max(1, total))}
+                            onChange={(e) => seekTo(Number(e.target.value))}
+                            onPointerDown={() => bumpHud(true)}
+                            aria-label={t('videoPlayer.progress')}
+                            aria-valuetext={`${formatClock(now)} / ${formatClock(total)}`}
+                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
                           />
                         </div>
-                        <PlayerButton label={t('videoPlayer.volume')} onClick={toggleMute} className="md:hidden">
-                          {muted || volume === 0 ? <VolumeX size={18} style={{ color: ACCENT }} /> : <Volume2 size={18} style={{ color: ACCENT }} />}
-                        </PlayerButton>
+                      </div>
 
-                        <span className="ms-0.5 flex-shrink-0 rounded-md border border-white/10 bg-black/35 px-1.5 py-1 text-[10px] font-bold tabular-nums text-white/85 backdrop-blur" dir="ltr">
-                          {formatClock(now)}<span className="mx-0.5 text-white/25">/</span>{formatClock(total)}
+                      <div className="flex items-center gap-1 sm:gap-2">
+                        <button type="button" onClick={togglePlay} aria-label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
+                          className="flex h-10 w-10 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-12 sm:w-12">
+                          {paused ? <Play size={34} fill="currentColor" className="translate-x-0.5" /> : <Pause size={34} fill="currentColor" />}
+                        </button>
+                        <button type="button" onClick={() => seekBy(-10)} aria-label={t('videoPlayer.seekBack10')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-10 sm:w-10">
+                          <SeekBadge forward={false} seconds={10} />
+                        </button>
+                        <button type="button" onClick={() => seekBy(10)} aria-label={t('videoPlayer.seekFwd10')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-10 sm:w-10">
+                          <SeekBadge forward seconds={10} />
+                        </button>
+
+                        <span className="ms-1 flex-shrink-0 text-[11px] font-bold tabular-nums text-white/80 sm:text-[13px]" dir="ltr">
+                          {formatClock(now)}<span className="mx-1 text-white/30">/</span>{formatClock(total)}
                         </span>
 
-                        <div className="hidden flex-1 sm:block" />
+                        <div className="flex-1" />
 
-                        <div className="order-last flex w-full items-center justify-between gap-1 sm:order-none sm:w-auto sm:justify-start sm:contents">
-                        <button type="button" onClick={() => onPrevEpisode?.()} disabled={!hasPrev}
-                          title={t('videoPlayer.previous')} aria-label={t('videoPlayer.previous')}
-                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white disabled:opacity-30">
-                          <SkipBack size={17} />
-                        </button>
-                        <button type="button" onClick={() => onNextEpisode?.()} disabled={!hasNext}
-                          title={t('videoPlayer.next')} aria-label={t('videoPlayer.next')}
-                          className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-black text-white/85 transition-colors hover:bg-white/10 disabled:opacity-30">
-                          <SkipForward size={17} />
-                          <span className="hidden md:inline">{t('videoPlayer.next')}</span>
-                        </button>
-                        <button type="button" onClick={() => (onBack || onClose)?.()}
-                          title={t('videoPlayer.episodesList')} aria-label={t('videoPlayer.episodesList')}
-                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/75 transition-colors hover:bg-white/10 hover:text-white">
-                          <List size={18} />
-                        </button>
-                        {trackList.length > 0 && (
-                          <button type="button" onClick={cycleCaption}
-                            title={t('videoPlayer.subtitles')} aria-label={t('videoPlayer.subtitles')}
-                            className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${captionIdx >= 0 ? '' : 'text-white/45'}`}
-                            style={captionIdx >= 0 ? { color: ACCENT } : undefined}>
-                            <Captions size={19} />
+                        <div className="flex flex-shrink-0 items-center gap-1.5">
+                          <button type="button" onClick={toggleMute}
+                            aria-label={muted ? t('videoPlayer.unmute') : t('videoPlayer.mute')}
+                            title={muted ? t('videoPlayer.unmute') : t('videoPlayer.mute')}
+                            className="flex h-9 w-9 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                            {muted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                          </button>
+                          <input type="range" min={0} max={1} step={0.02} value={muted ? 0 : volume}
+                            onChange={(e) => applyVolume(Number(e.target.value))}
+                            aria-label={t('videoPlayer.volume')}
+                            className="hidden h-1 w-16 cursor-pointer accent-[#8b5cf6] sm:block lg:w-24" />
+                        </div>
+
+                        {hasNext && (
+                          <button type="button" onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}
+                            title={t('videoPlayer.next')} aria-label={t('videoPlayer.next')}
+                            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
+                            <SkipForward size={20} />
+                            <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.nextEpisode')}</span>
                           </button>
                         )}
-                        <button type="button" onClick={() => { setPanel('quality'); bumpHud(true); }}
-                          title={t('videoPlayer.quality')} aria-label={t('videoPlayer.quality')}
-                          className="flex h-9 flex-shrink-0 items-center gap-1 rounded-lg px-1.5 text-[10px] font-black text-white/80 transition-colors hover:bg-white/10 hover:text-white">
-                          <span className="hidden sm:inline">{qualityLabel}</span>
-                          <SlidersHorizontal size={17} className="sm:hidden" />
+                        <button type="button" onClick={() => (onBack || onClose)?.()}
+                          title={t('videoPlayer.episodesList')} aria-label={t('videoPlayer.episodesList')}
+                          className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
+                          <List size={20} />
+                          <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
                         </button>
-                        </div>
-                        <PlayerButton label={t('videoPlayer.settings')} onClick={() => { setPanel('settings'); bumpHud(true); }} active={panel === 'settings'}>
-                          <Settings size={18} />
-                        </PlayerButton>
-                        <PlayerButton label={t('videoPlayer.fullscreen')} onClick={toggleFullscreen}>
-                          {fullscreen ? <Minimize size={18} /> : <Maximize size={18} />}
-                        </PlayerButton>
+                        <button type="button" onClick={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }}
+                          title={t('videoPlayer.playerSettings')} aria-label={t('videoPlayer.playerSettings')}
+                          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${panel === 'settings' ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
+                          <Settings size={20} />
+                        </button>
+                        <button type="button" onClick={() => { setSettingsTab('play'); setPanel('settings'); bumpHud(true); }}
+                          title={t('videoPlayer.quality')} aria-label={t('videoPlayer.quality')}
+                          className="flex h-9 flex-shrink-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-black text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                          {quality === -1 ? t('smartSource.qualityAuto') : (levels.find((level) => level.id === quality)?.label || t('videoPlayer.quality'))}
+                        </button>
+                        <button type="button" onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}
+                          title={t('videoPlayer.lockScreen')} aria-label={t('videoPlayer.lockScreen')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                          <Lock size={20} />
+                        </button>
+                        <button type="button" onClick={toggleTheater}
+                          title={theater ? t('videoPlayer.exitTheater') : t('videoPlayer.theaterMode')} aria-label={t('videoPlayer.theaterMode')}
+                          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${theater ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
+                          <RectangleHorizontal size={21} />
+                        </button>
+                        <button type="button" onClick={toggleFullscreen} aria-label={t('videoPlayer.fullscreen')} title={t('videoPlayer.fullscreen')}
+                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                          {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
+                        </button>
                       </div>
                     </div>
                   </motion.div>
                 )}
-              </AnimatePresence>
+                </AnimatePresence>
+              {!locked && skipTarget && (
+                <button type="button" onClick={triggerSkip}
+                  className="absolute bottom-[82px] right-4 z-30 flex items-center gap-1.5 border-0 bg-transparent p-0 text-[11px] font-black tracking-wide text-white transition-opacity hover:opacity-75 sm:bottom-[92px]">
+                  <SkipForward size={19} /> SKIP {skipTarget.type.toUpperCase()}
+                </button>
+              )}
+              {!locked && hasPostCredits && (
+                <button type="button" onClick={() => seekTo(postCreditsAt)}
+                  className="absolute bottom-[112px] right-4 z-30 border-0 bg-transparent p-0 text-[10px] font-bold text-white/65 transition-opacity hover:text-white sm:bottom-[124px]">
+                  POST-CREDITS
+                </button>
+              )}
 
               <AnimatePresence>
-                {panel && (
+                {panel === 'settings' && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
-                    animate={{ opacity: 1, y: 0, scale: 1 }}
-                    exit={{ opacity: 0, y: 8, scale: 0.98 }}
-                    transition={{ duration: 0.18 }}
-                    className="absolute bottom-[92px] right-3 z-[48] w-[min(360px,calc(100vw-24px))] max-h-[70vh] overflow-y-auto rounded-2xl border border-white/12 bg-[#0b0b0f]/95 p-4 text-white shadow-2xl backdrop-blur-2xl"
+                    initial={{ x: 36, opacity: 0 }}
+                    animate={{ x: 0, opacity: 1 }}
+                    exit={{ x: 36, opacity: 0 }}
+                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                    className="fixed inset-x-0 bottom-0 z-[60] flex h-[88vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[30%] sm:border-l sm:border-t-0"
                     dir={dir}
+                    onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="mb-3 flex items-center justify-between">
-                      <p className="text-sm font-black">{panel === 'quality' ? t('videoPlayer.quality') : t('videoPlayer.playerSettings')}</p>
-                      <button type="button" onClick={() => setPanel(null)} className="text-white/45 hover:text-white" aria-label={t('videoPlayer.close')}>
-                        <X size={16} />
+                    <div className="flex items-center justify-between gap-3 border-b border-white/[0.07] px-4 py-4 sm:px-5">
+                      <div className="min-w-0">
+                        <p className="text-base font-black text-white">{t('videoPlayer.playerSettings')}</p>
+                        <p className="mt-0.5 text-[10px] text-white/35">{t('videoPlayer.settingsHint')}</p>
+                      </div>
+                      <button type="button" onClick={() => setPanel(null)}
+                        className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-white/55 transition-colors hover:bg-white/10 hover:text-white"
+                        aria-label={t('videoPlayer.close')}>
+                        <X size={20} />
                       </button>
                     </div>
 
-                    {servers.length > 1 && (
-                      <div className="mb-4">
-                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('smartSource.tryAnotherServer')}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {servers.map((server, index) => {
-                            const active = server.key === media.currentServerKey;
-                            const busy = serverBusyKey === server.key;
-                            return (
-                              <button key={server.key || index} type="button" disabled={busy}
-                                onClick={() => onPickServer?.(server)}
-                                className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${active ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
-                                style={active ? { background: ACCENT } : undefined}>
-                                {busy ? <Loader2 size={12} className="inline-block animate-spin" /> : (server.shortLabel || `${lang === 'ar' ? 'سيرفر' : 'Server'} ${index + 1}`)}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {levels.length > 1 && (
-                      <div className="mb-4">
-                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.quality')}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          {qualityOptions.map((option) => (
-                            <button key={option.id} type="button" onClick={() => changeQuality(option.id)}
-                              className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${quality === option.id ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
-                              style={quality === option.id ? { background: ACCENT } : undefined}>
-                              {option.label}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="mb-4">
-                      <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.playbackSpeed')}</p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {[1, 1.25, 1.5, 2].map((value) => (
-                          <button key={value} type="button"
-                            onClick={() => { if (ref.current) ref.current.playbackRate = value; setSpeed(value); bumpHud(true); }}
-                            className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${speed === value ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
-                            style={speed === value ? { background: ACCENT } : undefined}>
-                            {value}x
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-
-                    {trackList.length > 0 && (
-                      <div className="mb-4">
-                        <p className="mb-1.5 text-[10.5px] font-bold text-white/45">{t('videoPlayer.subtitles')}</p>
-                        <div className="flex flex-wrap gap-1.5">
-                          <button type="button" onClick={() => applyCaption(-1)}
-                            className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${captionIdx < 0 ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
-                            style={captionIdx < 0 ? { background: ACCENT } : undefined}>
-                            {t('videoPlayer.noSubtitle')}
-                          </button>
-                          {trackList.map((track, index) => (
-                            <button key={`${track.url}-${index}`} type="button" onClick={() => applyCaption(index)}
-                              className={`h-8 rounded-lg px-2.5 text-[10px] font-black transition-colors ${captionIdx === index ? 'text-white' : 'bg-white/10 text-white/65 hover:text-white'}`}
-                              style={captionIdx === index ? { background: ACCENT } : undefined}>
-                              {track.label || track.lang || `CC ${index + 1}`}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <div className="flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-                      {canPip && (
-                        <button type="button" onClick={togglePip}
-                          className={`flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-black ${pip ? 'bg-white/15 text-white' : 'bg-white/[0.07] text-white/70 hover:text-white'}`}>
-                          <PictureInPicture2 size={15} /> {t('videoPlayer.pip')}
+                    <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] px-3 py-3 sm:px-4">
+                      {[
+                        ['play', lang === 'ar' ? 'التشغيل' : 'Playback'],
+                        ['subs', lang === 'ar' ? 'الترجمة' : 'Subtitles'],
+                        ['display', lang === 'ar' ? 'العرض' : 'Display'],
+                        ['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts'],
+                      ].map(([id, label]) => (
+                        <button key={id} type="button" onClick={() => setSettingsTab(id)}
+                          className={`h-8 flex-1 whitespace-nowrap rounded-full px-2 text-[10.5px] font-black transition-colors ${settingsTab === id ? 'text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'}`}
+                          style={settingsTab === id ? { background: PLAYER_PURPLE } : undefined}>
+                          {label}
                         </button>
+                      ))}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+                      {settingsTab === 'play' && (
+                        <div className="space-y-3">
+                          {servers.length > 1 && (
+                            <SettingsSection icon={Link2} label={lang === 'ar' ? 'المصدر' : 'Source'}>
+                              {servers.map((server, index) => {
+                                const active = server.key === media.currentServerKey;
+                                const busy = serverBusyKey === server.key;
+                                return (
+                                  <SettingsChip key={server.key || index} active={active} disabled={busy}
+                                    onClick={() => onPickServer?.(server)}>
+                                    {busy ? <Loader2 size={12} className="inline-block animate-spin" /> : (server.shortLabel || `${lang === 'ar' ? 'سيرفر' : 'Server'} ${index + 1}`)}
+                                  </SettingsChip>
+                                );
+                              })}
+                            </SettingsSection>
+                          )}
+                          <SettingsSection icon={SlidersHorizontal} label={t('videoPlayer.quality')}>
+                            {qualityOptions.map((option) => (
+                              <SettingsChip key={option.id} active={quality === option.id} onClick={() => changeQuality(option.id)}>
+                                {option.label}
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <SettingsSection icon={Gauge} label={t('videoPlayer.playbackSpeed')}>
+                            {[1, 1.25, 1.5, 2].map((value) => (
+                              <SettingsChip key={value} active={speed === value}
+                                onClick={() => { if (ref.current) ref.current.playbackRate = value; setSpeed(value); bumpHud(true); }}>
+                                {value}x
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                            <SettingsToggle checked={autoSkip} onChange={setAutoSkip}
+                              label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
+                            <SettingsToggle checked={autoNext} onChange={setAutoNext}
+                              label={lang === 'ar' ? 'تشغيل الحلقة التالية تلقائيًا' : 'Auto-play next episode'} />
+                          </div>
+                        </div>
                       )}
-                      <button type="button" onClick={onClose}
-                        className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[0.07] px-2.5 text-[10.5px] font-black text-white/70 hover:text-white">
-                        <X size={15} /> {t('smartSource.exitPlayer')}
-                      </button>
+
+                      {settingsTab === 'subs' && (
+                        <div className="space-y-3">
+                          <SettingsSection icon={Languages} label={lang === 'ar' ? 'لغة الترجمة' : 'Subtitle language'}>
+                            {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
+                              <SettingsChip key={code} active={subtitlePref === code} onClick={() => setSubtitleLanguage(code)}>
+                                {label}
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'مزامنة الترجمة' : 'Subtitle sync'}>
+                            {[-0.5, 0, 0.5].map((value) => (
+                              <SettingsChip key={value} active={subDelay === value} onClick={() => setSubDelay(value)}>
+                                {value > 0 ? '+' : ''}{value.toFixed(1)}s
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'حجم الخط' : 'Font size'}>
+                            {[['sm', lang === 'ar' ? 'صغير' : 'Small'], ['md', lang === 'ar' ? 'متوسط' : 'Medium'], ['lg', lang === 'ar' ? 'كبير' : 'Large']].map(([value, label]) => (
+                              <SettingsChip key={value} active={subSize === value} onClick={() => setSubSize(value)}>
+                                {label}
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                        </div>
+                      )}
+
+                      {settingsTab === 'display' && (
+                        <div className="space-y-3">
+                          <SettingsSection icon={RectangleHorizontal} label={lang === 'ar' ? 'أبعاد الشاشة' : 'Aspect ratio'}>
+                            {[['fit', lang === 'ar' ? 'احتواء' : 'Fit'], ['fill', lang === 'ar' ? 'ملء الشاشة' : 'Fill'], ['zoom', lang === 'ar' ? 'تكبير' : 'Zoom']].map(([value, label]) => (
+                              <SettingsChip key={value} active={aspect === value} onClick={() => setAspect(value)}>
+                                {label}
+                              </SettingsChip>
+                            ))}
+                          </SettingsSection>
+                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                            <SettingsToggle checked={theater} onChange={setTheater}
+                              label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
+                            <SettingsToggle checked={ambient} onChange={setAmbient}
+                              label={lang === 'ar' ? 'الإضاءة المحيطية' : 'Ambient mode'} />
+                          </div>
+                        </div>
+                      )}
+
+                      {settingsTab === 'shortcuts' && (
+                        <div className="space-y-2">
+                          {[
+                            ['Space / K', lang === 'ar' ? 'تشغيل / إيقاف مؤقت' : 'Play / pause'],
+                            ['S', lang === 'ar' ? 'تخطي الافتتاحية / النهاية' : 'Skip OP / ED'],
+                            ['N / P', lang === 'ar' ? 'الحلقة التالية / السابقة' : 'Next / previous episode'],
+                            ['T / F', lang === 'ar' ? 'وضع السينما / ملء الشاشة' : 'Theater / fullscreen'],
+                            ['M', lang === 'ar' ? 'كتم / إلغاء الكتم' : 'Mute / unmute'],
+                            ['C', lang === 'ar' ? 'إظهار / إخفاء الترجمة' : 'Toggle subtitles'],
+                            ['G / H', lang === 'ar' ? 'تأخير الترجمة -/+ 0.5s' : 'Subtitle delay -/+ 0.5s'],
+                            ['← / →', lang === 'ar' ? 'تقديم 5 ثوانٍ' : 'Seek 5 seconds'],
+                            ['Shift + ← / →', lang === 'ar' ? 'تقديم 30 ثانية' : 'Seek 30 seconds'],
+                            ['0 – 9', lang === 'ar' ? 'الانتقال إلى 0% – 90%' : 'Jump to 0% – 90%'],
+                            [', / .', lang === 'ar' ? 'إطار للخلف / للأمام' : 'Frame back / forward'],
+                            [lang === 'ar' ? 'عجلة الفأرة' : 'Mouse wheel', lang === 'ar' ? 'مستوى الصوت' : 'Volume'],
+                          ].map(([key, label]) => (
+                            <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2">
+                              <span className="text-[11px] text-white/55">{label}</span>
+                              <kbd className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-1 font-sans text-[10px] font-bold text-white/70">{key}</kbd>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                   </motion.div>
                 )}
@@ -1036,6 +1345,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, ini
                         <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">{t('smartSource.upNext')}</p>
                         <p className="mt-2 text-lg font-black text-white">{t('episodeList.episodeLabel', { n: Number(episodeNumber) + 1 })}</p>
                         {autoNext ? <p className="mt-1 text-[11px] font-bold text-white/55">{t('smartSource.autoNextIn', { n: endCountdown })}</p> : null}
+                        {hasPostCredits && (
+                          <button type="button"
+                            onClick={() => { setEndCard(null); seekTo(postCreditsAt); ref.current?.play?.().catch(() => {}); }}
+                            className="mt-2 text-[10px] font-bold text-[#c4b5fd] hover:text-white">
+                            POST-CREDITS
+                          </button>
+                        )}
                         <div className="mt-4 flex gap-2">
                           <button type="button" onClick={() => { onNextEpisode?.(); setEndCard(null); }}
                             className="h-11 flex-1 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
@@ -1873,7 +2189,8 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         onBack={back} onClose={onClose} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose}
-      workKey={String(malId || title || '')} episodeNumber={Number(target) || null}
+      workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}
+      episodeLabel={chapters[chapterIndex]?.label || chapters[chapterIndex]?.title || ''}
       servers={shownMedia.servers || []}
       onPickServer={pickServer}
       serverBusyKey={serverBusyKey}
@@ -1894,12 +2211,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         else resolveAuto();
       }}
       initialTime={resumeRef.current.time}
-      langButton={onLangChange ? (
-        <button onClick={() => switchLang()} aria-label={preferLang === 'ar' ? t('smartSource.switchToEnglish') : t('smartSource.switchToArabic')}
-          className="w-9 h-9 rounded-full bg-white/[0.07] flex items-center justify-center text-white/70 flex-shrink-0">
-          <Languages size={16} />
-        </button>
-      ) : null} />;
+      episodeLabel={chapters[chapterIndex]?.label || chapters[chapterIndex]?.title || ''} />;
   }
 
   const filtered = chapters.filter((c) => !chQuery || `${c.label} ${c.number ?? ''}`.toLowerCase().includes(chQuery.toLowerCase()));

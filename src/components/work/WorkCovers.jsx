@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Images, Star, X } from 'lucide-react';
@@ -10,6 +11,21 @@ import { useLang } from '@/lib/i18n';
 export default function WorkCovers({ images = [], title = '', open, onClose, onPick }) {
   const { t, dir } = useLang();
   const covers = [...new Set(images.filter(Boolean))];
+
+  // The gallery is a modal: freeze the page behind it so a swipe that starts
+  // on a cover never drags the work page (and never opens another route).
+  useEffect(() => {
+    if (!open) return undefined;
+    const previous = document.body.style.overflow;
+    const previousOverscroll = document.body.style.overscrollBehavior;
+    document.body.style.overflow = 'hidden';
+    document.body.style.overscrollBehavior = 'contain';
+    return () => {
+      document.body.style.overflow = previous;
+      document.body.style.overscrollBehavior = previousOverscroll;
+    };
+  }, [open]);
+
   if (typeof document === 'undefined') return null;
 
   return createPortal(

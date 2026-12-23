@@ -1,9 +1,15 @@
 import { GENRES, itemHasGenre } from './genres';
+import { seasonOf, statusBucket } from './filterMatch';
 
 /** Client-side filtering of library items by the unified filter value. */
 export function libraryMatches(item, v) {
   if (v.types?.length && !v.types.includes(item.type)) return false;
+  if (v.status && statusBucket(item.airingStatus || item.status) !== v.status) return false;
   if (v.minScore) { const s = parseFloat(item.score); if (!(s >= parseFloat(v.minScore))) return false; }
+  if (v.season) {
+    const raw = item.releaseDate || item.release_date || item.aired?.from || item.createdAt || '';
+    if (seasonOf(raw) !== v.season) return false;
+  }
   if (v.year) {
     // item.notes is the user's own freeform personal note (see AddItemModal) --
     // it has nothing to do with release year and must never be searched as a

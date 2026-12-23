@@ -59,11 +59,22 @@ async function mdFetchJson(url) {
  * A work with no MAL cross-reference is still a real work: it gets an
  * `md:<uuid>` workId and its own detail page instead of being thrown away.
  */
+let pastWindowStart = 0;
+
 export async function recentMangaChapters(perPage = 24, page = 1) {
-  const limit = 100; // wide window; dedup by manga to one card per work
+  // MangaDex schedules official chapters years ahead and sorts them first by
+  // readableAt, so the first windows can be entirely future-dated. Walk enough
+  // windows until a readable chapter whose release time has passed appears;
+  // otherwise Latest > Manga looks permanently empty.
+  const limit = 100; // MangaDex's maximum for chapter feeds
   // Page steps by the caller's page size, not by the wide window, otherwise
   // works between perPage and limit would never appear on page 2.
-  const offset = (page - 1) * Math.max(1, Number(perPage) || limit);
+  const pageSize = Math.max(1, Number(perPage) || limit);
+  // Once page 1 has skipped over the scheduled-chapter block, later pages can
+  // start near that boundary instead of re-walking it on every request.
+  const offset = page <= 1
+    ? 0
+    : pastWindowStart + (page - 1) * pageSize;
   // Arabic readers are the primary audience: an English-only feed made
   // Arabic scanlation releases invisible on the Latest page.
   const feedUrl = (langs, at = offset) => {
@@ -77,24 +88,28 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     for (const lang of langs) p.append('translatedLanguage[]', lang);
     return `${BASE}/chapter?${p.toString()}`;
   };
-  // Some MangaDex windows are entirely scheduled/DMCA rows with no pages.
-  // Walk a few windows before declaring the manga feed empty.
+  // Some MangaDex windows are entirely scheduled/DMCA rows with no pages, and
+  // scheduled chapters still have pages. Walk until the window actually
+  // contains a past readable release, not merely a readable one.
   let json = null;
   let hasNext = false;
   try {
     let cursor = offset;
-    for (let attempt = 0; attempt < 3; attempt += 1) {
+    for (let attempt = 0; attempt < 15; attempt += 1) {
       json = await mdFetchJson(feedUrl(['ar', 'en'], cursor));
       if (!(json?.data || []).length && attempt === 0) json = await mdFetchJson(feedUrl([], cursor));
       const batch = json?.data || [];
       hasNext = batch.length >= limit;
+      const now = Date.now();
       if (batch.some((ch) => {
         const a = ch.attributes || {};
-        return !a.isUnavailable && (a.pages > 0 || a.externalUrl);
+        const ts = a.readableAt ? new Date(a.readableAt).getTime() : 0;
+        return !a.isUnavailable && ts > 0 && ts <= now && (a.pages > 0 || a.externalUrl);
       })) break;
       if (!hasNext) break;
       cursor += limit;
     }
+    pastWindowStart = cursor;
   } catch {
     throw new Error('تعذّر تحميل الفصول من MangaDex — تحقق من الاتصال ثم أعد المحاولة');
   }
@@ -126,7 +141,9 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
       title: titles.primary,
       altTitles: titles.all,
       latestChapter,
+      lastChapter: Number.isFinite(knownLast) && knownLast > 0 ? knownLast : null,
       releaseChapter: a.chapter || null,
+      chapterTitle: a.title || '',
       lang: a.translatedLanguage || null,
       releasedAt,
       originalLanguage: attrs.originalLanguage || null,
@@ -174,6 +191,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
         : { jpg: {}, webp: {} },
       latestChapter: m.latestChapter,
       releaseChapter: m.releaseChapter,
+      chapters: m.lastChapter || null,
       chapterLang: m.lang,
       releasedAt: m.releasedAt,
       year: m.year,

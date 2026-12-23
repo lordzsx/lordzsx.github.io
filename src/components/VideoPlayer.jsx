@@ -19,10 +19,10 @@ import { motion, AnimatePresence } from 'framer-motion';
 import {
   ArrowLeft, Settings, Monitor, Play, Pause, RotateCcw,
   Volume2, VolumeX, Maximize, Minimize,
-  ChevronLeft, ChevronRight, X, Sparkles, PictureInPicture2,
-  RectangleHorizontal, SkipForward, FastForward, Sun, Subtitles, Captions,
+  X, Sparkles, PictureInPicture2,
+  SkipForward, FastForward, Sun, Subtitles,
   FolderOpen, CloudOff, Repeat, Bell, ExternalLink, Languages, Camera, Link2,
-  Keyboard, Gauge, Clapperboard, Youtube,
+  Keyboard, Gauge, Clapperboard, Youtube, ListVideo,
 } from 'lucide-react';
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
@@ -44,6 +44,9 @@ const SPEEDS = [0.5, 1, 1.25, 1.5, 2];
 const SUB_SIZES = { 'صغير': 16, 'متوسط': 22, 'كبير': 28, 'كبير جداً': 34 };
 const SUB_COLORS = ['#ffffff', '#ffe14d', '#39ff14', '#7dd3fc', '#f0abfc'];
 const ACCENT = '#DC143C';
+const PLAYER_PURPLE = '#8B5CF6';
+const PLAYER_PROGRESS = 'linear-gradient(90deg, #DC143C, #8B5CF6)';
+
 
 // Display label for a SUB_SIZES key -- the key itself (an Arabic word) is the
 // stored/matched value and must never change; only its on-screen label follows
@@ -105,14 +108,6 @@ function IconBtn({ onClick, label, children, className = '', active = false, onT
   );
 }
 
-function SeekIcon({ fwd, n }) {
-  return (
-    <span className="group/seek relative inline-flex items-center justify-center w-10 h-10 rounded-full bg-white/[0.045] border border-white/10 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
-      <RotateCcw size={25} strokeWidth={1.8} className={`${fwd ? '-scale-x-100' : ''} transition-transform duration-200 group-hover/seek:rotate-[-18deg]`} style={{ color: ACCENT }} />
-      <span className="absolute -bottom-0.5 text-[9.5px] font-black text-white tabular-nums">{n}</span>
-    </span>
-  );
-}
 
 // ── Main Component ───────────────────────────────────────────────────────────
 export default function VideoPlayer({
@@ -1147,6 +1142,11 @@ export default function VideoPlayer({
   const showSkipOutro = skipOutroOn && duration > 300 && currentTime > duration - 150 && currentTime < duration - 3;
 
   const epTitle = episodeList[Math.floor(episode) - 1]?.title || '';
+  const qualityLabel = quality === 'auto'
+    ? t('videoPlayer.autoLabel')
+    : (qualities.find(q => String(q.id) === String(quality))?.label || String(quality));
+  const opPct = duration > 0 ? Math.min(18, Math.max(8, (skipAmount / duration) * 100)) : 10;
+  const edPct = duration > 0 ? Math.min(96, Math.max(82, ((duration - 90) / duration) * 100)) : 92;
   const castVideo = () => { const v = videoRef.current; if (v?.remote?.prompt) v.remote.prompt().catch(() => {}); };
   const openTrailer = useCallback(() => {
     if (!trailer?.id) return;
@@ -1197,37 +1197,24 @@ export default function VideoPlayer({
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`flex items-center gap-2 sm:gap-3 px-3 sm:px-4 py-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black/85 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
->
+      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 py-3 bg-gradient-to-b from-black/90 via-black/55 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
         {onBack && (
           <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0">
-            <ArrowLeft size={22} />
+            <ArrowLeft size={23} />
           </IconBtn>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-white text-[15px] font-bold leading-tight truncate" dir="auto">{animeTitle}</p>
-          <p className="text-white/60 text-[11.5px] truncate" dir={dir} style={{ textAlign: 'left' }}>
-            {local ? t('videoPlayer.localFile') : `${epTitle ? `${epTitle} - ` : ''}${t('videoPlayer.episodeNumber', { n: episode })}`}
-            {videoUrl?.sourceLabel && !local ? ` • ${videoUrl.sourceLabel}` : ''}
+          <p className="text-white text-[13.5px] sm:text-[15px] font-black leading-tight truncate" dir="auto">{animeTitle}</p>
+          <p className="mt-0.5 text-white/55 text-[10.5px] sm:text-[11.5px] truncate" dir="auto">
+            {local ? t('videoPlayer.localFile') : `${t('videoPlayer.episodeNumber', { n: episode })}${epTitle ? ` — ${epTitle}` : ''}`}
           </p>
         </div>
-        {!local && (
-          <button onClick={openNova} className="hidden sm:flex items-center gap-2 h-9 pl-1 pr-3 rounded-full text-white text-xs font-bold flex-shrink-0 hover:bg-white/5">
-            <span className="w-7 h-7 rounded-full flex items-center justify-center" style={{ background: ACCENT }}><Sparkles size={13} /></span>
-            <span className="hidden sm:inline">Nova</span>
-          </button>
+        {pipSupported && (
+          <IconBtn onTouch={touchUi} onClick={togglePip} label={t('videoPlayer.pip')} active={pip} className="w-9 h-9 flex-shrink-0 hidden sm:flex">
+            <PictureInPicture2 size={19} />
+          </IconBtn>
         )}
-        {!local && trailer?.site === 'youtube' && trailer?.id && (
-          <button onClick={openTrailer} title={t('videoPlayer.watchOfficialTrailer')}
-            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.05] px-2.5 text-white/75 hover:text-white hover:bg-white/[0.1] transition-colors active:scale-95">
-            <Clapperboard size={14} className="text-primary" />
-            <span className="hidden md:inline text-[10.5px] font-black">{t('videoPlayer.trailer')}</span>
-          </button>
-        )}
-        <IconBtn onTouch={touchUi} onClick={() => setPanel(p => (p === 'settings' ? null : 'settings'))} label={t('videoPlayer.settings')} active={panel === 'settings'} className="w-9 h-9 flex-shrink-0">
-          <Settings size={19} />
-        </IconBtn>
-        <IconBtn onTouch={touchUi} onClick={castVideo} label={t('videoPlayer.castToTv')} className="w-9 h-9 flex-shrink-0 hidden sm:flex">
+        <IconBtn onTouch={touchUi} onClick={castVideo} label={t('videoPlayer.castToTv')} className="w-9 h-9 flex-shrink-0 hidden md:flex">
           <Monitor size={19} />
         </IconBtn>
       </div>
@@ -1440,9 +1427,9 @@ export default function VideoPlayer({
             else seek(skipAmount);
             touchUi();
           }}
-            className="absolute right-4 z-20 flex items-center gap-1.5 h-10 px-4 rounded-xl bg-black/75 border border-white/25 text-white text-xs font-black backdrop-blur hover:bg-black/90"
-            style={{ bottom: immersive ? '22%' : '14%' }} dir={dir}>
-            <SkipForward size={14} /> {showSkipOutro ? t('videoPlayer.skipOutro') : t('videoPlayer.skipIntroWithSeconds', { n: skipAmount })}
+            className="absolute right-4 z-20 flex items-center gap-1.5 h-10 px-4 rounded-lg border border-white/25 bg-black/65 text-white text-[11px] font-black backdrop-blur-md transition-colors hover:bg-black/85"
+            style={{ bottom: immersive ? '94px' : '16%' }} dir={dir}>
+            <SkipForward size={15} /> {showSkipOutro ? t('videoPlayer.skipEnding') : t('videoPlayer.skipOpening')}
           </button>
         )}
 
@@ -1472,80 +1459,93 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`px-3 sm:px-5 pt-3 pb-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/90 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}
->
-        {/* progress */}
-        <div className="h-6 flex items-center cursor-pointer touch-none group mb-1" onPointerDown={onBarDown} role="slider" aria-label={t('videoPlayer.progress')}
-          aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(currentTime)}>
-          <div className="relative w-full h-2 rounded-full bg-white/15 transition-all duration-200 group-hover:h-2.5">
-            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${bufferedPct}%` }} />
-            <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: `linear-gradient(90deg, ${ACCENT}, #ff5a6e)` }} />
-            <div className="absolute top-1/2 w-3.5 h-3.5 -mt-1.5 -ml-1.5 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 4px ${ACCENT}` }} />
+      <div className={`px-3 sm:px-6 pt-2 pb-3 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
+        {/* progress with OP / episode / ED markers */}
+        <div className="relative">
+          {duration > 300 && (
+            <div className="relative mx-1 h-3 select-none text-[7.5px] font-black uppercase tracking-[0.12em] text-white/45 sm:text-[8.5px]" aria-hidden="true">
+              <span className="absolute -translate-x-1/2" style={{ left: `${opPct}%` }}>OP</span>
+              <span className="absolute left-1/2 -translate-x-1/2">{lang === 'ar' ? 'الحلقة' : 'EPISODE'}</span>
+              <span className="absolute -translate-x-1/2" style={{ left: `${edPct}%` }}>ED</span>
+            </div>
+          )}
+          <div className="h-5 flex items-center cursor-pointer touch-none group" onPointerDown={onBarDown} role="slider" aria-label={t('videoPlayer.progress')}
+            aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(currentTime)}>
+            <div className="relative w-full h-[3px] rounded-full bg-white/20 transition-all duration-200 group-hover:h-[5px]">
+              <div className="absolute inset-y-0 left-0 rounded-full bg-white/30 transition-[width] duration-150" style={{ width: `${bufferedPct}%` }} />
+              <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: PLAYER_PROGRESS }} />
+              <div className="absolute top-1/2 w-3 h-3 -mt-1.5 -ml-1.5 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 3px ${PLAYER_PURPLE}66` }} />
+            </div>
           </div>
         </div>
 
         <div className="flex items-center gap-1 sm:gap-2.5">
-          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-11 h-11 flex-shrink-0 bg-white/[0.07] border border-white/10 shadow-[0_8px_24px_-10px_rgba(220,20,60,.8)]">
-            {playing ? <Pause size={24} fill={ACCENT} style={{ color: ACCENT }} /> : <Play size={24} fill={ACCENT} style={{ color: ACCENT }} />}
+          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
+            {playing ? <Pause size={23} className="text-white" fill="currentColor" /> : <Play size={23} className="text-white" fill="currentColor" />}
           </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-11 h-11"><SeekIcon n={10} /></IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-11 h-11"><SeekIcon fwd n={10} /></IconBtn>
-          <span className="h-7 px-2 rounded-lg bg-white/[0.06] border border-white/10 text-white text-[11px] sm:text-xs font-bold tabular-nums flex-shrink-0 flex items-center" dir="ltr">{fmt(currentTime)} <span className="text-white/30 mx-1">/</span> {fmt(duration)}</span>
+          <IconBtn onTouch={touchUi} onClick={() => seek(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
+            <span className="relative inline-flex items-center justify-center">
+              <RotateCcw size={21} strokeWidth={1.8} className="text-white/85" />
+              <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
+            </span>
+          </IconBtn>
+          <IconBtn onTouch={touchUi} onClick={() => seek(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
+            <span className="relative inline-flex items-center justify-center">
+              <RotateCcw size={21} strokeWidth={1.8} className="-scale-x-100 text-white/85" />
+              <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
+            </span>
+          </IconBtn>
 
-          <div className="flex-1" />
-
-          <div className="hidden md:flex items-center gap-2 flex-shrink-0">
-            <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')}>
-              {muted || volume === 0 ? <VolumeX size={21} style={{ color: ACCENT }} /> : <Volume2 size={21} style={{ color: ACCENT }} />}
+          <div className="flex items-center gap-1.5 min-w-0">
+            <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0">
+              {muted || volume === 0 ? <VolumeX size={20} className="text-white/85" /> : <Volume2 size={20} className="text-white/85" />}
             </IconBtn>
             <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume}
               onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
-              className="w-20 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
+              className="hidden sm:block w-20 md:w-24 h-1.5 cursor-pointer" style={{ accentColor: PLAYER_PURPLE }} />
           </div>
-          <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="md:hidden flex-shrink-0 w-11 h-11">
-            {muted || volume === 0 ? <VolumeX size={20} style={{ color: ACCENT }} /> : <Volume2 size={20} style={{ color: ACCENT }} />}
-          </IconBtn>
+
+          <span className="flex-shrink-0 text-[10px] sm:text-[12px] font-bold text-white/85 tabular-nums" dir="ltr">
+            {fmt(currentTime)} <span className="text-white/35">/</span> {fmt(duration)}
+          </span>
+
+          <div className="flex-1" />
+
+          {!local && canNext && (
+            <button onClick={(e) => { e.stopPropagation(); changeEpisode(nextEp); touchUi(); }}
+              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
+              title={t('videoPlayer.middleClickMini')}
+              className="flex h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
+              <SkipForward size={19} />
+              <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.next')}</span>
+            </button>
+          )}
+          {!local && epCount > 0 && (
+            <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'episodes' ? null : 'episodes')); touchUi(); }}
+              className="flex h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
+              <ListVideo size={19} />
+              <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
+            </button>
+          )}
+          <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'settings' ? null : 'settings')); touchUi(); }}
+            className={`flex h-9 flex-shrink-0 items-center gap-1 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2 ${panel === 'settings' ? 'bg-white/10 text-white' : ''}`}>
+            <Settings size={19} />
+            <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.playerSettings')}</span>
+          </button>
           <button onClick={(e) => { e.stopPropagation(); setSettingsTab('play'); setPanel('settings'); touchUi(); }}
-            className="h-11 min-w-11 px-1.5 rounded-lg text-white/90 text-[11px] font-black tabular-nums hover:bg-white/10 flex-shrink-0" aria-label={t('videoPlayer.playbackSpeed')}>{speed}x</button>
-          {(subs.length > 0 || hlsSubs.length > 0) && (
-            <IconBtn onTouch={touchUi} onClick={() => { setSettingsTab('subs'); setPanel('settings'); }} label={t('videoPlayer.subtitles')} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
-              <Captions size={19} style={{ color: currentSub || hlsSubs.length ? ACCENT : undefined }} />
-            </IconBtn>
-          )}
-          {pipSupported && (
-            <IconBtn onTouch={touchUi} onClick={togglePip} label={t('videoPlayer.pip')} active={pip} className="w-8 h-8 flex-shrink-0 hidden sm:flex">
-              <PictureInPicture2 size={19} />
-            </IconBtn>
-          )}
-          {!fullscreen && (
-            <IconBtn onTouch={touchUi} onClick={toggleTheater} label={t('videoPlayer.theaterMode')} active={theater} className="w-8 h-8 flex-shrink-0 hidden md:flex">
-              <RectangleHorizontal size={19} />
-            </IconBtn>
-          )}
-          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-11 h-11 flex-shrink-0">
+            className="hidden sm:flex h-9 items-center rounded-lg px-1.5 text-[10.5px] font-bold text-white/70 hover:bg-white/10 hover:text-white">
+            {qualityLabel}
+          </button>
+          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
             {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
           </IconBtn>
         </div>
 
-        {/* episode strip */}
-        {!local && (
-          <div className="flex items-center justify-between gap-2 mt-2.5" dir={dir}>
-            <button onClick={() => canPrev && changeEpisode(prevEp)} disabled={!canPrev}
-              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(prevEp || episode); } }}
-              title={t('videoPlayer.middleClickMini')}
-              className="flex items-center gap-1 px-3 h-8 rounded-full bg-white/10 border border-white/10 text-white/85 text-[11px] font-bold transition-transform active:scale-95 disabled:opacity-30">
-              <ChevronRight size={14} /> {t('videoPlayer.previous')}
-            </button>
-            <button onClick={() => setAutoPlay(!autoPlay)} title={t('videoPlayer.autoPlayToggleTitle')}
-              className={`hidden sm:flex items-center gap-1 px-3 h-8 rounded-full border text-[11px] font-bold transition-all active:scale-95 ${autoPlay ? 'text-white border-transparent' : 'bg-white/10 border-white/10 text-white/60'}`}
-              style={autoPlay ? { background: `${ACCENT}cc` } : {}}>
-              <Repeat size={12} /> {t('videoPlayer.autoLabel')}
-            </button>
-            <button onClick={() => canNext && changeEpisode(nextEp)} disabled={!canNext}
-              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
-              title={t('videoPlayer.middleClickMini')}
-              className="flex items-center gap-1 px-3 h-8 rounded-full text-white text-[11px] font-bold transition-transform active:scale-95 disabled:opacity-30" style={{ background: ACCENT }}>
-              {t('videoPlayer.next')} <ChevronLeft size={14} />
+        {!immersive && !local && (
+          <div className="mt-1 flex items-center justify-between gap-2 text-[9.5px] text-white/35">
+            <span className="truncate">{videoUrl?.sourceLabel || t('videoPlayer.autoLabel')}</span>
+            <button onClick={() => setAutoPlay(!autoPlay)} className={`flex items-center gap-1 ${autoPlay ? 'text-white/70' : 'text-white/35'}`}>
+              <Repeat size={11} /> {t('videoPlayer.autoLabel')}
             </button>
           </div>
         )}
@@ -1629,6 +1629,19 @@ export default function VideoPlayer({
               ))}
             </div>
             <div className="my-1 h-px bg-white/[0.07]" />
+            {trailer?.id && (
+              <button onClick={() => { setContextMenu(null); openTrailer(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+                <Clapperboard size={14} style={{ color: ACCENT }} /> {t('videoPlayer.watchOfficialTrailer')}
+              </button>
+            )}
+            {!local && (
+              <button onClick={() => { setContextMenu(null); openNova(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+                <Sparkles size={14} style={{ color: ACCENT }} /> Nova
+              </button>
+            )}
+            <button onClick={() => { setContextMenu(null); castVideo(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
+              <Monitor size={14} /> {t('videoPlayer.castToTv')}
+            </button>
             <button onClick={captureScreenshot} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
               <Camera size={14} /> {t('videoPlayer.screenshot')}
             </button>
@@ -1642,16 +1655,64 @@ export default function VideoPlayer({
         )}
       </AnimatePresence>
 
+      {/* ── Episodes panel ── */}
+      <AnimatePresence>
+        {panel === 'episodes' && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+            className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" dir={dir}>
+            <button type="button" aria-label={t('videoPlayer.close')} className="absolute inset-0" onClick={() => setPanel(null)} />
+            <motion.div initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0b14]/95 shadow-2xl backdrop-blur-xl">
+              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
+                <div className="min-w-0">
+                  <p className="text-sm font-black text-white">{t('videoPlayer.episodesList')}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-white/40" dir="auto">{animeTitle}</p>
+                </div>
+                <button type="button" onClick={() => setPanel(null)} aria-label={t('videoPlayer.close')}
+                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/60 hover:text-white">
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="grid max-h-[calc(80vh-72px)] grid-cols-5 gap-1.5 overflow-y-auto p-3 sm:grid-cols-8 md:grid-cols-10">
+                {Array.from({ length: Math.max(1, epCount) }, (_, i) => i + 1).map((n) => {
+                  const active = Number(n) === Number(episode);
+                  const title = episodeList[n - 1]?.title || '';
+                  return (
+                    <button key={n} type="button" onClick={() => { changeEpisode(n); setPanel(null); }}
+                      title={title || undefined}
+                      className={`flex h-10 items-center justify-center rounded-lg border text-[11px] font-black tabular-nums transition-colors ${active ? 'border-transparent text-white' : 'border-white/[0.07] bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white'}`}
+                      style={active ? { background: ACCENT } : undefined}>
+                      {n}
+                    </button>
+                  );
+                })}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* ── Settings panel ── */}
       <AnimatePresence>
         {panel === 'settings' && (
           <motion.div initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className={`${immersive ? 'absolute right-3 top-16 z-40 w-[min(360px,92vw)] max-h-[75vh] overflow-y-auto rounded-2xl border border-white/10 shadow-2xl ring-1 ring-white/5' : 'border-t border-white/10 lg:absolute lg:right-3 lg:top-16 lg:z-40 lg:max-h-[72vh] lg:w-[min(360px,92%)] lg:overflow-y-auto lg:rounded-2xl lg:border lg:shadow-2xl lg:ring-1 lg:ring-white/5'} bg-[#0d0b14]/95 backdrop-blur-xl px-4 py-4`} dir={dir}
+            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-[#0a090f]/95 backdrop-blur-2xl px-4 py-4 sm:p-5`} dir={dir}
             onClick={e => e.stopPropagation()}>
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-white text-sm font-black">{t('videoPlayer.playerSettings')}</p>
-              <button onClick={() => setPanel(null)} className="text-white/50 hover:text-white" aria-label={t('videoPlayer.close')}><X size={15} /></button>
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-white/80">
+                  <Settings size={18} />
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-black text-white">{t('videoPlayer.playerSettings')}</p>
+                  <p className="mt-0.5 truncate text-[10px] text-white/40">{t('videoPlayer.settingsHint')}</p>
+                </div>
+              </div>
+              <button onClick={() => setPanel(null)}
+                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/50 transition-colors hover:text-white"
+                aria-label={t('videoPlayer.close')}><X size={16} /></button>
             </div>
             <div className="flex gap-1 mb-4 bg-white/5 rounded-xl p-1">
               {[['play', t('videoPlayer.tabPlay'), FastForward], ['subs', t('videoPlayer.tabSubs'), Subtitles], ['audio', t('videoPlayer.tabAudio'), Volume2], ...(local ? [] : [['source', t('videoPlayer.tabSource'), FolderOpen]])].map(([k, l, I]) => (
@@ -1702,6 +1763,18 @@ export default function VideoPlayer({
                   <input type="range" min={30} max={150} step={5} value={skipAmount}
                     onChange={e => { const v = Number(e.target.value); setSkipAmount(v); setPref('zord_skip_amount', v); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
+                </div>
+<div className="pt-3 border-t border-white/10 flex flex-wrap gap-2">
+                  {trailer?.id && (
+                    <button type="button" onClick={openTrailer} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
+                      <Clapperboard size={13} style={{ color: ACCENT }} /> {t('videoPlayer.watchOfficialTrailer')}
+                    </button>
+                  )}
+                  {!local && (
+                    <button type="button" onClick={openNova} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
+                      <Sparkles size={13} style={{ color: ACCENT }} /> Nova
+                    </button>
+                  )}
                 </div>
 <div className="pt-3 border-t border-white/10">
                   <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.keyboardShortcuts')}</p>

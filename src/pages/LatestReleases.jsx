@@ -25,6 +25,18 @@ const DESCRIPTIONS = {
 };
 
 const ANIME_TYPE_OPTS = [{ value: 'tv', labelKey: 'anime.type.tv' }, { value: 'movie', labelKey: 'anime.type.movie' }, { value: 'ova', labelKey: 'anime.type.ova' }, { value: 'ona', labelKey: 'anime.type.ona' }, { value: 'special', labelKey: 'anime.type.special' }];
+const ANIME_STATUS_OPTS = [
+  { value: 'airing', labelKey: 'discover.status.airing' },
+  { value: 'complete', labelKey: 'discover.status.complete.anime' },
+  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
+];
+const MANGA_STATUS_OPTS = [
+  { value: 'airing', labelKey: 'discover.status.publishing' },
+  { value: 'complete', labelKey: 'discover.status.complete.manga' },
+  { value: 'hiatus', labelKey: 'discover.status.hiatus' },
+  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
+];
+const RATING_OPTS = [{ value: 'g', labelKey: 'filter.rating.g' }, { value: 'pg13', label: '13+' }, { value: 'r17', label: '17+' }];
 
 export default function LatestReleases() {
   const { t, lang, dir } = useLang();
@@ -52,6 +64,8 @@ export default function LatestReleases() {
   const fv = filters[fkey] || EMPTY_FILTER;
   const setFv = (v) => setFilters((f) => ({ ...f, [fkey]: v }));
   const activeTab = TABS.find((t) => t.key === tab) || TABS[0];
+  const statusOpts = type === 'anime' ? ANIME_STATUS_OPTS : MANGA_STATUS_OPTS;
+  const filterOptions = { type: type === 'anime' ? ANIME_TYPE_OPTS : mangaTypeOpts, status: statusOpts, rating: RATING_OPTS };
 
   const changeTab = (key) => {
     if (key === tab) return;
@@ -141,14 +155,15 @@ export default function LatestReleases() {
       </div>
 
       <div className="page-x py-4">
-        <FilterChips value={fv} onChange={setFv} options={{ type: type === 'anime' ? ANIME_TYPE_OPTS : mangaTypeOpts }} />
+        <FilterChips value={fv} onChange={setFv} options={filterOptions} />
         {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} />}
         {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} />}
         {tab === 'following' && <FollowingPage mediaType={followType} filter={fv} />}
       </div>
 
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv} facets={['type', 'year', 'score', 'genres']}
-        multiType allowExclude options={{ type: type === 'anime' ? ANIME_TYPE_OPTS : mangaTypeOpts }} />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv}
+        facets={['type', 'status', 'year', 'season', 'rating', 'score', 'genres']}
+        multiType allowExclude options={filterOptions} />
     </div>
   );
 }

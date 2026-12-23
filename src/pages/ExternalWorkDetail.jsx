@@ -24,7 +24,7 @@ import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
 import { getMarks, hydrateMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
-import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation } from '../lib/releaseLabels';
+import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
 import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
@@ -179,6 +179,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [marks, setMarks] = useState(() => getMarks('manga', workId));
   const [animeMarks, setAnimeMarks] = useState(() => getMarks('anime', workId));
   const [epNotice, setEpNotice] = useState(false);
+  const [seasonNumber, setSeasonNumber] = useState(null);
 
   useEffect(() => {
     setActiveTab('overview');
@@ -286,6 +287,14 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       window.removeEventListener('focus', refresh);
     };
   }, [isManga, bundle, loadChapters]);
+
+  useEffect(() => {
+    setSeasonNumber(null);
+    if (isManga || !bundle) return undefined;
+    let on = true;
+    resolveSeasonNumber(bundle).then((n) => { if (on) setSeasonNumber(n); }).catch(() => {});
+    return () => { on = false; };
+  }, [isManga, bundle]);
 
   useEffect(() => {
     if (!bundle || isMangaDex) { setCharData({ characters: [], staff: [] }); return undefined; }
@@ -442,10 +451,11 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     ? buildEpisodeLabels({
       total: epAired || bundle?.episodes || 0,
       status: bundle?.status || '',
+      seasonNumber,
       hasSequel: hasSequelRelation(bundle),
       titles: epMeta,
     })
-    : {}), [isManga, epAired, bundle, epMeta]);
+    : {}), [isManga, epAired, bundle, epMeta, seasonNumber]);
 
   const openAnimeEpisode = useCallback((n) => {
     const meta = epMeta[n] || {};

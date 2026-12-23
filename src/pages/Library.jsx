@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
-import { getSection, toggleFavorite, deleteItem, updateItemsBatch, setNotifEnabled, useLibraryVersion } from '../lib/storage';
+import { getSection, getBlockedSection, getBlockedFavorites, deleteBlockedSection, deleteBlockedFavorites, toggleFavorite, deleteItem, updateItemsBatch, setNotifEnabled, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import BulkActionBar from '../components/BulkActionBar';
@@ -160,7 +160,7 @@ function useSmartSearch(section, searchQuery) {
 export default function Library() {
   const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   useScrollRestoration('library');
   const [savedLib] = useState(() => loadPageState('library') || {});
   const [section, setSection] = useState(['anime', 'manga'].includes(savedLib.section) ? savedLib.section : 'anime');
@@ -178,6 +178,7 @@ export default function Library() {
   const [excludeFilter, setExcludeFilter] = useState([]);
   const [minScore, setMinScore] = useState('');
   const [yearFilter, setYearFilter] = useState('');
+  const [seasonFilter, setSeasonFilter] = useState('');
   const [advOpen, setAdvOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(LIB_PAGE_SIZE);
   const loadMoreRef = useRef(null);
@@ -189,7 +190,7 @@ export default function Library() {
   // thousands of cards at once.
   useEffect(() => {
     setVisibleCount(LIB_PAGE_SIZE);
-  }, [section, activeStatus, search, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, sortBy]);
+  }, [section, activeStatus, search, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, seasonFilter, sortBy]);
 
   // Smart sticky header + floating selection FAB
   const lastScrollY = useRef(0);
@@ -223,6 +224,10 @@ export default function Library() {
     [libVersion],
   );
   const favorites = useMemo(() => getFavorites(), [libVersion]);
+  const blockedRows = useMemo(
+    () => [...getBlockedSection('anime'), ...getBlockedSection('manga'), ...getBlockedFavorites()],
+    [libVersion],
+  );
   const favoriteKeys = useMemo(
     () => new Set(favorites.map(f => `${f.type}:${String(f.originalId || '').replace(/^mal_/, '')}`)),
     [favorites],
@@ -288,16 +293,16 @@ export default function Library() {
   const firstSectionChange = useRef(true);
   useEffect(() => {
     if (firstSectionChange.current) { firstSectionChange.current = false; return; }
-    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter('');
+    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter(''); setSeasonFilter('');
   }, [section]);
 
   const filtered = useMemo(() => allItems.filter(item => {
     const matchStatus = statusMatch(activeTab, item, favoriteKeys);
     const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
     const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
-    const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter });
+    const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter });
     return matchStatus && matchSearch && matchType && matchExtra;
-  }), [allItems, activeTab, favoriteKeys, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter]);
+  }), [allItems, activeTab, favoriteKeys, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, seasonFilter]);
 
   const sortedFiltered = useMemo(() => {
     const a = [...filtered];
@@ -331,8 +336,8 @@ export default function Library() {
     return () => observer.disconnect();
   }, [visibleCount, grouped.length]);
 
-  const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter };
-  const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); };
+  const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter };
+  const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); setSeasonFilter(v.season || ''); };
 
   const handleSelect = (id) => {
     setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
@@ -468,12 +473,40 @@ export default function Library() {
       </motion.div>
 
       <div className="p-4">
+        {blockedRows.length > 0 && (
+          <div className="mb-3 flex items-center gap-3 rounded-2xl border border-amber-500/25 bg-amber-500/[0.07] px-3 py-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="text-[11.5px] font-black text-amber-200">
+                {lang === 'en' ? `${blockedRows.length} restricted row(s) hidden` : `${blockedRows.length} عنصر محجوب مخفي`}
+              </p>
+              <p className="mt-0.5 text-[10px] text-white/45">
+                {lang === 'en' ? 'Hidden by the content policy. You can still remove them from the account.' : 'مخفي وفق سياسة المحتوى، ويمكنك إزالته نهائياً من الحساب.'}
+              </p>
+            </div>
+            <button type="button"
+              onClick={() => { deleteBlockedSection('anime'); deleteBlockedSection('manga'); deleteBlockedFavorites(); setRefresh(r => r + 1); }}
+              className="flex-shrink-0 rounded-xl border border-amber-400/30 bg-amber-400/15 px-3 py-2 text-[10.5px] font-black text-amber-200 active:scale-95">
+              {lang === 'en' ? 'Remove' : 'إزالة'}
+            </button>
+          </div>
+        )}
         {/* Result count */}
-        <div className="flex items-center mb-3">
+        <div className="flex items-center gap-2 mb-3">
           <span className="text-xs text-muted-foreground">
             {t('library.resultCount', { n: filtered.length })}
             {searching && <span className="text-primary mr-1">· {t('library.searching')}</span>}
           </span>
+          {filtered.length > 0 && (
+            <button type="button"
+              onClick={() => { setSelectionMode(v => !v); setSelectedIds([]); }}
+              className={`ms-auto rounded-xl border px-3 py-1.5 text-[10.5px] font-black transition-colors ${
+                selectionMode ? 'border-primary/50 bg-primary/15 text-primary' : 'border-white/10 bg-white/[0.04] text-white/55'
+              }`}>
+              {selectionMode
+                ? (lang === 'en' ? 'Done' : 'تم')
+                : (lang === 'en' ? 'Select' : 'تحديد')}
+            </button>
+          )}
         </div>
 
         {/* Grid */}
@@ -566,7 +599,7 @@ export default function Library() {
 
       <UnifiedFilter
         open={advOpen} onClose={() => setAdvOpen(false)} value={lf} onChange={setLf} defaultSort="type"
-        facets={['sort', 'type', 'year', 'score', 'genres']} multiType allowExclude
+        facets={['sort', 'type', 'year', 'season', 'score', 'genres']} multiType allowExclude
         options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }}
         resultCount={filtered.length}
         availableGenres={libGenres}

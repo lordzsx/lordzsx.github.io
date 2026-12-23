@@ -72,6 +72,7 @@ import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
 import AutoRetry from '../components/AutoRetry';
+import TrailerModal from '../components/TrailerModal';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { movieRuntime } from '@/lib/movieMeta';
 import { episodeCountLabel } from '@/lib/episodeCount';
@@ -249,6 +250,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const [imageViewerStart, setImageViewerStart] = useState(0);
   const [coversOpen, setCoversOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
+  const [trailerOpen, setTrailerOpen]        = useState(false);
   const isMovie = isAnime && (item?.type === 'Movie' || bundle?.format === 'MOVIE');
 
   useEffect(() => {
@@ -1554,7 +1556,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
                   <Film size={13} /> {t('animeDetail.trailer.title')}
                 </p>
-                <button type="button" onClick={() => window.open(`https://www.youtube.com/watch?v=${encodeURIComponent(bundle.trailer.id)}`, '_blank', 'noopener,noreferrer')}
+                <button type="button" onClick={() => setTrailerOpen(true)}
                   className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
                   <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
                     className="aspect-video w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
@@ -1564,7 +1566,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                     </span>
                   </span>
                   <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 text-[11px] font-black text-white">
-                    {t('animeDetail.trailer.watch')}
+                    {t('animeDetail.trailer.watch')} · {lang === 'en' ? 'plays here' : 'يُشغَّل هنا'}
                   </span>
                 </button>
               </div>
@@ -1917,6 +1919,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       )}
 
 
+      <TrailerModal open={trailerOpen} onClose={() => setTrailerOpen(false)} youtubeId={bundle?.trailer?.id} title={getDisplayTitle(titleItem)} poster={image} />
     </div>
   );
 }

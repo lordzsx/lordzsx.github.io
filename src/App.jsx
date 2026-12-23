@@ -38,6 +38,7 @@ const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { subscribeAdult, getAdultVersion, isBlocked } from './lib/contentFilter';
 import { isBootPath } from './lib/bootPath';
+import { LAST_ROUTE_KEY, restorableRoute, saveLastRoute, isColdStartEntry } from './lib/lastRoute';
 import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
@@ -128,28 +129,21 @@ function AuthPages() {
 // Restores the last page on a cold launch, then falls back to the page chosen
 // in Settings. If the app is only backgrounded, React Router keeps the current
 // page mounted, so the reader returns exactly where they were.
-const LAST_ROUTE_KEY = 'zord_last_route';
-
-function restorableRoute(value) {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return null;
-  if (/^\/(login|register|forgot-password|reset-password)(\/|$)/.test(value)) return null;
-  // Immersive watch/read URLs reopen the player automatically, which is not
-  // what "return to the same page" should mean after the app was closed.
-  if (/^\/(watch|read)\//.test(value)) return null;
-  return value;
-}
-
 function StartPage() {
   const navigate = useNavigate();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   useEffect(() => {
     try {
       // Deep links and PWA shortcuts keep their destination; only the app's
       // own "/" entry point restores the last page (then the configured start
       // page when there is no saved page yet).
-      if (pathname !== '/') return;
-      const last = restorableRoute(localStorage.getItem(LAST_ROUTE_KEY));
-      if (last && last !== '/') {
+      if (!isColdStartEntry(pathname, search)) return;
+      const rawLast = localStorage.getItem(LAST_ROUTE_KEY);
+      const last = restorableRoute(rawLast);
+      if (rawLast !== null && last) {
+        // The reader's last page was Home; stay there instead of treating it
+        // as "no page" and jumping to the start page chosen in Settings.
+        if (last === '/') return;
         // A remembered restricted work stays in zord_blocked_ids. If the last
         // page was one of them, restore the app on Home instead of reopening
         // the dead "hidden work" screen on every launch.
@@ -187,7 +181,7 @@ function RouteWatcher({ onChange }) {
       return;
     }
     const route = restorableRoute(`${pathname}${search}`);
-    if (route) { try { localStorage.setItem(LAST_ROUTE_KEY, route); } catch { /* ignore */ } }
+    if (route) saveLastRoute(route);
   }, [pathname, search, onChange]);
   return null;
 }

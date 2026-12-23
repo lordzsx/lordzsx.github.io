@@ -57,8 +57,8 @@ function normalizeMedia(m){
   const big = img.extraLarge || img.large || img.medium;
   const med = img.large || img.medium || big;
   const isManga = m.type === 'MANGA';
-  // Korean manhwa / Chinese manhua must always present their English name.
-  const asianComic = isManga && ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
+  // Korean / Chinese / Taiwanese works must always present their English name.
+  const asianWork = ['KR', 'CN', 'TW'].includes(String(m.countryOfOrigin || ''));
   return {
     // MAL id only — an AniList id is NOT a MAL id and would open a different work.
     mal_id: m.idMal || null,
@@ -66,7 +66,7 @@ function normalizeMedia(m){
     _country: m.countryOfOrigin || null,
     isAdult: !!m.isAdult,
     url: m.idMal ? `https://myanimelist.net/${isManga ? 'manga' : 'anime'}/${m.idMal}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${m.id}`,
-    title: (asianComic && m.title?.english) || m.title?.romaji || m.title?.english || m.title?.native || 'Untitled',
+    title: (asianWork && m.title?.english) || m.title?.romaji || m.title?.english || m.title?.native || 'Untitled',
     title_english: m.title?.english || null,
     title_romaji: m.title?.romaji || null,
     title_japanese: m.title?.native || null,
@@ -569,10 +569,6 @@ export async function anilistCharactersDirectory({ page = 1, perPage = 30, searc
       alternative: (c.name?.alternative || []).filter(Boolean),
       image: c.image?.large || c.image?.medium || '',
       favorites: c.favourites || 0,
-    age: c.age || '',
-    gender: c.gender || '',
-    bloodType: c.bloodType || '',
-    birthday,
       gender: c.gender || '',
       age: c.age || null,
     })),
