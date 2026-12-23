@@ -1,8 +1,10 @@
 import { memo, useState, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
 import { useLang } from '../lib/i18n';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 // seriesStatus is the internal matching value (never translate); this only
 // maps it to a display label.
@@ -104,6 +106,7 @@ function partOrder(a, b) {
 function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
   const { t, dir } = useLang();
   const [open, setOpen] = useState(false);
+  useBodyScrollLock(open);
 
   // Cover = the newest released part of the series' MAIN line: a TV-based
   // series shows its latest TV entry even if a side movie released more
@@ -188,13 +191,14 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
       </div>
 
       {/* All parts of the folder */}
+      {createPortal(
       <AnimatePresence>
         {open && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[60] flex items-end justify-center"
+            className="fixed inset-0 z-[60] flex items-end justify-center overscroll-contain"
             dir={dir}
           >
             <div className="absolute inset-0 bg-black/80" onClick={() => setOpen(false)} />
@@ -204,7 +208,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
               transition={{ type: 'spring', damping: 30, stiffness: 280 }}
-              className="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-t-3xl border-t border-border/40 pb-nav-safe"
+              className="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border/40 pb-nav-safe"
               style={{ background: '#0a0a0a' }}
             >
               {/* Header */}
@@ -250,7 +254,9 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
             </motion.div>
           </motion.div>
         )}
-      </AnimatePresence>
+      </AnimatePresence>,
+      document.body,
+      )}
     </>
   );
 }

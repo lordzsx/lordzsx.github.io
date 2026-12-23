@@ -1,7 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ListChecks, Eye, CheckCircle, Clock, Pause, Trash2, Heart, Bell } from 'lucide-react';
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useLang } from '../lib/i18n';
+import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const ANIME_STATUSES = [
   { value: 'يشاهد حالياً',   icon: Eye,        color: '#22c55e' },
@@ -61,11 +63,12 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
   const [confirmRemove, setConfirmRemove] = useState(false);
   const statuses = section === 'manga' ? MANGA_STATUSES : ANIME_STATUSES;
   const count = selectedIds.length;
+  useBodyScrollLock(showModal || confirmRemove);
 
   const handleApply = (status) => { onApply(status); setShowModal(false); };
   const doRemove = () => { onRemove?.(); setConfirmRemove(false); };
 
-  return (
+  return createPortal(
     <>
       {/* Bottom action bar */}
       <AnimatePresence>
@@ -100,7 +103,7 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setShowModal(false)}
-              className="fixed inset-0 bg-black/70 z-[70]"
+              className="fixed inset-0 bg-black/70 z-[70] overscroll-contain"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
@@ -140,7 +143,7 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
             <motion.div
               initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
               onClick={() => setConfirmRemove(false)}
-              className="fixed inset-0 bg-black/70 z-[72]"
+              className="fixed inset-0 bg-black/70 z-[72] overscroll-contain"
             />
             <motion.div
               initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
@@ -157,6 +160,7 @@ export default function BulkActionBar({ selectedIds, section, onApply, onCancel,
           </>
         )}
       </AnimatePresence>
-    </>
+    </>,
+    document.body,
   );
 }

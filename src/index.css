@@ -331,7 +331,6 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 .page-enter {
   animation: zord-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: 50% 8%;
-  will-change: opacity, transform;
 }
 
 /* Launch screen. The splash component supplies the artwork; these rules keep

@@ -5,6 +5,7 @@ import { SlidersHorizontal, Search, X, Wand2 } from 'lucide-react';
 import { GENRES, GENRE_GROUPS, genreById, genreLabel, genreGroupLabel, WHITELIST_ONLY_GENRES } from '@/lib/genres';
 import { canViewAdult } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /**
  * The ONE filter used everywhere in My Zord (Discover, Library, Anime, Manga, Favorites…).
@@ -95,6 +96,7 @@ export default function UnifiedFilter({
   availableGenres = null,
 }) {
   const { t, lang, dir } = useLang();
+  useBodyScrollLock(open);
   const [gq, setGq] = useState('');
   const [gGroup, setGGroup] = useState('all');
   const has = (f) => facets.includes(f);
@@ -126,7 +128,7 @@ export default function UnifiedFilter({
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 z-[200]" onClick={onClose} />
           <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 z-[210] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col" dir={dir} role="dialog" aria-label={t('filter.aria')} data-testid="unified-filter">
+            className="fixed bottom-0 left-0 right-0 z-[210] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col overscroll-contain" dir={dir} role="dialog" aria-label={t('filter.aria')} data-testid="unified-filter">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 flex-shrink-0">
               <button onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className="text-xs text-muted-foreground">{t('filter.reset')}</button>
               <div className="w-10 h-1 rounded-full bg-border" />
@@ -134,7 +136,7 @@ export default function UnifiedFilter({
                 {resultCount != null ? t('filter.showResults', { n: resultCount }) : t('filter.apply')}
               </button>
             </div>
-            <div className="overflow-y-auto flex-1 p-5 space-y-6 pb-16">
+            <div className="overflow-y-auto overscroll-contain flex-1 p-5 space-y-6 pb-16">
               {presets && (
                 <div>
                   <p className="text-base font-black text-foreground flex items-center gap-2 mb-3"><Wand2 size={17} className="text-neon" /> {t('filter.readyPresets')}</p>
