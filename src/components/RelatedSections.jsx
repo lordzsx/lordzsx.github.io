@@ -7,26 +7,6 @@ import { useLang } from '@/lib/i18n';
 
 const TARGET = 8;
 
-// Throttled Jikan fetcher: max 2 req/sec to avoid 429
-const queue = [];
-let running = false;
-function jikanFetch(url) {
-  return new Promise((resolve, reject) => {
-    queue.push({ url, resolve, reject });
-    if (!running) processQueue();
-  });
-}
-function processQueue() {
-  if (queue.length === 0) { running = false; return; }
-  running = true;
-  const { url, resolve, reject } = queue.shift();
-  fetch(url)
-    .then(r => r.json())
-    .then(resolve)
-    .catch(reject)
-    .finally(() => setTimeout(processQueue, 550));
-}
-
 // Fetch cover images for a list of {mal_id, title} entries
 async function enrichWithImages(entries, type) {
   const results = [];
