@@ -1,0 +1,220 @@
+name: Site Repair Team
+
+# Runs one job of the repair team (supabase/functions/site-agents):
+#   think   → the specialist writes the change, the reviewer checks it
+#   build   → compiles it            (no secrets, no write access)
+#   verify  → lint, tests, browser   (no secrets, no write access)
+#   publish → commits it to main     (runs none of the changed code)
+# The database decides what is waiting; an idle run ends after a few seconds.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '*/5 * * * *'
+
+permissions: {}
+
+concurrency:
+  group: site-agents
+  cancel-in-progress: false
+
+env:
+  # Both values are public: they ship inside the site itself.
+  VITE_SUPABASE_URL: https://pamtctbuenukkoratfch.supabase.co
+  VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhbXRjdGJ1ZW51a2tvcmF0ZmNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNzIzMDQsImV4cCI6MjExMTc0ODMwNH0.YFQKsK2WurFgFaee2ECBMNSrLAm-SS_fLyQAoqOZwwU
+
+jobs:
+  think:
+    name: Write and review
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      decision: ${{ steps.think.outputs.decision }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/agents
+          persist-credentials: false
+      - name: Ask for a job
+        id: claim
+        env:
+          JOB_FILE: ${{ runner.temp }}/job.json
+        run: node .github/agents/claim.mjs
+      - if: steps.claim.outputs.job_id != ''
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+      - name: Rebuild the live release with source maps
+        if: steps.claim.outputs.job_id != '' && steps.claim.outputs.needs_maps == 'true'
+        continue-on-error: true
+        run: |
+          npm ci --no-audit --no-fund --ignore-scripts
+          export ZORD_BUILD_ID="$(node -p "require('./version.json').build")"
+          npx vite build --outDir "$RUNNER_TEMP/maps" --sourcemap hidden
+      - name: Write and review the change
+        id: think
+        if: steps.claim.outputs.job_id != ''
+        env:
+          JOB_FILE: ${{ runner.temp }}/job.json
+          OUT_DIR: ${{ runner.temp }}/change
+          MAPS_DIR: ${{ runner.temp }}/maps
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: node .github/agents/think.mjs
+      - if: steps.think.outputs.decision == 'publish' || steps.think.outputs.decision == 'review'
+        uses: actions/upload-artifact@v4
+        with:
+          name: change
+          path: ${{ runner.temp }}/change
+          retention-days: 1
+
+  build:
+    name: Build
+    needs: think
+    if: needs.think.outputs.decision == 'publish' || needs.think.outputs.decision == 'review'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+      - uses: actions/download-artifact@v4
+        with:
+          name: change
+          path: ${{ runner.temp }}/change
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Apply and build
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          git apply --index "$RUNNER_TEMP/change/patch.diff"
+          npm run build 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
+          mkdir -p "$RUNNER_TEMP/site"
+          cp -r dist/. "$RUNNER_TEMP/site/"
+          cp index.html 404.html version.json "$RUNNER_TEMP/site/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+          retention-days: 1
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-build
+          path: ${{ runner.temp }}/logs
+          retention-days: 1
+
+  verify:
+    name: Test
+    needs: [think, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+      - uses: actions/download-artifact@v4
+        with:
+          name: change
+          path: ${{ runner.temp }}/change
+      - uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1
+      - name: Lint, tests and a real browser
+        env:
+          PLAYWRIGHT_FROM: ${{ runner.temp }}/browser
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          set -o pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          git apply --index "$RUNNER_TEMP/change/patch.diff"
+          {
+            npm run lint
+            node --test --test-reporter=dot src/lib/*.test.js .github/agents/*.test.mjs
+            node .github/agents/smoke.mjs "$RUNNER_TEMP/site"
+          } 2>&1 | tee "$RUNNER_TEMP/logs/verify.log"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: logs-verify
+          path: ${{ runner.temp }}/logs
+          retention-days: 1
+
+  publish:
+    name: Publish
+    needs: [think, build, verify]
+    if: always() && (needs.think.outputs.decision == 'publish' || needs.think.outputs.decision == 'review')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    outputs:
+      more: ${{ steps.publish.outputs.more }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/assets/
+      - uses: actions/download-artifact@v4
+        with:
+          name: change
+          path: ${{ runner.temp }}/work/change
+      - if: needs.build.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/work/site
+      - if: needs.build.result != 'success' || needs.verify.result != 'success'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: logs-*
+          merge-multiple: true
+          path: ${{ runner.temp }}/work/logs
+      - name: Publish or report
+        id: publish
+        env:
+          WORK_DIR: ${{ runner.temp }}/work
+          BUILD_RESULT: ${{ needs.build.result }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: node .github/agents/publish.mjs
+
+  next:
+    name: Start the next job
+    needs: [think, publish]
+    if: always() && (needs.think.outputs.decision == 'more' || needs.publish.outputs.more == 'true')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      actions: write
+    steps:
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/site-agents.yml/dispatches" -f ref=main
+        env:
+          GH_TOKEN: ${{ github.token }}

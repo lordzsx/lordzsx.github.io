@@ -4,6 +4,8 @@ import {
   RefreshCw, ShieldCheck, Trash2, Wrench, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { currentManager } from '@/lib/siteAgents';
+import AgentTeam from './AgentTeam';
 import {
   CAPABILITIES, MAX_AGENTS, addCustomAgent, loadRoster, removeCustomAgent,
   runHealthCheck, runRepairAgent, runRepairTeam,
@@ -42,6 +44,20 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
   const [error, setError] = useState('');
   const [copied, setCopied] = useState(false);
   const [ranAt, setRanAt] = useState(null);
+  const [manager, setManager] = useState(false);
+  const [tab, setTab] = useState('device');
+
+  // Admins land in the team room; everyone else only sees this device's fixes.
+  useEffect(() => {
+    if (!open) return undefined;
+    let live = true;
+    currentManager().then((me) => {
+      if (!live) return;
+      setManager(!!me);
+      setTab(me ? 'team' : 'device');
+    });
+    return () => { live = false; };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return undefined;
@@ -146,19 +162,28 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
             <p className="text-base font-black">{lang === 'en' ? 'Repair team' : 'فريق الإصلاح'}</p>
             <p className="mt-0.5 text-[10.5px] leading-relaxed text-white/45">
               {lang === 'en'
-                ? 'Specialists repair local state in this tab immediately — no deployment needed.'
-                : 'متخصصون يصلحون حالة الموقع داخل هذه الجلسة فورًا — بدون نشر أو إعادة بناء.'}
+                ? (tab === 'team' ? 'AI agents that fix and change the site itself, for every user.' : 'Quick fixes for the data saved on this device.')
+                : (tab === 'team' ? 'وكلاء ذكاء اصطناعي يصلحون الموقع نفسه ويعدّلونه لكل المستخدمين.' : 'إصلاحات سريعة للبيانات المحفوظة على هذا الجهاز.')}
             </p>
           </div>
-          <span className="shrink-0 rounded-full border border-violet-400/25 bg-violet-500/10 px-2.5 py-1 text-[10px] font-black text-violet-200">
-            {roster.length}/{MAX_AGENTS}
-          </span>
           <button type="button" onClick={onClose} aria-label="close" disabled={running}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white/60 disabled:opacity-30">
             <X size={16} />
           </button>
         </header>
 
+        {manager && (
+          <div role="tablist" className="flex gap-1 border-b border-white/[0.07] px-4 py-2 sm:px-5">
+            {[['team', lang === 'en' ? 'Site team' : 'فريق الموقع'], ['device', lang === 'en' ? 'This device' : 'هذا الجهاز']].map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}
+                className={`h-9 flex-1 rounded-xl text-[12px] font-black ${tab === id ? 'bg-violet-600 text-white' : 'text-white/55'}`}>{label}</button>
+            ))}
+          </div>
+        )}
+        {manager && tab === 'team' && (
+          <AgentTeam key={initialIssue} className="h-[72dvh] flex-1" initialText={initialIssue ? `${lang === 'en' ? 'I got this error, fix it' : 'ظهر لي هذا العطل، أصلحوه'}:\n${initialIssue.slice(0, 600)}` : ''} />
+        )}
+        {tab === 'device' && (<>
         <div className="border-b border-white/[0.07] px-4 py-3 sm:px-5">
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={runAll} disabled={running}
@@ -291,6 +316,7 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
             </div>
           )}
         </div>
+        </>)}
       </div>
     </div>
   );

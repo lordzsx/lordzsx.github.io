@@ -5,7 +5,8 @@ import fs from 'node:fs'
 
 // Every build gets a unique id. The app compares it with /version.json to
 // force all users onto the newest build right after a deploy.
-const BUILD_ID = String(Date.now())
+// ZORD_BUILD_ID rebuilds an earlier release bit for bit (used to read its stack traces).
+const BUILD_ID = /^\d{10,16}$/.test(process.env.ZORD_BUILD_ID || '') ? process.env.ZORD_BUILD_ID : String(Date.now())
 
 function versionFile() {
   let outDir = 'dist'

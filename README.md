@@ -25,3 +25,20 @@ version file, and generated assets used by GitHub Pages. Commit and push those
 generated files together with the source changes to `main` to publish them.
 Edit `index.source.html` for the HTML shell; `index.html` and `404.html` are
 generated build output.
+
+## Site repair team
+
+Admins (`admin`, `super_admin`, `owner`) talk to the team in the repair center
+or in Admin → Agents. Uncaught code errors from any visitor also become jobs.
+
+- `supabase/functions/site-agents`: chat, permissions and the job queue.
+- `.github/workflows/site-agents.yml`: one job per run. `think` writes and
+  reviews, `build` and `verify` run the change without secrets, `publish`
+  commits it to `main`.
+- `.github/agents/guard.mjs`: which files may change and what must wait for an
+  admin. The team cannot change these files itself.
+
+The workflow proves its identity with GitHub OIDC, so no Supabase key is stored
+in the repository. The optional `github_actions_token` row in `app_secrets`
+(fine-grained, this repository only, Actions: read and write) starts a job at
+once; without it the schedule picks jobs up.

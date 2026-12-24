@@ -3,6 +3,7 @@ import { AlertTriangle, Check, Copy, Loader2, RefreshCw, Search, ShieldCheck, Wi
 import { supabase } from '@/api/base44Client';
 import { useLang } from '@/lib/i18n';
 import { copyText } from '@/lib/clipboard';
+import { SendToTeamButton } from '@/components/repair/AgentTeam';
 import migrationSql from '../../../supabase/migrations/20261224000000_app_error_reports.sql?raw';
 
 const STATUSES = ['open', 'acknowledged', 'resolved', 'ignored'];
@@ -289,6 +290,7 @@ export default function AdminErrors() {
                         ? (lang === 'en' ? 'Copied' : 'تم النسخ')
                         : (lang === 'en' ? 'Copy report' : 'نسخ البلاغ')}
                     </button>
+                    <SendToTeamButton fingerprint={report.fingerprint} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-violet-400/35 bg-violet-500/15 px-2.5 text-[10px] font-bold text-violet-200 disabled:opacity-60" />
                     {STATUSES.map((next) => (
                       <button
                         key={next}
