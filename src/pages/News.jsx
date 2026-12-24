@@ -9,6 +9,8 @@ import { useLang } from '@/lib/i18n';
 import AutoRetry from '../components/AutoRetry';
 import ErrorDetails from '../components/diagnostics/ErrorDetails';
 import TrailerModal from '@/components/TrailerModal';
+import ZordSeam from '@/components/news/ZordSeam';
+import SpecialsStrip from '@/components/news/SpecialsStrip';
 import { getNewsTrailer, getNewsOfficialUrl, isPromoNews } from '@/lib/trailer';
 import { newsHeadline, newsSummary, newsCategoryLabel } from '@/lib/news';
 
@@ -160,6 +162,7 @@ function NewsCard({ a, index }) {
       >
         <div className="relative aspect-video w-full flex-shrink-0 overflow-hidden bg-muted">
           <NewsPicture a={a} />
+          <ZordSeam />
           <CategoryTab cat={a.category} lang={lang} />
           {promo ? (
             <span role="button" tabIndex={0} onClick={openTrailer}
@@ -231,6 +234,7 @@ function FeaturedCard({ a }) {
     >
       <div className="relative aspect-video w-full overflow-hidden bg-muted lg:min-h-[320px]">
         <NewsPicture a={a} eager />
+        <ZordSeam />
         <CategoryTab cat={a.category} lang={lang} />
       </div>
       <div className="flex w-full flex-col justify-center p-4 lg:p-7">
@@ -406,6 +410,7 @@ export default function News() {
         ) : (
           <div className="space-y-4">
             {featured && <FeaturedCard a={featured} />}
+            {featured && <SpecialsStrip />}
             <div className="flex items-center justify-between gap-2 pt-1">
               <h3 className="text-[13px] font-black text-white">
                 {featured ? t('news.latest') : categoryLabel(cat, t)}

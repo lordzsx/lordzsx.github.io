@@ -7,25 +7,23 @@
  * are stored separately so the smart-status system can use them.
  *
  * On any failure the existing data is kept untouched.
- * Fires a deduped in-app notification when a new episode/chapter is detected.
+ * Before nextEpisode moves on, episodeChecker alerts for the one that aired.
  *
  * The true periodic background loop (every 6h) is implemented natively with
  * WorkManager — see the Kotlin code provided to the user. This module is the
  * app-open companion check so users never wait for the periodic window.
  */
 
-import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
-import { isAiringNow, WATCHING_STATUSES } from './workState';
+import { getSection, updateItemsBatch } from './storage';
 import { nextAutoLibraryStatus } from './smartStatus';
-import { dispatch } from './notificationService';
-import { detailPathFor, isMalWorkId, parseWorkId, aniListWorkId } from './workId';
+import { checkNewEpisodes } from './episodeChecker';
+import { isMalWorkId, parseWorkId, aniListWorkId } from './workId';
 import { getMangaDexMangaMany } from './mangadex';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
 const RUN_THROTTLE = 30 * 60 * 1000;        // min 30 min between full runs
 const RUN_KEY = 'zord_libup_last_run';
-const SENT_KEY = 'zord_libup_sent';
 
 const FIELDS = `id status episodes chapters volumes averageScore nextAiringEpisode{ episode airingAt }`;
 
@@ -86,34 +84,15 @@ async function fetchAniListBatchByAlId(aniListIds, type) {
   return out;
 }
 
-function loadSent() { try { return JSON.parse(localStorage.getItem(SENT_KEY) || '{}'); } catch { return {}; } }
-function saveSent(s) { localStorage.setItem(SENT_KEY, JSON.stringify(s)); }
-
-function fireNotif(item, section, number, label) {
-  addNotification({
-    type: section,
-    malId: String(item.malId),
-    title: item.title,
-    imageUrl: item.imageUrl,
-    number,
-    message: section === 'anime' ? `الحلقة ${number} متاحة الآن 🔥` : `الفصل ${number} متاح الآن 📖`,
-    path: `${detailPathFor(section, item.malId)}?${section === 'anime' ? 'ep' : 'chapter'}=${number}`,
-  });
-  // Discord + Telegram channels on new episode/chapter detection
-  dispatch({ malId: String(item.malId), title: item.title, type: section, number, imageUrl: item.imageUrl, isFirstRelease: false }, true).catch(() => {});
-}
-
 let ranThisLaunch = false;
 export async function updateLibraryOnce() {
   const now = Date.now();
+  checkNewEpisodes().catch(() => {});
   // The first run after the app is opened always goes through (full close → reopen refreshes);
   // later calls in the same session are throttled.
   if (ranThisLaunch && now - parseInt(localStorage.getItem(RUN_KEY) || '0') < RUN_THROTTLE) return;
   ranThisLaunch = true;
   localStorage.setItem(RUN_KEY, String(now));
-
-  const sent = loadSent();
-  Object.keys(sent).forEach(k => { if (now - sent[k] > 14 * 86400000) delete sent[k]; });
 
   // Pace the refresh: a bounded number of stale items per run, fetched in
   // batches of 50 per AniList request (the rest refresh on later opens).
@@ -202,32 +181,11 @@ export async function updateLibraryOnce() {
         const autoStatus = nextAutoLibraryStatus({ ...item, ...updates });
         if (autoStatus && autoStatus !== (updates.status ?? userStatus)) updates.status = autoStatus;
 
-        // Only a work that is actually releasing now may alert. Adding a
-        // finished work (or a completed library entry) never produces an
-        // "episode available" message.
-        const current = { ...item, ...updates };
-        const canAlert = WATCHING_STATUSES.includes(item.status)
-          && isNotifEnabled(`mal_${item.malId}`, section)
-          && isAiringNow(current);
+        // Alerts are episodeChecker's job: `episodes` and `chapters` here are
+        // the planned totals, not what has come out.
         if (section === 'anime') {
-          const ep = m.episodes ?? null;
-          if (ep != null && ep !== item.episodes) {
-            updates.episodes = ep;
-            if (canAlert && ep > (item.episodes || 0)) {
-              const dk = `libup_${item.malId}_ep${ep}`;
-              if (!sent[dk]) { sent[dk] = now; fireNotif(item, section, ep, 'حلقة'); }
-            }
-          }
-        } else {
-          const ch = m.chapters ?? null;
-          if (ch != null && ch !== item.chapters) {
-            updates.chapters = ch;
-            if (canAlert && ch > (item.chapters || 0)) {
-              const dk = `libup_${item.malId}_ch${ch}`;
-              if (!sent[dk]) { sent[dk] = now; fireNotif(item, section, ch, 'فصل'); }
-            }
-          }
-        }
+          if (m.episodes != null && m.episodes !== item.episodes) updates.episodes = m.episodes;
+        } else if (m.chapters != null && m.chapters !== item.chapters) updates.chapters = m.chapters;
 
         // MAL score is primary — only fall back to AniList when no score exists.
         if (m.averageScore && (item.score == null || item.score === 0)) {
@@ -251,5 +209,4 @@ export async function updateLibraryOnce() {
     }
     updateItemsBatch(section, pending);
   }
-  saveSent(sent);
 }

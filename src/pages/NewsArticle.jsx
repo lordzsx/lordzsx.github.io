@@ -3,6 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { ArrowRight, Share2, Newspaper, Loader2, PlayCircle, ExternalLink, Gamepad2 } from 'lucide-react';
 import NewsWorkCard from '@/components/NewsWorkCard';
 import TrailerModal from '@/components/TrailerModal';
+import ZordSeam from '@/components/news/ZordSeam';
 import { getNewsTrailer, getNewsOfficialUrl, isPromoNews } from '@/lib/trailer';
 import { newsHeadline, newsSummary, newsCategoryLabel } from '@/lib/news';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
@@ -111,8 +112,9 @@ export default function NewsArticle() {
           </div>
 
           {a.image_url && imgOk && (
-            <div className="w-full rounded-2xl mt-6 bg-black/20 overflow-hidden" style={{ aspectRatio: '16/9' }}>
+            <div className="relative w-full rounded-2xl mt-6 bg-card overflow-hidden" style={{ aspectRatio: '16/9' }}>
               <img decoding="async" src={a.image_url} alt="" referrerPolicy="no-referrer" onError={() => setImgOk(false)} className="w-full h-full object-contain" />
+              <ZordSeam />
             </div>
           )}
 

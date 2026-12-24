@@ -11,6 +11,34 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.32.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'صفحة الأخبار صارت بهوية My Zord، والتنبيهات تصلك بعد نزول الحلقة أو الفصل فعلاً.',
+      en: 'The news page now carries the My Zord look, and alerts arrive once an episode or chapter is really out.',
+    },
+    features: {
+      ar: [
+        'قسم «من My Zord» في الأخبار: حلقات اليوم ومواعيد الموسم القادم وأفلام السنة القادمة ووداع الأعمال المنتهية.',
+        'تنبيهات للفصول الجديدة من المانجا التي تتابعها.',
+      ],
+      en: [
+        "“From My Zord” in News: today's episodes, next season's dates, next year's movies and farewells to finished series.",
+        'Alerts for new chapters of the manga you follow.',
+      ],
+    },
+    improvements: {
+      ar: ['صور الأخبار تحمل شعار My Zord، ونصوص التنبيهات تتبع لغة التطبيق.'],
+      en: ['News pictures carry the My Zord logo, and alert texts follow the app language.'],
+    },
+    fixes: {
+      ar: ['تنبيه الحلقة لم يعد يصل قبل عرضها أو يتكرر.'],
+      en: ['Episode alerts no longer arrive before the episode airs, or twice.'],
+    },
+    other: [],
+  },
+  {
     version: '2.31.0',
     date: '2026-12-24',
     status: 'published',

@@ -6,6 +6,8 @@
 import { NOTIF_ICON, NOTIF_BADGE } from './notifIcons';
 import { isQuietNow } from './notifPrefs';
 import { detailPathFor } from './workId';
+import { getLang } from './i18n';
+import { releaseMessage } from './releaseAlerts';
 
 const KEYS = {
   PUSH_ON: 'zord_push_on',
@@ -77,11 +79,9 @@ export async function showNotificationSW(title, options = {}) {
 async function sendPush({ title, number, type, malId, imageUrl }) {
   if (!('Notification' in window)) return;
   if (Notification.permission !== 'granted') return;
-  const label = number != null
-    ? (type === 'anime' ? `الحلقة ${number}` : `الفصل ${number}`)
-    : (type === 'anime' ? 'حلقة جديدة' : 'فصل جديد');
-  await showNotificationSW(type === 'anime' ? `${label} متاحة الآن 🔥` : `${label} متاح الآن 📖`, {
-    body: title ? `${title} · اضغط للمتابعة من حيث توقفت` : 'اضغط للمتابعة',
+  const lang = getLang();
+  await showNotificationSW(title || 'My Zord', {
+    body: `${type === 'anime' ? '🎬' : '📖'} ${releaseMessage(type, number, lang)}`,
     icon: NOTIF_ICON,
     badge: NOTIF_BADGE,
     tag: `${type}_${malId}_${number}`,
@@ -93,19 +93,25 @@ async function sendPush({ title, number, type, malId, imageUrl }) {
   });
 }
 
+const releaseKey = (item) => `${item.type}_${item.malId}_${item.number}`;
+
+/** True once this episode or chapter has been alerted on this device. */
+export function wasSent(item) { return alreadySent(releaseKey(item)); }
+
 /**
  * dispatch — device notification for a new episode/chapter.
  * Only library users receive it; nothing leaves the device.
  */
 export async function dispatch(item, forLibraryUser = false) {
   const cfg = getConfig();
-  const dedupKey = `${item.type}_${item.malId}_${item.number}`;
+  const dedupKey = releaseKey(item);
   if (alreadySent(dedupKey)) return;
+  // Before the push: waiting for the service worker can take forever.
+  markSent(dedupKey);
 
   if (forLibraryUser && cfg.pushOn) {
     await sendPush(item).catch(e => logError('push', e));
   }
-  markSent(dedupKey);
 }
 
 // ─── Permission helpers ─────────────────────────────────────────────────────
