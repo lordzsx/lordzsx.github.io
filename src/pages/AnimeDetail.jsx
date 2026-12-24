@@ -24,6 +24,7 @@ import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotific
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
+import { shareWorkWith } from '../lib/social/share';
 import { useLang } from '../lib/i18n';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { isBootPath } from '../lib/bootPath';
@@ -1445,10 +1446,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   return (
     <div className="min-h-dvh pb-28 lg:pb-10">
       <button
-        onClick={async () => {
+        onClick={() => {
           if (!item) return;
-          const result = await shareWork(buildShareOpts({ item, bundle, type, id, isAnime, t, path: detailPath }));
-          if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
+          const opts = buildShareOpts({ item, bundle, type, id, isAnime, t, path: detailPath });
+          shareWorkWith({ type: cinema ? 'movie' : type, id, title: opts.title, cover: opts.imageUrl }, async () => {
+            const result = await shareWork(opts);
+            if (result === 'copied') toast({ title: t('animeDetail.toast.linkCopied') });
+          });
         }}
         aria-label={t('animeDetail.aria.share')}
         className="fixed left-4 z-50 p-2"

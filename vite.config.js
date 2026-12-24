@@ -22,6 +22,16 @@ function versionFile() {
   }
 }
 
+// The social network's own site: its name and folder live in one file.
+const social = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'src/social-app/brand.json'), 'utf8'))
+const socialPage = {
+  name: 'zord-social-page',
+  transformIndexHtml: {
+    order: 'pre',
+    handler: (html) => html.replaceAll('%SLUG%', social.slug).replaceAll('%NAME%', social.name).replaceAll('%TAGLINE%', social.tagline.ar),
+  },
+}
+
 export default defineConfig(({ command, mode }) => {
   // A production build must never ship the local dev proxy as the backend URL:
   // that silently breaks login for every user ("could not reach the server").
@@ -34,13 +44,13 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
   logLevel: 'error',
-  plugins: [react(), versionFile()],
+  plugins: [react(), versionFile(), socialPage],
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
   server: { allowedHosts: ['.prod-runtime.all-hands.dev', 'localhost'] },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
   build: {
     chunkSizeWarningLimit: 1500,
-    rollupOptions: { input: { index: path.resolve(__dirname, 'index.source.html') } },
+    rollupOptions: { input: { index: path.resolve(__dirname, 'index.source.html'), social: path.resolve(__dirname, 'social.source.html') } },
   },
   };
 })

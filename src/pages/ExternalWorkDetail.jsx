@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { shareWorkWith } from '@/lib/social/share';
 import {
   Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
   BarChart3, PlayCircle, Star, Tag, CalendarDays, Hash,
@@ -565,7 +566,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   return (
     <div className="min-h-dvh pb-28 lg:pb-10">
       <button
-        onClick={handleShare}
+        onClick={() => shareWorkWith({ type, id, source, title: workTitle(bundle), cover: bundle.coverImage?.extraLarge || bundle.coverImage?.large }, handleShare)}
         aria-label={t('animeDetail.aria.share')}
         className="fixed left-4 z-50 p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}

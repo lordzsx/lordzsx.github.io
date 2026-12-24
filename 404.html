@@ -21,6 +21,20 @@
     <link rel="preconnect" href="https://pamtctbuenukkoratfch.supabase.co" crossorigin />
     <link rel="dns-prefetch" href="https://cdn.myanimelist.net" />
     <link rel="dns-prefetch" href="https://s4.anilist.co" />
+    <script>
+      // The social network's own site lives in a folder: its deeper addresses
+      // and a finished Google sign-in both arrive here first.
+      (function () {
+        var base = '/zordchat/', l = location;
+        if (l.pathname.indexOf(base) === 0) { l.replace(base + '?goto=' + encodeURIComponent('/' + l.pathname.slice(base.length) + l.search + l.hash)); return; }
+        if (l.pathname !== '/' || !/[?&#](code|access_token|error)=/.test(l.search + l.hash)) return;
+        try {
+          var back = JSON.parse(localStorage.getItem('zord_return_to') || 'null');
+          localStorage.removeItem('zord_return_to');
+          if (back && back.to === base && Date.now() - back.at < 9e5) l.replace(base + l.search + l.hash);
+        } catch (e) { /* stays in My Zord */ }
+      })();
+    </script>
     <title>My Zord</title>
     <meta name="description" content="My Zord — تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
     <meta property="og:type" content="website" />
@@ -29,8 +43,10 @@
     <meta property="og:description" content="تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
     <meta property="og:url" content="https://lordzsx.github.io/" />
     <meta property="og:image" content="https://lordzsx.github.io/icon-512-v3.png" />
-    <script type="module" crossorigin src="/assets/index-BTaq96MA.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-Cgq_vlW8.css">
+    <script type="module" crossorigin src="/assets/index-o5eU0UEC.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/type-1BUYHR3k.js">
+    <link rel="stylesheet" crossorigin href="/assets/type-Bdtbny6c.css">
+    <link rel="stylesheet" crossorigin href="/assets/index-Dd1CT9jf.css">
   </head>
   <body style="background:#000000;margin:0">
     <div id="root"></div>
