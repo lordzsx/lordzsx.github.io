@@ -678,7 +678,7 @@ Deno.serve(async (req) => {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
       return json(body.action === "kick" ? await wakeRunner() : await dispatch(WATCH));
     }
-    if (["claim", "stage", "finish", "checks"].includes(body.action)) {
+    if (["claim", "ai_key", "stage", "finish", "checks"].includes(body.action)) {
       const run = await runner(req);
       return run ? await runnerAction(run, body) : json({ error: "forbidden" }, 403);
     }
