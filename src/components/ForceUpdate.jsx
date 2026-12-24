@@ -6,7 +6,9 @@ import { useLang } from '@/lib/i18n';
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const CHECK_EVERY = 12 * 1000;
 const APPLY_AFTER = 3000;
-const isImmersivePath = () => /^\/(read|watch)\//.test(window.location.pathname);
+// Never in the middle of an episode, a chapter, a call or a half-written text.
+const isImmersivePath = () => /^\/(read|watch)\//.test(window.location.pathname)
+  || !!document.querySelector('[data-zord-call]') || (document.activeElement?.tagName === 'TEXTAREA' && !!document.activeElement.value);
 
 async function latestBuild() {
   const res = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' });

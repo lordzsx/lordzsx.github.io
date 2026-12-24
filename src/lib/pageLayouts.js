@@ -42,6 +42,8 @@ const PAGE_LAYOUTS = [
   { pattern: '/movies/:id',         layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/seasons/years',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/news/:key',          layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+  { pattern: '/social/chat/:id',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+  { pattern: '/social/reels/:id?',    layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/discover/section/:mode', layout: { showBackButton: false } },
   { pattern: '/seasons',            layout: { showBackButton: false } },
 ];

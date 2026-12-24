@@ -32,6 +32,7 @@ import DesktopShortcuts from './components/DesktopShortcuts';
 import DesktopContextMenu from './components/DesktopContextMenu';
 import DesktopInputEnhancements from './components/DesktopInputEnhancements';
 import DesktopTools from './components/DesktopTools';
+import SocialGate from './components/social/SocialGate';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
@@ -54,7 +55,7 @@ const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
-  NotificationSettings, Admin, About,
+  NotificationSettings, Social, Admin, About,
 } = pages;
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -258,6 +259,7 @@ const AuthenticatedApp = () => {
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
+          <Route path="/social/*" element={<Social />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
@@ -532,6 +534,7 @@ function App() {
             <MultiSelectBar />
             <SelectionGestures />
             <FranchiseAskHost />
+            <SocialGate />
           </div>
         </PageTurnRouter>
 
