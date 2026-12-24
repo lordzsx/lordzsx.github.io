@@ -66,8 +66,11 @@ export async function today(ask, day) {
   const name = DAYS_AR[day.week];
   return [{
     slug: `today-${day.key}`, member: 'mawid', kind: 'reel', tags: ['حلقات_اليوم'],
-    body: `حلقات ${name} بتوقيت مكة. أي حلقة تنتظرها اليوم؟`, facts: rows.map((r) => `${r.title}: الحلقة ${r.episode} الساعة ${r.time}`),
-    clip: { type: 'today', title: `حلقات ${name}`, line: `${day.d} ${MONTHS_AR[day.m - 1]}، بتوقيت مكة`, rows },
+    body: `ليلة ${name} فيها حلقات قوية 🔥 أي وحدة تنتظرها؟`, facts: rows.map((r) => `${r.title}: الحلقة ${r.episode} الساعة ${r.time}`),
+    clip: { mood: 'calm', ask: 'أي حلقة تنتظرها الليلة؟', shots: [
+      { image: rows[0].image, top: `حلقات ${name} اللي ما تنفوّت`, text: `${rows.length} حلقات جديدة`, sub: 'بتوقيت مكة', dur: 2.2 },
+      ...rows.map((r) => ({ image: r.image, text: r.title, sub: `الحلقة ${r.episode} الساعة ${r.time}`, dur: 1.7 })),
+    ] },
   }];
 }
 
@@ -79,7 +82,11 @@ export async function countdown(ask, day) {
     return [{
       slug: `soon-${m.id}-${days}`, member: 'mawid', kind: 'reel', tags: ['قريباً'], work: workOf(m),
       body: `${left} يبدأ ${titleOf(m)}. هل هو على قائمتك؟`, facts: [`${titleOf(m)} يبدأ عرضه في اليابان يوم ${dateAr(m.startDate)}`, `التصنيف: ${genresOf(m).join('، ')}`],
-      clip: { type: 'countdown', days, unit: days === 1 ? 'يوم واحد' : days <= 10 ? 'أيام' : 'يوماً', title: titleOf(m), date: `${dateAr(m.startDate)} في اليابان`, image: cover(m) },
+      clip: { mood: 'build', ask: 'متحمس له؟ اكتب رأيك', shots: [
+        { image: cover(m), top: 'العد التنازلي بدأ', big: String(days), text: days === 1 ? 'باقي يوم واحد' : `باقي ${count(days, ['يوم', 'يومان', 'أيام', 'يوماً'])}`, dur: 3.2 },
+        { image: cover(m), text: titleOf(m), sub: `${dateAr(m.startDate)} في اليابان`, dur: 3 },
+        { image: cover(m), top: 'وش تنتظر منه؟', text: genresOf(m).slice(0, 2).join(' و ') || 'أنمي جديد', dur: 2.4 },
+      ] },
     }];
   }
   return [];
@@ -93,8 +100,11 @@ export async function birthday(ask, day) {
     const kind = type === 'MANGA' ? 'مانجا' : m.format === 'MOVIE' ? 'فيلم' : 'أنمي';
     return [{
       slug: `birthday-${m.id}-${n}`, member: 'dhikra', kind: 'reel', tags: ['في_مثل_هذا_اليوم'], work: workOf(m),
-      body: `مرّت ${count(n, YEARS)} على انطلاق ${kind} ${titleOf(m)}. متى عرفته أول مرة؟`, facts: [`${kind} ${titleOf(m)} انطلق في ${dateAr(m.startDate)} ${m.startDate.year}`, `مرّت ${count(n, YEARS)}`],
-      clip: { type: 'birthday', from: m.startDate.year, to: day.y, years: count(n, YEARS), kind, title: titleOf(m), date: `${dateAr(m.startDate)} ${m.startDate.year}`, image: cover(m) },
+      body: `${titleOf(m)} صار عمره ${count(n, YEARS)} 😳 متى عرفته أول مرة؟`, facts: [`${kind} ${titleOf(m)} انطلق في ${dateAr(m.startDate)} ${m.startDate.year}`, `مرّت ${count(n, YEARS)}`],
+      clip: { mood: 'warm', ask: 'متى عرفته أول مرة؟', shots: [
+        { image: cover(m), top: 'تحس إنك كبرت؟', text: `${kind} ${titleOf(m)}`, dur: 2.8 },
+        { image: cover(m), big: String(n), text: `صار عمره ${count(n, YEARS)}`, sub: `${dateAr(m.startDate)} ${m.startDate.year}`, dur: 3.6 },
+      ] },
     }];
   }
   return [];
@@ -107,8 +117,13 @@ export async function gem(ask, day, roll) {
   const length = count(m.episodes, EPISODES);
   return [{
     slug: `gem-${m.id}`, member: 'dhikra', kind: 'reel', tags: ['جواهر_مخفية'], work: workOf(m),
-    body: `جوهرة قليل من يعرفها: ${titleOf(m)}. هل شاهدته؟`, facts: [`${titleOf(m)}، ${length}، من عام ${m.startDate.year}`, `التصنيف: ${genresOf(m).join('، ')}`, `تقييمه على AniList ${m.averageScore}%`],
-    clip: { type: 'gem', title: titleOf(m), image: cover(m), rows: [['الطول', length], ['السنة', String(m.startDate.year)], ['التصنيف', genresOf(m).slice(0, 2).join('، ') || 'أنمي'], ['التقييم', `${m.averageScore}%`]] },
+    body: `ليش ما أحد يتكلم عن ${titleOf(m)}؟ 👀 مين يعرفه؟`, facts: [`${titleOf(m)}، ${length}، من عام ${m.startDate.year}`, `التصنيف: ${genresOf(m).join('، ')}`, `تقييمه على AniList ${m.averageScore}%`],
+    clip: { mood: 'warm', ask: 'تعرفه؟ احفظه لليلة فاضية', shots: [
+      { image: cover(m), top: 'ليش ما أحد يتكلم عن هذا؟', text: titleOf(m), dur: 2.8 },
+      { image: cover(m), big: `${m.averageScore}%`, text: 'تقييمه على AniList', dur: 2.4 },
+      { image: cover(m), text: `${length} فقط`, sub: `من عام ${m.startDate.year}`, dur: 2.2 },
+      { image: cover(m), text: genresOf(m).slice(0, 2).join(' و ') || 'أنمي', sub: 'إذا هذا ذوقك فهو لك', dur: 2.4 },
+    ] },
   }];
 }
 
@@ -120,7 +135,10 @@ export async function topFive(ask, day, roll) {
   return [{
     slug: `top-${genre.toLowerCase().replace(/\W/g, '')}-${month}`, member: 'sadara', kind: 'reel', tags: ['أفضل_الأنميات'],
     body: `أعلى 5 أنميات في تصنيف ${GENRES[genre]} حسب تقييم AniList. من تضع أولاً؟`, facts: list.map((m, i) => `${i + 1}. ${titleOf(m)} (${m.averageScore}%)`),
-    clip: { type: 'top', title: `أعلى 5 في ${GENRES[genre]}`, line: 'حسب تقييم مستخدمي AniList', items: list.map((m, i) => ({ rank: i + 1, title: titleOf(m), score: m.averageScore, image: cover(m) })).reverse() },
+    clip: { mood: 'drive', ask: 'ترتيبك أنت؟ اكتبه', shots: [
+      { image: cover(list[0]), top: `أقوى 5 في ${GENRES[genre]}`, text: 'الأول بيخليك تتناقش', sub: 'حسب تقييم AniList', dur: 2.2 },
+      ...list.map((m, i) => ({ image: cover(m), big: `#${i + 1}`, text: titleOf(m), sub: `التقييم ${m.averageScore}%`, dur: i ? 2 : 2.8 })).reverse(),
+    ] },
   }];
 }
 
@@ -138,19 +156,43 @@ export async function quiz(ask, day, roll) {
     // The answer stays out of the caption and of what the model is told.
     slug: `quiz-${m.id}`, member: 'laghz', kind: 'reel', tags: ['خمن_الأنمي'],
     body: 'كم ثانية احتجت لتعرف الأنمي؟ اكتبها في التعليقات بدون ذكر الاسم.', facts: ['مقطع تخمين: غلاف مشوش يتضح تدريجياً مع ثلاثة تلميحات، والجواب في آخر المقطع', ...clues],
-    clip: { type: 'quiz', clues, title: titleOf(m), image: cover(m) },
+    clip: { mood: 'ticks', ask: 'عرفته قبل ما ينكشف؟', shots: [{ mosaic: cover(m), top: 'تقدر تعرف الأنمي؟', lines: clues, answer: titleOf(m), dur: 10.5 }] },
   }];
 }
 
 export async function versus(ask, day, roll) {
   const list = await famous(ask, 1 + Math.floor(roll() * 3));
-  const a = pick(list, roll);
-  const b = a && pick(list.filter((m) => m.id !== a.id && m.genres[0] === a.genres[0] && Math.abs(m.averageScore - a.averageScore) <= 6), roll);
-  if (!b) return [];
+  const left = [...list];
+  const pairs = [];
+  while (left.length > 1 && pairs.length < 4) {
+    const a = left.splice(Math.floor(roll() * left.length), 1)[0];
+    const i = left.findIndex((m) => m.genres[0] === a.genres[0]);
+    if (i >= 0) pairs.push([a, left.splice(i, 1)[0]]);
+  }
+  if (pairs.length < 3) return [];
   return [{
-    slug: `versus-${Math.min(a.id, b.id)}-${Math.max(a.id, b.id)}`, member: 'sadara', kind: 'reel', tags: ['مواجهة'], talk: true,
-    body: `${titleOf(a)} أم ${titleOf(b)}؟ اختر واحداً واكتب السبب.`, facts: [a, b].map((m) => `${titleOf(m)}: ${genresOf(m).join('، ')}، ${m.startDate.year}، ${count(m.episodes, EPISODES)}`),
-    clip: { type: 'versus', sides: [a, b].map((m) => ({ title: titleOf(m), image: cover(m), line: `${m.startDate.year}، ${count(m.episodes, EPISODES)}` })) },
+    slug: `pick-${pairs.flat().map((m) => m.id).slice(0, 4).join('-')}`, member: 'sadara', kind: 'reel', tags: ['اختر_واحد'], talk: true,
+    body: 'اختر من كل جولة واحداً واكتب اختياراتك. أي جولة كانت الأصعب؟', facts: pairs.map((p, i) => `الجولة ${i + 1}: ${titleOf(p[0])} أو ${titleOf(p[1])}`),
+    clip: { mood: 'drive', ask: 'كم جولة صعّبت عليك؟', shots: pairs.map((p, i) => ({ images: p.map(cover), names: p.map(titleOf), top: i ? `الجولة ${i + 1}` : 'اختر واحد بس', dur: 3.2 })) },
+  }];
+}
+
+/** "You finished X, now what?": AniList's own recommendations for a famous work. */
+export async function recs(ask, day, roll) {
+  const m = pick(await famous(ask, 1 + Math.floor(roll() * 3)), roll);
+  if (!m) return [];
+  const q = `query($id:Int){ Media(id:$id){ recommendations(sort:RATING_DESC, perPage:8){ nodes{ mediaRecommendation{ id idMal type format isAdult popularity averageScore episodes genres tags{ name rank } title{ romaji english } coverImage{ extraLarge } } } } } }`;
+  const found = ((await ask(q, { id: m.id }))?.Media?.recommendations?.nodes || []).map((n) => n.mediaRecommendation)
+    .filter((x) => x && x.type === 'ANIME' && !x.isAdult && usable(x) && x.episodes).slice(0, 3);
+  if (found.length < 3) return [];
+  const line = (x) => `${genresOf(x).slice(0, 2).join(' و ') || 'أنمي'}، ${count(x.episodes, EPISODES)}`;
+  return [{
+    slug: `recs-${m.id}`, member: 'dhikra', kind: 'reel', tags: ['اقتراحات'], work: workOf(m),
+    body: `خلصت ${titleOf(m)} وما تدري وش تتابع؟ هذي ثلاثة اقتراحات. أي واحد بتبدأ فيه؟`, facts: found.map((x) => `${titleOf(x)}: ${line(x)}`),
+    clip: { mood: 'calm', ask: 'احفظ المقطع وقول لنا بأيش تبدأ', shots: [
+      { image: cover(m), top: 'خلصت هذا؟', text: 'تابع بعده هذي', sub: titleOf(m), dur: 2.6 },
+      ...found.map((x, i) => ({ image: cover(x), big: String(i + 1), text: titleOf(x), sub: line(x), dur: 2.8 })),
+    ] },
   }];
 }
 
@@ -163,8 +205,15 @@ export function news(articles, now) {
     slug: `news-${hash(a.source_url || a.headline)}`, member: 'nabd', kind: 'reel', tags: ['أخبار_الأنمي'],
     body: a.headline, facts: [a.headline, a.summary],
     // Only covers are shown. A news site's own photo stays with that site.
-    clip: { type: 'news', category: a.category, title: a.headline, text: firstSentence(a.summary), source: a.source_name, image: /^https:\/\/s4\.anilist\.co\//.test(a.image_url || '') ? a.image_url : null },
+    clip: { mood: 'drive', ask: 'وش رأيك بالخبر؟', shots: newsShots(a) },
   }));
+}
+function newsShots(a) {
+  const image = /^https:\/\/s4\.anilist\.co\//.test(a.image_url || '') ? a.image_url : null;
+  return [
+    { image, top: image ? 'خبر يهمك' : undefined, text: a.headline, sub: image ? undefined : 'خبر يهمك', dur: 3.8 },
+    { image, top: image ? 'التفاصيل' : undefined, text: firstSentence(a.summary), sub: `المصدر: ${a.source_name}`, dur: 4.4 },
+  ];
 }
 export function firstSentence(text, max = 150) {
   const s = String(text || '').split(/(?<=[^\d][.؟!])\s/)[0].trim();
@@ -198,16 +247,16 @@ export async function season(ask, day, roll) {
 
 /** Three runs a day, each with its own programme. Extra builders are spares. */
 const PROGRAMME = {
-  morning: { reels: 2, posts: 1, order: [today, countdown, birthday, gem], talk: [question] },
-  afternoon: { reels: 2, posts: 1, order: ['news', quiz, versus], talk: [season] },
-  evening: { reels: 2, posts: 1, order: ['news', 'turn', quiz], talk: [question] },
+  morning: { reels: 2, posts: 1, order: [today, countdown, birthday, recs, gem], talk: [question] },
+  afternoon: { reels: 2, posts: 1, order: [recs, quiz, versus, 'news'], talk: [season] },
+  evening: { reels: 2, posts: 1, order: ['turn', 'news', quiz], talk: [question] },
 };
 export const slotOf = (now) => { const h = new Date(now + RIYADH).getUTCHours(); return h < 13 ? 'morning' : h < 19 ? 'afternoon' : 'evening'; };
 
 export async function buildPlan({ ask, articles = [], now = Date.now(), slot = slotOf(now), seen = async () => [], warn = console.warn }) {
   const day = riyadhDay(now);
   const roll = dice(`${day.key}-${slot}`);
-  const turn = [topFive, versus, gem][Math.floor(day.start / DAY) % 3];
+  const turn = [topFive, versus, recs][Math.floor(day.start / DAY) % 3];
   const { reels, posts, order, talk } = PROGRAMME[slot];
   const ideas = [];
   const run = async (list, kind, wanted) => {

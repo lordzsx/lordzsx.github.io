@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildPlan, count, firstSentence, news, quiz, slotOf } from './plan.js';
+import { birthday, buildPlan, count, firstSentence, gem, news, quiz, slotOf, today, topFive, versus } from './plan.js';
 import { MEMBERS } from './members.js';
-import { TYPES, clipHtml } from './clips.mjs';
+import { clipHtml } from './clips.mjs';
 import { compose } from './music.mjs';
 import * as words from '../../supabase/functions/crew/words.js';
 
@@ -31,11 +31,11 @@ test('news: adult works, novels and old items stay out, and foreign photos are n
   const list = [article(), article({ source_url: 'https://a/2', summary_en: 'an ecchi manga' }), article({ source_url: 'https://a/3', headline: 'رواية جديدة' }), article({ source_url: 'https://a/4', published_at: '2026-12-01T00:00:00Z' })];
   const got = news(list, NOW);
   assert.equal(got.length, 1);
-  assert.equal(got[0].clip.image, null);
+  assert.equal(got[0].clip.shots[0].image, null);
 });
 test('a quiz never tells its answer', async () => {
   const [x] = await quiz(ask, { y: 2026, m: 12, d: 24 }, () => 0.3);
-  assert.ok(!JSON.stringify([x.body, x.facts, x.tags]).includes(x.clip.title));
+  assert.ok(!JSON.stringify([x.body, x.facts, x.tags]).includes(x.clip.shots[0].answer));
   assert.equal(x.work, undefined);
 });
 test('text helpers', () => {
@@ -44,14 +44,19 @@ test('text helpers', () => {
   assert.equal(firstSentence('جملة أولى. جملة ثانية.'), 'جملة أولى.');
   assert.ok(firstSentence('كلمة '.repeat(80)).length <= 151);
 });
-test('every format says it is AI and escapes what it is given', () => {
-  const image = 'data:,';
+test('every clip says it is AI and escapes what it is given', async () => {
   const x = '<b onload=1>';
-  const samples = { news: { title: x, text: x, category: x, source: x, image }, today: { title: x, line: x, rows: [{ time: '10:00', title: x, episode: 1, image }] }, countdown: { days: 3, unit: x, title: x, date: x, image }, top: { title: x, line: x, items: [{ rank: 1, title: x, score: 1, image }] }, quiz: { clues: [x], title: x, image }, versus: { sides: [{ title: x, image, line: x }, { title: x, image, line: x }] }, birthday: { from: 1, to: 2, years: x, kind: 'أنمي', title: x, date: x, image }, gem: { title: x, image, rows: [[x, x]] } };
-  for (const type of TYPES) {
-    const { html, seconds } = clipHtml({ type, ...samples[type] }, 'nabd', 's');
-    assert.ok(!html.includes(x), type); assert.ok(html.includes('ذكاء اصطناعي')); assert.ok(seconds < 90);
+  const image = 'data:,';
+  const clip = { mood: 'calm', ask: x, shots: [{ image, top: x, big: x, text: x, sub: x, dur: 2 }, { images: [image, image], names: [x, x], top: x, dur: 2 }, { mosaic: image, top: x, lines: [x], answer: x, dur: 5 }, { text: x, sub: x, dur: 2 }] };
+  const { html, seconds, cuts } = clipHtml(clip, 'nabd', 's');
+  assert.ok(!html.includes(x)); assert.ok(html.includes('ذكاء اصطناعي')); assert.equal(seconds, 12.8); assert.equal(cuts.length, 5);
+});
+test('every planned reel can be drawn', async () => {
+  const day = { y: 2026, m: 12, d: 24, week: 4, key: '2026-12-24', start: NOW };
+  for (const build of [today, birthday, gem, topFive, versus]) {
+    for (const idea of await build(ask, day, () => 0.3, NOW)) assert.ok(clipHtml(idea.clip, idea.member, idea.slug).seconds < 30, idea.slug);
   }
+  for (const idea of news([article()], NOW)) assert.ok(clipHtml(idea.clip, idea.member, idea.slug).html);
 });
 test('music is the same for one seed, and as long as the clip', () => {
   const a = compose('drive', 2, [0.5], 'x');
