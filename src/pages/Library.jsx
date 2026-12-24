@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
-import { Tv, BookOpen, BookOpenText, FilePlus2, ChevronDown, Search, X, Loader2 } from 'lucide-react';
+import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
 import { getSection, toggleFavorite, updateItemsBatch, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
@@ -19,9 +19,6 @@ import { loadPageState, savePageState } from '../lib/pageState';
 import { useLang } from '@/lib/i18n';
 import { getPref, setPref } from '@/lib/prefs';
 import { detailPathFor } from '../lib/workId';
-import { isNovelFavorite, isNovelWork } from '../lib/workKind';
-import NovelShelf, { useBookImport } from '../components/novel/NovelShelf';
-import { useBooks } from '../lib/novels/store';
 import { isMovieItem } from '../lib/movieMeta';
 import { toast } from '@/components/ui/use-toast';
 
@@ -81,7 +78,7 @@ const SORTS = [
 ];
 
 // Automatic type grouping: works are ordered by how they are shown (TV, movie,
-// OVA, ONA, specials, manga, novels) so each block stays together.
+// OVA, ONA, specials, manga) so each block stays together.
 const TYPE_RANK = {
   'تلفاز': 1, 'TV': 1, 'مسلسل': 1, 'TV Short': 1,
   'فلم': 2, 'فيلم': 2, 'Movie': 2,
@@ -89,7 +86,6 @@ const TYPE_RANK = {
   'أونا': 4, 'ONA': 4,
   'خاصة': 5, 'خاص': 5, 'Special': 5, 'TV Special': 5,
   'مانجا': 6, 'Manga': 6, 'مانهوا': 6, 'Manhwa': 6, 'مانهوا (مانجا)': 6, 'مانها': 6, 'Manhua': 6,
-  'مانجا (رواية)': 7, 'رواية': 7, 'Novel': 7, 'Light Novel': 7,
 };
 const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;
 
@@ -176,9 +172,7 @@ export default function Library() {
     }
   }, [libVersion]);
   const [savedLib] = useState(() => loadPageState('library') || {});
-  const [section, setSection] = useState(['anime', 'manga', 'novel'].includes(savedLib.section) ? savedLib.section : 'anime');
-  // Novels are saved beside manga in the account and shown as their own type.
-  const store = section === 'novel' ? 'manga' : section;
+  const [section, setSection] = useState(['anime', 'manga'].includes(savedLib.section) ? savedLib.section : 'anime');
   const [activeStatus, setActiveStatus] = useState(typeof savedLib.activeStatus === 'string' ? savedLib.activeStatus : 'الكل');
   const [search, setSearch] = useState(typeof savedLib.search === 'string' ? savedLib.search : '');
   const [, setRefresh] = useState(0);
@@ -222,7 +216,7 @@ export default function Library() {
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
-  const { apiResults, searching } = useSmartSearch(store, search);
+  const { apiResults, searching } = useSmartSearch(section, search);
 
   const statuses = section === 'anime' ? ANIME_STATUSES : MANGA_STATUSES;
   // Guard: a status tab saved from another view never blanks the current one.
@@ -233,12 +227,10 @@ export default function Library() {
     () => getSection('anime').map(i => ({ ...i, section: 'anime' })),
     [libVersion],
   );
-  const [mangaItems, novelItems] = useMemo(() => {
-    const comics = [];
-    const novels = [];
-    for (const item of getSection('manga')) (isNovelWork(item) ? novels : comics).push({ ...item, section: 'manga' });
-    return [comics, novels];
-  }, [libVersion]);
+  const mangaItems = useMemo(
+    () => getSection('manga').map(i => ({ ...i, section: 'manga' })),
+    [libVersion],
+  );
   const favorites = useMemo(() => getFavorites(), [libVersion]);
   const favoriteKeys = useMemo(
     () => new Set(favorites.map(f => `${f.type}:${String(f.originalId || '').replace(/^mal_/, '')}`)),
@@ -248,9 +240,9 @@ export default function Library() {
   // minimal card for every favourite that has no library row so the Favorites
   // tab can show it (and its count) immediately after favouriting.
   const favoriteOnly = useMemo(() => {
-    const libraryKeys = new Set([...animeItems, ...mangaItems, ...novelItems].map(i => `${i.section}:${String(i.malId)}`));
-    const build = (type, novel = false) => favorites
-      .filter(f => f.type === type && isNovelFavorite(f, novelItems) === novel)
+    const libraryKeys = new Set([...animeItems, ...mangaItems].map(i => `${i.section}:${String(i.malId)}`));
+    const build = (type) => favorites
+      .filter(f => f.type === type)
       .map(f => {
         const malId = String(f.originalId || f.malId || f.mal_id || '').replace(/^mal_/, '');
         return malId && !libraryKeys.has(`${type}:${malId}`) ? {
@@ -260,17 +252,17 @@ export default function Library() {
           imageUrl: f.imageUrl || '',
           score: f.score || null,
           genre: f.genre || '',
-          type: novel ? 'Novel' : f.type === 'manga' ? 'مانجا' : 'تلفاز',
+          type: f.type === 'manga' ? 'مانجا' : 'تلفاز',
           status: '',
           section: type,
           favoriteOnly: true,
         } : null;
       })
       .filter(Boolean);
-    return { anime: build('anime'), manga: build('manga'), novel: build('manga', true) };
-  }, [favorites, animeItems, mangaItems, novelItems]);
+    return { anime: build('anime'), manga: build('manga') };
+  }, [favorites, animeItems, mangaItems]);
 
-  const baseItems = section === 'anime' ? animeItems : section === 'novel' ? novelItems : mangaItems;
+  const baseItems = section === 'anime' ? animeItems : mangaItems;
   // The Favorites tab must show favourites that were never added to the
   // library. Other tabs keep the library-only list (and its semantics).
   const allItems = activeTab === 'المفضلة'
@@ -286,16 +278,16 @@ export default function Library() {
     statusesForSection.forEach(label => { counts[label] = 0; });
     // One pass over the library instead of one filter per tab. This keeps the
     // 5,000-item case responsive (the old favorites.some() was O(n × tabs × favs)).
-    for (const item of baseItems) {
+    for (const item of (section === 'anime' ? animeItems : mangaItems)) {
       for (const label of statusesForSection) {
         if (statusMatch(label, item, favoriteKeys)) counts[label] += 1;
       }
     }
     // Favourites are independent of library membership: count every visible
     // favourite for this section, including ones with no library row.
-    counts['المفضلة'] = baseItems.filter(i => favoriteKeys.has(`${i.section}:${i.malId}`)).length + favoriteOnly[section].length;
+    counts['المفضلة'] = favorites.filter(f => f.type === section).length;
     return counts;
-  }, [baseItems, favoriteOnly, favoriteKeys, section]);
+  }, [animeItems, mangaItems, favoriteKeys, favorites, section]);
 
   const availableTypes = useMemo(
     () => Array.from(new Set(allItems.map(i => i.type).filter(Boolean))),
@@ -351,10 +343,7 @@ export default function Library() {
   const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter };
   const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); setSeasonFilter(v.season || ''); };
 
-  useSelectAllSource(sortedFiltered, store);
-
-  const deviceBooks = useBooks();
-  const bookImport = useBookImport();
+  useSelectAllSource(sortedFiltered, section);
 
   // A film already saved in the library must use the standalone film page,
   // not the series work page that AnimeDetail would otherwise redirect from.
@@ -377,7 +366,6 @@ export default function Library() {
           {[
             { key: 'anime', label: t('library.tab.anime'), icon: Tv, count: animeItems.length + favoriteOnly.anime.length },
             { key: 'manga', label: t('library.tab.manga'), icon: BookOpen, count: mangaItems.length + favoriteOnly.manga.length },
-            { key: 'novel', label: t('library.tab.novel'), icon: BookOpenText, count: novelItems.length + favoriteOnly.novel.length },
           ].map(t => {
             const Icon = t.icon;
             const active = section === t.key;
@@ -452,17 +440,10 @@ export default function Library() {
             {t('library.resultCount', { n: filtered.length })}
             {searching && <span className="text-primary mr-1">· {t('library.searching')}</span>}
           </span>
-          {bookImport.field}
-          {section === 'novel' && (
-            <button type="button" onClick={bookImport.pick} disabled={bookImport.busy}
-              className="ms-auto flex items-center gap-1.5 rounded-xl border border-primary/40 bg-primary/10 px-3 py-1.5 text-[11px] font-black text-primary">
-              {bookImport.busy ? <Loader2 size={13} className="animate-spin" /> : <FilePlus2 size={13} />} {t('novel.addFile')}
-            </button>
-          )}
           {filtered.length > 0 && (
             <button type="button"
               onClick={() => (selecting ? stopSelection() : startSelection())}
-              className={`${section === 'novel' ? '' : 'ms-auto'} rounded-xl border px-3 py-1.5 text-[10.5px] font-black transition-colors ${
+              className={`ms-auto rounded-xl border px-3 py-1.5 text-[10.5px] font-black transition-colors ${
                 selecting ? 'border-primary/50 bg-primary/15 text-primary' : 'border-white/10 bg-white/[0.04] text-white/55'
               }`}>
               {selecting
@@ -478,18 +459,17 @@ export default function Library() {
             <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-border/25 flex items-center justify-center">
               {section === 'anime'
                 ? <Tv size={22} className="text-muted-foreground/40" />
-                : section === 'novel' ? <BookOpenText size={22} className="text-muted-foreground/40" />
-                  : <BookOpen size={22} className="text-muted-foreground/40" />}
+                : <BookOpen size={22} className="text-muted-foreground/40" />}
             </div>
             <div>
               <p className="text-sm font-bold text-foreground">{search ? t('library.noResults') : t('library.emptyHere')}</p>
               <p className="text-[11px] text-muted-foreground/60 mt-1">
-                {search ? t('library.tryAnotherName') : t(section === 'novel' ? 'novel.libraryHint' : 'library.emptyHint')}
+                {search ? t('library.tryAnotherName') : t('library.emptyHint')}
               </p>
             </div>
             {!search && (
               <button
-                onClick={() => navigate(section === 'anime' ? '/discover' : `/discover?type=${section}`)}
+                onClick={() => navigate('/discover')}
                 className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
                 style={{ background: 'rgb(var(--neon-rgb))' }}
               >
@@ -530,15 +510,6 @@ export default function Library() {
               );
             })}
           </div>
-        )}
-        {section === 'novel' && deviceBooks?.length > 0 && (
-          <details className="group mt-6 rounded-2xl border border-white/10 bg-white/[0.02] px-4 py-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-[13px] font-black text-foreground">
-              <BookOpenText size={15} className="text-primary" /> {t('novel.deviceFiles', { n: deviceBooks.length })}
-              <ChevronDown size={16} className="ms-auto text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="pt-3 [&>div]:mb-0"><NovelShelf /></div>
-          </details>
         )}
         {filtered.length > 0 && visibleCount < grouped.length && (
           <div ref={loadMoreRef} className="flex justify-center pt-5">

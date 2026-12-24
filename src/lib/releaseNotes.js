@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.36.0';
+export const APP_VERSION = '2.37.0';
 export const APP_RELEASE_DATE = '2026-12-24';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'الروايات صار لها قسمها في المكتبة وقارئ خاص بها',
-  en: 'Novels now have their own library section and their own reader',
+  ar: 'المكتبة والاستكشاف والبحث للأنمي والمانجا فقط',
+  en: 'Library, Discover and search are for anime and manga only',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

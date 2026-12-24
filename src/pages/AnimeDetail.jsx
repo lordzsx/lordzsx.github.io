@@ -5,7 +5,7 @@ import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { mangaKind, typeLabelAr, normalizeWorkType } from '../lib/workKind';
+import { typeLabelAr, normalizeWorkType } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
@@ -55,7 +55,7 @@ function buildShareOpts({ item, bundle, type, id, isAnime, t, path }) {
     hook: isAnime ? t('animeDetail.share.hookAnime') : t('animeDetail.share.hookManga'),
   };
 }
-import { isBlocked, isAdultWork } from '../lib/contentFilter';
+import { isBlocked, isAdultWork, sourceName } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { GENRE_COLORS } from '../lib/genreColors';
@@ -70,7 +70,6 @@ import WorkStats from '../components/work/WorkStats';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
-import NovelShelf, { readerPath } from '../components/novel/NovelShelf';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
@@ -247,8 +246,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [trailerOpen, setTrailerOpen]        = useState(false);
   const isMovie = isAnime && (item?.type === 'Movie' || bundle?.format === 'MOVIE');
-  // Novels are read from the user's own files, so no chapter site is asked.
-  const isNovel = !isAnime && (mangaKind(item) === 'novel' || bundle?.format === 'NOVEL');
 
   useEffect(() => {
     if (cinema && isMovie && activeTab === 'episodes') setActiveTab('overview');
@@ -390,7 +387,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
         // ── MangaDex lookup for manga ──────────────────────────────────────────
         // Not released yet: never download or search for chapters, just say so.
-        if (!isAnime && mangaKind(data) !== 'novel' && data?.title && !notReleased(data.status)) loadChapters(data);
+        if (!isAnime && data?.title && !notReleased(data.status)) loadChapters(data);
       })
       .catch(async () => {
         settled = true;
@@ -401,7 +398,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         const cached = readWorkCache(type, id);
         if (cached && !isBlocked(cached)) { setItem(cached); setLoading(false); return; }
         const b = await getWorkBundle(type, id, { allowStale: true }).catch(() => null);
-        if (b && isBlocked({ mal_id: id, section: type, isAdult: b.isAdult, genres: b.genres })) { setBlocked(true); setLoading(false); return; }
+        if (b && isBlocked({ mal_id: id, section: type, format: b.format, isAdult: b.isAdult, genres: b.genres })) { setBlocked(true); setLoading(false); return; }
         if (b?.title) {
           const cover = b.coverImage?.extraLarge || b.coverImage?.large || '';
           setItem({
@@ -535,7 +532,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // timer and whenever the tab becomes visible again; never replace the list
   // with a spinner or an error once the reader is already browsing it.
   useEffect(() => {
-    if (isAnime || isNovel || !item?.title || notReleased(item.status)) return undefined;
+    if (isAnime || !item?.title || notReleased(item.status)) return undefined;
     const refresh = () => {
       if (document.visibilityState !== 'visible') return;
       loadChapters(item, { silent: true });
@@ -555,12 +552,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [isAnime, isNovel, item, bundle?.chapters, id, loadChapters]);
+  }, [isAnime, item, bundle?.chapters, id, loadChapters]);
 
   // ── Source catalogue: chapters/episodes exactly as the source sites list them ──
   // Not released yet: never search public sources, just say so.
   useEffect(() => {
-    if (isNovel || !item?.title || notReleased(item.status)) return;
+    if (!item?.title || notReleased(item.status)) return;
     const key = `${isAnime ? 'anime' : 'manga'}:${id}`;
     const hit = sourceCatalogCache.get(key);
     if (hit && Date.now() - hit.at < SOURCE_CATALOG_TTL) {
@@ -1059,11 +1056,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     openChapter(i >= 0 ? i : Math.max(0, readingList.findIndex(x => !x.gap && x.pages)), i >= 0 ? (c.page || 0) : 0);
   }, [readingList]);
   const onPrimary = () => {
-    if (isNovel) {
-      if (contAll?.unit === 'novel') navigate(readerPath(String(id), contAll.book), { state: { inApp: true, details: { title: getDisplayTitle(titleItem), imageUrl: getBestImage(item.images) } } });
-      else setActiveTab('chapters');
-      return;
-    }
     if (isAnime) {
       if (!isMovie) setActiveTab('episodes');
       openEpisode(contAll?.number != null ? contAll.number : 1);
@@ -1205,11 +1197,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     const conn = navigator.connection;
     if (conn && conn.saveData) return undefined;
     const h = setTimeout(() => {
-      (isAnime ? loadVideoPlayer() : isNovel ? import('../components/novel/NovelReader') : loadMangaReader()).catch(() => {});
+      (isAnime ? loadVideoPlayer() : loadMangaReader()).catch(() => {});
       loadSmartSource().catch(() => {});
     }, 0);
     return () => clearTimeout(h);
-  }, [item?.title, isAnime, isNovel]);
+  }, [item?.title, isAnime]);
 
   // Pre-render the share card once the work is loaded, so tapping "share"
   // opens the share sheet instantly with the image attached.
@@ -1339,7 +1331,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   );
 
   // AniList's own adult flag is a second opinion: MAL rates some +18 works R+.
-  const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: type, isAdult: bundle.isAdult, genres: bundle.genres });
+  const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: type, format: bundle.format, isAdult: bundle.isAdult, genres: bundle.genres });
 
   if (blocked || bannedByAniList) {
     // A cold launch can restore the last work URL directly (browser/PWA
@@ -1405,7 +1397,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const TABS = [
     { key: 'overview',   label: t('animeDetail.tabs.overview'), icon: Info },
     ...(isAnime && !isMovie ? [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }] : []),
-    ...(!isAnime ? [{ key: 'chapters', label: t(isNovel ? 'novel.tab' : 'animeDetail.tabs.chapters'), icon: BookOpen }] : []),
+    ...(!isAnime ? [{ key: 'chapters', label: t('animeDetail.tabs.chapters'), icon: BookOpen }] : []),
     { key: 'characters', label: t('animeDetail.tabs.characters'), icon: Users },
     { key: 'stats',      label: t('animeDetail.tabs.stats'), icon: BarChart3 },
   ];
@@ -1577,8 +1569,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
                   {isMovie ? t('animeDetail.primary.watchMovie') : hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
-                  {contAll?.unit === 'novel' && <span className="text-[12px] font-bold text-white/85">{Math.round(contAll.pct || 0)}%</span>}
-                  {contAll?.number != null && contAll.unit !== 'novel' && <span className="text-[11px] font-bold text-white/85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
+                  {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
                 </span>
                 {contAll?.pages > 0 && (
                   <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir={dir}>
@@ -1755,14 +1746,14 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   { icon: CalendarDays,  label: t('animeDetail.info.releaseDate'), value: item.aired?.from ? String(item.aired.from).slice(0, 10) : (item.year ? String(item.year) : null) },
                   { icon: Clock3,        label: t('animeDetail.info.runtime'),     value: item.duration ? movieRuntime(item.duration, lang) : null },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),      value: studios.join(', ') || null },
-                  { icon: BookOpen,      label: t('animeDetail.info.source'),      value: item.source },
+                  { icon: BookOpen,      label: t('animeDetail.info.source'),      value: sourceName(item.source) },
                   { icon: ShieldHalf,    label: t('animeDetail.info.rating'),      value: item.rating },
                   { icon: Trophy,        label: t('animeDetail.info.rank'),        value: item.rank ? `#${item.rank}` : null },
                   { icon: MessageCircle, label: t('animeDetail.info.members'),     value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
                 ] : isAnime ? [
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
                   { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
-                  { icon: BookOpen,      label: t('animeDetail.info.source'),    value: item.source },
+                  { icon: BookOpen,      label: t('animeDetail.info.source'),    value: sourceName(item.source) },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
                   { icon: Clock3,        label: t('animeDetail.info.episodeDuration'), value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
                   { icon: Hash,          label: t('animeDetail.info.episodes'),  value: episodeCountText || null },
@@ -1886,10 +1877,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         })()}
 
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
-        {activeTab === 'chapters' && isNovel && (
-          <NovelShelf workId={String(id)} details={{ title: getDisplayTitle(titleItem), imageUrl: image }} />
-        )}
-        {activeTab === 'chapters' && !isAnime && !isNovel && (
+        {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
             {notReleased(item.status) ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">

@@ -8,7 +8,7 @@ import {
 import { jikanGet } from '@/lib/jikan';
 import { getWorkBundle, getWorkStaff } from '@/lib/anilistWork';
 import { cachedSynopsisAr, getSynopsisAr } from '@/lib/synopsisAr';
-import { isBlocked, isAdultWork } from '@/lib/contentFilter';
+import { isBlocked, isAdultWork, sourceName } from '@/lib/contentFilter';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { addItem, deleteItem, getSection, isFavorite, toggleFavorite, updateItem, useLibraryVersion } from '@/lib/storage';
@@ -303,7 +303,7 @@ export default function MovieDetail() {
     { icon: ShieldHalf, label: t('movieDetail.facts.rating'), value: item.rating },
     { icon: Trophy, label: t('movieDetail.facts.rank'), value: item.rank ? `#${item.rank}` : '' },
     { icon: MessageCircle, label: t('movieDetail.facts.members'), value: item.members ? `${(item.members / 1000).toFixed(0)}k` : '' },
-    { icon: Clapperboard, label: t('movieDetail.facts.source'), value: item.source },
+    { icon: Clapperboard, label: t('movieDetail.facts.source'), value: sourceName(item.source) },
     { icon: Heart, label: lang === 'en' ? 'Favorites' : 'المفضلة', value: bundle?.favourites ? bundle.favourites.toLocaleString(lang === 'en' ? 'en' : 'ar') : '' },
   ];
   const scoreDistribution = (bundle?.stats?.scoreDistribution || [])

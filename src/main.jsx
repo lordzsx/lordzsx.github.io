@@ -8,6 +8,7 @@ import '@/styles/type.css'
 
 import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'
+import { clearRemovedFeature } from '@/lib/removedFeature'
 import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
 import { isPreloading } from '@/lib/routePages'
@@ -15,6 +16,7 @@ import { isPreloading } from '@/lib/routePages'
 try { applyAppearance() } catch { /* ignore */ }
 try { applyLang() } catch { /* ignore */ }
 
+try { clearRemovedFeature() } catch { /* ignore */ }
 try { restoreColdStartRoute() } catch { /* ignore */ }
 try { installRoutePersistence() } catch { /* ignore */ }
 try { installGlobalErrorHandlers() } catch { /* ignore */ }

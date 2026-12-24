@@ -1,7 +1,7 @@
 import PageHead from '@/components/PageHead';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { History as HistoryIcon, Play, BookOpen, BookOpenText, X } from 'lucide-react';
+import { History as HistoryIcon, Play, BookOpen, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { useAuth } from '@/lib/AuthContext';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -12,13 +12,11 @@ import Volume, { VolumeText } from '@/components/media/Volume';
 const HISTORY_LIMIT = 30;
 
 function openPath(item) {
-  if (item.unit === 'novel') return `/novel/${encodeURIComponent(item.malId)}/${item.book}`;
   const n = encodeURIComponent(String(item.number || 1));
   return item.unit === 'chapter' ? `/read/${item.malId}/${n}` : `/watch/${item.malId}/${n}`;
 }
 
 function progressOf(item) {
-  if (item.unit === 'novel') return Math.round(Number(item.pct) || 0);
   if (item.unit === 'chapter') {
     if (item.pages) return Math.min(100, Math.round(((Number(item.page) || 0) + 1) / Number(item.pages) * 100));
     return null;
@@ -30,9 +28,7 @@ function progressOf(item) {
 function HistoryCard({ item, lang, onOpen, onRemove, t }) {
   const isManga = item.unit === 'chapter';
   const pct = progressOf(item);
-  const unitLabel = item.unit === 'novel'
-    ? `${pct}%`
-    : isManga
+  const unitLabel = isManga
     ? t('history.chapter', { n: item.number || 1 })
     : t('history.episode', { n: item.number || 1 });
   return (
@@ -68,23 +64,22 @@ export default function History() {
     };
   }, [user?.id]);
 
-  const { anime, manga, novels } = useMemo(() => {
+  const { anime, manga } = useMemo(() => {
     const all = items.filter(Boolean);
     return {
       anime: all.filter((it) => it.type === 'anime' && it.unit !== 'chapter').slice(0, HISTORY_LIMIT),
-      manga: all.filter((it) => it.unit !== 'novel' && (it.type === 'manga' || it.unit === 'chapter')).slice(0, HISTORY_LIMIT),
-      novels: all.filter((it) => it.unit === 'novel').slice(0, HISTORY_LIMIT),
+      manga: all.filter((it) => it.type === 'manga' || it.unit === 'chapter').slice(0, HISTORY_LIMIT),
     };
   }, [items]);
 
-  const total = anime.length + manga.length + novels.length;
+  const total = anime.length + manga.length;
 
   return (
     <div className="page-x mx-auto w-full max-w-[1280px] py-4 pb-28 lg:py-6 lg:pb-10" dir={dir}>
       <PageHead
         title={t('history.title')}
         note={t('history.subtitle')}
-        side={<span className="page-count">{[t('history.animeCount', { n: anime.length }), t('history.mangaCount', { n: manga.length }), t('history.novelCount', { n: novels.length })].join(lang === 'en' ? ', ' : '، ')}</span>}
+        side={<span className="page-count">{[t('history.animeCount', { n: anime.length }), t('history.mangaCount', { n: manga.length })].join(lang === 'en' ? ', ' : '، ')}</span>}
       />
 
       {!total ? (
@@ -128,22 +123,6 @@ export default function History() {
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
                 {manga.map((item) => (
-                  <HistoryCard key={item.key || `${item.type}:${item.malId}`} item={item} lang={lang}
-                    t={t} onOpen={() => navigate(openPath(item))}
-                    onRemove={() => removeContinue(item.key || `${item.type}:${item.malId}`)} />
-                ))}
-              </div>
-            </section>
-          )}
-          {novels.length > 0 && (
-            <section className="mt-7">
-              <div className="mb-2.5 flex items-center gap-2">
-                <BookOpenText size={14} className="text-primary" />
-                <h2 className="text-sm font-black text-white">{t('continue.readingNovels')}</h2>
-                <span className="text-[10px] font-bold text-white/35">{novels.length}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                {novels.map((item) => (
                   <HistoryCard key={item.key || `${item.type}:${item.malId}`} item={item} lang={lang}
                     t={t} onOpen={() => navigate(openPath(item))}
                     onRemove={() => removeContinue(item.key || `${item.type}:${item.malId}`)} />

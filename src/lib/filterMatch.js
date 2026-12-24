@@ -31,7 +31,7 @@ export function matchesFilter(it, v) {
   if (!v) return true;
   if (v.types?.length) {
     // "One-shot", "one_shot" and "oneshot" are the same kind; the same goes
-    // for "Light Novel" and "lightnovel". Normalising separators keeps every
+    // for "One-shot" and "oneshot". Normalising separators keeps every
     // manga type chip working across MangaDex, Jikan and Comix records.
     const normType = (x) => String(x || '').toLowerCase().replace(/[\s_-]+/g, '');
     const t = normType(it.type || it.format);

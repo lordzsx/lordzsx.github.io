@@ -2,10 +2,10 @@
 // shaped like Jikan items so the same cards render them.
 import { GENRES } from './genres';
 
-const Q = `query($t:MediaType,$p:Int){ Page(page:$p, perPage:18){ pageInfo{ hasNextPage } media(type:$t, status:NOT_YET_RELEASED, sort:ID_DESC, isAdult:false){
+const Q = `query($t:MediaType,$p:Int){ Page(page:$p, perPage:18){ pageInfo{ hasNextPage } media(type:$t, status:NOT_YET_RELEASED, format_not:NOVEL, sort:ID_DESC, isAdult:false){
   idMal id format countryOfOrigin genres averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } } } }`;
 
-const FORMAT = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MANGA: 'Manga', ONE_SHOT: 'One-shot', NOVEL: 'Light Novel' };
+const FORMAT = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MANGA: 'Manga', ONE_SHOT: 'One-shot' };
 
 export async function announcedWorks(type, page = 1) {
   const r = await fetch('https://graphql.anilist.co', {

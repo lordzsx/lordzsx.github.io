@@ -6,7 +6,7 @@ import { isMalWorkId } from './workId';
 const FLAG = 'zord_franchise_backfill_v1';
 const COVERED = 'zord_franchise_bf_covered';
 const LATER = { anime: 'مشاهدة لاحقاً', manga: 'قراءة لاحقاً' };
-const FORMAT_AR = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', NOVEL: 'رواية', ONE_SHOT: 'ون شوت' };
+const FORMAT_AR = { TV: 'مسلسل', TV_SHORT: 'مسلسل قصير', MOVIE: 'فلم', OVA: 'أوفا', ONA: 'أونا', SPECIAL: 'خاصة', MANGA: 'مانجا', ONE_SHOT: 'ون شوت' };
 export const ASK_EVENT = 'zord-franchise-ask';
 export const FRANCHISE_SCOPE_KEY = 'franchiseAddScope';
 export const FRANCHISE_SCOPES = ['both', 'anime', 'manga'];

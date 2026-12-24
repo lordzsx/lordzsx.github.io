@@ -4,7 +4,7 @@
  * alternative versions follow it in year order. Cycles are tolerated.
  */
 const FORMAT_RANK = {
-  TV: 0, TV_SHORT: 1, ONA: 2, MANGA: 3, NOVEL: 4, MOVIE: 5,
+  TV: 0, TV_SHORT: 1, ONA: 2, MANGA: 3, MOVIE: 5,
   OVA: 6, SPECIAL: 7, ONE_SHOT: 8, MUSIC: 9,
 };
 

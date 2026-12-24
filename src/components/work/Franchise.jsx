@@ -43,7 +43,7 @@ export function CrossMediaRow({ type, list }) {
   if (!other.length) return null;
   return (
     <section dir={dir}>
-      <p className="text-xs font-bold text-primary mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
+      <p className="text-xs font-bold text-primary mb-3">{type === 'anime' ? t('franchise.mangaCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
       <div className="flex gap-2.5 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
           <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="vol-card vol-press w-28 flex-shrink-0 text-start">
@@ -72,7 +72,7 @@ const BUCKETS = [
   ['tv', 'franchise.bucketAnime', (e) => e.type === 'anime' && ['TV', 'TV_SHORT', 'ONA'].includes(e.format)],
   ['movie', 'franchise.bucketMovies', (e) => e.type === 'anime' && e.format === 'MOVIE'],
   ['ova', 'franchise.bucketOvaSpecial', (e) => e.type === 'anime' && !['TV', 'TV_SHORT', 'ONA', 'MOVIE'].includes(e.format)],
-  ['manga', 'franchise.bucketMangaNovel', (e) => e.type === 'manga'],
+  ['manga', 'franchise.bucketManga', (e) => e.type === 'manga'],
 ];
 
 function FranchiseCard({ e, current, num, onOpen, t }) {
@@ -145,7 +145,7 @@ const LATER = { anime: 'مشاهدة لاحقاً', manga: 'قراءة لاحق�
 
 /**
  * Popup shown right after a work is added to the library: lists the whole
- * series (anime seasons, movies, OVAs, manga, novels). On approval every
+ * series (anime seasons, movies, OVAs, manga). On approval every
  * selected part is added — anime to anime, manga to manga — as "later", and
  * all of them share one franchise id so the library shows ONE series card.
  */
@@ -206,7 +206,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   };
 
   const toggle = (k) => setSel(s => { const n = new Set(s); n.has(k) ? n.delete(k) : n.add(k); return n; });
-  const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupMangaNovels')]]
+  const groups = [['anime', t('franchise.groupAnimeMovies')], ['manga', t('franchise.groupManga')]]
     .filter(([g]) => scope === 'both' || scope === g);
   const selectedCount = rest.filter((e) => !inLib(e) && sel.has(`${e.type}:${e.malId}`)).length;
   const setGroup = (items, on) => {

@@ -8,10 +8,10 @@
  * remembered on the device and banned ids go to the content filter, which
  * then hides the work everywhere.
  */
-import { canViewAdult, isBlocked, isRestrictedWork, markRestrictedId, withSection } from './contentFilter.js';
+import { canViewAdult, isBlocked, isRestrictedWork, isTextBook, markRestrictedId, withSection } from './contentFilter.js';
 
 const API = 'https://graphql.anilist.co';
-const STORE_KEY = 'zord_age_check_v1';
+const STORE_KEY = 'zord_age_check_v2';
 const BATCH = 50;
 const DAY = 86400000;
 const TTL_DAYS = { ok: 60, unknown: 7 };
@@ -42,12 +42,12 @@ function numericId(value) {
   return /^\d+$/.test(id) ? Number(id) : null;
 }
 
-/** 'ok' | 'banned' | 'unknown' | null (never asked, or the answer is old). */
+/** 'ok' | 'banned' | 'book' (a text book, hidden in every mode) | 'unknown' | null (never asked, or the answer is old). */
 export function knownVerdict(section, id) {
   const row = readStore()[keyFor(section, id)];
   if (!row) return null;
   const [verdict, day] = row;
-  if (verdict !== 'banned' && today() - day > TTL_DAYS[verdict]) return null;
+  if (TTL_DAYS[verdict] && today() - day > TTL_DAYS[verdict]) return null;
   return verdict;
 }
 
@@ -71,7 +71,7 @@ function isRestrictedMedia(media) {
   });
 }
 
-const IDS_Q = `query($ids:[Int],$type:MediaType){Page(perPage:${BATCH}){media(idMal_in:$ids,type:$type){idMal isAdult genres tags{name rank}}}}`;
+const IDS_Q = `query($ids:[Int],$type:MediaType){Page(perPage:${BATCH}){media(idMal_in:$ids,type:$type){idMal format isAdult genres tags{name rank}}}}`;
 
 /** Asks about up to 50 ids of one section and remembers every answer. */
 export async function askAboutIds(section, ids) {
@@ -81,9 +81,9 @@ export async function askAboutIds(section, ids) {
   let banned = 0;
   for (const id of ids) {
     const media = found.get(Number(id));
-    const verdict = !media ? 'unknown' : isRestrictedMedia(media) ? 'banned' : 'ok';
+    const verdict = !media ? 'unknown' : isTextBook(media) ? 'book' : isRestrictedMedia(media) ? 'banned' : 'ok';
     answers[keyFor(section, id)] = [verdict, today()];
-    if (verdict === 'banned') {
+    if (verdict === 'banned' || verdict === 'book') {
       banned += 1;
       markRestrictedId({ malId: String(id), section, isAdult: true });
     }
@@ -104,7 +104,6 @@ export async function onlyAllowed(entries, sectionFor, idFor = (entry) => entry?
   const sectionOf = typeof sectionFor === 'function' ? sectionFor : () => sectionFor;
   const allowed = (entry) => !isBlocked(withSection({ ...entry, mal_id: idFor(entry) }, sectionOf(entry)));
   const first = list.filter(allowed);
-  if (canViewAdult()) return first;
 
   const missing = { anime: new Set(), manga: new Set() };
   for (const entry of first) {
@@ -117,10 +116,12 @@ export async function onlyAllowed(entries, sectionFor, idFor = (entry) => entry?
       try { await askAboutIds(section, ids.slice(i, i + BATCH)); } catch { /* stays unverified */ }
     }
   }
+  const unlocked = canViewAdult();
   return first.filter((entry) => {
     if (hasDetails(entry)) return true;
     const id = numericId(idFor(entry));
-    return !!id && knownVerdict(sectionOf(entry), id) === 'ok';
+    const verdict = id ? knownVerdict(sectionOf(entry), id) : null;
+    return unlocked ? verdict !== 'book' : verdict === 'ok';
   });
 }
 
@@ -141,7 +142,7 @@ export async function onlyAllowedTitles(rows, section = 'manga') {
   for (let i = 0; i < missing.length; i += TITLE_BATCH) {
     const chunk = missing.slice(i, i + TITLE_BATCH);
     const args = chunk.map((_, n) => `$t${n}:String`).join(',');
-    const body = chunk.map((_, n) => `r${n}:Page(perPage:4){media(search:$t${n},type:${section === 'manga' ? 'MANGA' : 'ANIME'}){isAdult genres tags{name rank} title{romaji english native} synonyms}}`).join(' ');
+    const body = chunk.map((_, n) => `r${n}:Page(perPage:4){media(search:$t${n},type:${section === 'manga' ? 'MANGA' : 'ANIME'},format_not:NOVEL){isAdult genres tags{name rank} title{romaji english native} synonyms}}`).join(' ');
     try {
       const data = await ask(`query(${args}){${body}}`, Object.fromEntries(chunk.map((row, n) => [`t${n}`, row.title])));
       chunk.forEach((row, n) => {

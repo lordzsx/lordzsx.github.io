@@ -41,7 +41,7 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
 
   const statuses = type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES;
   const animeTypes = ['تلفاز', 'فيلم', 'أوفا', 'أونا', 'خاص'];
-  const mangaTypes = ['مانجا', 'مانهوا', 'مانها', 'رواية خفيفة', 'ون شوت'];
+  const mangaTypes = ['مانجا', 'مانهوا', 'مانها', 'ون شوت'];
 
   const handleSubmit = (e) => {
     e.preventDefault();

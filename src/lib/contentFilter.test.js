@@ -68,3 +68,15 @@ test('title-only rows need an exact, clean match', async () => {
   const kept = await onlyAllowedTitles([{ title: 'Good  Work!' }, { title: 'Bad Work' }, { title: 'Nobody knows' }]);
   assert.deepEqual(kept.map((r) => r.title), ['Good  Work!']);
 });
+
+test('text books are hidden by their format, whatever the mode; manga, anime and news are not', async () => {
+  for (const row of [{ type: 'Light Novel' }, { type: 'رواية خفيفة' }, { format: 'NOVEL', type: 'manga' }, { type: 'manga', unit: 'novel' }]) {
+    assert.equal(isBlocked({ mal_id: 901, title: 'H', section: 'manga', ...row }), true);
+    assert.equal(isBlockedStorageItem({ malId: '902', title: 'H', section: 'manga', ...row }), true);
+  }
+  assert.equal(isBlocked({ mal_id: 903, type: 'Manga', title: 'The Novel’s Extra' }), false);
+  assert.equal(isBlockedStorageItem({ title: 'A light novel gets an anime', genre: 'رواية' }), false);
+  answer(() => ({ Page: { media: [{ idMal: 911, format: 'NOVEL', genres: [] }, { idMal: 912, format: 'MANGA', genres: [] }] } }));
+  const rows = await onlyAllowed([{ mal_id: 911, title: 'I' }, { mal_id: 912, title: 'J' }], 'manga');
+  assert.deepEqual(rows.map((row) => row.mal_id), [912]);
+});

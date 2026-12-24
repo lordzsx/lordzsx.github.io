@@ -43,7 +43,7 @@ export default function DiscoverSectionPage() {
   useScrollRestoration(`discover_section_${mode}`);
   const urlParams = new URLSearchParams(location.search);
   const type = mode === 'airing' ? 'anime' : (urlParams.get('type') || 'anime');
-  const navType = type === 'novel' ? 'manga' : type;
+  const navType = mode === 'airing' ? 'anime' : type;
 
   const [items, setItems] = useState([]);
   const [page, setPage] = useState(1);
