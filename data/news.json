@@ -1,7 +1,23 @@
 {
-  "last_updated": "2026-12-24T12:55:48+03:00",
-  "last_checked": "2026-12-24T12:55:48+03:00",
+  "last_updated": "2026-12-24T18:48:44+03:00",
+  "last_checked": "2026-12-24T18:48:44+03:00",
   "articles": [
+    {
+      "headline": "إطلاق فيديو موسيقي خاص لمانغا Jujutsu Kaisen بأغنية Yoake no Uta",
+      "summary": "طرحت مجلة شوئيشا الفيديو الموسيقي الثالث والستين ضمن سلسلة JUMP MV، مستعرضة صفحات من مانغا Jujutsu Kaisen للكاتب غيغي أكوتامي. يرافق الفيديو أغنية Yoake no Uta من أداء المغني jo0ji، والتي تُعد شارة النهاية للجزء الأول من أرك لعبة التصفية.",
+      "headline_en": "New JUMP MV Released for Jujutsu Kaisen Manga Featuring 'Yoake no Uta'",
+      "summary_en": "Shueisha released the 63rd JUMP MV featuring manga panels from Gege Akutami's Jujutsu Kaisen paired with jo0ji's song 'Yoake no Uta', the ending theme for The Culling Game Part 1.",
+      "category": "مانغا",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/jujutsu-kaisen-jump-mv-jo0ji-yoake-no-uta/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg",
+      "published_at": "2026-12-24T14:13:19+00:00",
+      "work": {
+        "malId": "40748",
+        "type": "anime",
+        "title": "JUJUTSU KAISEN"
+      }
+    },
     {
       "headline": "الكشف عن موعد العرض وطاقم العمل لأنمي Ma no Mono-tachi wa Kuwadateru",
       "summary": "أعلن الموقع الرسمي لأنمي الكوميديا الخيالية القادم عن موعد عرضه في أبريل 2027، مع الكشف عن انضمام ثلاثة أعضاء جدد إلى طاقم التمثيل الصوتي وطاقم العمل. يستند الأنمي إلى مانغا الكوميديا والإيتشي للكاتبين تاكوجي كاتو وغاشيغاشي، وقد تم إصدار عرض تشويقي جديد يستعرض أجواء العمل.",
