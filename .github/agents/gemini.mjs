@@ -3,7 +3,7 @@
 // list is long. The Lite and 3.5 models are left out on purpose: Nova and the
 // translators live on them, and this team must not use up their share.
 // Gemma comes last: weaker, but its daily quota is large.
-const MODELS = (process.env.AGENT_MODELS || 'gemini-4-hydrogen,gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemma-4-31b-it').split(',');
+const MODELS = (process.env.AGENT_MODELS || 'gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemini-4-hydrogen,gemma-4-31b-it').split(',');
 const TIMEOUT = 90_000;
 const MAX_FAILURES = 2; // per model over the whole job: a busy model must not eat the job's time
 const MAX_PAUSES = 8; // waits for a per-minute quota to refill
