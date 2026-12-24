@@ -8,7 +8,8 @@
  *
  * Any failure is silent: the caller falls back to paper white, never black.
  */
-import { sampleFillFromBitmap, inkFor, FALLBACK_FILL, FALLBACK_INK } from './subStyle';
+import { sampleFillFromBitmap, inkFor, FALLBACK_FILL, FALLBACK_INK, toHex } from './subStyle';
+import { artAround, fillBehind } from './textRegions';
 
 const RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mdx-img?u=`;
 const IS_MDX = /^https:\/\/([a-z0-9-]+\.)*(mangadex\.network|uploads\.mangadex\.org)\//i;
@@ -36,6 +37,28 @@ function loadBitmap(src) {
   return p;
 }
 
+/** For lettering that sits on artwork instead of a plain bubble: that art, continued behind it. */
+function artFills(bmp, bubbles) {
+  try {
+    const w = Math.min(900, bmp.width); const h = Math.round((bmp.height * w) / bmp.width);
+    const canvas = document.createElement('canvas');
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(bmp, 0, 0, w, h);
+    const { data } = ctx.getImageData(0, 0, w, h);
+    const boxes = bubbles.map(({ box }) => ({ x0: (box[1] / 1000) * w, y0: (box[0] / 1000) * h, x1: (box[3] / 1000) * w, y1: (box[2] / 1000) * h }));
+    const around = boxes.map((b) => artAround(data, w, h, b));
+    if (!around.some((a) => a.busy)) return [];
+    return fillBehind(data, w, h, boxes, 4).map((patch, i) => {
+      if (!patch || !around[i].busy) return null;
+      const piece = document.createElement('canvas');
+      piece.width = patch.w; piece.height = patch.h;
+      piece.getContext('2d').putImageData(new ImageData(patch.data, patch.w, patch.h), 0, 0);
+      return { url: piece.toDataURL('image/png'), bg: toHex(...around[i].color) };
+    });
+  } catch { return []; }
+}
+
 const keyOf = (src, bubbles) => `${src}|${bubbles.map((b) => (b.box || []).join(',')).join(';')}`;
 
 /**
@@ -50,7 +73,9 @@ export function samplePageFills(src, bubbles = []) {
     const bmp = await loadBitmap(src);
     if (!bmp) return bubbles.map(() => ({ bg: FALLBACK_FILL, fg: FALLBACK_INK }));
     try {
-      return bubbles.map((b) => {
+      const art = artFills(bmp, bubbles);
+      return bubbles.map((b, i) => {
+        if (art[i]) return { bg: art[i].bg, fg: inkFor(art[i].bg), art: art[i].url };
         const bg = sampleFillFromBitmap(bmp, b.box);
         return { bg, fg: inkFor(bg) };
       });

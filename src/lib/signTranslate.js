@@ -40,9 +40,9 @@ export async function translateShortText(text, target = 'ar', sourceLang = 'ja')
   const p = (async () => {
     let translated = await googleTranslate(source, lang, from);
     if (!translated) translated = await myMemoryTranslate(source, lang, from === 'auto' ? 'ja' : from);
-    const out = translated || source;
-    cache.set(key, out);
-    return out;
+    // A failed request is not remembered, so the next look can succeed.
+    if (translated) cache.set(key, translated);
+    return translated || source;
   })().finally(() => inflight.delete(key));
   inflight.set(key, p);
   return p;
@@ -96,6 +96,27 @@ export async function translateSubtitleTexts(texts, target = 'en', sourceLang = 
     }
   };
   await Promise.all(Array.from({ length: Math.min(4, chunks.length) }, worker));
+  return out;
+}
+
+/**
+ * Translate the lines of one frame with a single request: many small ones at
+ * once get refused. Lines that come back out of step are asked for one by one.
+ */
+export async function translateFrameLines(texts, target = 'ar', sourceLang = 'ja') {
+  const from = ['ar', 'en', 'ja'].includes(sourceLang) ? sourceLang : 'auto';
+  const unique = [...new Set((texts || []).map((t) => String(t || '').trim()).filter(Boolean))];
+  const keyFor = (text) => keyOf(target, `${from}\u0001${text}`);
+  for (const wait of [0, 500, 1300]) {
+    const missing = unique.filter((text) => !cache.has(keyFor(text)));
+    if (!missing.length) break;
+    if (wait) await new Promise((resolve) => { setTimeout(resolve, wait); });
+    const parts = (await googleTranslate(missing.join('\n'), target, from)).split('\n').map((part) => part.trim());
+    if (parts.length === missing.length) missing.forEach((text, i) => { if (parts[i]) cache.set(keyFor(text), parts[i]); });
+    else if (parts[0]) break; // answered, but out of step
+  }
+  const out = new Map();
+  await Promise.all(unique.map(async (text) => out.set(text, cache.get(keyFor(text)) || await translateShortText(text, target, from))));
   return out;
 }
 

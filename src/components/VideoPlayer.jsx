@@ -1557,7 +1557,7 @@ export default function VideoPlayer({
           onToggle={() => { togglePlay(); touchUi(); }} onBack={() => { seekWithFx(-10); touchUi(); }} onForward={() => { seekWithFx(10); touchUi(); }}
           onNext={!local && canNext ? () => { changeEpisode(nextEp); touchUi(); } : null} />
         {!loadingVideo && !failure && (
-          <ZordMark small={pictureBox.w < 640} className={`absolute right-[max(14px,env(safe-area-inset-right))] z-[16] transition-[top] duration-300 ${hudVisible ? 'top-[calc(env(safe-area-inset-top)+58px)]' : 'top-[max(14px,env(safe-area-inset-top))]'}`} />
+          <ZordMark small={pictureBox.w < 640} quiet={!hudVisible} className={`absolute left-[max(14px,env(safe-area-inset-left))] z-[16] transition-[top] duration-300 ${hudVisible ? 'top-[calc(env(safe-area-inset-top)+58px)]' : 'top-[max(14px,env(safe-area-inset-top))]'}`} />
         )}
 
         {/* Big centre play when paused */}

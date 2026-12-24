@@ -25,16 +25,18 @@ import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
 import EpisodeList from './work/EpisodeList';
 import SpatialSignOverlay from './player/SpatialSignOverlay';
+import InPlaceSigns from './player/InPlaceSigns';
 import {
   PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, CenterPlay, CenterTransport, ControlButton, CountdownRing, LevelMeter,
   PlayPauseIcon, PlayerLoader, SeekBar, SeekRipple, JumpIcon, ZordMark,
 } from './player/PlayerChrome';
 import Sheet, { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
-import { translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
+import { translateFrameLines, translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
 import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
 import { recordEpisodePack } from '../lib/episodePackStore';
-import { ocrJapaneseFrame } from '../lib/frameOcr';
+import { grabFrame, readFrameText } from '../lib/frameOcr';
+import { boxPrint, toGray } from '../lib/textRegions';
 import AutoRetry from './AutoRetry';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import { reportError } from '../lib/errorMonitor';
@@ -312,7 +314,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const [scanProgress, setScanProgress] = useState(0);
   const [videoFrame, setVideoFrame] = useState({ left: 0, top: 0, width: 100, height: 100 });
   const [signsEnabled, setSignsEnabled] = useState(() => getPref('signs', true) !== false);
-  const [signPlacement, setSignPlacement] = useState(() => (getPref('signPlacement', 'side') === 'overlay' ? 'overlay' : 'side'));
+  const [signPlacement, setSignPlacement] = useState(() => (getPref('signPlacement', 'inplace') === 'beside' ? 'side' : 'overlay'));
   const [gestureHud, setGestureHud] = useState(null);
   const [holdSpeed, setHoldSpeed] = useState(false);
   const [skipTimes, setSkipTimes] = useState({ op: null, ed: null, source: null });
@@ -424,7 +426,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   useEffect(() => { setPref('autoplay', Boolean(autoNext)); }, [autoNext]);
   useEffect(() => { setPref('theater', Boolean(theater)); }, [theater]);
   useEffect(() => { setPref('signs', Boolean(signsEnabled)); }, [signsEnabled]);
-  useEffect(() => { setPref('signPlacement', signPlacement); }, [signPlacement]);
+  useEffect(() => { setPref('signPlacement', signPlacement === 'side' ? 'beside' : 'inplace'); }, [signPlacement]);
   useEffect(() => { setPref('subLang', subtitlePref); }, [subtitlePref]);
   useEffect(() => { setPref('dualSubs', Boolean(dualSubs)); }, [dualSubs]);
   useEffect(() => { setPref('subDelay', Number(subDelay) || 0); }, [subDelay]);
@@ -467,7 +469,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     autoplay: (value) => setAutoNext(Boolean(value)),
     theater: (value) => setTheater(Boolean(value)),
     signs: (value) => setSignsEnabled(Boolean(value)),
-    signPlacement: (value) => setSignPlacement(value === 'overlay' ? 'overlay' : 'side'),
+    signPlacement: (value) => setSignPlacement(value === 'beside' ? 'side' : 'overlay'),
     subLang: (value) => setSubtitlePref(['ar', 'en', 'ja', 'none'].includes(value) ? value : 'ar'),
     dualSubs: (value) => setDualSubs(Boolean(value)),
     subDelay: (value) => setSubDelay(Math.max(-5, Math.min(5, Number(value) || 0))),
@@ -514,8 +516,11 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   }, []);
 
   useEffect(() => {
-    if (!paused) { setOcrSigns([]); setScanState('idle'); }
-  }, [paused]);
+    if (paused) return;
+    // In-place translations follow the picture and leave on their own.
+    if (signPlacement === 'side') setOcrSigns([]);
+    setScanState('idle');
+  }, [paused, signPlacement]);
 
   useEffect(() => {
     if (!unlockOpen) return undefined;
@@ -1107,14 +1112,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       setScanState(cached.length ? 'ready' : 'empty');
       return;
     }
-    const scale = Math.min(1, 960 / video.videoWidth);
-    const canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
-    canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
-    if (!ctx) { setScanState('error'); return; }
+    let image;
     try {
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      image = grabFrame(video);
     } catch {
       scanStateRef.current = 'cors';
       setScanState('cors');
@@ -1124,7 +1124,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     setScanState('scanning');
     setScanProgress(0);
     try {
-      const lines = await ocrJapaneseFrame(canvas, (progress) => setScanProgress(progress));
+      const lines = (await readFrameText(image, setScanProgress)).filter((line) => line.from !== screenLang);
       if (!lines.length) {
         frameCacheRef.current.set(key, []);
         setOcrSigns([]);
@@ -1132,14 +1132,27 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
         setScanState('empty');
         return;
       }
-      const translations = await translateShortTexts(lines.map(line => line.original), screenLang,
-        (done, total) => setScanProgress(total ? done / total : 0));
-      const next = lines.map((line, index) => ({
-        ...line,
-        id: `ocr-${index}-${Math.round(line.box.x)}-${Math.round(line.box.y)}`,
-        text: translations.get(line.original) || line.original,
+      const translations = new Map();
+      await Promise.all(['ja', 'en', 'auto'].map(async (from) => {
+        const texts = lines.filter((line) => line.from === from).map((line) => line.original);
+        if (!texts.length) return;
+        (await translateFrameLines(texts, screenLang, from)).forEach((value, original) => translations.set(original, value));
       }));
-      frameCacheRef.current.set(key, next);
+      const gray = toGray(image.data, image.width, image.height);
+      const next = lines
+        .filter((line) => translations.get(line.original) && translations.get(line.original) !== line.original)
+        .map((line) => ({
+          ...line,
+          // The same words in the same place keep their id, so a new scan does not blink.
+          id: `ocr-${Math.round(line.box.x)}-${Math.round(line.box.y)}-${line.original}`,
+          text: translations.get(line.original),
+          print: boxPrint(gray, image.width, image.height, {
+            x0: (line.box.x / 100) * image.width, y0: (line.box.y / 100) * image.height,
+            x1: ((line.box.x + line.box.w) / 100) * image.width, y1: ((line.box.y + line.box.h) / 100) * image.height,
+          }),
+        }));
+      if (!next.length) throw new Error('translation');
+      if (next.length === lines.length) frameCacheRef.current.set(key, next);
       setOcrSigns(next);
       scanStateRef.current = 'ready';
       setScanState('ready');
@@ -1153,7 +1166,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   useEffect(() => { scanFrameRef.current = scanFrame; }, [scanFrame]);
 
   // Live OCR is opt-in. Four seconds keeps the overlay close to the frame
-  // without turning every playback into a CPU-heavy tesseract run.
+  // without turning every playback into a CPU-heavy text-reading run.
   useEffect(() => {
     if (!autoScreenTranslate || !signsEnabled || loading || error) return undefined;
     if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return undefined;
@@ -1396,9 +1409,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const scanLabel = scanState === 'scanning'
     ? (lang === 'ar' ? `جاري قراءة الشاشة ${Math.round(scanProgress * 100)}%` : `Reading screen ${Math.round(scanProgress * 100)}%`)
     : scanState === 'cors'
-      ? (lang === 'ar' ? 'تعذر قراءة الإطار بسبب حماية المصدر' : 'Source CORS blocks frame capture')
+      ? (lang === 'ar' ? 'هذا المصدر لا يسمح بقراءة الصورة، جرّب سيرفراً آخر' : 'This source does not allow reading the picture, try another server')
       : scanState === 'empty'
-        ? (lang === 'ar' ? 'لم يتم العثور على نص ياباني' : 'No Japanese text found')
+        ? (lang === 'ar' ? 'لا يوجد نص أجنبي في هذه اللقطة' : 'No foreign text in this frame')
         : scanState === 'error'
           ? (lang === 'ar' ? 'تعذرت ترجمة الشاشة' : 'Screen translation failed')
           : (lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen');
@@ -1593,7 +1606,20 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </div>
               )}
 
-              {visibleSigns.length > 0 && (
+              {visibleSigns.length > 0 && signPlacement === 'overlay' && (
+                <InPlaceSigns
+                  signs={visibleSigns}
+                  frame={videoFrame}
+                  videoRef={ref}
+                  paused={paused}
+                  low={!chromeHidden && !(embedded && !fullscreen)}
+                  lang={screenLang}
+                  onCopy={copySign}
+                  onGone={(ids) => setOcrSigns((list) => list.filter((sign) => !ids.includes(sign.id)))}
+                  onDismiss={paused && ocrSigns.length ? () => { setOcrSigns([]); setScanState('idle'); } : null}
+                />
+              )}
+              {visibleSigns.length > 0 && signPlacement === 'side' && (
                 <SpatialSignOverlay
                   signs={visibleSigns}
                   frame={videoFrame}
@@ -1603,7 +1629,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                   onDismiss={paused && ocrSigns.length ? () => { setOcrSigns([]); setScanState('idle'); } : null}
                 />
               )}
-              {scanState !== 'idle' && scanState !== 'ready' && (scanState === 'scanning' || !chromeHidden) && (
+              {scanState !== 'idle' && scanState !== 'ready' && ((scanState === 'scanning' && (paused || !autoScreenTranslate)) || !chromeHidden) && (
                 <div className={`pointer-events-none absolute inset-x-0 z-30 flex px-4 ${compact ? 'bottom-[78px] justify-start' : 'top-16 justify-center'}`}>
                   <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[10px] font-bold text-white/80 backdrop-blur-md">
                     {scanLabel}
@@ -1668,7 +1694,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 onPrev={hasPrev ? () => onPrevEpisode?.() : null} onNext={hasNext ? () => onNextEpisode?.() : null} />
 
               {!loading && !endCard && (
-                <ZordMark small={box.w < 640} className={`absolute right-[max(14px,env(safe-area-inset-right))] z-[16] transition-[top] duration-300 ${chromeHidden || embedded && !fullscreen ? 'top-[max(14px,env(safe-area-inset-top))]' : 'top-[calc(env(safe-area-inset-top)+60px)]'}`} />
+                <ZordMark small={box.w < 640} quiet={chromeHidden} className={`absolute left-[max(14px,env(safe-area-inset-left))] z-[16] transition-[top] duration-300 ${chromeHidden || embedded && !fullscreen ? 'top-[max(14px,env(safe-area-inset-top))]' : 'top-[calc(env(safe-area-inset-top)+60px)]'}`} />
               )}
 
               <AnimatePresence>
@@ -1959,14 +1985,14 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                                 : 'ASS signs appear automatically. The scan button and X read the screen instantly, even while playing.'}
                             </p>
                             <p className="mt-2 px-1 text-[12px] font-bold text-white/65">
-                              {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
+                              {lang === 'ar' ? 'مكان الترجمة' : 'Where the translation goes'}
                             </p>
                             <div className="mt-1.5 flex flex-wrap gap-1.5">
                               <SettingsChip active={signPlacement === 'side'} onClick={() => setSignPlacement('side')}>
                                 {lang === 'ar' ? 'بجانب النص الأصلي' : 'Beside original'}
                               </SettingsChip>
                               <SettingsChip active={signPlacement === 'overlay'} onClick={() => setSignPlacement('overlay')}>
-                                {lang === 'ar' ? 'فوق النص' : 'Overlay'}
+                                {lang === 'ar' ? 'مكان النص الأصلي' : 'In place of the original'}
                               </SettingsChip>
                             </div>
                           </div>

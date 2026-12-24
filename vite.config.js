@@ -48,6 +48,17 @@ export default defineConfig(({ command, mode }) => {
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
   server: { allowedHosts: ['.prod-runtime.all-hands.dev', 'localhost'] },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+  worker: {
+    format: 'es',
+    // The text reader's engine (15 MB) comes compressed from the CDN named in
+    // ocr.worker.js, so the copy the bundler makes is not published.
+    plugins: () => [{
+      name: 'zord-no-engine-copy',
+      generateBundle(_options, bundle) {
+        for (const file of Object.keys(bundle)) if (file.endsWith('.wasm')) delete bundle[file];
+      },
+    }],
+  },
   build: {
     chunkSizeWarningLimit: 1500,
     rollupOptions: { input: { index: path.resolve(__dirname, 'index.source.html'), social: path.resolve(__dirname, 'social.source.html') } },

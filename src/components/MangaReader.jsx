@@ -164,6 +164,8 @@ function BubbleLayer({ bubbles, lang, onOpen, fills = null, plate = false }) {
         const height = Math.max(3, Math.min(100 - top, (ymax - ymin) / 10));
         const sampled = fills?.[i];
         const bg = plate ? 'rgba(10,10,12,0.74)' : (sampled?.bg || FALLBACK_FILL);
+        // Lettering drawn over artwork: the art is continued behind the new words.
+        const art = !plate && sampled?.art;
         const fg = plate ? '#ffffff' : (sampled?.fg || FALLBACK_INK);
         return (
           <button key={`${i}-${String(b.text || '').slice(0, 12)}`}
@@ -171,10 +173,11 @@ function BubbleLayer({ bubbles, lang, onOpen, fills = null, plate = false }) {
             className="absolute pointer-events-auto overflow-hidden flex items-center justify-center text-center transition-opacity hover:opacity-95"
             style={{
               top: `${top}%`, left: `${left}%`, width: `${width}%`, height: `${height}%`,
-              background: bg,
+              background: art ? `url("${art}") center / 100% 100% no-repeat` : bg,
               color: fg,
-              borderRadius: '0.5em',
-              boxShadow: `0 0 0 0.06em ${bg}`,
+              borderRadius: art ? 0 : '0.5em',
+              boxShadow: art ? 'none' : `0 0 0 0.06em ${bg}`,
+              textShadow: art ? `0 0 3px ${bg}, 0 0 3px ${bg}, 0 0 5px ${bg}` : 'none',
             }}
             dir={lang === 'ar' ? 'rtl' : 'ltr'}
             title={b.text}>
@@ -1422,7 +1425,7 @@ export default function MangaReader({
     <div ref={rootRef} className="fixed inset-0 z-[150] select-none overflow-hidden" style={{ background: bg, touchAction: 'pan-y' }} dir={dir}>
       <MotionConfig reducedMotion="user">
         {body}
-        {pages.length > 0 && !loading && <ZordMark small={box.w < 640} light={light} className={`absolute left-[max(12px,env(safe-area-inset-left))] z-10 transition-[bottom] duration-300 ${showTools && box.w < 1100 ? (wide ? 'bottom-[calc(var(--safe-bottom,0px)+88px)]' : 'bottom-[calc(var(--safe-bottom,0px)+126px)]') : 'bottom-[calc(var(--safe-bottom,0px)+12px)]'}`} />}
+        {pages.length > 0 && !loading && <ZordMark small={box.w < 640} light={light} quiet={!showTools} className={`absolute left-[max(12px,env(safe-area-inset-left))] z-10 transition-[top] duration-300 ${showTools ? 'top-[calc(env(safe-area-inset-top)+64px)]' : 'top-[calc(env(safe-area-inset-top)+12px)]'}`} />}
         {tools}
       </MotionConfig>
     </div>

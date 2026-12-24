@@ -1,54 +1,59 @@
-// Tesseract is loaded only when the viewer asks for a frame scan: the initial
-// player bundle stays untouched, and the model survives for the whole session.
-let workerPromise = null;
-let activeProgress = null;
+// The text reader is downloaded only when a viewer asks for a frame to be
+// translated, and then stays for the whole visit.
+let worker = null;
+let seq = 0;
+const waiting = new Map();
 
-const JAPANESE = /[\u3040-\u30ff\u3400-\u9fff\uff66-\uff9f]/;
-
-function linesFrom(data) {
-  if (Array.isArray(data?.lines) && data.lines.length) return data.lines;
-  if (Array.isArray(data?.paragraphs)) return data.paragraphs.flatMap(p => p.lines || []);
-  return [];
+function start() {
+  if (worker) return worker;
+  worker = new Worker(new URL('./ocr.worker.js', import.meta.url), { type: 'module' });
+  worker.onmessage = ({ data }) => {
+    const job = waiting.get(data.id);
+    if (!job) return;
+    if (data.progress != null) { job.onProgress?.(data.progress); return; }
+    waiting.delete(data.id);
+    if (data.error) job.reject(new Error(data.error)); else job.resolve(data.lines);
+  };
+  worker.onerror = (event) => {
+    const failed = new Error(event?.message || 'text reader');
+    waiting.forEach((job) => job.reject(failed));
+    waiting.clear();
+    worker?.terminate();
+    worker = null;
+  };
+  return worker;
 }
 
-export async function ocrJapaneseFrame(canvas, onProgress = null) {
-  const { createWorker } = await import('tesseract.js');
-  if (!workerPromise) {
-    workerPromise = createWorker('jpn+jpn_vert', 1, {
-      logger: (m) => {
-        if (m?.status === 'recognizing text' && activeProgress) activeProgress(m.progress || 0);
-      },
-    }).catch((error) => {
-      workerPromise = null;
-      throw error;
-    });
-  }
-  const worker = await workerPromise;
-  activeProgress = onProgress;
-  try {
-    const { data } = await worker.recognize(canvas);
-    const width = canvas.width || 1;
-    const height = canvas.height || 1;
-    return linesFrom(data)
-      .map((line) => {
-        const text = String(line?.text || '').replace(/\s+/g, ' ').trim();
-        const b = line?.bbox;
-        if (!text || !b || !JAPANESE.test(text)) return null;
-        return {
-          original: text,
-          text,
-          box: {
-            x: (Number(b.x0) / width) * 100,
-            y: (Number(b.y0) / height) * 100,
-            w: Math.max(0.8, ((Number(b.x1) - Number(b.x0)) / width) * 100),
-            h: Math.max(0.8, ((Number(b.y1) - Number(b.y0)) / height) * 100),
-          },
-          kind: 'ocr',
-        };
-      })
-      .filter(Boolean)
-      .slice(0, 60);
-  } finally {
-    activeProgress = null;
-  }
+/**
+ * Copy the picture on screen. Throws when the video's own site does not let
+ * other pages read its pixels.
+ */
+export function grabFrame(video, maxWidth = 1280) {
+  const scale = Math.min(1, maxWidth / video.videoWidth);
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(video.videoWidth * scale));
+  canvas.height = Math.max(1, Math.round(video.videoHeight * scale));
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+  return ctx.getImageData(0, 0, canvas.width, canvas.height);
+}
+
+/** Every line of foreign text in the frame: [{ original, from, color, vertical, box }], box in % of the picture. */
+export async function readFrameText(image, onProgress = null) {
+  const { width, height } = image;
+  const id = (seq += 1);
+  const pixels = image.data.slice().buffer;
+  const lines = await new Promise((resolve, reject) => {
+    waiting.set(id, { resolve, reject, onProgress });
+    start().postMessage({ id, width, height, pixels }, [pixels]);
+  });
+  return lines.map(({ text, from, box, color, vertical }) => {
+    const pad = 2 + Math.min(box.x1 - box.x0, box.y1 - box.y0) * 0.12;
+    const x0 = Math.max(0, box.x0 - pad); const y0 = Math.max(0, box.y0 - pad);
+    const x1 = Math.min(width, box.x1 + pad); const y1 = Math.min(height, box.y1 + pad);
+    return {
+      original: text, text, from, color, vertical, kind: 'ocr',
+      box: { x: (x0 / width) * 100, y: (y0 / height) * 100, w: ((x1 - x0) / width) * 100, h: ((y1 - y0) / height) * 100 },
+    };
+  });
 }
