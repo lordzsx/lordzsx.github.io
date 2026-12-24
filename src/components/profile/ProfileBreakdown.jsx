@@ -1,5 +1,6 @@
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 import { Tv, BookOpen, TrendingUp } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 const PIE_COLORS = ['rgb(var(--neon-rgb))', '#E63946', '#60A5FA', '#F59E0B'];
 
@@ -34,13 +35,14 @@ function SectionBars({ title, icon: Icon, color, total, rows }) {
  * توزيع المكتبة: الحالات في رسم دائري + الأنمي والمانجا + أعلى التصنيفات.
  */
 export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
+  const { t } = useLang();
   const maxGenre = topGenres[0]?.value || 1;
 
   return (
     <>
       {pieData.length > 0 && (
         <div className="rounded-2xl p-4 border border-border/25" style={{ background: '#0b0b0b' }}>
-          <p className="text-[11px] font-bold text-muted-foreground mb-3">توزيع المكتبة</p>
+          <p className="text-[11px] font-bold text-muted-foreground mb-3">{t('profile.breakdown.title')}</p>
           <div className="flex items-center gap-4">
             <div className="w-24 h-24 flex-shrink-0">
               <ResponsiveContainer width="100%" height="100%">
@@ -68,19 +70,19 @@ export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
 
       <div className="grid grid-cols-2 gap-2.5">
         <SectionBars
-          title="الأنمي" icon={Tv} color="rgb(var(--neon-rgb))" total={anime.total}
+          title={t('profile.breakdown.anime')} icon={Tv} color="rgb(var(--neon-rgb))" total={anime.total}
           rows={[
-            { label: 'يُشاهد', val: anime.watching, color: '#39FF14' },
-            { label: 'مكتمل', val: anime.completed, color: 'rgb(var(--neon-rgb))' },
-            { label: 'خطط', val: anime.plan, color: '#3B82F6' },
+            { label: t('profile.breakdown.watching'), val: anime.watching, color: '#39FF14' },
+            { label: t('profile.breakdown.completed'), val: anime.completed, color: 'rgb(var(--neon-rgb))' },
+            { label: t('profile.breakdown.plan'), val: anime.plan, color: '#3B82F6' },
           ]}
         />
         <SectionBars
-          title="المانجا" icon={BookOpen} color="#60A5FA" total={manga.total}
+          title={t('profile.breakdown.manga')} icon={BookOpen} color="#60A5FA" total={manga.total}
           rows={[
-            { label: 'يُقرأ', val: manga.watching, color: '#39FF14' },
-            { label: 'مكتمل', val: manga.completed, color: '#DC143C' },
-            { label: 'خطط', val: manga.plan, color: '#3B82F6' },
+            { label: t('profile.breakdown.reading'), val: manga.watching, color: '#39FF14' },
+            { label: t('profile.breakdown.completed'), val: manga.completed, color: '#DC143C' },
+            { label: t('profile.breakdown.plan'), val: manga.plan, color: '#3B82F6' },
           ]}
         />
       </div>
@@ -89,7 +91,7 @@ export default function ProfileBreakdown({ pieData, anime, manga, topGenres }) {
         <div className="rounded-2xl p-4 border border-border/25" style={{ background: '#0b0b0b' }}>
           <div className="flex items-center gap-1.5 mb-3">
             <TrendingUp size={12} style={{ color: 'rgb(var(--neon-rgb))' }} />
-            <span className="text-[11px] font-black text-foreground">أكثر التصنيفات</span>
+            <span className="text-[11px] font-black text-foreground">{t('profile.breakdown.topGenres')}</span>
           </div>
           <div className="space-y-2">
             {topGenres.map((g, i) => (
