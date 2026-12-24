@@ -130,7 +130,7 @@ function Pill({ c }) {
   const status = useStatus(c, L);
   return (
     <motion.div data-zord-call dir={L.dir} initial={{ y: -70, scale: 0.8, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -70, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-      className="on-dark fixed inset-x-2 z-[81] mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-[#1c191d] py-1.5 pe-1.5 ps-2 text-white shadow-2xl" style={{ top: STANDALONE ? 'calc(var(--safe-top) + 6px)' : 'calc(var(--header-offset) + 6px)' }}>
+      className="on-dark fixed inset-x-2 z-[81] mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-[#1c191d] py-1.5 pe-1.5 ps-2 text-white shadow-2xl" style={{ top: STANDALONE || window.location.pathname.startsWith('/social') ? 'calc(var(--safe-top) + 6px)' : 'calc(var(--header-offset) + 6px)' }}>
       <Stream stream={c.remote} muted={false} className="hidden" />
       <button type="button" onClick={() => shrink(false)} aria-label={L('تكبير المكالمة', 'Open call')} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start">
         <Avatar person={c.other} size={38} />
