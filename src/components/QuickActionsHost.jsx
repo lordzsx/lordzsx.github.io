@@ -3,10 +3,11 @@ import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import {
+import { CheckSquare,
   X, Heart, Trash2, Info, PlayCircle, CheckCircle2, Clock3,
   PauseCircle, MinusCircle, Star, ExternalLink,
 } from 'lucide-react';
+import { startMultiSelect } from '@/lib/multiSelect';
 import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorites, useLibraryVersion } from '../lib/storage';
 import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
@@ -93,11 +94,9 @@ export default function QuickActionsHost() {
     const closer = () => setOpen(false);
     window.addEventListener('zord-quick-actions', handler);
     window.addEventListener('zord-multiselect-start', closer);
-    window.addEventListener('zord-multiselect-close', closer);
     return () => {
       window.removeEventListener('zord-quick-actions', handler);
       window.removeEventListener('zord-multiselect-start', closer);
-      window.removeEventListener('zord-multiselect-close', closer);
     };
   }, []);
 
@@ -319,6 +318,14 @@ export default function QuickActionsHost() {
                 />
                 <ActionRow icon={<ExternalLink size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} />
               </div>
+
+              <button
+                type="button"
+                onClick={() => { setOpen(false); startMultiSelect(rawItem, section); }}
+                className="mt-2 flex min-h-[46px] w-full items-center justify-center gap-2 rounded-2xl border border-white/[0.07] bg-white/[0.035] px-4 text-[11.5px] font-black text-white/75 transition-all active:scale-[0.99]"
+              >
+                <CheckSquare size={15} className="text-primary" /> {t('multiSelectBar.selectSeveral')}
+              </button>
 
               {inLibrary ? (
                 <button

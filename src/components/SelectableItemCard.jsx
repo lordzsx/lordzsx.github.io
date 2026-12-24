@@ -4,7 +4,8 @@ import { LIBRARY_STATUS_KEYS } from './media/LibraryMark';
 import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
-import { startMultiSelect } from '../lib/multiSelect';
+import { useSelectable } from '../lib/multiSelect';
+import { isMouseEvent } from '../lib/pointerKind';
 import { getDisplayStatus } from '../lib/smartStatus';
 import { resolveWorkStatus } from '../lib/workStatus';
 import { useLang } from '../lib/i18n';
@@ -12,8 +13,7 @@ import { detailPathFor, workIdFor } from '../lib/workId';
 import { normalizeWorkType, typeLabelAr } from '../lib/workKind';
 
 export default function SelectableItemCard({
-  item, index = 0, isFav, onClick, onFavorite, onDelete,
-  selectionMode, selected, onSelect, onLongPress,
+  item, index = 0, isFav, onClick, onFavorite,
   section = 'anime',
 }) {
   const { t, lang, dir } = useLang();
@@ -31,23 +31,25 @@ export default function SelectableItemCard({
   const status = publication && t(publication.labelKey) !== statusLabel ? publication : null;
   const typeLabel = section === 'manga' ? typeLabelAr(item) : normalizeWorkType(item, 'anime');
 
-  const lp = useLongPress(
-    () => { if (!selectionMode) openQuickActions(item, section); },
-    450,
-    () => { if (selectionMode) return; if (onLongPress) { window.dispatchEvent(new CustomEvent('zord-multiselect-close')); onLongPress(item); } else startMultiSelect(item, section); },
-  );
+  const pick = useSelectable([{ item, section }]);
+  const { selecting } = pick;
+  const selected = pick.state === 'all';
+  // Touch: hold for the actions sheet; while selecting, hold for a range.
+  const lp = useLongPress(() => { if (selecting) pick.rangeTo(); else openQuickActions(item, section); });
 
   const menuWorkId = workIdFor(item);
   const detailPath = menuWorkId ? detailPathFor(section, menuWorkId) : null;
   const openInNewTab = () => { if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer'); };
   const handleClick = (e) => {
-    if (selectionMode) onSelect?.(item.id, false);
+    if (e?.shiftKey) pick.rangeTo();
+    else if (selecting) pick.toggle();
     else if ((e?.metaKey || e?.ctrlKey) && detailPath) { e.preventDefault(); openInNewTab(); }
     else onClick?.();
   };
 
   return (
     <div
+      {...pick.cardProps}
       onClick={lp.wrapClick(handleClick)}
       onPointerDown={lp.onPointerDown}
       onPointerMove={(e) => { if (e.buttons === 1) lp.onPointerLeave(); }}
@@ -55,15 +57,16 @@ export default function SelectableItemCard({
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
       onAuxClick={(e) => {
-        if (e.button !== 1 || selectionMode || !detailPath) return;
+        if (e.button !== 1 || selecting || !detailPath) return;
         e.preventDefault();
         openInNewTab();
       }}
       onContextMenu={(e) => {
         e.preventDefault();
-        if (selectionMode) return;
+        // The menu belongs to the mouse. A held finger gets the actions sheet.
+        if (selecting || !isMouseEvent(e)) return;
         window.dispatchEvent(new CustomEvent('zord-context-menu', {
-          detail: { item, section, path: detailPath, x: e.clientX, y: e.clientY },
+          detail: { item, section, selectItem: item, path: detailPath, x: e.clientX, y: e.clientY },
         }));
       }}
       dir={dir}
@@ -78,18 +81,29 @@ export default function SelectableItemCard({
         image={item.imageUrl}
         title={item.title}
         tone={statusColor}
-        tab={selectionMode ? null : statusLabel}
+        tab={selecting ? null : statusLabel}
         score={item.score}
         main={item.episodes
           ? countLabel(item.episodes, 'episode', lang)
           : item.chapters ? countLabel(item.chapters, 'chapter', lang) : null}
       >
-        {selectionMode ? (
+        {selecting ? (
           <span className="vol-check" data-on={selected ? '' : undefined}>
             {selected && <Check size={14} strokeWidth={3.5} />}
           </span>
-        ) : null}
-        {onFavorite && !selectionMode ? (
+        ) : (
+          <span
+            role="checkbox"
+            tabIndex={-1}
+            aria-checked={false}
+            aria-label={t('multiSelectBar.select')}
+            title={t('multiSelectBar.select')}
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) pick.rangeTo(); else pick.toggle(); }}
+            className="vol-check zord-mouse-only !top-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 hover:!border-neon"
+          />
+        )}
+        {onFavorite && !selecting ? (
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onFavorite(); }}

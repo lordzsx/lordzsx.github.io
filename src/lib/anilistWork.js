@@ -11,7 +11,7 @@
  * cards, and title search across English / Romaji / native / synonyms.
  */
 
-import { canViewAdult } from './contentFilter';
+import { canViewAdult, isBlocked } from './contentFilter';
 import { malWorkId, aniListWorkId } from './workId';
 import { orderFranchiseTimeline } from './timelineOrder';
 
@@ -235,7 +235,7 @@ export function episodeSources(bundle) {
 
 const FRANCHISE_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'ADAPTATION', 'SOURCE', 'SPIN_OFF', 'ALTERNATIVE', 'SUMMARY', 'COMPILATION', 'CONTAINS']);
 const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
-  id idMal type format status isAdult title{ romaji english } coverImage{ large extraLarge } startDate{ year }
+  id idMal type format status isAdult genres title{ romaji english } coverImage{ large extraLarge } startDate{ year }
   relations{ edges{ relationType node{ id } } }
 } } }`;
 
@@ -245,7 +245,13 @@ const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
  * with { malId, type: 'anime'|'manga', format, title, cover, year }.
  */
 export async function getFranchise(type, malId) {
-  const key = `zord_al_fr_v2_${type}_${malId}`;
+  // The cache holds every part with its adult flag; what may be shown is decided
+  // on each read, so a list saved while unlocked cannot leak afterwards.
+  return (await loadFranchise(type, malId)).filter((entry) => !isBlocked({ ...entry, section: entry.type }));
+}
+
+async function loadFranchise(type, malId) {
+  const key = `zord_al_fr_v3_${type}_${malId}`;
   const c = readCache(key);
   if (c) return c.data;
   const root = await getWorkBundle(type, malId);
@@ -273,13 +279,15 @@ export async function getFranchise(type, malId) {
     }
   }
   const out = [...seen.values()]
-    .filter(m => m.idMal && (canViewAdult() || !m.isAdult) && m.format !== 'MUSIC')
+    .filter(m => m.idMal && m.format !== 'MUSIC')
     .map(m => ({
       aniListId: m.id,
       malId: String(m.idMal),
       type: m.type === 'MANGA' ? 'manga' : 'anime',
       format: m.format,
       status: m.status,
+      isAdult: m.isAdult === true,
+      genres: m.genres || [],
       title: m.title?.english || m.title?.romaji || '',
       cover: m.coverImage?.extraLarge || m.coverImage?.large || null,
       year: m.startDate?.year || null,
@@ -358,7 +366,7 @@ export function cachedCover(type, malId) {
 
 // ── Search across every official name ────────────────────────────────────
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
-  id idMal type format status countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
+  id idMal type format status isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
 const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');
 
@@ -369,6 +377,7 @@ function mapSearchMedia(m) {
     mal_id: m.idMal,
     aniListId: m.id,
     workId: m.idMal ? malWorkId(m.idMal) : aniListWorkId(m.id),
+    isAdult: m.isAdult === true,
     _country: m.countryOfOrigin || null,
     // English first for Korean manhwa / Chinese manhua, otherwise the primary name.
     title: (asian && m.title?.english) || m.title?.romaji || m.title?.english,

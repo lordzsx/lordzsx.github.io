@@ -10,9 +10,7 @@ import { getDisplayTitle } from '@/lib/titleSystem';
 import DiscoverSection from '@/components/discover/DiscoverSection';
 import HomeRow from '@/components/HomeRow';
 import ContinueRow from '@/components/ContinueRow';
-import BulkActionBar from '@/components/BulkActionBar';
 import { readFeed, writeFeed } from '@/lib/feedCache';
-import { useBulkSelection } from '@/hooks/useBulkSelection';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { typeLabelAr } from '@/lib/workKind';
@@ -310,7 +308,6 @@ function FeaturedHero({ items }) {
 export default function Home() {
   const { t, dir } = useLang();
   useScrollRestoration('home');
-  const sel = useBulkSelection();
   const [heroItems, setHeroItems] = useState([]);
   const [newEps, setNewEps] = useState([]);
   const [epsLoading, setEpsLoading] = useState(true);
@@ -359,8 +356,7 @@ export default function Home() {
         <div className="mt-1">
           <DiscoverSection mode="trending"  emoji="🔥" title={t('home.section.trendingNow')}   type="anime" />
           <HomeRow title={t('home.section.newReleases')} emoji="⚡" items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
-            loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }}
-            selectionMode={sel.mode} isSelected={sel.isSelected} onStartSelect={sel.start} onToggle={sel.toggle} />
+            loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }} />
           <DiscoverSection mode="airing"    emoji="📺" title={t('home.section.airingNow')}     type="anime" />
           <DiscoverSection mode="trending"  emoji="📖" title={t('home.section.trendingManga')}    type="manga" />
           <DiscoverSection mode="recommended" emoji="✨" title={t('home.section.recommended')}    type="anime" />
@@ -368,16 +364,6 @@ export default function Home() {
           <DiscoverSection mode="upcoming"  emoji="🕒" title={t('home.section.upcoming')}        type="anime" />
         </div>
       </div>
-
-      <BulkActionBar
-        selectedIds={sel.keys}
-        section="anime"
-        onApply={sel.applyStatus}
-        onFavorite={sel.favorite}
-        onNotif={sel.notif}
-        onRemove={sel.remove}
-        onCancel={sel.clear}
-      />
     </div>
   );
 }

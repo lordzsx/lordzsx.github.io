@@ -1,10 +1,12 @@
 import { memo, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Layers, X } from 'lucide-react';
+import { Check, Layers, Minus, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
 import Volume, { VolumeText } from './media/Volume';
 import { useLang } from '../lib/i18n';
+import { useSelectable } from '../lib/multiSelect';
+import { useLongPress } from '../hooks/useLongPress';
 import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
@@ -99,10 +101,18 @@ function partOrder(a, b) {
  * The newest part is the folder cover; tapping opens the full parts list
  * in a sheet so the grid keeps its even rows.
  */
-function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
+function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites }) {
   const { t, lang, dir } = useLang();
   const [open, setOpen] = useState(false);
   useBodyScrollLock(open);
+  // The folder stands for all its parts: one tap selects the whole series.
+  const pick = useSelectable(group.map((item) => ({ item, section: item.section || section })));
+  const lp = useLongPress(() => { if (pick.selecting) pick.rangeTo(); else pick.toggle(); });
+  const handleFolderClick = (e) => {
+    if (e.shiftKey) pick.rangeTo();
+    else if (pick.selecting) pick.toggle();
+    else setOpen(true);
+  };
 
   // Cover = the newest released part of the series' MAIN line: a TV-based
   // series shows its latest TV entry even if a side movie released more
@@ -144,11 +154,18 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
 
   return (
     <>
+      <div {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} className="vol-card group relative min-w-0">
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={lp.wrapClick(handleFolderClick)}
+        onPointerDown={lp.onPointerDown}
+        onPointerMove={(e) => { if (e.buttons === 1) lp.onPointerLeave(); }}
+        onPointerUp={lp.onPointerUp}
+        onPointerLeave={lp.onPointerLeave}
+        onPointerCancel={lp.onPointerCancel}
+        onContextMenu={(e) => e.preventDefault()}
         dir={dir}
-        className="vol-card vol-press block w-full min-w-0 select-none text-start"
+        className="vol-press block w-full min-w-0 select-none text-start"
       >
         {/* A box set: the newest part in front, the older ones behind it. */}
         <span className="vol-set block" data-count={Math.min(partsCount, 3)} style={{ '--tone': accentColor }}>
@@ -156,12 +173,25 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
             image={coverImg}
             title={cover.title}
             tone={accentColor}
-            tab={(lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || seriesStatusLabel(seriesStatus, t)}
+            tab={pick.selecting ? null : (lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || seriesStatusLabel(seriesStatus, t)}
             main={<span className="inline-flex items-center gap-1"><Layers size={11} /> {t('franchiseFolder.partsCountPlain', { n: partsCount })}</span>}
-          />
+          >
+            {pick.selecting ? (
+              <span className="vol-check" data-on={pick.state !== 'none' ? '' : undefined}>
+                {pick.state === 'all' ? <Check size={14} strokeWidth={3.5} /> : pick.state === 'some' ? <Minus size={14} strokeWidth={3.5} /> : null}
+              </span>
+            ) : null}
+          </Volume>
         </span>
         <VolumeText title={seriesName} />
       </button>
+      {/* While selecting, a tap picks the series, so its parts get their own door. */}
+      {pick.selecting ? (
+        <button type="button" onClick={() => setOpen(true)} aria-label={t('multiSelectBar.openSeries')} title={t('multiSelectBar.openSeries')} className="vol-btn">
+          <span><Layers size={13} /></span>
+        </button>
+      ) : null}
+      </div>
 
       {/* All parts of the folder */}
       {createPortal(
@@ -171,6 +201,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            data-ms-scope
             className="fixed inset-0 z-[60] flex items-end justify-center overscroll-contain"
             dir={dir}
           >
@@ -212,12 +243,8 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
                           index={i}
                           section={item.section || section}
                           isFav={!!favorites?.some(f => f.originalId === `mal_${item.malId}` && f.type === (item.section || section))}
-                          selectionMode={selectionMode}
-                          selected={selectedIds?.includes(item.id)}
-                          onSelect={onSelect}
                           onClick={() => handlePartClick(item)}
                           onFavorite={() => onFavorite?.(item)}
-                          onLongPress={() => onLongPress?.(item)}
                         />
                       ))}
                     </div>

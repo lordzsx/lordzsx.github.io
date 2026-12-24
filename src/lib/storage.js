@@ -9,7 +9,7 @@ import React from 'react';
  * for legacy callers via optimistic local cache updates.
  */
 
-import { isBlockedStorageItem, isBlockedNotification } from './contentFilter';
+import { isBlockedStorageItem, isBlockedNotification, withSection } from './contentFilter';
 import {
   getLibrarySection, addLibraryItem, updateLibraryItem, deleteLibraryItem,
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
@@ -101,14 +101,14 @@ function visibleFavorites() {
   const blocked = new Set();
   for (const section of ['anime', 'manga']) {
     for (const item of data[section] || []) {
-      if (!isBlockedStorageItem(item)) continue;
+      if (!isBlockedStorageItem(withSection(item, section))) continue;
       const id = String(item?.malId ?? item?.mal_id ?? item?.id ?? '').replace(/^mal_/, '');
       if (id) blocked.add(`${section}:${id}`);
     }
   }
   return (data.favorites || []).filter(item => {
-    if (isBlockedStorageItem(item)) return false;
     const section = item?.type === 'manga' ? 'manga' : 'anime';
+    if (isBlockedStorageItem(withSection(item, section))) return false;
     return !blocked.has(`${section}:${favoriteId(item)}`);
   });
 }
@@ -117,7 +117,7 @@ export function getSection(section) {
   // Return from local cache (populated async by cloud sync)
   if (section === 'favorites') return visibleFavorites();
   const data = loadLocalData();
-  return (data[section] || []).filter(item => !isBlockedStorageItem(item));
+  return (data[section] || []).filter(item => !isBlockedStorageItem(withSection(item, section)));
 }
 
 /**
@@ -128,7 +128,7 @@ export function getSection(section) {
  */
 export function getBlockedSection(section) {
   const data = loadLocalData();
-  return (data[section] || []).filter(item => isBlockedStorageItem(item));
+  return (data[section] || []).filter(item => isBlockedStorageItem(withSection(item, section)));
 }
 
 export function deleteBlockedSection(section) {
@@ -302,10 +302,68 @@ export async function syncFavoritesFromCloud() {
 
 // ─── Add item ─────────────────────────────────────────────────────────────────
 
+// Two works added in the same millisecond must not share an id.
+let lastLocalId = 0;
+function newLocalId() {
+  lastLocalId = Math.max(Date.now(), lastLocalId + 1);
+  return String(lastLocalId);
+}
+
+/**
+ * Add many works with one local save and one re-render. The cloud copies are
+ * sent a few at a time; the returned promise resolves when they are all in.
+ */
+export function addItemsBatch(section, items) {
+  if (!items?.length) return Promise.resolve();
+  const data = loadLocalData();
+  const rows = items.map((item) => {
+    const row = { ...item, id: newLocalId(), createdAt: item.createdAt || new Date().toISOString() };
+    const autoStatus = nextAutoLibraryStatus(row);
+    return autoStatus ? { ...row, status: autoStatus } : row;
+  });
+  data[section] = [...rows, ...(data[section] || [])];
+  saveData(data);
+  if (!_useCloud) return Promise.resolve();
+  const queue = [...rows];
+  const worker = async () => {
+    while (queue.length) {
+      const row = queue.shift();
+      try {
+        const saved = await addLibraryItem(section, row);
+        if (saved?.id && saved.id !== row.id) {
+          const d = loadLocalData();
+          d[section] = (d[section] || []).map((i) => (i.id === row.id ? { ...i, id: saved.id } : i));
+          saveData(d);
+        }
+      } catch { /* keep the local row */ }
+    }
+  };
+  return Promise.all(Array.from({ length: Math.min(4, rows.length) }, worker)).then(() => undefined);
+}
+
+/** Delete many works with one local save and one re-render. */
+export function deleteItemsBatch(section, ids) {
+  const wanted = new Set(ids);
+  if (!wanted.size) return;
+  const data = loadLocalData();
+  const removed = (data[section] || []).filter((item) => wanted.has(item.id));
+  data[section] = (data[section] || []).filter((item) => !wanted.has(item.id));
+  removed.forEach((item) => clearStatusPending(section, item));
+  saveData(data);
+  if (!_useCloud) return;
+  const queue = removed.map((item) => item.id);
+  const worker = async () => {
+    while (queue.length) {
+      try { await deleteLibraryItem(section, queue.shift()); } catch { /* the next sync decides */ }
+    }
+  };
+  for (let i = 0; i < Math.min(4, removed.length); i += 1) worker();
+}
+
 export function addItem(section, item) {
   // Optimistic local write
   const data = loadLocalData();
-  const newItem = { ...item, id: Date.now().toString(), createdAt: new Date().toISOString() };
+  const newItem = { ...item, id: newLocalId(), createdAt: new Date().toISOString() };
   const autoStatus = nextAutoLibraryStatus(newItem);
   if (autoStatus) newItem.status = autoStatus;
   data[section] = [newItem, ...(data[section] || [])];
@@ -419,7 +477,7 @@ export function toggleFavorite(item, type) {
   } else {
     data.favorites.push({
       ...item,
-      id: Date.now().toString(),
+      id: newLocalId(),
       originalId: item.id,
       type,
       favoritedAt: new Date().toISOString()

@@ -398,6 +398,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         const cached = readWorkCache(type, id);
         if (cached && !isBlocked(cached)) { setItem(cached); setLoading(false); return; }
         const b = await getWorkBundle(type, id, { allowStale: true }).catch(() => null);
+        if (b && isBlocked({ mal_id: id, section: type, isAdult: b.isAdult, genres: b.genres })) { setBlocked(true); setLoading(false); return; }
         if (b?.title) {
           const cover = b.coverImage?.extraLarge || b.coverImage?.large || '';
           setItem({
@@ -409,7 +410,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             title_japanese: b.title?.native || null,
             title_synonyms: b.synonyms || [],
             images: { jpg: { large_image_url: cover, image_url: cover } },
-            synopsis: null, genres: [], status: b.status || null,
+            synopsis: null, isAdult: b.isAdult === true, genres: (b.genres || []).map((name) => ({ name })), status: b.status || null,
             episodes: b.episodes || null, chapters: b.chapters || null,
             score: b.averageScore ? b.averageScore / 10 : null,
           });
@@ -1329,7 +1330,10 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     </div>
   );
 
-  if (blocked) {
+  // AniList's own adult flag is a second opinion: MAL rates some +18 works R+.
+  const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: type, isAdult: bundle.isAdult, genres: bundle.genres });
+
+  if (blocked || bannedByAniList) {
     // A cold launch can restore the last work URL directly (browser/PWA
     // session restore) instead of going through StartPage. In that case the
     // hidden-work screen is the first thing the user sees — go home instead.

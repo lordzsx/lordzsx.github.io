@@ -3,6 +3,8 @@ import Volume from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, User, Building2, Layers, BookOpen, ArrowLeft, Link2 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
+import { isBlocked } from '@/lib/contentFilter';
+import { onlyAllowed } from '@/lib/adultCheck';
 import { getSynopsisAr } from '@/lib/synopsisAr';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { typeLabelAr } from '@/lib/workKind';
@@ -45,16 +47,25 @@ export default function NewsWorkCard({ work }) {
   const { t, lang } = useLang();
   const [d, setD] = useState(null);
   const [ar, setAr] = useState(null);
+  const [rels, setRels] = useState([]);
   const type = work.type === 'manga' ? 'manga' : 'anime';
 
   useEffect(() => {
     let on = true;
-    jikanGet(`/${type}/${work.malId}/full`).then(j => { if (on) setD(j?.data || null); }).catch(() => {});
+    setRels([]);
+    jikanGet(`/${type}/${work.malId}/full`).then(j => {
+      if (!on) return;
+      setD(j?.data || null);
+      const related = (Array.isArray(j?.data?.relations) ? j.data.relations : [])
+        .flatMap(r => (r.entry || []).map(e => ({ ...e, relation: r.relation })));
+      onlyAllowed(related, (e) => (e.type === 'manga' ? 'manga' : 'anime')).then(list => { if (on) setRels(list); }).catch(() => {});
+    }).catch(() => {});
     getSynopsisAr(type, work.malId).then(t => { if (on && t) setAr(t); }).catch(() => {});
     return () => { on = false; };
   }, [type, work.malId]);
 
   const go = (t, id) => navigate(`/discover/${t}/${id}`);
+  if (isBlocked({ mal_id: work.malId, title: work.title, ...d, section: type })) return null;
   if (!d) {
     return (
       <button onClick={() => go(type, work.malId)} className="slip mt-8 !flex h-14 items-center justify-between gap-3 px-4">
@@ -70,8 +81,7 @@ export default function NewsWorkCard({ work }) {
   const end = fmtDate(isAnime ? d.aired?.to : d.published?.to, lang);
   const maker = isAnime ? (d.studios || []).map(s => s.name).join('، ') : (d.authors || []).map(s => s.name.replace(/,\s*/, ' ')).join('، ');
   const count = isAnime ? d.episodes : d.chapters;
-  const rels = Array.isArray(d.relations) ? d.relations : [];
-  const pick = (names) => rels.filter(r => names.includes(r.relation)).flatMap(r => r.entry.map(e => ({ ...e, relation: r.relation })));
+  const pick = (names) => rels.filter(e => names.includes(e.relation));
   const prequels = pick(['Prequel']);
   const sequels = pick(['Sequel']);
   const parent = pick(['Parent story', 'Alternative version', 'Adaptation']);

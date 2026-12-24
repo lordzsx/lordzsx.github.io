@@ -1,14 +1,13 @@
 import { useState, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
-import { getSection, getFavorites, toggleFavorite, bulkUpdateItems, useLibraryVersion } from '../lib/storage';
+import { getSection, getFavorites, toggleFavorite, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
-import BulkActionBar from '../components/BulkActionBar';
 import { presentGenreIds } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { libraryMatches } from '../lib/libraryFilter';
-import LibraryContextMenu from '../components/LibraryContextMenu';
+import { useSelectAllSource } from '../lib/multiSelect';
 import { Search } from 'lucide-react';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
@@ -58,18 +57,16 @@ function groupByFranchise(items) {
 export default function Manga() {
   useScrollRestoration('manga');
   const { t, dir } = useLang();
-  useLibraryVersion(); // re-render when cloud sync refreshes the cache
+  const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('الكل');
   const [search, setSearch] = useState('');
   const [filters, setFilters] = useState(EMPTY_FILTER);
   const [filterOpen, setFilterOpen] = useState(false);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
   const [refresh, setRefresh] = useState(0);
 
-  const allItems = useMemo(() => getSection('manga'), [refresh]);
-  const favorites = useMemo(() => getFavorites(), [refresh]);
+  const allItems = useMemo(() => getSection('manga'), [refresh, libVersion]);
+  const favorites = useMemo(() => getFavorites(), [refresh, libVersion]);
   const availableGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
 
   const filtered = useMemo(() => {
@@ -82,19 +79,7 @@ export default function Manga() {
 
   const grouped = useMemo(() => groupByFranchise(filtered), [filtered]);
 
-  const handleSelect = (id, activate) => {
-    if (activate) { setSelectionMode(true); setSelectedIds(prev => [...new Set([...prev, id])]); }
-    else setSelectedIds(prev => prev.includes(id) ? prev.filter(x => x !== id) : [...prev, id]);
-  };
-
-  const handleBulkApply = (status) => {
-    bulkUpdateItems('manga', selectedIds, { status });
-    setSelectedIds([]);
-    setSelectionMode(false);
-    setRefresh(r => r + 1);
-  };
-
-  const handleCancelSelection = () => { setSelectionMode(false); setSelectedIds([]); };
+  useSelectAllSource(filtered, 'manga');
 
   return (
     <div className="p-4 pb-32 lg:pb-10" dir={dir}>
@@ -155,36 +140,24 @@ export default function Manga() {
                 group={group}
                 section="manga"
                 favorites={favorites}
-                selectionMode={selectionMode}
-                selectedIds={selectedIds}
-                onSelect={handleSelect}
                 onClick={(item) => item.malId && navigate(detailPathFor('manga', item.malId))}
                 onFavorite={(item) => { toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, 'manga'); setRefresh(r => r + 1); }}
               />
             ) : (
-              <LibraryContextMenu key={group[0].id} malId={group[0].malId} title={group[0].title} imageUrl={group[0].imageUrl} score={group[0].score} section="manga">
-                <SelectableItemCard
-                  item={group[0]}
-                  index={gi}
-                  isFav={favorites.some(f => f.id === `mal_${group[0].malId}`)}
-                  selectionMode={selectionMode}
-                  selected={selectedIds.includes(group[0].id)}
-                  onSelect={handleSelect}
-                  onClick={() => group[0].malId && navigate(detailPathFor('manga', group[0].malId))}
-                  onFavorite={() => { toggleFavorite({ id: `mal_${group[0].malId}`, title: group[0].title, imageUrl: group[0].imageUrl, score: group[0].score }, 'manga'); setRefresh(r => r + 1); }}
-                />
-              </LibraryContextMenu>
+              <SelectableItemCard
+                key={group[0].id}
+                section="manga"
+                item={group[0]}
+                index={gi}
+                isFav={favorites.some(f => f.id === `mal_${group[0].malId}`)}
+                onClick={() => group[0].malId && navigate(detailPathFor('manga', group[0].malId))}
+                onFavorite={() => { toggleFavorite({ id: `mal_${group[0].malId}`, title: group[0].title, imageUrl: group[0].imageUrl, score: group[0].score }, 'manga'); setRefresh(r => r + 1); }}
+              />
             )
           ))}
         </div>
       )}
 
-      <BulkActionBar
-        selectedIds={selectedIds}
-        section="manga"
-        onApply={handleBulkApply}
-        onCancel={handleCancelSelection}
-      />
       <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} facets={['year', 'score', 'genres']} allowExclude resultCount={filtered.length} availableGenres={availableGenres} />
     </div>
   );

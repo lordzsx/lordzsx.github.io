@@ -10,6 +10,7 @@
  */
 
 import { anilistFallback } from './anilist';
+import { isBlocked, withSection } from './contentFilter';
 
 const JIKAN_BASE = 'https://api.jikan.moe/v4';
 const MAX_ATTEMPTS = 2;        // interactive requests: two tries, never more
@@ -250,12 +251,28 @@ function schedule(task, highPriority = false, signal) {
 
 const isDetailPath = (path) => /^\/(anime|manga)\/\d+$/.test(path);
 
+// Lists of works. A page that forgets to filter its list still never receives
+// a banned work: it is dropped here, on the way out of the shared client. The
+// cache keeps the raw answer, because the same list is allowed after unlocking.
+const LIST_PATH = /^\/(?:(anime|manga)(?:\?|$)|top\/(anime|manga)(?:\?|$)|seasons\/|schedules)/;
+
+function withoutBanned(path, json) {
+  const match = LIST_PATH.exec(path);
+  if (!match || !Array.isArray(json?.data)) return json;
+  const section = match[1] || match[2] || 'anime';
+  return { ...json, data: json.data.filter((item) => !isBlocked(withSection(item, section))) };
+}
+
 /**
  * Fetch a Jikan v4 path with stale-while-revalidate semantics.
  * Cached data (fresh or stale) is returned instantly; a stale cache triggers
  * a silent background refresh. With no cache, it fetches live.
  */
-export async function jikanGet(path, { signal, allowCache = true, allowFallback = true, priority, timeoutMs, maxAttempts } = {}) {
+export async function jikanGet(path, options) {
+  return withoutBanned(path, await requestJikan(path, options));
+}
+
+async function requestJikan(path, { signal, allowCache = true, allowFallback = true, priority, timeoutMs, maxAttempts } = {}) {
   if (allowCache) {
     const cached = readCache(path);
     if (cached) {

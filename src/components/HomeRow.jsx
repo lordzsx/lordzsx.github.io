@@ -15,12 +15,11 @@ import { detailPathFor } from '@/lib/workId';
 const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
 
 /**
- * A horizontal Home row built on the shared PosterCard. Long-press starts
- * multi-select (or the quick actions), a tap navigates — same as before.
+ * A horizontal Home row built on the shared PosterCard. Long-press opens
+ * the quick actions, a tap navigates.
  */
 export default function HomeRow({
   title, emoji, subtitle, items, section, badgeFn, badgeKeyFn, onClick,
-  selectionMode, isSelected, onStartSelect, onToggle,
   loading, error, onRetry, onViewAll,
 }) {
   const navigate = useNavigate();
@@ -63,20 +62,14 @@ export default function HomeRow({
               topLeft={typeLabelAr(it, lang)}
               topRight={badgeFn?.(it)}
               isNew={isNewRelease(badgeKeyFn?.(it))}
-              selectionMode={selectionMode}
-              selected={!!isSelected?.(it, section)}
               onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid, it); }}
               onClick={() => open(it)}
-              onToggle={() => onToggle?.(it, typeOf(it))}
-              selectItem={onStartSelect ? undefined : it}
+              selectItem={it}
               contextItem={it}
               selectSection={typeOf(it)}
               libraryId={mid}
               librarySection={typeOf(it)}
-              onLongPress={() => {
-                if (onStartSelect) return onStartSelect(it, typeOf(it));
-                openQuickActions(it, typeOf(it));
-              }}
+              onLongPress={() => openQuickActions(it, typeOf(it))}
             />
           );
         })}

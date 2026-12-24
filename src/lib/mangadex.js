@@ -149,6 +149,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
       originalLanguage: attrs.originalLanguage || null,
       year: attrs.year || null,
       status: attrs.status || null,
+      ...contentFlags(attrs),
       description: attrs.description?.en || Object.values(attrs.description || {})[0] || null,
     });
     order.push(mangaId);
@@ -196,6 +197,8 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
       releasedAt: m.releasedAt,
       year: m.year,
       status: m.status,
+      contentRating: m.contentRating,
+      genres: m.genres,
       description: m.description,
       type: m.originalLanguage === 'ko' ? 'Manhwa' : (m.originalLanguage === 'zh' || m.originalLanguage === 'zh-hk') ? 'Manhua' : 'Manga',
       score: null,
@@ -253,6 +256,7 @@ export async function recentMangaUpdates(perPage = 48) {
       releasedAt: updated,
       year: a.year || null,
       status: a.status || null,
+      ...contentFlags(a),
       description: a.description?.en || Object.values(a.description || {})[0] || null,
       type: originalLanguage === 'ko' ? 'Manhwa' : (originalLanguage === 'zh' || originalLanguage === 'zh-hk') ? 'Manhua' : 'Manga',
       score: null,
@@ -260,6 +264,17 @@ export async function recentMangaUpdates(perPage = 48) {
     });
   }
   return { items, hasNext: false };
+}
+
+/** Rating and genre names, so the content filter can judge a feed row. */
+function contentFlags(attrs = {}) {
+  return {
+    contentRating: attrs.contentRating || null,
+    genres: (attrs.tags || [])
+      .filter((tag) => tag.attributes?.group === 'genre')
+      .map((tag) => tag.attributes?.name?.en)
+      .filter(Boolean),
+  };
 }
 
 /** English/primary title plus every known title for a MangaDex manga object. */

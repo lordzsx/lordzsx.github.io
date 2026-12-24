@@ -197,7 +197,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
       if (!sel.has(`${e.type}:${e.malId}`) || inLib(e)) continue;
       addItem(e.type, {
         title: e.title, imageUrl: e.cover || '', status: e.type === type && addedStatus === 'مكتمل' ? 'مكتمل' : LATER[e.type],
-        type: normalizeWorkType({ format: e.format }, 'anime') || e.format || '', malId: e.malId, franchiseId: key, timelineIndex: e.timelineIndex ?? null, notes: '', genre: '',
+        type: normalizeWorkType({ format: e.format }, 'anime') || e.format || '', malId: e.malId, franchiseId: key, timelineIndex: e.timelineIndex ?? null, notes: '', genre: '', isAdult: e.isAdult === true,
         releaseDate: e.year ? `${e.year}-01-01` : null,
       });
     }

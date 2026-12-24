@@ -169,6 +169,10 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
   color: hsl(var(--primary-foreground));
 }
 
+/* Dragging over cards to select them: no text selection, no card lift. */
+.zord-painting, .zord-painting * { user-select: none; -webkit-user-select: none; cursor: default !important; }
+.zord-painting .vol-card:hover .vol { transform: none; }
+
 /* A series kept as one card: the other volumes stand behind the front one. */
 .vol-set { position: relative; aspect-ratio: 7 / 10; padding-inline-end: 9px; }
 .vol-set::before, .vol-set::after {

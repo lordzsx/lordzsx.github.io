@@ -63,7 +63,7 @@ export async function runFranchiseBackfill() {
           } else {
             addItem(e.type, {
               title: e.title, imageUrl: e.cover || '', status: LATER[e.type], type: FORMAT_AR[e.format] || e.format || '',
-              malId: e.malId, franchiseId: key, notes: '', genre: '', airingStatus: null,
+              malId: e.malId, franchiseId: key, notes: '', genre: '', isAdult: e.isAdult === true, airingStatus: null,
               releaseDate: e.year ? `${e.year}-01-01` : null,
             });
             added++;

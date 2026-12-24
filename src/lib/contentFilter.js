@@ -9,7 +9,7 @@
  * soon as the app/tab is closed.
  */
 
-import { ALWAYS_BLOCKED_GENRE_IDS, WHITELIST_VISIBLE_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules';
+import { ALWAYS_BLOCKED_GENRE_IDS, WHITELIST_VISIBLE_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_WHOLE_WORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules.js';
 
 const BLOCKED_GENRE_IDS = new Set(GENRE_LIST);
 const BLOCKED_RATINGS = new Set(RATING_LIST);
@@ -158,11 +158,15 @@ function textOf(value) {
   return '';
 }
 
+// Normalised once: every card on every page runs this check.
+const KEYWORDS = BLOCKED_KEYWORDS.map(normalizeText);
+const WHOLE_WORDS = BLOCKED_WHOLE_WORDS.map((word) => new RegExp(`(?:^|[^a-z0-9])${word}(?:$|[^a-z0-9])`));
+
 /** True when text contains a blocked adult/NSFW term. */
 export function hasBlockedText(value) {
   const text = normalizeText(textOf(value));
   if (!text) return false;
-  return BLOCKED_KEYWORDS.some((kw) => text.includes(normalizeText(kw)));
+  return KEYWORDS.some((kw) => text.includes(kw)) || WHOLE_WORDS.some((re) => re.test(text));
 }
 
 function hasBlockedRating(value) {
@@ -269,13 +273,26 @@ function readBlockedIds() {
   return _blockedIds;
 }
 
+const MANGA_TYPES = new Set([
+  'manga', 'manhwa', 'manhua', 'novel', 'light novel', 'one-shot', 'one shot', 'oneshot', 'doujinshi', 'oel',
+  'مانجا', 'مانهوا', 'مانها', 'رواية', 'رواية خفيفة', 'ون شوت',
+]);
+const ANIME_TYPES = new Set([
+  'tv', 'movie', 'ova', 'ona', 'special', 'tv special', 'tv short', 'music', 'pv', 'cm', 'anime',
+  'تلفاز', 'مسلسل', 'مسلسل قصير', 'فلم', 'فيلم', 'أوفا', 'أونا', 'خاصة',
+]);
+
+// MAL numbers anime and manga separately, so id 100 is two different works.
+// Knowing the section keeps a blocked manga from hiding an innocent anime.
 function sectionOf(item) {
   const section = String(item?.section || '').toLowerCase();
   if (section === 'manga' || section === 'manhwa' || section === 'manhua') return 'manga';
   if (section === 'anime') return 'anime';
-  const type = String(item?.type || '').toLowerCase();
-  if (['manga', 'manhwa', 'manhua', 'novel', 'light novel', 'one-shot', 'doujinshi'].includes(type)) return 'manga';
-  if (['tv', 'movie', 'ova', 'ona', 'special', 'tv short', 'music', 'anime'].includes(type)) return 'anime';
+  const type = String(item?.type || '').toLowerCase().replace(/_/g, ' ').trim();
+  if (MANGA_TYPES.has(type)) return 'manga';
+  if (ANIME_TYPES.has(type)) return 'anime';
+  if (item?.published || item?.chapters != null || item?.volumes != null) return 'manga';
+  if (item?.aired || item?.episodes != null) return 'anime';
   return null;
 }
 
@@ -306,9 +323,24 @@ export function markRestrictedId(item) {
   rememberBlockedId(item);
 }
 
+// Ordinary works an older, looser keyword rule had blocked and remembered.
+const WRONGLY_REMEMBERED = /xxxholic/i;
+
+function forgetBlockedId(id) {
+  const ids = readBlockedIds();
+  if (!ids.anime.includes(id) && !ids.manga.includes(id)) return;
+  ids.anime = ids.anime.filter((value) => value !== id);
+  ids.manga = ids.manga.filter((value) => value !== id);
+  try { localStorage.setItem(BLOCKED_IDS_KEY, JSON.stringify(ids)); } catch { /* ignore */ }
+}
+
 function isBlockedId(item) {
   const id = itemId(item);
   if (!id) return false;
+  if (WRONGLY_REMEMBERED.test(`${item.title || ''} ${item.title_english || ''}`)) {
+    forgetBlockedId(id);
+    return false;
+  }
   const ids = readBlockedIds();
   const section = sectionOf(item);
   if (section) return ids[section].includes(id);
@@ -342,6 +374,11 @@ function isBlockedInternal(item) {
   if (item.type === 'Music') return true;
 
   return false;
+}
+
+/** Same item with its section attached, for checks that depend on the id. */
+export function withSection(item, section) {
+  return item && section && !item.section ? { ...item, section } : item;
 }
 
 export function isBlocked(item) {

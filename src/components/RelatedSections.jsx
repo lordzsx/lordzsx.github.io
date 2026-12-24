@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react';
 import { jikanGet } from '@/lib/jikan';
 import HomeRow from '@/components/HomeRow';
 import { filterItems } from '@/lib/contentFilter';
+import { onlyAllowed } from '@/lib/adultCheck';
 import { useLang } from '@/lib/i18n';
 
 const TARGET = 8;
@@ -37,7 +38,8 @@ async function enrichWithImages(entries, type) {
       results.push(entry);
     }
   }
-  return filterItems(results);
+  // An entry whose details did not load has only a name: ask about its id.
+  return onlyAllowed(results, type === 'manga' ? 'manga' : 'anime');
 }
 
 export default function RelatedSections({ malId, type, relations, genres }) {
@@ -111,11 +113,14 @@ export default function RelatedSections({ malId, type, relations, genres }) {
       if (prevMalId.current !== currentMalId) return;
 
       const seen = new Set([String(malId)]);
-      const deduped = primary.filter(e => {
-        if (seen.has(String(e.mal_id))) return false;
+      const unique = primary.filter(e => {
+        if (!e || seen.has(String(e.mal_id))) return false;
         seen.add(String(e.mal_id));
         return true;
       });
+      // MAL recommendations are names only, so their age rating is looked up.
+      const deduped = await onlyAllowed(unique.slice(0, TARGET * 3), type === 'manga' ? 'manga' : 'anime');
+      if (prevMalId.current !== currentMalId) return;
 
       if (deduped.length >= TARGET) {
         setRecommendations(deduped.slice(0, TARGET));

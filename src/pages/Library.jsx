@@ -2,10 +2,10 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
-import { getSection, toggleFavorite, deleteItem, updateItemsBatch, setNotifEnabled, useLibraryVersion } from '../lib/storage';
+import { getSection, toggleFavorite, updateItemsBatch, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
-import BulkActionBar from '../components/BulkActionBar';
+import { startSelection, stopSelection, useMultiSelect, useSelectAllSource } from '../lib/multiSelect';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { libraryMatches } from '../lib/libraryFilter';
 import { presentGenreIds } from '../lib/genres';
@@ -65,13 +65,6 @@ function statusMatch(label, item, favoriteKeys) {
 }
 
 // Bulk status picked in "All" uses anime labels; map to the manga equivalent.
-function mapStatusForSection(status, sec) {
-  if (sec === 'manga') {
-    if (status === 'يشاهد حالياً') return 'يقرأ حالياً';
-    if (status === 'مشاهدة لاحقاً') return 'قراءة لاحقاً';
-  }
-  return status;
-}
 
 // Unified My Zord sorting — six standardized methods, no "آخر تحديث".
 const SORTS = [
@@ -184,8 +177,7 @@ export default function Library() {
   const [activeStatus, setActiveStatus] = useState(typeof savedLib.activeStatus === 'string' ? savedLib.activeStatus : 'الكل');
   const [search, setSearch] = useState(typeof savedLib.search === 'string' ? savedLib.search : '');
   const [, setRefresh] = useState(0);
-  const [selectionMode, setSelectionMode] = useState(false);
-  const [selectedIds, setSelectedIds] = useState([]);
+  const { active: selecting } = useMultiSelect();
   const [sortBy, setSortBy] = useState(() => {
     const s = getPref('libSort', null);
     return (s && ['type', 'recent', 'oldest', 'az', 'za', 'rating', 'popularity'].includes(s)) ? s : 'type';
@@ -306,7 +298,7 @@ export default function Library() {
   const firstSectionChange = useRef(true);
   useEffect(() => {
     if (firstSectionChange.current) { firstSectionChange.current = false; return; }
-    setActiveStatus('الكل'); setSelectedIds([]); setSelectionMode(false); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter(''); setSeasonFilter('');
+    setActiveStatus('الكل'); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter(''); setSeasonFilter('');
   }, [section]);
 
   const filtered = useMemo(() => allItems.filter(item => {
@@ -352,50 +344,7 @@ export default function Library() {
   const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter };
   const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); setSeasonFilter(v.season || ''); };
 
-  const handleSelect = (id) => {
-    setSelectedIds(prev => prev.includes(id) ? prev.filter(i => i !== id) : [...prev, id]);
-  };
-
-  const handleBulkApply = (status) => {
-    const byId = new Map(allItems.map(i => [i.id, i.section]));
-    // One save + one re-render per section, not one per selected item.
-    const perSection = new Map();
-    selectedIds.forEach(id => {
-      const sec = byId.get(id) || (section === 'all' ? 'anime' : section);
-      if (!perSection.has(sec)) perSection.set(sec, new Map());
-      perSection.get(sec).set(id, { status: mapStatusForSection(status, sec) });
-    });
-    perSection.forEach((updates, sec) => updateItemsBatch(sec, updates));
-    setSelectedIds([]);
-    setSelectionMode(false);
-    setRefresh(r => r + 1);
-  };
-
-  const handleBulkFavorite = () => {
-    const byId = new Map(allItems.map(i => [i.id, i]));
-    const favs = getFavorites();
-    selectedIds.forEach(id => {
-      const it = byId.get(id); if (!it) return;
-      const favId = `mal_${it.malId}`;
-      if (!favs.some(f => f.originalId === favId && f.type === it.section)) {
-        toggleFavorite({ id: favId, title: it.title, imageUrl: it.imageUrl, score: it.score }, it.section);
-      }
-    });
-    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
-  };
-
-  const handleBulkNotif = () => {
-    const byId = new Map(allItems.map(i => [i.id, i]));
-    selectedIds.forEach(id => { const it = byId.get(id); if (it?.malId) setNotifEnabled(`mal_${it.malId}`, it.section, true); });
-    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
-  };
-
-  const handleBulkRemove = () => {
-    const byId = new Map(allItems.map(i => [i.id, i]));
-    selectedIds.forEach(id => { const it = byId.get(id); if (it) deleteItem(it.section, id); });
-    setSelectedIds([]); setSelectionMode(false); setRefresh(r => r + 1);
-  };
-
+  useSelectAllSource(sortedFiltered, section);
 
   // A film already saved in the library must use the standalone film page,
   // not the series work page that AnimeDetail would otherwise redirect from.
@@ -494,11 +443,11 @@ export default function Library() {
           </span>
           {filtered.length > 0 && (
             <button type="button"
-              onClick={() => { setSelectionMode(v => !v); setSelectedIds([]); }}
+              onClick={() => (selecting ? stopSelection() : startSelection())}
               className={`ms-auto rounded-xl border px-3 py-1.5 text-[10.5px] font-black transition-colors ${
-                selectionMode ? 'border-primary/50 bg-primary/15 text-primary' : 'border-white/10 bg-white/[0.04] text-white/55'
+                selecting ? 'border-primary/50 bg-primary/15 text-primary' : 'border-white/10 bg-white/[0.04] text-white/55'
               }`}>
-              {selectionMode
+              {selecting
                 ? (lang === 'en' ? 'Done' : 'تم')
                 : (lang === 'en' ? 'Select' : 'تحديد')}
             </button>
@@ -543,12 +492,8 @@ export default function Library() {
                     group={group}
                     section={groupSection}
                     favorites={favorites}
-                    selectionMode={selectionMode}
-                    selectedIds={selectedIds}
-                    onSelect={handleSelect}
                     onClick={(item) => openLibraryItem(item, item.section || groupSection)}
                     onFavorite={(item) => { const next = toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section || groupSection); toast({ title: next ? t('library.toast.favoriteAdded') : t('library.toast.favoriteRemoved') }); setRefresh(r => r + 1); }}
-                    onLongPress={(item) => { setSelectionMode(true); handleSelect(item.id); }}
                   />
                 );
               }
@@ -560,12 +505,8 @@ export default function Library() {
                   index={gi}
                   section={item.section}
                   isFav={favorites.some(f => f.originalId === `mal_${item.malId}` && f.type === item.section)}
-                  selectionMode={selectionMode}
-                  selected={selectedIds.includes(item.id)}
-                  onSelect={handleSelect}
                   onClick={() => openLibraryItem(item, item.section)}
                   onFavorite={() => { const next = toggleFavorite({ id: `mal_${item.malId}`, title: item.title, imageUrl: item.imageUrl, score: item.score }, item.section); toast({ title: next ? t('library.toast.favoriteAdded') : t('library.toast.favoriteRemoved') }); setRefresh(r => r + 1); }}
-                  onLongPress={() => { setSelectionMode(true); handleSelect(item.id); }}
                 />
               );
             })}
@@ -582,16 +523,6 @@ export default function Library() {
           </div>
         )}
       </div>
-
-      <BulkActionBar
-        selectedIds={selectedIds}
-        section={section}
-        onApply={handleBulkApply}
-        onFavorite={handleBulkFavorite}
-        onNotif={handleBulkNotif}
-        onRemove={handleBulkRemove}
-        onCancel={() => { setSelectionMode(false); setSelectedIds([]); }}
-      />
 
       <UnifiedFilter
         open={advOpen} onClose={() => setAdvOpen(false)} value={lf} onChange={setLf} defaultSort="type"

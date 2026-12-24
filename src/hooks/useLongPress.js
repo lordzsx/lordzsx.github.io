@@ -1,22 +1,16 @@
 import { useRef, useCallback } from 'react';
 
 /**
- * useLongPress — unified long-press detection for cards.
- * Stage 1 (delay ms): onLongPress (opens the quick-actions popup).
- * Stage 2 (holdDelay ms later, finger still down): onHold (closes the popup and starts multi-select).
+ * useLongPress — unified long-press detection for cards. After `delay` ms it
+ * calls onLongPress (the quick-actions sheet) and tells SelectionGestures that
+ * the card is held, so dragging on without lifting starts a selection.
  */
-export function useLongPress(onLongPress, delay = 450, onHold = null, holdDelay = 1000) {
+export function useLongPress(onLongPress, delay = 450) {
   const timer = useRef(null);
-  const holdTimer = useRef(null);
   const fired = useRef(false);
 
   const clear = useCallback(() => {
     if (timer.current) { clearTimeout(timer.current); timer.current = null; }
-  }, []);
-  const clearHold = useCallback(() => {
-    if (holdTimer.current) { clearTimeout(holdTimer.current); holdTimer.current = null; }
-    window.removeEventListener('pointerup', clearHold);
-    window.removeEventListener('pointercancel', clearHold);
   }, []);
 
   const start = useCallback((event) => {
@@ -25,18 +19,13 @@ export function useLongPress(onLongPress, delay = 450, onHold = null, holdDelay 
     // touch long-press menu from opening on top of each other.
     if (event && typeof event.button === 'number' && event.button !== 0) return;
     fired.current = false;
-    clear(); clearHold();
+    clear();
     timer.current = setTimeout(() => {
       fired.current = true;
       onLongPress();
-      if (onHold) {
-        // the popup may cover the card, so the lift is tracked on the window
-        window.addEventListener('pointerup', clearHold);
-        window.addEventListener('pointercancel', clearHold);
-        holdTimer.current = setTimeout(() => { clearHold(); onHold(); }, holdDelay);
-      }
+      window.dispatchEvent(new Event('zord-card-held'));
     }, delay);
-  }, [onLongPress, onHold, delay, holdDelay, clear, clearHold]);
+  }, [onLongPress, delay, clear]);
 
   const wrapClick = useCallback((onClick) => (e) => {
     clear();
@@ -48,7 +37,7 @@ export function useLongPress(onLongPress, delay = 450, onHold = null, holdDelay 
     onPointerDown: start,
     onPointerUp: clear,
     onPointerLeave: clear,
-    onPointerCancel: () => { clear(); clearHold(); },
+    onPointerCancel: clear,
     wrapClick,
   };
 }

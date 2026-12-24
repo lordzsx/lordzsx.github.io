@@ -26,6 +26,7 @@ import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import GlobalErrorToast from './components/diagnostics/GlobalErrorToast';
 import MultiSelectBar from './components/MultiSelectBar';
+import SelectionGestures from './components/SelectionGestures';
 import DesktopShortcuts from './components/DesktopShortcuts';
 import DesktopContextMenu from './components/DesktopContextMenu';
 import DesktopInputEnhancements from './components/DesktopInputEnhancements';
@@ -528,6 +529,7 @@ function App() {
             <QuickActionsHost />
             <DesktopContextMenu />
             <MultiSelectBar />
+            <SelectionGestures />
             <FranchiseAskHost />
           </div>
         </Router>

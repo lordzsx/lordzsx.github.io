@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Copy, ExternalLink, Link2, Search, Sparkles } from 'lucide-react';
+import { CheckSquare, Copy, ExternalLink, Link2, Search, Sparkles } from 'lucide-react';
 import { openQuickActions } from '@/lib/quickActions';
+import { startMultiSelect } from '@/lib/multiSelect';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { useLang } from '@/lib/i18n';
 import { useToast } from '@/components/ui/use-toast';
 
 /**
- * Native-feeling right-click menu for work cards. The card dispatches
+ * Native-feeling right-click menu for work cards, for the mouse only: cards
+ * never open it for a finger or a pen (see pointerKind.js). The card dispatches
  * `zord-context-menu` with its item/path; the host renders at the pointer and
  * keeps the same actions one keyboard step away.
  */
@@ -49,12 +51,12 @@ export default function DesktopContextMenu() {
       if (e.key === 'Escape') { e.preventDefault(); setMenu(null); }
       else if (e.key === 'ArrowDown') {
         e.preventDefault();
-        const next = (activeRef.current + 1) % 6;
+        const next = (activeRef.current + 1) % itemRefs.current.length;
         activeRef.current = next;
         setActive(next);
       } else if (e.key === 'ArrowUp') {
         e.preventDefault();
-        const next = (activeRef.current + 5) % 6;
+        const next = (activeRef.current + itemRefs.current.length - 1) % itemRefs.current.length;
         activeRef.current = next;
         setActive(next);
       } else if (e.key === 'Enter') {
@@ -118,6 +120,12 @@ export default function DesktopContextMenu() {
       label: t('desktopMenu.quick'),
       run: () => openQuickActions(menu.item, section),
     },
+    ...(menu.selectItem ? [{
+      key: 'select',
+      icon: CheckSquare,
+      label: t('multiSelectBar.selectSeveral'),
+      run: () => startMultiSelect(menu.selectItem, section),
+    }] : []),
     {
       key: 'copyTitle',
       icon: Copy,
@@ -140,6 +148,8 @@ export default function DesktopContextMenu() {
       run: () => navigate(`/discover?q=${encodeURIComponent(title)}&focus=search`),
     },
   ];
+
+  itemRefs.current.length = actions.length;
 
   const run = (action) => {
     if (action.disabled) return;

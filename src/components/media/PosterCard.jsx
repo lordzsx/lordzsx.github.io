@@ -1,7 +1,9 @@
-import { useMemo } from 'react';
+import { useMemo, useSyncExternalStore } from 'react';
 import { Check } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
-import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
+import { useSelectable } from '@/lib/multiSelect';
+import { isMouseEvent } from '@/lib/pointerKind';
+import { getAdultVersion, isBlocked, subscribeAdult, withSection } from '@/lib/contentFilter';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
 import Volume, { VolumeText, countLabel, releaseLabel } from './Volume';
@@ -18,7 +20,16 @@ import { resolveWorkStatus } from '@/lib/workStatus';
  * title, publication state and year under it.
  * Respects the Appearance settings (data-score / data-card-title).
  */
-export default function PosterCard({
+export default function PosterCard(props) {
+  // The last gate: whatever list a page was given, a banned work draws no card.
+  const adult = useSyncExternalStore(subscribeAdult, getAdultVersion);
+  const work = props.contextItem || props.selectItem;
+  const section = props.selectSection || props.librarySection || 'anime';
+  const banned = useMemo(() => !!work && isBlocked(withSection(work, section)), [work, section, adult]);
+  return banned ? null : <WorkCard {...props} />;
+}
+
+function WorkCard({
   image,
   title,
   meta,
@@ -26,11 +37,8 @@ export default function PosterCard({
   topRight,
   topLeft,
   bottomRight = null,
-  selected = false,
-  selectionMode = false,
   index = 0,
   onClick,
-  onToggle = null,
   onLongPress,
   selectItem,
   selectSection,
@@ -42,19 +50,16 @@ export default function PosterCard({
   libraryId = null,
   librarySection = 'anime',
   contextItem = null,
+  quietStatus = false,
   className = '',
 }) {
   const { t, lang } = useLang();
-  const ms = useMultiSelect();
   const libIndex = useLibraryIndex();
   const markEntry = libraryId ? libIndex.get(libraryKey(librarySection, libraryId)) : null;
-  const globalOn = ms.active && !!selectItem;
-  const isSel = selected || (globalOn && ms.has(selectItem, selectSection));
-  const lp = useLongPress(
-    () => { if (!ms.active) onLongPress?.(); },
-    450,
-    selectItem && !selectionMode ? () => { if (!ms.active) startMultiSelect(selectItem, selectSection); } : null,
-  );
+  const pick = useSelectable(selectItem ? [{ item: selectItem, section: selectSection || librarySection }] : []);
+  const isSel = pick.state === 'all';
+  // Touch: hold for the actions sheet; while selecting, hold for a range.
+  const lp = useLongPress(() => { if (pick.selecting) pick.rangeTo(); else onLongPress?.(); });
   const label = title || '?';
   const cardSection = selectSection || librarySection;
   const isMovieCard = cardSection !== 'manga' && !!(selectItem && (
@@ -83,12 +88,9 @@ export default function PosterCard({
   };
 
   const handleClick = (e) => {
-    if (selectionMode) onToggle?.();
-    else if (globalOn) ms.toggle(selectItem, selectSection);
-    else if (e?.shiftKey && selectItem) {
-      // Mouse/keyboard shortcut: Shift+click starts or extends selection.
-      startMultiSelect(selectItem, selectSection);
-    } else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
+    if (e?.shiftKey && selectItem) pick.rangeTo(); // Shift+click starts or extends a selection
+    else if (pick.selecting) pick.toggle();
+    else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
       e.preventDefault();
       openInNewTab();
     } else onClick?.();
@@ -100,10 +102,12 @@ export default function PosterCard({
     : bottomRight || movieDuration || (autoLatest
       ? (autoLatest.isTotal ? countLabel : releaseLabel)(autoLatest.number, autoLatest.kind === 'manga' ? 'chapter' : 'episode', lang)
       : null);
-  const selecting = selectionMode || globalOn;
+  const { selecting } = pick;
+  const status = quietStatus && airingStatus?.code === 'FINISHED' ? null : airingStatus;
 
   return (
     <div
+      {...pick.cardProps}
       data-selected={isSel ? '' : undefined}
       className={`vol-card group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
       style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
@@ -117,16 +121,17 @@ export default function PosterCard({
         onPointerLeave={lp.onPointerLeave}
         onPointerCancel={lp.onPointerCancel}
         onAuxClick={(e) => {
-          if (e.button !== 1 || selectionMode || globalOn || !detailPath) return;
+          if (e.button !== 1 || selecting || !detailPath) return;
           e.preventDefault();
           openInNewTab();
         }}
         onContextMenu={(e) => {
           e.preventDefault();
-          if (selectionMode || globalOn) return;
+          // The menu belongs to the mouse. A held finger gets the actions sheet.
+          if (selecting || !isMouseEvent(e)) return;
           if (menuItem) {
             window.dispatchEvent(new CustomEvent('zord-context-menu', {
-              detail: { item: menuItem, section: selectSection, path: detailPath, x: e.clientX, y: e.clientY },
+              detail: { item: menuItem, section: cardSection, selectItem, path: detailPath, x: e.clientX, y: e.clientY },
             }));
           } else if (onLongPress) {
             onLongPress();
@@ -164,14 +169,14 @@ export default function PosterCard({
               onClick={(event) => {
                 event.preventDefault();
                 event.stopPropagation();
-                startMultiSelect(selectItem, selectSection);
+                if (event.shiftKey) pick.rangeTo(); else pick.toggle();
               }}
               className="vol-check zord-mouse-only !top-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 hover:!border-neon"
             />
           )}
         </Volume>
 
-        <VolumeText title={label} status={airingStatus} meta={meta}>
+        <VolumeText title={label} status={status} meta={meta}>
           {release?.date ? (
             <span className="vol-meta">
               <span dir="auto">{release.date}</span>

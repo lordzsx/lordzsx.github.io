@@ -6,6 +6,7 @@ import ReleaseCard from './ReleaseCard';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters, recentMangaUpdates } from '@/lib/mangadex';
 import { recentComixUpdates } from '@/lib/comix';
+import { onlyAllowedTitles } from '@/lib/adultCheck';
 import { normalizeForSearch } from '@/lib/titleSystem';
 import { withinFreshness } from '@/lib/latestFilters';
 import { useLang } from '../../lib/i18n';
@@ -22,7 +23,7 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
 
   const fetchFn = useCallback(async (page) => {
     if (isAnime) return recentAiredEpisodes(48, page);
-    const comixPromise = page === 1 ? recentComixUpdates(32).catch(() => []) : Promise.resolve([]);
+    const comixPromise = page === 1 ? recentComixUpdates(32).then((rows) => onlyAllowedTitles(rows, 'manga')).catch(() => []) : Promise.resolve([]);
     const [md, cx] = await Promise.allSettled([
       recentMangaChapters(48, page).catch(() => ({ items: [], hasNext: false })),
       page === 1

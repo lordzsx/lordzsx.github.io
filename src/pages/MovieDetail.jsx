@@ -130,6 +130,9 @@ export default function MovieDetail() {
         const fallback = await getWorkBundle('anime', id, { allowStale: true }).catch(() => null);
         if (!on) return;
         if (!fallback?.title) { setError(true); setLoading(false); return; }
+        if (isBlocked({ mal_id: id, section: 'anime', isAdult: fallback.isAdult, genres: fallback.genres })) {
+          setBlocked(true); setLoading(false); return;
+        }
         const cover = fallback.coverImage?.extraLarge || fallback.coverImage?.large || '';
         setItem({
           mal_id: Number(id),
@@ -141,7 +144,7 @@ export default function MovieDetail() {
           title_synonyms: fallback.synonyms || [],
           images: { jpg: { large_image_url: cover, image_url: cover } },
           synopsis: null,
-          genres: [],
+          genres: (fallback.genres || []).map((name) => ({ name })),
           status: fallback.status || null,
           score: fallback.averageScore ? fallback.averageScore / 10 : null,
           duration: null,
@@ -195,7 +198,9 @@ export default function MovieDetail() {
 
   if (loading) return <MovieSkeleton />;
 
-  if (blocked) {
+  const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: 'anime', isAdult: bundle.isAdult, genres: bundle.genres });
+
+  if (blocked || bannedByAniList) {
     // Same rule as work pages: a restored film that is now hidden must not
     // become the app's opening screen.
     if (coldEntry) return <Navigate to="/" replace />;

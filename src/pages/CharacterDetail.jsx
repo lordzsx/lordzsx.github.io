@@ -2,12 +2,21 @@ import { getSynopsisAr } from '../lib/synopsisAr';
 import Volume, { VolumeText } from '@/components/media/Volume';
 import { useState, useEffect } from 'react';
 import { jikanGet } from '../lib/jikan';
+import { onlyAllowed } from '../lib/adultCheck';
 import { anilistCharacter } from '../lib/anilist';
 import { useParams, useNavigate } from 'react-router-dom';
 import ImageViewer from '@/components/ImageViewer';
 import { ArrowRight, Cake, Droplets, Eye, EyeOff, Flag, Mic, Ruler, Scale, Shield, Sword, User, UserRound } from 'lucide-react';
 import { parseCharacterStats } from '../lib/characterProfile';
 import { useLang } from '../lib/i18n';
+
+const roleWork = (row, section) => row?.entry || row?.[section] || null;
+
+/** The character's works without the banned ones, in one shape for the page. */
+function allowedRoles(rows, section) {
+  const list = (rows || []).map((row) => ({ ...row, entry: roleWork(row, section) })).filter((row) => row.entry);
+  return onlyAllowed(list, section, (row) => row.entry.mal_id);
+}
 
 export default function CharacterDetail() {
   const { id } = useParams();
@@ -32,6 +41,7 @@ export default function CharacterDetail() {
   }, [id]);
 
   useEffect(() => {
+    let on = true;
     window.scrollTo(0, 0);
     setLoading(true);
     // "al-123" = an AniList character (shown when MAL/Jikan was unavailable)
@@ -41,17 +51,25 @@ export default function CharacterDetail() {
     load
       .then(json => {
         const data = json?.data && !Array.isArray(json.data) ? json.data : null;
-        setChar(data);
+        if (!on) return;
+        // Roles are names only: show them once their age rating is known.
+        setChar(data ? { ...data, anime: [], manga: [] } : null);
         setLoading(false);
+        if (data) {
+          Promise.all([allowedRoles(data.anime, 'anime'), allowedRoles(data.manga, 'manga')])
+            .then(([anime, manga]) => { if (on) setChar((prev) => (prev ? { ...prev, anime, manga } : prev)); })
+            .catch(() => {});
+        }
         if (data?.about && !String(id).startsWith('al-')) {
           setTranslating(true);
           getSynopsisAr('character', id)
-            .then(res => { if (res) setArabicAbout(res); })
+            .then(res => { if (on && res) setArabicAbout(res); })
             .catch(() => {})
             .finally(() => setTranslating(false));
         }
       })
-      .catch(() => setLoading(false));
+      .catch(() => { if (on) setLoading(false); });
+    return () => { on = false; };
   }, [id]);
 
   if (loading) return (
