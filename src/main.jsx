@@ -11,6 +11,7 @@ import { applyLang } from '@/lib/i18n'
 import { clearRemovedFeature } from '@/lib/removedFeature'
 import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
+import { watchInstall } from '@/lib/installApp'
 import { isPreloading } from '@/lib/routePages'
 
 try { applyAppearance() } catch { /* ignore */ }
@@ -20,6 +21,7 @@ try { clearRemovedFeature() } catch { /* ignore */ }
 try { restoreColdStartRoute() } catch { /* ignore */ }
 try { installRoutePersistence() } catch { /* ignore */ }
 try { installGlobalErrorHandlers() } catch { /* ignore */ }
+try { watchInstall() } catch { /* ignore */ }
 
 // A tab opened before a deploy can still reference the previous hashed chunk
 // names. Vite reports the failed dynamic import here; reload once so the tab

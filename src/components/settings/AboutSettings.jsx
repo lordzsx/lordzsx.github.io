@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { BookOpen, ChevronDown, Info, Loader2, Mail, Shield } from 'lucide-react';
+import { BookOpen, ChevronDown, Info, Loader2, Mail, Shield, Smartphone } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { useLang } from '@/lib/i18n';
 import { APP_RELEASE_DATE, APP_VERSION } from '@/lib/releaseNotes';
@@ -70,6 +70,7 @@ export default function AboutSettings() {
         <WhatsNew />
       </Group>
       <Group>
+        <LinkRow id="setting-drawer.nav.install" icon={Smartphone} label={t('drawer.nav.install')} onClick={() => window.dispatchEvent(new CustomEvent('zord-open-install'))} />
         {links.map(([path, icon, key]) => <LinkRow key={path} icon={icon} label={t(key)} data-route={path} onClick={() => navigate(path)} />)}
       </Group>
       <CommunityLinks />

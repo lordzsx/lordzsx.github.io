@@ -119,7 +119,7 @@ export function classifyError(error, context = {}) {
   if (offline) {
     return { category: 'network', reportable: false, ignored: false, severity: 'warning', confidence: 0.99, offline };
   }
-  if (/aborterror|the operation was aborted/.test(hay)) {
+  if (/aborterror|the operation was aborted|fetch is aborted/.test(hay)) {
     return { category: 'network', reportable: false, ignored: true, severity: 'warning', confidence: 0.95, offline };
   }
   if (/resizeobserver loop|script error\.?$/.test(hay)) {

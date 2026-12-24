@@ -614,6 +614,8 @@ html.logo-tinted .zord-logo-img { filter: url(#zord-logo-tint); }
   box-shadow: 0 0 18px -6px rgba(155, 93, 229, 0.65);
 }
 .zord-nova-btn:active { transform: scale(0.94); }
+.zord-nova-btn.is-team { border-color: rgb(var(--neon-rgb) / 0.34); background: rgb(var(--neon-rgb) / 0.09); }
+.zord-nova-btn.is-team:hover { border-color: rgb(var(--neon-rgb) / 0.6); box-shadow: none; }
 @media (max-width: 1023px) {
   .zord-nova-btn { width: 40px; padding: 0; }
 }

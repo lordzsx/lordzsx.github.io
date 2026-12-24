@@ -177,7 +177,7 @@ export default function Search() {
             <div className="flex min-w-0 items-center gap-2">
               <button type="button" onClick={goBack} aria-label={t('videoPlayer.back')}
                 className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-white/10 bg-white/[0.04] text-white/55 active:scale-95">
-                <ArrowLeft size={16} className={dir === 'ltr' ? 'rotate-180' : ''} />
+                <ArrowLeft size={16} className={dir === 'rtl' ? 'rotate-180' : ''} />
               </button>
               <div className="min-w-0">
                 <h1 className="truncate text-[15px] font-black text-white">{t('searchPage.title')}</h1>

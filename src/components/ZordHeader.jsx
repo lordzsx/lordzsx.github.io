@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
+import { BookOpen, Bot, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
@@ -8,7 +8,10 @@ import SearchPopover from './SearchPopover';
 import RepairCenter from './repair/RepairCenter';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
-import { useToast } from '@/components/ui/use-toast';
+const TeamPanel = lazy(() => import('./repair/TeamPanel'));
+const InstallSheet = lazy(() => import('./InstallSheet'));
+import { useAuth } from '@/lib/AuthContext';
+import { currentManager } from '@/lib/siteAgents';
 import { useLang } from '@/lib/i18n';
 
 const DESKTOP_NAV = [
@@ -31,23 +34,40 @@ export function isNewKSA(dateStr) {
 }
 
 export default function ZordHeader() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
+  const { user } = useAuth();
   const location = useLocation();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
   const [novaLoaded, setNovaLoaded] = useState(false);
+  // Managers get the site team behind the assistant button, with Nova one tap away.
+  const [managerId, setManagerId] = useState('');
+  const manager = !!managerId && managerId === user?.id;
+  const [teamOpen, setTeamOpen] = useState(false);
+  const [teamLoaded, setTeamLoaded] = useState(false);
+  const [installOpen, setInstallOpen] = useState(false);
+  const [installLoaded, setInstallLoaded] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
   const [repairIssue, setRepairIssue] = useState('');
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
-  const { toast } = useToast();
+  useEffect(() => { if (teamOpen) setTeamLoaded(true); }, [teamOpen]);
+  useEffect(() => { if (installOpen) setInstallLoaded(true); }, [installOpen]);
+  useEffect(() => {
+    const id = user?.id;
+    if (!id) return undefined;
+    let live = true;
+    currentManager().then((me) => { if (live) setManagerId(me ? id : ''); });
+    return () => { live = false; };
+  }, [user?.id]);
 
   const openSearch = () => setSearchOpen(true);
 
   useEffect(() => {
     const open = () => setNovaOpen(true);
+    const openInstall = () => setInstallOpen(true);
     const openRepair = (event) => {
       setRepairIssue(String(event?.detail?.issue || ''));
       setRepairOpen(true);
@@ -55,10 +75,12 @@ export default function ZordHeader() {
     window.addEventListener('zord_open_nova', open);
     window.addEventListener('zord-open-search', openSearch);
     window.addEventListener('zord-open-repair', openRepair);
+    window.addEventListener('zord-open-install', openInstall);
     return () => {
       window.removeEventListener('zord_open_nova', open);
       window.removeEventListener('zord-open-search', openSearch);
       window.removeEventListener('zord-open-repair', openRepair);
+      window.removeEventListener('zord-open-install', openInstall);
     };
   }, [location.pathname]);
 
@@ -160,16 +182,16 @@ export default function ZordHeader() {
           <NotificationsBell />
 
           <button
-            aria-label="Nova"
-            onClick={() => setNovaOpen(true)}
-            className="zord-nova-btn"
-            title="Nova"
+            aria-label={manager ? (lang === 'en' ? 'Site team' : 'فريق الموقع') : 'Nova'}
+            onClick={() => (manager ? setTeamOpen(true) : setNovaOpen(true))}
+            className={`zord-nova-btn ${manager ? 'is-team' : ''}`}
+            title={manager ? (lang === 'en' ? 'Site team' : 'فريق الموقع') : 'Nova'}
           >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            {manager ? <Bot size={19} className="text-primary" aria-hidden="true" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="11" fill="rgba(123,63,200,0.25)" />
               <path d="M12 3l1.8 5.4h5.7l-4.6 3.3 1.8 5.5L12 14l-4.7 3.2 1.8-5.5L4.5 8.4h5.7z" fill="#9B5DE5" stroke="#C084FC" strokeWidth="0.5" />
-            </svg>
-            <span className="hidden lg:inline">Nova</span>
+            </svg>}
+            <span className="hidden lg:inline">{manager ? (lang === 'en' ? 'Team' : 'الفريق') : 'Nova'}</span>
           </button>
 
           <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
@@ -183,6 +205,12 @@ export default function ZordHeader() {
       <SearchPopover open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <RepairCenter open={repairOpen} onClose={() => setRepairOpen(false)} initialIssue={repairIssue} />
+      {teamLoaded && manager && (
+        <Suspense fallback={null}>
+          <TeamPanel open={teamOpen} onClose={() => setTeamOpen(false)} onNova={() => { setTeamOpen(false); setNovaOpen(true); }} />
+        </Suspense>
+      )}
+      {installLoaded && <Suspense fallback={null}><InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} /></Suspense>}
       {novaLoaded && (
         <Suspense fallback={null}>
           <NovaPanel open={novaOpen} onClose={() => setNovaOpen(false)} />

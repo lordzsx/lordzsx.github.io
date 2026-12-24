@@ -1,15 +1,34 @@
 import { enterToSend } from '@/lib/enterToSend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  AlertTriangle, Bot, Check, ChevronDown, Clock3, ExternalLink, Bug, Loader2, Megaphone, RotateCcw, Send, Settings2, ShieldAlert, Undo2, Upload,
+  AlertTriangle, Bot, Check, ChevronDown, Clock3, Copy, ExternalLink, Bug, Loader2, Megaphone, RotateCcw, Send, Settings2, ShieldAlert, Undo2, Upload,
   Paperclip, Sparkles, UserCheck, UserCog, UserX, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { copyText } from '@/lib/clipboard';
 import { roleLabel } from '@/lib/adminPermissions';
 import { TEAM, callTeam, loadTeam } from '@/lib/siteAgents';
 import { ACCEPT, MAX_FILES, uploadFile } from '@/lib/teamWorkspace';
 import ConversationBar from './ConversationBar';
 import { FileList } from './ChatFiles';
+
+/** Copies one message, the admin's own or an agent's. */
+function CopyButton({ text, className = '' }) {
+  const { lang } = useLang();
+  const [state, setState] = useState('');
+  useEffect(() => {
+    if (!state) return undefined;
+    const timer = setTimeout(() => setState(''), 1800);
+    return () => clearTimeout(timer);
+  }, [state]);
+  const label = { '': lang === 'en' ? 'Copy' : 'نسخ', done: lang === 'en' ? 'Copied' : 'نُسخ', failed: lang === 'en' ? 'Not copied' : 'لم يُنسخ' }[state];
+  return (
+    <button type="button" onClick={async () => setState((await copyText(text)) ? 'done' : 'failed')} aria-live="polite"
+      className={`relative inline-flex shrink-0 items-center gap-1 text-[11px] font-bold before:absolute before:-inset-x-3 before:-inset-y-3 before:content-[''] ${className}`}>
+      {state === 'done' ? <Check size={13} /> : <Copy size={13} />}{label}
+    </button>
+  );
+}
 
 const REPO = 'https://github.com/lordzsx/lordzsx.github.io';
 
@@ -121,6 +140,7 @@ export function JobCard({ job, undone, lang, busy, onAction }) {
         </p>
       )}
       {job.summary && !['queued', 'running'].includes(job.status) && <p className="mt-2 whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-white/70">{job.summary}</p>}
+      {job.summary && !['queued', 'running'].includes(job.status) && <CopyButton text={`${job.title}\n\n${job.summary}`} className="mt-2 text-white/60" />}
       {job.error && <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-200/80"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{pick(ERROR[job.error], job.error)}</p>}
       {job.status === 'review' && flags.length > 0 && (
         <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-200/90">
@@ -434,9 +454,12 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
           : (
             <div key={id} className={`flex ${item.author === 'admin' ? 'justify-start' : 'justify-end'}`}>
               <div className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 ${item.author === 'admin' ? 'bg-[rgb(var(--team))] text-primary-foreground' : 'border border-white/[0.08] bg-white/[0.05] text-white/85'}`}>
-                <p className={`mb-0.5 text-[11px] font-black ${item.author === 'admin' ? 'opacity-75' : 'text-[rgb(var(--team-ink))]'}`}>
-                  {item.author === 'admin' ? item.user_name : TEAM[item.agent]?.[lang === 'en' ? 'en' : 'ar']}
-                </p>
+                <div className="mb-1 flex items-center justify-between gap-5">
+                  <p className={`min-w-0 truncate text-[11px] font-black ${item.author === 'admin' ? 'opacity-75' : 'text-[rgb(var(--team-ink))]'}`}>
+                    {item.author === 'admin' ? item.user_name : TEAM[item.agent]?.[lang === 'en' ? 'en' : 'ar']}
+                  </p>
+                  {item.text && <CopyButton text={item.text} className={item.author === 'admin' ? 'opacity-80' : 'text-white/60'} />}
+                </div>
                 <p dir="auto" className="whitespace-pre-wrap break-words text-[12.5px] leading-relaxed">{item.text}</p>
                 <FileList files={item.attachments} />
               </div>

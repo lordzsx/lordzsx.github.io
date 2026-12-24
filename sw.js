@@ -59,6 +59,7 @@ self.addEventListener('fetch', (event) => {
   // Navigations: live HTML, or the cached shell when the network is gone or
   // has not answered within SHELL_WAIT (the app then updates itself through
   // version.json).
+  if (url.pathname.endsWith('.apk')) return; // a download, never the app shell
   if (req.mode === 'navigate') {
     const live = fetch(req).then((res) => {
       // GitHub Pages answers deep links with 404.html but the body is the

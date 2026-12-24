@@ -218,7 +218,7 @@ export default function Movies() {
 
   return (
     <div className="page-x py-4 lg:py-6">
-      <PageHead title={t('movies.title')} note={t('movies.subtitle')} side={<span className="page-count">{t('movies.total', { n: totalLabel })}</span>}>
+      <PageHead title={t('movies.title')} note={t('movies.subtitle')} side={total ? <span className="page-count">{t('movies.total', { n: totalLabel })}</span> : null}>
         <form onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); }} className="flex gap-2">
           <div className="flex h-11 flex-1 items-center gap-2 rounded-2xl border border-border/50 bg-background/70 px-3.5 transition-colors focus-within:border-neon/50">
             <Search size={16} className="flex-shrink-0 text-muted-foreground/60" />

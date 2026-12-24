@@ -51,7 +51,7 @@ const INDEX = {
     'settings.account.requestPermission': 'admin role صلاحيات مشرف',
     'settings.account.logout': 'sign out log out خروج',
   },
-  about: { 'settings.section.about': 'version build changelog help privacy contact الاصدار الجديد مساعدة خصوصية تواصل' },
+  about: { 'drawer.nav.install': 'app apk install android iphone تطبيق تثبيت تحميل اندرويد ايفون', 'settings.section.about': 'version build changelog help privacy contact الاصدار الجديد مساعدة خصوصية تواصل' },
   danger: {
     'settings.danger.clearAll': 'delete erase reset حذف',
     'settings.danger.deleteAccount': 'delete remove حذف ازالة',

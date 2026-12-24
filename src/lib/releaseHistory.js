@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.45.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: { ar: 'My Zord تطبيق وموقع: نزّله على جهازك من القائمة', en: 'My Zord as an app and a website: get it from the menu' },
+    features: {
+      ar: ['«تنزيل التطبيق» في القائمة: ملف لأندرويد، وخطوات الإضافة لآيفون والكمبيوتر', 'فريق الموقع مكان زر نوفا للمسؤولين، ونوفا بضغطة داخله', 'زر نسخ على كل رسالة في محادثة الفريق'],
+      en: ['"Get the app" in the menu: an Android file, and the steps for iPhone and computers', 'For site managers, the Nova button opens the site team, with Nova one tap inside', 'A copy button on every message in the team chat'],
+    },
+    improvements: { ar: ['صفحة الإشعارات بتصميم جديد وبلون حسابك'], en: ['The notifications page has a new design in your account colour'] },
+    fixes: {
+      ar: ['ملفات الترجمة العربية القديمة واليابانية تظهر بحروفها الصحيحة', 'سهم الرجوع في صفحة البحث يشير إلى الاتجاه الصحيح'],
+      en: ['Older Arabic and Japanese subtitle files show their real letters', 'The back arrow on the search page points the right way'],
+    },
+  },
+  {
     version: '2.44.0',
     date: '2026-12-24',
     status: 'published',

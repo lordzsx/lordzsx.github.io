@@ -28,6 +28,7 @@ import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
+import { readSubtitle } from '../lib/subtitleText';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import ErrorDetails from './diagnostics/ErrorDetails';
@@ -401,7 +402,7 @@ export default function VideoPlayer({
     if (local?.url) {
       for (const s of local.subs || []) {
         if (s.text) addSubText(s.text, s.name || s.label || 'sub', s.lang);
-        else if (s.url) fetch(s.url).then(r => r.text()).then(t => addSubText(t, s.name || s.label || 'sub.vtt', s.lang)).catch(() => {});
+        else if (s.url) fetch(s.url).then(readSubtitle).then(t => addSubText(t, s.name || s.label || 'sub.vtt', s.lang)).catch(() => {});
       }
       setVideoUrl({ url: local.url, sourceLabel: t('videoPlayer.localFile') });
       setLoadingVideo(false);
@@ -419,7 +420,7 @@ export default function VideoPlayer({
     // 2) A direct link the user attached to this episode
     const savedSubs = loadSubsCfg(malId, ep);
     setSubDraft({ ar: savedSubs.find(t => t.lang === 'ar')?.url || '', en: savedSubs.find(t => t.lang === 'en')?.url || '' });
-    savedSubs.forEach(t => fetch(t.url).then(r => r.text()).then(txt => addSubText(txt, t.url.split('/').pop() || `${t.lang}.vtt`, t.lang)).catch(() => {}));
+    savedSubs.forEach(t => fetch(t.url).then(readSubtitle).then(txt => addSubText(txt, t.url.split('/').pop() || `${t.lang}.vtt`, t.lang)).catch(() => {}));
     const savedDirect = pref(directKey(malId, ep), '');
     setDirectUrl(savedDirect);
     if (cached || savedDirect) {
@@ -839,7 +840,7 @@ export default function VideoPlayer({
 
   const loadSubFile = async (file) => {
     if (!file) return;
-    const text = await file.text();
+    const text = await readSubtitle(file);
     const added = addSubText(text, file.name);
     if (added) applySub(added.id);
   };

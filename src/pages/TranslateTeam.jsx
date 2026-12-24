@@ -8,6 +8,7 @@ import { useLang } from '@/lib/i18n';
 import { supabase } from '@/api/base44Client';
 import { enterToSend } from '@/lib/enterToSend';
 import { copyText } from '@/lib/clipboard';
+import { readSubtitle } from '@/lib/subtitleText';
 import { scopedMigrate } from '@/lib/accountScope';
 import { toast } from '@/components/ui/use-toast';
 import { Choice, softButton } from '@/components/settings/ui';
@@ -160,7 +161,7 @@ export default function TranslateTeam() {
   const addSubs = async (file) => {
     if (!file) return;
     let found = [];
-    try { if (file.size <= TEXT_BYTES) found = parseSubtitles(await file.text()); } catch { /* unreadable file: same message */ }
+    try { if (file.size <= TEXT_BYTES) found = parseSubtitles(await readSubtitle(file)); } catch { /* unreadable file: same message */ }
     if (!found.length) { toast({ title: t('team.error.bad_subs'), variant: 'destructive' }); return; }
     setSubs({ name: file.name, lines: found }); setImage(null); setKind('anime');
   };

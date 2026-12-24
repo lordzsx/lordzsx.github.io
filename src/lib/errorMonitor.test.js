@@ -47,3 +47,9 @@ test('diagnostic text contains route, version and the actual message', () => {
   assert.match(text, /frontend-agent/);
   assert.match(text, /Context:/);
 });
+
+test('a request cancelled by leaving the page is not an app error', () => {
+  for (const text of ['Fetch is aborted', 'AbortError: The operation was aborted.']) {
+    assert.equal(classifyError(new Error(text)).ignored, true);
+  }
+});
