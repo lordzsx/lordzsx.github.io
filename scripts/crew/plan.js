@@ -101,10 +101,10 @@ export async function birthday(ask, day) {
 }
 
 export async function gem(ask, day, roll) {
-  const gems = (await fetchList(ask, 'type:ANIME, status:FINISHED, format_in:[TV,MOVIE], averageScore_greater:77, popularity_greater:8000, popularity_lesser:45000, countryOfOrigin:JP, sort:SCORE_DESC')).filter((m) => !isSequel(m) && m.episodes);
+  const gems = (await fetchList(ask, 'type:ANIME, status:FINISHED, format:TV, averageScore_greater:77, popularity_greater:8000, popularity_lesser:45000, countryOfOrigin:JP, sort:SCORE_DESC')).filter((m) => !isSequel(m) && m.episodes);
   const m = pick(gems, roll);
   if (!m) return [];
-  const length = m.format === 'MOVIE' ? 'فيلم واحد' : count(m.episodes, EPISODES);
+  const length = count(m.episodes, EPISODES);
   return [{
     slug: `gem-${m.id}`, member: 'dhikra', kind: 'reel', tags: ['جواهر_مخفية'], work: workOf(m),
     body: `جوهرة قليل من يعرفها: ${titleOf(m)}. هل شاهدته؟`, facts: [`${titleOf(m)}، ${length}، من عام ${m.startDate.year}`, `التصنيف: ${genresOf(m).join('، ')}`, `تقييمه على AniList ${m.averageScore}%`],

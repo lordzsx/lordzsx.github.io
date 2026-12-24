@@ -159,11 +159,11 @@ const FORMATS = {
     const [one, two] = [['#e8352b', '#12326e'], ['#ff9f1c', '#1c1c24'], ['#12806a', '#5a1f7a']][Math.floor(roll() * 3)];
     const half = (s, i) => `<div style="position:absolute;inset:0;background:${i ? two : one};clip-path:${i ? 'polygon(0 560px,300px 520px,286px 546px,720px 470px,720px 1280px,0 1280px)' : 'polygon(0 0,720px 0,720px 466px,286px 542px,300px 516px,0 556px)'}">
       <img src="${s.image}" style="position:absolute;top:${i ? 590 : 116}px;${i ? 'right:52px' : 'left:52px'};width:250px;height:354px;animation:${go('zoom', 0.4, 6.5, 'linear')}">
-      <div class="fit" data-fit="230" style="position:absolute;top:${i ? 610 : 180}px;${i ? 'left:52px;right:330px' : 'right:44px;left:330px'};font-size:46px;font-weight:900;line-height:1.2"><bdi class="w" style="animation:${go('rise', i ? 1.5 : 0.9)}">${esc(s.title)}</bdi></div>
+      <div class="fit" data-fit="230" style="position:absolute;top:${i ? 640 : 180}px;${i ? 'left:52px;right:330px' : 'right:44px;left:330px'};font-size:46px;font-weight:900;line-height:1.2"><bdi class="w" style="animation:${go('rise', i ? 1.5 : 0.9)}">${esc(s.title)}</bdi></div>
       <p style="position:absolute;top:${i ? 856 : 424}px;${i ? 'left:52px;right:330px' : 'right:44px;left:330px'};font-size:26px;font-weight:500;animation:${go('show', i ? 1.9 : 1.3)}">${esc(s.line)}</p></div>`;
     return { seconds: 9.4, mood: 'drive', cuts: [0.2, 0.9, 2.4, 5, 8], css: 'body{background:#000;color:#fff}', html:
       scene(0, 8.2, `<div style="position:absolute;inset:0;animation:${go('down', 0.15, 0.55)}">${half(a, 0)}</div><div style="position:absolute;inset:0;animation:${go('up', 0.75, 0.55)}">${half(b, 1)}</div>
-        <b style="position:absolute;top:404px;left:252px;width:216px;height:216px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#111;font:400 104px/1 Lalezar;animation:${go('slam', 2.2, 0.4)}">ضد</b>
+        <b style="position:absolute;top:428px;left:270px;width:170px;height:170px;display:grid;place-items:center;border-radius:50%;background:#fff;color:#111;font:400 84px/1 Lalezar;animation:${go('slam', 2.2, 0.4)}">ضد</b>
         <h1 style="position:absolute;top:990px;right:44px;font:400 88px/1.1 Lalezar;animation:${go('rise', 4.8)}">من تختار؟</h1>`) };
   },
 
