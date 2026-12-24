@@ -211,7 +211,7 @@ export function useAgentTeam(enabled = true) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [pendingText, setPendingText] = useState('');
-  const [busyId, setBusyId] = useState('');
+  const [busyIds, setBusyIds] = useState([]);
   const [savingSettings, setSavingSettings] = useState(false);
   const say = useCallback((e) => {
     const entry = ERROR[e?.code];
@@ -259,11 +259,11 @@ export function useAgentTeam(enabled = true) {
   };
 
   const run = async (id, action, body) => {
-    setBusyId(id);
+    setBusyIds((ids) => [...ids, id]);
     setError('');
     try { await callTeam(action, body); } catch (e) { say(e); }
     await refresh().catch(() => {});
-    setBusyId('');
+    setBusyIds((ids) => ids.filter((x) => x !== id));
   };
   const act = (action, job) => run(job.id, action, { job_id: job.id });
   const decide = (item, approve) => run(item.id, approve ? 'confirm_action' : 'dismiss_action', { action_id: item.id });
@@ -278,7 +278,7 @@ export function useAgentTeam(enabled = true) {
     setSavingSettings(false);
   };
 
-  return { ...data, undone, loading, error, pendingText, busyId, savingSettings, refresh, send, act, decide, saveSetting };
+  return { ...data, undone, loading, error, pendingText, busyIds, savingSettings, refresh, send, act, decide, saveSetting };
 }
 
 export function TeamSettings({ team, className = '' }) {
@@ -323,7 +323,7 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
   const submit = async (value = text) => {
     if (!value.trim() || pendingText) return;
     setText('');
-    if (!(await team.send(value))) setText(value);
+    if (!(await team.send(value))) setText((typed) => (typed.trim() ? `${value}\n${typed}` : value));
   };
 
   return (
@@ -340,9 +340,9 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
           </div>
         )}
         {feed.map(({ type, id, item }) => (type === 'action'
-          ? <ActionCard key={id} item={item} busy={team.busyId === id} onDecide={team.decide} />
+          ? <ActionCard key={id} item={item} busy={team.busyIds.includes(id)} onDecide={team.decide} />
           : type === 'job'
-          ? <JobCard key={id} job={item} undone={team.undone.has(id)} lang={lang} busy={team.busyId === id} onAction={team.act} />
+          ? <JobCard key={id} job={item} undone={team.undone.has(id)} lang={lang} busy={team.busyIds.includes(id)} onAction={team.act} />
           : (
             <div key={id} className={`flex ${item.author === 'admin' ? 'justify-start' : 'justify-end'}`}>
               <div className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 ${item.author === 'admin' ? 'bg-[rgb(var(--team))] text-white' : 'border border-white/[0.08] bg-white/[0.05] text-white/85'}`}>

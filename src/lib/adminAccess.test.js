@@ -23,4 +23,6 @@ test('nobody manages themselves, an equal or a superior', () => {
   assert.ok(!canManage(adm, sup) && !canManage(adm, p(5, 'admin')) && !canManage(owner, owner) && !canManage(usr, usr));
   assert.ok(!canManage(p(3, 'admin', { suspended: true }), usr));
   assert.deepEqual(assignableRoles(adm).sort(), ['moderator', 'user']);
+  assert.deepEqual(assignableRoles(p(3, 'admin', { suspended: true })), []);
+  assert.deepEqual(assignableRoles(p(6, 'moderator')), []);
 });

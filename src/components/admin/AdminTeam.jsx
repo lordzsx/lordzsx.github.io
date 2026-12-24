@@ -28,7 +28,7 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
   const L = useText();
   const [agent, setAgent] = useState('');
   const [all, setAll] = useState(false);
-  const { jobs, actions, undone, busyId, act, decide } = team;
+  const { jobs, actions, undone, busyIds, act, decide } = team;
 
   const review = jobs.filter((j) => j.status === 'review');
   const proposed = actions.filter((a) => a.status === 'proposed');
@@ -41,7 +41,7 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
 
   if (team.loading) return <Loading />;
   if (team.error && !team.settings) return <Failed onRetry={() => team.refresh().catch(() => {})} />;
-  const card = (job) => <JobCard key={job.id} job={job} undone={undone.has(job.id)} lang={lang} busy={busyId === job.id} onAction={act} />;
+  const card = (job) => <JobCard key={job.id} job={job} undone={undone.has(job.id)} lang={lang} busy={busyIds.includes(job.id)} onAction={act} />;
   const shown = all ? work : work.slice(0, 6);
 
   return (
@@ -59,7 +59,7 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
               <ChevronLeft size={16} className="text-white/50 ltr:rotate-180" />
             </button>
           )}
-          {proposed.map((item) => <ActionCard key={item.id} item={item} busy={busyId === item.id} onDecide={decide} />)}
+          {proposed.map((item) => <ActionCard key={item.id} item={item} busy={busyIds.includes(item.id)} onDecide={decide} />)}
           {review.map(card)}
           {!waiting && <Empty>{L('لا شيء ينتظرك الآن.', 'Nothing is waiting for you.')}</Empty>}
         </div>

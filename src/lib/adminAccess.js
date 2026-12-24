@@ -47,7 +47,7 @@ export function canManage(actor, target) {
 }
 /** Roles the actor may hand out: always below their own. */
 export function assignableRoles(actor) {
-  return Object.keys(RANK).filter((role) => RANK[role] < rankOf(actor));
+  return isSiteManager(actor) ? Object.keys(RANK).filter((role) => RANK[role] < rankOf(actor)) : [];
 }
 /** profiles.role is the old two-value column; only real managers carry 'admin'. */
 export const builtInRole = (role) => ((RANK[role] ?? 0) >= RANK.admin ? 'admin' : 'user');
