@@ -11,6 +11,40 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.33.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'تحديد عدة أعمال صار بالسحب، وأعمال +18 مخفية من كل الصفحات.',
+      en: 'Select several works by dragging, and +18 works are hidden on every page.',
+    },
+    features: {
+      ar: [
+        'اضغط مطولاً على بطاقة واسحب لتحديد عدة أعمال مرة واحدة، في كل الصفحات.',
+        'شريط التحديد فيه تحديد الكل، والحالة، والمفضلة، والإشعارات، والإزالة، مع زر تراجع.',
+      ],
+      en: [
+        'Hold a card and drag to select several works at once, on every page.',
+        'The selection bar has select all, status, favorites, alerts and remove, with an undo button.',
+      ],
+    },
+    improvements: {
+      ar: ['بالماوس: علامة على البطاقة، وShift مع النقر لتحديد مجموعة، وCtrl+A للكل، وEsc للخروج.'],
+      en: ['With a mouse: a tick on the card, Shift+click for a range, Ctrl+A for all, Esc to leave.'],
+    },
+    fixes: {
+      ar: [
+        'أعمال +18 لم تعد تظهر في الأفلام أو التوصيات أو أجزاء السلسلة أو صفحات الشخصيات أو المكتبة.',
+        'قائمة الزر الأيمن تظهر بالماوس فقط، واللمس يفتح قائمة الضغط المطول.',
+      ],
+      en: [
+        '+18 works no longer show up in movies, recommendations, series parts, character pages or the library.',
+        'The right-click menu opens with the mouse only; touch opens the long-press sheet.',
+      ],
+    },
+    other: [],
+  },
+  {
     version: '2.32.0',
     date: '2026-12-24',
     status: 'published',
