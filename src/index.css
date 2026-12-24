@@ -718,13 +718,6 @@ video::cue {
 @keyframes menu-out { to { transform: translateX(100%); } }
 @keyframes menu-shade-in { from { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .menu-panel, .menu-shade { animation-duration: 1ms !important; } }
-/* The admin entry is the diagonal stroke of the logo's Z. */
-.menu-admin {
-  color: #fff;
-  background: linear-gradient(100deg, rgb(120 12 30), rgb(200 20 54) 55%, rgb(196 62 28));
-  clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-}
-.menu-admin:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
 
 /* Hue slider of the accent picker (src/components/settings/AccentPicker.jsx) */
 .hue-slider { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 999px; cursor: pointer; touch-action: none; }

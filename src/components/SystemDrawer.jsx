@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bell, ChevronLeft, Compass, Film, Flame, Heart, History, Info, LogOut, Newspaper,
+  Bell, Film, Flame, Heart, History, Info, LogOut, Newspaper,
   Settings as SettingsIcon, Shield, Sparkles, Users, Wrench, X,
 } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
@@ -10,23 +10,22 @@ import AccountSheet from '@/components/accounts/AccountSheet';
 import { base44 } from '@/api/base44Client';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { isSiteManager } from '@/lib/adminAccess';
-import { readAccounts } from '@/lib/accountsStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { countWaiting } from '@/lib/siteAgents';
 
 // Latest, Library, Home, Schedule and Seasons live in the bottom bar and the
-// desktop header. The menu holds every other page, so nothing appears twice.
+// desktop header, so they are not repeated here. Everyone gets the same menu in
+// the same places: what only some accounts have goes after the shared part.
 const PLACES = [
-  { path: '/discover', icon: Compass, labelKey: 'nav.discover' },
   { path: '/movies', icon: Film, labelKey: 'drawer.nav.movies' },
   { path: '/characters', icon: Users, labelKey: 'drawer.nav.characters' },
   { path: '/favorites', icon: Heart, labelKey: 'drawer.nav.favorites' },
   { path: '/history', icon: History, labelKey: 'drawer.nav.history' },
   { path: '/news', icon: Newspaper, labelKey: 'nav.news' },
+  { path: '/notifications', icon: Bell, labelKey: 'drawer.nav.notifications' },
 ];
 const ROWS = [
-  { path: '/notifications', icon: Bell, labelKey: 'drawer.nav.notifications' },
   { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop' },
   { event: 'zord-open-update', icon: Sparkles, labelKey: 'drawer.nav.update' },
@@ -85,7 +84,7 @@ export default function SystemDrawer({ open, onClose }) {
             aria-describedby={undefined}
             onTouchStart={onTouchStart}
             onTouchEnd={onTouchEnd}
-            className="menu-panel fixed inset-y-0 right-0 z-[77] flex w-[min(88vw,22.5rem)] flex-col bg-[#0c0b0d] text-white outline-none"
+            className="menu-panel fixed inset-y-0 right-0 z-[77] flex w-[min(88vw,360px)] flex-col bg-[#0c0b0d] text-white outline-none"
             style={{ paddingTop: 'var(--safe-top)', paddingBottom: 'var(--safe-bottom)' }}
           >
             <div className="flex h-14 shrink-0 items-center ps-5">
@@ -101,24 +100,13 @@ export default function SystemDrawer({ open, onClose }) {
                   </span>
                   <span className="min-w-0">
                     <span dir="auto" className="zord-title block truncate text-[14.5px] font-black">{name}</span>
-                    {email && email !== name && <span dir="ltr" className="zord-title block truncate text-[12px] text-white/60">{email}</span>}
+                    <span dir="ltr" className="zord-title block min-h-[18px] truncate text-[12px] text-white/60">{email !== name && email}</span>
                   </span>
                 </Link>
                 <button type="button" onClick={() => { onClose(); setAccountsOpen(true); }} className="h-11 shrink-0 rounded-xl border border-white/[0.14] px-3 text-[12px] font-bold text-white/85">
-                  {t('drawer.switchAccount')}{open && readAccounts().length > 1 ? ` (${readAccounts().length})` : ''}
+                  {t('drawer.switchAccount')}
                 </button>
               </div>
-
-              {sections.length > 0 && (
-                <Link to="/admin" onClick={onClose} aria-current={pathname === '/admin' ? 'page' : undefined} className="menu-admin mt-4 flex min-h-[68px] items-center gap-3 px-4">
-                  <Shield size={20} className="shrink-0" />
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[14.5px] font-black">{t('drawer.admin')}</span>
-                    <span className="block text-[12px] font-bold text-white/85">{!manager ? t('drawer.admin.viewer') : waiting ? t('drawer.admin.waiting', { n: waiting }) : t('drawer.admin.sub')}</span>
-                  </span>
-                  <ChevronLeft size={18} className="shrink-0 ltr:rotate-180" />
-                </Link>
-              )}
 
               <nav aria-label={t('drawer.menu')} className="mt-4">
                 <ul className="grid grid-cols-3 gap-2">
@@ -146,9 +134,17 @@ export default function SystemDrawer({ open, onClose }) {
                       </li>
                     );
                   })}
+                  {sections.length > 0 && (
+                    <li>
+                      <Link to="/admin" onClick={onClose} aria-current={isActivePath(pathname, '/admin') ? 'page' : undefined} className={`${row} ${isActivePath(pathname, '/admin') ? 'bg-white text-black' : 'text-white/85 active:bg-white/[0.08]'}`}>
+                        <Shield size={19} strokeWidth={1.9} className="shrink-0" /><span className="flex-1">{t('drawer.admin')}</span>
+                        {waiting > 0 && <span aria-label={t('drawer.admin.waiting', { n: waiting })} className="grid h-5 min-w-5 place-items-center rounded-full bg-amber-400 px-1 text-[11px] font-black text-black">{waiting}</span>}
+                      </Link>
+                    </li>
+                  )}
                 </ul>
               </nav>
-              <div className="mt-4"><CommunityLinks compact /></div>
+              <div className="mt-4 min-h-10"><CommunityLinks compact /></div>
             </div>
 
             <div className="flex shrink-0 items-center gap-2 border-t border-white/[0.1] px-4 py-3">
