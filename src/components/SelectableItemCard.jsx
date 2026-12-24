@@ -125,7 +125,7 @@ export default function SelectableItemCard({
           </button>
         ) : null}
       </Volume>
-      <VolumeText title={item.title} status={status} meta={typeLabel} />
+      <VolumeText title={item.title} status={status} type={typeLabel} item={item} section={section} />
     </div>
   );
 }

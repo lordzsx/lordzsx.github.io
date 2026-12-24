@@ -46,7 +46,7 @@ export default function ChangePassword() {
           <input type="password" className={input} placeholder={t('changePassword.placeholder.next')} value={next} onChange={e => setNext(e.target.value)} required dir="ltr" autoComplete="new-password" />
           <input type="password" className={input} placeholder={t('changePassword.placeholder.confirm')} value={confirm} onChange={e => setConfirm(e.target.value)} required dir="ltr" autoComplete="new-password" />
           {msg && <p className={`text-xs ${msg.err ? 'text-red-400' : 'text-green-400'}`}>{msg.t}</p>}
-          <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-white disabled:opacity-50" style={{ background: '#DC143C' }}>
+          <button disabled={busy} className="flex w-full items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-bold text-primary-foreground disabled:opacity-50" style={{ background: 'rgb(var(--neon-rgb))' }}>
             {busy && <Loader2 size={14} className="animate-spin" />} {t('changePassword.save')}
           </button>
         </form>

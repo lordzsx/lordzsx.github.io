@@ -6,7 +6,7 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.35.0';
+export const APP_VERSION = '2.36.0';
 export const APP_RELEASE_DATE = '2026-12-24';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.

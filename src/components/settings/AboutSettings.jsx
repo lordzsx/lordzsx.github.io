@@ -55,7 +55,7 @@ export default function AboutSettings() {
   return (
     <>
       <div className="mb-5 flex items-center gap-4 px-1">
-        <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="h-16 w-16 rounded-2xl" />
+        <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="zord-logo-img h-16 w-16 rounded-2xl" />
         <div>
           <p dir="ltr" className="text-lg font-black text-foreground rtl:text-right">My <span className="text-primary">Zord</span></p>
           <p className="text-[13px] text-muted-foreground">{t('settings.about.tagline')}</p>

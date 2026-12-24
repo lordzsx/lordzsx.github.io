@@ -385,11 +385,11 @@ export default function Library() {
               <button
                 key={t.key}
                 onClick={() => setSection(t.key)}
-                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all ${active ? 'text-black' : 'text-muted-foreground'}`}
-                style={active ? { background: '#DC143C', boxShadow: '0 0 12px rgba(220,20,60,0.3)' } : {}}
+                className={`flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-all ${active ? 'text-primary-foreground' : 'text-muted-foreground'}`}
+                style={active ? { background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 12px rgb(var(--neon-rgb) / 0.3)' } : {}}
               >
                 <Icon size={13} /> {t.label}
-                <span className={`text-[10px] font-black ${active ? 'text-black/55' : 'text-muted-foreground/50'}`}>{t.count}</span>
+                <span className={`text-[10px] font-black ${active ? 'text-primary-foreground/70' : 'text-muted-foreground/50'}`}>{t.count}</span>
               </button>
             );
           })}
@@ -427,9 +427,9 @@ export default function Library() {
               onClick={() => setActiveStatus(s)}
               className="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all"
               style={activeTab === s ? {
-                background: 'rgba(220,20,60,0.15)',
-                borderColor: 'rgba(220,20,60,0.5)',
-                color: '#DC143C',
+                background: 'rgb(var(--neon-rgb) / 0.15)',
+                borderColor: 'rgb(var(--neon-rgb) / 0.5)',
+                color: 'rgb(var(--neon-rgb))',
               } : {
                 background: 'rgba(255,255,255,0.04)',
                 borderColor: 'rgba(255,255,255,0.08)',
@@ -491,7 +491,7 @@ export default function Library() {
               <button
                 onClick={() => navigate(section === 'anime' ? '/discover' : `/discover?type=${section}`)}
                 className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
-                style={{ background: '#DC143C' }}
+                style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 {t('library.exploreWorks')}
               </button>

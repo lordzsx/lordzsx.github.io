@@ -1,4 +1,5 @@
 import { Activity, Ban, CheckCircle2, Clock3, PauseCircle } from 'lucide-react';
+import { KIND_BADGE, mangaKind } from '@/lib/workKind';
 import { useLang } from '@/lib/i18n';
 
 const TONES = {
@@ -44,7 +45,19 @@ const TONES = {
   },
 };
 
-export default function WorkStatusBadge({ status, className = '' }) {
+/** The work's type (TV, Movie, Manhwa…). Comics take the colour of their origin. */
+export function WorkTypeBadge({ label, item, section = 'anime', small = false }) {
+  if (!label) return null;
+  const kind = section === 'anime' ? null : mangaKind(item);
+  return (
+    <span dir="auto" className={`work-badge rounded-full border border-white/10 font-bold ${small ? 'work-badge--sm' : 'px-2 py-0.5 text-[10px]'} ${kind ? KIND_BADGE[kind] : 'bg-white/10 text-white/60'}`}>
+      {label}
+    </span>
+  );
+}
+
+/** `small` is the same badge sized for a card in a grid. */
+export default function WorkStatusBadge({ status, small = false, className = '' }) {
   const { t } = useLang();
   if (!status?.code) return null;
 
@@ -57,14 +70,14 @@ export default function WorkStatusBadge({ status, className = '' }) {
 
   return (
     <span
-      className={`relative inline-flex shrink-0 items-center gap-1.5 overflow-hidden whitespace-nowrap rounded-full border px-2.5 py-[5px] text-[9.5px] leading-none ${className}`}
+      className={`work-badge relative inline-flex shrink-0 items-center overflow-hidden whitespace-nowrap rounded-full border leading-none ${small ? 'work-badge--sm' : 'gap-1.5 px-2.5 py-[5px] text-[9.5px]'} ${className}`}
       style={{
         color: tone.color,
         background: tone.background,
         borderColor: tone.border,
         boxShadow: tone.shadow,
-        backdropFilter: 'blur(10px) saturate(140%)',
-        WebkitBackdropFilter: 'blur(10px) saturate(140%)',
+        // A grid holds dozens of these; blur is only worth its cost on the work page.
+        ...(small ? null : { backdropFilter: 'blur(10px) saturate(140%)', WebkitBackdropFilter: 'blur(10px) saturate(140%)' }),
       }}
       title={title}
       aria-label={title}
@@ -76,12 +89,12 @@ export default function WorkStatusBadge({ status, className = '' }) {
         style={{ background: 'linear-gradient(110deg, rgba(255,255,255,0.16), transparent 42%)' }}
       />
       <Icon
-        size={10}
+        size={small ? 9 : 10}
         strokeWidth={2.6}
         className={`relative z-10 shrink-0 ${tone.pulse ? 'animate-pulse' : ''}`}
         style={{ filter: `drop-shadow(0 0 5px ${tone.color}88)` }}
       />
-      <span className="relative z-10 font-black tracking-[0.12em]">{status.code.replace('_', ' ')}</span>
+      <span className="relative z-10 work-badge-word font-black tracking-[0.12em]">{status.code.replace('_', ' ')}</span>
     </span>
   );
 }

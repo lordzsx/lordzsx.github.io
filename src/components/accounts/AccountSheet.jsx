@@ -84,7 +84,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                       <div
                         className="w-11 h-11 rounded-full overflow-hidden flex-shrink-0 flex items-center justify-center border"
                         style={{
-                          borderColor: isCurrent ? '#DC143C' : 'rgba(255,255,255,0.12)',
+                          borderColor: isCurrent ? 'rgb(var(--neon-rgb))' : 'rgba(255,255,255,0.12)',
                           background: 'rgba(255,255,255,0.05)',
                         }}
                       >
@@ -101,7 +101,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
 
                       {isCurrent ? (
                         <span className="flex items-center gap-1 text-[9px] font-black px-2 py-1 rounded-full flex-shrink-0"
-                          style={{ background: 'rgba(220,20,60,0.15)', color: '#DC143C' }}>
+                          style={{ background: 'rgb(var(--neon-rgb) / 0.15)', color: 'rgb(var(--neon-rgb))' }}>
                           <Check size={9} /> {t('accounts.current')}
                         </span>
                       ) : (

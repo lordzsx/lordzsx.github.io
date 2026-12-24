@@ -43,12 +43,12 @@ export function CrossMediaRow({ type, list }) {
   if (!other.length) return null;
   return (
     <section dir={dir}>
-      <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
+      <p className="text-xs font-bold text-primary mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
       <div className="flex gap-2.5 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
           <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="vol-card vol-press w-28 flex-shrink-0 text-start">
-            <Volume image={e.cover} title={e.title} tab={formatLabel(e.format, t)} />
-            <VolumeText title={e.title} meta={e.year ? String(e.year) : ''} />
+            <Volume image={e.cover} title={e.title} />
+            <VolumeText title={e.title} type={formatLabel(e.format, t)} meta={e.year ? String(e.year) : ''} />
           </button>
         ))}
       </div>
@@ -82,11 +82,11 @@ function FranchiseCard({ e, current, num, onOpen, t }) {
       <Volume
         image={e.cover}
         title={e.title}
-        tab={num != null ? num : formatLabel(e.format, t)}
+        tab={num != null ? num : null}
         live={current}
         main={current ? t('franchise.youAreHere') : null}
       />
-      <VolumeText title={e.title} meta={[num != null ? formatLabel(e.format, t) : '', e.year].filter(Boolean).join(' ')} />
+      <VolumeText title={e.title} type={formatLabel(e.format, t)} meta={e.year ? String(e.year) : ''} />
     </button>
   );
 }
@@ -106,9 +106,9 @@ export function FranchiseSection({ type, malId, list }) {
   return (
     <section dir={dir}>
       <div className="flex items-center justify-between mb-3">
-        <p className="text-xs font-bold text-red-400">{t('franchise.relatedWorks')}</p>
+        <p className="text-xs font-bold text-primary">{t('franchise.relatedWorks')}</p>
         <button onClick={() => setTimeline(v => !v)}
-          className={`flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[10.5px] font-bold border transition-colors ${timeline ? 'bg-red-600 border-red-600 text-white' : 'border-white/15 text-white/70'}`}>
+          className={`flex items-center gap-1.5 h-7 px-2.5 rounded-lg text-[10.5px] font-bold border transition-colors ${timeline ? 'bg-primary border-primary text-primary-foreground' : 'border-white/15 text-white/70'}`}>
           <Clock3 size={12} /> {t('franchise.timeline')}
         </button>
       </div>
@@ -225,7 +225,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
     <div className="fixed inset-0 z-[160] flex items-end sm:items-center justify-center bg-black/70 backdrop-blur-sm" dir={dir} onClick={dismiss}>
       <div className="w-full sm:max-w-md max-h-[85dvh] flex flex-col rounded-t-3xl sm:rounded-3xl bg-[#111317] border border-white/10" onClick={e => e.stopPropagation()}>
         <div className="flex items-center gap-3 px-5 pt-5 pb-3">
-          <span className="w-10 h-10 rounded-xl bg-red-500/15 text-red-400 flex items-center justify-center"><Layers size={18} /></span>
+          <span className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center"><Layers size={18} /></span>
           <div className="flex-1">
             <p className="text-white font-black">{t('franchise.addWholeSeries')}</p>
             <p className="text-white/55 text-[11px]">{t('franchise.otherPartsHint', { n: rest.length })}</p>
@@ -236,7 +236,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
           <div className="flex items-center gap-1.5 rounded-xl border border-white/[0.06] bg-white/[0.025] p-1">
             {[['both', t('franchise.scopeBoth')], ['anime', t('franchise.scopeAnime')], ['manga', t('franchise.scopeManga')]].map(([value, label]) => (
               <button key={value} type="button" onClick={() => { setScope(value); setFranchiseScope(value); }}
-                className={`h-8 flex-1 rounded-lg text-[10.5px] font-black transition-colors ${scope === value ? 'bg-red-600 text-white' : 'text-white/50 hover:bg-white/[0.05] hover:text-white'}`}>
+                className={`h-8 flex-1 rounded-lg text-[10.5px] font-black transition-colors ${scope === value ? 'bg-primary text-primary-foreground' : 'text-white/50 hover:bg-white/[0.05] hover:text-white'}`}>
                 {label}
               </button>
             ))}
@@ -256,7 +256,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                       const allOn = selectable.length > 0 && selectable.every((e) => sel.has(`${e.type}:${e.malId}`));
                       setGroup(items, !allOn);
                     }}
-                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9.5px] font-black text-white/60 hover:border-red-400/40 hover:text-white">
+                    className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[9.5px] font-black text-white/60 hover:border-primary/40 hover:text-white">
                     {items.filter((e) => !inLib(e)).every((e) => sel.has(`${e.type}:${e.malId}`)) && items.some((e) => !inLib(e)) ? t('franchise.deselectAll') : t('franchise.selectAll')}
                   </button>
                 </div>
@@ -267,13 +267,13 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                     const on = have || sel.has(k);
                     return (
                       <button key={k} disabled={have} onClick={() => toggle(k)}
-                        className={`w-full flex items-center gap-3 p-2 rounded-xl border text-right transition-colors ${on ? 'border-red-500/40 bg-red-500/[0.07]' : 'border-white/5 bg-white/[0.03]'} disabled:opacity-60`}>
+                        className={`w-full flex items-center gap-3 p-2 rounded-xl border text-right transition-colors ${on ? 'border-primary/40 bg-primary/[0.07]' : 'border-white/5 bg-white/[0.03]'} disabled:opacity-60`}>
                         <span className="vol-mini w-10">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12.5px] font-bold text-white truncate" dir="auto">{e.title}</span>
                           <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, t)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>
                         </span>
-                        <span className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${on ? 'bg-red-600 text-white' : 'border border-white/25'}`}>{on && <Check size={13} />}</span>
+                        <span className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${on ? 'bg-primary text-primary-foreground' : 'border border-white/25'}`}>{on && <Check size={13} />}</span>
                       </button>
                     );
                   })}
@@ -283,7 +283,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
           })}
         </div>
         <div className="flex gap-2 p-4 border-t border-white/5" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 16px)' }}>
-          <button onClick={approve} disabled={busy} className="flex-1 h-12 rounded-2xl bg-red-600 text-white font-black text-sm flex items-center justify-center gap-2">
+          <button onClick={approve} disabled={busy} className="flex-1 h-12 rounded-2xl bg-primary text-primary-foreground font-black text-sm flex items-center justify-center gap-2">
             {busy ? <Loader2 size={16} className="animate-spin" /> : <Check size={16} />} {t('franchise.approveAddParts', { n: selectedCount, unit: selectedCount === 1 ? t('franchise.unitPartSingular') : t('franchise.unitPartPlural') })}
           </button>
           <button onClick={dismiss} className="h-12 px-5 rounded-2xl bg-white/5 text-white/80 text-sm font-bold">{t('franchise.later')}</button>

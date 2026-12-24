@@ -16,7 +16,7 @@ export default function PageHeader({ title, subtitle, count, onAdd, addLabel = '
         <Button
           onClick={onAdd}
           size="sm"
-          className="bg-neon text-black font-bold hover:bg-neon/90 rounded-xl h-9 px-4 min-w-[48px] min-h-[48px] text-xs"
+          className="bg-neon text-primary-foreground font-bold hover:bg-neon/90 rounded-xl h-9 px-4 min-w-[48px] min-h-[48px] text-xs"
         >
           <Plus size={16} className="ml-1" />
           {addLabel}

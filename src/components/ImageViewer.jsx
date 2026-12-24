@@ -65,7 +65,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
             {list.length > 1 && <span className="text-white/70 text-xs font-bold tabular-nums" dir="ltr">{i + 1} / {list.length}</span>}
             <div className="flex gap-2">
               <button onClick={share} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl bg-white/10 text-white text-xs font-bold border border-white/15"><Share2 size={14} /> {t('imageViewer.share')}</button>
-              <button onClick={download} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl text-white text-xs font-bold" style={{ background: '#DC143C' }}>
+              <button onClick={download} className="flex items-center gap-1.5 px-3.5 h-10 rounded-xl text-primary-foreground text-xs font-bold" style={{ background: 'rgb(var(--neon-rgb))' }}>
                 {saving === 'busy' ? <Loader2 size={14} className="animate-spin" /> : saving === 'done' ? <Check size={14} /> : <Download size={14} />}
                 {saving === 'done' ? t('imageViewer.saved') : saving === 'error' ? t('imageViewer.saveFailed') : t('imageViewer.download')}
               </button>
@@ -89,7 +89,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
           {list.length > 1 && (
             <div className="flex gap-2 overflow-x-auto px-4 pb-4 justify-center" style={{ paddingBottom: 'calc(var(--safe-bottom, 0px) + 14px)' }} onClick={e => e.stopPropagation()}>
               {list.map((u, k) => (
-                <button key={u + k} onClick={() => setI(k)} className={`relative flex-shrink-0 w-12 h-16 rounded-lg overflow-hidden border-2 ${k === i ? 'border-[#DC143C]' : 'border-transparent opacity-60'}`}>
+                <button key={u + k} onClick={() => setI(k)} className={`relative flex-shrink-0 w-12 h-16 rounded-lg overflow-hidden border-2 ${k === i ? 'border-primary' : 'border-transparent opacity-60'}`}>
                   <img decoding="async" src={u} alt="" loading="lazy" className="w-full h-full object-cover" />
                   {k === 0 && <span className="absolute bottom-0 inset-x-0 bg-black/70 text-[8px] text-white font-bold">{t('imageViewer.latest')}</span>}
                 </button>

@@ -130,7 +130,7 @@ export default function PinLock({ onUnlock, title }) {
         initial={{ y: -20, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         className="text-3xl font-black tracking-widest mb-8"
-        style={{ color: '#DC143C', textShadow: '0 0 20px rgba(220,20,60,0.4)' }}
+        style={{ color: 'rgb(var(--neon-rgb))', textShadow: '0 0 20px rgb(var(--neon-rgb) / 0.4)' }}
       >
         <span style={{ color: '#fff' }}>My </span>Zord
       </motion.p>
@@ -148,9 +148,9 @@ export default function PinLock({ onUnlock, title }) {
             key={i}
             className="w-4 h-4 rounded-full border-2 transition-all duration-150"
             style={{
-              borderColor: '#DC143C',
-              background: pin.length > i ? '#DC143C' : 'transparent',
-              boxShadow: pin.length > i ? '0 0 8px rgba(220,20,60,0.6)' : 'none',
+              borderColor: 'rgb(var(--neon-rgb))',
+              background: pin.length > i ? 'rgb(var(--neon-rgb))' : 'transparent',
+              boxShadow: pin.length > i ? '0 0 8px rgb(var(--neon-rgb) / 0.6)' : 'none',
             }}
           />
         ))}

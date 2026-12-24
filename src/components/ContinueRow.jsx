@@ -111,7 +111,7 @@ export default function ContinueRow() {
     <div>
       <Shelf title={t('continue.watchingAnime')} icon={<Play size={15} fill="currentColor" className="text-primary" />}
         trailing={history} items={anime} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
-      <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-[#DC143C]" />}
+      <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-primary" />}
         trailing={anime.length ? null : history} items={manga} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
       <Shelf title={t('continue.readingNovels')} icon={<BookOpenText size={15} className="text-primary" />}
         trailing={anime.length || manga.length ? null : history} items={novels} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />

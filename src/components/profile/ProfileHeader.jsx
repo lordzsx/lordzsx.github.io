@@ -109,7 +109,7 @@ export default function ProfileHeader({
                 <Trophy size={9} /> {rank.label}{levelLabel && ` ${levelLabel}`}
               </span>
               {roleLabel && (
-                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black border border-crimson/40 bg-crimson/10 text-crimson">
+                <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black border border-primary/40 bg-primary/10 text-primary">
                   <ShieldCheck size={9} /> {roleLabel}
                 </span>
               )}

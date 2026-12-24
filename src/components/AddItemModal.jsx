@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { sheetTransition } from '@/lib/motion';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -245,6 +246,7 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">ملاحظات</label>
                 <Textarea
+                  onKeyDown={enterToSend()}
                   value={form.notes}
                   onChange={(e) => setForm({ ...form, notes: e.target.value })}
                   placeholder="أضف ملاحظاتك هنا..."
@@ -255,7 +257,7 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
               {/* Submit */}
               <Button
                 type="submit"
-                className="w-full h-12 bg-neon text-black font-bold text-sm hover:bg-neon/90 rounded-xl"
+                className="w-full h-12 bg-neon text-primary-foreground font-bold text-sm hover:bg-neon/90 rounded-xl"
               >
                 <Plus size={18} className="ml-2" />
                 {editItem ? 'حفظ التعديلات' : 'إضافة'}

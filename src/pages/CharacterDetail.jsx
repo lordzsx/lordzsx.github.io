@@ -74,14 +74,14 @@ export default function CharacterDetail() {
 
   if (loading) return (
     <div className="min-h-dvh flex items-center justify-center">
-      <div className="w-8 h-8 border-4 border-muted border-t-red-500 rounded-full animate-spin" />
+      <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
     </div>
   );
 
   if (!char) return (
     <div className="min-h-dvh flex flex-col items-center justify-center gap-4">
       <p className="text-muted-foreground">{t('characterDetail.loadFailed')}</p>
-      <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('characterDetail.back')}</button>
+      <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('characterDetail.back')}</button>
     </div>
   );
 
@@ -112,7 +112,7 @@ export default function CharacterDetail() {
           navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
         }}
         aria-label={t('characterDetail.back')}
-        className="fixed right-4 z-[75] w-11 h-11 rounded-full bg-red-600 flex items-center justify-center shadow-lg shadow-red-900/50"
+        className="fixed right-4 z-[75] w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/50"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <ArrowRight size={20} className="text-white" />
@@ -132,7 +132,7 @@ export default function CharacterDetail() {
             <h1 className="text-2xl font-black text-white leading-tight mb-0.5">{nameEn}</h1>
             {nameJa && <p className="text-sm text-white/50 mb-2">{nameJa}</p>}
             {role && (
-              <span className="inline-block text-xs font-bold px-3 py-1 rounded-full bg-red-600/30 text-red-300 border border-red-500/30">
+              <span className="inline-block text-xs font-bold px-3 py-1 rounded-full bg-primary/30 text-primary border border-primary/30">
                 {ROLE_MAP[role] || role}
               </span>
             )}
@@ -140,7 +140,7 @@ export default function CharacterDetail() {
           {/* Poster */}
           {image && (
             <button onClick={() => setViewer(true)} aria-label={t('characterDetail.viewPhotos')}
-              className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-red-500 shadow-2xl shadow-red-900/50 active:scale-95 transition-transform">
+              className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-primary shadow-2xl shadow-primary/50 active:scale-95 transition-transform">
               <img decoding="async" src={image} alt={nameEn} className="w-full h-full object-cover" />
               {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{t('characterDetail.photosCount', { n: pics.length })}</span>}
             </button>
@@ -153,7 +153,7 @@ export default function CharacterDetail() {
         {/* Favorites count */}
         {char.favorites > 0 && (
           <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span className="text-red-400 font-bold">♥ {char.favorites?.toLocaleString('en-US')}</span>
+            <span className="text-primary font-bold">♥ {char.favorites?.toLocaleString('en-US')}</span>
             <span>{t('characterDetail.fans')}</span>
           </div>
         )}
@@ -171,11 +171,11 @@ export default function CharacterDetail() {
           if (!rows.length) return null;
           return (
             <div className="slip p-4">
-              <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.data')}</p>
+              <p className="text-xs font-bold text-primary mb-3">{t('characterDetail.data')}</p>
               <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {rows.map(({ Icon, label, value }) => (
                   <div key={label} className="flex min-w-0 items-start gap-2 rounded-xl bg-muted/20 px-3 py-2">
-                    <Icon size={12} className="mt-0.5 shrink-0 text-red-400" />
+                    <Icon size={12} className="mt-0.5 shrink-0 text-primary" />
                     <div className="min-w-0">
                       <dt className="text-[9px] font-bold text-muted-foreground">{label}</dt>
                       <dd className="break-words text-[11px] font-bold text-foreground/85" dir="auto">{value}</dd>
@@ -190,7 +190,7 @@ export default function CharacterDetail() {
         {/* Work Reference */}
         {work && (
           <div className="slip p-4">
-            <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
+            <p className="text-xs font-bold text-primary mb-3 flex items-center gap-1.5">
               <User size={12} /> {t('characterDetail.workLink')}
             </p>
             <div className="flex items-center gap-3">
@@ -204,7 +204,7 @@ export default function CharacterDetail() {
               <div>
                 <p className="text-sm font-bold text-foreground">{work.entry?.title}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{anime ? t('characterDetail.anime') : t('characterDetail.manga')}</p>
-                {role && <p className="text-[10px] text-red-400 mt-0.5">{ROLE_MAP[role] || role}</p>}
+                {role && <p className="text-[10px] text-primary mt-0.5">{ROLE_MAP[role] || role}</p>}
               </div>
             </div>
           </div>
@@ -213,7 +213,7 @@ export default function CharacterDetail() {
         {/* Voice Actor */}
         {va && (
           <div className="slip p-4">
-            <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
+            <p className="text-xs font-bold text-primary mb-3 flex items-center gap-1.5">
               <Mic size={12} /> {t('characterDetail.voiceActor')}
             </p>
             <div className="flex items-center gap-3">
@@ -235,7 +235,7 @@ export default function CharacterDetail() {
         {/* All anime appearances */}
         {char.anime?.length > 1 && (
           <div className="slip p-4">
-            <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.animeAppearances')}</p>
+            <p className="text-xs font-bold text-primary mb-3">{t('characterDetail.animeAppearances')}</p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {char.anime.map((a, i) => (
                 <div key={i} className="w-24 flex-shrink-0">
@@ -251,7 +251,7 @@ export default function CharacterDetail() {
         {(char.about || arabicAbout) && (
           <div className="slip p-4">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-bold text-red-400 flex items-center gap-1.5">
+              <p className="text-xs font-bold text-primary flex items-center gap-1.5">
                 <Sword size={12} /> {t('characterDetail.about')}
               </p>
               <button
@@ -267,7 +267,7 @@ export default function CharacterDetail() {
               <div>
                 {translating ? (
                   <div className="flex items-center gap-2 justify-center py-4">
-                    <div className="w-4 h-4 border-2 border-muted border-t-red-500 rounded-full animate-spin" />
+                    <div className="w-4 h-4 border-2 border-muted border-t-primary rounded-full animate-spin" />
                     <p className="text-xs text-muted-foreground">{t('characterDetail.translating')}</p>
                   </div>
                 ) : (
@@ -280,7 +280,7 @@ export default function CharacterDetail() {
             ) : (
               translating ? (
                 <div className="flex items-center gap-2 justify-center py-4">
-                  <div className="w-4 h-4 border-2 border-muted border-t-red-500 rounded-full animate-spin" />
+                  <div className="w-4 h-4 border-2 border-muted border-t-primary rounded-full animate-spin" />
                   <p className="text-xs text-muted-foreground">{t('characterDetail.translating')}</p>
                 </div>
               ) : (
@@ -293,7 +293,7 @@ export default function CharacterDetail() {
         {/* All voices */}
         {char.voices?.length > 1 && (
           <div className="slip p-4">
-            <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
+            <p className="text-xs font-bold text-primary mb-3 flex items-center gap-1.5">
               <Mic size={12} /> {t('characterDetail.allVoiceActors')}
             </p>
             <div className="space-y-2">

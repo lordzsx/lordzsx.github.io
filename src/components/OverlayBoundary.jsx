@@ -103,7 +103,7 @@ export default class OverlayBoundary extends Component {
               <RotateCcw size={13} /> {tx('overlay.retry')}
             </button>
             <button onClick={() => window.location.reload()}
-              className="h-10 px-4 rounded-xl text-white text-xs font-black" style={{ background: '#DC143C' }}>
+              className="h-10 px-4 rounded-xl text-primary-foreground text-xs font-black" style={{ background: 'rgb(var(--neon-rgb))' }}>
               {tx('overlay.reload')}
             </button>
           </div>

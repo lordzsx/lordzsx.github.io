@@ -35,8 +35,8 @@ function startDate(item, lang) {
 const joined = (parts, lang) => parts.filter(Boolean).join(lang === 'en' ? ', ' : '، ');
 
 /**
- * { main, meta, status } for a cover card. `main` goes on the band, `meta`
- * under the title; `status: false` drops a state every card on the page shares.
+ * { main, meta } for a cover card. `main` goes on the band, `meta`
+ * under the title.
  */
 export function cardFacts(item, context, lang = 'ar') {
   const year = item?.year ? String(item.year) : '';
@@ -45,23 +45,22 @@ export function cardFacts(item, context, lang = 'ar') {
   switch (context) {
     case 'airing': {
       const next = nextAiring(item);
-      if (!next) return { meta: joined([genre], lang), status: true };
-      return { main: shortWait(next, lang), meta: lang === 'en' ? `Episode ${next.episode}` : `الحلقة ${next.episode}`, status: false };
+      if (!next) return { meta: joined([genre], lang) };
+      return { main: shortWait(next, lang), meta: lang === 'en' ? `Episode ${next.episode}` : `الحلقة ${next.episode}` };
     }
     case 'upcoming':
-      return { main: startDate(item, lang) || year || null, meta: joined([studio || genre], lang), status: false };
+      return { main: startDate(item, lang) || year || null, meta: joined([studio || genre], lang) };
     case 'season': {
       const next = nextAiring(item);
       const unstarted = /not yet/i.test(item?.status || '');
       return {
         main: unstarted ? startDate(item, lang) || null : next ? shortWait(next, lang) : null,
         meta: joined([studio || genre], lang),
-        status: !studio && !genre,
       };
     }
     case 'browse':
-      return { meta: joined([year, genre], lang), status: true };
+      return { meta: joined([year, genre], lang) };
     default:
-      return { meta: year, status: true };
+      return { meta: year };
   }
 }

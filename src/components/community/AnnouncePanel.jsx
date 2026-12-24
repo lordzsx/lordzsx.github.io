@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { enterToSend } from '@/lib/enterToSend';
+import { useRef, useState } from 'react';
 import { Megaphone, Loader2 } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
 import { announcementImage, buildAnnouncementPost, hasArabic } from '@/lib/whatsappFormat';
@@ -24,6 +25,7 @@ export default function AnnouncePanel() {
   const [imageUrl, setImageUrl] = useState('');
   const [spoiler, setSpoiler] = useState(false);
   const [busy, setBusy] = useState(false);
+  const sendRef = useRef(null);
   const [result, setResult] = useState(null);
   const [channels, setChannels] = useState(() => CHANNELS.map((c) => c.id));
   const lines = body.split('\n').map(l => l.trim()).filter(Boolean);
@@ -61,6 +63,10 @@ export default function AnnouncePanel() {
     setBusy(false);
   };
 
+  // An announcement cannot be called back from the channels, so Enter stops on
+  // the send button first; a second Enter sends it.
+  const toSend = enterToSend(() => sendRef.current?.focus());
+
   return (
     <div className="rounded-2xl border border-border/40 bg-muted/15 p-3 space-y-2.5">
       <p className="text-sm font-black text-foreground flex items-center gap-2"><Megaphone size={15} className="text-neon" /> {t('announcePanel.title')}</p>
@@ -79,11 +85,11 @@ export default function AnnouncePanel() {
           </button>
         ))}
       </div>
-      <input value={title} onChange={e => setTitle(e.target.value)} maxLength={180} placeholder={t('announcePanel.titlePlaceholder')}
+      <input value={title} onChange={e => setTitle(e.target.value)} onKeyDown={toSend} maxLength={180} placeholder={t('announcePanel.titlePlaceholder')}
         className="w-full bg-background border border-border/40 rounded-xl px-3 h-10 text-sm outline-none focus:border-neon/50" />
-      <textarea value={body} onChange={e => setBody(e.target.value)} rows={4} maxLength={3000} placeholder={t('announcePanel.bodyPlaceholder')}
+      <textarea value={body} onChange={e => setBody(e.target.value)} onKeyDown={toSend} rows={4} maxLength={3000} placeholder={t('announcePanel.bodyPlaceholder')}
         className="w-full bg-background border border-border/40 rounded-xl px-3 py-2 text-sm outline-none focus:border-neon/50 resize-none" />
-      <input value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder={t('announcePanel.imageUrlPlaceholder')}
+      <input value={imageUrl} onChange={e => setImageUrl(e.target.value)} onKeyDown={toSend} placeholder={t('announcePanel.imageUrlPlaceholder')}
         className="w-full bg-background border border-border/40 rounded-xl px-3 h-10 text-sm outline-none focus:border-neon/50" dir="ltr" />
       <label className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground px-0.5 cursor-pointer select-none">
         <input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} className="accent-neon" />
@@ -95,7 +101,7 @@ export default function AnnouncePanel() {
         <pre dir="auto" className="whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-foreground/75 font-sans">{preview}</pre>
         {hasArabic(preview) && <p className="mt-2 text-[10.5px] text-muted-foreground">{t('announcePanel.translateNote')}</p>}
       </div>
-      <button onClick={send} disabled={!title.trim() || !channels.length || busy}
+      <button ref={sendRef} onClick={send} disabled={!title.trim() || !channels.length || busy}
         className="w-full h-10 rounded-xl bg-neon text-primary-foreground text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Megaphone size={15} />} {t('announcePanel.sendToAll')}
       </button>

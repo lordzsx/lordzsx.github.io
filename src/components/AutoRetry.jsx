@@ -178,7 +178,7 @@ export default function AutoRetry({
   if (phase === 'running' || phase === 'waiting') {
     return (
       <div className={`flex items-center gap-2 ${compact ? 'text-[10.5px]' : 'text-[11px]'} font-bold text-white/60 ${className}`}>
-        <Loader2 size={compact ? 13 : 15} className="animate-spin shrink-0" style={{ color: '#DC143C' }} />
+        <Loader2 size={compact ? 13 : 15} className="animate-spin shrink-0" style={{ color: 'rgb(var(--neon-rgb))' }} />
         <span>{t('autoRetry.retrying', { n: attempt })}</span>
       </div>
     );

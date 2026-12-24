@@ -59,7 +59,7 @@ export default function HomeRow({
               title={getDisplayTitle(it) || it.title}
               meta={it.year ? String(it.year) : ''}
               score={it.score}
-              topLeft={typeLabelAr(it, lang)}
+              type={typeLabelAr(it, lang)}
               topRight={badgeFn?.(it)}
               isNew={isNewRelease(badgeKeyFn?.(it))}
               onPointerDown={() => { if (mid) prefetchDetail(typeOf(it), mid, it); }}

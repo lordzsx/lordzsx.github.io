@@ -121,7 +121,7 @@ export default function FollowingPage({ mediaType, filter, freshness = 'all', so
         <button
           onClick={() => navigate('/library')}
           className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95"
-          style={{ background: '#DC143C' }}
+          style={{ background: 'rgb(var(--neon-rgb))' }}
         >
           {t('followingPage.openLibrary')}
         </button>

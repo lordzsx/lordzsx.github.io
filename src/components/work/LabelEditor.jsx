@@ -102,7 +102,7 @@ export default function LabelEditor({ open, unit = 'chapter', number, value = ''
             {t('labels.cancel')}
           </button>
           <button type="button" onClick={save} disabled={!text.trim()}
-            className="h-9 rounded-xl bg-primary px-4 text-[10.5px] font-black text-black disabled:opacity-35">
+            className="h-9 rounded-xl bg-primary px-4 text-[10.5px] font-black text-primary-foreground disabled:opacity-35">
             {t('labels.save')}
           </button>
         </div>

@@ -24,7 +24,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
       score={Number(item.score) || null}
       bottomRight={movieRuntime(item.duration, lang) || null}
       meta={[movieYear(item), studio].filter(Boolean).join('، ') || t('movies.metaFallback')}
-      quietStatus
+      type="Movie"
       onClick={onClick || (() => navigate(`/movies/${id}`))}
       onLongPress={() => openQuickActions(item, 'anime')}
       selectItem={item}

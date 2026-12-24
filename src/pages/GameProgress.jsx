@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { sheetTransition } from '@/lib/motion';
 import { useState, useCallback } from 'react';
 import { Gamepad2, Plus, X, Trash2, Gem, Waves } from 'lucide-react';
@@ -102,7 +103,7 @@ export default function GameProgress() {
                   <Input type="number" value={form.wave} onChange={e => setForm({ ...form, wave: e.target.value })} placeholder="الموجة" className="bg-muted/30 border-border/50 h-12" />
                 </div>
                 <Input value={form.milestone} onChange={e => setForm({ ...form, milestone: e.target.value })} placeholder="الإنجاز الحالي" className="bg-muted/30 border-border/50 h-12" />
-                <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." className="bg-muted/30 border-border/50 min-h-[60px] resize-none" />
+                <Textarea onKeyDown={enterToSend()} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." className="bg-muted/30 border-border/50 min-h-[60px] resize-none" />
                 <Button type="submit" className="w-full h-12 bg-deep-sea text-white font-bold hover:bg-deep-sea/90 rounded-xl"><Plus size={18} className="ml-2" />إضافة</Button>
               </form>
             </motion.div>

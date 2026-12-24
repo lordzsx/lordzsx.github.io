@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.36.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'الشعار وكل التفاصيل الملونة تتبع لون حسابك، وبطاقات تعرض حالة العمل ونوعه مثل صفحته.',
+      en: 'The logo and every coloured detail follow your account colour, and cards show state and type like the work page.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'حالة البث والنوع على البطاقات بنفس شارات صفحة العمل.',
+        'الشعار وشريط التقدم المضيء والأزرار والعناوين تتبع لون حسابك، والأحمر هو اللون الافتراضي.',
+        'زر Enter يرسل في كل مربعات الكتابة، وShift + Enter يبدأ سطراً جديداً.',
+      ],
+      en: [
+        'Airing state and type on cards use the same badges as the work page.',
+        'The logo, the glowing progress bar, buttons and headings follow your account colour, and red is the default.',
+        'Enter sends in every text box, and Shift + Enter starts a new line.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
     version: '2.35.0',
     date: '2026-12-24',
     status: 'published',

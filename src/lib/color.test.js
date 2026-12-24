@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { accentFromHex, contrast, hexToHsl, hexToHsv, hsvToHex, normalizeHex, readableAccent } from './color.js';
+import { accentFromHex, contrast, hexToHsl, hexToHsv, hsvToHex, logoTintMatrix, normalizeHex, readableAccent } from './color.js';
 
 const SAMPLES = ['#000000', '#ffffff', '#ff0000', '#00ff00', '#0000ff', '#e8203a', '#123456', '#7f7f7f', '#ff00aa', '#0a3d62'];
 
@@ -25,4 +25,13 @@ test('every accent stays readable on dark surfaces and under its own text', () =
 
 test('a colour that is already readable is not altered', () => {
   for (const hex of ['#39ff14', '#ffffff', '#ff00aa']) assert.equal(readableAccent(hex), hex);
+});
+
+test('the logo tint sends red to the accent and keeps black and white', () => {
+  const m = logoTintMatrix('57 255 20').split(' ').map(Number);
+  const apply = (rgb) => [0, 5, 10].map((o) => Math.round(255 * rgb.reduce((s, c, i) => s + (c / 255) * m[o + i], 0)));
+  assert.equal(m.length, 20);
+  assert.deepEqual(apply([255, 0, 0]), [57, 255, 20]);
+  assert.deepEqual(apply([0, 0, 0]), [0, 0, 0]);
+  assert.deepEqual(apply([255, 255, 255]), [255, 255, 255]);
 });

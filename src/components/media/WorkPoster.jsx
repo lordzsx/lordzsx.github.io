@@ -33,7 +33,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
   const facts = cardFacts({ ...item, year }, context, lang);
   const count = isMovie ? null : type === 'manga' ? item.chapters : item.episodes;
   const row = layout === 'row' ? {
-    facts: [workType, year, count ? countLabel(count, type === 'manga' ? 'chapter' : 'episode', lang) : '', item.studios?.[0]?.name || item.authors?.[0]?.name],
+    facts: [year, count ? countLabel(count, type === 'manga' ? 'chapter' : 'episode', lang) : '', item.studios?.[0]?.name || item.authors?.[0]?.name],
     note: genreNames(item, lang, 3).join(lang === 'en' ? ', ' : '، '),
   } : null;
   return (
@@ -42,10 +42,9 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       title={getDisplayTitle(item)}
       meta={meta !== undefined ? meta : facts.meta}
       score={item.score}
-      topLeft={workType || null}
+      type={workType || null}
       topRight={topRight !== undefined ? topRight : rank ? <span className="vol-rank" dir="ltr">{rank}</span> : null}
       bottomRight={bottomRight ?? facts.main}
-      showStatus={facts.status}
       row={row}
       isNew={isNew}
       newLabel={newLabel}

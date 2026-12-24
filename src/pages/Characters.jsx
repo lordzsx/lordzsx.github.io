@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { sheetTransition } from '@/lib/motion';
 import { useState, useCallback } from 'react';
 import { Users, Plus, X, Trash2 } from 'lucide-react';
@@ -44,14 +45,14 @@ export default function Characters() {
           {filtered.map((char, i) => (
             <div
               key={char.id}
-              className={`group relative rounded-xl overflow-hidden bg-card border border-border/50 hover:border-crimson/30 transition-all hover:-translate-y-1 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+              className={`group relative rounded-xl overflow-hidden bg-card border border-border/50 hover:border-primary/30 transition-all hover:-translate-y-1 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
               style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
             >
               <div className="aspect-[3/4] relative overflow-hidden">
                 {char.imageUrl ? (
                   <img decoding="async" src={char.imageUrl} alt={char.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" loading="lazy" />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-b from-crimson/10 to-charcoal flex items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-b from-primary/10 to-charcoal flex items-center justify-center">
                     <span className="text-3xl font-bold text-muted-foreground/20">{char.name?.charAt(0)}</span>
                   </div>
                 )}
@@ -85,8 +86,8 @@ export default function Characters() {
                 <Input value={form.name} onChange={e => setForm({ ...form, name: e.target.value })} placeholder="اسم الشخصية *" className="bg-muted/30 border-border/50 h-12" required />
                 <Input value={form.anime} onChange={e => setForm({ ...form, anime: e.target.value })} placeholder="من أي أنمي/مانجا؟" className="bg-muted/30 border-border/50 h-12" />
                 <Input value={form.imageUrl} onChange={e => setForm({ ...form, imageUrl: e.target.value })} placeholder="رابط الصورة" className="bg-muted/30 border-border/50 h-12" dir="ltr" />
-                <Textarea value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." className="bg-muted/30 border-border/50 min-h-[60px] resize-none" />
-                <Button type="submit" className="w-full h-12 bg-crimson text-white font-bold hover:bg-crimson/90 rounded-xl"><Plus size={18} className="ml-2" />إضافة</Button>
+                <Textarea onKeyDown={enterToSend()} value={form.notes} onChange={e => setForm({ ...form, notes: e.target.value })} placeholder="ملاحظات..." className="bg-muted/30 border-border/50 min-h-[60px] resize-none" />
+                <Button type="submit" className="w-full h-12 bg-primary text-primary-foreground font-bold hover:bg-primary/90 rounded-xl"><Plus size={18} className="ml-2" />إضافة</Button>
               </form>
             </motion.div>
           </motion.div>

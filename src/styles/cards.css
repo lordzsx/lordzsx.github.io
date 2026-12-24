@@ -344,3 +344,14 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
 }
 .vol-mini::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); pointer-events: none; }
 .vol-mini > img { width: 100%; height: 100%; object-fit: cover; }
+
+/* The work page's badges, sized for a card. */
+.work-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; }
+.work-badge { white-space: nowrap; }
+.work-badge--sm { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding-inline: 7px; font-size: 9.5px; line-height: 1; }
+.work-badge--sm .work-badge-word { letter-spacing: .07em; }
+@media (max-width: 639px) {
+  .work-badge--sm { height: 17px; gap: 3px; padding-inline: 5px; font-size: 8.5px; }
+  .work-badge--sm .work-badge-word { letter-spacing: .04em; }
+  .work-row .work-badge--sm { height: 19px; padding-inline: 8px; font-size: 9.5px; }
+}

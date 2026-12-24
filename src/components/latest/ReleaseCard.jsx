@@ -189,7 +189,7 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
       title={getDisplayTitle(item) || item.title}
       meta={meta}
       score={item.score}
-      topLeft={typeLabelAr(item, lang)}
+      type={typeLabelAr(item, lang)}
       topRight={badge || null}
       release={release}
       onPointerDown={() => { if (workId) prefetchDetail(section, workId); }}

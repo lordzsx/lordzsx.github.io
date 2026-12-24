@@ -5,7 +5,7 @@
 @layer base {
   :root {
     --font-cairo: 'Cairo', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', 'Microsoft YaHei', sans-serif;
-    --neon-rgb: 57 255 20;
+    --neon-rgb: 232 32 58;
     /* The agent team's colour: violet in the repair center, ember in the admin page. */
     --team: 124 58 237;
     --team-ink: 196 181 253;
@@ -15,8 +15,8 @@
     --card-foreground: 0 0% 95%;
     --popover: 0 0% 5%;
     --popover-foreground: 0 0% 95%;
-    --primary: 136 100% 54%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 352 81% 52%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 204 80% 21%;
     --secondary-foreground: 0 0% 95%;
     --muted: 0 0% 10%;
@@ -27,8 +27,8 @@
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 14%;
     --input: 0 0% 14%;
-    --ring: 136 100% 54%;
-    --chart-1: 136 100% 54%;
+    --ring: 352 81% 52%;
+    --chart-1: 352 81% 52%;
     --chart-2: 204 80% 21%;
     --chart-3: 355 76% 56%;
     --chart-4: 0 0% 40%;
@@ -45,12 +45,12 @@
     --bottomnav-offset: calc(var(--safe-bottom) + var(--bottomnav-h));
     --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 0 0% 85%;
-    --sidebar-primary: 136 100% 54%;
-    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-primary: 352 81% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 0 0% 10%;
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 0 0% 14%;
-    --sidebar-ring: 136 100% 54%;
+    --sidebar-ring: 352 81% 52%;
   }
 
   .dark {
@@ -60,8 +60,8 @@
     --card-foreground: 0 0% 95%;
     --popover: 0 0% 5%;
     --popover-foreground: 0 0% 95%;
-    --primary: 136 100% 54%;
-    --primary-foreground: 0 0% 0%;
+    --primary: 352 81% 52%;
+    --primary-foreground: 0 0% 100%;
     --secondary: 204 80% 21%;
     --secondary-foreground: 0 0% 95%;
     --muted: 0 0% 10%;
@@ -72,20 +72,20 @@
     --destructive-foreground: 0 0% 98%;
     --border: 0 0% 14%;
     --input: 0 0% 14%;
-    --ring: 136 100% 54%;
-    --chart-1: 136 100% 54%;
+    --ring: 352 81% 52%;
+    --chart-1: 352 81% 52%;
     --chart-2: 204 80% 21%;
     --chart-3: 355 76% 56%;
     --chart-4: 0 0% 40%;
     --chart-5: 45 100% 50%;
     --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 0 0% 85%;
-    --sidebar-primary: 136 100% 54%;
-    --sidebar-primary-foreground: 0 0% 0%;
+    --sidebar-primary: 352 81% 52%;
+    --sidebar-primary-foreground: 0 0% 100%;
     --sidebar-accent: 0 0% 10%;
     --sidebar-accent-foreground: 0 0% 95%;
     --sidebar-border: 0 0% 14%;
-    --sidebar-ring: 136 100% 54%;
+    --sidebar-ring: 352 81% 52%;
   }
 }
 
@@ -392,8 +392,8 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   inset-block: 0;
   inset-inline-start: 0;
   border-radius: inherit;
-  background: linear-gradient(90deg, #ff3048, #ff7a86);
-  box-shadow: 0 0 12px rgba(255,48,72,.75);
+  background: linear-gradient(90deg, rgb(var(--neon-rgb)), rgb(var(--neon-rgb) / .6));
+  box-shadow: 0 0 12px rgb(var(--neon-rgb) / .75);
   transition: width .18s linear;
 }
 .zord-progress-head {
@@ -403,7 +403,7 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   height: 8px;
   border-radius: 999px;
   background: #fff;
-  box-shadow: 0 0 14px rgba(255,48,72,.95);
+  box-shadow: 0 0 14px rgb(var(--neon-rgb) / .95);
   transform: translate(-50%, -50%);
   transition: left .18s linear;
 }
@@ -415,10 +415,10 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   background: rgba(255,255,255,.14);
   transition: background .2s ease, transform .2s ease, box-shadow .2s ease;
 }
-.zord-step.is-done { background: rgba(255,48,72,.55); }
+.zord-step.is-done { background: rgb(var(--neon-rgb) / .55); }
 .zord-step.is-current {
-  background: #ff3048;
-  box-shadow: 0 0 10px rgba(255,48,72,.9);
+  background: rgb(var(--neon-rgb));
+  box-shadow: 0 0 10px rgb(var(--neon-rgb) / .9);
   transform: scale(1.35);
 }
 @media (max-height: 620px) and (orientation: landscape) {
@@ -440,6 +440,9 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
     inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
+/* The logo picture follows the account colour (see tintLogo in lib/appearance.js). */
+html.logo-tinted .zord-logo-img { filter: url(#zord-logo-tint); }
+
 /* Brand mark breathes softly; the wordmark gets a slow light sweep. */
 .brand-mark { animation: zord-brand-breathe 4.6s ease-in-out infinite; isolation: isolate; }
 .brand-mark::before {
@@ -447,7 +450,7 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   position: absolute;
   inset: -3px;
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0deg, #DC143C 70deg, #ff8b9b 110deg, transparent 160deg, transparent 360deg);
+  background: conic-gradient(from 0deg, transparent 0deg, rgb(var(--neon-rgb)) 70deg, rgb(255 255 255 / .75) 110deg, transparent 160deg, transparent 360deg);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1px));
   animation: zord-brand-orbit 7s linear infinite;
@@ -455,8 +458,8 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 }
 @keyframes zord-brand-orbit { to { transform: rotate(360deg); } }
 @keyframes zord-brand-breathe {
-  0%, 100% { filter: drop-shadow(0 0 5px rgba(220, 20, 60, 0.22)); }
-  50% { filter: drop-shadow(0 0 12px rgba(220, 20, 60, 0.5)); }
+  0%, 100% { filter: drop-shadow(0 0 5px rgb(var(--neon-rgb) / 0.22)); }
+  50% { filter: drop-shadow(0 0 12px rgb(var(--neon-rgb) / 0.5)); }
 }
 .brand-wordmark {
   background-size: 200% auto;

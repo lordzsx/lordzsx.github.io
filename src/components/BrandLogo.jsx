@@ -1,6 +1,6 @@
 /**
  * The single My Zord brand lockup used by the header and the system drawer.
- * The mark gets a soft crimson halo and a crisp inner ring; the wordmark keeps
+ * The mark gets a soft halo in the account colour and a crisp inner ring; the wordmark keeps
  * the two-tone identity but with a subtle gradient instead of flat red.
  */
 export function BrandMark({ size = 38, className = '' }) {
@@ -9,7 +9,7 @@ export function BrandMark({ size = 38, className = '' }) {
       <span
         aria-hidden="true"
         className="absolute -inset-1 rounded-[15px] opacity-70 blur-[7px] pointer-events-none"
-        style={{ background: 'radial-gradient(circle, rgba(220,20,60,0.7) 0%, rgba(220,20,60,0) 72%)' }}
+        style={{ background: 'radial-gradient(circle, rgb(var(--neon-rgb) / 0.7) 0%, rgb(var(--neon-rgb) / 0) 72%)' }}
       />
       <img
         decoding="async"
@@ -18,7 +18,7 @@ export function BrandMark({ size = 38, className = '' }) {
         width={size}
         height={size}
         draggable={false}
-        className="relative z-[1] w-full h-full object-cover"
+        className="zord-logo-img relative z-[1] w-full h-full object-cover"
         style={{
           borderRadius: Math.max(9, Math.round(size * 0.28)),
           border: '1px solid rgba(255,255,255,0.18)',
@@ -40,7 +40,7 @@ export default function BrandLogo({ size = 38, showText = true, className = '', 
             fontSize: size >= 34 ? 19 : 17,
             letterSpacing: 0.35,
             lineHeight: 1,
-            background: 'linear-gradient(90deg, #ffffff 0%, #ffffff 42%, #ff6375 62%, #DC143C 100%)',
+            background: 'linear-gradient(90deg, #ffffff 0%, #ffffff 42%, color-mix(in srgb, rgb(var(--neon-rgb)) 65%, #fff) 62%, rgb(var(--neon-rgb)) 100%)',
             WebkitBackgroundClip: 'text',
             backgroundClip: 'text',
             color: 'transparent',
