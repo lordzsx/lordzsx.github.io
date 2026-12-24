@@ -684,28 +684,6 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 .reduce-motion .zord-header-progress { transition: none; }
 
 
-/* Episode grid: the card count follows the available width, not only the
-   viewport. This keeps the side column usable on large screens while the
-   full-width view still uses the extra space. */
-.episode-grid-shell { container-type: inline-size; }
-.episode-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.625rem;
-}
-@container (min-width: 26rem) {
-  .episode-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-}
-@container (min-width: 42rem) {
-  .episode-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-}
-@container (min-width: 58rem) {
-  .episode-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
-}
-@container (min-width: 74rem) {
-  .episode-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-}
-
 /* Player subtitle styling (native WebVTT cues).
    Pure white, no outline/stroke; the background plate is the only optional
    readability aid. */
