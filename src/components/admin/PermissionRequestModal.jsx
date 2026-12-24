@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Loader2, CheckCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { PERMISSIONS, ROLES } from '@/lib/adminPermissions';
+import { PERMISSIONS, ROLES, permLabel, roleLabel } from '@/lib/adminPermissions';
 import { useLang } from '../../lib/i18n';
 
 // User-facing "request a new permission" sheet. Submits a PermissionRequest
@@ -10,7 +10,7 @@ import { useLang } from '../../lib/i18n';
 // badge. On Free tier, real push/email alerts are blocked by integration
 // credits, so alerting is in-app (admin badge + polling) instead.
 export default function PermissionRequestModal({ open, onClose }) {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const [requestedPermission, setRequestedPermission] = useState('');
   const [requestedRole, setRequestedRole] = useState('');
   const [reason, setReason] = useState('');
@@ -80,7 +80,7 @@ export default function PermissionRequestModal({ open, onClose }) {
                         onClick={() => setRequestedPermission(requestedPermission === p.code ? '' : p.code)}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${requestedPermission === p.code ? 'bg-primary/15 text-primary border-primary/30' : 'bg-muted/20 text-muted-foreground border-border/30'}`}
                       >
-                        {p.label}
+                        {permLabel(p.code, lang)}
                       </button>
                     ))}
                   </div>
@@ -89,13 +89,13 @@ export default function PermissionRequestModal({ open, onClose }) {
                 <div>
                   <p className="text-xs font-bold text-foreground mb-2">{t('permissionRequestModal.orRequestRole')}</p>
                   <div className="flex flex-wrap gap-2">
-                    {ROLES.filter(r => r.value !== 'user').map(r => (
+                    {ROLES.filter(r => !['user', 'owner'].includes(r.value)).map(r => (
                       <button
                         key={r.value}
                         onClick={() => setRequestedRole(requestedRole === r.value ? '' : r.value)}
                         className={`px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${requestedRole === r.value ? 'bg-crimson/15 text-crimson border-crimson/30' : 'bg-muted/20 text-muted-foreground border-border/30'}`}
                       >
-                        {r.label}
+                        {roleLabel(r.value, lang)}
                       </button>
                     ))}
                   </div>

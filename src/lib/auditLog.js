@@ -52,33 +52,3 @@ export async function logAudit({
     return false;
   }
 }
-
-// Whether the current user may access the Administration system.
-// Admins (built-in role) OR any non-"user" adminRole qualify.
-export async function canAccessAdmin() {
-  try {
-    const me = await base44.auth.me();
-    if (!me) return false;
-    if (me.role === 'admin') return true;
-    if (me.adminRole && me.adminRole !== 'user') return true;
-    return false;
-  } catch {
-    return false;
-  }
-}
-
-// Hierarchy rank for privilege-escalation guards (higher = more powerful).
-const RANK = { owner: 4, super_admin: 3, admin: 2, moderator: 1, user: 0 };
-export function roleRank(role) {
-  return RANK[role] ?? 0;
-}
-
-// Permission check: user has a permission either via explicit grant or by
-// being an owner (full access). super_admin/admin get it only if explicitly
-// granted in their permissions array — nothing automatic except owner.
-export function hasPermission(user, perm) {
-  if (!user) return false;
-  if (user.adminRole === 'owner') return true;
-  if (Array.isArray(user.permissions) && user.permissions.includes(perm)) return true;
-  return false;
-}

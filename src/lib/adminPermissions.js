@@ -1,30 +1,19 @@
-// ── Admin permission catalog ────────────────────────────────────────────────
-// Single source of truth for RBAC roles and granular permission codes used by
-// the Administration system. Drives the permission-management UI and the
-// permission-request modal so labels stay consistent.
-
+// Names of roles and of the view permissions an account can ask for. What each
+// one opens is decided in adminAccess.js and again in the database.
 export const PERMISSIONS = [
-  { code: 'users.view',       label: 'عرض المستخدمين' },
-  { code: 'users.manage',     label: 'إدارة المستخدمين والأدوار' },
-  { code: 'requests.review',  label: 'مراجعة طلبات الصلاحيات' },
-  { code: 'audit.view',       label: 'عرض سجل التدقيق' },
-  { code: 'analytics.view',   label: 'عرض تحليلات المنصة' },
-  { code: 'content.manage',   label: 'إدارة المحتوى' },
-  { code: 'system.settings',  label: 'إعدادات النظام' },
+  { code: 'users.view', ar: 'عرض الحسابات', en: 'View accounts' },
+  { code: 'analytics.view', ar: 'عرض الأرقام', en: 'View statistics' },
+  { code: 'audit.view', ar: 'عرض السجل', en: 'View the log' },
 ];
 
 export const ROLES = [
-  { value: 'owner',      label: 'المالك' },
-  { value: 'super_admin', label: 'مشرف عام' },
-  { value: 'admin',      label: 'مشرف' },
-  { value: 'moderator',  label: 'محرّر' },
-  { value: 'user',       label: 'مستخدم' },
+  { value: 'owner', ar: 'المالك', en: 'Owner' },
+  { value: 'super_admin', ar: 'مشرف عام', en: 'Super admin' },
+  { value: 'admin', ar: 'مشرف', en: 'Admin' },
+  { value: 'moderator', ar: 'مراقب', en: 'Viewer' },
+  { value: 'user', ar: 'مستخدم', en: 'User' },
 ];
 
-export function roleLabel(r) {
-  return (ROLES.find(x => x.value === r) || {}).label || r || 'مستخدم';
-}
-
-export function permLabel(code) {
-  return (PERMISSIONS.find(p => p.code === code) || {}).label || code;
-}
+const pick = (entry, lang) => entry?.[lang === 'en' ? 'en' : 'ar'];
+export const roleLabel = (role, lang) => pick(ROLES.find((r) => r.value === role), lang) || role || pick(ROLES[4], lang);
+export const permLabel = (code, lang) => pick(PERMISSIONS.find((p) => p.code === code), lang) || roleLabel(code, lang);
