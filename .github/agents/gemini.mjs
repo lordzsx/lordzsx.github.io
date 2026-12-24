@@ -6,6 +6,7 @@
 const MODELS = (process.env.AGENT_MODELS || 'gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemini-4-hydrogen,gemma-4-31b-it').split(',');
 const TIMEOUT = 90_000;
 const MAX_FAILURES = 2; // per model over the whole job: a busy model must not eat the job's time
+const LAST_FAILURES = 12; // nothing comes after the last model, so it gets more patience
 const MAX_PAUSES = 8; // waits for a per-minute quota to refill
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -73,7 +74,9 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
     } catch (e) { last = e?.name === 'TimeoutError' ? 'timeout' : 'network'; }
     console.log(`model ${model}: ${last} after ${Math.round((Date.now() - started) / 1000)}s`);
     if (counts) failures += 1;
-    if (giveUp || failures >= MAX_FAILURES) { current += 1; failures = 0; } else await pause(delay);
+    const limit = current === MODELS.length - 1 ? LAST_FAILURES : MAX_FAILURES;
+    if (counts && !giveUp) delay = Math.min(30_000, delay * failures);
+    if (giveUp || failures >= limit) { current += 1; failures = 0; } else await pause(delay);
   }
   current = 0;
   if (quota && !/^(http_5|timeout|network)/.test(last)) throw new QuotaError(last);
