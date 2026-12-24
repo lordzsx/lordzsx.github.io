@@ -15,9 +15,9 @@ import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { loadHls } from '../lib/loadHls';
 import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import {
-  ArrowLeft, Settings, Monitor, Play, Pause, RotateCcw,
+  ArrowLeft, Settings, Monitor, Play, RotateCcw,
   Volume2, VolumeX, Maximize, Minimize,
   X, Sparkles, PictureInPicture2,
   SkipForward, FastForward, Sun, Subtitles,
@@ -30,6 +30,10 @@ import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import ErrorDetails from './diagnostics/ErrorDetails';
+import {
+  PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CenterPlay, CountdownRing, LevelMeter, PlayPauseIcon, PlayerLoader,
+  SeekBar, SeekRipple,
+} from './player/PlayerChrome';
 import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
@@ -62,9 +66,7 @@ const SUB_STYLE_KEYS = {
   box: 'videoPlayer.styleBox',
   clean: 'videoPlayer.styleClean',
 };
-const ACCENT = '#DC143C';
-const PLAYER_PURPLE = '#8B5CF6';
-const PLAYER_PROGRESS = 'linear-gradient(90deg, #DC143C, #8B5CF6)';
+const ACCENT = PLAYER_ACCENT;
 const PANEL_KEY = 'zord_video_settings_panel';
 function readPanelOpen() {
   try {
@@ -125,7 +127,7 @@ function Toggle({ on, onChange }) {
 }
 
 const Chip = ({ active, onClick, children }) => (
-  <button onClick={onClick} className={`px-2.5 h-7 rounded-lg text-[11px] font-bold ${active ? 'text-white' : 'bg-white/10 text-white/60'}`}
+  <button onClick={onClick} className={`px-3.5 h-9 rounded-xl text-[12px] font-bold transition-[color,background-color,transform] active:scale-95 ${active ? 'text-primary-foreground' : 'bg-white/[0.08] text-white/75 hover:bg-white/15'}`}
     style={active ? { background: ACCENT } : {}}>{children}</button>
 );
 
@@ -1265,28 +1267,6 @@ export default function VideoPlayer({
     setContextMenu(null);
   };
 
-  // ── Scrubbing ─────────────────────────────────────────────────────────────
-  const scrubTo = (clientX, el) => {
-    const v = videoRef.current;
-    if (!v || !v.duration) return;
-    const r = el.getBoundingClientRect();
-    const pct = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
-    v.currentTime = pct * v.duration;
-    setCurrentTime(v.currentTime);
-  };
-  const onBarDown = (e) => {
-    e.stopPropagation();
-    const el = e.currentTarget;
-    el.setPointerCapture?.(e.pointerId);
-    scrubTo(e.clientX, el);
-    const move = (ev) => scrubTo(ev.clientX, el);
-    const up = () => { el.removeEventListener('pointermove', move); el.removeEventListener('pointerup', up); };
-    el.addEventListener('pointermove', move);
-    el.addEventListener('pointerup', up);
-    touchUi();
-  };
-
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   const bufferedPct = (() => {
     const v = videoRef.current;
     try { if (v && v.buffered?.length && duration) return (v.buffered.end(v.buffered.length - 1) / duration) * 100; } catch { /* ignore */ }
@@ -1301,8 +1281,6 @@ export default function VideoPlayer({
   const qualityLabel = quality === 'auto'
     ? t('videoPlayer.autoLabel')
     : (qualities.find(q => String(q.id) === String(quality))?.label || String(quality));
-  const opPct = duration > 0 ? Math.min(18, Math.max(8, (skipAmount / duration) * 100)) : 10;
-  const edPct = duration > 0 ? Math.min(96, Math.max(82, ((duration - 90) / duration) * 100)) : 92;
   const castVideo = () => { const v = videoRef.current; if (v?.remote?.prompt) v.remote.prompt().catch(() => {}); };
   const openTrailer = useCallback(() => {
     if (!trailer?.id) return;
@@ -1348,20 +1326,21 @@ export default function VideoPlayer({
 
   // ── Render ────────────────────────────────────────────────────────────────
   return (
+    <MotionConfig reducedMotion="user">
     <div ref={playerRef} className={`relative bg-black overflow-hidden select-none ${shellClass}`} dir="ltr"
       onContextMenu={openContextMenu}
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 py-3 bg-gradient-to-b from-black/90 via-black/55 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 py-3 bg-gradient-to-b from-black/80 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
         {onBack && (
-          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="w-9 h-9 flex-shrink-0 !border-[#8b5cf6]/50 !bg-[#8b5cf6]/20 !text-[#ddd6fe]">
+          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="h-10 w-10 flex-shrink-0">
             <ArrowLeft size={23} />
           </IconBtn>
         )}
         <div className="min-w-0 flex-1">
-          <p className="text-white text-[13.5px] sm:text-[15px] font-black leading-tight truncate" dir="auto">{animeTitle}</p>
-          <p className="mt-0.5 text-white/55 text-[10.5px] sm:text-[11.5px] truncate" dir="auto">
+          <p className="text-left text-white text-[13.5px] sm:text-[15px] font-black leading-tight truncate" dir="auto">{animeTitle}</p>
+          <p className="mt-0.5 text-left text-white/55 text-[10.5px] sm:text-[11.5px] truncate" dir="auto">
             {local ? t('videoPlayer.localFile') : `${t('videoPlayer.episodeNumber', { n: episode })}${epTitle ? ` — ${epTitle}` : ''}`}
           </p>
         </div>
@@ -1381,12 +1360,7 @@ export default function VideoPlayer({
         style={theater && !immersive ? { height: 'min(78vh, 56.25vw)' } : undefined}
         onMouseMove={touchUi}
         onContextMenu={openContextMenu}>
-        {loadingVideo && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3">
-            <div className="w-11 h-11 rounded-full border-[3px] animate-spin" style={{ borderColor: `${ACCENT}33`, borderTopColor: ACCENT }} />
-            <p className="text-white/50 text-xs" dir={dir}>{t('videoPlayer.loadingEpisode')}</p>
-          </div>
-        )}
+        {loadingVideo && <PlayerLoader text={t('videoPlayer.loadingEpisode')} poster={imageUrl} dir={dir} />}
 
         {failure && !loadingVideo && (
           <div className="absolute inset-0 flex flex-col items-center justify-center bg-black z-10 gap-3 px-6 text-center overflow-hidden" dir={dir}>
@@ -1401,7 +1375,7 @@ export default function VideoPlayer({
                 className="absolute inset-0 z-20 cursor-pointer" />
             )}
             <span className={`relative rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035] border border-white/10' : 'w-16 h-16'}`}
-              style={failure.kind === 'none' ? undefined : { background: `${ACCENT}1f` }}>
+              style={failure.kind === 'none' ? undefined : { background: accentAlpha(0.15) }}>
               {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} />
                 : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} />
                   : <Play size={40} className="text-white/40" />}
@@ -1409,7 +1383,7 @@ export default function VideoPlayer({
             {failure.kind === 'permission' ? (
               <div className="relative flex flex-col items-center gap-3">
                 <p className="text-white/85 text-sm font-bold">{failure.message}</p>
-                <button onClick={() => resolveVideo(episode, true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>
+                <button onClick={() => resolveVideo(episode, true)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-primary-foreground text-xs font-bold" style={{ background: ACCENT }}>
                   <FolderOpen size={13} /> {t('videoPlayer.allowAccessAndPlay')}
                 </button>
               </div>
@@ -1431,8 +1405,8 @@ export default function VideoPlayer({
                 )}
                 {failure.kind !== 'none' && onOpenSource && (
                   <button onClick={() => onOpenSource(episode)}
-                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-white text-xs font-black mt-1 active:scale-95 transition-transform"
-                    style={{ background: `linear-gradient(135deg, #ff4057, #b30d29)`, boxShadow: '0 10px 24px -12px rgba(220,20,60,.9)' }}>
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-2xl text-primary-foreground text-xs font-black mt-1 active:scale-95 transition-transform"
+                    style={{ background: ACCENT }}>
                     <Play size={13} fill="currentColor" /> {lang === 'en' ? 'Watch in app (Anime4up)' : 'مشاهدة داخل التطبيق (Anime4up)'}
                   </button>
                 )}
@@ -1443,7 +1417,7 @@ export default function VideoPlayer({
                   </a>
                 )}
                 {failure.kind !== 'none' && !onOpenSource && !officialUrl && onNotify && (
-                  <button onClick={() => onNotify(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-white text-xs font-bold mt-1" style={{ background: ACCENT }}>
+                  <button onClick={() => onNotify(episode)} className="flex items-center gap-2 px-4 py-2 rounded-xl text-primary-foreground text-xs font-bold mt-1" style={{ background: ACCENT }}>
                     <Bell size={13} /> {t('videoPlayer.notifyMe')}
                   </button>
                 )}
@@ -1493,23 +1467,9 @@ export default function VideoPlayer({
         )}
 
         {/* Seek ripple / subtitle toast / hold-speed badge / gesture feedback */}
+        <SeekRipple fx={seekFx} preview={seekPreview} />
+        <LevelMeter hud={gestureHud} icon={gestureHud?.kind === 'volume' ? (gestureHud.value === 0 ? VolumeX : Volume2) : Sun} />
         <AnimatePresence>
-          {seekFx && (
-            <motion.div
-              key={`${seekFx.side}-${seekFx.total}`}
-              initial={{ opacity: 0, scale: 0.72 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.9 }}
-              transition={{ type: 'spring', stiffness: 500, damping: 28 }}
-              className={`absolute top-1/2 -translate-y-1/2 z-20 ${seekFx.side === 'left' ? 'left-5' : 'right-5'} w-16 h-16 rounded-full bg-white/15 backdrop-blur-md border border-white/15 flex flex-col items-center justify-center text-white pointer-events-none shadow-[0_0_30px_rgba(220,20,60,.25)]`}
-            >
-              {seekPreview && (
-                <img src={seekPreview} alt="" className="absolute bottom-full mb-2 w-32 rounded-lg border border-white/20 object-cover shadow-xl" />
-              )}
-              <RotateCcw size={20} className={seekFx.side === 'right' ? '-scale-x-100' : ''} style={{ color: ACCENT }} />
-              <span className="text-[10px] font-black tabular-nums">{seekFx.total > 0 ? '+' : ''}{seekFx.total}s</span>
-            </motion.div>
-          )}
           {subToast && (
             <motion.div
               initial={{ opacity: 0, y: -10, scale: 0.96 }}
@@ -1529,26 +1489,6 @@ export default function VideoPlayer({
               <span className="text-[11px] font-black" dir="ltr">2x &gt;&gt;</span>
             </motion.div>
           )}
-          {gestureHud && gestureHud.kind === 'volume' && gestureHud.source === 'wheel' && (
-            <motion.div initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 8 }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-32 w-9 flex-col items-center justify-end gap-1.5 rounded-full border border-white/15 bg-black/70 px-1.5 py-2 text-white backdrop-blur pointer-events-none">
-              <span className="relative w-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-                <span className="absolute inset-x-0 bottom-0 rounded-full" style={{ height: `${Math.round(gestureHud.value * 100)}%`, background: ACCENT }} />
-              </span>
-              {gestureHud.value === 0 ? <VolumeX size={14} /> : <Volume2 size={14} />}
-              <span className="text-[9px] font-black tabular-nums">{Math.round(gestureHud.value * 100)}</span>
-            </motion.div>
-          )}
-          {gestureHud && !(gestureHud.kind === 'volume' && gestureHud.source === 'wheel') && (
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-              className="absolute top-5 left-1/2 -translate-x-1/2 z-20 flex items-center gap-2 px-3 py-2 rounded-full bg-black/70 backdrop-blur text-white pointer-events-none">
-              {gestureHud.kind === 'volume' ? (gestureHud.value === 0 ? <VolumeX size={16} /> : <Volume2 size={16} />) : <Sun size={16} />}
-              <span className="w-28 h-1.5 rounded-full bg-white/20 overflow-hidden">
-                <span className="block h-full rounded-full" style={{ width: `${Math.round(gestureHud.value * 100)}%`, background: ACCENT }} />
-              </span>
-              <span className="text-[11px] font-bold tabular-nums w-8 text-right">{Math.round(gestureHud.value * 100)}%</span>
-            </motion.div>
-          )}
         </AnimatePresence>
 
         {resumePrompt && !loadingVideo && !failure && (
@@ -1558,7 +1498,7 @@ export default function VideoPlayer({
               <p className="mt-1 text-[11px] text-white/55">{t('videoPlayer.resumeAt', { time: fmt(resumePrompt) })}</p>
               <div className="mt-3 flex gap-2">
                 <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.currentTime = resumePrompt; v.play().catch(() => {}); } setResumePrompt(null); }}
-                  className="h-10 flex-1 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                  className="h-10 flex-1 rounded-xl text-xs font-black text-primary-foreground" style={{ background: ACCENT }}>
                   {t('videoPlayer.resume')}
                 </button>
                 <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.currentTime = 0; v.play().catch(() => {}); } setResumePrompt(null); }}
@@ -1572,19 +1512,13 @@ export default function VideoPlayer({
 
         {autoplayMuted && playing && (
           <button type="button" onClick={() => { const v = videoRef.current; if (v) { v.muted = false; setMuted(false); } setAutoplayMuted(false); }}
-            className="absolute bottom-24 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-4 py-2 text-[11px] font-black text-white backdrop-blur">
+            className="absolute bottom-24 left-1/2 z-20 h-11 -translate-x-1/2 rounded-full bg-white px-5 text-[13px] font-black text-black shadow-xl transition-transform active:scale-95">
             {t('videoPlayer.unmute')}
           </button>
         )}
 
         {/* Big centre play when paused */}
-        {!playing && !loadingVideo && !failure && (
-          <button onClick={(e) => { e.stopPropagation(); togglePlay(); }} aria-label={t('videoPlayer.play')}
-            className="absolute inset-0 m-auto w-16 h-16 rounded-full flex items-center justify-center shadow-2xl z-10"
-            style={{ background: `${ACCENT}e6` }}>
-            <Play size={28} className="text-white translate-x-0.5" fill="currentColor" />
-          </button>
-        )}
+        <CenterPlay show={!playing && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} onClick={(e) => { e.stopPropagation(); togglePlay(); }} label={t('videoPlayer.play')} />
 
         {/* Skip intro / outro */}
         {(showSkipIntro || showSkipOutro) && !failure && autoNextCountdown === null && (
@@ -1594,7 +1528,7 @@ export default function VideoPlayer({
             else seek(skipAmount);
             touchUi();
           }}
-            className="absolute right-4 z-20 flex items-center gap-1.5 h-10 px-4 rounded-lg border border-white/25 bg-black/65 text-white text-[11px] font-black backdrop-blur-md transition-colors hover:bg-black/85"
+            className="absolute right-4 z-20 flex items-center gap-2 h-11 px-4 rounded-xl bg-white text-black text-[13px] font-black shadow-xl transition-transform duration-300 animate-in fade-in slide-in-from-right-6 hover:scale-[1.03] active:scale-95 motion-reduce:animate-none"
             style={{ bottom: immersive ? '94px' : '16%' }} dir={dir}>
             <SkipForward size={15} /> {showSkipOutro ? t('videoPlayer.skipEnding') : t('videoPlayer.skipOpening')}
           </button>
@@ -1606,18 +1540,11 @@ export default function VideoPlayer({
             <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
               className="absolute inset-0 z-30 flex items-center justify-center bg-black/70" dir={dir}>
               <div className="flex flex-col items-center gap-3 text-center px-6">
-                <div className="relative w-20 h-20">
-                  <svg viewBox="0 0 36 36" className="w-20 h-20 -rotate-90">
-                    <circle cx="18" cy="18" r="16" fill="none" stroke="rgba(255,255,255,0.15)" strokeWidth="2.5" />
-                    <circle cx="18" cy="18" r="16" fill="none" stroke={ACCENT} strokeWidth="2.5" strokeLinecap="round"
-                      strokeDasharray={`${(autoNextCountdown / AUTO_NEXT_SEC) * 100.5} 100.5`} style={{ transition: 'stroke-dasharray 1s linear' }} />
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center text-white text-2xl font-black">{autoNextCountdown}</span>
-                </div>
+                <CountdownRing left={autoNextCountdown} total={AUTO_NEXT_SEC} />
                 <p className="text-white text-sm font-bold">{t('videoPlayer.nextEpisodeStartsAuto', { n: nextEp })}</p>
                 <div className="flex gap-2">
                   <button onClick={() => setAutoNextCountdown(null)} className="px-4 h-9 rounded-xl bg-white/10 text-white text-xs font-bold">{t('videoPlayer.cancel')}</button>
-                  <button onClick={() => { setAutoNextCountdown(null); if (nextEp != null) changeEpisode(nextEp); }} className="px-4 h-9 rounded-xl text-white text-xs font-bold" style={{ background: ACCENT }}>{t('videoPlayer.playNow')}</button>
+                  <button onClick={() => { setAutoNextCountdown(null); if (nextEp != null) changeEpisode(nextEp); }} className="px-4 h-9 rounded-xl text-primary-foreground text-xs font-bold" style={{ background: ACCENT }}>{t('videoPlayer.playNow')}</button>
                 </div>
               </div>
             </motion.div>
@@ -1626,29 +1553,13 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`px-3 sm:px-6 pt-2 pb-3 transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/65 to-transparent transition-opacity duration-300 ${hudVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'}` : 'bg-black'}`}>
-        {/* progress with OP / episode / ED markers */}
-        <div className="relative">
-          {duration > 300 && (
-            <div className="relative mx-1 h-3 select-none text-[7.5px] font-black uppercase tracking-[0.12em] text-white/45 sm:text-[8.5px]" aria-hidden="true">
-              <span className="absolute -translate-x-1/2" style={{ left: `${opPct}%` }}>OP</span>
-              <span className="absolute left-1/2 -translate-x-1/2">{lang === 'ar' ? 'الحلقة' : 'EPISODE'}</span>
-              <span className="absolute -translate-x-1/2" style={{ left: `${edPct}%` }}>ED</span>
-            </div>
-          )}
-          <div className="h-5 flex items-center cursor-pointer touch-none group" onPointerDown={onBarDown} role="slider" aria-label={t('videoPlayer.progress')}
-            aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(currentTime)}>
-            <div className="relative w-full h-[3px] rounded-full bg-white/20 transition-all duration-200 group-hover:h-[5px]">
-              <div className="absolute inset-y-0 left-0 rounded-full bg-white/30 transition-[width] duration-150" style={{ width: `${bufferedPct}%` }} />
-              <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: PLAYER_PROGRESS }} />
-              <div className="absolute top-1/2 w-3 h-3 -mt-1.5 -ml-1.5 rounded-full bg-white shadow-lg transition-transform duration-150 group-hover:scale-125" style={{ left: `${progress}%`, boxShadow: `0 0 0 3px ${PLAYER_PURPLE}66` }} />
-            </div>
-          </div>
-        </div>
+      <div className={`px-3 sm:px-6 pt-2 pb-3 transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/50 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
+        <SeekBar now={currentTime} total={duration} buffered={bufferedPct} format={fmt} label={t('videoPlayer.progress')}
+          onStart={touchUi} onSeek={(value) => { const v = videoRef.current; if (!v?.duration) return; v.currentTime = value; setCurrentTime(value); touchUi(); }} />
 
         <div className="flex items-center gap-1 sm:gap-2.5">
           <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
-            {playing ? <Pause size={23} className="text-white" fill="currentColor" /> : <Play size={23} className="text-white" fill="currentColor" />}
+            <PlayPauseIcon playing={playing} size={25} />
           </IconBtn>
           <IconBtn onTouch={touchUi} onClick={() => seekWithFx(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
             <span className="relative inline-flex items-center justify-center">
@@ -1669,7 +1580,7 @@ export default function VideoPlayer({
             </IconBtn>
             <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume}
               onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
-              className="hidden sm:block w-20 md:w-24 h-1.5 cursor-pointer" style={{ accentColor: PLAYER_PURPLE }} />
+              className="hidden sm:block w-20 md:w-24 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
           </div>
 
           <span className="flex-shrink-0 text-[10px] sm:text-[12px] font-bold text-white/85 tabular-nums" dir="ltr">
@@ -1791,7 +1702,7 @@ export default function VideoPlayer({
             <div className="flex items-center justify-between gap-1 px-1 pb-1">
               {SPEEDS.map(sp => (
                 <button key={sp} onClick={() => { setPlaybackSpeed(sp); setContextMenu(null); }}
-                  className={`h-7 flex-1 rounded-lg text-[10px] font-black ${speed === sp ? 'text-white' : 'text-white/50 hover:bg-white/[0.07]'}`}
+                  className={`h-7 flex-1 rounded-lg text-[10px] font-black ${speed === sp ? 'text-primary-foreground' : 'text-white/50 hover:bg-white/[0.07]'}`}
                   style={speed === sp ? { background: ACCENT } : {}}>
                   {sp}x
                 </button>
@@ -1832,7 +1743,7 @@ export default function VideoPlayer({
             <button type="button" aria-label={t('videoPlayer.close')} className="absolute inset-0" onClick={() => setPanel(null)} />
             <motion.div initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-[#0d0b14]/95 shadow-2xl backdrop-blur-xl">
+              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-[#121214] shadow-2xl">
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-black text-white">{t('videoPlayer.episodesList')}</p>
@@ -1850,7 +1761,7 @@ export default function VideoPlayer({
                   return (
                     <button key={n} type="button" onClick={() => { changeEpisode(n); setPanel(null); }}
                       title={title || undefined}
-                      className={`flex h-10 items-center justify-center rounded-lg border text-[11px] font-black tabular-nums transition-colors ${active ? 'border-transparent text-white' : 'border-white/[0.07] bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white'}`}
+                      className={`flex h-10 items-center justify-center rounded-lg border text-[11px] font-black tabular-nums transition-colors ${active ? 'border-transparent text-primary-foreground' : 'border-white/[0.07] bg-white/[0.03] text-white/60 hover:border-white/20 hover:text-white'}`}
                       style={active ? { background: ACCENT } : undefined}>
                       {n}
                     </button>
@@ -1865,9 +1776,9 @@ export default function VideoPlayer({
       {/* ── Settings panel ── */}
       <AnimatePresence>
         {panel === 'settings' && (
-          <motion.div initial={{ opacity: 0, y: 14, scale: 0.985 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-[#0a090f]/95 backdrop-blur-2xl px-4 py-4 sm:p-5`} dir={dir}
+          <motion.div initial={{ opacity: 0, x: 48 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 48 }}
+            transition={PANEL_SPRING}
+            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-[#121214] px-4 py-4 sm:p-5`} dir={dir}
             onClick={e => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">
@@ -1886,7 +1797,7 @@ export default function VideoPlayer({
             <div className="flex gap-1 mb-4 bg-white/5 rounded-xl p-1">
               {[['play', t('videoPlayer.tabPlay'), FastForward], ['subs', t('videoPlayer.tabSubs'), Subtitles], ['audio', t('videoPlayer.tabAudio'), Volume2], ...(local ? [] : [['source', t('videoPlayer.tabSource'), FolderOpen]])].map(([k, l, I]) => (
                 <button key={k} onClick={() => setSettingsTab(k)}
-                  className={`flex-1 flex items-center justify-center gap-1 h-8 rounded-lg text-[11px] font-bold transition-all active:scale-95 ${settingsTab === k ? 'text-white shadow-sm' : 'text-white/50 hover:text-white/80'}`}
+                  className={`flex-1 flex items-center justify-center gap-1 h-8 rounded-lg text-[11px] font-bold transition-all active:scale-95 ${settingsTab === k ? 'text-primary-foreground shadow-sm' : 'text-white/50 hover:text-white/80'}`}
                   style={settingsTab === k ? { background: ACCENT } : {}}>
                   <I size={12} /> {l}
                 </button>
@@ -1896,14 +1807,14 @@ export default function VideoPlayer({
             {settingsTab === 'play' && (
               <div className="space-y-4">
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.speed')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.speed')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SPEEDS.map(sp => <Chip key={sp} active={speed === sp} onClick={() => setPlaybackSpeed(sp)}>{sp}x</Chip>)}
                   </div>
                 </div>
                 {qualities.length > 1 && (
                   <div>
-                    <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.quality')}</p>
+                    <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.quality')}</p>
                     <div className="flex flex-wrap gap-1.5">
                       {qualities.map(q => {
                         const on = String(quality) === String(q.id === -1 ? 'auto' : q.id);
@@ -1928,7 +1839,7 @@ export default function VideoPlayer({
                   <Toggle on={skipOutroOn} onChange={v => { setSkipOutroOn(v); setPref('zord_skip_outro', v); }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.skipIntroAmount', { n: skipAmount })}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.skipIntroAmount', { n: skipAmount })}</p>
                   <input type="range" min={30} max={150} step={5} value={skipAmount}
                     onChange={e => { const v = Number(e.target.value); setSkipAmount(v); setPref('zord_skip_amount', v); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
@@ -1946,7 +1857,7 @@ export default function VideoPlayer({
                   )}
                 </div>
 <div className="pt-3 border-t border-white/10">
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.keyboardShortcuts')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.keyboardShortcuts')}</p>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-[10.5px]">
                     {[['Space', t('videoPlayer.shortcutPlayPause')], ['← →', t('videoPlayer.shortcutSeek10')], ['↑ ↓', t('videoPlayer.volume')], ['F', t('videoPlayer.fullscreen')], ['M', t('videoPlayer.shortcutMute')], ['T', t('videoPlayer.theaterMode')], ['P', t('videoPlayer.pip')]].map(([k, l]) => (
                       <div key={k} className="flex items-center justify-between gap-2">
@@ -1962,16 +1873,16 @@ export default function VideoPlayer({
             {settingsTab === 'subs' && (
               <div className="space-y-4">
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleFile')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.subtitleFile')}</p>
                   <div className="flex flex-col gap-1.5">
-                    <button onClick={() => applySub('off')} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === 'off' ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === 'off' ? { background: ACCENT } : {}}>{t('videoPlayer.noSubtitle')}</button>
+                    <button onClick={() => applySub('off')} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === 'off' ? 'text-primary-foreground' : 'bg-white/10 text-white/60'}`} style={activeSub === 'off' ? { background: ACCENT } : {}}>{t('videoPlayer.noSubtitle')}</button>
                     {subs.map(s => (
                       <button key={s.id} onClick={() => applySub(s.id)} dir="auto"
-                        className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold truncate ${currentSub?.id === s.id ? 'text-white' : 'bg-white/10 text-white/60'}`}
+                        className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold truncate ${currentSub?.id === s.id ? 'text-primary-foreground' : 'bg-white/10 text-white/60'}`}
                         style={currentSub?.id === s.id ? { background: ACCENT } : {}}>{s.label}</button>
                     ))}
                     {hlsSubs.map(s => (
-                      <button key={s.id} onClick={() => applySub(s.id)} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === s.id ? 'text-white' : 'bg-white/10 text-white/60'}`} style={activeSub === s.id ? { background: ACCENT } : {}}>{s.label} {t('videoPlayer.fromStream')}</button>
+                      <button key={s.id} onClick={() => applySub(s.id)} className={`text-right px-3 h-8 rounded-lg text-[11px] font-bold ${activeSub === s.id ? 'text-primary-foreground' : 'bg-white/10 text-white/60'}`} style={activeSub === s.id ? { background: ACCENT } : {}}>{s.label} {t('videoPlayer.fromStream')}</button>
                     ))}
                   </div>
                   <label className="mt-2 flex items-center justify-center gap-2 w-full py-2 rounded-lg bg-white/10 text-white text-[11px] font-bold cursor-pointer">
@@ -1981,7 +1892,7 @@ export default function VideoPlayer({
                   </label>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleStyle')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.subtitleStyle')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {SUB_STYLES.map((style) => (
                       <Chip key={style} active={subStyle === style} onClick={() => {
@@ -2006,7 +1917,7 @@ export default function VideoPlayer({
                   <p className="mt-1 text-[9.5px] leading-relaxed text-white/30">{t('videoPlayer.styleHint')}</p>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleFont')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.subtitleFont')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {[
                       ['tajawal', lang === 'ar' ? 'طجوال (واضح)' : 'Tajawal (clear)'],
@@ -2020,25 +1931,25 @@ export default function VideoPlayer({
                   </div>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.fontSize')}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.fontSize')}</p>
                   <div className="flex flex-wrap gap-1.5">
                     {Object.keys(SUB_SIZES).map(sz => <Chip key={sz} active={subSize === sz} onClick={() => { setSubSize(sz); setPref('zord_sub_size', sz); }}>{subSizeLabel(sz, lang)}</Chip>)}
                   </div>
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.bgOpacity', { pct: Math.round(subBg * 100) })}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.bgOpacity', { pct: Math.round(subBg * 100) })}</p>
                   <input type="range" min={0} max={1} step={0.05} value={subBg}
                     onChange={e => { const v = Number(e.target.value); setSubBg(v); setPref('zord_sub_bg_opacity', v); setPref('zord_sub_bg', v > 0); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.bottomOffset', { pct: subOffset })}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.bottomOffset', { pct: subOffset })}</p>
                   <input type="range" min={0} max={40} step={1} value={subOffset}
                     onChange={e => { const v = Number(e.target.value); setSubOffset(v); setPref('zord_sub_offset', v); }}
                     className="w-full" style={{ accentColor: ACCENT }} />
                 </div>
                 <div>
-                  <p className="text-white/50 text-[11px] font-bold mb-1.5">{t('videoPlayer.subtitleSync', { sign: subDelay > 0 ? '+' : '', ms: subDelay })}</p>
+                  <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.subtitleSync', { sign: subDelay > 0 ? '+' : '', ms: subDelay })}</p>
                   <div className="flex items-center gap-1.5" dir="ltr">
                     {[-500, -100, 100, 500].map(d => (
                       <button key={d} onClick={() => setSubDelay(x => x + d)} className="flex-1 h-8 rounded-lg bg-white/10 text-white/80 text-[11px] font-bold">{d > 0 ? '+' : ''}{d}</button>
@@ -2054,7 +1965,7 @@ export default function VideoPlayer({
               <div className="space-y-2">
                 {audioTracks.length > 1 ? audioTracks.map(tr => (
                   <button key={tr.id} onClick={() => setAudio(tr.id)} dir="auto"
-                    className={`w-full text-right px-3 h-9 rounded-lg text-xs font-bold ${tr.active ? 'text-white' : 'bg-white/10 text-white/60'}`}
+                    className={`w-full text-right px-3 h-9 rounded-lg text-xs font-bold ${tr.active ? 'text-primary-foreground' : 'bg-white/10 text-white/60'}`}
                     style={tr.active ? { background: ACCENT } : {}}>{tr.label}{tr.lang ? ` (${tr.lang})` : ''}</button>
                 )) : (
                   <p className="text-white/45 text-xs leading-relaxed">{t('videoPlayer.singleAudioTrack')}</p>
@@ -2071,7 +1982,7 @@ export default function VideoPlayer({
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
                 <input value={subDraft.en} onChange={e => setSubDraft(d => ({ ...d, en: e.target.value }))} dir="ltr" placeholder={t('videoPlayer.enSubPlaceholder')}
                   className="w-full bg-white/5 border border-white/10 rounded-lg px-3 py-2 text-[11px] text-white placeholder:text-white/25 outline-none" />
-                <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-white text-[11px] font-bold" style={{ background: ACCENT }}>{t('videoPlayer.saveAndPlay')}</button>
+                <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-primary-foreground text-[11px] font-bold" style={{ background: ACCENT }}>{t('videoPlayer.saveAndPlay')}</button>
               </div>
             )}
           </motion.div>
@@ -2079,5 +1990,6 @@ export default function VideoPlayer({
       </AnimatePresence>
 
     </div>
+    </MotionConfig>
   );
 }

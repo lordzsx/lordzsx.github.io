@@ -172,7 +172,7 @@ export function EpisodeSheet({ open, title, closeLabel, dir, onClose, children }
   }, [open, onClose]);
   if (!open) return null;
   return createPortal(
-    <div className="fixed inset-0 z-[125] flex items-end" dir={dir} data-zord-overlay role="dialog" aria-modal="true" aria-label={title}>
+    <div className="fixed inset-0 z-[190] flex items-end" dir={dir} data-zord-overlay role="dialog" aria-modal="true" aria-label={title}>
       <button type="button" tabIndex={-1} aria-label={closeLabel} onClick={onClose} className="absolute inset-0 bg-black/70" />
       <div className="relative max-h-[82dvh] w-full overflow-y-auto rounded-t-3xl border-t border-border bg-card p-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] text-foreground duration-200 animate-in slide-in-from-bottom motion-reduce:animate-none">
         <div className="mb-3 flex items-center justify-between">
@@ -182,6 +182,7 @@ export function EpisodeSheet({ open, title, closeLabel, dir, onClose, children }
         {children}
       </div>
     </div>,
-    document.body,
+    // The player shows this list too: stay visible above it, also in full screen.
+    document.fullscreenElement || document.body,
   );
 }

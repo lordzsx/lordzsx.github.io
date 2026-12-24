@@ -7,14 +7,14 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
   Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Gauge, Languages, Link2,
-  List, Loader2, Lock, Maximize, Maximize2, Minimize, Pause, PictureInPicture2, Play,
-  RectangleHorizontal, RotateCcw, RotateCw, Search, Settings, SkipForward, SlidersHorizontal, Sparkles,
-  Sun, TriangleAlert, Unlock, Volume2, X, BookOpen, ExternalLink,
+  List, Loader2, Lock, Maximize, Maximize2, Minimize, PictureInPicture2,
+  RectangleHorizontal, RotateCcw, RotateCw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
+  Sun, TriangleAlert, Unlock, Volume2, VolumeX, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -25,6 +25,10 @@ import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
 import EpisodeList from './work/EpisodeList';
 import SpatialSignOverlay from './player/SpatialSignOverlay';
+import {
+  PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, CenterPlay, ControlButton, CountdownRing, LevelMeter,
+  PlayPauseIcon, PlayerLoader, SeekBar, SeekRipple,
+} from './player/PlayerChrome';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
 import { translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
 import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
@@ -40,9 +44,7 @@ import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
 
-const ACCENT = '#DC143C';
-const PLAYER_PURPLE = '#8b5cf6';
-const PLAYER_PROGRESS = 'linear-gradient(90deg, #8b5cf6, #a78bfa)';
+const ACCENT = PLAYER_ACCENT;
 const SUB_SIZE_PX = { sm: 17, md: 23, lg: 30, xl: 37 };
 const SUB_FONTS = {
   tajawal: "Tajawal, Cairo, 'Noto Sans Arabic', sans-serif",
@@ -118,16 +120,16 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
         : `fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/95 via-black/70 to-transparent transition-opacity duration-300 ${chromeHidden ? 'pointer-events-none opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/80 to-transparent pb-8 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${chromeHidden ? 'pointer-events-none -translate-y-3 opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`
           : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {!embedded && (onBack ? (
-          <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
+          <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition-colors active:scale-95 hover:bg-white/15">
             {(forceLtr ? false : dir === 'rtl') ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
           </button>
         ) : (
           <button onClick={onClose} aria-label={t('smartSource.close')}
-            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#8b5cf6]/60 bg-[#8b5cf6]/20 px-2.5 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
+            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-white transition-colors hover:bg-white/20 active:scale-95">
             <X size={17} />
             <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
           </button>
@@ -136,18 +138,18 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
           <button type="button" onClick={() => setTitleOpen((open) => !open)} className="block max-w-full text-start" aria-expanded={titleOpen}>
             <p className={`font-black text-white ${titleOpen ? 'whitespace-normal break-words' : 'truncate'} ${overlay ? 'text-[15px] sm:text-lg' : 'text-sm'}`}>{title}</p>
           </button>
-          <p className={`truncate font-bold text-white/45 ${overlay ? 'text-[10.5px] sm:text-xs' : 'text-[10px]'}`}>{subtitle}</p>
+          <p className={`truncate font-bold text-white/65 ${overlay ? 'text-xs' : 'text-[10px]'}`}>{subtitle}</p>
         </div>
         {!embedded && onMini ? (
           <button type="button" onClick={onMini} aria-label={t('miniScreen.open')} title={t('miniScreen.open')}
-            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full border border-white/15 bg-black/45 text-white backdrop-blur-md active:scale-95 hover:bg-white/15">
+            className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition-colors active:scale-95 hover:bg-white/15">
             <Maximize2 size={16} />
           </button>
         ) : null}
         {!embedded && extra}
         {!embedded && !locked && onBack && onClose && (
           <button onClick={onClose} aria-label={t('smartSource.close')}
-            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-xl border border-[#8b5cf6]/60 bg-[#8b5cf6]/20 px-2.5 text-[#ddd6fe] shadow-[0_0_22px_-8px_rgba(139,92,246,.9)] backdrop-blur-md transition-colors hover:bg-[#8b5cf6]/35 hover:text-white active:scale-95">
+            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-white transition-colors hover:bg-white/20 active:scale-95">
             <X size={17} />
             <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
           </button>
@@ -179,9 +181,9 @@ function SeekBadge({ forward, seconds }) {
 
 function SettingsSection({ icon: Icon, label, children }) {
   return (
-    <section className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-3">
-      <p className="mb-2 flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-[0.16em] text-white/35">
-        <Icon size={12} /> {label}
+    <section className="border-b border-white/[0.08] pb-4 last:border-0">
+      <p className="mb-2.5 flex items-center gap-2 text-[12.5px] font-bold text-white/75">
+        <Icon size={15} className="text-white/50" /> {label}
       </p>
       <div className="flex flex-wrap gap-1.5">{children}</div>
     </section>
@@ -193,8 +195,8 @@ function SettingsChip({ active = false, className = '', children, ...props }) {
     <button
       type="button"
       {...props}
-      className={`h-8 rounded-full px-3 text-[10.5px] font-black transition-colors ${active ? 'text-white' : 'bg-white/[0.055] text-white/55 hover:bg-white/10 hover:text-white'} ${className}`}
-      style={active ? { background: PLAYER_PURPLE } : undefined}
+      className={`h-9 rounded-xl px-3.5 text-[12px] font-bold transition-[color,background-color,transform] active:scale-95 ${active ? 'text-primary-foreground' : 'bg-white/[0.08] text-white/75 hover:bg-white/15 hover:text-white'} ${className}`}
+      style={active ? { background: ACCENT } : undefined}
     >
       {children}
     </button>
@@ -206,8 +208,8 @@ function SettingsToggle({ checked, onChange, label }) {
     <button type="button" onClick={() => onChange(!checked)} role="switch" aria-checked={checked}
       className="flex w-full items-center justify-between gap-3 rounded-xl px-1 py-2 text-start">
       <span className="text-[12px] font-bold text-white/75">{label}</span>
-      <span className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-[#8b5cf6]' : 'bg-white/15'}`}>
-        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-all ${checked ? 'left-6' : 'left-1'}`} />
+      <span className={`relative h-6 w-11 flex-shrink-0 rounded-full transition-colors ${checked ? 'bg-primary' : 'bg-white/15'}`}>
+        <span className={`absolute top-1 h-4 w-4 rounded-full bg-white shadow-sm transition-[left] duration-200 ${checked ? 'left-6' : 'left-1'}`} />
       </span>
     </button>
   );
@@ -1349,7 +1351,6 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
           ? (lang === 'ar' ? 'تعذرت ترجمة الشاشة' : 'Screen translation failed')
           : (lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen');
 
-  const progress = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
   const chromeHidden = !loading && !error && !hud && !panel;
@@ -1402,8 +1403,6 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const episodeSubtitle = episodeNumber != null
     ? (episodeLabel || t('smartSource.playerInAppSubtitle'))
     : t('smartSource.playerInAppSubtitle');
-  const opPct = total > 0 ? Math.max(2, Math.min(98, (opStart / total) * 100)) : 10;
-  const edPct = total > 0 ? Math.max(2, Math.min(98, (edStart / total) * 100)) : 90;
 
   return (
     <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
@@ -1421,6 +1420,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
         </div>
       )} locked
       overlay chromeHidden={chromeHidden || locked}>
+      <MotionConfig reducedMotion="user">
       <div className={`relative flex flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${panel === 'settings' ? 'sm:pr-[360px]' : panel === 'episodes' ? 'sm:pr-[390px]' : ''}`}>
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
@@ -1439,7 +1439,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 setError(''); setLoading(true);
                 if (onRetry) onRetry(ref.current?.currentTime || 0); else setReloadKey((k) => k + 1);
               }}
-                className="h-9 px-4 rounded-xl text-white text-xs font-black" style={{ background: ACCENT }}>
+                className="h-9 px-4 rounded-xl text-primary-foreground text-xs font-black" style={{ background: ACCENT }}>
                 {t('smartSource.retry')}
               </button>
               {onServerFailed && (
@@ -1458,20 +1458,21 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
           </div>
         ) : (
           <>
+            {/* Embedded and windowed, the side panel sits in the padding beside this box, so the box must not clip it. */}
             <div
               ref={playerRef}
               data-sub-size={subSize}
               data-sub-style={subStyle}
               style={{ '--zord-sub-color': subColor, '--zord-sub-bg': subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent' }}
               dir="ltr"
-              className={`relative flex h-full w-full items-center justify-center overflow-hidden bg-black ${theater ? 'sm:px-0' : ''}`}
+              className={`relative flex h-full w-full items-center justify-center bg-black ${embedded && !fullscreen ? 'sm:overflow-visible' : ''} overflow-hidden ${theater ? 'sm:px-0' : ''}`}
               onPointerMove={() => bumpHud()}
               onWheel={onWheel}
             >
               {ambient && (
                 <>
-                  <div aria-hidden="true" className="pointer-events-none absolute -inset-10 z-0 scale-110 bg-[radial-gradient(circle_at_center,rgba(139,92,246,.55),rgba(220,20,60,.18)_45%,transparent_72%)] blur-3xl" />
-                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] ring-1 ring-inset ring-violet-400/20 shadow-[inset_0_0_120px_rgba(139,92,246,.18)]" />
+                  <div aria-hidden="true" className="pointer-events-none absolute -inset-10 z-0 scale-110 bg-[radial-gradient(circle_at_center,hsl(var(--primary)/.35),transparent_70%)] blur-3xl" />
+                  <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-[1] shadow-[inset_0_0_120px_hsl(var(--primary)/.14)]" />
                 </>
               )}
               {(media?.poster || media?.imageUrl) && (
@@ -1562,23 +1563,15 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 />
               )}
 
-              {gestureHud && (
-                <div className={`pointer-events-none absolute top-1/2 z-30 flex -translate-y-1/2 flex-col items-center gap-1.5 ${gestureHud.side === 'left' ? 'left-3' : 'right-3'}`}>
-                  <div className="flex h-24 w-7 items-end justify-center overflow-hidden rounded-full border border-white/15 bg-black/55 backdrop-blur-md">
-                    <div className="w-full rounded-full bg-[#8b5cf6]" style={{ height: `${Math.round(gestureHud.value * 100)}%` }} />
-                  </div>
-                  <span className="text-[9px] font-black tabular-nums text-white">{gestureHud.label ?? Math.round(gestureHud.value * 100)}%</span>
-                  {gestureHud.icon === 'brightness' ? <Sun size={13} className="text-[#c4b5fd]" /> : <Volume2 size={13} className="text-[#c4b5fd]" />}
-                </div>
-              )}
+              <LevelMeter hud={gestureHud} icon={gestureHud?.icon === 'brightness' ? Sun : Volume2} />
               {holdSpeed && (
-                <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full border border-white/15 bg-black/60 px-3 py-1.5 text-[11px] font-black text-white backdrop-blur-md">
-                  2x <span className="text-[#c4b5fd]">&gt;&gt;</span>
+                <div className="pointer-events-none absolute left-1/2 top-4 z-30 -translate-x-1/2 rounded-full bg-black/75 px-3.5 py-2 text-[13px] font-black text-white duration-150 animate-in fade-in zoom-in-90">
+                  2x <span className="text-primary">&gt;&gt;</span>
                 </div>
               )}
               {osd && (
-                <div className="pointer-events-none absolute right-4 top-16 z-40 flex items-center gap-2 rounded-full border border-white/10 bg-black/70 px-3 py-1.5 text-[10px] font-black text-white backdrop-blur-md">
-                  {osd.icon === 'captions' ? <Captions size={13} style={{ color: PLAYER_PURPLE }} /> : osd.icon === 'volume' ? <Volume2 size={13} style={{ color: PLAYER_PURPLE }} /> : osd.icon === 'display' ? <RectangleHorizontal size={13} style={{ color: PLAYER_PURPLE }} /> : <SkipForward size={13} style={{ color: PLAYER_PURPLE }} />}
+                <div className="pointer-events-none absolute right-4 top-16 z-40 flex items-center gap-2 rounded-full bg-black/75 px-3.5 py-2 text-[12px] font-bold text-white duration-200 animate-in fade-in slide-in-from-top-2">
+                  {osd.icon === 'captions' ? <Captions size={13} style={{ color: ACCENT }} /> : osd.icon === 'volume' ? <Volume2 size={13} style={{ color: ACCENT }} /> : osd.icon === 'display' ? <RectangleHorizontal size={13} style={{ color: ACCENT }} /> : <SkipForward size={13} style={{ color: ACCENT }} />}
                   {osd.text}
                 </div>
               )}
@@ -1596,48 +1589,16 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 </div>
               )}
 
-              <AnimatePresence>
-                {seekFx && (
-                  <motion.div
-                    key={`${seekFx.side}-${seekFx.total}`}
-                    initial={{ opacity: 0, scale: 0.55, x: seekFx.side === 'left' ? -18 : 18 }}
-                    animate={{ opacity: 1, scale: 1, x: 0 }}
-                    exit={{ opacity: 0, scale: 1.18 }}
-                    transition={{ type: 'spring', stiffness: 520, damping: 25 }}
-                    className={`pointer-events-none absolute top-1/2 z-[15] flex h-16 w-16 -translate-y-1/2 flex-col items-center justify-center rounded-full border border-white/15 bg-black/55 text-white shadow-[0_0_30px_rgba(220,20,60,.25)] backdrop-blur-md ${seekFx.side === 'left' ? 'left-5' : 'right-5'}`}
-                  >
-                    <span className="text-[10px] font-black tabular-nums">
-                      {seekFx.total > 0 ? '+' : ''}{seekFx.total}s
-                    </span>
-                    {seekFx.side === 'left' ? <RotateCcw size={18} style={{ color: ACCENT }} /> : <RotateCw size={18} style={{ color: ACCENT }} />}
-                  </motion.div>
-                )}
-              </AnimatePresence>
+              <SeekRipple fx={seekFx} />
 
               {autoplayMuted && !loading && !paused && (
                 <button type="button" onClick={() => { const el = ref.current; if (el) { el.muted = false; setMuted(false); } setAutoplayMuted(false); }}
-                  className="absolute bottom-24 left-1/2 z-30 -translate-x-1/2 rounded-full border border-white/20 bg-black/75 px-4 py-2 text-[11px] font-black text-white backdrop-blur">
+                  className="absolute bottom-28 left-1/2 z-30 h-11 -translate-x-1/2 rounded-full bg-white px-5 text-[13px] font-black text-black shadow-xl transition-transform active:scale-95">
                   {t('videoPlayer.unmute')}
                 </button>
               )}
 
-              <AnimatePresence>
-                {!loading && paused && !locked && hud && !panel && (
-                  <motion.button
-                    type="button"
-                    initial={{ opacity: 0, scale: 0.72 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.82 }}
-                    transition={{ type: 'spring', stiffness: 440, damping: 26 }}
-                    whileTap={{ scale: 0.9 }}
-                    onClick={togglePlay}
-                    aria-label={t('smartSource.tapToPlay')}
-                    className="absolute inset-0 z-[12] m-auto flex h-[72px] w-[72px] items-center justify-center text-[#8b5cf6] drop-shadow-[0_0_24px_rgba(139,92,246,.55)]"
-                  >
-                    <Play size={58} fill="currentColor" className="translate-x-1" />
-                  </motion.button>
-                )}
-              </AnimatePresence>
+              <CenterPlay show={!loading && paused && !buffering && !locked && hud && !panel && !endCard} onClick={togglePlay} label={t('smartSource.tapToPlay')} />
 
               <AnimatePresence>
                 {hud && !loading && !locked && (
@@ -1645,141 +1606,95 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
                     exit={{ opacity: 0 }}
-                    transition={{ duration: 0.22 }}
+                    transition={HUD_EASE}
                     className="pointer-events-none absolute inset-0 z-[20]"
                   >
-                    <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black via-black/65 to-transparent" />
-                    <div
-                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-[max(10px,env(safe-area-inset-bottom))] pt-16 sm:px-6 sm:pb-5"
+                    <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                    <motion.div
+                      initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: 16 }} transition={HUD_EASE}
+                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-5 sm:pb-3"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <div className="relative mb-1">
-                        {total > 300 && (
-                          <div className="relative mx-1 h-3 select-none text-[7.5px] font-black uppercase tracking-[0.12em] text-white/45 sm:text-[8.5px]" aria-hidden="true">
-                            <span className="absolute -translate-x-1/2" style={{ left: `${opPct}%` }}>OP</span>
-                            <span className="absolute left-1/2 -translate-x-1/2">{lang === 'ar' ? 'الحلقة' : 'EPISODE'}</span>
-                            <span className="absolute -translate-x-1/2" style={{ left: `${edPct}%` }}>ED</span>
-                          </div>
-                        )}
-                        {/* On a phone the clock sits above the bar: in the button row it
-                            pushed the fullscreen button past the screen edge. */}
-                        <div className="px-1 text-left text-[11px] font-bold tabular-nums text-white/80 sm:hidden" dir="ltr">
-                          {formatClock(now)}<span className="mx-1 text-white/30">/</span>{formatClock(total)}
-                        </div>
-                        <div className="relative flex h-5 items-center">
-                          <div className="relative h-[3px] w-full rounded-full bg-white/20">
-                            <div className="absolute inset-y-0 left-0 rounded-full bg-white/25 transition-[width] duration-150" style={{ width: `${Math.max(progress, buffered)}%` }} />
-                            <div className="absolute inset-y-0 left-0 rounded-full transition-[width] duration-100" style={{ width: `${progress}%`, background: PLAYER_PROGRESS }} />
-                            <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#c4b5fd] shadow-lg" style={{ left: `${progress}%`, boxShadow: '0 0 0 3px rgba(139,92,246,.35)' }} />
-                          </div>
-                          <input
-                            type="range"
-                            min={0}
-                            max={Math.max(1, total)}
-                            step={0.1}
-                            value={Math.min(now, Math.max(1, total))}
-                            onChange={(e) => seekTo(Number(e.target.value))}
-                            onPointerDown={() => bumpHud(true)}
-                            aria-label={t('videoPlayer.progress')}
-                            aria-valuetext={`${formatClock(now)} / ${formatClock(total)}`}
-                            className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
-                          />
-                        </div>
+                      {/* On a phone the clock sits above the bar: in the button row it
+                          pushed the fullscreen button past the screen edge. */}
+                      <div className="px-1 text-left text-[12px] font-bold tabular-nums text-white sm:hidden" dir="ltr">
+                        {formatClock(now)} <span className="text-white/60">/ {formatClock(total)}</span>
                       </div>
+                      <SeekBar now={now} total={total} buffered={buffered} format={formatClock} label={t('videoPlayer.progress')}
+                        marks={skipTimes.source ? [skipTimes.op && opStart, skipTimes.op && opEnd, skipTimes.ed && edStart].filter(Boolean) : []}
+                        onSeek={seekTo} onStart={() => bumpHud(true)} />
 
-                      <div className="flex items-center gap-1 sm:gap-2">
-                        <button type="button" onClick={togglePlay} aria-label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')}
-                          className="flex h-10 w-10 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-12 sm:w-12">
-                          {paused ? <Play size={34} fill="currentColor" className="translate-x-0.5" /> : <Pause size={34} fill="currentColor" />}
-                        </button>
-                        <button type="button" onClick={() => seekBy(-10)} aria-label={t('videoPlayer.seekBack10')}
-                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-10 sm:w-10">
-                          <SeekBadge forward={false} seconds={10} />
-                        </button>
-                        <button type="button" onClick={() => seekBy(10)} aria-label={t('videoPlayer.seekFwd10')}
-                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center text-[#8b5cf6] transition-transform hover:opacity-80 active:scale-95 sm:h-10 sm:w-10">
-                          <SeekBadge forward seconds={10} />
-                        </button>
-
-                        <span className="ms-1 hidden flex-shrink-0 font-bold tabular-nums text-white/80 sm:inline sm:text-[13px]" dir="ltr">
-                          {formatClock(now)}<span className="mx-1 text-white/30">/</span>{formatClock(total)}
+                      <div className="flex items-center gap-0.5 sm:gap-1">
+                        <ControlButton label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')} onClick={togglePlay} className="!h-11 !min-w-11">
+                          <PlayPauseIcon playing={!paused} size={26} />
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.seekBack10')} onClick={() => seekBy(-10)}><SeekBadge forward={false} seconds={10} /></ControlButton>
+                        <ControlButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}><SeekBadge forward seconds={10} /></ControlButton>
+                        <div className="group/vol hidden items-center sm:flex">
+                          <ControlButton label={t('videoPlayer.volume')} onClick={toggleMute}>
+                            {muted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
+                          </ControlButton>
+                          <input type="range" min={0} max={1} step={0.02} value={muted ? 0 : Math.min(1, volume)} aria-label={t('videoPlayer.volumeLevel')}
+                            onChange={(e) => { const v = Number(e.target.value); if (ref.current) ref.current.muted = v === 0; setMuted(v === 0); applyVolume(v); bumpHud(true); }}
+                            className="h-1 w-0 cursor-pointer opacity-0 accent-primary transition-[width,opacity,margin] duration-200 group-focus-within/vol:mx-1 group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 group-hover/vol:mx-1 group-hover/vol:w-20 group-hover/vol:opacity-100" />
+                        </div>
+                        <span className="ms-1 hidden flex-shrink-0 text-[13px] font-bold tabular-nums text-white sm:inline" dir="ltr">
+                          {formatClock(now)} <span className="text-white/60">/ {formatClock(total)}</span>
                         </span>
 
                         <div className="flex-1" />
 
                         {signsEnabled && (
-                          <button type="button" onClick={scanFrame}
-                            title={scanLabel} aria-label={scanLabel}
-                            className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 text-[#c4b5fd] transition-colors hover:bg-white/10 hover:text-white sm:px-2.5">
-                            {scanState === 'scanning' ? <Loader2 size={19} className="animate-spin" /> : <Languages size={19} />}
-                            <span className="hidden text-[11px] font-bold lg:inline">{scanLabel}</span>
-                          </button>
+                          <ControlButton label={scanLabel} onClick={scanFrame} className="hidden min-[430px]:flex">
+                            {scanState === 'scanning' ? <Loader2 size={20} className="animate-spin" /> : <Languages size={20} />}
+                          </ControlButton>
                         )}
-
                         {hasPrev && (
-                          <button type="button" onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}
-                            title={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} aria-label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')}
-                            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[#8b5cf6] transition-colors hover:bg-white/10 hover:text-[#c4b5fd] active:scale-90">
-                            <ChevronLeft size={23} strokeWidth={2.6} />
-                          </button>
+                          <ControlButton label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}>
+                            <SkipBack size={20} fill="currentColor" />
+                          </ControlButton>
                         )}
                         {hasNext && (
-                          <button type="button" onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}
-                            title={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} aria-label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')}
-                            className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-[#8b5cf6] transition-colors hover:bg-white/10 hover:text-[#c4b5fd] active:scale-90">
-                            <ChevronRight size={23} strokeWidth={2.6} />
-                          </button>
+                          <ControlButton label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}>
+                            <SkipForward size={20} fill="currentColor" />
+                          </ControlButton>
                         )}
-                        <button type="button" onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}
-                          title={t('videoPlayer.episodesList')} aria-label={t('videoPlayer.episodesList')}
-                          className={`hidden h-9 flex-shrink-0 items-center gap-1.5 rounded-lg px-1.5 transition-colors hover:bg-white/10 sm:flex sm:px-2.5 ${panel === 'episodes' ? 'text-[#8b5cf6]' : 'text-white/85 hover:text-white'}`}>
-                          <List size={20} />
-                          <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
-                        </button>
-                        <button type="button" onClick={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }}
-                          title={t('videoPlayer.playerSettings')} aria-label={t('videoPlayer.playerSettings')}
-                          className={`flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${panel === 'settings' ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
-                          <Settings size={20} />
-                        </button>
-                        <button type="button" onClick={() => { setSettingsTab('play'); setPanel('settings'); bumpHud(true); }}
-                          title={t('videoPlayer.quality')} aria-label={t('videoPlayer.quality')}
-                          className="hidden h-9 flex-shrink-0 items-center justify-center rounded-lg px-1.5 text-[11px] font-black text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:flex">
+                        <ControlButton label={t('videoPlayer.episodesList')} active={panel === 'episodes'} className="hidden sm:flex"
+                          onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}>
+                          <List size={21} />
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.quality')} className="hidden sm:flex"
+                          onClick={() => { setSettingsTab('play'); setPanel('settings'); bumpHud(true); }}>
                           {quality === -1 ? t('smartSource.qualityAuto') : (levels.find((level) => level.id === quality)?.label || t('videoPlayer.quality'))}
-                        </button>
-                        <button type="button" onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}
-                          title={t('videoPlayer.lockScreen')} aria-label={t('videoPlayer.lockScreen')}
-                          className="hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:flex">
-                          <Lock size={20} />
-                        </button>
-                        <button type="button" onClick={() => { setAmbient(v => !v); bumpHud(true); }}
-                          title={ambient ? (lang === 'ar' ? 'إيقاف الإضاءة المحيطة' : 'Ambient off') : (lang === 'ar' ? 'الإضاءة المحيطة' : 'Ambient mode')}
-                          aria-label={lang === 'ar' ? 'الإضاءة المحيطة' : 'Ambient mode'}
-                          className={`hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 sm:flex ${ambient ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
-                          <Sparkles size={19} />
-                        </button>
-                        <button type="button" onClick={toggleTheater}
-                          title={theater ? t('videoPlayer.exitTheater') : t('videoPlayer.theaterMode')} aria-label={t('videoPlayer.theaterMode')}
-                          className={`hidden h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg transition-colors hover:bg-white/10 sm:flex ${theater ? 'text-[#8b5cf6]' : 'text-white/85'}`}>
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.playerSettings')} active={panel === 'settings'}
+                          onClick={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }}>
+                          <Settings size={20} className={`transition-transform duration-300 ${panel === 'settings' ? 'rotate-90' : ''}`} />
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.lockScreen')} className="hidden md:flex"
+                          onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
+                          <Lock size={19} />
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.theaterMode')} active={theater} onClick={toggleTheater} className="hidden sm:flex">
                           <RectangleHorizontal size={21} />
-                        </button>
-                        <button type="button" onClick={toggleFullscreen} aria-label={t('videoPlayer.fullscreen')} title={t('videoPlayer.fullscreen')}
-                          className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg text-white/85 transition-colors hover:bg-white/10 hover:text-white">
+                        </ControlButton>
+                        <ControlButton label={t('videoPlayer.fullscreen')} onClick={toggleFullscreen}>
                           {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
-                        </button>
+                        </ControlButton>
                       </div>
-                    </div>
+                    </motion.div>
                   </motion.div>
                 )}
                 </AnimatePresence>
               {!locked && skipTarget && (
                 <button type="button" onClick={triggerSkip}
-                  className="absolute bottom-[104px] right-3 z-30 flex h-10 items-center gap-1.5 rounded-full border border-white/20 bg-black/60 px-4 text-[11px] font-black tracking-wide text-white transition-[background-color,transform] hover:bg-black/80 active:scale-95 sm:bottom-[100px]">
+                  className="absolute bottom-[112px] right-3 z-30 flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[13px] font-black text-black shadow-xl transition-transform duration-300 animate-in fade-in slide-in-from-right-6 hover:scale-[1.03] active:scale-95 motion-reduce:animate-none sm:right-5">
                   <SkipForward size={19} /> SKIP {skipTarget.type.toUpperCase()}
                 </button>
               )}
               {!locked && hasPostCredits && (
                 <button type="button" onClick={() => seekTo(postCreditsAt)}
-                  className="absolute bottom-[152px] right-3 z-30 flex h-9 items-center rounded-full border-0 bg-black/45 px-3 text-[10px] font-bold text-white/65 transition-opacity hover:text-white sm:bottom-[148px]">
+                  className="absolute bottom-[166px] right-3 z-30 flex h-10 items-center rounded-xl bg-black/75 px-4 text-[12px] font-bold text-white transition-colors hover:bg-black sm:right-5">
                   POST-CREDITS
                 </button>
               )}
@@ -1787,24 +1702,24 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               <AnimatePresence>
                 {panel === 'settings' && (
                   <motion.div
-                    initial={{ x: 36, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    exit={{ x: 36, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={PANEL_SPRING}
                     className={embedded
-                      ? 'absolute inset-y-0 end-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#09090b] text-white shadow-2xl sm:w-[360px]'
-                      : 'absolute inset-x-0 bottom-0 z-[60] flex h-[88vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:end-0 sm:start-auto sm:h-full sm:w-[360px] sm:border-s sm:border-t-0'}
+                      ? `absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#121214] text-white shadow-2xl sm:w-[360px] ${fullscreen ? '' : 'sm:-right-[360px]'}`
+                      : 'fixed inset-x-0 bottom-0 z-[60] flex h-[88dvh] flex-col rounded-t-3xl sm:rounded-none bg-[#121214] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[360px] sm:border-s sm:border-t-0'}
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
                   >
                     <div className="flex items-start gap-2 border-b border-white/[0.07] px-4 py-4 sm:px-5">
                       <div className="min-w-0 flex-1">
                         <p className="text-base font-black text-white">{t('videoPlayer.playerSettings')}</p>
-                        <p className="mt-0.5 text-[10px] text-white/35">{t('videoPlayer.settingsHint')}</p>
+                        <p className="mt-0.5 text-[12px] text-white/60">{t('videoPlayer.settingsHint')}</p>
                       </div>
                       <button type="button" onClick={() => { setPanel(null); bumpHud(true); }} aria-label={t('videoPlayer.close') || 'Close'}
-                        className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/55 active:scale-95">
-                        <X size={15} />
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95">
+                        <X size={18} />
                       </button>
                     </div>
 
@@ -1816,16 +1731,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                         ['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts'],
                       ].map(([id, label]) => (
                         <button key={id} type="button" onClick={() => setSettingsTab(id)}
-                          className={`h-8 flex-1 whitespace-nowrap rounded-full px-2 text-[10.5px] font-black transition-colors ${settingsTab === id ? 'text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'}`}
-                          style={settingsTab === id ? { background: PLAYER_PURPLE } : undefined}>
-                          {label}
+                          aria-pressed={settingsTab === id}
+                          className={`relative h-9 flex-1 whitespace-nowrap rounded-xl px-2 text-[12px] font-bold transition-colors ${settingsTab === id ? 'text-primary-foreground' : 'text-white/65 hover:text-white'}`}>
+                          {settingsTab === id && <motion.span layoutId="player-tab" transition={PANEL_SPRING} className="absolute inset-0 rounded-xl bg-primary" />}
+                          <span className="relative">{label}</span>
                         </button>
                       ))}
                     </div>
 
                     <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
                       {settingsTab === 'play' && (
-                        <div className="space-y-3">
+                        <div className="space-y-4">
                           {servers.length > 1 && (
                             <SettingsSection icon={Link2} label={lang === 'ar' ? 'المصدر' : 'Source'}>
                               {servers.map((server, index) => {
@@ -1858,17 +1774,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                           <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت (0% – 200%)' : 'Volume (0% – 200%)'}>
                             <div className="w-full">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{Math.round(volume * 100)}%</span>
-                                <button type="button" onClick={() => applyVolume(1)} className="text-[10px] font-black text-[#c4b5fd]">
+                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(volume * 100)}%</span>
+                                <button type="button" onClick={() => applyVolume(1)} className="text-[12px] font-bold text-primary">
                                   {lang === 'ar' ? 'الصوت الطبيعي' : 'Natural 100%'}
                                 </button>
                               </div>
                               <input type="range" min={0} max={2} step={0.01} value={volume}
                                 onChange={(e) => applyVolume(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                             </div>
                           </SettingsSection>
-                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
                             <SettingsToggle checked={autoSkip} onChange={setAutoSkip}
                               label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
                             <SettingsToggle checked={autoNext} onChange={setAutoNext}
@@ -1895,20 +1811,20 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                               </SettingsChip>
                             ))}
                           </SettingsSection>
-                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-2.5">
-                            <p className="text-[9.5px] font-black uppercase tracking-[0.16em] text-white/30">
+                          <div className="border-b border-white/[0.08] pb-4">
+                            <p className="text-[12.5px] font-bold text-white/75">
                               {lang === 'ar' ? 'حزمة الإصدار' : 'Release pack'}
                             </p>
                             <p className={`mt-1 text-[11px] font-bold tabular-nums ${subtitlePack?.complete ? 'text-emerald-300' : 'text-amber-300'}`} dir="ltr">
                               {packStatusText(subtitlePack, lang)}
                             </p>
                             {packPreparing && (
-                              <p className="mt-1 text-[9.5px] font-bold text-white/40">
+                              <p className="mt-1 text-[11.5px] text-white/60">
                                 {lang === 'ar' ? 'جارٍ تجهيز الترجمة المفقودة بالذكاء الاصطناعي…' : 'Preparing the missing AI track…'} {Math.round(packProgress * 100)}%
                               </p>
                             )}
                             {!packPreparing && subtitlePack?.hardcoded?.lang && !trackList.length && (
-                              <p className="mt-1 text-[9.5px] font-bold text-white/40">
+                              <p className="mt-1 text-[11.5px] text-white/60">
                                 {lang === 'ar' ? 'الترجمة محفورة في الحلقة ولا يمكن إخفاؤها.' : 'Subtitles are burned into this episode and cannot be hidden.'}
                               </p>
                             )}
@@ -1916,17 +1832,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                           <SettingsSection icon={Captions} label={lang === 'ar' ? 'مزامنة الترجمة' : 'Subtitle sync'}>
                             <div className="w-full">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{subDelay > 0 ? '+' : ''}{Number(subDelay).toFixed(1)}s</span>
-                                <button type="button" onClick={() => setSubDelay(0)} className="text-[10px] font-black text-[#c4b5fd]">
+                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{subDelay > 0 ? '+' : ''}{Number(subDelay).toFixed(1)}s</span>
+                                <button type="button" onClick={() => setSubDelay(0)} className="text-[12px] font-bold text-primary">
                                   {lang === 'ar' ? 'إعادة الضبط' : 'Reset'}
                                 </button>
                               </div>
                               <input type="range" min={-5} max={5} step={0.1} value={subDelay}
                                 onChange={(e) => setSubDelay(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                             </div>
                           </SettingsSection>
-                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
                             <SettingsToggle checked={dualSubs} onChange={setDualSubs}
                               label={lang === 'ar' ? 'ترجمة مزدوجة (عربي + إنجليزي)' : 'Dual subtitles (AR + EN)'} />
                           </div>
@@ -1977,12 +1893,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                                   label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
                                 <SettingsToggle checked={autoScreenTranslate} onChange={setAutoScreenTranslate}
                                   label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا فور تغيّر المشهد' : 'Auto-translate as the scene changes'} />
-                                <p className="mt-1 px-1 text-[10px] leading-relaxed text-white/35">
+                                <p className="mt-1 px-1 text-[11.5px] leading-relaxed text-white/60">
                                   {lang === 'ar'
                                     ? 'تظهر تلقائيًا مع ملفات ASS. زر الترجمة و X يقرآن الشاشة فورًا حتى أثناء التشغيل.'
                                     : 'ASS signs appear automatically. The scan button and X read the screen instantly, even while playing.'}
                                 </p>
-                                <p className="mt-2 px-1 text-[9.5px] font-black uppercase tracking-[0.14em] text-white/30">
+                                <p className="mt-2 px-1 text-[12px] font-bold text-white/65">
                                   {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
                                 </p>
                                 <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -2010,17 +1926,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                           <SettingsSection icon={Sun} label={lang === 'ar' ? 'الإضاءة (10% – 200%)' : 'Brightness (10% – 200%)'}>
                             <div className="w-full">
                               <div className="flex items-center justify-between gap-2">
-                                <span className="text-[10px] font-bold tabular-nums text-white/55" dir="ltr">{Math.round(brightness * 100)}%</span>
-                                <button type="button" onClick={() => applyBrightnessLevel(1)} className="text-[10px] font-black text-[#c4b5fd]">
+                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(brightness * 100)}%</span>
+                                <button type="button" onClick={() => applyBrightnessLevel(1)} className="text-[12px] font-bold text-primary">
                                   {lang === 'ar' ? 'الإضاءة الطبيعية' : 'Natural 100%'}
                                 </button>
                               </div>
                               <input type="range" min={0.1} max={2} step={0.01} value={brightness}
                                 onChange={(e) => applyBrightnessLevel(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-[#8b5cf6]" dir="ltr" />
+                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                             </div>
                           </SettingsSection>
-                          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] px-3 py-1">
+                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
                             <SettingsToggle checked={theater} onChange={setTheater}
                               label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
                             <SettingsToggle checked={ambient} onChange={setAmbient}
@@ -2046,9 +1962,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             [', / .', lang === 'ar' ? 'إطار للخلف / للأمام' : 'Frame back / forward'],
                             [lang === 'ar' ? 'عجلة الفأرة' : 'Mouse wheel', lang === 'ar' ? 'مستوى الصوت' : 'Volume'],
                           ].map(([key, label]) => (
-                            <div key={key} className="flex items-center justify-between gap-3 rounded-xl border border-white/[0.05] bg-white/[0.02] px-3 py-2">
-                              <span className="text-[11px] text-white/55">{label}</span>
-                              <kbd className="rounded-md border border-white/10 bg-white/[0.05] px-2 py-1 font-sans text-[10px] font-bold text-white/70">{key}</kbd>
+                            <div key={key} className="flex items-center justify-between gap-3 border-b border-white/[0.07] py-2.5">
+                              <span className="text-[12.5px] text-white/75">{label}</span>
+                              <kbd className="rounded-md bg-white/10 px-2 py-1 font-sans text-[11px] font-bold text-white">{key}</kbd>
                             </div>
                           ))}
                         </div>
@@ -2062,21 +1978,22 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               <AnimatePresence>
                 {panel === 'episodes' && (
                   <motion.div
-                    initial={{ x: 36, opacity: 0 }}
-                    animate={{ x: 0, opacity: 1 }}
-                    exit={{ x: 36, opacity: 0 }}
-                    transition={{ type: 'spring', stiffness: 380, damping: 34 }}
+                    initial={{ x: '100%' }}
+                    animate={{ x: 0 }}
+                    exit={{ x: '100%' }}
+                    transition={PANEL_SPRING}
                     className={embedded
-                      ? 'absolute inset-y-0 end-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#09090b] text-white shadow-2xl sm:w-[390px]'
-                      : 'fixed inset-x-0 bottom-0 z-[60] flex max-h-[86vh] flex-col border-t border-white/10 bg-[#09090b] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[390px] sm:border-l sm:border-t-0'}
+                      ? `absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#121214] text-white shadow-2xl sm:w-[390px] ${fullscreen ? '' : 'sm:-right-[390px]'}`
+                      : 'fixed inset-x-0 bottom-0 z-[60] flex max-h-[86dvh] flex-col rounded-t-3xl sm:rounded-none bg-[#121214] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[390px] sm:border-l sm:border-t-0'}
                     dir={dir}
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <div className="border-b border-white/[0.07] px-4 py-4">
+                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
                       <p className="text-base font-black text-white">{t('videoPlayer.episodesList')}</p>
-                      <p className="mt-0.5 text-[10px] text-white/35">
-                        {episodeMeta?.aired ? `${episodeMeta.aired} ${lang === 'ar' ? 'حلقة' : 'episodes'}` : (lang === 'ar' ? 'اختر حلقة للمتابعة' : 'Pick an episode')}
-                      </p>
+                      <button type="button" onClick={() => { setPanel(null); bumpHud(true); }} aria-label={t('videoPlayer.close') || 'Close'}
+                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95">
+                        <X size={18} />
+                      </button>
                     </div>
                     <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
                       {episodeMeta?.malId ? (
@@ -2090,7 +2007,6 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                           labels={episodeMeta.labels || {}}
                           current={episodeMeta.current}
                           availability={episodeMeta.availability || null}
-                          sidebar
                           onPlay={(n) => { onSelectEpisode?.(n); setPanel(null); }}
                           onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
                         />
@@ -2102,10 +2018,10 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             return (
                               <button key={`${number}-${index}`} type="button"
                                 onClick={() => { onSelectEpisode?.(number); setPanel(null); }}
-                                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start ${active ? 'border-[#8b5cf6]/55 bg-[#8b5cf6]/12 text-white' : 'border-white/[0.06] bg-white/[0.025] text-white/70 hover:bg-white/[0.06]'}`}>
-                                <span className="w-9 flex-shrink-0 text-[11px] font-black tabular-nums text-[#c4b5fd]">#{number}</span>
+                                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start ${active ? 'border-primary/55 bg-primary/12 text-white' : 'border-white/[0.06] bg-white/[0.025] text-white/70 hover:bg-white/[0.06]'}`}>
+                                <span className="w-9 flex-shrink-0 text-[11px] font-black tabular-nums text-primary">#{number}</span>
                                 <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold">{chapter.label || chapter.title || (lang === 'ar' ? `الحلقة ${number}` : `Episode ${number}`)}</span>
-                                {active && <span className="text-[9px] font-black text-[#c4b5fd]">{lang === 'ar' ? 'الآن' : 'NOW'}</span>}
+                                {active && <span className="text-[9px] font-black text-primary">{lang === 'ar' ? 'الآن' : 'NOW'}</span>}
                               </button>
                             );
                           })}
@@ -2118,23 +2034,24 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
 
               {endCard && (
-                <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/75 px-5 backdrop-blur-sm">
-                  <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-[#111216] p-5 text-center shadow-2xl" dir="auto">
+                <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/80 px-5 duration-300 animate-in fade-in motion-reduce:animate-none">
+                  <div className="w-full max-w-sm text-center duration-300 animate-in zoom-in-95 motion-reduce:animate-none" dir="auto">
                     {endCard.next ? (
                       <>
-                        <p className="text-[10px] font-black uppercase tracking-[0.2em] text-primary">{t('smartSource.upNext')}</p>
-                        <p className="mt-2 text-lg font-black text-white">{t('episodeList.episodeLabel', { n: Number(episodeNumber) + 1 })}</p>
+                        {autoNext && <CountdownRing left={endCountdown} total={10} />}
+                        <p className="mt-3 text-[13px] font-bold text-white/70">{t('smartSource.upNext')}</p>
+                        <p className="mt-0.5 text-xl font-black text-white">{t('episodeList.episodeLabel', { n: Number(episodeNumber) + 1 })}</p>
                         {autoNext ? <p className="mt-1 text-[11px] font-bold text-white/55">{t('smartSource.autoNextIn', { n: endCountdown })}</p> : null}
                         {hasPostCredits && (
                           <button type="button"
                             onClick={() => { setEndCard(null); seekTo(postCreditsAt); ref.current?.play?.().catch(() => {}); }}
-                            className="mt-2 text-[10px] font-bold text-[#c4b5fd] hover:text-white">
+                            className="mt-2 text-[10px] font-bold text-primary hover:text-white">
                             POST-CREDITS
                           </button>
                         )}
                         <div className="mt-4 flex gap-2">
                           <button type="button" onClick={() => { onNextEpisode?.(); setEndCard(null); }}
-                            className="h-11 flex-1 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                            className="h-11 flex-1 rounded-xl text-xs font-black text-primary-foreground" style={{ background: ACCENT }}>
                             {t('smartSource.playNow')}
                           </button>
                           <button type="button" onClick={() => setEndCard(null)}
@@ -2149,7 +2066,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                         <p className="mt-2 text-base font-black text-white">{t('smartSource.allCaughtUp')}</p>
                         <p className="mt-1 text-[11px] text-white/50">{t('smartSource.allCaughtUpHint')}</p>
                         <button type="button" onClick={onClose}
-                          className="mt-4 h-11 w-full rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>
+                          className="mt-4 h-11 w-full rounded-xl text-xs font-black text-primary-foreground" style={{ background: ACCENT }}>
                           {t('smartSource.backToWork')}
                         </button>
                       </>
@@ -2158,32 +2075,13 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 </div>
               )}
 
-              {loading && (
-                <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-4 bg-black/45 backdrop-blur-[3px]">
-                  <div className="relative flex h-16 w-16 items-center justify-center">
-                    <span className="absolute inset-0 rounded-full border border-white/10" />
-                    <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#ffffff', borderRightColor: 'rgba(139,92,246,.72)', animationDuration: '1.15s' }} />
-                    <span className="absolute inset-2 rounded-full bg-white/[0.035]" />
-                    <span className="relative text-2xl font-black tracking-tight text-white/90">Z</span>
-                  </div>
-                  <p className="text-[11px] font-black tracking-[0.12em] text-white/70">{t('smartSource.startingPlayer')}</p>
-                  <span className="relative h-[3px] w-48 overflow-hidden rounded-full bg-white/10">
-                    <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, rgba(255,255,255,.9), transparent)' }} />
-                  </span>
-                </div>
-              )}
-                {buffering && !loading && !error && (
-                  <div className="pointer-events-none absolute right-3 top-3 z-[31] flex items-center gap-2 rounded-full border border-white/10 bg-black/55 px-3 py-1.5 backdrop-blur-md">
-                    <Loader2 size={13} className="animate-spin text-white/80" />
-                    <p className="text-[10px] font-bold text-white/75">
-                      {lang === 'ar' ? 'جارٍ التحميل…' : 'Buffering…'}
-                    </p>
-                  </div>
-                )}
+              {loading && <PlayerLoader text={t('smartSource.startingPlayer')} poster={media?.poster || media?.imageUrl || ''} dir={dir} />}
+              {buffering && !loading && !error && <PlayerLoader />}
             </div>
           </>
         )}
       </div>
+      </MotionConfig>
     </StageShell>
   );
 }
@@ -2224,8 +2122,8 @@ function PlayerFrame({ src, title, className, style }) {
       )}
       {!loaded && timedOut && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white/70">
-          <p className="text-sm font-bold text-white">{t('smartSource.cannotPlayHere')}</p>
-          <a href={src} target="_blank" rel="noreferrer" className="h-10 px-4 rounded-xl text-xs font-black text-white inline-flex items-center gap-2" style={{ background: ACCENT }}>
+          <p className="text-sm font-bold text-primary-foreground">{t('smartSource.cannotPlayHere')}</p>
+          <a href={src} target="_blank" rel="noreferrer" className="h-10 px-4 rounded-xl text-xs font-black text-primary-foreground inline-flex items-center gap-2" style={{ background: ACCENT }}>
             <ExternalLink size={14} /> {t('smartSource.openInBrowser')}
           </a>
         </div>
@@ -2286,7 +2184,7 @@ function SmartExternal({ media, onClose, onBack, title, target, sourceName = '',
             <p className="mt-2 text-[10px] font-bold text-white/30">{t('smartSource.linkPinnedToEpisode', { n: target })}</p>
           ) : null}
           <a href={media.url} target="_blank" rel="noreferrer"
-            className="mt-4 inline-flex w-full items-center justify-center gap-2 h-11 px-4 rounded-xl text-xs font-black text-white"
+            className="mt-4 inline-flex w-full items-center justify-center gap-2 h-11 px-4 rounded-xl text-xs font-black text-primary-foreground"
             style={{ background: ACCENT }}>
             <ExternalLink size={15} /> {primaryLabel}
           </a>
@@ -3064,12 +2962,12 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
 
   return (
     <StageShell title={headerTitle} subtitle={subtitle} onClose={onClose} onBack={step === 'search' ? null : back} embedded={embedded}
-      extra={<button onClick={() => setShowManual(v => !v)} aria-label={t('smartSource.pasteLink')} className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${showManual ? 'text-white' : 'bg-white/[0.07] text-white/70'}`} style={showManual ? { background: `${ACCENT}33` } : undefined}><Link2 size={16} /></button>}>
+      extra={<button onClick={() => setShowManual(v => !v)} aria-label={t('smartSource.pasteLink')} className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${showManual ? 'text-white' : 'bg-white/[0.07] text-white/70'}`} style={showManual ? { background: accentAlpha(0.15) } : undefined}><Link2 size={16} /></button>}>
       {showManual && (
         <div className="px-3 py-2 border-b border-white/[0.07] bg-[#111114] flex gap-1.5">
           <input value={manual} onChange={(e) => setManual(e.target.value)} dir="ltr" placeholder={t('smartSource.pasteLinkPlaceholder')}
             className="flex-1 h-9 rounded-lg bg-white/[0.06] border border-white/10 px-3 text-[11px] text-white placeholder:text-white/25 outline-none focus:border-white/25" />
-          <button onClick={loadManual} disabled={loading} className="h-9 px-3 rounded-lg text-[11px] font-black text-white disabled:opacity-40" style={{ background: ACCENT }}>{t('smartSource.extract')}</button>
+          <button onClick={loadManual} disabled={loading} className="h-9 px-3 rounded-lg text-[11px] font-black text-primary-foreground disabled:opacity-40" style={{ background: ACCENT }}>{t('smartSource.extract')}</button>
         </div>
       )}
 
@@ -3150,12 +3048,12 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
 
         {!loading && !autoLoading && !error && !autoError && !auto && step === 'search' && (
           <div className="h-full flex flex-col items-center justify-center text-center px-6">
-            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3" style={{ background: `${ACCENT}22` }}>
+            <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-3" style={{ background: accentAlpha(0.15) }}>
               <Film size={24} style={{ color: ACCENT }} />
             </div>
             <p className="text-sm font-black text-white mb-1">{t('smartSource.smartOpenTitle', { title: title || t('smartSource.workWord') })}</p>
             <p className="text-[11px] leading-relaxed text-white/45">{t('smartSource.searchDescription')}</p>
-            <button onClick={() => resolveSearch()} className="mt-4 h-10 px-5 rounded-xl text-xs font-black text-white" style={{ background: ACCENT }}>{t('smartSource.start')}</button>
+            <button onClick={() => resolveSearch()} className="mt-4 h-10 px-5 rounded-xl text-xs font-black text-primary-foreground" style={{ background: ACCENT }}>{t('smartSource.start')}</button>
           </div>
         )}
       </div>
