@@ -152,7 +152,7 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
 
   return (
     <div className="fixed inset-0 z-[225] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center" dir={dir} role="dialog" aria-modal="true" aria-label={lang === 'en' ? 'Repair center' : 'مركز الإصلاح'}>
-      <button type="button" aria-label="close" className="absolute inset-0" onClick={() => { if (!running) onClose?.(); }} />
+      <button type="button" aria-label={lang === 'en' ? 'Close' : 'إغلاق'} className="absolute inset-0" onClick={() => { if (!running) onClose?.(); }} />
       <div className="relative flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-violet-400/20 bg-[#09080f] text-white shadow-[0_-24px_90px_rgba(0,0,0,.8)] sm:max-h-[88dvh] sm:rounded-3xl">
         <header className="flex items-start gap-3 border-b border-white/[0.08] px-4 py-4 sm:px-5">
           <span className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-violet-400/30 bg-violet-500/15 text-violet-200">
@@ -166,7 +166,7 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
                 : (tab === 'team' ? 'وكلاء ذكاء اصطناعي يصلحون الموقع نفسه ويعدّلونه لكل المستخدمين.' : 'إصلاحات سريعة للبيانات المحفوظة على هذا الجهاز.')}
             </p>
           </div>
-          <button type="button" onClick={onClose} aria-label="close" disabled={running}
+          <button type="button" onClick={onClose} aria-label={lang === 'en' ? 'Close' : 'إغلاق'} disabled={running}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white/60 disabled:opacity-30">
             <X size={16} />
           </button>
@@ -252,7 +252,7 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
                         <h3 className="truncate text-[11.5px] font-black text-white/90">{lang === 'en' ? agent.en : agent.ar}</h3>
                         {status !== 'idle' && <span className={`shrink-0 rounded-full border px-1.5 py-0.5 text-[8px] font-black ${statusTone(status)}`}>{statusLabel(status, lang)}</span>}
                         {!agent.builtin && (
-                          <button type="button" onClick={() => removeAgent(agent.id)} aria-label="remove" className="ms-auto grid h-5 w-5 place-items-center rounded-md text-white/25 hover:bg-rose-500/10 hover:text-rose-300">
+                          <button type="button" onClick={() => removeAgent(agent.id)} aria-label={lang === 'en' ? 'Remove' : 'إزالة'} className="ms-auto grid h-5 w-5 place-items-center rounded-md text-white/25 hover:bg-rose-500/10 hover:text-rose-300">
                             <Trash2 size={10} />
                           </button>
                         )}
