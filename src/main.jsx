@@ -7,6 +7,7 @@ import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'
 import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
+import { isPreloading } from '@/lib/routePages'
 
 try { applyAppearance() } catch { /* ignore */ }
 try { applyLang() } catch { /* ignore */ }
@@ -22,6 +23,8 @@ try { installGlobalErrorHandlers() } catch { /* ignore */ }
 const CHUNK_RELOAD_KEY = 'zord_chunk_reload_at';
 window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
+  // A page being fetched ahead of time is not needed yet: never reload for it.
+  if (isPreloading() && !document.querySelector('[data-route-fallback]')) return;
   try {
     const last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
     if (Date.now() - last < 30000) return;

@@ -9,6 +9,7 @@ import { hydrateLangFromAccount } from '@/lib/i18n';
 import { hydrateMarksFromAccount } from '@/lib/readMarks';
 import { hydratePrefsFromAccount } from '@/lib/prefs';
 import { applyAppearance, getAppearance } from '@/lib/appearance';
+import { readBootUser, saveBootUser } from '@/lib/bootUser';
 
 const AuthContext = createContext();
 
@@ -21,13 +22,29 @@ const isDevPreview = () => {
   } catch { return false; }
 };
 
+// Returning visitors: the account this device was last signed in with. The
+// stores are pointed at it before any page renders, exactly as after sign-in.
+function bootFromDevice() {
+  if (isDevPreview()) return PREVIEW_USER;
+  const saved = readBootUser();
+  if (!saved) return null;
+  setCurrentUserEmail(saved.email || null);
+  initUserStore(saved.id, saved.email);
+  enableCloudStorage();
+  return saved;
+}
+
 export const AuthProvider = ({ children }) => {
-  const [user, setUser] = useState(() => (isDevPreview() ? PREVIEW_USER : null));
-  const [isAuthenticated, setIsAuthenticated] = useState(() => isDevPreview());
-  const [isLoadingAuth, setIsLoadingAuth] = useState(() => !isDevPreview());
+  const [bootUser] = useState(bootFromDevice);
+  const [user, setUser] = useState(bootUser);
+  const [isAuthenticated, setIsAuthenticated] = useState(!!bootUser);
+  const [isLoadingAuth, setIsLoadingAuth] = useState(!bootUser);
   const [authError, setAuthError] = useState(null);
   const authSeq = useRef(0);
-  const hadUserRef = useRef(false);
+  const hadUserRef = useRef(!!bootUser);
+  // The account whose screens are mounted now. Re-checking that same account
+  // (tab resume, token refresh) must never unmount the page being used.
+  const shownIdRef = useRef(bootUser?.id || null);
 
   const checkUserAuth = useCallback(async () => {
     if (isDevPreview()) {
@@ -42,6 +59,9 @@ export const AuthProvider = ({ children }) => {
     const seq = ++authSeq.current;
     const applyUser = async (currentUser) => {
       if (seq !== authSeq.current) return;
+      const switched = shownIdRef.current !== currentUser?.id;
+      if (switched) setIsLoadingAuth(true);
+      saveBootUser(currentUser);
       setUser(currentUser);
       hadUserRef.current = true;
       setAuthError(null);
@@ -51,14 +71,14 @@ export const AuthProvider = ({ children }) => {
       // Settings must be in place before the first authenticated screen
       // mounts, otherwise /settings briefly shows device defaults. The timeout
       // keeps a slow preferences table from holding the whole app at boot.
-      try {
-        await Promise.race([
-          hydratePrefsFromAccount(),
-          new Promise((resolve) => setTimeout(resolve, 4000)),
-        ]);
-      } catch { /* use device prefs until the next sign-in */ }
+      // An account already on screen has its settings on this device, so its
+      // sync runs behind the page instead.
+      const prefs = hydratePrefsFromAccount()
+        .then(() => { if (seq === authSeq.current) applyAppearance(getAppearance()); })
+        .catch(() => { /* use device prefs until the next sign-in */ });
+      if (switched) await Promise.race([prefs, new Promise((resolve) => setTimeout(resolve, 4000))]);
       if (seq === authSeq.current) {
-        applyAppearance(getAppearance());
+        shownIdRef.current = currentUser?.id || null;
         setIsAuthenticated(true);
       }
       Promise.all([
@@ -71,7 +91,7 @@ export const AuthProvider = ({ children }) => {
       ]).catch(() => {});
     };
     try {
-      setIsLoadingAuth(true);
+      if (!shownIdRef.current) setIsLoadingAuth(true);
       const me = await base44.auth.me();
       if (seq !== authSeq.current) return;
       await applyUser(me);
@@ -99,6 +119,8 @@ export const AuthProvider = ({ children }) => {
         // /login because a network call could not run.
         setAuthError(null);
       } else {
+        shownIdRef.current = null;
+        saveBootUser(null);
         setUser(null);
         setIsAuthenticated(false);
         setCurrentUserEmail(null);
@@ -206,6 +228,8 @@ export const AuthProvider = ({ children }) => {
   }, [user?.id, checkUserAuth]);
 
   const logout = (shouldRedirect = true) => {
+    shownIdRef.current = null;
+    saveBootUser(null);
     setUser(null);
     setIsAuthenticated(false);
     clearAdultUnlock();

@@ -192,7 +192,7 @@
     border-radius: 999px;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background: hsl(136 100% 54%);
+    background: hsl(var(--primary));
   }
 }
 
@@ -325,6 +325,9 @@
 }
 
 /* ── Appearance settings (src/lib/appearance.js) ── */
+/* Solid accent surfaces: the accent can be any colour, so the text on them
+   follows its contrast instead of a fixed black or white. */
+.bg-primary.text-black, .bg-primary.text-white, .bg-neon.text-black, .bg-neon.text-white { color: hsl(var(--primary-foreground)); }
 html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
   animation-duration: 0.001ms !important;
   animation-iteration-count: 1 !important;
@@ -358,12 +361,11 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
 
 /* Page entrance (see Layout.jsx) — ends fully visible no matter what */
 @keyframes zord-page-in {
-  from { opacity: 0; transform: translateY(14px) scale(0.992); filter: blur(3px); }
-  60% { opacity: 1; filter: blur(0.4px); }
-  to { opacity: 1; transform: none; filter: none; }
+  from { opacity: .35; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
 }
 .page-enter {
-  animation: zord-page-in 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: zord-page-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: 50% 8%;
 }
 /* Main-tab swipes follow the physical order of the bottom bar, in RTL and LTR. */
@@ -375,8 +377,8 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   from { opacity: .25; transform: translate3d(-7%, 0, 0) scale(.992); }
   to { opacity: 1; transform: none; }
 }
-.page-swipe-left { animation: zord-page-swipe-left .36s cubic-bezier(.22,1,.36,1) both; }
-.page-swipe-right { animation: zord-page-swipe-right .36s cubic-bezier(.22,1,.36,1) both; }
+.page-swipe-left { animation: zord-page-swipe-left .22s cubic-bezier(.22,1,.36,1) both; }
+.page-swipe-right { animation: zord-page-swipe-right .22s cubic-bezier(.22,1,.36,1) both; }
 @media (prefers-reduced-motion: reduce) { .page-swipe-left, .page-swipe-right { animation: none; } }
 
 /* Launch screen. The splash component supplies the artwork; these rules keep
@@ -723,3 +725,13 @@ video::cue {
   clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
 }
 .menu-admin:focus-visible { outline: 2px solid #fff; outline-offset: -5px; }
+
+/* Hue slider of the accent picker (src/components/settings/AccentPicker.jsx) */
+.hue-slider { -webkit-appearance: none; appearance: none; height: 16px; border-radius: 999px; cursor: pointer; touch-action: none; }
+.hue-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; border-radius: 50%; background: transparent; border: 4px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6), inset 0 0 0 1px rgba(0, 0, 0, .4); }
+.hue-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: transparent; border: 4px solid #fff; box-shadow: 0 0 0 1px rgba(0, 0, 0, .6); }
+.hue-slider:focus-visible { outline: 2px solid hsl(var(--foreground)); outline-offset: 6px; }
+
+/* A setting opened from the settings search */
+@keyframes zord-setting-found { from { background: rgb(var(--neon-rgb) / .22); } to { background: transparent; } }
+.setting-found { animation: zord-setting-found 1.6s ease-out; }

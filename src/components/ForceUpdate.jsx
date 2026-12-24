@@ -17,7 +17,9 @@ async function latestBuild() {
 function clearCaches() {
   try {
     if (!window.caches) return;
-    caches.keys().then((keys) => Promise.all(keys.map((k) => caches.delete(k)))).catch(() => {});
+    // Anime and manga data does not change with a build; keeping it lets the
+    // updated app open on real content.
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => !k.startsWith('zord-api')).map((k) => caches.delete(k)))).catch(() => {});
   } catch { /* ignore */ }
 }
 

@@ -1,10 +1,11 @@
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
 import { Outlet, useLocation, useNavigationType, useNavigate } from 'react-router-dom';
 import ZordHeader from './ZordHeader';
 import ContentNav from './ContentNav';
 import PageErrorBoundary from './PageErrorBoundary';
 import BackButton from './BackButton';
 import { getLayout } from '@/lib/pageLayouts';
+import RouteFallback from './RouteFallback';
 import FloatingMiniScreen from './FloatingMiniScreen';
 
 const PRIMARY_ROUTES = ['/latest', '/library', '/', '/schedule', '/seasons'];
@@ -81,7 +82,10 @@ export default function Layout() {
             animation always ends visible, even if it is interrupted. */}
         <div key={`${pathname}:${navNonce}`} className={isBack ? swipeClass : swipeClass || 'page-enter'}>
           <PageErrorBoundary resetKey={`${pathname}:${navNonce}`}>
-            <Outlet />
+            {/* Suspends inside the shell: the header and bottom bar never blink. */}
+            <Suspense fallback={<RouteFallback />}>
+              <Outlet />
+            </Suspense>
           </PageErrorBoundary>
         </div>
       </main>

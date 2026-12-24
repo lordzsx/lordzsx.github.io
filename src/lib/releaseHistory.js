@@ -11,6 +11,43 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.30.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'الصفحات تفتح فوراً بدون شاشة تحميل كاملة، وصفحة إعدادات جديدة مع اختيار أي لون رئيسي.',
+      en: 'Pages open instantly without a full loading screen, and Settings is redesigned with any accent color.',
+    },
+    features: {
+      ar: [
+        'اختر أي لون رئيسي من لوحة ألوان كاملة أو برمز اللون، مع حفظ آخر الألوان التي استخدمتها.',
+        'صفحة إعدادات مقسمة إلى أقسام: كل قسم شاشة مستقلة على الجوال، وقائمة جانبية ثابتة على التابلت والكمبيوتر.',
+        'البحث في الإعدادات يوصلك إلى الإعداد نفسه مباشرة.',
+      ],
+      en: [
+        'Pick any accent color from a full color picker or by its code, with your recent colors saved.',
+        'Settings is split into sections: each opens as its own screen on phones, beside a fixed list on tablets and desktops.',
+        'Settings search takes you straight to the setting itself.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'التطبيق يفتح على صفحتك مباشرة إذا كنت مسجلاً، ويتحقق من الحساب في الخلفية.',
+        'كود الصفحات يُحمّل مسبقاً، والشريط العلوي والسفلي يبقيان ثابتين أثناء التنقل.',
+        'النص فوق اللون الرئيسي يتغير تلقائياً ليبقى مقروءاً مع أي لون.',
+      ],
+      en: [
+        'If you are signed in, the app opens on your page at once and checks the account in the background.',
+        'Page code is downloaded ahead of time, and the top and bottom bars stay in place while you navigate.',
+        'Text on the accent color adapts so it stays readable with any color.',
+      ],
+    },
+    fixes: {
+      ar: ['أُصلح اختفاء الصفحة وظهور شاشة التحميل عند الرجوع إلى التطبيق من تبويب آخر.'],
+      en: ['Fixed the page disappearing behind the loading screen when returning to the app from another tab.'],
+    },
+  },
+  {
     version: '2.29.0',
     date: '2026-12-23',
     status: 'published',

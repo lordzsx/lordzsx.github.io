@@ -1,12 +1,16 @@
-import { lazy, Suspense } from 'react';
+import { Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { UserCircle, BarChart3 } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useLang } from '@/lib/i18n';
+import { lazyPage } from '@/lib/lazyPage';
 
-const Profile = lazy(() => import('./Profile'));
-const Dashboard = lazy(() => import('./Dashboard'));
+const Profile = lazyPage(() => import('./Profile'));
+const Dashboard = lazyPage(() => import('./Dashboard'));
+// Both tabs come with the hub, so neither one opens on a spinner.
+Profile.preload().catch(() => {});
+Dashboard.preload().catch(() => {});
 
 /** Profile and statistics in one page with a tab bar. */
 export default function AccountHub() {

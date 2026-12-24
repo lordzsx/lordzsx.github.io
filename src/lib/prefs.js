@@ -71,6 +71,19 @@ export const LEGACY_KEYS = {
   zord_tr_view: 'zord_tr_view',
 };
 
+// Choices made on this device whose upload has not finished. The background
+// sync must not put the older account value back over them.
+const localWrites = new Map(); // key -> { at, pending }
+function trackWrite(key, upload) {
+  const entry = { at: Date.now(), pending: true };
+  localWrites.set(key, entry);
+  Promise.resolve(upload).catch(() => {}).finally(() => { entry.pending = false; entry.at = Date.now(); });
+}
+const changedSince = (key, time) => {
+  const entry = localWrites.get(key);
+  return !!entry && (entry.pending || entry.at >= time);
+};
+
 const localKey = (key) => scopedMigrate(`${PREFIX}_${key}`);
 
 function parse(raw) {
@@ -112,9 +125,7 @@ export function getPref(key, fallback) {
 export function setPref(key, value) {
   try { localStorage.setItem(localKey(key), JSON.stringify(value)); } catch { /* storage full */ }
   window.dispatchEvent(new CustomEvent(PREFS_EVENT, { detail: { key, value } }));
-  if (getCurrentUserId()) {
-    setPreference(`${CLOUD_PREFIX}.${key}`, JSON.stringify(value)).catch(() => {});
-  }
+  if (getCurrentUserId()) trackWrite(key, setPreference(`${CLOUD_PREFIX}.${key}`, JSON.stringify(value)));
   return value;
 }
 
@@ -139,9 +150,7 @@ export function getScopedPref(key, fallback, legacyKey = '') {
 export function setScopedPref(key, value) {
   try { localStorage.setItem(scopedMigrate(`${PREFIX}_${key}`), JSON.stringify(value)); } catch { /* ignore */ }
   window.dispatchEvent(new CustomEvent(PREFS_EVENT, { detail: { key, value } }));
-  if (getCurrentUserId()) {
-    setPreference(`${CLOUD_PREFIX}.${key}`, JSON.stringify(value)).catch(() => {});
-  }
+  if (getCurrentUserId()) trackWrite(key, setPreference(`${CLOUD_PREFIX}.${key}`, JSON.stringify(value)));
   return value;
 }
 
@@ -151,7 +160,9 @@ export function setScopedPref(key, value) {
  * choices instead of resetting them.
  */
 export async function hydratePrefsFromAccount(keys = Object.keys(LEGACY_KEYS)) {
-  if (!getCurrentUserId()) return;
+  const account = getCurrentUserId();
+  if (!account) return;
+  const startedAt = Date.now();
   const all = await getAllPreferences();
   const cloudFor = async (key) => (
     all ? all[`${CLOUD_PREFIX}.${key}`] ?? null : getPreference(`${CLOUD_PREFIX}.${key}`, null)
@@ -159,8 +170,11 @@ export async function hydratePrefsFromAccount(keys = Object.keys(LEGACY_KEYS)) {
   await Promise.all(keys.map(async (key) => {
     try {
       const cloud = await cloudFor(key);
+      // The account was switched, or the setting changed here, meanwhile.
+      if (getCurrentUserId() !== account || changedSince(key, startedAt)) return;
       if (cloud != null) {
         const value = parse(cloud);
+        if (JSON.stringify(getPref(key, undefined)) === JSON.stringify(value)) return;
         try { localStorage.setItem(localKey(key), JSON.stringify(value)); } catch { /* ignore */ }
         window.dispatchEvent(new CustomEvent(PREFS_EVENT, { detail: { key, value } }));
       } else {

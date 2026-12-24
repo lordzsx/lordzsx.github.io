@@ -35,7 +35,6 @@ import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
-const Settings = lazy(() => import('./pages/Settings'));
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { subscribeAdult, getAdultVersion, isBlocked } from './lib/contentFilter';
 import { isBootPath } from './lib/bootPath';
@@ -45,35 +44,16 @@ import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
 import Home from './pages/Home';
+import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 
-// Every other page is code-split: the app opens on the home screen only,
-// and each route loads its own chunk the first time it is opened.
-const Anime = lazy(() => import('./pages/Anime.jsx'));
-const Manga = lazy(() => import('./pages/Manga.jsx'));
-const Discover = lazy(() => import('./pages/Discover'));
-const DiscoverSectionPage = lazy(() => import('./pages/DiscoverSectionPage'));
-const AnimeDetail = lazy(() => import('./pages/AnimeDetail.jsx'));
-const ExternalWorkDetail = lazy(() => import('./pages/ExternalWorkDetail.jsx'));
-const Favorites = lazy(() => import('./pages/Favorites'));
-const Schedule = lazy(() => import('./pages/Schedule'));
-const ActivityLog = lazy(() => import('./pages/ActivityLog'));
-const Seasons = lazy(() => import('./pages/Seasons'));
-const SeasonYearPicker = lazy(() => import('./pages/SeasonYearPicker'));
-const ChronoDrop = lazy(() => import('./pages/ChronoDrop'));
-const CharacterDetail = lazy(() => import('./pages/CharacterDetail'));
-const CharactersDirectory = lazy(() => import('./pages/CharactersDirectory'));
-const Movies = lazy(() => import('./pages/Movies'));
-const MovieDetail = lazy(() => import('./pages/MovieDetail'));
-const AccountHub = lazy(() => import('./pages/AccountHub'));
-const LatestReleases = lazy(() => import('./pages/LatestReleases'));
-const History = lazy(() => import('./pages/History'));
-const Search = lazy(() => import('./pages/Search'));
-const News = lazy(() => import('./pages/News'));
-const NewsArticle = lazy(() => import('./pages/NewsArticle'));
-const Library = lazy(() => import('./pages/Library'));
-const NotificationSettings = lazy(() => import('./pages/NotificationSettings'));
-const Admin = lazy(() => import('./pages/Admin'));
-const About = lazy(() => import('./pages/About'));
+// Every other page is code-split and downloaded ahead of the tap; see
+// lib/routePages.js.
+const {
+  Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
+  ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
+  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
+  NotificationSettings, Admin, About,
+} = pages;
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -86,15 +66,15 @@ const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'
 
 const Spinner = () => (
   <div className="fixed inset-0 z-[240] flex flex-col items-center justify-center gap-3 bg-[#050506]" role="status" aria-live="polite">
-    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgba(120,0,18,.24),transparent_58%)]" />
+    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgb(var(--neon-rgb)/.12),transparent_58%)]" />
     <div className="relative flex h-12 w-12 items-center justify-center">
       <span className="absolute inset-0 rounded-full border-2 border-white/10" />
-      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: '#DC143C' }} />
+      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: 'rgb(var(--neon-rgb))' }} />
       <span className="text-sm font-black tracking-tight text-white/85">Z</span>
     </div>
     <p className="text-[13px] font-black tracking-[0.24em] text-white">MY ZORD</p>
     <div className="relative h-1 w-36 overflow-hidden rounded-full bg-white/10">
-      <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, #DC143C, transparent)' }} />
+      <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--neon-rgb)), transparent)' }} />
     </div>
   </div>
 );
@@ -293,6 +273,13 @@ const AuthenticatedApp = () => {
 
 function App() {
   useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
+  useEffect(() => {
+    const stop = installIntentPreload();
+    // Right after the first screen has painted, not when the browser is idle:
+    // a slow phone may stay busy for seconds and the first tap comes sooner.
+    const timer = setTimeout(preloadAllPages, 250);
+    return () => { clearTimeout(timer); stop(); };
+  }, []);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');
   const startPathRef = useRef(null);        // route the app opened on
@@ -350,12 +337,8 @@ function App() {
     })();
   }, []);
 
-  // ── FCM: register service worker + listen for foreground messages ──────────
+  // ── FCM: listen for foreground messages ──────────
   useEffect(() => {
-    // Register SW for background FCM
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/firebase-messaging-sw.js').catch(() => {});
-    }
     // Request notification permission silently
     if ('Notification' in window && Notification.permission === 'default') {
       Notification.requestPermission().catch(() => {});
@@ -407,19 +390,6 @@ function App() {
       });
       setTimeout(() => { runFranchiseBackfill().catch(() => {}); }, 6000);
       checkNewsForLibrary();
-      // Preload the code of the most used pages one by one while the app is
-      // idle, so tapping them later opens instantly instead of downloading.
-      const conn = navigator.connection;
-      if (conn && (conn.saveData || /2g/.test(conn.effectiveType || ''))) return;
-      const pages = [
-        () => import('./pages/AnimeDetail.jsx'), () => import('./pages/Discover'),
-        () => import('./pages/LatestReleases'), () => import('./pages/News'), () => import('./pages/Library'),
-        () => import('./pages/Seasons'), () => import('./pages/Schedule'),
-        () => import('./pages/AccountHub'), () => import('./pages/Profile'), () => import('./pages/Settings'),
-        () => import('./pages/DiscoverSectionPage'), () => import('./pages/CharacterDetail'),
-        () => import('./pages/Search'), () => import('./pages/History'),
-      ];
-      pages.reduce((p, load) => p.then(() => new Promise((r) => setTimeout(r, 120))).then(() => load().catch(() => {})), Promise.resolve());
     };
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2000));
     const id = idle(run, { timeout: 4000 });

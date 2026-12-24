@@ -50,6 +50,7 @@ export default function ContentNav() {
             <button
               key={item.path}
               type="button"
+              data-route={item.path}
               onClick={() => go(item.path)}
               aria-current={active ? 'page' : undefined}
               aria-label={t(item.key)}

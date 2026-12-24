@@ -4,6 +4,7 @@
 // updates without a reload.
 import { useEffect, useState } from 'react';
 import { getPref, setPref, PREFS_EVENT } from './prefs';
+import { accentFromHex, normalizeHex, rgbToHex } from './color';
 
 const KEY = 'appearance';
 const EVENT = 'zord_appearance';
@@ -48,7 +49,9 @@ export const RADII = [
 ];
 
 export const DEFAULTS = {
-  accent: 'green',
+  accent: 'green',      // a preset id, or 'custom' for customAccent
+  customAccent: '',     // '#rrggbb' exactly as picked
+  recentAccents: [],
   background: 'dark',
   cardSize: 'medium',
   fontSize: 'md',
@@ -86,14 +89,27 @@ export function getAppearance() {
   return { ...DEFAULTS, ...saved };
 }
 
-export function applyAppearance(a = getAppearance()) {
-  const root = document.documentElement;
-  const accent = ACCENTS.find(x => x.id === a.accent) || ACCENTS[0];
-  const s = root.style;
+/** The accent as chosen: the preset's colour or the free one. */
+export function accentHex(a) {
+  const custom = a.accent === 'custom' && normalizeHex(a.customAccent);
+  if (custom) return custom;
+  return rgbToHex((ACCENTS.find(x => x.id === a.accent) || ACCENTS[0]).rgb.split(' ').map(Number));
+}
+
+/** Paints an accent without saving it; used live while the picker is dragged. */
+export function paintAccent(accent) {
+  const s = document.documentElement.style;
   s.setProperty('--neon-rgb', accent.rgb);
   for (const v of ['--primary', '--ring', '--sidebar-primary', '--sidebar-ring', '--chart-1']) s.setProperty(v, accent.hsl);
   s.setProperty('--primary-foreground', accent.fg);
   s.setProperty('--sidebar-primary-foreground', accent.fg);
+}
+
+export function applyAppearance(a = getAppearance()) {
+  const root = document.documentElement;
+  const s = root.style;
+  const custom = a.accent === 'custom' && normalizeHex(a.customAccent);
+  paintAccent(custom ? accentFromHex(custom) : ACCENTS.find(x => x.id === a.accent) || ACCENTS[0]);
   root.classList.toggle('dim', a.background === 'dim');
   root.classList.toggle('midnight', a.background === 'midnight');
   root.classList.toggle('amoled', a.background === 'amoled');
@@ -119,6 +135,15 @@ export function setAppearance(patch) {
   applyAppearance(next);
   window.dispatchEvent(new Event(EVENT));
   return next;
+}
+
+/** Save a free accent colour and remember it among the recent ones. */
+export function setCustomAccent(value) {
+  const hex = normalizeHex(value);
+  if (!hex) return;
+  const { recentAccents } = getAppearance();
+  const recent = Array.isArray(recentAccents) ? recentAccents.map(normalizeHex).filter(Boolean) : [];
+  setAppearance({ accent: 'custom', customAccent: hex, recentAccents: [hex, ...recent.filter(x => x !== hex)].slice(0, 6) });
 }
 
 export function resetAppearance() {
