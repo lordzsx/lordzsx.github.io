@@ -51,7 +51,7 @@ export function FilterTrigger({ value, onOpen, defaultSort = '', summary = '', c
       className={`flex items-center gap-2 h-10 px-3 rounded-xl border text-xs font-bold flex-shrink-0 transition-all active:scale-95 ${n ? 'border-neon/40 bg-neon/10 text-neon' : 'border-border/40 bg-muted/20 text-muted-foreground'} ${className}`}>
       <SlidersHorizontal size={14} />
       {summary ? <span className="max-w-[140px] truncate">{summary}</span> : <span>{t('filter.trigger')}</span>}
-      {n > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-neon text-black text-[10px] flex items-center justify-center font-black">{n}</span>}
+      {n > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-neon text-primary-foreground text-[10px] flex items-center justify-center font-black">{n}</span>}
     </button>
   );
 }
@@ -133,7 +133,7 @@ export default function UnifiedFilter({
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 flex-shrink-0">
               <button onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className="text-xs text-muted-foreground">{t('filter.reset')}</button>
               <div className="w-10 h-1 rounded-full bg-border" />
-              <button onClick={onClose} className="text-xs font-bold text-black bg-neon px-4 py-1.5 rounded-xl" data-testid="filter-apply">
+              <button onClick={onClose} className="text-xs font-bold text-primary-foreground bg-neon px-4 py-1.5 rounded-xl" data-testid="filter-apply">
                 {resultCount != null ? t('filter.showResults', { n: resultCount }) : t('filter.apply')}
               </button>
             </div>

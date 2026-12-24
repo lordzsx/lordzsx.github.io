@@ -147,7 +147,7 @@ export default function ChapterPanel({
               <span className="text-white/40">{t('animeDetail.chapters.leftShort', { n: Math.max(0, total - readCount) })}</span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-white/[0.08] overflow-hidden">
-              <div className="h-full rounded-full bg-gradient-to-r from-red-600 to-amber-400 transition-all" style={{ width: `${pct}%` }} />
+              <div className="h-full rounded-full bg-gradient-to-r from-primary to-amber-400 transition-all" style={{ width: `${pct}%` }} />
             </div>
           </div>
         </div>
@@ -166,7 +166,7 @@ export default function ChapterPanel({
                   : chapters.length ? 0 : -1;
                 if (fallback >= 0) openChapter(chapters[fallback], fallback);
               }}
-              className="flex-1 h-9 rounded-xl bg-primary text-black text-[11.5px] font-black flex items-center justify-center gap-1.5 active:scale-[0.99]"
+              className="flex-1 h-9 rounded-xl bg-primary text-primary-foreground text-[11.5px] font-black flex items-center justify-center gap-1.5 active:scale-[0.99]"
             >
               <PlayCircle size={14} /> {t('animeDetail.chapters.continueReading')} • {contNum}
             </button>
@@ -174,7 +174,7 @@ export default function ChapterPanel({
             <button
               type="button"
               onClick={() => chapters.length && openChapter(chapters[0], 0)}
-              className="flex-1 h-9 rounded-xl bg-primary text-black text-[11.5px] font-black flex items-center justify-center gap-1.5 active:scale-[0.99]"
+              className="flex-1 h-9 rounded-xl bg-primary text-primary-foreground text-[11.5px] font-black flex items-center justify-center gap-1.5 active:scale-[0.99]"
             >
               <BookOpen size={14} /> {t('animeDetail.chapters.startReading')}
             </button>
@@ -259,7 +259,7 @@ export default function ChapterPanel({
               type="button"
               onClick={() => { if (bulkValue) onBulkUpTo?.(bulkValue); setBulkOpen(false); }}
               disabled={!bulkValue}
-              className="h-9 px-3 rounded-lg bg-primary text-black text-[11px] font-black disabled:opacity-35"
+              className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-[11px] font-black disabled:opacity-35"
             >
               {t('animeDetail.chapters.bulkDoneUpTo', { n: bulkValue || '…' })}
             </button>

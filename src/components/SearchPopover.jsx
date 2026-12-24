@@ -206,7 +206,7 @@ export default function SearchPopover({ open, onClose }) {
                 ) : null}
               </form>
               <button type="submit" aria-label={t('search.submit') || 'Search'}
-                className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-primary text-black active:scale-95">
+                className="grid h-10 w-10 flex-shrink-0 place-items-center rounded-xl bg-primary text-primary-foreground active:scale-95">
                 <ArrowLeft size={17} className={dir === 'rtl' ? '' : 'rotate-180'} />
               </button>
             </div>

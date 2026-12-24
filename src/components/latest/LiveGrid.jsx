@@ -306,8 +306,8 @@ export default function LiveGrid({
       </div>
 
       {refreshError && (
-        <div className="w-full mb-2 flex items-center justify-center px-3 py-2 rounded-xl border border-crimson/30"
-          style={{ background: 'rgba(220,20,60,0.08)' }}>
+        <div className="w-full mb-2 flex items-center justify-center px-3 py-2 rounded-xl border border-primary/30"
+          style={{ background: 'rgb(var(--neon-rgb) / 0.08)' }}>
           <AutoRetry
             compact
             id="live-grid:refresh"

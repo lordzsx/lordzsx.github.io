@@ -69,7 +69,7 @@ export default function ActivityLog() {
           <p className="text-xs text-muted-foreground mt-0.5">{t('activity.countOf', { n: log.length })}</p>
         </div>
         <div className="text-right">
-          <span className="text-xs font-bold text-crimson">{log.length}/30</span>
+          <span className="text-xs font-bold text-primary">{log.length}/30</span>
         </div>
       </div>
 
@@ -79,8 +79,8 @@ export default function ActivityLog() {
           initial={{ width: 0 }}
           animate={{ width: `${pct}%` }}
           transition={{ duration: 0.8, ease: 'easeOut' }}
-          className="h-full rounded-full bg-crimson"
-          style={{ boxShadow: '0 0 8px rgba(220,20,60,0.5)' }}
+          className="h-full rounded-full bg-primary"
+          style={{ boxShadow: '0 0 8px rgb(var(--neon-rgb) / 0.5)' }}
         />
       </div>
 
@@ -95,7 +95,7 @@ export default function ActivityLog() {
             onClick={() => setTab(tabInfo.key)}
             className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all border ${
               tab === tabInfo.key
-                ? 'bg-crimson text-white border-crimson'
+                ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-muted/20 text-muted-foreground border-border/30'
             }`}
           >
@@ -164,7 +164,7 @@ export default function ActivityLog() {
 
               {/* Actions */}
               <div className="flex-shrink-0 flex flex-col items-end justify-center gap-2">
-                <button className="flex items-center gap-1 text-[10px] text-crimson font-bold group-hover:text-crimson transition-colors">
+                <button className="flex items-center gap-1 text-[10px] text-primary font-bold group-hover:text-primary transition-colors">
                   <Play size={10} fill="currentColor" />
                   {t('activity.resume')}
                 </button>

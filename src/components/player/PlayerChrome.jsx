@@ -37,7 +37,7 @@ export function JumpIcon({ forward = false, seconds = 10, size = 24 }) {
 export function ZordMark({ className = '', light = false, small = false }) {
   return (
     <span aria-hidden="true" dir="ltr" className={`pointer-events-none flex select-none items-center gap-1.5 ${light ? 'text-black opacity-30' : 'text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,.8)]'} ${className}`}>
-      <img src="/my-zord-logo-160.jpg" alt="" draggable={false} className={`${small ? 'h-4 w-4 rounded-[4px]' : 'h-5 w-5 rounded-md'} object-cover`} />
+      <img src="/my-zord-logo-160.jpg" alt="" draggable={false} className={`zord-logo-img ${small ? 'h-4 w-4 rounded-[4px]' : 'h-5 w-5 rounded-md'} object-cover`} />
       <span className={`font-black leading-none ${small ? 'text-[11px]' : 'text-[13px]'}`}>MyZord</span>
     </span>
   );

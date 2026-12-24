@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { sheetTransition } from '@/lib/motion';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -107,6 +108,8 @@ export default function PermissionRequestModal({ open, onClose }) {
                   <textarea
                     value={reason}
                     onChange={e => setReason(e.target.value)}
+                    onKeyDown={enterToSend(() => { if (!submitting && (requestedPermission || requestedRole)) submit(); })}
+                    enterKeyHint="send"
                     rows={3}
                     placeholder={t('permissionRequestModal.reasonPlaceholder')}
                     className="w-full bg-muted/20 border border-border/30 rounded-xl p-3 text-sm text-foreground outline-none resize-none"

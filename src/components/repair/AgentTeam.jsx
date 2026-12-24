@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Bot, Check, ChevronDown, Clock3, ExternalLink, Bug, Loader2, Megaphone, RotateCcw, Send, Settings2, ShieldAlert, Undo2, Upload,
@@ -373,7 +374,7 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
         )}
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
           <textarea ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={text.length > 60 || text.includes('\n') ? 4 : 1} maxLength={4000} dir="auto"
-            onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && window.matchMedia('(pointer: fine)').matches) { e.preventDefault(); submit(); } }}
+            onKeyDown={enterToSend(() => submit())} enterKeyHint="send"
             aria-label={lang === 'en' ? 'Message the team' : 'رسالة إلى الفريق'}
             placeholder={lang === 'en' ? 'What should be fixed or changed?' : 'ما الذي تريد إصلاحه أو تغييره؟'}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-white/10 bg-black/30 px-3.5 py-3 text-base leading-snug text-white outline-none placeholder:text-white/50 focus:border-[rgb(var(--team)/0.6)] sm:text-[13px]" />

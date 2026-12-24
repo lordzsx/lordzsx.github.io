@@ -1,3 +1,4 @@
+import { enterToSend } from '@/lib/enterToSend';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -292,7 +293,7 @@ export default function NovaPanel({ open, onClose }) {
                 <div className="flex items-end gap-2 p-3" style={{ borderTop: '1px solid rgba(139,92,246,0.2)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
                   {messages.length > 0 && <button aria-label={t('nova.clearChatAria')} onClick={clear} className="rounded-xl p-2.5 text-white/50 hover:text-red-400"><Trash2 size={18} /></button>}
                   <textarea ref={taRef} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
-                    onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); send(); } }}
+                    onKeyDown={enterToSend(() => send())} enterKeyHint="send"
                     placeholder={t('nova.inputPlaceholder')} className="flex-1 resize-none rounded-2xl border border-violet-500/25 bg-black/40 px-4 py-3 text-sm text-white outline-none focus:border-violet-500" dir="auto" />
                   <button aria-label={t('nova.sendAria')} onClick={() => send()} disabled={busy || !input.trim()} className="rounded-2xl p-3 text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>
                     <Send size={18} className="-scale-x-100" />

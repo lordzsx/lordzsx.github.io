@@ -74,7 +74,7 @@ function FavCard({ item, i, onClick, t }) {
       <PosterCard
         image={item.imageUrl}
         title={item.title}
-        meta={item.kind === 'novel' ? t('library.tab.novel') : type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
+        type={item.kind === 'novel' ? t('library.tab.novel') : type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
         score={item.score}
         topRight={<Heart size={11} className="text-crimson" fill="currentColor" />}
         index={i}

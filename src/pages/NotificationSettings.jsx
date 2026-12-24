@@ -131,7 +131,7 @@ export default function NotificationSettings() {
              t('notifSettings.push.default')}
           </p>
           {pushPerm === 'default' && (
-            <button onClick={handleRequestPush} className="px-3 py-1.5 rounded-lg bg-primary text-black text-[10px] font-bold">
+            <button onClick={handleRequestPush} className="px-3 py-1.5 rounded-lg bg-primary text-primary-foreground text-[10px] font-bold">
               {t('notifSettings.push.enable')}
             </button>
           )}
@@ -158,7 +158,7 @@ export default function NotificationSettings() {
               <button
                 key={m}
                 onClick={() => setPref({ leadMinutes: m })}
-                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${prefs.leadMinutes === m ? 'bg-primary text-black border-primary' : 'border-border/40 text-muted-foreground'}`}
+                className={`px-3 py-1.5 rounded-lg text-[11px] font-bold border ${prefs.leadMinutes === m ? 'bg-primary text-primary-foreground border-primary' : 'border-border/40 text-muted-foreground'}`}
               >
                 {t('notifSettings.reminders.before', { time: leadTimeLabel(m, lang) })}
               </button>

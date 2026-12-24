@@ -33,7 +33,7 @@ function Fact({ icon: Icon, label, value }) {
   if (!value) return null;
   return (
     <div className="flex min-w-0 items-center gap-2.5 rounded-xl border border-white/5 bg-white/[0.025] px-3 py-2.5">
-      <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-red-500/10 text-red-400">
+      <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
         <Icon size={14} />
       </span>
       <span className="min-w-0">
@@ -207,7 +207,7 @@ export default function MovieDetail() {
     return (
       <div className="min-h-dvh flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
         <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
-        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('movieDetail.back')}</button>
+        <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('movieDetail.back')}</button>
       </div>
     );
   }
@@ -219,7 +219,7 @@ export default function MovieDetail() {
         <div className="flex items-center gap-3">
           <AutoRetry id={`movie-detail:${id}`} onRetry={() => setRetry((value) => value + 1)}
             reason={t('autoRetry.reasonNetwork')} maxAttempts={3} />
-          <button onClick={() => navigate('/movies')} className="text-red-400 text-sm">{t('movieDetail.backToMovies')}</button>
+          <button onClick={() => navigate('/movies')} className="text-primary text-sm">{t('movieDetail.backToMovies')}</button>
         </div>
       </div>
     );
@@ -331,11 +331,11 @@ export default function MovieDetail() {
           <>
             <img src={backdrop} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-2xl" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
-            <div className="absolute inset-0 bg-gradient-to-t from-red-950/20 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.07] to-transparent" />
           </>
         )}
         <div className="relative z-10 mx-auto max-w-3xl lg:max-w-6xl px-4 pb-6 pt-16">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-red-500/25 bg-red-500/10 px-2.5 py-1 text-[10px] font-black text-red-300">
+          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary">
             <Clapperboard size={11} /> {t('movieDetail.pageLabel')}
           </span>
 
@@ -375,7 +375,7 @@ export default function MovieDetail() {
           <div className="space-y-2">
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`)}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-red-600 to-red-700 px-3 text-sm font-black text-white shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
+                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
                 <PlayCircle size={18} className="fill-white/15" /> {t('animeDetail.primary.watchMovie')}
               </motion.button>
               <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={handleFav} aria-label={t('movieDetail.favorite')}
@@ -391,7 +391,7 @@ export default function MovieDetail() {
 
       <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4" dir={dir}>
         <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400"><Info size={13} /> {t('movieDetail.story')}</p>
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Info size={13} /> {t('movieDetail.story')}</p>
           {synopsisWaitingAr ? (
             <div className="space-y-2" aria-busy="true">
               {translating ? <p className="text-[11px] text-muted-foreground">{t('animeDetail.synopsis.translating')}</p> : null}
@@ -423,7 +423,7 @@ export default function MovieDetail() {
 
         {bundle?.trailer?.id && bundle?.trailer?.site === 'youtube' && (
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400"><Clapperboard size={13} /> {t('animeDetail.trailer.title')}</p>
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Clapperboard size={13} /> {t('animeDetail.trailer.title')}</p>
             <button type="button" onClick={() => setTrailerOpen(true)}
               className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
               <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
@@ -442,7 +442,7 @@ export default function MovieDetail() {
 
         {scoreDistribution.length >= 3 && (
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary">
               <Star size={13} /> {lang === 'en' ? 'Audience ratings' : 'تقييمات الجمهور'}
             </p>
             <div className="space-y-1.5">
@@ -450,7 +450,7 @@ export default function MovieDetail() {
                 <div key={row.score} className="flex items-center gap-2">
                   <span className="w-6 text-[9px] font-bold text-white/40">{Number.isInteger(row.score) ? row.score : row.score.toFixed(1)}</span>
                   <span className="h-2 flex-1 overflow-hidden rounded-full bg-white/[0.05]">
-                    <span className="block h-full rounded-full bg-gradient-to-r from-red-600 to-amber-400"
+                    <span className="block h-full rounded-full bg-gradient-to-r from-primary to-amber-400"
                       style={{ width: `${Math.max(3, (row.amount / maxScoreAmount) * 100)}%` }} />
                   </span>
                   <span className="w-9 text-end text-[8.5px] font-bold text-white/30">{row.amount.toLocaleString(lang === 'en' ? 'en' : 'ar')}</span>
@@ -461,7 +461,7 @@ export default function MovieDetail() {
         )}
 
         <section id="movie-data" className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary">
             <Info size={13} /> {t('movieDetail.facts.title')}
           </p>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
@@ -471,7 +471,7 @@ export default function MovieDetail() {
 
         {staff.length > 0 && (
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400"><Users size={13} /> {t('animeDetail.staff.title')}</p>
+            <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Users size={13} /> {t('animeDetail.staff.title')}</p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {staff.slice(0, 9).map((person, index) => (
                 <div key={`${person.person?.mal_id || index}`} className="flex min-w-0 items-center gap-2 rounded-xl border border-white/5 bg-white/[0.025] p-2">
@@ -494,7 +494,7 @@ export default function MovieDetail() {
 
         {officialLinks.length > 0 && (
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-            <p className="mb-3 text-xs font-bold text-red-400">{t('movieDetail.official')}</p>
+            <p className="mb-3 text-xs font-bold text-primary">{t('movieDetail.official')}</p>
             <div className="flex flex-wrap gap-2">
               {officialLinks.map((link) => (
                 <a key={link.id || link.url} href={link.url} target="_blank" rel="noopener noreferrer"
@@ -507,7 +507,7 @@ export default function MovieDetail() {
         )}
 
         <section id="movie-characters" className="rounded-2xl border border-white/5 bg-[#161616] p-4">
-          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-red-400">
+          <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary">
             <Users size={13} /> {t('movieDetail.characters')}
           </p>
           <CharactersTab type="anime" kind="movie" malId={id} anilistId={bundle?.id || item?._anilist_id || null} characters={[]} hideHeader />

@@ -26,9 +26,9 @@ function Keycap({ children, pressed = false, onClick, listening = false }) {
       onClick={onClick}
       className={`relative inline-flex min-w-9 h-8 items-center justify-center rounded-lg border px-2 text-[10.5px] font-black transition-all duration-150 ${
         listening
-          ? 'border-primary/70 bg-primary/20 text-white shadow-[0_0_18px_rgba(220,20,60,.45)] animate-pulse'
+          ? 'border-primary/70 bg-primary/20 text-white shadow-[0_0_18px_rgb(var(--neon-rgb)/.45)] animate-pulse'
           : pressed
-            ? 'translate-y-[2px] border-primary/60 bg-primary/25 text-white shadow-[0_0_22px_rgba(220,20,60,.5)]'
+            ? 'translate-y-[2px] border-primary/60 bg-primary/25 text-white shadow-[0_0_22px_rgb(var(--neon-rgb)/.5)]'
             : 'border-white/15 bg-gradient-to-b from-white/[0.14] to-white/[0.05] text-white/85 shadow-[0_3px_0_rgba(0,0,0,.55),inset_0_1px_0_rgba(255,255,255,.12)]'
       }`}
     >
@@ -146,7 +146,7 @@ export default function ShortcutsHub({ open, onClose }) {
                     key={group.id}
                     onClick={() => { setTab(group.id); setCapture(''); }}
                     className={`flex h-8 flex-shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[10.5px] font-bold transition-all ${
-                      tab === group.id ? 'bg-primary text-white shadow-[0_8px_20px_-10px_rgba(220,20,60,.9)]' : 'text-white/45 hover:bg-white/[0.05] hover:text-white/80'
+                      tab === group.id ? 'bg-primary text-primary-foreground shadow-[0_8px_20px_-10px_rgb(var(--neon-rgb)/.9)]' : 'text-white/45 hover:bg-white/[0.05] hover:text-white/80'
                     }`}
                   >
                     <Icon size={12} /> {groupLabel(group)}

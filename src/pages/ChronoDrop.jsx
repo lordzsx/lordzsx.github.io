@@ -1,6 +1,7 @@
 import PageHead from '@/components/PageHead';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Volume from '@/components/media/Volume';
+import Volume, { WorkBadges } from '@/components/media/Volume';
+import { resolveWorkStatus } from '@/lib/workStatus';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
 import { getBestImage } from '../lib/imageUtils';
@@ -174,16 +175,6 @@ function groupByDate(items, t) {
   return order.filter(([k]) => buckets[k].length).map(([key, label]) => ({ key, label, items: buckets[key] }));
 }
 
-function statusLabel(status, t) {
-  const map = {
-    'Currently Airing': t('chrono.status.airing'), 'Finished Airing': t('chrono.status.finishedAiring'),
-    'Not yet aired': t('chrono.status.notYetAired'), Publishing: t('chrono.status.publishing'),
-    Finished: t('chrono.status.finished'), 'Not yet published': t('chrono.status.notYetPublished'),
-    'On Hiatus': t('chrono.status.hiatus'),
-  };
-  return map[status] || null;
-}
-
 function ChronoCard({ item, i, section, lang, t, onClick }) {
   const img = getBestImage(item.images);
   const isNew = isNewInKSA(item.aired?.from || item.published?.from);
@@ -220,13 +211,11 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
       <Volume className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
-        tab={isNew ? t('chrono.new') : kind} tabAccent={isNew} score={item.score} main={count} />
+        tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} />
       <div className="relative flex-1 min-w-0 flex flex-col">
         <p className="text-[11.5px] font-extrabold text-neon">{dateLabel}</p>
         <h3 className="zord-title text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
-        <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
-          {[isNew ? kind : '', statusLabel(item.status, t)].filter(Boolean).join('، ')}
-        </p>
+        <WorkBadges status={resolveWorkStatus({ type: section, item })} type={kind} item={item} section={section} />
         {synopsis && <p className={`zord-title text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
         {item.genres?.length > 0 && (
           <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join('، ')}</p>

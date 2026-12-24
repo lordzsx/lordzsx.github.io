@@ -61,7 +61,7 @@ export default function UpdatePopup() {
       className="fixed inset-0 z-[240] overflow-y-auto bg-[#050506] text-white"
       dir={dir} role="dialog" aria-modal="true"
     >
-      <div className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(80%_100%_at_50%_0%,rgba(57,255,20,.13),transparent_70%)]" />
+      <div className="pointer-events-none fixed inset-x-0 top-0 h-[420px] bg-[radial-gradient(80%_100%_at_50%_0%,rgb(var(--neon-rgb)/.13),transparent_70%)]" />
       <header className="sticky top-0 z-20 border-b border-white/[0.07] bg-[#050506]/90 backdrop-blur-2xl" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="mx-auto flex h-16 w-full max-w-3xl items-center gap-3 px-4 sm:px-6">
           <button onClick={close} aria-label={t('update.close')}
@@ -77,7 +77,7 @@ export default function UpdatePopup() {
       </header>
 
       <main className="relative mx-auto w-full max-w-3xl px-4 pb-16 pt-7 sm:px-6">
-        <div className="mb-7 rounded-3xl border border-primary/20 bg-[linear-gradient(145deg,rgba(57,255,20,.10),rgba(255,255,255,.025))] p-5 sm:p-6">
+        <div className="mb-7 rounded-3xl border border-primary/20 bg-[linear-gradient(145deg,rgb(var(--neon-rgb)/.10),rgba(255,255,255,.025))] p-5 sm:p-6">
           <p className="text-[15px] font-bold leading-8 text-white/85 sm:text-base sm:leading-9">{update.summary}</p>
           <div className="mt-4 flex flex-wrap items-center gap-3 text-[11px] font-bold text-white/50">
             <span className="inline-flex items-center gap-1.5"><Calendar size={13} /> <span dir="ltr">{update.date}</span></span>
@@ -101,7 +101,7 @@ export default function UpdatePopup() {
         </div>
 
         <button onClick={close}
-          className="mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-black text-black shadow-[0_18px_44px_-20px_rgba(57,255,20,.9)] transition-transform active:scale-[0.99]">
+          className="mt-8 flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-primary text-base font-black text-primary-foreground shadow-[0_18px_44px_-20px_rgb(var(--neon-rgb)/.9)] transition-transform active:scale-[0.99]">
           {t('update.done')} <ArrowRight size={18} className={dir === 'rtl' ? 'rotate-180' : ''} />
         </button>
       </main>

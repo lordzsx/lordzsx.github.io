@@ -38,14 +38,14 @@ export default function WhereToWatch({ malId, isAnime, title = '', target = null
   const unit = isAnime ? 'الحلقة' : 'الفصل';
   return (
     <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-      <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+      <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
         <Tv size={13} /> {isAnime ? 'شاهد الآن' : 'اقرأ الآن'}
       </p>
 
       {others.length > 0 && (
         <button onClick={() => setSmartOpen(true)}
           className="w-full rounded-xl px-4 py-3 mb-3 flex items-center justify-between gap-3 text-right text-white active:scale-[0.99] transition-transform"
-          style={{ background: 'linear-gradient(135deg, #DC143C, #8f0c25)' }}>
+          style={{ background: 'linear-gradient(135deg, rgb(var(--neon-rgb)), rgb(var(--neon-rgb) / 0.75))' }}>
           <span className="flex items-center gap-2.5 min-w-0">
             <span className="w-9 h-9 rounded-full bg-black/20 flex items-center justify-center flex-shrink-0">
               {isAnime ? <Play size={16} /> : <BookOpen size={16} />}

@@ -14,7 +14,7 @@ import { mangaTypeFilters } from '@/lib/workKind';
 
 // Three main pages, each with its own anime / manga section.
 const TABS = [
-  { key: 'episodes', labelKey: 'latest.tab.episodes', Icon: Play, accent: '#DC143C' },
+  { key: 'episodes', labelKey: 'latest.tab.episodes', Icon: Play, accent: 'rgb(var(--neon-rgb))' },
   { key: 'new', labelKey: 'latest.tab.new', Icon: Sparkles, accent: 'hsl(var(--primary))' },
   { key: 'following', labelKey: 'latest.tab.following', Icon: Users, accent: '#60A5FA' },
 ];

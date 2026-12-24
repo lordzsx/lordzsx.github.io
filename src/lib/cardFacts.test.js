@@ -5,7 +5,7 @@ import { cardFacts, genreNames } from './cardFacts.js';
 const soon = { episode: 8, airingAt: Date.now() / 1000 + 3 * 86400 };
 
 test('an airing work says when the next episode comes', () => {
-  assert.deepEqual(cardFacts({ nextAiringEpisode: soon }, 'airing', 'ar'), { main: 'بعد 3 ي', meta: 'الحلقة 8', status: false });
+  assert.deepEqual(cardFacts({ nextAiringEpisode: soon }, 'airing', 'ar'), { main: 'بعد 3 ي', meta: 'الحلقة 8' });
   assert.equal(cardFacts({ nextAiringEpisode: soon }, 'airing', 'en').main, 'in 3d');
 });
 

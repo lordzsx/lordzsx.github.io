@@ -95,11 +95,11 @@ function ScheduleRow({ anime, index, state, isEn, onOpen }) {
     <PosterCard
       image={getBestImage(anime.images)}
       title={getDisplayTitle(anime)}
+      type={typeLabelAr(anime, lang)}
       score={anime.score}
       live={state?.kind === 'live'}
       row={{
         facts: [
-          typeLabelAr(anime, lang),
           anime.episodes ? countLabel(anime.episodes, 'episode', lang) : '',
           anime.studios?.[0]?.name,
         ],
@@ -306,7 +306,7 @@ export default function Schedule() {
           <p className="text-sm font-bold text-foreground">{isEn ? 'Schedule unavailable' : 'تعذّر تحميل الجدول'}</p>
           <p className="mt-1 max-w-xs text-[11px] text-muted-foreground">{error}</p>
           <ErrorDetails details={error} context={{ source: 'Schedule' }} compact className="mt-2" />
-          <button onClick={() => loadDay(activeDay, { force: true })} className="mt-4 flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-[11px] font-black text-white active:scale-95">
+          <button onClick={() => loadDay(activeDay, { force: true })} className="mt-4 flex items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-[11px] font-black text-primary-foreground active:scale-95">
             <RefreshCw size={13} /> {isEn ? 'Try again' : 'إعادة المحاولة'}
           </button>
         </div>

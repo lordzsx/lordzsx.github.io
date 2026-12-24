@@ -88,3 +88,13 @@ export function accentFromHex(value) {
     fg: contrast(hex, '#000000') >= contrast(hex, '#ffffff') ? '0 0% 0%' : '0 0% 100%',
   };
 }
+
+/** feColorMatrix values that turn the red logo into this accent ("r g b"). */
+export function logoTintMatrix(rgb) {
+  const rows = String(rgb).trim().split(/\s+/).map((v) => {
+    const c = Math.min(1, Number(v) / 255);
+    const rest = 1 - c;
+    return [c, rest * 0.3, rest * 0.7, 0, 0].map((n) => +n.toFixed(4)).join(' ');
+  });
+  return [...rows, '0 0 0 1 0'].join(' ');
+}

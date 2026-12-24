@@ -55,7 +55,7 @@ export default function Home() {
   // inside the manga side of the app (work page + manga page), so the home feed
   // stays anime-first and does not duplicate it.
 
-  const epBadge = (it) => { const n = it.nextEpisode || it.episodes; return n ? <><Play size={9} className="text-crimson" fill="currentColor" /><span className="text-[10px] font-bold text-white">EP {n}</span></> : null; };
+  const epBadge = (it) => { const n = it.nextEpisode || it.episodes; return n ? <><Play size={9} className="text-primary" fill="currentColor" /><span className="text-[10px] font-bold text-white">EP {n}</span></> : null; };
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
 
   return (

@@ -122,7 +122,7 @@ export default function ForceUpdate() {
           </div>
 
           <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-            <div className="h-full rounded-full bg-gradient-to-r from-primary to-crimson transition-[width] duration-200"
+            <div className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70 transition-[width] duration-200"
               style={{ width: `${Math.min(100, ((3 - remaining) / 3) * 100 + 8)}%` }} />
           </div>
           <div className="mt-2 flex items-center justify-between text-[9.5px] font-bold text-white/35">
@@ -131,7 +131,7 @@ export default function ForceUpdate() {
           </div>
 
           <button type="button" onClick={() => applyRef.current?.()}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-[11.5px] font-black text-black active:scale-[0.99]">
+            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-[11.5px] font-black text-primary-foreground active:scale-[0.99]">
             <RefreshCw size={13} /> {lang === 'en' ? 'Update now' : 'تحديث الآن'}
           </button>
         </div>

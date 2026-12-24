@@ -86,8 +86,8 @@ module.exports = {
           to: { opacity: '1', transform: 'translateY(0)' }
         },
         'glow-pulse': {
-          '0%, 100%': { boxShadow: '0 0 10px rgba(57, 255, 20, 0.2)' },
-          '50%': { boxShadow: '0 0 25px rgba(57, 255, 20, 0.5)' }
+          '0%, 100%': { boxShadow: '0 0 10px rgb(var(--neon-rgb) / 0.2)' },
+          '50%': { boxShadow: '0 0 25px rgb(var(--neon-rgb) / 0.5)' }
         }
   		},
   		animation: {

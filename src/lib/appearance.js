@@ -4,7 +4,7 @@
 // updates without a reload.
 import { useEffect, useState } from 'react';
 import { getPref, setPref, PREFS_EVENT } from './prefs';
-import { accentFromHex, normalizeHex, rgbToHex } from './color';
+import { accentFromHex, logoTintMatrix, normalizeHex, rgbToHex } from './color';
 
 const KEY = 'appearance';
 const EVENT = 'zord_appearance';
@@ -14,8 +14,8 @@ const EVENT = 'zord_appearance';
 // should render through t(opt.labelKey) so the name follows the chosen
 // language, same pattern as UnifiedFilter's SEASONS/DEFAULT_SORTS.
 export const ACCENTS = [
-  { id: 'green',  label: 'أخضر نيون',    labelKey: 'settings.accent.green',  rgb: '57 255 20',   hsl: '105 100% 54%', fg: '0 0% 0%' },
   { id: 'red',    label: 'أحمر My Zord', labelKey: 'settings.accent.red',    rgb: '232 32 58',   hsl: '352 81% 52%',  fg: '0 0% 100%' },
+  { id: 'green',  label: 'أخضر نيون',    labelKey: 'settings.accent.green',  rgb: '57 255 20',   hsl: '105 100% 54%', fg: '0 0% 0%' },
   { id: 'violet', label: 'بنفسجي',       labelKey: 'settings.accent.violet', rgb: '157 107 255', hsl: '260 100% 71%', fg: '0 0% 100%' },
   { id: 'blue',   label: 'أزرق',         labelKey: 'settings.accent.blue',   rgb: '59 158 255',  hsl: '210 100% 62%', fg: '0 0% 100%' },
   { id: 'cyan',   label: 'سماوي',        labelKey: 'settings.accent.cyan',   rgb: '34 230 230',  hsl: '180 80% 52%',  fg: '0 0% 0%' },
@@ -49,7 +49,7 @@ export const RADII = [
 ];
 
 export const DEFAULTS = {
-  accent: 'green',      // a preset id, or 'custom' for customAccent
+  accent: 'red',        // a preset id, or 'custom' for customAccent
   customAccent: '',     // '#rrggbb' exactly as picked
   recentAccents: [],
   background: 'dark',
@@ -96,6 +96,25 @@ export function accentHex(a) {
   return rgbToHex((ACCENTS.find(x => x.id === a.accent) || ACCENTS[0]).rgb.split(' ').map(Number));
 }
 
+/**
+ * The logo is one red picture on black. A colour matrix sends its red light to
+ * the accent and leaves white and black alone, so it stays the same drawing in
+ * any colour. On the brand red the original picture shows untouched.
+ */
+function tintLogo(rgb) {
+  const root = document.documentElement;
+  const tinted = rgb !== ACCENTS[0].rgb;
+  root.classList.toggle('logo-tinted', tinted);
+  if (!tinted) return;
+  let matrix = document.getElementById('zord-logo-tint-matrix');
+  if (!matrix) {
+    if (!document.body) return;
+    document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="zord-logo-tint" color-interpolation-filters="sRGB"><feColorMatrix id="zord-logo-tint-matrix" type="matrix"/></filter></svg>');
+    matrix = document.getElementById('zord-logo-tint-matrix');
+  }
+  matrix.setAttribute('values', logoTintMatrix(rgb));
+}
+
 /** Paints an accent without saving it; used live while the picker is dragged. */
 export function paintAccent(accent) {
   const s = document.documentElement.style;
@@ -103,6 +122,7 @@ export function paintAccent(accent) {
   for (const v of ['--primary', '--ring', '--sidebar-primary', '--sidebar-ring', '--chart-1']) s.setProperty(v, accent.hsl);
   s.setProperty('--primary-foreground', accent.fg);
   s.setProperty('--sidebar-primary-foreground', accent.fg);
+  tintLogo(accent.rgb);
 }
 
 export function applyAppearance(a = getAppearance()) {

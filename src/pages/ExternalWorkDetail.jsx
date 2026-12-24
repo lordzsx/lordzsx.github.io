@@ -14,7 +14,7 @@ import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { latestChapterNumber } from '../lib/chapterCount';
 import { GENRE_COLORS } from '../lib/genreColors';
-import { mangaKind, typeLabelAr, KIND_BADGE } from '../lib/workKind';
+import { typeLabelAr } from '../lib/workKind';
 import {
   addItem, getSection, updateItem, deleteItem,
   toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
@@ -31,7 +31,7 @@ import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkStats from '../components/work/WorkStats';
-import WorkStatusBadge from '../components/work/WorkStatusBadge';
+import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
@@ -521,7 +521,6 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const synopsis = paragraphs.join('\n\n');
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? `${synopsis.slice(0, 300).trim()}...` : synopsis;
   const score = bundle.averageScore ? (bundle.averageScore / 10).toFixed(1) : null;
-  const kind = !isManga ? null : mangaKind(titleItem);
   const hasProgress = isManga ? cont?.number != null : lastWatchedEpisode > 0;
   const progressChapter = isNovel ? null : isManga ? cont?.number : (lastWatchedEpisode || null);
   const progressPct = isManga && cont?.pages > 0
@@ -589,7 +588,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           <>
             <img decoding="async" src={cover} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
-            <div className="absolute inset-0 bg-gradient-to-t from-red-950/25 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.07] to-transparent" />
           </>
         )}
         {!cover && <div className="absolute inset-0 bg-background" />}
@@ -623,9 +622,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                   </div>
                 )}
                 {titleItem.type && (
-                  <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${kind ? KIND_BADGE[kind] : 'text-white/60 bg-white/10'}`}>
-                    {typeLabelAr(titleItem, lang)}
-                  </span>
+                  <WorkTypeBadge label={typeLabelAr(titleItem, lang)} item={titleItem} section={type} />
                 )}
                 {year && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">{year}</span>
@@ -639,7 +636,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={handlePrimary}
                 disabled={notReleased}
-                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
+                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
                 <span className="flex items-center gap-2 text-sm">
                   {isManga ? <BookOpen size={16} /> : <PlayCircle size={17} className="fill-white/15" />}
                   {hasProgress
@@ -682,7 +679,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               >
                 {active && (
                   <motion.span layoutId="external-work-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-red-600 to-red-700 shadow-[0_6px_16px_-6px_rgba(220,38,38,0.7)]" />
+                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-primary to-primary/80 shadow-[0_6px_16px_-6px_rgb(var(--neon-rgb)/0.7)]" />
                 )}
                 <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
               </button>
@@ -693,7 +690,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         {activeTab === 'overview' && (
           <div className="space-y-5">
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
                 <Info size={13} /> {t('animeDetail.synopsis.title')}
               </p>
               {synopsis ? (
@@ -721,13 +718,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             </div>
 
             <div>
-              <p className="text-xs font-bold text-red-400 mb-3">{t('animeDetail.info.title')}</p>
+              <p className="text-xs font-bold text-primary mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {infoRows.map((row, i) => {
                   const Icon = row.icon;
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-xl bg-[#161616] border border-white/5 px-3 py-2.5 min-w-0">
-                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                         <Icon size={14} />
                       </span>
                       <span className="min-w-0">
@@ -741,7 +738,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             </div>
 
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-2">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-2">
                 <ExternalLink size={13} /> {t('externalWork.sourceTitle')}
               </p>
               <p className="text-[11px] text-amber-400/90 bg-amber-400/10 rounded-lg py-2 px-3 leading-relaxed">{t('externalWork.noMalNotice')}</p>

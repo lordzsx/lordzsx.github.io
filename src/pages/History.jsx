@@ -122,7 +122,7 @@ export default function History() {
           {manga.length > 0 && (
             <section className="mt-7">
               <div className="mb-2.5 flex items-center gap-2">
-                <BookOpen size={14} className="text-[#DC143C]" />
+                <BookOpen size={14} className="text-primary" />
                 <h2 className="text-sm font-black text-white">{t('continue.readingManga')}</h2>
                 <span className="text-[10px] font-bold text-white/35">{manga.length}</span>
               </div>

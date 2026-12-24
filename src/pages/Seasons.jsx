@@ -321,7 +321,7 @@ export default function Seasons() {
                           <motion.span
                             layoutId="season-year"
                             transition={indicatorTransition}
-                            className="absolute inset-0 rounded-xl bg-primary shadow-[0_8px_20px_-10px_rgba(220,20,60,.9)]"
+                            className="absolute inset-0 rounded-xl bg-primary shadow-[0_8px_20px_-10px_rgb(var(--neon-rgb)/.9)]"
                           />
                         )}
                         <span className="relative">{y}</span>
@@ -453,7 +453,7 @@ export default function Seasons() {
               <button
                 onClick={loadAllForSearch}
                 disabled={searchAllLoading}
-                className="mt-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-[11px] font-black text-black active:scale-95 disabled:opacity-60"
+                className="mt-1 flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-[11px] font-black text-primary-foreground active:scale-95 disabled:opacity-60"
                 style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 {searchAllLoading && <Loader2 size={12} className="animate-spin" />}
@@ -489,7 +489,7 @@ export default function Seasons() {
                   <button
                     onClick={loadAllForSearch}
                     disabled={searchAllLoading}
-                    className="flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-[11px] font-black text-black active:scale-95 disabled:opacity-60"
+                    className="flex items-center justify-center gap-1.5 px-5 py-2 rounded-xl text-[11px] font-black text-primary-foreground active:scale-95 disabled:opacity-60"
                     style={{ background: 'rgb(var(--neon-rgb))' }}
                   >
                     {searchAllLoading && <Loader2 size={12} className="animate-spin" />}

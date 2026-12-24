@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
-import { useLang } from '@/lib/i18n';
+import WorkStatusBadge, { WorkTypeBadge } from '@/components/work/WorkStatusBadge';
 
 /** Publication-state colours, the same ones the work page badge uses. */
 export const PUBLICATION_TONES = {
@@ -99,23 +99,24 @@ export default function Volume({
   );
 }
 
-/** Title and one line of facts under a volume. */
-export function VolumeText({ title, status, meta, children }) {
-  const { t } = useLang();
+/** Airing state and type, the same badges as at the top of the work's page. */
+export function WorkBadges({ status, type, item, section }) {
+  if (!status?.code && !type) return null;
+  return (
+    <span className="work-badges">
+      <WorkStatusBadge status={status} small />
+      <WorkTypeBadge label={type} item={item} section={section} small />
+    </span>
+  );
+}
+
+/** Title, badges and one line of facts under a volume. */
+export function VolumeText({ title, status, type, item, section, meta, children }) {
   return (
     <span data-card-title className="vol-text block">
       <span className="vol-title zord-title" dir="auto">{title}</span>
-      {(status || meta) ? (
-        <span className="vol-meta">
-          {status ? (
-            <>
-              <i className="vol-dot" style={{ '--dot': PUBLICATION_TONES[status.code] || '#9ca3af' }} />
-              <span>{t(status.labelKey)}</span>
-            </>
-          ) : null}
-          {meta ? <span className={status ? 'opacity-80' : ''} dir="auto">{meta}</span> : null}
-        </span>
-      ) : null}
+      <WorkBadges status={status} type={type} item={item} section={section} />
+      {meta ? <span className="vol-meta"><span dir="auto">{meta}</span></span> : null}
       {children}
     </span>
   );

@@ -6,7 +6,7 @@ import { isMouseEvent } from '@/lib/pointerKind';
 import { getAdultVersion, isBlocked, subscribeAdult, withSection } from '@/lib/contentFilter';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
-import Volume, { Score, VolumeText, countLabel, releaseLabel } from './Volume';
+import Volume, { Score, WorkBadges, VolumeText, countLabel, releaseLabel } from './Volume';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
@@ -37,7 +37,7 @@ function WorkCard({
   meta,
   score,
   topRight,
-  topLeft,
+  type,
   bottomRight = null,
   index = 0,
   onClick,
@@ -52,8 +52,6 @@ function WorkCard({
   libraryId = null,
   librarySection = 'anime',
   contextItem = null,
-  quietStatus = false,
-  showStatus = true,
   row = null,
   className = '',
 }) {
@@ -107,7 +105,6 @@ function WorkCard({
       ? (autoLatest.isTotal ? countLabel : releaseLabel)(autoLatest.number, autoLatest.kind === 'manga' ? 'chapter' : 'episode', lang)
       : null);
   const { selecting } = pick;
-  const status = quietStatus && airingStatus?.code === 'FINISHED' ? null : airingStatus;
 
   return (
     <div
@@ -148,7 +145,7 @@ function WorkCard({
           title={label}
           onError={onImageError}
           tone={markEntry?.color}
-          tab={selecting || row ? null : markEntry ? libraryLabel(markEntry, lang, t) : topLeft}
+          tab={selecting || row ? null : markEntry ? libraryLabel(markEntry, lang, t) : null}
           tabIcon={markEntry ? LIBRARY_ICONS[markEntry.icon] : undefined}
           corner={row ? null : topRight}
           score={row ? null : score}
@@ -184,6 +181,7 @@ function WorkCard({
           <span className="work-row-text">
             {row.lead ? <span className="work-row-lead" data-live={live ? '' : undefined}>{row.lead}</span> : null}
             <span className="vol-title zord-title" dir="auto">{label}</span>
+            <WorkBadges status={airingStatus} type={type} item={menuItem} section={cardSection} />
             <span className="work-row-facts">
               <Score value={score} size={11} />
               {row.facts?.filter(Boolean).map((fact) => <bdi key={fact}>{fact}</bdi>)}
@@ -191,7 +189,7 @@ function WorkCard({
             {row.note ? <span className="work-row-note" dir="auto">{row.note}</span> : null}
           </span>
         ) : (
-        <VolumeText title={label} status={showStatus ? status : null} meta={meta}>
+        <VolumeText title={label} status={airingStatus} type={type} item={menuItem} section={cardSection} meta={meta}>
           {release?.date ? (
             <span className="vol-meta">
               <span dir="auto" className={release.relative ? 'max-sm:hidden' : ''}>{release.date}</span>

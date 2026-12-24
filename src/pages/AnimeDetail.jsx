@@ -5,7 +5,7 @@ import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
-import { mangaKind, typeLabelAr, normalizeWorkType, KIND_BADGE } from '../lib/workKind';
+import { mangaKind, typeLabelAr, normalizeWorkType } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
@@ -67,7 +67,7 @@ import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import { getPref, setPref } from '../lib/prefs';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
-import WorkStatusBadge from '../components/work/WorkStatusBadge';
+import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
 import NovelShelf, { readerPath } from '../components/novel/NovelShelf';
@@ -1279,7 +1279,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   if (loading) return (
     <div className="relative min-h-dvh overflow-hidden bg-background" role="status" aria-live="polite">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgba(220,20,60,0.16),transparent_58%)]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgb(var(--neon-rgb)/0.16),transparent_58%)]" />
       <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-12 pt-7 sm:px-6 lg:px-8">
         <div className="mb-6 flex items-center justify-between gap-3" dir={dir}>
           <button onClick={() => navigate(-1)}
@@ -1287,7 +1287,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             <ArrowRight size={14} className={dir === 'rtl' ? '' : 'rotate-180'} /> {t('animeDetail.back')}
           </button>
           <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10.5px] font-bold text-white/60">
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/15 border-t-[#DC143C]" />
+            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/15 border-t-primary" />
             {t('animeDetail.loading')}
           </span>
         </div>
@@ -1308,7 +1308,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
               {[0, 1, 2].map((i) => <span key={i} className="h-10 rounded-xl bg-white/[0.06] shimmer" />)}
             </div>
             <div className="mt-5 flex gap-2">
-              <span className="h-11 flex-1 rounded-xl bg-[#DC143C]/25 shimmer" />
+              <span className="h-11 flex-1 rounded-xl bg-primary/25 shimmer" />
               <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
               <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
               <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
@@ -1349,7 +1349,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
         <p className="text-muted-foreground">{t('animeDetail.blocked.message')}</p>
-        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
+        <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('animeDetail.back')}</button>
       </div>
     );
   }
@@ -1366,7 +1366,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           maxAttempts={3}
           className="items-center text-center"
         />
-        <button onClick={() => navigate(-1)} className="text-red-400 text-sm">{t('animeDetail.back')}</button>
+        <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('animeDetail.back')}</button>
       </div>
     </div>
   );
@@ -1482,7 +1482,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           <>
             <img decoding="async" src={image} alt="" className="absolute inset-0 w-full h-full object-cover scale-125 blur-2xl opacity-35" />
             <div className="absolute inset-0 bg-gradient-to-b from-black/40 via-black/80 to-background" />
-            <div className="absolute inset-0 bg-gradient-to-t from-red-950/25 via-transparent to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.07] to-transparent" />
           </>
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
@@ -1546,10 +1546,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                     <span className="text-xs font-black text-yellow-400">{item.score}</span>
                   </div>
                 )}
-                {item.type && (() => {
-                  const k = !isAnime ? mangaKind(item) : null;
-                  return <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border border-white/10 ${k ? KIND_BADGE[k] : 'text-white/60 bg-white/10'}`}>{typeLabelAr(item, lang)}</span>;
-                })()}
+                {item.type && <WorkTypeBadge label={typeLabelAr(item, lang)} item={item} section={type} />}
                 {isAnime && !isMovie && item.season && item.year && (
                   <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
                 )}
@@ -1576,7 +1573,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={onPrimary}
                 disabled={notReleased(item.status)}
-                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-red-600 to-red-700 text-white font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgba(220,38,38,0.65)]">
+                className="flex-1 flex flex-col items-center justify-center gap-1 min-h-[44px] py-1.5 px-3 rounded-xl bg-gradient-to-l from-primary to-primary/80 text-primary-foreground font-black disabled:opacity-40 shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
                   {isMovie ? t('animeDetail.primary.watchMovie') : hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
@@ -1632,7 +1629,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
               >
                 {active && (
                   <motion.span layoutId="animedetail-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-red-600 to-red-700 shadow-[0_6px_16px_-6px_rgba(220,38,38,0.7)]" />
+                    className="absolute inset-0 rounded-xl bg-gradient-to-l from-primary to-primary/80 shadow-[0_6px_16px_-6px_rgb(var(--neon-rgb)/0.7)]" />
                 )}
                 <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
               </button>
@@ -1646,14 +1643,14 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
             {/* 1. Synopsis */}
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+              <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
                 <Info size={13} /> {t('animeDetail.synopsis.title')}
               </p>
               {synopsisWaitingAr ? (
                 translating ? (
                   <div className="space-y-2" aria-busy="true">
                     <p className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
-                      <span className="w-3 h-3 border-2 border-muted border-t-red-500 rounded-full animate-spin" /> {t('animeDetail.synopsis.translating')}
+                      <span className="w-3 h-3 border-2 border-muted border-t-primary rounded-full animate-spin" /> {t('animeDetail.synopsis.translating')}
                     </p>
                     <span className="block h-3 rounded-full shimmer w-full" />
                     <span className="block h-3 rounded-full shimmer w-[92%]" />
@@ -1704,7 +1701,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
             {isMovie && bundle?.trailer?.id && bundle?.trailer?.site === 'youtube' && (
               <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
                   <Film size={13} /> {t('animeDetail.trailer.title')}
                 </p>
                 <button type="button" onClick={() => setTrailerOpen(true)}
@@ -1725,7 +1722,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
             {isMovie && staff.length > 0 && (
               <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
-                <p className="flex items-center gap-1.5 text-xs font-bold text-red-400 mb-3">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
                   <Users size={13} /> {t('animeDetail.staff.title')}
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1751,7 +1748,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
             {/* 2. Information */}
             <div>
-              <p className="text-xs font-bold text-red-400 mb-3">{t('animeDetail.info.title')}</p>
+              <p className="text-xs font-bold text-primary mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {(isMovie ? [
                   { icon: Film,          label: t('animeDetail.info.type'),        value: typeLabelAr(item, lang) },
@@ -1788,7 +1785,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   const Icon = row.icon;
                   return (
                     <div key={i} className="flex items-center gap-2.5 rounded-xl bg-[#161616] border border-white/5 px-3 py-2.5 min-w-0">
-                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-red-500/10 text-red-400 flex items-center justify-center">
+                      <span className="flex-shrink-0 w-8 h-8 rounded-lg bg-primary/10 text-primary flex items-center justify-center">
                         <Icon size={14} />
                       </span>
                       <span className="min-w-0">
