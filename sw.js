@@ -54,6 +54,7 @@ self.addEventListener('fetch', (event) => {
   if (url.pathname === '/version.json') return; // always live (force update)
   if (url.pathname.startsWith('/functions/')) return;
   if (/^\/zordchat(\/|$)/.test(url.pathname)) return; // the social network's own site (src/social-app)
+  if (/^\/zordbrowser(\/|$)/.test(url.pathname)) return; // Zord Browser's site, plain files in /zordbrowser
 
   // Navigations: live HTML, or the cached shell when the network is gone or
   // has not answered within SHELL_WAIT (the app then updates itself through
