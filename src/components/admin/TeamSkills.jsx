@@ -3,6 +3,7 @@ import { Download, FileUp, Loader2, Plus, Trash2 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { callTeam } from '@/lib/siteAgents';
 import { loadSkills } from '@/lib/teamWorkspace';
+import { UNIT } from './TeamFormation';
 import { Empty, Failed, Loading, field, plate, quiet, strong, useLoad, useText } from './ui';
 
 const ERROR = {
@@ -15,6 +16,7 @@ const ERROR = {
   too_many: ['وصلت إلى 80 مهارة. احذف ما لا تحتاجه أولًا.', 'There are 80 skills already. Delete some first.'],
 };
 const ORIGIN = { builtin: ['أساسية', 'Built in'], admin: ['أضافها مسؤول', 'Added by an admin'], team: ['كتبها الفريق', 'Written by the team'], imported: ['محمّلة', 'Downloaded'] };
+const TEAMS = { ...UNIT, lead: { ar: 'قائد الفريق', en: 'Team lead' } };
 const area = `${field} h-auto w-full resize-y py-2.5 leading-relaxed`;
 
 /** Name and description from the top of a SKILL.md file; the rest is the text. */
@@ -43,6 +45,12 @@ function Editor({ skill, onDone, say }) {
     <form onSubmit={save} className={`${plate} space-y-3.5 p-3.5`}>
       <label className={label}><span>{L('اسم المهارة', 'Skill name')}</span><input required maxLength={80} dir="auto" value={draft.title} onChange={set('title')} className={`${field} w-full`} /></label>
       <label className={label}><span>{L('متى يستخدمها الفريق؟', 'When should the team use it?')}</span><input required maxLength={400} dir="auto" value={draft.description} onChange={set('description')} className={`${field} w-full`} /></label>
+      <label className={label}><span>{L('من يعمل بها؟', 'Who works with it?')}</span>
+        <select value={draft.agents?.[0] || ''} onChange={(e) => setDraft((d) => ({ ...d, agents: e.target.value ? [e.target.value] : [] }))} className={`${field} w-full`}>
+          <option value="">{L('أي فريق يحتاجها', 'Any team that needs it')}</option>
+          {Object.entries(TEAMS).map(([id, name]) => <option key={id} value={id}>{id === 'lead' ? L('قائد الفريق', 'The team lead') : L(`فريق ${name.ar} دائمًا`, `Always the ${name.en} team`)}</option>)}
+        </select>
+      </label>
       <label className={label}><span>{L('كلمات في الطلب تستدعيها، بينها فاصلة', 'Words in a request that call it, separated by commas')}</span><input dir="auto" value={draft.triggers} onChange={set('triggers')} className={`${field} w-full`} /></label>
       <label className={label}><span>{L('التعليمات', 'Instructions')}</span><textarea required minLength={20} maxLength={24000} rows={10} dir="auto" value={draft.content} onChange={set('content')} className={area} /></label>
       <div className="flex gap-2">
@@ -116,7 +124,7 @@ export default function TeamSkills() {
   if (!data) return failed ? <Failed onRetry={reload} /> : <Loading />;
   return (
     <div className="space-y-3">
-      <p className="text-[13px] leading-relaxed text-white/70">{L('المهارة تعليمات مكتوبة يتبعها الفريق في نوع معيّن من العمل. يختار الفريق ما يناسب كل طلب تلقائيًا، ويظهر اسمها على بطاقة المهمة.', 'A skill is written know-how for one kind of work. The team picks what fits each request by itself, and the job card shows which ones it used.')}</p>
+      <p className="text-[13px] leading-relaxed text-white/70">{L('لكل فريق مهارات يعمل بها دائمًا، ويضيف إليها ما يناسب معنى طلبك. لا تحتاج إلى ذكر اسم أي مهارة. تظهر المهارات المستخدمة على بطاقة المهمة.', 'Each team always works with its own skills and adds the ones that fit what you mean. You never need to name a skill. The job card shows which ones were used.')}</p>
       {mode === 'import' ? <Importer onDone={done} say={say} /> : mode ? <Editor key={mode.id || 'new'} skill={mode} onDone={done} say={say} /> : (
         <div className="flex flex-wrap gap-2">
           <button type="button" onClick={() => setMode({})} className={strong}><Plus size={15} />{L('اكتب مهارة', 'Write a skill')}</button>
@@ -132,7 +140,7 @@ export default function TeamSkills() {
           <li key={s.id} className="flex items-center gap-1 pe-1.5 ps-3.5">
             <button type="button" onClick={() => { setError(''); setMode(s); window.scrollTo({ top: 0 }); }} className="min-h-16 min-w-0 flex-1 py-2.5 text-start">
               <span className="block truncate text-[13.5px] font-black text-white/90"><bdi>{s.title}</bdi></span>
-              <span className="block text-[12px] text-white/60">{ORIGIN[s.origin]?.[lang === 'en' ? 1 : 0]}{!s.enabled && L('، متوقفة', ', off')}</span>
+              <span className="block text-[12px] text-white/60">{s.agents?.length ? s.agents.map((a) => TEAMS[a]?.[lang === 'en' ? 'en' : 'ar']).filter(Boolean).join(L('، ', ', ')) : L('كل الفرق', 'All teams')}{s.origin !== 'builtin' && ` · ${ORIGIN[s.origin]?.[lang === 'en' ? 1 : 0]}`}{!s.enabled && L('، متوقفة', ', off')}</span>
             </button>
             {s.origin !== 'builtin' && <button type="button" disabled={busy === s.id} onClick={() => act(s.id, 'skill_delete')} aria-label={`${L('حذف', 'Delete')} ${s.title}`} className="grid h-11 w-11 place-items-center rounded-xl text-white/55 hover:bg-white/[0.07]"><Trash2 size={15} /></button>}
             <Switch on={s.enabled} busy={busy === s.id} label={s.title} onChange={(v) => act(s.id, 'skill_toggle', { enabled: v })} />

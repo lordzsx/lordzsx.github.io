@@ -174,6 +174,29 @@ export function pickSkills(text, skills, { wanted = [], limit = 3 } = {}) {
   }).filter((x) => x.score > 1).sort((a, b) => b.score - a.score || (a.skill.name < b.skill.name ? -1 : 1)).slice(0, limit).map((x) => x.skill);
 }
 
+const owned = (skill, agent) => (skill.agents || []).includes(agent);
+const leadOnly = (skill) => (skill.agents || []).length > 0 && skill.agents.every((a) => a === 'lead');
+
+/**
+ * What one team member starts with, without anyone naming a skill: the skills of
+ * its own section, then those the request calls for. `library` is the rest, by
+ * name and purpose, so it can open what turns out to fit while it works.
+ */
+export function teamSkills(agent, text, skills, { wanted = [], limit = 3 } = {}) {
+  const mine = skills.filter((s) => (agent === 'lead' ? owned(s, 'lead') : !leadOnly(s)));
+  // The lead has several skills of its own, most of them for one kind of request only.
+  const always = mine.filter((s) => owned(s, agent) && (agent !== 'lead' || !s.triggers?.length)).slice(0, 3);
+  const picked = pickSkills(text, mine.filter((s) => !always.includes(s)), { wanted, limit });
+  const used = [...always, ...picked];
+  return { used, library: mine.filter((s) => !used.includes(s)) };
+}
+
+/** Skills a run says it opened, added to the job's list. Unknown names are dropped. */
+export function addSkills(current, opened, skills) {
+  const known = new Set(skills.map((s) => s.name));
+  return [...new Set([...(current || []), ...(Array.isArray(opened) ? opened : []).map(String).filter((n) => known.has(n))])].slice(0, 12);
+}
+
 const slug = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
 
 /** Clean values of a skill an admin or the lead wrote, or null. */
@@ -184,7 +207,9 @@ export function checkSkill(input) {
   const description = clean(input?.description, 400);
   if (name.length < 2 || !title || !description || content.length < 20 || content.length > 24_000) return null;
   const triggers = [...new Set((Array.isArray(input?.triggers) ? input.triggers : []).map((t) => clean(t, 40)).filter((t) => t.length > 1))].slice(0, 40);
-  return { name, title, description, content, triggers };
+  // Left out means unchanged, so an older page cannot wipe it.
+  const agents = Array.isArray(input?.agents) ? { agents: [...new Set(input.agents.map(String).filter((a) => a === 'lead' || isAgent(a)))] } : {};
+  return { name, title, description, content, triggers, ...agents };
 }
 
 /** A SKILL.md file: YAML front matter with name and description, then the text. */

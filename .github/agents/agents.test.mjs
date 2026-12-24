@@ -4,10 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { editable, inspect } from './guard.mjs';
-import { makeTools } from './tools.mjs';
+import { makeTools, skillOpener } from './tools.mjs';
 import { rank, outline } from './repomap.mjs';
 import { compact, order } from './gemini.mjs';
-import { canManage, checkAction, clean, finishPatch, maskEmail, profileChange, isAgent, isManager, isSafeRepoPath, runnerClaimsOk, pickSkills, checkSkill, parseSkill, skillSource, connectorUrl, connectorToolAllowed, checkAttachments, checkResults, findingMark } from '../../supabase/functions/site-agents/policy.js';
+import { canManage, checkAction, clean, finishPatch, maskEmail, profileChange, isAgent, isManager, isSafeRepoPath, runnerClaimsOk, pickSkills, teamSkills, addSkills, checkSkill, parseSkill, skillSource, connectorUrl, connectorToolAllowed, checkAttachments, checkResults, findingMark } from '../../supabase/functions/site-agents/policy.js';
 
 const diff = (file, added, removed = [], head = '') => `diff --git a/${file} b/${file}\n${head}--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n${removed.map((l) => `-${l}\n`).join('')}${added.map((l) => `+${l}\n`).join('')}`;
 
@@ -154,6 +154,26 @@ test('skills are chosen from the words of the request, in both languages', () =>
   assert.deepEqual(names('make this button faster, it is slow'), ['design-ui', 'performance']);
   assert.deepEqual(names('hello'), []);
   assert.deepEqual(names('hello', { wanted: ['performance', 'nothing'] }), ['performance']);
+});
+
+test('each team works with its own skills without being told, and can open the rest', () => {
+  const skills = [
+    { name: 'player-rules', agents: ['media-agent'], triggers: ['مشغل'] }, { name: 'subtitles', agents: [], triggers: ['subtitle'] },
+    { name: 'plan-work', agents: ['lead'], triggers: [] }, { name: 'announcements', agents: ['lead'], triggers: ['اعلان'] },
+  ];
+  const run = (...a) => { const r = teamSkills(...a); return [r.used.map((s) => s.name), r.library.map((s) => s.name)]; };
+  assert.deepEqual(run('media-agent', 'hello', skills), [['player-rules'], ['subtitles']]);
+  assert.deepEqual(run('media-agent', 'the subtitle is late', skills), [['player-rules', 'subtitles'], []]);
+  assert.deepEqual(run('data-agent', '', skills, { wanted: ['subtitles', 'plan-work'] }), [['subtitles'], ['player-rules']]);
+  assert.deepEqual(run('lead', 'اكتب إعلان', skills), [['plan-work', 'announcements'], []]);
+  assert.deepEqual(run('lead', 'hello', skills), [['plan-work'], ['announcements']]);
+  assert.deepEqual(addSkills(['a'], ['subtitles', 'made-up', 'a'], skills), ['a', 'subtitles']);
+  const opened = new Set();
+  const open = skillOpener([1, 2, 3, 4, 5].map((n) => ({ name: `s${n}`, content: 'c' })), opened);
+  for (const n of [1, 2, 3, 4, 4]) assert.equal(open({ name: `s${n}` }).content, 'c');
+  assert.throws(() => open({ name: 's5' }));
+  assert.throws(() => open({ name: 'none' }));
+  assert.equal(opened.size, 4);
 });
 
 test('a skill file is read, and a broken one is refused', () => {

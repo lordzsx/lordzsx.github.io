@@ -1,7 +1,7 @@
 import { useLang } from '@/lib/i18n';
 import { counted } from './ui';
 
-const UNIT = {
+export const UNIT = {
   'media-agent': { ar: 'المشغل', en: 'Player' },
   'manga-agent': { ar: 'القارئ', en: 'Reader' },
   'catalog-agent': { ar: 'البحث والمصادر', en: 'Search & sources' },

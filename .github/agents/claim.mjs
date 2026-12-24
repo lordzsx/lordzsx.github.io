@@ -3,9 +3,9 @@
 import fs from 'node:fs';
 import { call } from './api.mjs';
 
-const { job, reports = [], auto_publish = false, skills = [], files = [], others = [] } = await call('claim', { slot: Number(process.env.SLOT) || 1 });
+const { job, reports = [], auto_publish = false, skills = [], library = [], files = [], others = [] } = await call('claim', { slot: Number(process.env.SLOT) || 1 });
 if (job) {
-  fs.writeFileSync(process.env.JOB_FILE, JSON.stringify({ job, reports, auto_publish, skills, files, others }));
+  fs.writeFileSync(process.env.JOB_FILE, JSON.stringify({ job, reports, auto_publish, skills, library, files, others }));
   // Links to private files must not appear in the public log.
   for (const f of files) console.log(`::add-mask::${f.url}`);
   console.log(`job ${job.id} (${job.kind}, ${job.agent}, try ${job.attempts})`);

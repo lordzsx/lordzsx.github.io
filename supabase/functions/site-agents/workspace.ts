@@ -85,7 +85,7 @@ export async function drawPicture(prompt: string, shape: string, userId: string)
 }
 
 // ── skills ─────────────────────────────────────────────────────────────────
-export const allSkills = () => rows("agent_skills?enabled=is.true&select=name,title,description,triggers,content&order=name");
+export const allSkills = () => rows("agent_skills?enabled=is.true&select=name,title,description,triggers,content,agents&order=name");
 
 export async function saveSkill(user: any, input: any, extra: { origin: string; enabled: boolean; source_url?: string }) {
   const skill = checkSkill(input);

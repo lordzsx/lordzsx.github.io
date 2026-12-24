@@ -21,6 +21,19 @@ export const DECLARATIONS = [
   fn('no_change', 'Nothing in the site files should change (question answered, outside cause, not reproducible in code, or out of reach).', { reason_ar: { type: 'STRING', description: 'Plain Arabic explanation or answer for the admin' } }, ['reason_ar']),
 ];
 
+/** Skills nobody handed over: the agent reads the list and opens what fits by itself. */
+export const OPEN_SKILL = fn('open_skill', 'Read the know-how of a skill from the list "More skills". Open one as soon as the work touches its subject.', { name: str }, ['name']);
+const MAX_OPENED = 4; // each one stays in the conversation, and room is scarce
+export function skillOpener(library, opened) {
+  return ({ name }) => {
+    const found = library.find((s) => s.name === name);
+    if (!found) throw new Error('There is no such skill in the list.');
+    if (!opened.has(name) && opened.size >= MAX_OPENED) throw new Error('You have opened enough skills. Go on with the work.');
+    opened.add(name);
+    return { skill: name, content: found.content };
+  };
+}
+
 export function makeTools(root) {
   const real = (p) => {
     if (!editable(p)) throw new Error('This path is outside the site files you may use.');

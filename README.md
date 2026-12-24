@@ -49,7 +49,9 @@ page. The rules live in `src/lib/adminAccess.js` and, for the database, in
   test team per section, without AI. Its supervisor queues what can be fixed.
 - `supabase/functions/site-agents/workspace.ts`: skills, private files, pictures
   and connectors (remote MCP servers, read-only unless an admin says otherwise).
-  Imported skills arrive switched off. Connector keys stay in `app_secrets`.
+  Each team always starts with the skills of its own section (`agent_skills.agents`),
+  the lead adds those that fit the meaning of a request, and a specialist opens
+  more by itself with `open_skill`. Imported skills arrive switched off. Connector keys stay in `app_secrets`.
 - `.github/agents/guard.mjs`: which files may change and what must wait for an
   admin. The team cannot change these files itself.
 
