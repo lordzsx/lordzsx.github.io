@@ -43,6 +43,7 @@ import { logPlaybackFailure } from '../lib/playbackLog';
 import { getPref, setPref } from '../lib/prefs';
 import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
+import useMediaSession from '../hooks/useMediaSession';
 import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
 
 const ACCENT = PLAYER_ACCENT;
@@ -242,9 +243,19 @@ function PlayerPanel({ open, beside, wide, dir, onClose, closeLabel, title, hint
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
+function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
+  const official = episodeMeta?.titles?.[episodeNumber];
+  useMediaSession(ref, {
+    work: showTitle || title,
+    episode: episodeNumber ? t('videoPlayer.episodeNumber', { n: episodeNumber }) : '',
+    episodeTitle: official?.title || '',
+    single: episodeMeta?.total === 1,
+    covers: [official?.thumb, episodeMeta?.availability?.get?.(episodeNumber)?.thumb, episodeMeta?.poster],
+    onPrev: hasPrev ? onPrevEpisode : null,
+    onNext: hasNext ? onNextEpisode : null,
+  });
   const [error, setError] = useState('');
   const [errorDetails, setErrorDetails] = useState('');
   const reportedErrorRef = useRef('');
@@ -2954,7 +2965,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
         onRetry={auto ? () => resolveAuto() : null}
         onBack={back} onClose={onClose} embedded={embedded} />;
     }
-    return <SmartVideo media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded}
+    return <SmartVideo media={shownMedia} title={mediaTitle} showTitle={title} onBack={back} onClose={onClose} embedded={embedded}
       workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}
       episodeLabel={chapters[chapterIndex]?.label || chapters[chapterIndex]?.title || ''}
       episodeMeta={episodeMeta} onSelectEpisode={goEpisode}

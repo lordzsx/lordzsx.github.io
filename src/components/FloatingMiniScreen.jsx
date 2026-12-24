@@ -6,6 +6,7 @@ import {
 import { useLang } from '@/lib/i18n';
 import { exitMiniScreenFullscreen, miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
 import { loadHls } from '@/lib/loadHls';
+import useMediaSession from '@/hooks/useMediaSession';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import { reportError } from '@/lib/errorMonitor';
 import FramedIframe from '@/components/player/FramedIframe';
@@ -14,6 +15,7 @@ import FramedIframe from '@/components/player/FramedIframe';
 function MiniVideo({ panel, videoRef }) {
   const { t } = useLang();
   const [error, setError] = useState('');
+  useMediaSession(videoRef, { work: panel.title || '', episode: panel.subtitle || '', covers: [panel.poster, panel.imageUrl] });
   useEffect(() => {
     if (!error) return;
     reportError({ details: error, source: 'FloatingMiniScreen', notify: false, severity: 'warning', context: { mediaType: panel.media.type } }).catch(() => {});

@@ -29,6 +29,7 @@ import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
+import useMediaSession from '../hooks/useMediaSession';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import {
   PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CenterPlay, CountdownRing, LevelMeter, PlayPauseIcon, PlayerLoader,
@@ -968,6 +969,17 @@ export default function VideoPlayer({
       onOpenSource(ep);
     }
   }, [malId, local, animeTitle, onEpisodeChange, resolveVideo, onOpenSource]);
+
+  useMediaSession(videoRef, {
+    enabled: !!videoUrl?.url,
+    work: animeTitle || t('videoPlayer.localFile'),
+    episode: local ? '' : t('videoPlayer.episodeNumber', { n: episode }),
+    episodeTitle: local ? '' : (episodeList[Math.floor(episode) - 1]?.title || ''),
+    single: Number(totalEpisodes) === 1,
+    covers: [imageUrl],
+    onPrev: !local && canPrev ? () => changeEpisode(prevEp) : null,
+    onNext: !local && canNext ? () => changeEpisode(nextEp) : null,
+  });
 
   // ── Keyboard shortcuts (customizable) ─────────────────────────────────────
   useEffect(() => subscribeShortcuts(() => {
