@@ -998,7 +998,6 @@ export default function MangaReader({
       context: { workId: malId || workKey, chapter: currentChapter, chapterNumber },
     }).catch(() => {});
   }, [error, preparing, malId, workKey, currentChapter, chapterNumber]);
-  const toolsFade = showTools ? 'opacity-100' : 'opacity-0 pointer-events-none';
 
   // While scrolling, the bar always names the chapter actually on screen.
   const pillNumber = activeGroup > 0 && chain[activeGroup - 1]
