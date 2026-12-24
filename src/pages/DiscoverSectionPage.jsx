@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import WorkPoster from '@/components/media/WorkPoster';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
@@ -108,7 +109,7 @@ export default function DiscoverSectionPage() {
         {loading ? (
           <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5`}>
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i}><div className="aspect-[2/3] rounded-2xl bg-muted/25 animate-pulse" /><div className="h-2.5 w-4/5 rounded bg-muted/25 animate-pulse mt-2" /></div>
+              <VolumeSkeleton key={i} />
             ))}
           </div>
         ) : items.length === 0 ? (

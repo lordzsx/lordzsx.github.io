@@ -2,9 +2,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Calendar, CalendarDays, Radio, RefreshCw, Sparkles, WifiOff, Clock3,
+  Calendar, CalendarDays, Radio, RefreshCw, Sparkles, WifiOff,
 } from 'lucide-react';
 import PosterCard from '@/components/media/PosterCard';
+import { VolumeSkeleton, countLabel } from '@/components/media/Volume';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
@@ -62,12 +63,14 @@ function relativeMs(ms, isEn) {
   const abs = Math.abs(ms);
   const mins = Math.round(abs / 60000);
   if (mins < 1) return isEn ? 'now' : 'الآن';
-  if (mins < 60) return `${mins}m`;
+  const [d, h, m] = isEn ? ['d', 'h', 'm'] : [' ي', ' س', ' د'];
+  if (mins < 60) return `${mins}${m}`;
   const hours = Math.floor(mins / 60);
   const rest = mins % 60;
-  if (hours < 24) return `${hours}h${rest ? ` ${rest}m` : ''}`;
+  // Past a few hours the minutes only crowd the band; the airing time sits beside it.
+  if (hours < 24) return `${hours}${h}${rest && hours < 3 ? ` ${rest}${m}` : ''}`;
   const days = Math.floor(hours / 24);
-  return `${days}day${days === 1 ? '' : 's'}`;
+  return `${days}${d}`;
 }
 
 function dateShort(date, isEn) {
@@ -88,13 +91,7 @@ function SkeletonGrid({ cardSize }) {
   return (
     <div className={`grid ${gridColsClass(cardSize)} gap-2.5 lg:gap-3.5`}>
       {Array.from({ length: 18 }).map((_, i) => (
-        <div key={i} className="overflow-hidden rounded-2xl border border-white/[0.05] bg-white/[0.035]">
-          <div className="aspect-[2/3] animate-pulse bg-gradient-to-br from-white/[0.09] via-white/[0.035] to-white/[0.08]" />
-          <div className="space-y-1.5 p-2">
-            <div className="h-2.5 w-4/5 animate-pulse rounded bg-white/[0.09]" />
-            <div className="h-2 w-3/5 animate-pulse rounded bg-white/[0.06]" />
-          </div>
-        </div>
+        <VolumeSkeleton key={i} />
       ))}
     </div>
   );
@@ -109,16 +106,16 @@ function ScheduleCard({ anime, index, state, time, isEn, onOpen }) {
       animate={{ opacity: 1, y: 0, scale: 1 }}
       exit={{ opacity: 0, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 360, damping: 30, delay: Math.min(index, 14) * 0.012 }}
-      className={`relative ${state?.kind === 'live' ? 'rounded-2xl ring-1 ring-emerald-400/30' : ''}`}
       onPointerDown={() => workId && prefetchDetail('anime', workId, anime)}
     >
       <PosterCard
         image={getBestImage(anime.images)}
         title={getDisplayTitle(anime)}
-        meta={anime.episodes ? (isEn ? `${anime.episodes} episodes` : `${anime.episodes} حلقة`) : ''}
+        meta={anime.episodes ? countLabel(anime.episodes, 'episode', isEn ? 'en' : 'ar') : ''}
         score={anime.score}
         topLeft={typeLabelAr(anime, isEn ? 'en' : 'ar')}
-        topRight={time ? <span className="inline-flex items-center gap-1"><Clock3 size={9} />{time}</span> : null}
+        topRight={time ? <span>{time}</span> : null}
+        live={state?.kind === 'live'}
         bottomRight={state?.kind === 'live' ? (isEn ? 'LIVE' : 'الآن') : state?.kind === 'soon' ? (isEn ? `in ${relativeMs(state.inMs, true)}` : `بعد ${relativeMs(state.inMs, false)}`) : null}
         index={index}
         onLongPress={() => openQuickActions(anime, 'anime')}
@@ -128,11 +125,6 @@ function ScheduleCard({ anime, index, state, time, isEn, onOpen }) {
         librarySection="anime"
         onClick={onOpen}
       />
-      {state?.kind === 'live' && (
-        <div className="absolute inset-x-2 bottom-0 h-0.5 overflow-hidden rounded-full bg-black/50">
-          <motion.div className="h-full rounded-full bg-emerald-400" initial={{ width: 0 }} animate={{ width: `${Math.round(state.progress * 100)}%` }} transition={{ duration: 0.6 }} />
-        </div>
-      )}
     </motion.div>
   );
 }
@@ -342,7 +334,7 @@ export default function Schedule() {
             {nextUp.map(({ anime, state, time }) => (
               <button key={anime.mal_id} onClick={() => navigate(detailPathFor('anime', anime.mal_id))}
                 className="flex min-w-[150px] flex-1 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2 text-start transition-colors hover:border-primary/25">
-                <img src={getBestImage(anime.images)} alt="" loading="lazy" className="h-12 w-9 flex-shrink-0 rounded-md object-cover" />
+                <span className="vol-mini w-9"><img src={getBestImage(anime.images)} alt="" loading="lazy" /></span>
                 <span className="min-w-0">
                   <span className="block truncate text-[10.5px] font-black text-foreground">{getDisplayTitle(anime)}</span>
                   <span className="mt-0.5 block text-[9.5px] font-bold text-primary">{time} · {isEn ? `in ${relativeMs(state.inMs, true)}` : `بعد ${relativeMs(state.inMs, false)}`}</span>

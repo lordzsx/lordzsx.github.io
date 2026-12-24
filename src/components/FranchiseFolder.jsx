@@ -3,7 +3,9 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
+import Volume, { VolumeText } from './media/Volume';
 import { useLang } from '../lib/i18n';
+import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 // seriesStatus is the internal matching value (never translate); this only
@@ -98,7 +100,7 @@ function partOrder(a, b) {
  * in a sheet so the grid keeps its even rows.
  */
 function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSelect, onClick, onFavorite, onLongPress, favorites }) {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const [open, setOpen] = useState(false);
   useBodyScrollLock(open);
 
@@ -142,49 +144,24 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
 
   return (
     <>
-      <div
+      <button
+        type="button"
         onClick={() => setOpen(true)}
         dir={dir}
-        className="group relative flex h-full cursor-pointer select-none flex-col overflow-hidden rounded-2xl border bg-card transition-all duration-300 hover:-translate-y-1"
-        style={{ borderColor: accentColor, boxShadow: `0 0 0 1px ${accentColor}66, 0 12px 28px -20px ${accentColor}` }}
+        className="vol-card vol-press block w-full min-w-0 select-none text-start"
       >
-        {/* Cover — newest part + stack hint for the older ones */}
-        <div className="relative aspect-[2/3] overflow-hidden bg-muted/20">
-          {partsCount >= 2 && <div className="absolute inset-0 z-[1] bg-black/25" style={{ boxShadow: 'inset -6px 6px 0 rgba(255,255,255,0.08)' }} />}
-          {coverImg ? (
-            <>
-              <img src={coverImg} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" loading="lazy" decoding="async" />
-              <img
-                src={coverImg}
-                alt={cover.title}
-                className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-                loading="lazy" decoding="async"
-              />
-            </>
-          ) : (
-            <div className="flex h-full w-full items-center justify-center">
-              <span className="text-3xl font-bold text-muted-foreground/20">{cover.title?.charAt(0)}</span>
-            </div>
-          )}
-
-          {seriesStatus && (
-            <span className="absolute start-0 top-0 z-20 max-w-[78%] truncate rounded-none rounded-be-lg px-2 py-1 text-[8.5px] font-black leading-none text-white"
-              style={{ background: accentColor }}>
-              {seriesStatusLabel(seriesStatus, t)}
-            </span>
-          )}
-          <span className="absolute bottom-1.5 end-1.5 z-20 flex items-center gap-1 text-[10px] font-black text-white zord-cover-label">
-            <Layers size={10} /> {partsCount}
-          </span>
-        </div>
-
-        <div
-          className="flex min-h-[58px] flex-col justify-center border-t px-2.5 py-2"
-          style={{ borderTopColor: `${accentColor}99`, background: `linear-gradient(180deg, ${accentColor}0d, ${accentColor}1f)` }}
-        >
-          <h3 className="zord-title line-clamp-2 text-[11px] font-bold leading-tight text-white" dir="auto">{seriesName}</h3>
-        </div>
-      </div>
+        {/* A box set: the newest part in front, the older ones behind it. */}
+        <span className="vol-set block" data-count={Math.min(partsCount, 3)} style={{ '--tone': accentColor }}>
+          <Volume
+            image={coverImg}
+            title={cover.title}
+            tone={accentColor}
+            tab={(lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || seriesStatusLabel(seriesStatus, t)}
+            main={<span className="inline-flex items-center gap-1"><Layers size={11} /> {t('franchiseFolder.partsCountPlain', { n: partsCount })}</span>}
+          />
+        </span>
+        <VolumeText title={seriesName} />
+      </button>
 
       {/* All parts of the folder */}
       {createPortal(
@@ -209,7 +186,7 @@ function FranchiseFolderImpl({ group, section, selectionMode, selectedIds, onSel
             >
               {/* Header */}
               <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 border-b border-border/25" style={{ background: 'rgba(10,10,10,0.99)' }}>
-                <div className="w-10 h-14 rounded-lg overflow-hidden bg-muted/20 flex-shrink-0">
+                <div className="vol-mini w-10">
                   {coverImg && <img decoding="async" src={coverImg} alt="" className="w-full h-full object-cover" />}
                 </div>
                 <div className="flex-1 min-w-0">

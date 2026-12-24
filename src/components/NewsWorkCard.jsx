@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
+import Volume from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, User, Building2, Layers, Star, BookOpen, Tv, ArrowLeft, Link2 } from 'lucide-react';
+import { Calendar, User, Building2, Layers, BookOpen, ArrowLeft, Link2 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
 import { getSynopsisAr } from '@/lib/synopsisAr';
 import { getDisplayTitle } from '@/lib/titleSystem';
@@ -56,8 +57,8 @@ export default function NewsWorkCard({ work }) {
   const go = (t, id) => navigate(`/discover/${t}/${id}`);
   if (!d) {
     return (
-      <button onClick={() => go(type, work.malId)} className="mt-8 w-full flex items-center justify-between gap-3 rounded-2xl bg-[#13161b] border border-white/[0.08] px-4 h-14">
-        <span className="text-sm font-black text-emerald-400 truncate" dir="auto">{work.title}</span>
+      <button onClick={() => go(type, work.malId)} className="slip mt-8 !flex h-14 items-center justify-between gap-3 px-4">
+        <span className="text-sm font-black text-primary truncate" dir="auto">{work.title}</span>
         <ArrowLeft size={16} className="text-white/50" />
       </button>
     );
@@ -77,34 +78,32 @@ export default function NewsWorkCard({ work }) {
   const syn = (ar || d.synopsis || '').replace(/\[Written by MAL Rewrite\]/g, '').trim();
 
   const facts = [
-    [Tv, t('newsWorkCard.fact.type'), typeLabelAr(d)],
     [Calendar, t('newsWorkCard.fact.startedOn'), start ? `${start}${d.season && d.year && isAnime ? ` (${seasonLabel(d.season, t)} ${d.year})` : ''}` : null],
     [Calendar, t('newsWorkCard.fact.endedOn'), end],
     [isAnime ? Building2 : User, isAnime ? t('newsWorkCard.fact.studio') : t('newsWorkCard.fact.author'), maker],
     [Layers, isAnime ? t('newsWorkCard.fact.episodeCount') : t('newsWorkCard.fact.chapterCount'), count ? String(count) : null],
     [BookOpen, t('newsWorkCard.fact.status'), statusLabel(d.status, t)],
-    [Star, t('newsWorkCard.fact.score'), d.score ? String(d.score) : null],
   ].filter(f => f[2]);
 
   const RelRow = ({ label, list }) => list.length ? (
     <div className="flex items-start gap-2 text-[12px]">
-      <Link2 size={13} className="text-emerald-400 mt-0.5 flex-shrink-0" />
+      <Link2 size={13} className="text-primary mt-0.5 flex-shrink-0" />
       <span className="text-white/60">{label}:</span>
       <span className="flex flex-wrap gap-x-2 gap-y-1">
         {list.slice(0, 4).map(e => (
-          <button key={`${e.type}${e.mal_id}`} onClick={() => go(e.type === 'manga' ? 'manga' : 'anime', e.mal_id)} className="text-emerald-400 font-bold underline underline-offset-4" dir="auto">{e.name}</button>
+          <button key={`${e.type}${e.mal_id}`} onClick={() => go(e.type === 'manga' ? 'manga' : 'anime', e.mal_id)} className="text-primary font-bold underline underline-offset-4" dir="auto">{e.name}</button>
         ))}
       </span>
     </div>
   ) : null;
 
   return (
-    <section className="mt-8 rounded-3xl bg-[#13161b] border border-white/[0.08] overflow-hidden">
+    <section className="slip mt-8">
       <div className="flex gap-3.5 p-4">
-        {cover && <img decoding="async" src={cover} alt="" loading="lazy" className="w-24 aspect-[2/3] rounded-xl object-cover flex-shrink-0" />}
+        {cover && <Volume className="w-28 flex-shrink-0 self-start" image={cover} title={d.title} tab={typeLabelAr(d, lang)} score={d.score} />}
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold text-emerald-400 mb-1">{isAnime ? t('newsWorkCard.aboutAnime') : t('newsWorkCard.aboutManga')}</p>
-          <h3 className="text-[15px] font-black text-white leading-snug" dir="auto">{getDisplayTitle(d)}</h3>
+          <p className="text-[11.5px] font-bold text-primary mb-0.5">{isAnime ? t('newsWorkCard.aboutAnime') : t('newsWorkCard.aboutManga')}</p>
+          <h3 className="text-[17px] font-black text-foreground leading-snug" dir="auto">{getDisplayTitle(d)}</h3>
           <div className="mt-2.5 flex flex-wrap gap-1.5">
             {(d.genres || []).slice(0, 5).map(g => <span key={g.mal_id} className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/[0.07] text-white/70">{g.name}</span>)}
           </div>
@@ -136,7 +135,7 @@ export default function NewsWorkCard({ work }) {
         </div>
       )}
 
-      <button onClick={() => go(type, work.malId)} className="w-full h-12 flex items-center justify-center gap-2 border-t border-white/[0.06] text-[13px] font-black text-emerald-400 active:bg-white/[0.03]">
+      <button onClick={() => go(type, work.malId)} className="w-full h-12 flex items-center justify-center gap-2 border-t border-white/[0.06] text-[13px] font-black text-primary active:bg-white/[0.03]">
         {t('newsWorkCard.openWorkPage')} <ArrowLeft size={15} />
       </button>
     </section>

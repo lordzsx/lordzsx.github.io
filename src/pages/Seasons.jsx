@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -430,7 +431,7 @@ export default function Seasons() {
         {loading && items.length === 0 ? (
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
             {Array.from({ length: 12 }).map((_, i) => (
-              <div key={i} className="aspect-[2/3] rounded-xl shimmer" />
+              <VolumeSkeleton key={i} />
             ))}
           </div>
         ) : error && items.length === 0 ? (

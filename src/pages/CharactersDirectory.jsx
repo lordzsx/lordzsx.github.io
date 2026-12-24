@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Volume, { VolumeSkeleton } from '@/components/media/Volume';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -41,50 +42,25 @@ const compactNumber = (n) => {
 
 function CharacterCard({ character, index, onOpen }) {
   const { t } = useLang();
-  const [broken, setBroken] = useState(false);
-  const showImage = character.image && !broken;
+  const facts = [character.native, character.gender ? genderLabel(character.gender, t) : ''].filter(Boolean).join('، ');
   return (
     <button
       type="button"
       onClick={() => onOpen(character)}
       aria-label={character.name}
-      className={`group min-w-0 text-start ${index < 18 ? 'zord-card-in' : 'zord-card-fade'}`}
+      className={`vol-card vol-press min-w-0 text-start ${index < 18 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={index < 18 ? { animationDelay: `${Math.min(index * 0.025, 0.3)}s` } : undefined}
     >
-      <div className="relative aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.08] bg-muted/25 transition-colors group-hover:border-neon/40">
-        {showImage ? (
-          <img
-            src={character.image}
-            alt={character.name}
-            loading="lazy"
-            decoding="async"
-            draggable={false}
-            onError={() => setBroken(true)}
-            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-          />
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-neon/10 to-card">
-            <span className="text-4xl font-black text-muted-foreground/20">{character.name?.charAt(0)}</span>
-          </div>
-        )}
-        {character.favorites > 0 && (
-          <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-md border border-white/10 bg-black/75 px-1.5 py-0.5 text-[9px] font-black leading-none text-rose-300 backdrop-blur-sm">
-            <Heart size={8} fill="currentColor" /> {compactNumber(character.favorites)}
-          </span>
-        )}
-        {character.gender && (
-          <span className="absolute start-1.5 top-1.5 max-w-[75%] truncate rounded-md border border-white/10 bg-black/65 px-1.5 py-0.5 text-[8.5px] font-bold leading-none text-white/75 backdrop-blur-sm">
-            {genderLabel(character.gender, t)}
-          </span>
-        )}
-      </div>
-      <div className="px-0.5 pt-1.5">
-        <p className="truncate text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{character.name}</p>
-        <p className="mt-0.5 truncate text-[10px] text-muted-foreground/75" dir="auto">
-          {[character.native, character.gender ? genderLabel(character.gender, t) : ''].filter(Boolean).join(' · ')
-            || t('charactersDirectory.character')}
-        </p>
-      </div>
+      <Volume
+        portrait
+        image={character.image}
+        title={character.name}
+        corner={character.favorites > 0
+          ? <><Heart size={9} fill="currentColor" className="shrink-0 text-crimson" /><span dir="ltr">{compactNumber(character.favorites)}</span></>
+          : null}
+        main={<span dir="auto">{character.name}</span>}
+      />
+      <span className="vol-meta px-0.5 pt-1"><span dir="auto">{facts || t('charactersDirectory.character')}</span></span>
     </button>
   );
 }
@@ -93,11 +69,7 @@ function SkeletonGrid() {
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
       {Array.from({ length: 18 }).map((_, i) => (
-        <div key={i}>
-          <div className="aspect-[3/4] rounded-2xl shimmer" />
-          <div className="mt-2 h-2.5 w-4/5 rounded bg-muted/25 shimmer" />
-          <div className="mt-1.5 h-2 w-1/2 rounded bg-muted/20 shimmer" />
-        </div>
+        <VolumeSkeleton key={i} portrait />
       ))}
     </div>
   );

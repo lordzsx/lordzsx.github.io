@@ -1,10 +1,10 @@
-import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Clapperboard, Play, Star } from 'lucide-react';
+import Volume, { VolumeText } from '@/components/media/Volume';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { useLang } from '@/lib/i18n';
-import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
+import { movieRuntime } from '@/lib/movieMeta';
+import { resolveWorkStatus } from '@/lib/workStatus';
 
 
 export function movieYear(item) {
@@ -14,11 +14,12 @@ export function movieYear(item) {
 export default function MovieCard({ item, index = 0, onClick }) {
   const navigate = useNavigate();
   const { t, lang } = useLang();
-  const [broken, setBroken] = useState(false);
   const image = getBestImage(item?.images);
   const title = getDisplayTitle(item);
   const runtime = movieRuntime(item?.duration, lang);
-  const statusKey = movieStatusKey(item?.status || item?.airingStatus);
+  // A released film needs no state line; only what is still coming does.
+  const state = resolveWorkStatus({ type: 'anime', item });
+  const status = state?.code === 'FINISHED' ? null : state;
   const year = movieYear(item);
   const studio = item?.studios?.[0]?.name || '';
   const score = Number(item?.score) || null;
@@ -29,65 +30,11 @@ export default function MovieCard({ item, index = 0, onClick }) {
       type="button"
       onClick={open}
       aria-label={title}
-      className={`group min-w-0 text-start ${index < 18 ? 'zord-card-in' : 'zord-card-fade'}`}
+      className={`vol-card vol-press min-w-0 text-start ${index < 18 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={index < 18 ? { animationDelay: `${Math.min(index * 0.025, 0.3)}s` } : undefined}
     >
-      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-white/[0.08] bg-muted/25 transition-colors group-hover:border-neon/45">
-        {image && !broken ? (
-          <>
-            <img src={image} alt="" aria-hidden="true" loading="lazy" decoding="async"
-              className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />
-            <img
-              src={image}
-              alt={title}
-              loading="lazy"
-              decoding="async"
-              draggable={false}
-              onError={() => setBroken(true)}
-              className="relative h-full w-full object-contain transition-transform duration-500 group-hover:scale-[1.02]"
-            />
-          </>
-        ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-b from-neon/10 to-card">
-            <span className="text-4xl font-black text-muted-foreground/20">{title.charAt(0)}</span>
-          </div>
-        )}
-
-        <span className="absolute start-1.5 top-1.5 inline-flex items-center gap-1 text-[8.5px] font-black leading-none text-white zord-cover-label">
-          <Clapperboard size={9} /> Movie
-        </span>
-
-        {statusKey ? (
-          <span className="absolute end-1.5 top-1.5 max-w-[68%] truncate text-[8px] font-black leading-none text-white/90 zord-cover-label">
-            {t(statusKey)}
-          </span>
-        ) : null}
-
-        {score ? (
-          <span className="absolute bottom-1.5 start-1.5 inline-flex items-center gap-0.5 text-[10px] font-black leading-none text-white zord-cover-label">
-            <Star size={9} className="text-yellow-400" fill="currentColor" /> {score.toFixed(1)}
-          </span>
-        ) : null}
-
-        {runtime ? (
-          <span className="absolute bottom-1.5 end-1.5 text-[9px] font-black leading-none text-white zord-cover-label">
-            {runtime}
-          </span>
-        ) : null}
-
-        <span className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-white/25 bg-black/60 text-white shadow-xl backdrop-blur-sm">
-            <Play size={18} fill="currentColor" />
-          </span>
-        </span>
-      </div>
-
-      <div className="px-0.5 pt-1.5">
-        <p className="zord-title line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{title}</p>
-        <p className="mt-0.5 truncate text-[10px] text-muted-foreground/80">
-          {[year, studio].filter(Boolean).join(' • ') || t('movies.metaFallback')}
-        </p>
-      </div>
+      <Volume image={image} title={title} score={score} main={runtime} />
+      <VolumeText title={title} status={status} meta={[year, studio].filter(Boolean).join('، ') || t('movies.metaFallback')} />
     </button>
   );
 }

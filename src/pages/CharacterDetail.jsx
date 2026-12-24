@@ -1,4 +1,5 @@
 import { getSynopsisAr } from '../lib/synopsisAr';
+import Volume, { VolumeText } from '@/components/media/Volume';
 import { useState, useEffect } from 'react';
 import { jikanGet } from '../lib/jikan';
 import { anilistCharacter } from '../lib/anilist';
@@ -151,7 +152,7 @@ export default function CharacterDetail() {
           ].filter(Boolean);
           if (!rows.length) return null;
           return (
-            <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+            <div className="slip p-4">
               <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.data')}</p>
               <dl className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {rows.map(({ Icon, label, value }) => (
@@ -170,7 +171,7 @@ export default function CharacterDetail() {
 
         {/* Work Reference */}
         {work && (
-          <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+          <div className="slip p-4">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
               <User size={12} /> {t('characterDetail.workLink')}
             </p>
@@ -179,7 +180,7 @@ export default function CharacterDetail() {
                 <img decoding="async"
                   src={work.entry.images.jpg.image_url}
                   alt={work.entry.title}
-                  className="w-12 h-16 rounded-lg object-cover border border-border/40 flex-shrink-0"
+                  className="vol-mini w-12 object-cover"
                 />
               )}
               <div>
@@ -193,7 +194,7 @@ export default function CharacterDetail() {
 
         {/* Voice Actor */}
         {va && (
-          <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+          <div className="slip p-4">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
               <Mic size={12} /> {t('characterDetail.voiceActor')}
             </p>
@@ -215,16 +216,13 @@ export default function CharacterDetail() {
 
         {/* All anime appearances */}
         {char.anime?.length > 1 && (
-          <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+          <div className="slip p-4">
             <p className="text-xs font-bold text-red-400 mb-3">{t('characterDetail.animeAppearances')}</p>
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {char.anime.map((a, i) => (
-                <div key={i} className="flex-shrink-0 w-16 text-center">
-                  {a.entry?.images?.jpg?.image_url && (
-                    <img decoding="async" src={a.entry.images.jpg.image_url} alt={a.entry.title}
-                      className="w-16 h-20 rounded-lg object-cover border border-border/30 mb-1" />
-                  )}
-                  <p className="text-[8px] text-muted-foreground line-clamp-2">{a.entry?.title}</p>
+                <div key={i} className="w-24 flex-shrink-0">
+                  <Volume image={a.entry?.images?.jpg?.image_url} title={a.entry?.title} />
+                  <VolumeText title={a.entry?.title} />
                 </div>
               ))}
             </div>
@@ -233,7 +231,7 @@ export default function CharacterDetail() {
 
         {/* About / Bio with spoiler toggle */}
         {(char.about || arabicAbout) && (
-          <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+          <div className="slip p-4">
             <div className="flex items-center justify-between mb-3">
               <p className="text-xs font-bold text-red-400 flex items-center gap-1.5">
                 <Sword size={12} /> {t('characterDetail.about')}
@@ -276,7 +274,7 @@ export default function CharacterDetail() {
 
         {/* All voices */}
         {char.voices?.length > 1 && (
-          <div className="bg-[#1c1c1c] rounded-2xl p-4 border border-border/30">
+          <div className="slip p-4">
             <p className="text-xs font-bold text-red-400 mb-3 flex items-center gap-1.5">
               <Mic size={12} /> {t('characterDetail.allVoiceActors')}
             </p>

@@ -40,7 +40,7 @@ function ResultRow({ item, type, onPick, lang }) {
       onClick={() => onPick(type, workId)}
       className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-2.5 py-2.5 text-start transition-colors hover:bg-white/[0.06] active:bg-white/[0.09]"
     >
-      <span className="h-14 w-10 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/[0.04]">
+      <span className="vol-mini w-10">
         {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
       </span>
       <span className="min-w-0 flex-1">

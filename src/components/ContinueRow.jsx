@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { detailPathFor } from '@/lib/workId';
+import Volume, { VolumeText } from '@/components/media/Volume';
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
   const { t } = useLang();
@@ -15,7 +16,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
       <h3 className="flex items-center gap-1.5 text-base font-black text-foreground mb-2.5">
         {icon} {title}
       </h3>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1">
+      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 pt-1.5 -mx-1 px-1">
         {items.slice(0, 12).map(it => {
           const isEpisode = it.unit === 'episode';
           const total = totalFor(it);
@@ -30,30 +31,16 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor }) {
             ? t(isEpisode ? 'continue.episodeProgress' : 'continue.chapterProgress', { n: it.number, total })
             : t(isEpisode ? 'home.nextEpisode' : 'continue.chapterNumber', { n: it.number });
           return (
-            <div key={`${it.type}:${it.malId}`} className="relative flex-shrink-0 w-[150px]">
+            <div key={`${it.type}:${it.malId}`} className="vol-card relative w-[150px] flex-shrink-0">
               <button
                 onClick={() => navigate(detailPathFor(it.type, it.malId))}
-                className="block w-full text-start"
+                className="vol-press block w-full text-start"
               >
-                <div className="relative aspect-[2/3] w-full overflow-hidden rounded-2xl bg-muted">
-                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />}
-                  {it.imageUrl && <img decoding="async" src={it.imageUrl} alt={it.title} loading="lazy" className="relative h-full w-full object-contain" />}
-                  <span className="absolute inset-x-2 bottom-2 flex items-center gap-1 text-[11px] font-black text-white zord-cover-label">
-                    {isEpisode ? <Play size={11} fill="currentColor" /> : <BookOpen size={11} />}
-                    {progress}
-                  </span>
-                </div>
-                <p className="zord-title mt-1.5 text-xs font-bold text-foreground line-clamp-1" dir="auto">{it.title}</p>
-                <span className="mt-1.5 flex items-center gap-2">
-                  <span className="flex-1 h-1.5 rounded-full bg-white/10 overflow-hidden">
-                    <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct)}%`, background: isEpisode ? '#7c3aed' : '#DC143C' }} />
-                  </span>
-                  <span className="text-[10px] font-bold text-white/55 tabular-nums">{Math.round(pct)}%</span>
-                </span>
+                <Volume image={it.imageUrl} title={it.title} main={progress} progress={pct} />
+                <VolumeText title={it.title} />
               </button>
-              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')}
-                className="absolute top-1.5 start-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-black/60 text-white">
-                <X size={12} />
+              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')} className="vol-btn">
+                <span><X size={13} /></span>
               </button>
             </div>
           );

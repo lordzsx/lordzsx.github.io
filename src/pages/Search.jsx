@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search as SearchIcon, X, Loader2, Tv, BookOpen, Clock3, Sparkles, Compass, ArrowLeft } from 'lucide-react';
 import { searchCatalogBoth, dedupeSearchItems } from '@/lib/searchCatalog';
@@ -301,10 +302,7 @@ export default function Search() {
             {loading && !list.length ? (
               <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
                 {Array.from({ length: 12 }).map((_, i) => (
-                  <div key={i}>
-                    <div className="aspect-[2/3] animate-pulse rounded-2xl bg-muted/25" />
-                    <div className="mt-2 h-2.5 w-4/5 animate-pulse rounded bg-muted/25" />
-                  </div>
+                  <VolumeSkeleton key={i} />
                 ))}
               </div>
             ) : error ? (

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, Clapperboard, Loader2, Search, X } from 'lucide-react';
 import { jikanList } from '@/lib/jikan';
@@ -34,11 +35,7 @@ function MovieSkeletonGrid() {
   return (
     <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
       {Array.from({ length: 18 }).map((_, i) => (
-        <div key={i}>
-          <div className="aspect-[2/3] rounded-2xl shimmer" />
-          <div className="mt-2 h-2.5 w-4/5 rounded bg-muted/25 shimmer" />
-          <div className="mt-1.5 h-2 w-1/2 rounded bg-muted/20 shimmer" />
-        </div>
+        <VolumeSkeleton key={i} />
       ))}
     </div>
   );

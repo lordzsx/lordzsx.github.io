@@ -4,6 +4,7 @@
  */
 import { AlertCircle, Inbox } from 'lucide-react';
 import { ROW_ITEM } from './HScrollRow';
+import { VolumeSkeleton } from './Volume';
 import { useLang } from '@/lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
@@ -12,7 +13,7 @@ export function RowSkeleton({ count = 6 }) {
   return (
     <div className="flex gap-3 overflow-hidden">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className={`${ROW_ITEM} aspect-[2/3] rounded-xl shimmer`} />
+        <VolumeSkeleton key={i} className={ROW_ITEM} />
       ))}
     </div>
   );
@@ -22,7 +23,7 @@ export function GridSkeleton({ count = 12 }) {
   return (
     <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
       {Array.from({ length: count }).map((_, i) => (
-        <div key={i} className="aspect-[2/3] rounded-xl shimmer" />
+        <VolumeSkeleton key={i} />
       ))}
     </div>
   );

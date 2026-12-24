@@ -1,21 +1,21 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Star, CheckCircle2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { Check } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useMultiSelect, startMultiSelect } from '@/lib/multiSelect';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
-import LibraryMark from './LibraryMark';
+import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
+import Volume, { VolumeText, countLabel, releaseLabel } from './Volume';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
 import { movieRuntime } from '@/lib/movieMeta';
 import { resolveWorkStatus } from '@/lib/workStatus';
-import WorkStatusBadge from '@/components/work/WorkStatusBadge';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
- * Latest, Schedule, Chrono Drop, Favorites), so a work looks the same
- * everywhere: 2:3 poster with rounded corners, score bottom-left, a badge
- * top-right, and the title + one meta line under the poster.
+ * Latest, Schedule, Movies, Favorites), so a work looks the same everywhere:
+ * a manga volume whose band carries the score and the latest number, with the
+ * title, publication state and year under it.
  * Respects the Appearance settings (data-score / data-card-title).
  */
 export default function PosterCard({
@@ -36,7 +36,8 @@ export default function PosterCard({
   selectSection,
   onPointerDown,
   onImageError,
-  overlayTitle = false,
+  live = false,
+  progress = null,
   release = null,
   libraryId = null,
   librarySection = 'anime',
@@ -69,11 +70,6 @@ export default function PosterCard({
     bundle: selectItem?.bundle || null,
   }), [cardSection, menuItem, selectItem?.bundle]);
 
-  // A cover whose URL is dead must show the initial, never an empty dark box.
-  const [broken, setBroken] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  useEffect(() => { setBroken(false); }, [image]);
-
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
   // Cards outside Latest have no explicit release prop. Derive the latest
   // chapter/episode (or total count) so every page ends with the same line.
@@ -98,13 +94,19 @@ export default function PosterCard({
     } else onClick?.();
   };
 
+  const unit = cardSection === 'manga' ? 'chapter' : 'episode';
+  const main = hasReleaseNumber
+    ? releaseLabel(release.number, unit, lang)
+    : bottomRight || movieDuration || (autoLatest
+      ? (autoLatest.isTotal ? countLabel : releaseLabel)(autoLatest.number, autoLatest.kind === 'manga' ? 'chapter' : 'episode', lang)
+      : null);
+  const selecting = selectionMode || globalOn;
+
   return (
     <div
-      className={`group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
-      style={{
-        ...(index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : {}),
-        ...(markEntry ? { '--library-tone': markEntry.color } : {}),
-      }}
+      data-selected={isSel ? '' : undefined}
+      className={`vol-card group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
+      style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
       <button
         type="button"
@@ -130,76 +132,28 @@ export default function PosterCard({
             onLongPress();
           }
         }}
-        className="block w-full text-start active:scale-[0.96] transition-transform duration-100"
+        className="vol-press block w-full text-start"
       >
-        <div
-          className={`relative aspect-[2/3] overflow-hidden rounded-2xl bg-muted/30 transition-colors ${
-            isSel ? 'border-2 border-neon ring-2 ring-neon/60' : markEntry ? 'border-2' : 'border border-border/40 zord-card-frame'
-          }`}
-          style={markEntry && !isSel ? { borderColor: markEntry.color, boxShadow: `0 0 0 1px ${markEntry.color}77, 0 0 20px ${markEntry.color}33` } : undefined}
+        <Volume
+          image={image}
+          title={label}
+          onError={onImageError}
+          tone={markEntry?.color}
+          tab={selecting ? null : markEntry ? libraryLabel(markEntry, lang, t) : topLeft}
+          tabIcon={markEntry ? LIBRARY_ICONS[markEntry.icon] : undefined}
+          corner={topRight}
+          score={score}
+          main={main}
+          live={live}
+          progress={progress}
         >
-          {image && !broken ? (
-            <>
-              <img
-                src={image}
-                alt=""
-                aria-hidden="true"
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                onLoad={() => setLoaded(true)}
-                className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-45 blur-xl"
-              />
-              <img
-                src={image}
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                onLoad={() => setLoaded(true)}
-                onError={(e) => { setBroken(true); onImageError?.(e); }}
-                className={`zord-card-art relative h-full w-full object-contain transition-[opacity,transform] duration-500 ${loaded ? 'opacity-100' : 'opacity-0'}`}
-              />
-              {!loaded && <span className="shimmer absolute inset-0" aria-hidden="true" />}
-            </>
-          ) : (
-            <div className="w-full h-full flex items-center justify-center">
-              <span className="text-2xl font-black text-muted-foreground/25">{label.charAt(0)}</span>
-            </div>
-          )}
-
-          {overlayTitle && <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-black/85 via-black/30 to-transparent" />}
-
-          {markEntry ? (
-            <div className={`absolute ${(selectionMode || globalOn) ? 'top-7' : 'top-0'} start-0 z-[2]`}>
-              <LibraryMark entry={markEntry} flush />
-            </div>
+          {selecting ? (
+            <span className="vol-check" data-on={isSel ? '' : undefined}>
+              {isSel && <Check size={14} strokeWidth={3.5} />}
+            </span>
           ) : null}
 
-          {(topRight || airingStatus) ? (
-            <div className="zord-cover-label absolute top-1.5 end-1.5 flex max-w-[88%] flex-col items-end gap-1 text-end">
-              {topRight ? (
-                <div className="flex items-center gap-1 text-[9.5px] font-black leading-none text-white">
-                  {topRight}
-                </div>
-              ) : null}
-              {airingStatus ? <WorkStatusBadge status={airingStatus} className="!gap-1 !px-1.5 !py-1 !text-[7.5px]" /> : null}
-            </div>
-          ) : null}
-
-          {topLeft && !markEntry && !selectionMode && !globalOn ? (
-            <div className="zord-cover-label absolute top-1.5 start-1.5 max-w-[78%] truncate text-[9px] font-black leading-none">
-              {topLeft}
-            </div>
-          ) : null}
-
-          {(selectionMode || globalOn) && (
-            <div className={`absolute top-1.5 start-1.5 flex h-5 w-5 items-center justify-center rounded-full border-2 ${isSel ? 'border-neon bg-neon' : 'border-white/70 bg-black/45'}`}>
-              {isSel && <CheckCircle2 size={12} className="text-black" fill="currentColor" />}
-            </div>
-          )}
-
-          {selectItem && !selectionMode && !globalOn && (
+          {selectItem && !selecting && (
             <span
               role="checkbox"
               tabIndex={-1}
@@ -212,59 +166,19 @@ export default function PosterCard({
                 event.stopPropagation();
                 startMultiSelect(selectItem, selectSection);
               }}
-              className="zord-mouse-only absolute start-1.5 top-1.5 z-[3] hidden h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-white/40 bg-black/55 text-transparent opacity-0 pointer-events-none backdrop-blur-sm transition-all group-hover:pointer-events-auto group-hover:opacity-100 hover:border-neon hover:bg-black/80 lg:flex"
-            >
-              {isSel && <CheckCircle2 size={13} className="text-neon" fill="currentColor" />}
+              className="vol-check zord-mouse-only !top-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 hover:!border-neon"
+            />
+          )}
+        </Volume>
+
+        <VolumeText title={label} status={airingStatus} meta={meta}>
+          {release?.date ? (
+            <span className="vol-meta">
+              <span dir="auto">{release.date}</span>
+              {release.relative ? <span dir="auto" className="text-primary">{release.relative}</span> : null}
             </span>
-          )}
-
-          {score ? (
-            <div data-score className="zord-cover-label absolute bottom-1.5 start-1.5 flex items-center gap-0.5 text-[10px] font-black">
-              <Star size={9} className="text-yellow-400" fill="currentColor" />
-              <span className="leading-none">{Number(score) ? Number(score).toFixed(1) : score}</span>
-            </div>
           ) : null}
-
-          {hasReleaseNumber ? (
-            <div dir="ltr" className="zord-cover-label absolute bottom-1.5 end-1.5 text-[10px] font-black leading-none">
-              {release.unit} {release.number}
-            </div>
-          ) : null}
-
-          {!hasReleaseNumber && (bottomRight || movieDuration) ? (
-            <div className="zord-cover-label absolute bottom-1.5 end-1.5 text-[9.5px] font-black leading-none">
-              {bottomRight || movieDuration}
-            </div>
-          ) : null}
-
-          {overlayTitle && (
-            <div className="absolute inset-x-0 bottom-0 p-2 pb-7">
-              <p className="zord-title text-[12px] font-black text-white leading-snug line-clamp-2" dir="auto">{label}</p>
-            </div>
-          )}
-        </div>
-
-        {!overlayTitle && (
-          <div data-card-title className="min-h-[46px] overflow-hidden px-0.5 pt-1.5">
-            <p className="zord-title line-clamp-2 min-h-[2.55em] text-[11.5px] font-bold leading-[1.28] text-foreground" dir="auto">{label}</p>
-            {meta ? <p className="mt-0.5 truncate text-[10px] leading-tight text-muted-foreground/85">{meta}</p> : null}
-            {autoLatest ? (
-              <p data-card-latest className="mt-0.5 truncate text-[9.5px] font-bold leading-tight text-neon/80">
-                {t(autoLatest.isTotal
-                  ? (autoLatest.kind === 'manga' ? 'poster.chapters' : 'poster.episodes')
-                  : (autoLatest.kind === 'manga' ? 'poster.latestChapter' : 'poster.latestEpisode'))}
-                {' '}<span dir="ltr" className="tabular-nums">{autoLatest.number}</span>
-              </p>
-            ) : null}
-            {release?.date ? (
-              <p className="mt-0.5 flex min-w-0 items-center gap-1 truncate text-[9.5px] leading-tight text-muted-foreground/65">
-                <span dir="auto">{release.date}</span>
-                {release.relative ? <span className="text-white/35">•</span> : null}
-                {release.relative ? <span dir="auto" className="text-primary/75">{release.relative}</span> : null}
-              </p>
-            ) : null}
-          </div>
-        )}
+        </VolumeText>
       </button>
     </div>
   );

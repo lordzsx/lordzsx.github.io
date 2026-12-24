@@ -11,6 +11,38 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.31.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'شكل جديد لكل البطاقات في الموقع: كل عمل صار مجلد مانجا له كعب وشريط يحمل أهم معلوماته.',
+      en: 'A new look for every card on the site: each work is now a manga volume with a spine and a paper band for its key facts.',
+    },
+    features: {
+      ar: [
+        'الشريط أسفل الغلاف يعرض التقييم وعدد الحلقات أو الفصول، ويأخذ لون حالة العمل في مكتبتك.',
+        'في «تابع المشاهدة» والسجل يمتلئ الشريط بلونك الرئيسي حسب المكان الذي وصلت إليه.',
+        'السلاسل تظهر كمجموعة مجلدات خلف بعضها مع عدد أجزائها.',
+      ],
+      en: [
+        'The band under each cover shows the score and the episode or chapter count, in the color of its status in your library.',
+        'In Continue watching and History the band fills with your accent color as far as you got.',
+        'Franchises appear as a set of volumes stacked behind each other, with the number of parts.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'الأخبار والشخصيات والجدول والمواسم والأفلام والملف الشخصي كلها بالشكل نفسه على الجوال والكمبيوتر.',
+        'حالة العمل (مستمر، منتهي، قريباً) تُكتب تحت العنوان بلغتك بدل أن تغطي الغلاف.',
+      ],
+      en: [
+        'News, characters, schedule, seasons, movies and profile all share the same look on phones and desktops.',
+        'Whether a work is ongoing, finished or upcoming is written under the title in your language instead of covering the art.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.30.0',
     date: '2026-12-24',
     status: 'published',

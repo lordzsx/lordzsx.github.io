@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import Volume from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
-import { Zap, RefreshCw, Star, CalendarDays } from 'lucide-react';
+import { Zap, RefreshCw } from 'lucide-react';
 import { getBestImage } from '../lib/imageUtils';
 import { prefetchDetail } from '../lib/prefetch';
 import { typeLabelAr } from '../lib/workKind';
@@ -215,32 +216,23 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       onPointerLeave={lp.onPointerLeave}
       onPointerCancel={lp.onPointerCancel}
       onContextMenu={(e) => e.preventDefault()}
-      className={`relative flex gap-3 p-3 rounded-3xl border border-border/40 bg-card cursor-pointer overflow-hidden hover:border-neon/40 transition-colors active:scale-[0.98] ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      role="link"
+      tabIndex={0}
+      onKeyDown={(e) => { if (e.key === 'Enter') onClick(e); }}
+      className={`slip !flex cursor-pointer gap-3.5 p-3 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
-      {/* A full-card blur filter per row was expensive while scrolling; a dim
-          cover wash gives the same mood with no filter cost. */}
-      {img && <div className="absolute inset-0 opacity-[0.12] scale-110 pointer-events-none" style={{ backgroundImage: `url(${img})`, backgroundSize: 'cover', backgroundPosition: 'center' }} />}
-      <div className="relative w-[104px] flex-shrink-0 aspect-[2/3] rounded-2xl overflow-hidden bg-muted/30 border border-border/40">
-        {img && <img decoding="async" src={img} alt="" className="w-full h-full object-cover" loading="lazy" draggable={false} />}
-        {isNew && <span className="absolute top-1.5 right-1.5 text-[9px] font-black px-1.5 py-0.5 rounded-md bg-neon text-primary-foreground">{t('chrono.new')}</span>}
-        {item.score ? (
-          <span data-score className="absolute bottom-1.5 left-1.5 flex items-center gap-0.5 rounded-md px-1.5 py-0.5 bg-black/70 text-[10px] font-black text-white">
-            <Star size={9} className="text-yellow-400" fill="currentColor" />{Number(item.score).toFixed(1)}
-          </span>
-        ) : null}
-      </div>
+      <Volume className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
+        tab={isNew ? t('chrono.new') : kind} tabAccent={isNew} score={item.score} main={count} />
       <div className="relative flex-1 min-w-0 flex flex-col">
-        <p className="text-[10px] font-bold text-neon flex items-center gap-1"><CalendarDays size={11} /> {dateLabel}</p>
+        <p className="text-[11.5px] font-extrabold text-neon">{dateLabel}</p>
         <h3 className="zord-title text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
-        <div className="flex flex-wrap gap-1 mt-1.5">
-          {[kind, statusLabel(item.status, t), count].filter(Boolean).map(label => (
-            <span key={label} className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-muted/40 text-muted-foreground">{label}</span>
-          ))}
-        </div>
+        <p className="mt-0.5 text-[11px] font-semibold text-muted-foreground">
+          {[isNew ? kind : '', statusLabel(item.status, t)].filter(Boolean).join('، ')}
+        </p>
         {synopsis && <p className={`zord-title text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
         {item.genres?.length > 0 && (
-          <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join(' • ')}</p>
+          <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join('، ')}</p>
         )}
       </div>
     </div>

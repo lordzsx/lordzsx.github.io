@@ -1,7 +1,8 @@
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import Volume from '@/components/media/Volume';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Images, Star, X } from 'lucide-react';
+import { Images, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 /**
@@ -65,17 +66,10 @@ export default function WorkCovers({ images = [], title = '', open, onClose, onP
                   key={`${src}-${i}`}
                   type="button"
                   onClick={() => onPick?.(i)}
-                  className="relative aspect-[2/3] overflow-hidden rounded-xl border border-white/10 bg-white/[0.04] active:scale-[0.97] transition-transform"
+                  aria-label={t('workCovers.coverN', { n: i + 1 })}
+                  className="vol-card vol-press"
                 >
-                  <img decoding="async" src={src} alt={t('workCovers.coverN', { n: i + 1 })} loading="lazy" className="w-full h-full object-cover" />
-                  {i === 0 && (
-                    <span className="absolute top-1.5 start-1.5 flex items-center gap-1 rounded-md bg-black/80 px-1.5 py-0.5 text-[8.5px] font-black text-amber-300 backdrop-blur">
-                      <Star size={8} fill="currentColor" /> {t('workCovers.primary')}
-                    </span>
-                  )}
-                  <span className="absolute bottom-1.5 end-1.5 rounded bg-black/70 px-1 py-0.5 text-[8.5px] font-bold text-white/75">
-                    {i + 1}
-                  </span>
+                  <Volume image={src} title={String(i + 1)} tab={i === 0 ? t('workCovers.primary') : i + 1} tabAccent={i === 0} />
                 </button>
               ))}
             </div>

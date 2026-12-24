@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
@@ -250,7 +251,7 @@ export default function LiveGrid({
       return (
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} className="aspect-[2/3] rounded-xl shimmer" />
+            <VolumeSkeleton key={i} />
           ))}
         </div>
       );

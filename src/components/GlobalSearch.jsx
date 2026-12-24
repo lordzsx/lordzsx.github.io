@@ -424,7 +424,7 @@ function ResultRow({ item, type, onGo, entry, t }) {
       onClick={() => onGo(detailPathFor(type, item.workId || item.mal_id))}
       className="group w-full flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.025] border border-white/[0.06] hover:bg-white/[0.055] hover:border-white/[0.14] transition-all text-right touch-manipulation active:scale-[0.99]"
     >
-      <div className="w-12 h-16 flex-shrink-0 rounded-xl overflow-hidden bg-muted/20 border border-white/[0.06]">
+      <div className="vol-mini w-12">
         {image && <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" loading="lazy" />}
       </div>
       <div className="flex-1 min-w-0">

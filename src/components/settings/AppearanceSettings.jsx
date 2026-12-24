@@ -2,6 +2,7 @@ import { RotateCcw } from 'lucide-react';
 import { toast } from '@/components/ui/use-toast';
 import { useLang } from '@/lib/i18n';
 import { BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, setAppearance, resetAppearance, useAppearance } from '@/lib/appearance';
+import { Score } from '@/components/media/Volume';
 import AccentPicker from './AccentPicker';
 import { Choice, Group, Row, Toggle, softButton } from './ui';
 
@@ -21,10 +22,9 @@ function Preview({ appearance }) {
       <div className="grid gap-2.5" style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}>
         {Array.from({ length: count }, (_, i) => (
           <div key={i}>
-            <div className="relative h-24 rounded-xl border border-border/70 sm:h-28"
-              style={{ background: `linear-gradient(160deg, rgb(var(--neon-rgb) / ${0.5 - i * 0.09}), hsl(var(--card)) 75%)` }}>
-              <span data-score className="absolute bottom-1.5 start-1.5 rounded bg-black/70 px-1 text-[10px] font-bold text-white">{(8.9 - i * 0.3).toFixed(1)}</span>
-            </div>
+            <span className="vol" style={{ background: `linear-gradient(160deg, rgb(var(--neon-rgb) / ${0.5 - i * 0.09}), hsl(var(--card)) 75%)` }}>
+              <span className="obi"><Score value={8.9 - i * 0.3} /></span>
+            </span>
             <p data-card-title className="mt-1.5 truncate text-[11px] font-bold text-foreground">{t('settings.appearance.previewWork')}</p>
           </div>
         ))}

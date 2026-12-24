@@ -1,4 +1,5 @@
 import { searchAllNamesIncludingNonMal } from '../lib/anilistWork';
+import { VolumeSkeleton } from '@/components/media/Volume';
 import { searchKitsuPage } from '../lib/kitsu';
 import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
@@ -578,10 +579,7 @@ export default function Discover() {
       {loading && items.length === 0 ? (
         <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
           {Array.from({ length: 18 }).map((_, i) => (
-            <div key={i}>
-              <div className="aspect-[2/3] rounded-2xl bg-muted/25 animate-pulse" />
-              <div className="h-2.5 w-4/5 rounded bg-muted/25 animate-pulse mt-2" />
-            </div>
+            <VolumeSkeleton key={i} />
           ))}
         </div>
       ) : loadError && items.length === 0 ? (

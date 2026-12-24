@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import Volume, { VolumeSkeleton } from '@/components/media/Volume';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Cake, Droplets, Flag, Heart, Loader2, Mic, Ruler, Scale, Search, Shield, UserRound, Users, X } from 'lucide-react';
@@ -18,52 +19,27 @@ function roleLabel(role, t) {
 
 function CharacterCard({ character, onOpen }) {
   const { t } = useLang();
-  const [broken, setBroken] = useState(false);
-  const showImage = character.image && !broken;
+  const favorites = character.favorites > 999 ? `${Math.round(character.favorites / 100) / 10}k` : character.favorites;
   return (
-    <motion.button
+    <button
       type="button"
       onClick={() => onOpen(character)}
       aria-label={character.name}
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.97 }}
-      transition={{ type: 'spring', stiffness: 420, damping: 30 }}
-      className="group relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-white/[0.08] bg-[#15171b] text-start shadow-[0_12px_28px_-20px_rgba(0,0,0,.95)]"
+      className="vol-card vol-press w-full min-w-0 text-start"
     >
-      {showImage ? (
-        <img
-          decoding="async"
-          loading="lazy"
-          src={character.image}
-          alt={character.name}
-          onError={() => setBroken(true)}
-          className="absolute inset-0 h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]"
-        />
-      ) : (
-        <span className="absolute inset-0 flex items-center justify-center text-4xl font-black text-white/15">
-          {character.name?.charAt(0)}
-        </span>
-      )}
-      <span className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black via-black/65 to-transparent" />
-      {character.favorites > 0 && (
-        <span className="absolute end-1.5 top-1.5 inline-flex items-center gap-1 rounded-full border border-white/10 bg-black/65 px-1.5 py-0.5 text-[8.5px] font-black text-rose-300 backdrop-blur">
-          <Heart size={8} fill="currentColor" /> {character.favorites > 999 ? `${Math.round(character.favorites / 100) / 10}k` : character.favorites}
-        </span>
-      )}
-      <span className="absolute inset-x-0 bottom-0 p-2">
-        <span className="block truncate text-[12px] font-black leading-tight text-white" dir="auto">{character.name}</span>
-        {character.native && (
-          <span className="mt-0.5 block truncate text-[9px] font-bold text-white/50" dir="auto">{character.native}</span>
-        )}
-        <span className={`mt-1 inline-flex rounded-full px-1.5 py-0.5 text-[8px] font-black ${
-          character.role === 'main'
-            ? 'bg-[rgb(var(--neon-rgb)/0.16)] text-[rgb(var(--neon-rgb))]'
-            : 'bg-white/[0.08] text-white/55'
-        }`}>
-          {roleLabel(character.role, t)}
-        </span>
-      </span>
-    </motion.button>
+      <Volume
+        portrait
+        image={character.image}
+        title={character.name}
+        tab={roleLabel(character.role, t).replace(/^شخصية /, '')}
+        tabAccent={character.role === 'main'}
+        corner={character.favorites > 0
+          ? <><Heart size={9} fill="currentColor" className="shrink-0 text-crimson" /><span dir="ltr">{favorites}</span></>
+          : null}
+        main={<span dir="auto">{character.name}</span>}
+      />
+      {character.native ? <span className="vol-meta px-0.5 pt-1"><span dir="auto">{character.native}</span></span> : null}
+    </button>
   );
 }
 
@@ -96,14 +72,6 @@ function CharacterFacts({ about, role }) {
         ))}
       </dl>
     </section>
-  );
-}
-
-function SkeletonCard() {
-  return (
-    <div className="aspect-[3/4] overflow-hidden rounded-2xl border border-white/[0.06] bg-white/[0.035]">
-      <div className="h-full w-full shimmer" />
-    </div>
   );
 }
 
@@ -499,8 +467,8 @@ export default function CharactersTab({ type = 'anime', kind = type, malId, anil
             {visible.map((character) => (
               <CharacterCard key={character.alId} character={character} onOpen={setSelected} />
             ))}
-            {loading && items.length === 0 && Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonCard key={`skeleton-${i}`} />)}
-            {loading && items.length > 0 && Array.from({ length: 3 }).map((_, i) => <SkeletonCard key={`more-${i}`} />)}
+            {loading && items.length === 0 && Array.from({ length: SKELETON_COUNT }).map((_, i) => <VolumeSkeleton portrait key={`skeleton-${i}`} />)}
+            {loading && items.length > 0 && Array.from({ length: 3 }).map((_, i) => <VolumeSkeleton portrait key={`more-${i}`} />)}
           </div>
 
           {!loading && items.length === 0 && !error && (

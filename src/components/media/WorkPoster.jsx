@@ -17,7 +17,7 @@ export function workMeta(item, section, lang = 'ar') {
  * A work (Jikan/AniList-shaped item) as the shared card: tap opens the work
  * page instantly (preview + prefetch), press-and-hold opens quick actions.
  */
-export default function WorkPoster({ item, section = 'anime', index = 0, meta, topRight, bottomRight, isNew, newLabel, overlayTitle, onClick }) {
+export default function WorkPoster({ item, section = 'anime', index = 0, meta, topRight, bottomRight, isNew, newLabel, onClick }) {
   const navigate = useNavigate();
   const { lang } = useLang();
   if (!item) return null;
@@ -36,7 +36,6 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       bottomRight={bottomRight}
       isNew={isNew}
       newLabel={newLabel}
-      overlayTitle={overlayTitle}
       index={index}
       onPointerDown={() => { if (workId && /^\d+$/.test(String(workId))) prefetchDetail(type, workId, item); }}
       onLongPress={() => openQuickActions(item, type)}

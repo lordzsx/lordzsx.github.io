@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Volume, { VolumeText } from '@/components/media/Volume';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
@@ -43,15 +44,11 @@ export function CrossMediaRow({ type, list }) {
   return (
     <section dir={dir}>
       <p className="text-xs font-bold text-red-400 mb-3">{type === 'anime' ? t('franchise.mangaNovelsCrossMedia') : t('franchise.animeMoviesCrossMedia')}</p>
-      <div className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+      <div className="flex gap-2.5 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
-          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="w-28 flex-shrink-0 text-start transition-transform active:scale-95">
-            <span className="relative mb-1.5 block aspect-[2/3] overflow-hidden rounded-xl bg-[#1c1c1c]">
-              {e.cover && <img decoding="async" src={e.cover} alt="" aria-hidden="true" loading="lazy" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-40 blur-xl" />}
-              {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="relative h-full w-full object-contain" />}
-              <span className="absolute end-1.5 top-1.5 text-[9px] font-bold text-white/90 zord-cover-label">{formatLabel(e.format, t)}</span>
-            </span>
-            <span className="block text-[11px] font-bold text-white/80 line-clamp-2 leading-tight" dir="auto">{e.title}</span>
+          <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="vol-card vol-press w-28 flex-shrink-0 text-start">
+            <Volume image={e.cover} title={e.title} tab={formatLabel(e.format, t)} />
+            <VolumeText title={e.title} meta={e.year ? String(e.year) : ''} />
           </button>
         ))}
       </div>
@@ -80,15 +77,16 @@ const BUCKETS = [
 
 function FranchiseCard({ e, current, num, onOpen, t }) {
   return (
-    <button onClick={() => onOpen(e)} className="w-28 flex-shrink-0 text-start transition-transform active:scale-95">
-      <span className={`block aspect-[2/3] rounded-xl overflow-hidden bg-[#1c1c1c] relative mb-1.5 ${current ? 'ring-2 ring-red-500' : ''}`}>
-        {e.cover && <img decoding="async" src={e.cover} alt={e.title} loading="lazy" className="w-full h-full object-cover" />}
-        <span className="absolute top-1.5 right-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-black/75 text-white/90">{formatLabel(e.format, t)}</span>
-        {num != null && <span className="absolute bottom-1.5 right-1.5 w-6 h-6 rounded-full bg-red-600 text-white text-[11px] font-black flex items-center justify-center">{num}</span>}
-        {current && <span className="absolute bottom-1.5 left-1.5 text-[9px] font-bold px-1.5 py-0.5 rounded bg-red-600 text-white">{t('franchise.youAreHere')}</span>}
-      </span>
-      <span className="block text-[11px] font-bold text-white/80 line-clamp-2 leading-tight" dir="auto">{e.title}</span>
-      {e.year && <span className="block text-[10px] text-white/40 mt-0.5">{e.year}</span>}
+    <button onClick={() => onOpen(e)} data-selected={current ? '' : undefined} aria-current={current || undefined}
+      className="vol-card vol-press w-28 flex-shrink-0 text-start">
+      <Volume
+        image={e.cover}
+        title={e.title}
+        tab={num != null ? num : formatLabel(e.format, t)}
+        live={current}
+        main={current ? t('franchise.youAreHere') : null}
+      />
+      <VolumeText title={e.title} meta={[num != null ? formatLabel(e.format, t) : '', e.year].filter(Boolean).join(' ')} />
     </button>
   );
 }
@@ -115,7 +113,7 @@ export function FranchiseSection({ type, malId, list }) {
         </button>
       </div>
       {timeline ? (
-        <div dir="ltr" className="flex items-start gap-1 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+        <div dir="ltr" className="flex items-start gap-1 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
           {ordered.map((e, i) => (
             <div key={`${e.type}-${e.malId}`} className="flex items-center gap-1 flex-shrink-0">
               <FranchiseCard e={e} current={isCur(e)} num={i + 1} onOpen={open} t={t} />
@@ -131,7 +129,7 @@ export function FranchiseSection({ type, malId, list }) {
             return (
               <div key={k}>
                 <p className="text-[11px] font-bold text-white/55 mb-2">{t(labelKey)} · {items.length}</p>
-                <div dir={dir} className="flex gap-2.5 overflow-x-auto pb-1 -mx-4 px-4 scrollbar-hide">
+                <div dir={dir} className="flex gap-2.5 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
                   {items.map(e => <FranchiseCard key={`${e.type}-${e.malId}`} e={e} current={isCur(e)} onOpen={open} t={t} />)}
                 </div>
               </div>
@@ -270,7 +268,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                     return (
                       <button key={k} disabled={have} onClick={() => toggle(k)}
                         className={`w-full flex items-center gap-3 p-2 rounded-xl border text-right transition-colors ${on ? 'border-red-500/40 bg-red-500/[0.07]' : 'border-white/5 bg-white/[0.03]'} disabled:opacity-60`}>
-                        <span className="w-10 h-14 rounded-lg overflow-hidden bg-white/5 flex-shrink-0">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
+                        <span className="vol-mini w-10">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12.5px] font-bold text-white truncate" dir="auto">{e.title}</span>
                           <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, t)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>

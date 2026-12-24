@@ -1,0 +1,302 @@
+/* ── Cards ─────────────────────────────────────────────────────────────────
+   Every work is drawn as a manga volume: B6 proportions, a tight spine on the
+   reading side (right in Arabic, exactly where a manga opens), and an obi, the
+   paper band wrapped around Japanese books. The band is the only place on the
+   cover that carries facts, so the artwork itself stays clean.
+   Accent, background and roundness all come from the Appearance settings.   */
+:root {
+  --vol-r: 10px;
+  --vol-spine: 3px;
+  --obi: hsl(var(--muted));
+  --obi-ink: #fff;
+}
+html.radius-sharp { --vol-r: 3px; --vol-spine: 1px; }
+html.radius-round { --vol-r: 18px; --vol-spine: 6px; }
+
+.vol {
+  position: relative;
+  display: block;
+  aspect-ratio: 7 / 10;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: inline-size;
+  background: hsl(var(--muted));
+  border-start-start-radius: var(--vol-spine);
+  border-end-start-radius: var(--vol-spine);
+  border-start-end-radius: var(--vol-r);
+  border-end-end-radius: var(--vol-r);
+  transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.vol--portrait { aspect-ratio: 3 / 4; }
+.vol > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
+/* Spine crease and the thin edge that keeps dark covers off a black page. */
+.vol::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1);
+  background: linear-gradient(to left, rgb(255 255 255 / .16) 0 2px, rgb(0 0 0 / .34) 4px 5px, transparent 9px);
+}
+[dir="ltr"] .vol::after {
+  background: linear-gradient(to right, rgb(255 255 255 / .16) 0 2px, rgb(0 0 0 / .34) 4px 5px, transparent 9px);
+}
+.vol-initial {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding-bottom: 14%;
+  font-size: 40cqi;
+  font-weight: 900;
+  color: rgb(255 255 255 / .12);
+}
+
+/* The band. Its top edge is cut on the slant of the Z in the logo. */
+.obi {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 29px;
+  padding: 7px 8px 2px;
+  padding-inline-start: 11px;
+  clip-path: polygon(0 7px, 100% 0, 100% 100%, 0 100%);
+  background: var(--obi);
+  color: var(--obi-ink);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  transition: background-color .18s ease, color .18s ease;
+}
+.obi > * { position: relative; min-width: 0; }
+.obi-main { overflow: hidden; text-overflow: ellipsis; }
+.obi-score { display: inline-flex; flex-shrink: 0; align-items: center; gap: 3px; }
+.obi-score svg { color: #facc15; }
+/* Reading or watching progress fills the band itself. */
+.obi-fill {
+  position: absolute !important;
+  inset-block: 0;
+  inset-inline-start: 0;
+  background: rgb(var(--neon-rgb) / .42);
+}
+.vol[data-tone] {
+  --obi: var(--tone);
+}
+@supports (color: color-mix(in srgb, red 50%, #000)) {
+  .vol[data-tone] { --obi: color-mix(in srgb, var(--tone) 68%, #000); }
+}
+.vol[data-tone] .obi-score svg { color: currentColor; }
+.vol[data-live] { --obi: rgb(var(--neon-rgb)); --obi-ink: hsl(var(--primary-foreground)); }
+.vol[data-live] .obi-score svg { color: currentColor; }
+html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
+
+/* Labels sit flush in the top corners, like stickers folded over the edge. */
+.vol-tab, .vol-corner {
+  position: absolute;
+  top: 0;
+  z-index: 3;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  max-width: 72%;
+  background: rgb(8 8 10 / .82);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+}
+.vol-tab { inset-inline-start: 0; padding-inline: 10px 12px; }
+.vol-corner { inset-inline-end: 0; padding-inline: 12px 8px; }
+.vol-tab > span, .vol-corner > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+[dir="rtl"] .vol-tab, [dir="ltr"] .vol-corner { clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%); }
+[dir="ltr"] .vol-tab, [dir="rtl"] .vol-corner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
+.vol[data-tone] .vol-tab { background: var(--obi); }
+.vol-tab[data-accent] { background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
+
+/* Round control on a cover (favourite, remove, select). 36px touch target. */
+.vol-btn {
+  position: absolute;
+  top: 0;
+  inset-inline-end: 0;
+  z-index: 6;
+  display: grid;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  color: #fff;
+}
+.vol-btn > span {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border-radius: 999px;
+  background: rgb(8 8 10 / .78);
+  transition: transform .15s ease;
+}
+.vol-btn:active > span { transform: scale(.88); }
+
+/* Selected: the whole volume is outlined, nothing on the cover is hidden. */
+.vol-card[data-selected] .vol { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+.vol-check {
+  position: absolute;
+  top: 7px;
+  inset-inline-start: 9px;
+  z-index: 6;
+  display: grid;
+  width: 24px;
+  height: 24px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: rgb(8 8 10 / .6);
+}
+.vol-check[data-on] {
+  border-color: rgb(var(--neon-rgb));
+  background: rgb(var(--neon-rgb));
+  color: hsl(var(--primary-foreground));
+}
+
+/* A series kept as one card: the other volumes stand behind the front one. */
+.vol-set { position: relative; aspect-ratio: 7 / 10; padding-inline-end: 9px; }
+.vol-set::before, .vol-set::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: 0;
+  width: 40%;
+  border-start-end-radius: var(--vol-r);
+  border-end-end-radius: var(--vol-r);
+  background: color-mix(in srgb, var(--tone, #555) 30%, #101012);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12);
+}
+.vol-set::before { inset-block: 10px; }
+.vol-set::after { inset-block: 5px; inset-inline-end: 4.5px; background: color-mix(in srgb, var(--tone, #777) 48%, #131316); }
+.vol-set[data-count="2"]::before { display: none; }
+.vol-set[data-count="2"] { padding-inline-end: 5px; }
+.vol-set[data-count="2"]::after { inset-inline-end: 0; }
+.vol-set > .vol { z-index: 1; height: 100%; aspect-ratio: auto; }
+
+/* Text under a volume. */
+.vol-text { padding: 7px 2px 0; }
+.vol-title {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: hsl(var(--foreground));
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.vol-meta {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  overflow: hidden;
+  color: hsl(var(--muted-foreground));
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.vol-meta > span { overflow: hidden; text-overflow: ellipsis; }
+.vol-meta > span + span { flex-shrink: 0; }
+.vol-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--dot); }
+
+/* Narrow cards (small card size on a phone) keep the number, drop the rest. */
+@container (min-width: 101px) and (max-width: 130px) {
+  .vol-tab:has(~ .vol-corner) > svg { display: none; }
+}
+@container (max-width: 100px) {
+  .obi { font-size: 10px; padding-inline: 8px 5px; gap: 4px; }
+  .vol-tab, .vol-corner { height: 18px; font-size: 9px; }
+  .vol-tab { padding-inline: 8px 10px; }
+  /* No room for two labels: the library colour and icon stay, its word goes. */
+  .vol-tab:has(svg):has(~ .vol-corner) > span { display: none; }
+  .obi-main ~ .obi-score, .obi-score:has(~ .obi-main) { display: none; }
+}
+
+/* Answering the person: the volume is pulled off the shelf and its band lights
+   up in the accent colour. Touch gets the press only. */
+.vol-card { -webkit-tap-highlight-color: transparent; }
+button.vol-card { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; }
+button.vol-card > * { flex-shrink: 0; }
+.vol-card:focus-visible, .vol-card :focus-visible { outline: none; }
+.vol-card:focus-visible .vol, .vol-card button:focus-visible .vol {
+  outline: 2.5px solid rgb(var(--neon-rgb));
+  outline-offset: 2px;
+}
+.vol-btn:focus-visible > span { outline: 2px solid rgb(var(--neon-rgb)); outline-offset: 1px; }
+.vol-press:active .vol { transform: scale(.965); }
+@media (hover: hover) {
+  .vol-card:hover .vol { transform: translateY(-5px); }
+  .vol-card:hover .vol:not([data-tone]):not([data-progress]) .obi {
+    background: rgb(var(--neon-rgb));
+    color: hsl(var(--primary-foreground));
+  }
+  .vol-card:hover .vol:not([data-tone]):not([data-progress]) .obi-score svg { color: currentColor; }
+}
+
+/* ── Wide cards (news, work summaries, dated lists) ───────────────────────── */
+.slip {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-start-start-radius: var(--vol-spine);
+  border-end-start-radius: var(--vol-spine);
+  border-start-end-radius: calc(var(--vol-r) + 4px);
+  border-end-end-radius: calc(var(--vol-r) + 4px);
+  background: hsl(var(--card));
+  text-align: start;
+  transition: border-color .18s ease, transform .15s ease;
+}
+button.slip:active, .slip[role="link"]:active { transform: scale(.988); }
+.slip:focus-visible { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+@media (hover: hover) {
+  button.slip:hover, .slip[role="link"]:hover { border-color: rgb(var(--neon-rgb) / .55); }
+}
+.slip .vol-tab { height: 24px; padding-inline: 13px 16px; font-size: 11px; }
+[dir="rtl"] .slip .vol-tab { clip-path: polygon(0 0, 100% 0, 100% 100%, 9px 100%); }
+[dir="ltr"] .slip .vol-tab { clip-path: polygon(0 0, 100% 0, calc(100% - 9px) 100%, 0 100%); }
+
+/* A news item whose picture is a cover shows the whole volume on a stand. */
+.stand { position: absolute; inset: 0; overflow: hidden; }
+.stand > img { position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(18px) brightness(.5) saturate(1.15); }
+.stand > .vol { position: absolute; bottom: 0; inset-inline-end: 7%; height: 90%; border-end-start-radius: 0; border-end-end-radius: 0; }
+
+html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .vol { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .vol, .obi, .slip { transition: none; }
+  .vol-card:hover .vol, .vol-press:active .vol { transform: none; }
+}
+
+/* A volume at list-row size: same silhouette, no band. */
+.vol-mini {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  aspect-ratio: 7 / 10;
+  background: hsl(var(--muted));
+  border-start-start-radius: 2px;
+  border-end-start-radius: 2px;
+  border-start-end-radius: calc(var(--vol-r) * .6);
+  border-end-end-radius: calc(var(--vol-r) * .6);
+}
+.vol-mini::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .12); pointer-events: none; }
+.vol-mini > img { width: 100%; height: 100%; object-fit: cover; }

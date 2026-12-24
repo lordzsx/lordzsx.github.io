@@ -5,6 +5,7 @@ import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
 import { scopedMigrate } from '@/lib/accountScope';
+import Volume, { VolumeText } from '@/components/media/Volume';
 
 function readActivity() {
   try {
@@ -50,15 +51,9 @@ function Shelf({ title, icon: Icon, action, onAction, children, empty, count = 0
 
 function Cover({ item, sub, onClick }) {
   return (
-    <button onClick={onClick} className="group w-[96px] flex-shrink-0 text-right">
-      <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-border/30 bg-muted/30 transition-transform duration-200 group-active:scale-[0.97]">
-        {item.imageUrl
-          ? <img decoding="async" src={item.imageUrl} alt="" className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.04]" loading="lazy" />
-          : <div className="flex h-full w-full items-center justify-center text-muted-foreground/30 font-black">{(item.title || 'Z')[0]}</div>}
-        <span className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-black/70 to-transparent" />
-      </div>
-      <p className="mt-1.5 line-clamp-2 text-[11px] font-bold leading-snug text-foreground" dir="auto">{item.title}</p>
-      {sub && <p className="mt-0.5 truncate text-[10px] text-muted-foreground">{sub}</p>}
+    <button onClick={onClick} className="vol-card vol-press w-[104px] flex-shrink-0 text-start">
+      <Volume image={item.imageUrl} title={item.title} main={sub} />
+      <VolumeText title={item.title} />
     </button>
   );
 }
@@ -127,7 +122,7 @@ export default function ProfileShelves({ anime, manga }) {
 
       <Shelf title={t('profile.watching')} icon={Play} count={watching.length} action={watching.length ? t('profile.library') : null} onAction={() => navigate('/library')}
         empty={!watching.length && emptyBox(t('profile.watchingEmpty'), true)}>
-        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-1.5">
           {watching.map(w => (
             <Cover key={`${w.section}-${w.id}`} item={w} sub={progressLabel(w)} onClick={() => w.malId && navigate(workPath(w.section, w.malId))} />
           ))}
@@ -136,7 +131,7 @@ export default function ProfileShelves({ anime, manga }) {
 
       <Shelf title={t('profile.favorites')} icon={Heart} count={favorites.length} action={favorites.length ? t('profile.viewAll') : null} onAction={() => navigate('/favorites')}
         empty={!favorites.length && emptyBox(t('profile.favoritesEmpty'))}>
-        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1">
+        <div className="flex gap-2.5 overflow-x-auto no-scrollbar -mx-1 px-1 pt-1.5">
           {favorites.map(f => (
             <Cover key={`${f.type}-${f.originalId}`} item={f} sub={f.type === 'manga' ? t('profile.manga') : t('profile.anime')}
               onClick={() => navigate(workPath(f.type, f.originalId))} />

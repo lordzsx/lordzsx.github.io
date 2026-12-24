@@ -70,7 +70,7 @@ function FavCard({ item, i, onClick, t }) {
         title={item.title}
         meta={type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
         score={item.score}
-        topRight={<Heart size={10} className="text-red-400" fill="currentColor" />}
+        topRight={<Heart size={11} className="text-crimson" fill="currentColor" />}
         index={i}
         onClick={onClick}
         libraryId={String(item.originalId || '').replace(/^mal_/, '')}

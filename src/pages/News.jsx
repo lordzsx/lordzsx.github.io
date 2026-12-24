@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Newspaper, Search, X, RefreshCw, Clock3, ArrowUpRight, Sparkles, PlayCircle, ExternalLink, Gamepad2, BookOpen } from 'lucide-react';
+import { Newspaper, Search, X, RefreshCw, PlayCircle, ExternalLink, Gamepad2, BookOpen } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
@@ -76,25 +76,49 @@ export function articleKey(a) {
   return h.toString(36);
 }
 
-function CategoryBadge({ cat, lang }) {
-  const color = CAT_COLOR[cat] || '#8B5CF6';
+// Works announced by AniList/MAL come with a book cover, the rest with a wide photo.
+const isCoverImage = (url) => /\/cover\/|cdn\.myanimelist\.net\/images\/(anime|manga)\//.test(String(url || ''));
+
+function CategoryTab({ cat, lang }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-black"
-      style={{ background: `${color}22`, border: `1px solid ${color}55`, color }}>
-      <span className="w-1.5 h-1.5 rounded-full" style={{ background: color }} />
-      {newsCategoryLabel(cat, lang)}
+    <span className="vol-tab" style={{ background: CAT_COLOR[cat] || '#7c3aed' }}>
+      <span>{newsCategoryLabel(cat, lang)}</span>
     </span>
+  );
+}
+
+/** The picture of a news item: a whole volume on a stand, or a full-bleed photo. */
+function NewsPicture({ a, eager = false }) {
+  const [ok, setOk] = useState(!!a.image_url);
+  if (!ok) {
+    return (
+      <span className="absolute inset-0 grid place-items-center bg-muted">
+        <Newspaper size={34} className="text-muted-foreground/50" />
+      </span>
+    );
+  }
+  if (isCoverImage(a.image_url)) {
+    return (
+      <span className="stand">
+        <img decoding="async" src={a.image_url} alt="" loading={eager ? undefined : 'lazy'} referrerPolicy="no-referrer" onError={() => setOk(false)} />
+        <span className="vol">
+          <img decoding="async" src={a.image_url} alt="" loading={eager ? undefined : 'lazy'} referrerPolicy="no-referrer" />
+        </span>
+      </span>
+    );
+  }
+  return (
+    <img decoding="async" src={a.image_url} alt="" loading={eager ? undefined : 'lazy'} referrerPolicy="no-referrer"
+      onError={() => setOk(false)} className="absolute inset-0 h-full w-full object-cover" />
   );
 }
 
 function NewsCard({ a, index }) {
   const navigate = useNavigate();
   const { t, lang } = useLang();
-  const [imgOk, setImgOk] = useState(!!a.image_url);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [trailer, setTrailer] = useState(null);
   const [trailerBusy, setTrailerBusy] = useState(false);
-  const color = CAT_COLOR[a.category] || '#8B5CF6';
   const promo = isPromoNews(a);
   const official = getNewsOfficialUrl(a);
   const work = a.work?.malId ? a.work : null;
@@ -128,49 +152,40 @@ function NewsCard({ a, index }) {
 
   return (
     <>
-      <motion.button
-        whileTap={{ scale: 0.985 }}
+      <button
+        type="button"
         onClick={() => navigate(`/news/${articleKey(a)}`)}
-        className={`group block w-full overflow-hidden rounded-2xl bg-[#11151b] border border-white/[0.07] text-right transition-colors hover:border-white/[0.16] ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+        className={`slip group !flex h-full flex-col ${index < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
         style={index < 12 ? { animationDelay: `${Math.min(index * 0.035, 0.32)}s` } : undefined}
       >
-        <div className="relative w-full overflow-hidden bg-black" style={{ aspectRatio: '16/9' }}>
-          {imgOk ? (
-            <img decoding="async" src={a.image_url} alt="" loading="lazy" referrerPolicy="no-referrer"
-              onError={() => setImgOk(false)}
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-[1.04]" />
-          ) : (
-            <div className="absolute inset-0 flex items-center justify-center" style={{ background: `linear-gradient(135deg, ${color}33, #11151b)` }}>
-              <Newspaper size={34} style={{ color }} className="opacity-70" />
-            </div>
-          )}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-transparent" />
-          <div className="absolute top-2.5 right-2.5"><CategoryBadge cat={a.category} lang={lang} /></div>
+        <div className="relative aspect-video w-full flex-shrink-0 overflow-hidden bg-muted">
+          <NewsPicture a={a} />
+          <CategoryTab cat={a.category} lang={lang} />
           {promo ? (
             <span role="button" tabIndex={0} onClick={openTrailer}
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') openTrailer(event); }}
-              className="absolute bottom-2.5 left-2.5 z-[2] inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-black/75 px-2.5 py-1.5 text-[10px] font-black text-white backdrop-blur-md active:scale-95">
+              className="absolute bottom-2.5 start-3 z-[5] inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-black/80 px-3 text-[11px] font-extrabold text-white active:scale-95">
               {trailerBusy ? <RefreshCw size={11} className="animate-spin" /> : <PlayCircle size={12} fill="rgba(255,255,255,0.18)" />}
               {lang === 'en' ? 'Watch trailer' : 'شاهد الإعلان'}
             </span>
           ) : null}
         </div>
-        <div className="px-3.5 pt-3 pb-3.5">
-          <h2 className="text-[13.5px] font-black text-white leading-[1.65] line-clamp-2" dir="auto">{newsHeadline(a, lang)}</h2>
-          {newsSummary(a, lang) && <p className="mt-1.5 text-[11px] leading-relaxed text-white/45 line-clamp-2" dir="auto">{newsSummary(a, lang)}</p>}
+        <div className="flex w-full flex-1 flex-col px-3.5 pb-3 pt-3">
+          <h2 className="text-[14.5px] font-extrabold leading-[1.6] text-foreground line-clamp-2" dir="auto">{newsHeadline(a, lang)}</h2>
+          {newsSummary(a, lang) && <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground line-clamp-2" dir="auto">{newsSummary(a, lang)}</p>}
           {(official || work) ? (
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {work ? (
                 <span role="button" tabIndex={0} onClick={openWork}
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') openWork(event); }}
-                  className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-1 text-[9.5px] font-black text-primary">
+                  className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-primary/40 px-3 text-[11px] font-bold text-primary">
                   <BookOpen size={9} /> {lang === 'en' ? 'Work page' : 'صفحة العمل'}
                 </span>
               ) : null}
               {official ? (
                 <span role="button" tabIndex={0} onClick={openOfficial}
                   onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') openOfficial(event); }}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-1 text-[9.5px] font-black text-emerald-300">
+                  className="inline-flex min-h-[30px] items-center gap-1.5 rounded-full border border-border px-3 text-[11px] font-bold text-foreground/80">
                   {a.category === 'ألعاب' || a.category === 'games' ? <Gamepad2 size={9} /> : <ExternalLink size={9} />}
                   {a.category === 'ألعاب' || a.category === 'games'
                     ? (lang === 'en' ? 'Official game' : 'موقع اللعبة')
@@ -179,15 +194,12 @@ function NewsCard({ a, index }) {
               ) : null}
             </div>
           ) : null}
-          <div className="mt-3 flex items-center gap-1.5 text-[10px] text-white/35">
-            {a.source_name && <span className="truncate max-w-[45%] font-bold text-white/50">{a.source_name}</span>}
-            {a.source_name && <span className="opacity-40">•</span>}
-            <Clock3 size={10} className="flex-shrink-0" />
+          <div className="mt-auto flex items-center gap-3 pt-3 text-[11px] text-muted-foreground">
+            {a.source_name && <span className="min-w-0 truncate font-bold text-foreground/70">{a.source_name}</span>}
             <span className="flex-shrink-0">{timeAgo(a.published_at, t, lang)}</span>
-            <ArrowUpRight size={12} className="ms-auto opacity-0 group-hover:opacity-60 transition-opacity" />
           </div>
         </div>
-      </motion.button>
+      </button>
       <TrailerModal open={trailerOpen} onClose={() => setTrailerOpen(false)} youtubeId={trailer?.youtubeId} title={newsHeadline(a, lang)} />
     </>
   );
@@ -196,11 +208,9 @@ function NewsCard({ a, index }) {
 function FeaturedCard({ a }) {
   const navigate = useNavigate();
   const { t, lang } = useLang();
-  const [imgOk, setImgOk] = useState(!!a.image_url);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [trailer, setTrailer] = useState(null);
   const [trailerBusy, setTrailerBusy] = useState(false);
-  const color = CAT_COLOR[a.category] || '#8B5CF6';
   const promo = isPromoNews(a);
   const play = async (event) => {
     event.preventDefault();
@@ -214,52 +224,32 @@ function FeaturedCard({ a }) {
   };
   return (
     <>
-    <motion.button
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-      whileTap={{ scale: 0.99 }}
+    <button
+      type="button"
       onClick={() => navigate(`/news/${articleKey(a)}`)}
-      className="relative block w-full overflow-hidden rounded-3xl border border-white/[0.09] text-right"
-      style={{ minHeight: 300, background: '#11151b' }}
+      className="slip lg:!grid lg:grid-cols-[1.35fr_1fr]"
     >
-      {imgOk ? (
-        <img decoding="async" src={a.image_url} alt="" referrerPolicy="no-referrer"
-          onError={() => setImgOk(false)}
-          className="absolute inset-0 w-full h-full object-cover" />
-      ) : (
-        <div className="absolute inset-0" style={{ background: `linear-gradient(135deg, ${color}44, #0b0d12 70%)` }} />
-      )}
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, rgba(0,0,0,.96) 0%, rgba(0,0,0,.5) 48%, rgba(0,0,0,.05) 100%)' }} />
-      <div className="relative flex min-h-[300px] flex-col justify-end p-4 sm:p-5">
-        <div className="flex items-center gap-2 mb-2">
-          <span className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[9.5px] font-black text-white"
-            style={{ background: color }}>
-            <Sparkles size={10} /> {t('news.featured')}
-          </span>
-          <CategoryBadge cat={a.category} lang={lang} />
-        </div>
-        <h2 className="text-[19px] sm:text-[23px] font-black leading-[1.45] text-white line-clamp-3" dir="auto">{newsHeadline(a, lang)}</h2>
-        {newsSummary(a, lang) && <p className="mt-2 text-[11.5px] leading-relaxed text-white/65 line-clamp-2" dir="auto">{newsSummary(a, lang)}</p>}
-        <div className="mt-3 flex items-center gap-2 text-[10.5px] text-white/55">
-          {a.source_name && <span className="font-bold text-white/75">{a.source_name}</span>}
-          <span className="opacity-40">•</span>
-          <Clock3 size={11} />
+      <div className="relative aspect-video w-full overflow-hidden bg-muted lg:min-h-[320px]">
+        <NewsPicture a={a} eager />
+        <CategoryTab cat={a.category} lang={lang} />
+      </div>
+      <div className="flex w-full flex-col justify-center p-4 lg:p-7">
+        <h2 className="text-[20px] font-black leading-[1.5] text-foreground line-clamp-3 lg:text-[26px]" dir="auto">{newsHeadline(a, lang)}</h2>
+        {newsSummary(a, lang) && <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground line-clamp-3" dir="auto">{newsSummary(a, lang)}</p>}
+        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 text-[11.5px] text-muted-foreground">
+          {a.source_name && <span className="font-bold text-foreground/70">{a.source_name}</span>}
           <span>{timeAgo(a.published_at, t, lang)}</span>
           {promo ? (
             <span role="button" tabIndex={0} onClick={play}
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') play(event); }}
-              className="ms-auto inline-flex items-center gap-1 rounded-full border border-primary/30 bg-primary/15 px-2.5 py-1 text-[10px] font-black text-primary">
-              {trailerBusy ? <RefreshCw size={11} className="animate-spin" /> : <PlayCircle size={11} />}
-              {lang === 'en' ? 'Trailer' : 'الإعلان'}
+              className="ms-auto inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-primary px-4 text-[12px] font-extrabold text-primary-foreground active:scale-95">
+              {trailerBusy ? <RefreshCw size={13} className="animate-spin" /> : <PlayCircle size={14} />}
+              {lang === 'en' ? 'Watch trailer' : 'شاهد الإعلان'}
             </span>
           ) : null}
-          <span className={`${promo ? '' : 'ms-auto '}inline-flex items-center gap-1 rounded-full bg-white/10 border border-white/15 px-2.5 py-1 text-[10px] font-black text-white`}>
-            {t('news.readMore')} <ArrowUpRight size={11} />
-          </span>
         </div>
       </div>
-    </motion.button>
+    </button>
     <TrailerModal open={trailerOpen} onClose={() => setTrailerOpen(false)} youtubeId={trailer?.youtubeId} title={newsHeadline(a, lang)} />
     </>
   );
@@ -383,7 +373,7 @@ export default function News() {
         {loading && !data ? (
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="rounded-2xl bg-[#111] border border-white/[0.06] overflow-hidden">
+              <div key={i} className="slip">
                 <div className="bg-muted/20 animate-pulse" style={{ aspectRatio: '16/9' }} />
                 <div className="p-4 space-y-2">
                   <div className="h-3 w-16 rounded bg-muted/25 animate-pulse" />

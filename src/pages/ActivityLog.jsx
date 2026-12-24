@@ -130,7 +130,7 @@ export default function ActivityLog() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.03 }}
               onClick={() => handleOpen(item)}
-              className="flex gap-3 p-3 rounded-2xl bg-card border border-border/40 hover:border-crimson/30 cursor-pointer transition-all group"
+              className="slip group !flex cursor-pointer gap-3 p-3 hover:!border-neon/50"
             >
               {/* Rank */}
               <div className="flex-shrink-0 w-6 flex items-center justify-center">
@@ -138,7 +138,7 @@ export default function ActivityLog() {
               </div>
 
               {/* Poster */}
-              <div className="w-14 h-20 flex-shrink-0 rounded-xl overflow-hidden bg-muted/20">
+              <div className="vol-mini w-14">
                 {item.imageUrl ? (
                   <img decoding="async" src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
                 ) : (

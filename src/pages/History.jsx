@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { formatRelativeTime } from '@/lib/relativeTime';
+import Volume, { VolumeText } from '@/components/media/Volume';
 
 const HISTORY_LIMIT = 30;
 
@@ -30,43 +31,13 @@ function HistoryCard({ item, lang, onOpen, onRemove, t }) {
     ? t('history.chapter', { n: item.number || 1 })
     : t('history.episode', { n: item.number || 1 });
   return (
-    <article className="group relative min-w-0">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="block w-full text-start active:scale-[0.98] transition-transform"
-      >
-        <div className="relative aspect-[2/3] overflow-hidden rounded-2xl border border-white/10 bg-muted/30">
-          {item.imageUrl
-            ? <img loading="lazy" decoding="async" src={item.imageUrl} alt="" className="zord-card-art h-full w-full object-cover" />
-            : <div className="grid h-full w-full place-items-center text-3xl font-black text-white/20">{String(item.title || '?').charAt(0)}</div>}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/10 to-transparent" />
-          <span className="absolute start-2 top-2 inline-flex items-center gap-1 rounded-md border border-white/15 bg-black/65 px-1.5 py-1 text-[9px] font-black text-white backdrop-blur-md">
-            {isManga ? <BookOpen size={10} /> : <Play size={10} fill="currentColor" />}
-            {isManga ? t('history.manga') : t('history.anime')}
-          </span>
-          <div className="absolute inset-x-2 bottom-2">
-            <span className="block truncate text-[10.5px] font-black text-white/90">{unitLabel}</span>
-            <div className="mt-1 flex items-center gap-1.5">
-              <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-white/20">
-                <span className="block h-full rounded-full" style={{ width: `${Math.max(3, pct ?? 0)}%`, background: isManga ? '#DC143C' : '#8B5CF6' }} />
-              </span>
-              <span className="text-[9.5px] font-black tabular-nums text-white/75">{pct == null ? '•' : `${pct}%`}</span>
-            </div>
-          </div>
-        </div>
-        <p className="mt-1.5 line-clamp-2 text-[11.5px] font-bold leading-snug text-foreground" dir="auto">{item.title}</p>
-        <p className="mt-0.5 truncate text-[9.5px] font-bold text-muted-foreground/70">
-          {formatRelativeTime(item.at, lang) || t('history.recent')}
-        </p>
+    <article className="vol-card relative min-w-0">
+      <button type="button" onClick={onOpen} className="vol-press block w-full text-start">
+        <Volume image={item.imageUrl} title={item.title} main={unitLabel} progress={pct} />
+        <VolumeText title={item.title} meta={formatRelativeTime(item.at, lang) || t('history.recent')} />
       </button>
-      <button
-        type="button"
-        onClick={onRemove}
-        aria-label={t('continue.remove')}
-        className="absolute end-1.5 top-1.5 grid h-6 w-6 place-items-center rounded-full border border-white/10 bg-black/65 text-white/65 backdrop-blur-md transition-colors hover:text-white active:scale-90"
-      >
-        <X size={11} />
+      <button type="button" onClick={onRemove} aria-label={t('continue.remove')} className="vol-btn">
+        <span><X size={13} /></span>
       </button>
     </article>
   );
