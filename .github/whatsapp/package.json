@@ -1,0 +1,8 @@
+{
+  "name": "my-zord-whatsapp",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "baileys": "7.3.0"
+  }
+}

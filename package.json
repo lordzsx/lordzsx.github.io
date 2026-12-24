@@ -11,7 +11,7 @@
     "typecheck": "tsc -p ./jsconfig.json",
     "preview": "vite preview",
     "build:prod": "bash scripts/build-production.sh",
-    "test": "node --test src/lib/*.test.js .github/agents/*.test.mjs"
+    "test": "node --test src/lib/*.test.js .github/agents/*.test.mjs .github/whatsapp/*.test.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

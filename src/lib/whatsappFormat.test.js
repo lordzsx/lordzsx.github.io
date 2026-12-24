@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { announcementImage, buildAnnouncementPost, buildNewsPost, newsCardName, newsImage, newsTopic, sendWhatsAppPost } from './whatsappFormat.js';
+import { announcementImage, buildAnnouncementPost, buildNewsPost, newsCardName, newsImage, newsPriority, newsTopic } from './whatsappFormat.js';
 
 test('edge function copies match the app file', () => {
   const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
@@ -49,21 +49,10 @@ test('announcements list several lines and keep one as text', () => {
   assert.match(buildAnnouncementPost({ title: 'ت', spoiler: true }), /تحذير/);
 });
 
-test('a refused picture falls back to text, a timeout does not', async () => {
-  const original = globalThis.fetch;
-  const calls = [];
-  const args = { token: 't', channelId: 'c', text: 'x', imageUrl: 'https://a.b/c.jpg' };
-  try {
-    globalThis.fetch = async (url) => { calls.push(url); return new Response('', { status: url.endsWith('image') ? 400 : 200 }); };
-    const refused = await sendWhatsAppPost(args);
-    assert.equal(refused.ok, true);
-    assert.equal(refused.image, false);
-    assert.equal(calls.length, 2);
-    calls.length = 0;
-    globalThis.fetch = async (url) => { calls.push(url); throw new Error('timeout'); };
-    assert.equal((await sendWhatsAppPost(args)).ok, false);
-    assert.equal(calls.length, 1);
-  } finally { globalThis.fetch = original; }
+test('official announcements outrank small news', () => {
+  assert.equal(newsPriority({ headline: 'الإعلان عن موسم ثالث لأنمي X' }), 3);
+  assert.equal(newsPriority({ headline: 'تحديد مواعيد بث X' }), 2);
+  assert.equal(newsPriority({ headline: 'أي شيء', category: 'مانغا' }), 1);
 });
 
 test('every announcement kind has its branded picture', () => {

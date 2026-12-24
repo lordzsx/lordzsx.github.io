@@ -53,6 +53,13 @@ function workTag(title) {
 
 const join = (blocks) => blocks.filter(Boolean).join('\n\n');
 
+/** 3 = big news, 1 = small. Only the most important news reaches WhatsApp. */
+export function newsPriority(article = {}) {
+  const { icon } = newsTopic(article.headline, article.category);
+  if (icon === '🚨') return 3;
+  return ['⚠️', '🕊️', '💔', '🏆', '🎬', '📅'].includes(icon) ? 2 : 1;
+}
+
 export function newsTopic(headline, category = '') {
   const hit = NEWS_TOPICS.find(([pattern]) => pattern.test(String(headline || '')));
   if (hit) return { icon: hit[1], label: hit[2] };
@@ -118,34 +125,4 @@ export function buildAnnouncementPost({ kind = 'news', title = '', lines = [], s
     FOLLOW,
     `${meta.tag} #MyZord`,
   ]);
-}
-
-/**
- * Posts to the WhatsApp channel through Whapi, with the picture when there is
- * one. If the picture is refused, the same post goes out as text.
- */
-export async function sendWhatsAppPost({ apiBase, token, channelId, text, imageUrl = '', timeoutMs = 25000 }) {
-  if (!token || !channelId) return { ok: false, image: false, error: 'not_configured' };
-  const base = String(apiBase || 'https://gate.whapi.cloud').replace(/\/$/, '');
-  const send = async (type, body) => {
-    const r = await fetch(`${base}/messages/${type}`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ to: channelId, ...body }),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    return r.ok ? '' : `${type} ${r.status}: ${(await r.text().catch(() => '')).slice(0, 200)}`;
-  };
-  let error = '';
-  if (/^https:\/\//.test(imageUrl)) {
-    // No text fallback after a timeout: the picture post may still have gone out.
-    try { error = await send('image', { media: imageUrl, caption: text }); } catch (e) { return { ok: false, image: true, error: String(e) }; }
-    if (!error) return { ok: true, image: true, error: '' };
-  }
-  try {
-    const textError = await send('text', { body: text });
-    return { ok: !textError, image: false, error: [error, textError].filter(Boolean).join(' | ') };
-  } catch (e) {
-    return { ok: false, image: false, error: [error, String(e)].filter(Boolean).join(' | ') };
-  }
 }

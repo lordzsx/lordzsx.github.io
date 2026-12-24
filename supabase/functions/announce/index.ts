@@ -8,7 +8,7 @@
 //        'telegram', 'discord', 'whatsapp'; all of them when left out) }
 // Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { announcementImage, buildAnnouncementPost, sendWhatsAppPost } from "./whatsappFormat.js";
+import { announcementImage, buildAnnouncementPost } from "./whatsappFormat.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -38,11 +38,7 @@ async function secrets() {
     tgToken: Deno.env.get("TELEGRAM_BOT_TOKEN") || m.telegram_bot_token || "",
     // One Telegram channel for everything: "My Zord" (the former manga channel).
     tgChat: Deno.env.get("TELEGRAM_CHAT_ID") || m.telegram_chat_id || m.telegram_manga_chat_id || "",
-    // Unofficial WhatsApp Channel (newsletter) gateway — e.g. Whapi.Cloud. Official/news
-    // announcements only — never per-episode/chapter releases.
-    waApiBase: Deno.env.get("WHATSAPP_API_BASE") || m.whatsapp_api_base || "https://gate.whapi.cloud",
-    waToken: Deno.env.get("WHATSAPP_API_TOKEN") || m.whatsapp_api_token || "",
-    waChannel: Deno.env.get("WHATSAPP_CHANNEL_ID") || m.whatsapp_channel_id || "",
+    cron: Deno.env.get("CRON_SECRET") || m.cron_secret || "",
   };
 }
 
@@ -97,11 +93,14 @@ Deno.serve(async (req) => {
     }) });
     telegram = r.ok;
   }
-  if (s.waToken && s.waChannel && wanted("whatsapp")) {
-    const text = buildAnnouncementPost({ kind, title, lines, spoiler }, SITE);
-    const sent = await sendWhatsAppPost({ apiBase: s.waApiBase, token: s.waToken, channelId: s.waChannel, text, imageUrl: imageUrl || announcementImage(kind, SITE) });
-    if (sent.error) console.warn("whatsapp", sent.error);
-    whatsapp = sent.ok;
+  if (wanted("whatsapp")) {
+    // Queued: the `whatsapp` function posts it within a minute or two. It
+    // queues nothing while no number is linked.
+    const r = await fetch(`${URL_}/functions/v1/whatsapp`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": s.cron }, body: JSON.stringify({
+      action: "enqueue",
+      posts: [{ kind: "announcement", text: buildAnnouncementPost({ kind, title, lines, spoiler }, SITE), image_url: imageUrl || announcementImage(kind, SITE) }],
+    }) }).catch(() => null);
+    whatsapp = !!r?.ok && (await r.json()).queued > 0;
   }
   await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
   return json({ ok: discord || telegram || whatsapp, discord, telegram, whatsapp });

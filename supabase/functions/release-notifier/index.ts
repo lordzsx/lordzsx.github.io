@@ -6,6 +6,7 @@
 //  - New articles from the Zord News feed (data/news.json)
 //                                                  -> Telegram + Discord + WhatsApp (anime/manga news only, with image)
 //  - {"action":"announce", ...}                    -> Discord notifier + Telegram "My Zord" + WhatsApp channel
+//  WhatsApp posts are queued in the `whatsapp` function, which paces and sends them.
 //  - {"action":"dry"}                              -> report what would be sent, send nothing
 //
 // Telegram: there is ONE channel now ("My Zord", formerly the manga channel).
@@ -27,7 +28,7 @@
 //  - Only RELEASING-status media are posted as new episodes/chapters.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { announcementImage, buildAnnouncementPost, buildNewsPost, newsImage, sendWhatsAppPost } from "./whatsappFormat.js";
+import { announcementImage, buildAnnouncementPost, buildNewsPost, newsImage, newsPriority } from "./whatsappFormat.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
@@ -231,16 +232,19 @@ async function newsToPost(dry: boolean) {
     .sort((a, b) => String(a.published_at || "").localeCompare(String(b.published_at || ""))); // oldest first
 }
 
-async function postWhatsApp(text: string, imageUrl = "") {
-  const result = await sendWhatsAppPost({
-    apiBase: await secret("WHATSAPP_API_BASE", "whatsapp_api_base"),
-    token: await secret("WHATSAPP_API_TOKEN", "whatsapp_api_token"),
-    channelId: await secret("WHATSAPP_CHANNEL_ID", "whatsapp_channel_id"),
-    text,
-    imageUrl,
-  });
-  if (result.error) console.warn("whatsapp", result.error);
-  return result;
+/** Hands posts to the WhatsApp queue. Called with none, it moves the queue on. */
+async function queueWhatsApp(cron: string, posts: unknown[]) {
+  try {
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/whatsapp`, {
+      method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": cron },
+      body: JSON.stringify({ action: "enqueue", posts }), signal: withTimeout(20000),
+    });
+    if (!r.ok) throw new Error(`whatsapp ${r.status}`);
+    return await r.json();
+  } catch (e) {
+    console.warn("whatsapp", String(e));
+    return { linked: false, queued: 0, error: String(e) };
+  }
 }
 
 Deno.serve(async (req) => {
@@ -271,7 +275,7 @@ Deno.serve(async (req) => {
     const text = lines.map((l: string) => `• ${l}`).join("\n").slice(0, 3800);
     const d = await postDiscord(hooks.notify, { title, url: SITE, color: COLORS.notify, description: text, thumbnail: { url: `${SITE}/icon-512.png` }, footer: { text: "My Zord • التحديثات" }, timestamp: new Date().toISOString() });
     const t = await postTelegram(tg.token, tg.chat, undefined, `📢 <b>تحديث</b>\n\n<b>${esc(title)}</b>\n\n${esc(text)}\n\n${SITE}\n\n#تحديث #MyZord`);
-    const wa = (await postWhatsApp(buildAnnouncementPost({ kind: "update", title, lines }, SITE), announcementImage("update", SITE))).ok;
+    const wa = (await queueWhatsApp(cron, [{ kind: "announcement", text: buildAnnouncementPost({ kind: "update", title, lines }, SITE), image_url: announcementImage("update", SITE) }])).queued > 0;
     return json({ ok: d || t || wa, discord: d, telegram: t, whatsapp: wa });
   }
 
@@ -280,7 +284,7 @@ Deno.serve(async (req) => {
     ok: true,
     anime: { found: 0, new: 0, sent: 0 },
     manga: { found: 0, new: 0, sent: 0, error: null },
-    news: { found: 0, sent: 0, whatsapp: 0, whatsapp_images: 0, error: null },
+    news: { found: 0, sent: 0, whatsapp_queued: 0, whatsapp_linked: false, error: null },
     channels: { discord_anime: !!hooks.anime, discord_manga: !!hooks.manga, discord_notify: !!hooks.notify, telegram_bot: !!tg.token, telegram_channel: !!tg.chat },
   };
 
@@ -339,6 +343,7 @@ Deno.serve(async (req) => {
   try { news = await newsToPost(dry); } catch (e) { report.news.error = String(e); }
   report.news.found = news.length;
   if (dry) report.news.sample = news.slice(0, 3).map((a) => a.headline);
+  const forWhatsApp: unknown[] = [];
   for (const a of dry ? [] : news.slice(0, MAX_NEWS_POSTS)) {
     if (Date.now() - startedAt > NEWS_TIME_BUDGET_MS) break;
     // Claim the URL first so a parallel run can never post it twice
@@ -349,14 +354,15 @@ Deno.serve(async (req) => {
     const caption = `📰 <b>خبر${esc(cat)}</b>\n\n<b>${esc(a.headline)}</b>\n\n${esc(summary)}\n\n${a.work?.malId ? `<a href="${SITE}/discover/${a.work.type}/${a.work.malId}">${esc(a.work.title)}</a> • ` : ""}<a href="${esc(a.source_url)}">${esc(a.source_name || "المصدر")}</a>\n\n#خبر #MyZord`;
     const ok = await postTelegram(tg.token, tg.chat, a.image_url, caption);
     if (ok) { try { await postDiscord(hooks.notify, { title: a.headline, url: a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url, color: COLORS.notify, description: summary, image: { url: a.image_url }, footer: { text: `My Zord • ${a.category}` } }); } catch { /* ignore */ } }
-    if (ok) {
-      const wa = await postWhatsApp(buildNewsPost(a, SITE), await newsImage(a));
-      if (wa.ok) report.news.whatsapp++;
-      if (wa.ok && wa.image) report.news.whatsapp_images++;
-    }
+    if (ok) forWhatsApp.push({ kind: "news", text: buildNewsPost(a, SITE), image_url: await newsImage(a), priority: newsPriority(a) });
     await SB.from("news_posts").update({ posted: ok, posted_at: new Date().toISOString() }).eq("url", a.source_url);
     if (ok) report.news.sent++;
     await new Promise((r) => setTimeout(r, 400));
+  }
+  if (!dry) {
+    const wa = await queueWhatsApp(cron, forWhatsApp);
+    report.news.whatsapp_queued = wa.queued;
+    report.news.whatsapp_linked = wa.linked;
   }
   if (!dry) console.log("news", JSON.stringify(report.news));
   return json(report);
