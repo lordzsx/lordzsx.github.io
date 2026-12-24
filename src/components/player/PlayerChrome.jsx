@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react';
 
 export const PLAYER_ACCENT = 'hsl(var(--primary))';
 export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
@@ -13,12 +13,58 @@ export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
 export const HUD_EASE = { duration: 0.24, ease: [0.22, 1, 0.36, 1] };
 export const PANEL_SPRING = { type: 'spring', stiffness: 360, damping: 36 };
 
-export function ControlButton({ label, active = false, className = '', children, ...props }) {
+/** `tone="main"` paints playback controls in the colour the user picked. */
+export function ControlButton({ label, active = false, tone = '', className = '', children, ...props }) {
   return (
     <button type="button" aria-label={label} title={label} {...props}
-      className={`flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-white/15 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? 'text-primary' : 'text-white'} ${className}`}>
+      className={`flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-white/15 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? 'bg-white/15 text-primary' : tone === 'main' ? 'text-primary' : 'text-white'} ${className}`}>
       {children}
     </button>
+  );
+}
+
+export function JumpIcon({ forward = false, seconds = 10, size = 24 }) {
+  const Icon = forward ? RotateCw : RotateCcw;
+  return (
+    <span className="relative grid place-items-center">
+      <Icon size={size} strokeWidth={1.9} />
+      <span className="absolute font-black leading-none tabular-nums" style={{ fontSize: size * 0.33 }}>{seconds}</span>
+    </span>
+  );
+}
+
+/** Quiet My Zord mark over the picture or the page. */
+export function ZordMark({ className = '', light = false, small = false }) {
+  return (
+    <span aria-hidden="true" dir="ltr" className={`pointer-events-none flex select-none items-center gap-1.5 ${light ? 'text-black opacity-30' : 'text-white opacity-40 drop-shadow-[0_1px_3px_rgba(0,0,0,.8)]'} ${className}`}>
+      <img src="/my-zord-logo-160.jpg" alt="" draggable={false} className={`${small ? 'h-4 w-4 rounded-[4px]' : 'h-5 w-5 rounded-md'} object-cover`} />
+      <span className={`font-black leading-none ${small ? 'text-[11px]' : 'text-[13px]'}`}>MyZord</span>
+    </span>
+  );
+}
+
+const ROUND = 'grid flex-shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60';
+
+/** Touch layout: the playback buttons sit in the middle of the picture, under the thumbs. */
+export function CenterTransport({ show, busy = false, playing, compact = false, raised = false, labels, onToggle, onBack, onForward, onPrev = null, onNext = null }) {
+  const side = `${ROUND} ${compact ? 'h-11 w-11' : 'h-12 w-12'} bg-black/50 text-primary`;
+  const press = { whileTap: { scale: 0.86 }, transition: { type: 'spring', stiffness: 520, damping: 26 } };
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div dir="ltr" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={HUD_EASE}
+          className={`pointer-events-none absolute inset-x-0 z-[21] flex items-center justify-center ${raised ? 'bottom-[26%] top-0' : 'inset-y-0'} ${compact ? 'gap-2.5' : 'gap-4'} [&>*]:pointer-events-auto`}>
+          {onPrev && <motion.button type="button" {...press} onClick={onPrev} aria-label={labels.prev} className={side}><SkipBack size={20} fill="currentColor" /></motion.button>}
+          <motion.button type="button" {...press} onClick={onBack} aria-label={labels.back} className={side}><JumpIcon size={compact ? 24 : 26} /></motion.button>
+          <motion.button type="button" {...press} onClick={onToggle} aria-label={playing ? labels.pause : labels.play}
+            className={`${ROUND} ${compact ? 'h-14 w-14' : 'h-[72px] w-[72px]'} bg-primary text-primary-foreground shadow-[0_8px_30px_rgba(0,0,0,.45)] transition-opacity ${busy ? '!pointer-events-none opacity-0' : ''}`}>
+            <PlayPauseIcon playing={playing} size={compact ? 26 : 32} />
+          </motion.button>
+          <motion.button type="button" {...press} onClick={onForward} aria-label={labels.forward} className={side}><JumpIcon forward size={compact ? 24 : 26} /></motion.button>
+          {onNext && <motion.button type="button" {...press} onClick={onNext} aria-label={labels.next} className={side}><SkipForward size={20} fill="currentColor" /></motion.button>}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -143,14 +189,14 @@ export function LevelMeter({ hud, icon: Icon }) {
 function Ring({ size = 60 }) {
   return (
     <svg width={size} height={size} viewBox="0 0 48 48" className="animate-spin text-primary [animation-duration:900ms]" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" fill="none" stroke="white" strokeOpacity=".18" strokeWidth="4" />
+      <circle cx="24" cy="24" r="20" fill="none" stroke="#888" strokeOpacity=".35" strokeWidth="4" />
       <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="38 126" />
     </svg>
   );
 }
 
 /** `text` while an episode opens; a bare ring while it only catches up. */
-export function PlayerLoader({ text = '', poster = '', dir }) {
+export function PlayerLoader({ text = '', poster = '', dir, light = false }) {
   // A short pause to refill should not flash a spinner.
   const [visible, setVisible] = useState(!!text);
   useEffect(() => {
@@ -160,10 +206,10 @@ export function PlayerLoader({ text = '', poster = '', dir }) {
   }, [text]);
   if (!visible) return null;
   return (
-    <div className={`pointer-events-none absolute inset-0 z-[11] flex flex-col items-center justify-center gap-4 ${text ? 'bg-black' : ''}`} role="status" dir={dir}>
+    <div className={`pointer-events-none absolute inset-0 z-[11] flex flex-col items-center justify-center gap-4 ${text && !light ? 'bg-black' : ''}`} role="status" dir={dir}>
       {text && poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl" />}
       <span className="relative"><Ring /></span>
-      {text && <p className="relative text-[13px] font-bold text-white/85">{text}</p>}
+      {text && <p className={`relative text-[13px] font-bold ${light ? 'text-black/70' : 'text-white/85'}`}>{text}</p>}
     </div>
   );
 }

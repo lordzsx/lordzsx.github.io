@@ -13,7 +13,7 @@ import { useLang } from '../lib/i18n';
 import {
   Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Gauge, Languages, Link2,
   List, Loader2, Lock, Maximize, Maximize2, Minimize, PictureInPicture2,
-  RectangleHorizontal, RotateCcw, RotateCw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
+  RectangleHorizontal, RotateCcw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
   Sun, TriangleAlert, Unlock, Volume2, VolumeX, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
@@ -26,9 +26,10 @@ import MangaReader from './MangaReader';
 import EpisodeList from './work/EpisodeList';
 import SpatialSignOverlay from './player/SpatialSignOverlay';
 import {
-  PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, CenterPlay, ControlButton, CountdownRing, LevelMeter,
-  PlayPauseIcon, PlayerLoader, SeekBar, SeekRipple,
+  PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, CenterPlay, CenterTransport, ControlButton, CountdownRing, LevelMeter,
+  PlayPauseIcon, PlayerLoader, SeekBar, SeekRipple, JumpIcon, ZordMark,
 } from './player/PlayerChrome';
+import Sheet, { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
 import { translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
 import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
@@ -120,8 +121,8 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
         : `fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
       <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/80 to-transparent pb-8 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${chromeHidden ? 'pointer-events-none -translate-y-3 opacity-0' : 'opacity-100'} ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`
-          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset === 'episodes' ? 'sm:pr-[390px]' : headerInset === 'settings' ? 'sm:pr-[360px]' : ''}`}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/80 to-transparent pb-8 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${chromeHidden ? 'pointer-events-none -translate-y-3 opacity-0' : 'opacity-100'} ${headerInset ? 'pr-[390px]' : ''}`
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset ? 'pr-[390px]' : ''}`}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {!embedded && (onBack ? (
           <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition-colors active:scale-95 hover:bg-white/15">
@@ -170,15 +171,6 @@ function formatClock(value) {
   return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}` : `${m}:${String(s).padStart(2, '0')}`;
 }
 
-function SeekBadge({ forward, seconds }) {
-  return (
-    <span className="relative flex h-6 w-6 items-center justify-center">
-      {forward ? <RotateCw size={21} /> : <RotateCcw size={21} />}
-      <span className="absolute text-[7px] font-black tabular-nums">{seconds}</span>
-    </span>
-  );
-}
-
 function SettingsSection({ icon: Icon, label, children }) {
   return (
     <section className="border-b border-white/[0.08] pb-4 last:border-0">
@@ -224,6 +216,30 @@ function readPlayerPanel() {
       tab: ['play', 'subs', 'display', 'shortcuts'].includes(saved.tab) ? saved.tab : 'play',
     };
   } catch { return { open: false, tab: 'play' }; }
+}
+
+/** Next to the picture when the page has room, otherwise the shared sheet. */
+function PlayerPanel({ open, beside, wide, dir, onClose, closeLabel, title, hint, children }) {
+  if (!beside) return <Sheet open={open} side={wide} dir={dir} onClose={onClose} closeLabel={closeLabel} title={title} hint={hint}>{children}</Sheet>;
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={PANEL_SPRING} dir={dir}
+          className="absolute inset-y-0 -right-[390px] z-[60] flex w-[390px] flex-col border-s border-white/10 bg-[#121214] text-white"
+          onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
+          <div className="flex items-center gap-2 border-b border-white/[0.08] px-5 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="text-base font-black">{title}</p>
+              {hint && <p className="mt-0.5 truncate text-[12px] text-white/60"><bdi>{hint}</bdi></p>}
+            </div>
+            <button type="button" onClick={onClose} aria-label={closeLabel}
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95"><X size={18} /></button>
+          </div>
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
 }
 
 function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
@@ -336,6 +352,11 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
   const opSkippedRef = useRef(false);
   const edSkippedRef = useRef(false);
   const playerRef = useRef(null);
+  // Layout follows the player's own box: a small embedded player on a wide
+  // screen gets the small layout, a phone turned sideways the wide one.
+  const box = useBox(playerRef);
+  const [coarse] = useState(isCoarse);
+  const panelBeside = useRef(false);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
   const gestureHudTimer = useRef(null);
@@ -1183,13 +1204,16 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
 
 
   const toggleFullscreen = useCallback(async () => {
-    const box = playerRef.current;
+    const stage = playerRef.current;
     const el = ref.current;
     try {
       if (document.fullscreenElement) {
+        try { window.screen.orientation?.unlock?.(); } catch { /* not supported */ }
         await document.exitFullscreen?.();
-      } else if (box?.requestFullscreen) {
-        await box.requestFullscreen();
+      } else if (stage?.requestFullscreen) {
+        await stage.requestFullscreen({ navigationUI: 'hide' });
+        // A wide video fills a phone only when the phone is on its side.
+        if (isCoarse() && el?.videoWidth > el?.videoHeight) window.screen.orientation?.lock?.('landscape')?.catch?.(() => {});
       } else {
         el?.webkitEnterFullscreen?.();
       }
@@ -1208,6 +1232,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     bumpHud(true);
   }, [bumpHud]);
 
+  // Embedded in the page, a vertical swipe scrolls the page instead.
+  const freeGestures = !embedded || fullscreen || theater;
   const onSurfaceDown = (e) => {
     if (e.button != null && e.button !== 0 || locked) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -1216,6 +1242,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       x: e.clientX, y: e.clientY, rect, side,
       mouse: e.pointerType === 'mouse',
       moved: false,
+      // Pulling the phone's own notification panel, or scrolling the page past
+      // the embedded player, must not change volume or brightness.
+      levels: e.pointerType === 'mouse' || (freeGestures && !fromScreenEdge(e)),
       startVolume: volume,
       startBrightness: brightness,
       started: Date.now(),
@@ -1237,7 +1266,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     const dx = Math.abs(e.clientX - g.x);
     const dy = Math.abs(e.clientY - g.y);
     if (dx > 8 || dy > 8) { g.moved = true; clearTimeout(holdTimer.current); }
-    if (dy < 12 || dx > dy * 1.25 || g.held) return;
+    if (dy < 12 || dx > dy * 1.25 || g.held || !g.levels) return;
+    g.changed = true;
     const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
     // The right edge controls volume; the left edge controls brightness.
     if (g.side === 'right') {
@@ -1314,6 +1344,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     clearTimeout(osdTimer.current);
   };
 
+  // The phone took the touch over (its own panel, a call): put back what the
+  // first part of the swipe changed.
+  const onSurfaceCancel = () => {
+    const g = gestureRef.current;
+    if (g?.changed) {
+      if (g.side === 'right') applyVolume(g.startVolume);
+      else applyBrightnessLevel(g.startBrightness);
+    }
+    cancelSurface();
+  };
+
   const cancelSurface = () => {
     clearTimeout(holdTimer.current);
     clearTimeout(gestureHudTimer.current);
@@ -1373,11 +1414,19 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     : subStyle === 'box' ? Math.max(subBg, 0.72)
       : subStyle === 'clean' ? Math.min(subBg, 0.35)
         : subStyle === 'outline' ? 0 : subBg;
+  // A wide embedded player opens its panel next to the picture; everywhere else
+  // the panel is a sheet or a side drawer over the screen.
+  const sideBySide = embedded && !fullscreen && !coarse && (panelBeside.current || box.w >= 900);
+  panelBeside.current = sideBySide && !!panel;
+  // Touch keeps its playback buttons in the middle of the picture.
+  const touchLayout = coarse || box.w < 640;
+  const compact = box.h < 340 || box.w < 360;
+  const subtitlePx = Math.round((SUB_SIZE_PX[subSize] || 23) * Math.max(0.72, Math.min(1.35, 0.5 + box.w / 1800)));
   const subtitleStyle = {
     color: '#ffffff',
     background: subPlate > 0 ? `rgba(0,0,0,${subPlate})` : 'transparent',
     fontFamily: SUB_FONTS[subFont],
-    fontSize: SUB_SIZE_PX[subSize] || 23,
+    fontSize: subtitlePx,
     fontWeight: 800,
     lineHeight: 1.32,
     textAlign: 'center',
@@ -1394,8 +1443,9 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     textTransform: 'none',
   };
   const subtitleBottom = chromeHidden
-    ? 'max(5.5vh, calc(env(safe-area-inset-bottom) + 16px))'
-    : 'max(118px, calc(env(safe-area-inset-bottom) + 100px))';
+    ? `max(${Math.round(box.h * 0.055)}px, calc(env(safe-area-inset-bottom) + 14px))`
+    : `calc(env(safe-area-inset-bottom) + ${touchLayout ? 82 : 100}px)`;
+  const closePanel = () => { setPanel(null); bumpHud(true); };
   const workTitle = String(title || '').split(' • ')[0] || title;
   const headerTitle = episodeNumber != null
     ? `${t('videoPlayer.episodeNumber', { n: episodeNumber })} • ${workTitle}`
@@ -1408,7 +1458,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
     <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
       theater={theater} locked={locked}
       onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}
-      headerInset={panel === 'episodes' ? 'episodes' : panel === 'settings' ? 'settings' : false}
+      headerInset={sideBySide && !!panel}
       extra={(
         <div className="flex flex-shrink-0 items-center gap-1">
           {canPip && (
@@ -1421,7 +1471,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
       )} locked
       overlay chromeHidden={chromeHidden || locked}>
       <MotionConfig reducedMotion="user">
-      <div className={`relative flex flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${panel === 'settings' ? 'sm:pr-[360px]' : panel === 'episodes' ? 'sm:pr-[390px]' : ''}`}>
+      <div className={`relative flex min-h-0 flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${sideBySide && panel ? 'pr-[390px]' : ''}`}>
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
@@ -1465,7 +1515,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               data-sub-style={subStyle}
               style={{ '--zord-sub-color': subColor, '--zord-sub-bg': subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent' }}
               dir="ltr"
-              className={`relative flex h-full w-full items-center justify-center bg-black ${embedded && !fullscreen ? 'sm:overflow-visible' : ''} overflow-hidden ${theater ? 'sm:px-0' : ''}`}
+              className={`relative flex h-full w-full items-center justify-center bg-black ${sideBySide ? 'overflow-visible' : 'overflow-hidden'}`}
               onPointerMove={() => bumpHud()}
               onWheel={onWheel}
             >
@@ -1486,7 +1536,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 playsInline
                 preload="metadata"
                 poster={media?.poster || media?.imageUrl || undefined}
-                className={`relative h-full w-full bg-transparent ${aspect === 'fill' ? 'object-cover' : aspect === 'zoom' ? 'scale-[1.08] object-cover' : 'object-contain'}`}
+                className={`absolute inset-0 h-full w-full bg-transparent ${aspect === 'fill' ? 'object-cover' : aspect === 'zoom' ? 'scale-[1.08] object-cover' : 'object-contain'}`}
                 style={{ filter: `brightness(${brightness})` }}
                 onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
                 onDurationChange={(e) => setTotal(Number(e.currentTarget.duration) || 0)}
@@ -1525,7 +1575,7 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   style={{ bottom: subtitleBottom }}>
                   <span dir="auto" style={subtitleStyle}>{subtitleText}</span>
                   {!!secondaryText && (
-                    <span dir="auto" style={{ ...subtitleStyle, fontSize: Math.max(12, (SUB_SIZE_PX[subSize] || 23) * 0.72), opacity: 0.92 }}>
+                    <span dir="auto" style={{ ...subtitleStyle, fontSize: Math.max(12, subtitlePx * 0.72), opacity: 0.92 }}>
                       {secondaryText}
                     </span>
                   )}
@@ -1542,8 +1592,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   onDismiss={paused && ocrSigns.length ? () => { setOcrSigns([]); setScanState('idle'); } : null}
                 />
               )}
-              {scanState !== 'idle' && scanState !== 'ready' && (
-                <div className="pointer-events-none absolute inset-x-0 top-16 z-30 flex justify-center px-4">
+              {scanState !== 'idle' && scanState !== 'ready' && (scanState === 'scanning' || !chromeHidden) && (
+                <div className={`pointer-events-none absolute inset-x-0 z-30 flex px-4 ${compact ? 'bottom-[78px] justify-start' : 'top-16 justify-center'}`}>
                   <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[10px] font-bold text-white/80 backdrop-blur-md">
                     {scanLabel}
                   </span>
@@ -1554,11 +1604,12 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
               {/* Gesture surface: tap shows controls, double-tap seeks, mouse double-click toggles fullscreen. */}
               {!loading && (
                 <div
-                  className="absolute inset-0 z-[5] touch-none"
+                  className="absolute inset-0 z-[5]"
+                  style={{ touchAction: freeGestures ? 'none' : 'pan-y' }}
                   onPointerDown={onSurfaceDown}
                   onPointerMove={onSurfaceMove}
                   onPointerUp={onSurfaceUp}
-                  onPointerCancel={cancelSurface}
+                  onPointerCancel={onSurfaceCancel}
                   onPointerLeave={cancelSurface}
                 />
               )}
@@ -1598,7 +1649,25 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                 </button>
               )}
 
-              <CenterPlay show={!loading && paused && !buffering && !locked && hud && !panel && !endCard} onClick={togglePlay} label={t('smartSource.tapToPlay')} />
+              <CenterPlay show={!touchLayout && !loading && paused && !buffering && !locked && hud && !panel && !endCard} onClick={togglePlay} label={t('smartSource.tapToPlay')} />
+
+              <CenterTransport show={touchLayout && hud && !loading && !locked && !panel && !endCard} busy={buffering} playing={!paused} compact={compact} raised={box.h < 340}
+                labels={{ prev: t('videoPlayer.previous'), back: t('videoPlayer.seekBack10'), play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), forward: t('videoPlayer.seekFwd10'), next: t('videoPlayer.next') }}
+                onToggle={togglePlay} onBack={() => { seekBy(-10); bumpHud(true); }} onForward={() => { seekBy(10); bumpHud(true); }}
+                onPrev={hasPrev ? () => onPrevEpisode?.() : null} onNext={hasNext ? () => onNextEpisode?.() : null} />
+
+              {!loading && !endCard && (
+                <ZordMark small={box.w < 640} className={`absolute right-[max(14px,env(safe-area-inset-right))] z-[16] transition-[top] duration-300 ${chromeHidden || embedded && !fullscreen ? 'top-[max(14px,env(safe-area-inset-top))]' : 'top-[calc(env(safe-area-inset-top)+60px)]'}`} />
+              )}
+
+              <AnimatePresence>
+                {fullscreen && hud && !locked && (
+                  <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={HUD_EASE}
+                    className="pointer-events-none absolute inset-x-0 top-0 z-[20] bg-gradient-to-b from-black/80 to-transparent pb-10 pl-[max(18px,env(safe-area-inset-left))] pr-[max(120px,env(safe-area-inset-right))] pt-[max(14px,env(safe-area-inset-top))] text-left">
+                    <p className="truncate text-[15px] font-black text-white sm:text-lg" dir="auto">{headerTitle}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
 
               <AnimatePresence>
                 {hud && !loading && !locked && (
@@ -1612,25 +1681,21 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                     <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
                     <motion.div
                       initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: 16 }} transition={HUD_EASE}
-                      className="pointer-events-auto absolute inset-x-0 bottom-0 px-3 pb-[max(8px,env(safe-area-inset-bottom))] sm:px-5 sm:pb-3"
+                      className="pointer-events-auto absolute inset-x-0 bottom-0 pb-[max(6px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] sm:pb-3"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      {/* On a phone the clock sits above the bar: in the button row it
-                          pushed the fullscreen button past the screen edge. */}
-                      <div className="px-1 text-left text-[12px] font-bold tabular-nums text-white sm:hidden" dir="ltr">
-                        {formatClock(now)} <span className="text-white/60">/ {formatClock(total)}</span>
-                      </div>
                       <SeekBar now={now} total={total} buffered={buffered} format={formatClock} label={t('videoPlayer.progress')}
                         marks={skipTimes.source ? [skipTimes.op && opStart, skipTimes.op && opEnd, skipTimes.ed && edStart].filter(Boolean) : []}
                         onSeek={seekTo} onStart={() => bumpHud(true)} />
 
                       <div className="flex items-center gap-0.5 sm:gap-1">
-                        <ControlButton label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')} onClick={togglePlay} className="!h-11 !min-w-11">
-                          <PlayPauseIcon playing={!paused} size={26} />
+                        {!touchLayout && (<>
+                        <ControlButton label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')} onClick={togglePlay} className="!h-11 !min-w-11 !bg-primary !text-primary-foreground">
+                          <PlayPauseIcon playing={!paused} size={22} />
                         </ControlButton>
-                        <ControlButton label={t('videoPlayer.seekBack10')} onClick={() => seekBy(-10)}><SeekBadge forward={false} seconds={10} /></ControlButton>
-                        <ControlButton label={t('videoPlayer.seekFwd10')} onClick={() => seekBy(10)}><SeekBadge forward seconds={10} /></ControlButton>
-                        <div className="group/vol hidden items-center sm:flex">
+                        <ControlButton label={t('videoPlayer.seekBack10')} tone="main" onClick={() => seekBy(-10)}><JumpIcon /></ControlButton>
+                        <ControlButton label={t('videoPlayer.seekFwd10')} tone="main" onClick={() => seekBy(10)}><JumpIcon forward /></ControlButton>
+                        <div className="group/vol flex items-center">
                           <ControlButton label={t('videoPlayer.volume')} onClick={toggleMute}>
                             {muted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
                           </ControlButton>
@@ -1638,7 +1703,8 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             onChange={(e) => { const v = Number(e.target.value); if (ref.current) ref.current.muted = v === 0; setMuted(v === 0); applyVolume(v); bumpHud(true); }}
                             className="h-1 w-0 cursor-pointer opacity-0 accent-primary transition-[width,opacity,margin] duration-200 group-focus-within/vol:mx-1 group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 group-hover/vol:mx-1 group-hover/vol:w-20 group-hover/vol:opacity-100" />
                         </div>
-                        <span className="ms-1 hidden flex-shrink-0 text-[13px] font-bold tabular-nums text-white sm:inline" dir="ltr">
+                        </>)}
+                        <span className="ms-1 flex-shrink-0 text-[13px] font-bold tabular-nums text-white" dir="ltr">
                           {formatClock(now)} <span className="text-white/60">/ {formatClock(total)}</span>
                         </span>
 
@@ -1649,17 +1715,17 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                             {scanState === 'scanning' ? <Loader2 size={20} className="animate-spin" /> : <Languages size={20} />}
                           </ControlButton>
                         )}
-                        {hasPrev && (
-                          <ControlButton label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}>
+                        {hasPrev && !touchLayout && (
+                          <ControlButton tone="main" label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}>
                             <SkipBack size={20} fill="currentColor" />
                           </ControlButton>
                         )}
-                        {hasNext && (
-                          <ControlButton label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}>
+                        {hasNext && !touchLayout && (
+                          <ControlButton tone="main" label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}>
                             <SkipForward size={20} fill="currentColor" />
                           </ControlButton>
                         )}
-                        <ControlButton label={t('videoPlayer.episodesList')} active={panel === 'episodes'} className="hidden sm:flex"
+                        <ControlButton label={t('videoPlayer.episodesList')} active={panel === 'episodes'}
                           onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}>
                           <List size={21} />
                         </ControlButton>
@@ -1686,352 +1752,310 @@ function SmartVideo({ media, onClose, onBack, title, onProgress, onComplete, emb
                   </motion.div>
                 )}
                 </AnimatePresence>
-              {!locked && skipTarget && (
-                <button type="button" onClick={triggerSkip}
-                  className="absolute bottom-[112px] right-3 z-30 flex h-11 items-center gap-2 rounded-xl bg-white px-4 text-[13px] font-black text-black shadow-xl transition-transform duration-300 animate-in fade-in slide-in-from-right-6 hover:scale-[1.03] active:scale-95 motion-reduce:animate-none sm:right-5">
-                  <SkipForward size={19} /> SKIP {skipTarget.type.toUpperCase()}
-                </button>
+              {!locked && !endCard && (skipTarget || hasPostCredits) && (
+                <div className="absolute right-[max(12px,env(safe-area-inset-right))] z-30 flex items-center gap-2 transition-[bottom] duration-300 sm:right-5"
+                  style={{ bottom: `calc(env(safe-area-inset-bottom) + ${chromeHidden ? 20 : touchLayout ? 80 : 104}px)` }}>
+                  {hasPostCredits && (
+                    <button type="button" onClick={() => seekTo(postCreditsAt)}
+                      className={`${compact ? 'h-9' : 'h-11'} rounded-xl bg-black/75 px-4 text-[13px] font-bold text-white transition-colors hover:bg-black`}>
+                      {t('player.postCredits')}
+                    </button>
+                  )}
+                  {skipTarget && (
+                    <button type="button" onClick={triggerSkip} dir={dir}
+                      className={`flex ${compact ? 'h-9' : 'h-11'} items-center gap-2 rounded-xl bg-white px-4 text-[13px] font-black text-black shadow-xl transition-transform duration-300 animate-in fade-in slide-in-from-right-6 hover:scale-[1.03] active:scale-95 motion-reduce:animate-none`}>
+                      <SkipForward size={18} /> {skipTarget.type === 'op' ? t('videoPlayer.skipOpening') : t('videoPlayer.skipEnding')}
+                    </button>
+                  )}
+                </div>
               )}
-              {!locked && hasPostCredits && (
-                <button type="button" onClick={() => seekTo(postCreditsAt)}
-                  className="absolute bottom-[166px] right-3 z-30 flex h-10 items-center rounded-xl bg-black/75 px-4 text-[12px] font-bold text-white transition-colors hover:bg-black sm:right-5">
-                  POST-CREDITS
-                </button>
-              )}
 
-              <AnimatePresence>
-                {panel === 'settings' && (
-                  <motion.div
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
-                    transition={PANEL_SPRING}
-                    className={embedded
-                      ? `absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#121214] text-white shadow-2xl sm:w-[360px] ${fullscreen ? '' : 'sm:-right-[360px]'}`
-                      : 'fixed inset-x-0 bottom-0 z-[60] flex h-[88dvh] flex-col rounded-t-3xl sm:rounded-none bg-[#121214] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:h-full sm:w-[360px] sm:border-s sm:border-t-0'}
-                    dir={dir}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-start gap-2 border-b border-white/[0.07] px-4 py-4 sm:px-5">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-base font-black text-white">{t('videoPlayer.playerSettings')}</p>
-                        <p className="mt-0.5 text-[12px] text-white/60">{t('videoPlayer.settingsHint')}</p>
-                      </div>
-                      <button type="button" onClick={() => { setPanel(null); bumpHud(true); }} aria-label={t('videoPlayer.close') || 'Close'}
-                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95">
-                        <X size={18} />
-                      </button>
-                    </div>
+              <PlayerPanel open={panel === 'settings'} beside={sideBySide} wide={box.w >= 640} dir={dir} onClose={closePanel}
+                closeLabel={t('videoPlayer.close')} title={t('videoPlayer.playerSettings')} hint={t('videoPlayer.settingsHint')}>
+                <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] px-3 py-3 sm:px-4">
+                  {[
+                    ['play', lang === 'ar' ? 'التشغيل' : 'Playback'],
+                    ['subs', lang === 'ar' ? 'الترجمة' : 'Subtitles'],
+                    ['display', lang === 'ar' ? 'العرض' : 'Display'],
+                    ['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts'],
+                  ].map(([id, label]) => (
+                    <button key={id} type="button" onClick={() => setSettingsTab(id)}
+                      aria-pressed={settingsTab === id}
+                      className={`relative h-9 flex-1 whitespace-nowrap rounded-xl px-2 text-[12px] font-bold transition-colors ${settingsTab === id ? 'text-primary-foreground' : 'text-white/65 hover:text-white'}`}>
+                      {settingsTab === id && <motion.span layoutId="player-tab" transition={PANEL_SPRING} className="absolute inset-0 rounded-xl bg-primary" />}
+                      <span className="relative">{label}</span>
+                    </button>
+                  ))}
+                </div>
 
-                    <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] px-3 py-3 sm:px-4">
-                      {[
-                        ['play', lang === 'ar' ? 'التشغيل' : 'Playback'],
-                        ['subs', lang === 'ar' ? 'الترجمة' : 'Subtitles'],
-                        ['display', lang === 'ar' ? 'العرض' : 'Display'],
-                        ['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts'],
-                      ].map(([id, label]) => (
-                        <button key={id} type="button" onClick={() => setSettingsTab(id)}
-                          aria-pressed={settingsTab === id}
-                          className={`relative h-9 flex-1 whitespace-nowrap rounded-xl px-2 text-[12px] font-bold transition-colors ${settingsTab === id ? 'text-primary-foreground' : 'text-white/65 hover:text-white'}`}>
-                          {settingsTab === id && <motion.span layoutId="player-tab" transition={PANEL_SPRING} className="absolute inset-0 rounded-xl bg-primary" />}
-                          <span className="relative">{label}</span>
-                        </button>
-                      ))}
-                    </div>
-
-                    <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
-                      {settingsTab === 'play' && (
-                        <div className="space-y-4">
-                          {servers.length > 1 && (
-                            <SettingsSection icon={Link2} label={lang === 'ar' ? 'المصدر' : 'Source'}>
-                              {servers.map((server, index) => {
-                                const active = server.key === media.currentServerKey;
-                                const busy = serverBusyKey === server.key;
-                                return (
-                                  <SettingsChip key={server.key || index} active={active} disabled={busy}
-                                    onClick={() => onPickServer?.(server)}>
-                                    {busy ? <Loader2 size={12} className="inline-block animate-spin" /> : (server.shortLabel || `${lang === 'ar' ? 'سيرفر' : 'Server'} ${index + 1}`)}
-                                  </SettingsChip>
-                                );
-                              })}
-                            </SettingsSection>
-                          )}
-                          <SettingsSection icon={SlidersHorizontal} label={t('videoPlayer.quality')}>
-                            {qualityOptions.map((option) => (
-                              <SettingsChip key={option.id} active={quality === option.id} onClick={() => changeQuality(option.id)}>
-                                {option.label}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <SettingsSection icon={Gauge} label={t('videoPlayer.playbackSpeed')}>
-                            {[1, 1.25, 1.5, 2].map((value) => (
-                              <SettingsChip key={value} active={speed === value}
-                                onClick={() => { if (ref.current) ref.current.playbackRate = value; setSpeed(value); bumpHud(true); }}>
-                                {value}x
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت (0% – 200%)' : 'Volume (0% – 200%)'}>
-                            <div className="w-full">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(volume * 100)}%</span>
-                                <button type="button" onClick={() => applyVolume(1)} className="text-[12px] font-bold text-primary">
-                                  {lang === 'ar' ? 'الصوت الطبيعي' : 'Natural 100%'}
-                                </button>
-                              </div>
-                              <input type="range" min={0} max={2} step={0.01} value={volume}
-                                onChange={(e) => applyVolume(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
-                            </div>
-                          </SettingsSection>
-                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
-                            <SettingsToggle checked={autoSkip} onChange={setAutoSkip}
-                              label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
-                            <SettingsToggle checked={autoNext} onChange={setAutoNext}
-                              label={lang === 'ar' ? 'تشغيل الحلقة التالية تلقائيًا' : 'Auto-play next episode'} />
-                          </div>
-                          <div className="flex flex-wrap gap-1.5">
-                            <SettingsChip onClick={() => setPanel('episodes')}>
-                              <List size={12} className="me-1 inline" /> {t('videoPlayer.episodesList')}
-                            </SettingsChip>
-                            <SettingsChip onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
-                              <Lock size={12} className="me-1 inline" /> {t('videoPlayer.lockScreen')}
-                            </SettingsChip>
-                          </div>
-                        </div>
-                      )}
-
-                      {settingsTab === 'subs' && (
-                        <div className="space-y-3">
-                          <SettingsSection icon={Languages} label={lang === 'ar' ? 'لغة الترجمة' : 'Subtitle language'}>
-                            {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
-                              <SettingsChip key={code} active={subtitlePref === code} onClick={() => setSubtitleLanguage(code)}>
-                                {label}
-                                {trackList.some((track) => track.lang === code && track.ai) ? ' · AI' : ''}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <div className="border-b border-white/[0.08] pb-4">
-                            <p className="text-[12.5px] font-bold text-white/75">
-                              {lang === 'ar' ? 'حزمة الإصدار' : 'Release pack'}
-                            </p>
-                            <p className={`mt-1 text-[11px] font-bold tabular-nums ${subtitlePack?.complete ? 'text-emerald-300' : 'text-amber-300'}`} dir="ltr">
-                              {packStatusText(subtitlePack, lang)}
-                            </p>
-                            {packPreparing && (
-                              <p className="mt-1 text-[11.5px] text-white/60">
-                                {lang === 'ar' ? 'جارٍ تجهيز الترجمة المفقودة بالذكاء الاصطناعي…' : 'Preparing the missing AI track…'} {Math.round(packProgress * 100)}%
-                              </p>
-                            )}
-                            {!packPreparing && subtitlePack?.hardcoded?.lang && !trackList.length && (
-                              <p className="mt-1 text-[11.5px] text-white/60">
-                                {lang === 'ar' ? 'الترجمة محفورة في الحلقة ولا يمكن إخفاؤها.' : 'Subtitles are burned into this episode and cannot be hidden.'}
-                              </p>
-                            )}
-                          </div>
-                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'مزامنة الترجمة' : 'Subtitle sync'}>
-                            <div className="w-full">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{subDelay > 0 ? '+' : ''}{Number(subDelay).toFixed(1)}s</span>
-                                <button type="button" onClick={() => setSubDelay(0)} className="text-[12px] font-bold text-primary">
-                                  {lang === 'ar' ? 'إعادة الضبط' : 'Reset'}
-                                </button>
-                              </div>
-                              <input type="range" min={-5} max={5} step={0.1} value={subDelay}
-                                onChange={(e) => setSubDelay(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
-                            </div>
-                          </SettingsSection>
-                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
-                            <SettingsToggle checked={dualSubs} onChange={setDualSubs}
-                              label={lang === 'ar' ? 'ترجمة مزدوجة (عربي + إنجليزي)' : 'Dual subtitles (AR + EN)'} />
-                          </div>
-                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'حجم الخط' : 'Font size'}>
-                            {[['sm', lang === 'ar' ? 'صغير' : 'Small'], ['md', lang === 'ar' ? 'متوسط' : 'Medium'], ['lg', lang === 'ar' ? 'كبير' : 'Large'], ['xl', lang === 'ar' ? 'كبير جداً' : 'Extra large']].map(([value, label]) => (
-                              <SettingsChip key={value} active={subSize === value} onClick={() => setSubSize(value)}>
-                                {label}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'شكل الترجمة' : 'Subtitle style'}>
-                            {[
-                              ['broadcast', lang === 'ar' ? 'تلفزيوني' : 'Broadcast'],
-                              ['official', lang === 'ar' ? 'رسمي' : 'Official'],
-                              ['outline', lang === 'ar' ? 'محدد' : 'Outline'],
-                              ['box', lang === 'ar' ? 'خلفية' : 'Boxed'],
-                              ['clean', lang === 'ar' ? 'ناعم' : 'Soft'],
-                            ].map(([value, label]) => (
-                              <SettingsChip key={value} active={subStyle === value} onClick={() => {
-                                setSubStyle(value);
-                                if (value === 'broadcast') { setSubColor('#ffffff'); setSubBg(0.55); }
-                                if (value === 'official') { setSubColor('#ffffff'); setSubBg(0); }
-                                if (value === 'outline') setSubBg(0);
-                                if (value === 'box') setSubBg(0.75);
-                                if (value === 'clean') setSubBg(0.35);
-                              }}>
-                                {label}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <SettingsSection icon={Captions} label={lang === 'ar' ? 'خط الترجمة' : 'Subtitle font'}>
-                            {[
-                              ['tajawal', lang === 'ar' ? 'طجوال (واضح)' : 'Tajawal (clear)'],
-                              ['cairo', 'Cairo'],
-                              ['kufi', lang === 'ar' ? 'كوفي' : 'Kufi'],
-                              ['naskh', lang === 'ar' ? 'نسخ' : 'Naskh'],
-                              ['system', lang === 'ar' ? 'خط النظام' : 'System'],
-                            ].map(([value, label]) => (
-                              <SettingsChip key={value} active={subFont === value} onClick={() => setSubFont(value)}>
-                                {label}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-
-                            <SettingsSection icon={Languages} label={lang === 'ar' ? 'ترجمة نصوص الشاشة' : 'On-screen text'}>
-                              <div className="w-full">
-                                <SettingsToggle checked={signsEnabled} onChange={setSignsEnabled}
-                                  label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
-                                <SettingsToggle checked={autoScreenTranslate} onChange={setAutoScreenTranslate}
-                                  label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا فور تغيّر المشهد' : 'Auto-translate as the scene changes'} />
-                                <p className="mt-1 px-1 text-[11.5px] leading-relaxed text-white/60">
-                                  {lang === 'ar'
-                                    ? 'تظهر تلقائيًا مع ملفات ASS. زر الترجمة و X يقرآن الشاشة فورًا حتى أثناء التشغيل.'
-                                    : 'ASS signs appear automatically. The scan button and X read the screen instantly, even while playing.'}
-                                </p>
-                                <p className="mt-2 px-1 text-[12px] font-bold text-white/65">
-                                  {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
-                                </p>
-                                <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                  <SettingsChip active={signPlacement === 'side'} onClick={() => setSignPlacement('side')}>
-                                    {lang === 'ar' ? 'بجانب النص الأصلي' : 'Beside original'}
-                                  </SettingsChip>
-                                  <SettingsChip active={signPlacement === 'overlay'} onClick={() => setSignPlacement('overlay')}>
-                                    {lang === 'ar' ? 'فوق النص' : 'Overlay'}
-                                  </SettingsChip>
-                                </div>
-                              </div>
-                            </SettingsSection>
-                        </div>
-                      )}
-
-                      {settingsTab === 'display' && (
-                        <div className="space-y-3">
-                          <SettingsSection icon={RectangleHorizontal} label={lang === 'ar' ? 'أبعاد الشاشة' : 'Aspect ratio'}>
-                            {[['fit', lang === 'ar' ? 'احتواء' : 'Fit'], ['fill', lang === 'ar' ? 'ملء الشاشة' : 'Fill'], ['zoom', lang === 'ar' ? 'تكبير' : 'Zoom']].map(([value, label]) => (
-                              <SettingsChip key={value} active={aspect === value} onClick={() => setAspect(value)}>
-                                {label}
-                              </SettingsChip>
-                            ))}
-                          </SettingsSection>
-                          <SettingsSection icon={Sun} label={lang === 'ar' ? 'الإضاءة (10% – 200%)' : 'Brightness (10% – 200%)'}>
-                            <div className="w-full">
-                              <div className="flex items-center justify-between gap-2">
-                                <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(brightness * 100)}%</span>
-                                <button type="button" onClick={() => applyBrightnessLevel(1)} className="text-[12px] font-bold text-primary">
-                                  {lang === 'ar' ? 'الإضاءة الطبيعية' : 'Natural 100%'}
-                                </button>
-                              </div>
-                              <input type="range" min={0.1} max={2} step={0.01} value={brightness}
-                                onChange={(e) => applyBrightnessLevel(Number(e.target.value))}
-                                className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
-                            </div>
-                          </SettingsSection>
-                          <div className="border-b border-white/[0.08] pb-3 last:border-0">
-                            <SettingsToggle checked={theater} onChange={setTheater}
-                              label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
-                            <SettingsToggle checked={ambient} onChange={setAmbient}
-                              label={lang === 'ar' ? 'الإضاءة المحيطية' : 'Ambient mode'} />
-                          </div>
-                        </div>
-                      )}
-
-                      {settingsTab === 'shortcuts' && (
-                        <div className="space-y-2">
-                          {[
-                            ['Space / K', lang === 'ar' ? 'تشغيل / إيقاف مؤقت' : 'Play / pause'],
-                            ['S', lang === 'ar' ? 'تخطي الافتتاحية / النهاية' : 'Skip OP / ED'],
-                            ['N / P', lang === 'ar' ? 'الحلقة التالية / السابقة' : 'Next / previous episode'],
-                            ['T / F', lang === 'ar' ? 'وضع السينما / ملء الشاشة' : 'Theater / fullscreen'],
-                            ['M', lang === 'ar' ? 'كتم / إلغاء الكتم' : 'Mute / unmute'],
-                            ['C', lang === 'ar' ? 'إظهار / إخفاء الترجمة' : 'Toggle subtitles'],
-                              ['X', lang === 'ar' ? 'ترجمة الشاشة فورًا' : 'Scan screen now'],
-                            ['G / H', lang === 'ar' ? 'تأخير الترجمة -/+ 0.5s' : 'Subtitle delay -/+ 0.5s'],
-                            ['← / →', lang === 'ar' ? 'تقديم 5 ثوانٍ' : 'Seek 5 seconds'],
-                            ['Shift + ← / →', lang === 'ar' ? 'تقديم 30 ثانية' : 'Seek 30 seconds'],
-                            ['0 – 9', lang === 'ar' ? 'الانتقال إلى 0% – 90%' : 'Jump to 0% – 90%'],
-                            [', / .', lang === 'ar' ? 'إطار للخلف / للأمام' : 'Frame back / forward'],
-                            [lang === 'ar' ? 'عجلة الفأرة' : 'Mouse wheel', lang === 'ar' ? 'مستوى الصوت' : 'Volume'],
-                          ].map(([key, label]) => (
-                            <div key={key} className="flex items-center justify-between gap-3 border-b border-white/[0.07] py-2.5">
-                              <span className="text-[12.5px] text-white/75">{label}</span>
-                              <kbd className="rounded-md bg-white/10 px-2 py-1 font-sans text-[11px] font-bold text-white">{key}</kbd>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
-
-
-              <AnimatePresence>
-                {panel === 'episodes' && (
-                  <motion.div
-                    initial={{ x: '100%' }}
-                    animate={{ x: 0 }}
-                    exit={{ x: '100%' }}
-                    transition={PANEL_SPRING}
-                    className={embedded
-                      ? `absolute inset-y-0 right-0 z-[60] flex w-full flex-col border-s border-white/10 bg-[#121214] text-white shadow-2xl sm:w-[390px] ${fullscreen ? '' : 'sm:-right-[390px]'}`
-                      : 'fixed inset-x-0 bottom-0 z-[60] flex max-h-[86dvh] flex-col rounded-t-3xl sm:rounded-none bg-[#121214] text-white shadow-[0_-24px_80px_rgba(0,0,0,.65)] sm:inset-y-0 sm:left-auto sm:right-0 sm:max-h-none sm:w-[390px] sm:border-l sm:border-t-0'}
-                    dir={dir}
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <div className="flex items-center justify-between gap-2 border-b border-white/[0.07] px-4 py-3">
-                      <p className="text-base font-black text-white">{t('videoPlayer.episodesList')}</p>
-                      <button type="button" onClick={() => { setPanel(null); bumpHud(true); }} aria-label={t('videoPlayer.close') || 'Close'}
-                        className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95">
-                        <X size={18} />
-                      </button>
-                    </div>
-                    <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
-                      {episodeMeta?.malId ? (
-                        <EpisodeList
-                          malId={String(episodeMeta.malId)}
-                          workKey={String(episodeMeta.workKey || episodeMeta.malId)}
-                          aired={episodeMeta.aired}
-                          total={episodeMeta.total}
-                          poster={episodeMeta.poster}
-                          titles={episodeMeta.titles || {}}
-                          labels={episodeMeta.labels || {}}
-                          current={episodeMeta.current}
-                          availability={episodeMeta.availability || null}
-                          onPlay={(n) => { onSelectEpisode?.(n); setPanel(null); }}
-                          onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
-                        />
-                      ) : (
-                        <div className="space-y-1.5">
-                          {(episodeMeta?.chapters || []).map((chapter, index) => {
-                            const number = chapter.number ?? chapter.chapter ?? index + 1;
-                            const active = Number(number) === Number(episodeNumber);
+                <div className="flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+                  {settingsTab === 'play' && (
+                    <div className="space-y-4">
+                      {servers.length > 1 && (
+                        <SettingsSection icon={Link2} label={lang === 'ar' ? 'المصدر' : 'Source'}>
+                          {servers.map((server, index) => {
+                            const active = server.key === media.currentServerKey;
+                            const busy = serverBusyKey === server.key;
                             return (
-                              <button key={`${number}-${index}`} type="button"
-                                onClick={() => { onSelectEpisode?.(number); setPanel(null); }}
-                                className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start ${active ? 'border-primary/55 bg-primary/12 text-white' : 'border-white/[0.06] bg-white/[0.025] text-white/70 hover:bg-white/[0.06]'}`}>
-                                <span className="w-9 flex-shrink-0 text-[11px] font-black tabular-nums text-primary">#{number}</span>
-                                <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold">{chapter.label || chapter.title || (lang === 'ar' ? `الحلقة ${number}` : `Episode ${number}`)}</span>
-                                {active && <span className="text-[9px] font-black text-primary">{lang === 'ar' ? 'الآن' : 'NOW'}</span>}
-                              </button>
+                              <SettingsChip key={server.key || index} active={active} disabled={busy}
+                                onClick={() => onPickServer?.(server)}>
+                                {busy ? <Loader2 size={12} className="inline-block animate-spin" /> : (server.shortLabel || `${lang === 'ar' ? 'سيرفر' : 'Server'} ${index + 1}`)}
+                              </SettingsChip>
                             );
                           })}
-                        </div>
+                        </SettingsSection>
                       )}
+                      <SettingsSection icon={SlidersHorizontal} label={t('videoPlayer.quality')}>
+                        {qualityOptions.map((option) => (
+                          <SettingsChip key={option.id} active={quality === option.id} onClick={() => changeQuality(option.id)}>
+                            {option.label}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <SettingsSection icon={Gauge} label={t('videoPlayer.playbackSpeed')}>
+                        {[1, 1.25, 1.5, 2].map((value) => (
+                          <SettingsChip key={value} active={speed === value}
+                            onClick={() => { if (ref.current) ref.current.playbackRate = value; setSpeed(value); bumpHud(true); }}>
+                            {value}x
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت (0% – 200%)' : 'Volume (0% – 200%)'}>
+                        <div className="w-full">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(volume * 100)}%</span>
+                            <button type="button" onClick={() => applyVolume(1)} className="text-[12px] font-bold text-primary">
+                              {lang === 'ar' ? 'الصوت الطبيعي' : 'Natural 100%'}
+                            </button>
+                          </div>
+                          <input type="range" min={0} max={2} step={0.01} value={volume}
+                            onChange={(e) => applyVolume(Number(e.target.value))}
+                            className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
+                        </div>
+                      </SettingsSection>
+                      <div className="border-b border-white/[0.08] pb-3 last:border-0">
+                        <SettingsToggle checked={autoSkip} onChange={setAutoSkip}
+                          label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
+                        <SettingsToggle checked={autoNext} onChange={setAutoNext}
+                          label={lang === 'ar' ? 'تشغيل الحلقة التالية تلقائيًا' : 'Auto-play next episode'} />
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <SettingsChip onClick={() => setPanel('episodes')}>
+                          <List size={12} className="me-1 inline" /> {t('videoPlayer.episodesList')}
+                        </SettingsChip>
+                        <SettingsChip onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
+                          <Lock size={12} className="me-1 inline" /> {t('videoPlayer.lockScreen')}
+                        </SettingsChip>
+                      </div>
                     </div>
-                  </motion.div>
-                )}
-              </AnimatePresence>
+                  )}
 
+                  {settingsTab === 'subs' && (
+                    <div className="space-y-3">
+                      <SettingsSection icon={Languages} label={lang === 'ar' ? 'لغة الترجمة' : 'Subtitle language'}>
+                        {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
+                          <SettingsChip key={code} active={subtitlePref === code} onClick={() => setSubtitleLanguage(code)}>
+                            {label}
+                            {trackList.some((track) => track.lang === code && track.ai) ? ' · AI' : ''}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <div className="border-b border-white/[0.08] pb-4">
+                        <p className="text-[12.5px] font-bold text-white/75">
+                          {lang === 'ar' ? 'حزمة الإصدار' : 'Release pack'}
+                        </p>
+                        <p className={`mt-1 text-[11px] font-bold tabular-nums ${subtitlePack?.complete ? 'text-emerald-300' : 'text-amber-300'}`} dir="ltr">
+                          {packStatusText(subtitlePack, lang)}
+                        </p>
+                        {packPreparing && (
+                          <p className="mt-1 text-[11.5px] text-white/60">
+                            {lang === 'ar' ? 'جارٍ تجهيز الترجمة المفقودة بالذكاء الاصطناعي…' : 'Preparing the missing AI track…'} {Math.round(packProgress * 100)}%
+                          </p>
+                        )}
+                        {!packPreparing && subtitlePack?.hardcoded?.lang && !trackList.length && (
+                          <p className="mt-1 text-[11.5px] text-white/60">
+                            {lang === 'ar' ? 'الترجمة محفورة في الحلقة ولا يمكن إخفاؤها.' : 'Subtitles are burned into this episode and cannot be hidden.'}
+                          </p>
+                        )}
+                      </div>
+                      <SettingsSection icon={Captions} label={lang === 'ar' ? 'مزامنة الترجمة' : 'Subtitle sync'}>
+                        <div className="w-full">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{subDelay > 0 ? '+' : ''}{Number(subDelay).toFixed(1)}s</span>
+                            <button type="button" onClick={() => setSubDelay(0)} className="text-[12px] font-bold text-primary">
+                              {lang === 'ar' ? 'إعادة الضبط' : 'Reset'}
+                            </button>
+                          </div>
+                          <input type="range" min={-5} max={5} step={0.1} value={subDelay}
+                            onChange={(e) => setSubDelay(Number(e.target.value))}
+                            className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
+                        </div>
+                      </SettingsSection>
+                      <div className="border-b border-white/[0.08] pb-3 last:border-0">
+                        <SettingsToggle checked={dualSubs} onChange={setDualSubs}
+                          label={lang === 'ar' ? 'ترجمة مزدوجة (عربي + إنجليزي)' : 'Dual subtitles (AR + EN)'} />
+                      </div>
+                      <SettingsSection icon={Captions} label={lang === 'ar' ? 'حجم الخط' : 'Font size'}>
+                        {[['sm', lang === 'ar' ? 'صغير' : 'Small'], ['md', lang === 'ar' ? 'متوسط' : 'Medium'], ['lg', lang === 'ar' ? 'كبير' : 'Large'], ['xl', lang === 'ar' ? 'كبير جداً' : 'Extra large']].map(([value, label]) => (
+                          <SettingsChip key={value} active={subSize === value} onClick={() => setSubSize(value)}>
+                            {label}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <SettingsSection icon={Captions} label={lang === 'ar' ? 'شكل الترجمة' : 'Subtitle style'}>
+                        {[
+                          ['broadcast', lang === 'ar' ? 'تلفزيوني' : 'Broadcast'],
+                          ['official', lang === 'ar' ? 'رسمي' : 'Official'],
+                          ['outline', lang === 'ar' ? 'محدد' : 'Outline'],
+                          ['box', lang === 'ar' ? 'خلفية' : 'Boxed'],
+                          ['clean', lang === 'ar' ? 'ناعم' : 'Soft'],
+                        ].map(([value, label]) => (
+                          <SettingsChip key={value} active={subStyle === value} onClick={() => {
+                            setSubStyle(value);
+                            if (value === 'broadcast') { setSubColor('#ffffff'); setSubBg(0.55); }
+                            if (value === 'official') { setSubColor('#ffffff'); setSubBg(0); }
+                            if (value === 'outline') setSubBg(0);
+                            if (value === 'box') setSubBg(0.75);
+                            if (value === 'clean') setSubBg(0.35);
+                          }}>
+                            {label}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <SettingsSection icon={Captions} label={lang === 'ar' ? 'خط الترجمة' : 'Subtitle font'}>
+                        {[
+                          ['tajawal', lang === 'ar' ? 'طجوال (واضح)' : 'Tajawal (clear)'],
+                          ['cairo', 'Cairo'],
+                          ['kufi', lang === 'ar' ? 'كوفي' : 'Kufi'],
+                          ['naskh', lang === 'ar' ? 'نسخ' : 'Naskh'],
+                          ['system', lang === 'ar' ? 'خط النظام' : 'System'],
+                        ].map(([value, label]) => (
+                          <SettingsChip key={value} active={subFont === value} onClick={() => setSubFont(value)}>
+                            {label}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+
+                        <SettingsSection icon={Languages} label={lang === 'ar' ? 'ترجمة نصوص الشاشة' : 'On-screen text'}>
+                          <div className="w-full">
+                            <SettingsToggle checked={signsEnabled} onChange={setSignsEnabled}
+                              label={lang === 'ar' ? 'ترجمة اللافتات وواجهات الحالة' : 'Signs & stats translation'} />
+                            <SettingsToggle checked={autoScreenTranslate} onChange={setAutoScreenTranslate}
+                              label={lang === 'ar' ? 'ترجمة الشاشة تلقائيًا فور تغيّر المشهد' : 'Auto-translate as the scene changes'} />
+                            <p className="mt-1 px-1 text-[11.5px] leading-relaxed text-white/60">
+                              {lang === 'ar'
+                                ? 'تظهر تلقائيًا مع ملفات ASS. زر الترجمة و X يقرآن الشاشة فورًا حتى أثناء التشغيل.'
+                                : 'ASS signs appear automatically. The scan button and X read the screen instantly, even while playing.'}
+                            </p>
+                            <p className="mt-2 px-1 text-[12px] font-bold text-white/65">
+                              {lang === 'ar' ? 'موضع الترجمة الجانبية' : 'Side translation position'}
+                            </p>
+                            <div className="mt-1.5 flex flex-wrap gap-1.5">
+                              <SettingsChip active={signPlacement === 'side'} onClick={() => setSignPlacement('side')}>
+                                {lang === 'ar' ? 'بجانب النص الأصلي' : 'Beside original'}
+                              </SettingsChip>
+                              <SettingsChip active={signPlacement === 'overlay'} onClick={() => setSignPlacement('overlay')}>
+                                {lang === 'ar' ? 'فوق النص' : 'Overlay'}
+                              </SettingsChip>
+                            </div>
+                          </div>
+                        </SettingsSection>
+                    </div>
+                  )}
+
+                  {settingsTab === 'display' && (
+                    <div className="space-y-3">
+                      <SettingsSection icon={RectangleHorizontal} label={lang === 'ar' ? 'أبعاد الشاشة' : 'Aspect ratio'}>
+                        {[['fit', lang === 'ar' ? 'احتواء' : 'Fit'], ['fill', lang === 'ar' ? 'ملء الشاشة' : 'Fill'], ['zoom', lang === 'ar' ? 'تكبير' : 'Zoom']].map(([value, label]) => (
+                          <SettingsChip key={value} active={aspect === value} onClick={() => setAspect(value)}>
+                            {label}
+                          </SettingsChip>
+                        ))}
+                      </SettingsSection>
+                      <SettingsSection icon={Sun} label={lang === 'ar' ? 'الإضاءة (10% – 200%)' : 'Brightness (10% – 200%)'}>
+                        <div className="w-full">
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(brightness * 100)}%</span>
+                            <button type="button" onClick={() => applyBrightnessLevel(1)} className="text-[12px] font-bold text-primary">
+                              {lang === 'ar' ? 'الإضاءة الطبيعية' : 'Natural 100%'}
+                            </button>
+                          </div>
+                          <input type="range" min={0.1} max={2} step={0.01} value={brightness}
+                            onChange={(e) => applyBrightnessLevel(Number(e.target.value))}
+                            className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
+                        </div>
+                      </SettingsSection>
+                      <div className="border-b border-white/[0.08] pb-3 last:border-0">
+                        <SettingsToggle checked={theater} onChange={setTheater}
+                          label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
+                        <SettingsToggle checked={ambient} onChange={setAmbient}
+                          label={lang === 'ar' ? 'الإضاءة المحيطية' : 'Ambient mode'} />
+                      </div>
+                    </div>
+                  )}
+
+                  {settingsTab === 'shortcuts' && (
+                    <div className="space-y-2">
+                      {[
+                        ['Space / K', lang === 'ar' ? 'تشغيل / إيقاف مؤقت' : 'Play / pause'],
+                        ['S', lang === 'ar' ? 'تخطي الافتتاحية / النهاية' : 'Skip OP / ED'],
+                        ['N / P', lang === 'ar' ? 'الحلقة التالية / السابقة' : 'Next / previous episode'],
+                        ['T / F', lang === 'ar' ? 'وضع السينما / ملء الشاشة' : 'Theater / fullscreen'],
+                        ['M', lang === 'ar' ? 'كتم / إلغاء الكتم' : 'Mute / unmute'],
+                        ['C', lang === 'ar' ? 'إظهار / إخفاء الترجمة' : 'Toggle subtitles'],
+                          ['X', lang === 'ar' ? 'ترجمة الشاشة فورًا' : 'Scan screen now'],
+                        ['G / H', lang === 'ar' ? 'تأخير الترجمة -/+ 0.5s' : 'Subtitle delay -/+ 0.5s'],
+                        ['← / →', lang === 'ar' ? 'تقديم 5 ثوانٍ' : 'Seek 5 seconds'],
+                        ['Shift + ← / →', lang === 'ar' ? 'تقديم 30 ثانية' : 'Seek 30 seconds'],
+                        ['0 – 9', lang === 'ar' ? 'الانتقال إلى 0% – 90%' : 'Jump to 0% – 90%'],
+                        [', / .', lang === 'ar' ? 'إطار للخلف / للأمام' : 'Frame back / forward'],
+                        [lang === 'ar' ? 'عجلة الفأرة' : 'Mouse wheel', lang === 'ar' ? 'مستوى الصوت' : 'Volume'],
+                      ].map(([key, label]) => (
+                        <div key={key} className="flex items-center justify-between gap-3 border-b border-white/[0.07] py-2.5">
+                          <span className="text-[12.5px] text-white/75">{label}</span>
+                          <kbd className="rounded-md bg-white/10 px-2 py-1 font-sans text-[11px] font-bold text-white">{key}</kbd>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </PlayerPanel>
+              <PlayerPanel open={panel === 'episodes'} beside={sideBySide} wide={box.w >= 640} dir={dir} onClose={closePanel}
+                closeLabel={t('videoPlayer.close')} title={t('videoPlayer.episodesList')} hint={workTitle}>
+                <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
+                  {episodeMeta?.malId ? (
+                    <EpisodeList
+                      malId={String(episodeMeta.malId)}
+                      workKey={String(episodeMeta.workKey || episodeMeta.malId)}
+                      aired={episodeMeta.aired}
+                      total={episodeMeta.total}
+                      poster={episodeMeta.poster}
+                      titles={episodeMeta.titles || {}}
+                      labels={episodeMeta.labels || {}}
+                      current={episodeMeta.current}
+                      availability={episodeMeta.availability || null}
+                      onPlay={(n) => { onSelectEpisode?.(n); setPanel(null); }}
+                      onOfficial={(url) => { if (url) window.open(url, '_blank', 'noopener,noreferrer'); }}
+                    />
+                  ) : (
+                    <div className="space-y-1.5">
+                      {(episodeMeta?.chapters || []).map((chapter, index) => {
+                        const number = chapter.number ?? chapter.chapter ?? index + 1;
+                        const active = Number(number) === Number(episodeNumber);
+                        return (
+                          <button key={`${number}-${index}`} type="button"
+                            onClick={() => { onSelectEpisode?.(number); setPanel(null); }}
+                            className={`flex w-full items-center gap-2 rounded-xl border px-3 py-2.5 text-start ${active ? 'border-primary/55 bg-primary/12 text-white' : 'border-white/[0.06] bg-white/[0.025] text-white/70 hover:bg-white/[0.06]'}`}>
+                            <span className="w-9 flex-shrink-0 text-[11px] font-black tabular-nums text-primary">#{number}</span>
+                            <span className="min-w-0 flex-1 truncate text-[11.5px] font-bold">{chapter.label || chapter.title || (lang === 'ar' ? `الحلقة ${number}` : `Episode ${number}`)}</span>
+                            {active && <span className="text-[9px] font-black text-primary">{lang === 'ar' ? 'الآن' : 'NOW'}</span>}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              </PlayerPanel>
 
               {endCard && (
                 <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/80 px-5 duration-300 animate-in fade-in motion-reduce:animate-none">

@@ -17,7 +17,7 @@ import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import {
-  ArrowLeft, Settings, Monitor, Play, RotateCcw,
+  ArrowLeft, Settings, Monitor, Play,
   Volume2, VolumeX, Maximize, Minimize,
   X, Sparkles, PictureInPicture2,
   SkipForward, FastForward, Sun, Subtitles,
@@ -33,7 +33,9 @@ import ErrorDetails from './diagnostics/ErrorDetails';
 import {
   PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CenterPlay, CountdownRing, LevelMeter, PlayPauseIcon, PlayerLoader,
   SeekBar, SeekRipple,
+  CenterTransport, JumpIcon, ZordMark,
 } from './player/PlayerChrome';
+import { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
@@ -281,6 +283,9 @@ export default function VideoPlayer({
   const [skipOutroOn, setSkipOutroOn] = useState(() => pref('zord_skip_outro', 'true') !== 'false');
   const [autoNextCountdown, setAutoNextCountdown] = useState(null);
 
+  const pictureBox = useBox(pictureRef);
+  const [coarse] = useState(isCoarse);
+  const touchLayout = fullscreen && (coarse || pictureBox.w < 640);
   const immersive = fullscreen;   // theater widens the player in the page; only fullscreen overlays the controls
   const epCount  = Math.max(episodeList.length, totalEpisodes || 0);
 
@@ -1074,6 +1079,9 @@ export default function VideoPlayer({
       side: e.clientX - r.left < r.width / 2 ? 'left' : 'right',
       startVol: videoRef.current?.muted ? 0 : (videoRef.current?.volume ?? 1),
       startBright: brightness, moved: false, id: e.pointerId,
+      // Pulling the phone's notification panel or scrolling the page past the
+      // player must not change volume or brightness.
+      levels: fullscreen && !fromScreenEdge(e),
     };
     if (isMouse && gesturePrefs.holdSpeed !== false) {
       clearTimeout(holdTimer.current);
@@ -1106,6 +1114,8 @@ export default function VideoPlayer({
       g.horizontal = true;
       try { e.currentTarget.setPointerCapture(g.id); } catch { /* ignore */ }
     }
+    if (!g.moved && !g.levels && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx)) { g.ignored = true; }
+    if (g.ignored) return;
     if (!g.moved && Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.3) { g.moved = true; try { e.currentTarget.setPointerCapture(g.id); } catch { /* ignore */ } }
     if (!g.moved) return;
     if (g.horizontal) {
@@ -1115,6 +1125,7 @@ export default function VideoPlayer({
       return;
     }
     const delta = dy / (g.h * 0.8);
+    g.changed = true;
     if (g.side === 'left') {
       const b = Math.max(0.3, Math.min(1.5, g.startBright + delta));
       setBrightness(b);
@@ -1163,7 +1174,7 @@ export default function VideoPlayer({
       seekFxTimer.current = setTimeout(() => setSeekFx(null), 900);
       return;
     }
-    if (g.moved) return;
+    if (g.moved || g.ignored) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
     const now = Date.now();
     if (now - lastTap.current.t < 300 && lastTap.current.side === g.side) {
@@ -1173,6 +1184,18 @@ export default function VideoPlayer({
     }
     lastTap.current = { t: now, side: g.side };
     if (showUi) setShowUi(false); else touchUi();
+  };
+
+  // The phone took the touch over: put back what the swipe had started to change.
+  const onSurfaceCancel = () => {
+    const g = gesture.current;
+    if (g?.changed) {
+      if (g.side === 'left') setBrightness(g.startBright);
+      else setVol(g.startVol);
+      setGestureHud(null);
+    }
+    if (g?.horizontal) setSeekFx(null);
+    cancelSurface();
   };
 
   const cancelSurface = () => {
@@ -1319,7 +1342,7 @@ export default function VideoPlayer({
   };
 
   const shellClass = fullscreen
-    ? 'w-screen h-screen flex flex-col'
+    ? 'h-dvh w-screen flex flex-col'
     : theater
       ? 'border-y border-white/10 lg:flex lg:h-full lg:flex-col'
       : 'rounded-3xl border border-white/10 lg:flex lg:h-full lg:flex-col';
@@ -1332,7 +1355,7 @@ export default function VideoPlayer({
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 px-3 sm:gap-3 sm:px-5 py-3 bg-gradient-to-b from-black/80 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
+      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 sm:gap-3 pb-3 pt-[max(12px,env(safe-area-inset-top))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] bg-gradient-to-b from-black/80 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
         {onBack && (
           <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="h-10 w-10 flex-shrink-0">
             <ArrowLeft size={23} />
@@ -1445,9 +1468,9 @@ export default function VideoPlayer({
 
         {/* Gesture / tap surface (sits above the video, below the controls) */}
         {!loadingVideo && !failure && (
-          <div className="absolute inset-0 z-[5] touch-none"
+          <div className="absolute inset-0 z-[5]" style={{ touchAction: fullscreen ? 'none' : 'pan-y' }}
             onPointerDown={onSurfaceDown} onPointerMove={onSurfaceMove} onPointerUp={onSurfaceUp}
-            onPointerCancel={cancelSurface} onPointerLeave={cancelSurface} />
+            onPointerCancel={onSurfaceCancel} onPointerLeave={cancelSurface} />
         )}
 
         {/* Custom subtitles */}
@@ -1517,8 +1540,16 @@ export default function VideoPlayer({
           </button>
         )}
 
+        <CenterTransport show={touchLayout && hudVisible && !panel && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} playing={playing} compact={pictureBox.h < 340 || pictureBox.w < 360} raised={pictureBox.h < 340}
+          labels={{ prev: t('videoPlayer.previous'), back: t('videoPlayer.seekBack10'), play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), forward: t('videoPlayer.seekFwd10'), next: t('videoPlayer.next') }}
+          onToggle={() => { togglePlay(); touchUi(); }} onBack={() => { seekWithFx(-10); touchUi(); }} onForward={() => { seekWithFx(10); touchUi(); }}
+          onNext={!local && canNext ? () => { changeEpisode(nextEp); touchUi(); } : null} />
+        {!loadingVideo && !failure && (
+          <ZordMark small={pictureBox.w < 640} className={`absolute right-[max(14px,env(safe-area-inset-right))] z-[16] transition-[top] duration-300 ${hudVisible ? 'top-[calc(env(safe-area-inset-top)+58px)]' : 'top-[max(14px,env(safe-area-inset-top))]'}`} />
+        )}
+
         {/* Big centre play when paused */}
-        <CenterPlay show={!playing && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} onClick={(e) => { e.stopPropagation(); togglePlay(); }} label={t('videoPlayer.play')} />
+        <CenterPlay show={!touchLayout && !playing && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} onClick={(e) => { e.stopPropagation(); togglePlay(); }} label={t('videoPlayer.play')} />
 
         {/* Skip intro / outro */}
         {(showSkipIntro || showSkipOutro) && !failure && autoNextCountdown === null && (
@@ -1553,26 +1584,18 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`px-3 sm:px-6 pt-2 pb-3 transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/50 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
+      <div className={`pt-2 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/50 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
         <SeekBar now={currentTime} total={duration} buffered={bufferedPct} format={fmt} label={t('videoPlayer.progress')}
           onStart={touchUi} onSeek={(value) => { const v = videoRef.current; if (!v?.duration) return; v.currentTime = value; setCurrentTime(value); touchUi(); }} />
 
         <div className="flex items-center gap-1 sm:gap-2.5">
-          <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
-            <PlayPauseIcon playing={playing} size={25} />
-          </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seekWithFx(-10)} label={t('videoPlayer.seekBack10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
-            <span className="relative inline-flex items-center justify-center">
-              <RotateCcw size={21} strokeWidth={1.8} className="text-white/85" />
-              <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
-            </span>
-          </IconBtn>
-          <IconBtn onTouch={touchUi} onClick={() => seekWithFx(10)} label={t('videoPlayer.seekFwd10')} className="flex-shrink-0 w-9 h-9 sm:w-10 sm:h-10">
-            <span className="relative inline-flex items-center justify-center">
-              <RotateCcw size={21} strokeWidth={1.8} className="-scale-x-100 text-white/85" />
-              <span className="absolute text-[7px] font-black leading-none text-white/85">10</span>
-            </span>
-          </IconBtn>
+          {!touchLayout && (<>
+            <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="h-11 w-11 flex-shrink-0 !bg-primary !text-primary-foreground">
+              <PlayPauseIcon playing={playing} size={22} />
+            </IconBtn>
+            <IconBtn onTouch={touchUi} onClick={() => seekWithFx(-10)} label={t('videoPlayer.seekBack10')} className="h-10 w-10 flex-shrink-0 !text-primary"><JumpIcon /></IconBtn>
+            <IconBtn onTouch={touchUi} onClick={() => seekWithFx(10)} label={t('videoPlayer.seekFwd10')} className="h-10 w-10 flex-shrink-0 !text-primary"><JumpIcon forward /></IconBtn>
+          </>)}
 
           <div className="hidden items-center gap-1.5 min-w-0 sm:flex">
             <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0">
@@ -1583,7 +1606,7 @@ export default function VideoPlayer({
               className="hidden sm:block w-20 md:w-24 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
           </div>
 
-          <span className="flex-shrink-0 text-[10px] sm:text-[12px] font-bold text-white/85 tabular-nums" dir="ltr">
+          <span className="flex-shrink-0 text-[12px] font-bold text-white/85 tabular-nums" dir="ltr">
             {fmt(currentTime)} <span className="text-white/35">/</span> {fmt(duration)}
           </span>
 
@@ -1593,7 +1616,7 @@ export default function VideoPlayer({
             <button onClick={(e) => { e.stopPropagation(); changeEpisode(nextEp); touchUi(); }}
               onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
               title={t('videoPlayer.middleClickMini')}
-              className="hidden h-9 items-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:flex sm:px-2">
+              className="hidden h-9 items-center gap-1 rounded-lg px-1.5 text-primary hover:bg-white/10 active:scale-95 sm:flex sm:px-2">
               <SkipForward size={19} />
               <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.next')}</span>
             </button>
