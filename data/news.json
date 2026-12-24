@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-24T02:55:39+03:00",
-  "last_checked": "2026-12-24T02:55:39+03:00",
+  "last_updated": "2026-12-24T04:16:09+03:00",
+  "last_checked": "2026-12-24T04:16:09+03:00",
   "articles": [
     {
       "headline": "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
@@ -42,6 +42,44 @@
         "malId": "65840",
         "type": "anime",
         "title": "Kikansha no Mahou wa Tokubetsu desu 3rd Season"
+      }
+    },
+    {
+      "headline": "استوديو PlatinumGames يعلق تطوير لعبة Project G.G.",
+      "summary": "أعلن استوديو الألعاب الشهير PlatinumGames عن تعليق عمليات تطوير مشروعه الجديد Project G.G.، والذي كان قد أُعلن عنه لأول مرة في عام 2020، دون تقديم تفاصيل إضافية بشأن مستقبل اللعبة.",
+      "headline_en": "PlatinumGames Suspends Development of Project G.G.",
+      "summary_en": "Game studio PlatinumGames has suspended development on its upcoming project Project G.G., which was first announced in 2020, without providing further details on the game's future.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/platinum-games-suspends-project-g.g-development/.245156",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gPI/cms/news.10/245156/platinum.jpg",
+      "published_at": "2026-12-24T01:00:00+00:00"
+    },
+    {
+      "headline": "استوديو MAPPA يستعرض أبرز إنتاجاته لعام 2026 في فيديو خاص",
+      "summary": "استعرض استوديو MAPPA في مقطع فيديو خاص 13 إنتاجاً من أعماله الكرتونية لعام 2026، حيث سلّط الضوء على سلاسل بارزة مثل Jujutsu Kaisen وChainsaw Man وHell's Paradise.",
+      "headline_en": "MAPPA Highlights 13 of Its 2026 Anime Productions in Special Video",
+      "summary_en": "Studio MAPPA showcased 13 of its 2026 animation productions in a special showcase video, highlighting prominent series such as Jujutsu Kaisen, Chainsaw Man, and Hell's Paradise.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/mappa-highlights-13-of-its-2026-animation-productions-in-special-video/",
+      "image_url": "https://static.animecorner.me/2026/12/1798071691-3b0daa3564dc7764d23397137f2fecf1.png",
+      "published_at": "2026-12-24T00:23:13+00:00"
+    },
+    {
+      "headline": "مانغا My Deer Friend Nokotan تصل إلى نهايتها بالفصل القادم",
+      "summary": "أُعلن رسمياً عن انتهاء مانغا الكوميديا My Deer Friend Nokotan مع نشر فصلها القادم. يُذكر أن السلسلة انطلقت عام 2019 وحصلت على أنمي تلفزيوني عُرض في عام 2024.",
+      "headline_en": "My Deer Friend Nokotan Manga to End with Next Chapter",
+      "summary_en": "Surreal comedy manga My Deer Friend Nokotan is set to end with its upcoming chapter. The series originally launched in 2019 and inspired a TV anime adaptation in 2024.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/my-deer-friend-nokotan-manga-ends-in-next-chapter/.245145",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx125555-0ne9g0sOTDwd.png",
+      "published_at": "2026-12-24T00:00:00+00:00",
+      "work": {
+        "malId": "135455",
+        "type": "manga",
+        "title": "My Deer Friend Nokotan"
       }
     },
     {
@@ -228,6 +266,17 @@
       }
     },
     {
+      "headline": "تقرير: عروض الأنمي تحقق 5 مليارات دولار لإيرادات نتفليكس في 2025",
+      "summary": "كشفت تقديرات مؤسسة Parrot Analytics أن محتوى الأنمي الياباني ساهم بنحو 5.04 مليار دولار من إجمالي إيرادات منصة نتفليكس خلال عام 2025، ممثلاً نحو 62.1% من إيرادات الأنمي عبر المنصات الرقمية.",
+      "headline_en": "Report: Anime Generated $5.04 Billion for Netflix Revenue in 2025",
+      "summary_en": "Estimates from Parrot Analytics indicate that Japanese anime content contributed approximately $5.04 billion to Netflix's total revenue in 2025, representing 62.1% of anime revenue across streaming services.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/netflix-anime-revenue-2025-parrot-analytics/",
+      "image_url": "https://static.animecorner.me/2026/12/1798046556-c886a48e1cbfe4c28cfb84a5d1d7f072-1024x536.png",
+      "published_at": "2026-12-23T17:08:21+00:00"
+    },
+    {
       "headline": "رسم تعاوني يجمع أنمي Goblin Rebirth مع سلاسل الإيسيكاي الأخرى بمناسبة الختام",
       "summary": "احتفالاً بنهاية عرض أنمي التخيل والإيسيكاي، أطلق الموقع الرسمي رسمًا تعاونيًا مميزًا يجمع بين شخصيات العمل وأنيمي إيسيكاي آخر شهير. يتابع الجمهور هذه الأعمال بشغف كبير عبر منصات البث المختلفة.",
       "headline_en": "So What's Wrong with Getting Reborn as a Goblin? Anime Shares Collab Image with I've Been Killing Slimes for 300 Years",
@@ -404,6 +453,33 @@
       }
     },
     {
+      "headline": "أنمي SEKIRO: NO DEFEAT يكشف عن العرض الرئيسي وتاريخ العرض",
+      "summary": "كُشف عن العرض الدعائي الرئيسي للأنمي التلفزيوني SEKIRO: NO DEFEAT مع تأكيد موعد بدء العرض في 6 يناير 2027، إضافة إلى الإعلان عن أغنية البداية KIN-GYO من أداء الفرقة الموسيقية KITAMI.",
+      "headline_en": "SEKIRO: NO DEFEAT TV Anime Unveils Main Trailer and Premiere Date",
+      "summary_en": "The main trailer for the SEKIRO: NO DEFEAT TV anime has been released, confirming a January 6, 2027 premiere alongside the announcement of the opening theme song KIN-GYO by KITAMI.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/sekiro-no-defeat-tv-anime-reveals-main-trailer-opening-song-and-january-6-premiere/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197620-COEsbB1otIdR.png",
+      "published_at": "2026-12-23T10:22:23+00:00",
+      "work": {
+        "malId": "65066",
+        "type": "anime",
+        "title": "Sekiro: No Defeat"
+      }
+    },
+    {
+      "headline": "فيلم Medalist يطلق العرض الدعائي الرئيسي والأغنية الرسمية",
+      "summary": "كشفت إدارة فيلم الأنمي Medalist عن العرض الدعائي الرئيسي والملصق الترويجي الجديد، مع الإعلان عن تقديم المغني تاتسويا كيتاني للأغنية الرسمية الخاصة بالفيلم.",
+      "headline_en": "Medalist Anime Movie Reveals Main Trailer and Theme Song",
+      "summary_en": "The Medalist anime film has released its main trailer and key visual, alongside the announcement that Tatsuya Kitani will perform the main theme song.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/medalist-movie-reveals-main-trailer-visual-and-theme-song-by-tatsuya-kitani/",
+      "image_url": "https://static.animecorner.me/2026/12/1798020344-00de7dd82e5eddcfc1eda612afc32ce9.png",
+      "published_at": "2026-12-23T10:06:07+00:00"
+    },
+    {
       "headline": "الكشف عن موعد انطلاق أنمي Sekiro No Defeat واستعراض شارة البداية",
       "summary": "أعلن الموقع الرسمي لأنمي Sekiro No Defeat المقتبس من لعبة شركة FromSoftware الشهيرة عن موعد العرض الأول المقرر في السادس من يناير 2027. كما تم نشر عرض ترويجي رئيسي جديد يستعرض تفاصيل العمل والشارة الافتتاحية المترقبة.",
       "headline_en": "Sekiro: No Defeat Anime Series Premieres January 6, 2027",
@@ -477,6 +553,17 @@
         "type": "anime",
         "title": "Battle Vixens: Ikki Tousen"
       }
+    },
+    {
+      "headline": "الأنمي الفرعي TenSura: Clayman's Revenge يكشف عن ملصقه وعرضه الأول",
+      "summary": "كشف أنمي Clayman's Revenge المشتق من سلسلة TenSura عن عرضه الدعائي الكامل الأول والملصق الترويجي، إلى جانب الإعلان عن طاقم التمثيل الصوتي الرئيسي وموعد العرض.",
+      "headline_en": "TenSura Spin-Off Clayman's Revenge Reveals First Trailer and Visual",
+      "summary_en": "That Time I Got Reincarnated as a Slime: Clayman's Revenge spinoff anime has revealed its first full trailer, key visual, main voice cast, and release timeline.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/tensura-spin-off-anime-claymans-revenge-reveals-first-trailer-key-visual-and-voice-cast/",
+      "image_url": "https://static.animecorner.me/2026/12/1798006164-458c8391ca0e8567cb4aa0fa7b4ae8a3.png",
+      "published_at": "2026-12-23T06:13:08+00:00"
     },
     {
       "headline": "الإعلان عن اقتباس مانغا Kuru Hi mo Neko Me~waku إلى أنمي قصير",
