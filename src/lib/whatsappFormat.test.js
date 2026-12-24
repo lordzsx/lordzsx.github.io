@@ -1,58 +1,88 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { announcementImage, buildAnnouncementPost, buildNewsPost, newsCardName, newsImage, newsPriority, newsTopic } from './whatsappFormat.js';
+import { announcementImage, buildAnnouncementPost, buildChapterPost, buildEpisodePost, buildNewsPost, isEnglish, newsCardName, newsImage, newsKey, newsPriority, newsTopic, toDiscord, toTelegram } from './whatsappFormat.js';
+
+const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
 test('edge function copies match the app file', () => {
-  const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
   for (const name of ['announce', 'release-notifier']) {
     assert.equal(read(`../../supabase/functions/${name}/whatsappFormat.js`), read('./whatsappFormat.js'), name);
   }
+  assert.equal(read('../../supabase/functions/release-notifier/english.js'), read('../../supabase/functions/announce/english.js'));
 });
 
-test('a news post has the headline, links and tags in order', () => {
-  const post = buildNewsPost({
-    headline: 'الإعلان عن *اقتباس* أنمي: Frieren', summary: 'ملخص قصير.', category: 'أنمي', source_name: 'AniList',
-    trailer: { id: 'abc', site: 'youtube' }, work: { malId: '1', type: 'anime', title: "Frieren: Beyond Journey's End" },
-  });
-  assert.equal(post, [
-    '🚨 *إعلان رسمي*',
-    '*الإعلان عن اقتباس أنمي: Frieren*', '',
-    'ملخص قصير.', '',
-    '🎬 العرض: https://youtu.be/abc',
-    '📲 صفحة العمل: https://lordzsx.github.io/discover/anime/1',
-    '📌 المصدر: AniList', '',
-    '> تابع القناة وفعّل 🔔 ليصلك كل جديد', '',
-    '#Frieren_Beyond_Journeys_End #أنمي #MyZord',
+const frieren = {
+  headline_en: 'Anime adaptation announced: *Frieren*', summary_en: 'Frieren is officially getting an anime. Expected: 2027/4. Studio: Madhouse.', category: 'أنمي', source_name: 'AniList',
+  trailer: { id: 'abc', site: 'youtube' }, work: { malId: '1', type: 'anime', title: 'Frieren' },
+};
+
+test('a news post is a headline, one line and its links', () => {
+  assert.equal(buildNewsPost(frieren), [
+    '🚨 *Anime adaptation announced: Frieren*', '',
+    'Coming April 2027, made by Madhouse.', '',
+    '▶️ https://youtu.be/abc',
+    '🔗 https://lordzsx.github.io/discover/anime/1',
   ].join('\n'));
 });
 
 test('missing parts leave no empty lines, and long text is cut', () => {
-  const post = buildNewsPost({ headline: 'خبر', summary: 'كلمة '.repeat(300), category: 'مانغا' });
-  assert.ok(!/\n{3,}/.test(post));
-  assert.ok(!/undefined|null/.test(post));
-  assert.ok(post.length < 600);
-  assert.match(buildNewsPost({ headline: 'خبر', source_name: 'ANN', source_url: 'https://x.y/1' }), /المصدر: ANN\nhttps:\/\/x\.y\/1/);
+  const post = buildNewsPost({ headline_en: 'News', summary_en: 'word '.repeat(300), category: 'مانغا' });
+  assert.ok(!/\n{3,}|undefined|null/.test(post));
+  assert.ok(post.length < 220);
+  assert.match(buildNewsPost({ headline_en: 'News', source_url: 'https://x.y/1' }), /🔗 https:\/\/x\.y\/1$/);
+});
+
+test('only English articles reach the channels', () => {
+  assert.ok(isEnglish(frieren));
+  assert.ok(!isEnglish({ headline_en: 'خبر جديد' }));
+  assert.ok(!isEnglish({}));
 });
 
 test('icons follow the subject', () => {
-  assert.equal(newsTopic('الكشف عن عرض دعائي ثان لأنمي X').icon, '🎬');
-  assert.equal(newsTopic('تحديد مواعيد بث الموسم الثاني').icon, '📅');
-  assert.equal(newsTopic('أي شيء', 'مانغا').icon, '📖');
-  assert.equal(newsTopic('أنمي جديد معلن عنه: X').icon, '🚨');
-  assert.equal(newsTopic('أي شيء').icon, '📰');
+  const icon = (h, c) => newsTopic(h, c).icon;
+  assert.equal(icon('X Anime Reveals New Trailer'), '🎬');
+  assert.equal(icon('Determining the broadcast dates for the second season of X'), '📅');
+  assert.equal(icon('X Manga Ends With 13th Volume'), '💔');
+  assert.equal(icon('Revealing the ending theme of X'), '📰');
+  assert.equal(icon('X Season 3 Anime Announced'), '🚨');
+  assert.equal(icon('Something', 'مانغا'), '📖');
+  assert.equal(icon('Something'), '📰');
+});
+
+test('official announcements outrank small news, and repeats share a key', () => {
+  assert.equal(newsPriority({ headline_en: 'X Anime Gets 3rd Season' }), 3);
+  assert.equal(newsPriority({ headline_en: 'X Premieres January 6' }), 2);
+  assert.equal(newsPriority({ headline_en: 'Something', category: 'مانغا' }), 1);
+  assert.equal(newsKey(frieren), newsKey({ ...frieren, headline_en: 'Frieren Anime Announced' }));
+  assert.equal(newsKey({ ...frieren, headline_en: 'Frieren Reveals New Trailer' }), null);
 });
 
 test('announcements list several lines and keep one as text', () => {
-  assert.match(buildAnnouncementPost({ kind: 'update', title: 'ت', lines: ['أ', 'ب'] }), /✨ أ\n✨ ب/);
-  assert.doesNotMatch(buildAnnouncementPost({ kind: 'update', title: 'ت', lines: ['أ'] }), /✨/);
-  assert.match(buildAnnouncementPost({ title: 'ت', spoiler: true }), /تحذير/);
+  assert.match(buildAnnouncementPost({ kind: 'update', title: 'T', lines: ['a', 'b'] }), /^🚀 \*New update: T\*\n\n• a\n• b/);
+  assert.doesNotMatch(buildAnnouncementPost({ kind: 'update', title: 'T', lines: ['a'] }), /•/);
+  assert.match(buildAnnouncementPost({ title: 'T', spoiler: true }), /Spoilers/);
 });
 
-test('official announcements outrank small news', () => {
-  assert.equal(newsPriority({ headline: 'الإعلان عن موسم ثالث لأنمي X' }), 3);
-  assert.equal(newsPriority({ headline: 'تحديد مواعيد بث X' }), 2);
-  assert.equal(newsPriority({ headline: 'أي شيء', category: 'مانغا' }), 1);
+test('episodes say what is next, and chapters show their title', () => {
+  const nextAt = Date.UTC(2026, 11, 31) / 1000;
+  assert.match(buildEpisodePost({ title: 'X', episode: 12, total: 24, nextAt, malId: 1 }), /Episode 12 of 24 is out\. Next one: Dec 31\./);
+  assert.match(buildEpisodePost({ title: 'X', episode: 24, total: 24, nextAt, malId: 1 }), /it is the last one\.\n/);
+  assert.match(buildChapterPost({ title: 'X', chapter: 5, name: 'Dawn', malId: 1 }), /Chapter 5 is out: Dawn\./);
+  assert.match(buildChapterPost({ title: 'X', chapter: 5, malId: 1 }), /Chapter 5 is out\.\n/);
+});
+
+test('Telegram gets HTML and buttons, Discord an embed', () => {
+  const post = buildNewsPost({ ...frieren, headline_en: 'A <b> & C Announced' });
+  const tg = toTelegram(post);
+  assert.match(tg.html, /<b>A &lt;b&gt; &amp; C Announced<\/b>/);
+  assert.doesNotMatch(tg.html, /https/);
+  assert.deepEqual(tg.buttons.inline_keyboard[0].map((b) => b.text), ['Watch the trailer', 'Open in My Zord']);
+  const embed = toDiscord(post);
+  assert.equal(embed.title, '🚨 A <b> & C Announced');
+  assert.equal(embed.url, 'https://lordzsx.github.io/discover/anime/1');
+  assert.match(embed.description, /\[Watch the trailer\]\(https:\/\/youtu\.be\/abc\)$/);
+  assert.match(toDiscord('📅 *X*\n\n*Jan 6*  Sekiro').description, /^\*\*Jan 6\*\* {2}Sekiro$/);
 });
 
 test('every announcement kind has its branded picture', () => {

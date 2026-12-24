@@ -1,13 +1,12 @@
 import { useState } from 'react';
 import { Megaphone, Loader2 } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
-import { buildChannelMessage } from '@/lib/channelMessages';
-import { announcementImage, buildAnnouncementPost } from '@/lib/whatsappFormat';
+import { announcementImage, buildAnnouncementPost, hasArabic } from '@/lib/whatsappFormat';
 import { useLang } from '../../lib/i18n';
 
 /** Admin-only: post one formatted announcement to the selected channels. */
 export default function AnnouncePanel() {
-  const { t, dir } = useLang();
+  const { t } = useLang();
   const KINDS = [
     { id: 'update', label: t('announcePanel.kindUpdate') },
     { id: 'news', label: t('announcePanel.kindNews') },
@@ -28,8 +27,7 @@ export default function AnnouncePanel() {
   const [result, setResult] = useState(null);
   const [channels, setChannels] = useState(() => CHANNELS.map((c) => c.id));
   const lines = body.split('\n').map(l => l.trim()).filter(Boolean);
-  const preview = buildChannelMessage({ kind, title: title.trim(), lines });
-  const waPreview = buildAnnouncementPost({ kind, title: title.trim(), lines, spoiler });
+  const preview = buildAnnouncementPost({ kind, title: title.trim(), lines, spoiler });
   const toggleChannel = (id) => setChannels((prev) => (
     prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
   ));
@@ -43,7 +41,7 @@ export default function AnnouncePanel() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', apikey: import.meta.env.VITE_SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token}` },
         body: JSON.stringify({
-          kind, title: title.trim(), lines, channels, message: preview,
+          kind, title: title.trim(), lines, channels,
           image_url: imageUrl.trim() || undefined,
           spoiler,
         }),
@@ -85,27 +83,18 @@ export default function AnnouncePanel() {
         className="w-full bg-background border border-border/40 rounded-xl px-3 h-10 text-sm outline-none focus:border-neon/50" />
       <textarea value={body} onChange={e => setBody(e.target.value)} rows={4} maxLength={3000} placeholder={t('announcePanel.bodyPlaceholder')}
         className="w-full bg-background border border-border/40 rounded-xl px-3 py-2 text-sm outline-none focus:border-neon/50 resize-none" />
-      {channels.includes('whatsapp') && (
-        <>
-          <input value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder={t('announcePanel.imageUrlPlaceholder')}
-            className="w-full bg-background border border-border/40 rounded-xl px-3 h-10 text-sm outline-none focus:border-neon/50" dir="ltr" />
-          <label className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground px-0.5 cursor-pointer select-none">
-            <input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} className="accent-neon" />
-            {t('announcePanel.spoilerLabel')}
-          </label>
-        </>
-      )}
+      <input value={imageUrl} onChange={e => setImageUrl(e.target.value)} placeholder={t('announcePanel.imageUrlPlaceholder')}
+        className="w-full bg-background border border-border/40 rounded-xl px-3 h-10 text-sm outline-none focus:border-neon/50" dir="ltr" />
+      <label className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground px-0.5 cursor-pointer select-none">
+        <input type="checkbox" checked={spoiler} onChange={e => setSpoiler(e.target.checked)} className="accent-neon" />
+        {t('announcePanel.spoilerLabel')}
+      </label>
       <div className="rounded-xl bg-background/70 border border-border/30 p-2.5">
         <p className="text-[10px] font-bold text-muted-foreground mb-1">{t('announcePanel.messagePreview')}</p>
-        <pre dir={dir} className="whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-foreground/75 font-sans">{preview}</pre>
+        <img src={/^https:\/\/.+/.test(imageUrl.trim()) ? imageUrl.trim() : announcementImage(kind)} alt="" className="w-40 rounded-lg mb-2" />
+        <pre dir="auto" className="whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-foreground/75 font-sans">{preview}</pre>
+        {hasArabic(preview) && <p className="mt-2 text-[10.5px] text-muted-foreground">{t('announcePanel.translateNote')}</p>}
       </div>
-      {channels.includes('whatsapp') && (
-        <div className="rounded-xl bg-background/70 border border-border/30 p-2.5">
-          <p className="text-[10px] font-bold text-muted-foreground mb-1">{t('announcePanel.whatsappPreview')}</p>
-          <img src={/^https:\/\/.+/.test(imageUrl.trim()) ? imageUrl.trim() : announcementImage(kind)} alt="" className="w-40 rounded-lg mb-2" />
-          <pre dir={dir} className="whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-foreground/75 font-sans">{waPreview}</pre>
-        </div>
-      )}
       <button onClick={send} disabled={!title.trim() || !channels.length || busy}
         className="w-full h-10 rounded-xl bg-neon text-primary-foreground text-sm font-black disabled:opacity-40 flex items-center justify-center gap-2">
         {busy ? <Loader2 size={16} className="animate-spin" /> : <Megaphone size={15} />} {t('announcePanel.sendToAll')}

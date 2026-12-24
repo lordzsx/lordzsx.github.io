@@ -1,0 +1,72 @@
+name: WhatsApp Specials
+
+# Season calendars, today's episodes, farewells and the like for the channels.
+# This only draws the pictures and queues the posts: whatsapp.yml sends them to
+# WhatsApp one an hour, release-notifier to Telegram and Discord at once.
+# The news page of the site reads feed.json from the same branch.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '7 4 * * *'
+    - cron: '37 12 * * *'
+
+permissions: {}
+
+concurrency:
+  group: channel-specials
+  cancel-in-progress: false
+
+jobs:
+  specials:
+    name: Draw and queue
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      id-token: write
+    env:
+      OUT: ${{ github.workspace }}/../specials
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts/whatsapp
+            src/lib
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Draw the pictures
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          npm install --global playwright@1.56.1
+          NODE_PATH="$(npm root --global)" node scripts/whatsapp/specials.mjs plan "$OUT"
+
+      # One commit on its own branch, with the last week of pictures.
+      - name: Publish the pictures
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$OUT"
+          ls ./*.jpg > /dev/null 2>&1 || exit 0
+          remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          rm -rf ../old && git clone --quiet --depth 1 --branch channel-cards "$remote" ../old || mkdir -p ../old
+          limit="$(date -u -d '7 days ago' +%F)"
+          for f in ../old/*.jpg; do
+            [ -e "$f" ] || continue
+            name="$(basename "$f")"
+            if [[ ! "$name" < "$limit" && ! -e "$name" ]]; then cp "$f" .; fi
+          done
+          [ -e ../old/feed.json ] && cp ../old/feed.json .
+          node "$GITHUB_WORKSPACE/scripts/whatsapp/specials.mjs" feed .
+          git init --quiet --initial-branch=channel-cards
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ./*.jpg feed.json
+          git commit --quiet -m "chore(whatsapp): pictures $(date -u +'%Y-%m-%d %H:%M UTC')"
+          git push --quiet --force "$remote" channel-cards
+
+      - name: Queue the posts
+        run: node scripts/whatsapp/specials.mjs enqueue "$OUT"

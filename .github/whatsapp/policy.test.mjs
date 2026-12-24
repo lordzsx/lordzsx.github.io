@@ -27,6 +27,14 @@ test('old, sent and repeatedly failing posts are left alone', () => {
   assert.deepEqual(choosePosts([news('a', 13 * 60), news('b', 5, 1, { attempts: 3 }), news('c', 5, 1, { sent_at: ago(2) })], [], now), []);
 });
 
+test('specials share the pace of news, and expire', () => {
+  const special = (id, min, more) => news(id, min, 5, { kind: 'special', ...more });
+  assert.deepEqual(ids(choosePosts([news('a', 10, 3), special('s', 20 * 60)], [], now)), ['s']);
+  assert.deepEqual(choosePosts([special('s', 10)], [ago(30)], now), []);
+  assert.deepEqual(choosePosts([special('s', 10, { expires_at: ago(1) })], [], now), []);
+  assert.deepEqual(choosePosts([special('s', 49 * 60)], [], now), []);
+});
+
 test('phone numbers are cleaned, bad ones refused', () => {
   assert.equal(cleanPhone('+966 50 000 0000'), '966500000000');
   assert.equal(cleanPhone('0500000000'), '966500000000');

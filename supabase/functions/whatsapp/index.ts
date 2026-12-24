@@ -12,6 +12,8 @@
 //   3. The workflow: a GitHub Actions OIDC token of this repository, this
 //      workflow file and main. No shared secret.
 //      POST { action: 'claim' | 'code' | 'save' | 'sent' | 'finish', ... }
+//   4. channel-specials.yml, proven the same way. It can only add posts:
+//      POST { action: 'seen', slugs } | { action: 'enqueue', posts }
 //
 // The session is only ever returned to the workflow, never to a browser.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
@@ -29,6 +31,7 @@ const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const REPO = "lordzsx/lordzsx.github.io";
 const WORKFLOW = "whatsapp.yml";
+const SPECIALS_WORKFLOW = "channel-specials.yml";
 const AUDIENCE = "my-zord-whatsapp";
 const MAX_BODY = 6 * 1024 * 1024;
 
@@ -61,11 +64,12 @@ async function manager(req: Request) {
   return isManager(profile) ? user : null;
 }
 const JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
-async function isRunner(token: string) {
+/** Which of our workflows holds this token, if any. */
+async function runnerOf(token: string) {
   try {
     const { payload } = await jwtVerify(token, JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: AUDIENCE });
-    return runnerClaimsOk(payload, REPO, WORKFLOW);
-  } catch { return false; }
+    return [WORKFLOW, SPECIALS_WORKFLOW].find((name) => runnerClaimsOk(payload, REPO, name)) || "";
+  } catch { return ""; }
 }
 function sameSecret(a: string, b: string) {
   if (!a || a.length !== b.length) return false;
@@ -77,8 +81,8 @@ function sameSecret(a: string, b: string) {
 // ── queue ──────────────────────────────────────────────────────────────────
 async function nextPosts() {
   const [waiting, sent] = await Promise.all([
-    rows(`whatsapp_posts?sent_at=is.null&created_at=gt.${ago(24 * HOUR)}&order=created_at.desc&limit=200`),
-    rows(`whatsapp_posts?kind=eq.news&sent_at=gt.${ago(24 * HOUR)}&select=sent_at`),
+    rows(`whatsapp_posts?sent_at=is.null&created_at=gt.${ago(48 * HOUR)}&order=created_at.desc&limit=200`),
+    rows(`whatsapp_posts?kind=in.(news,special)&sent_at=gt.${ago(24 * HOUR)}&select=sent_at`),
   ]);
   return choosePosts(waiting, sent.map((p: any) => p.sent_at));
 }
@@ -96,21 +100,53 @@ async function wake() {
   return r.ok;
 }
 
-async function enqueue(posts: any[]) {
+/** Specials go to Telegram and Discord too; release-notifier posts there. */
+async function relay(posts: any[]) {
+  if (!posts.length) return;
+  const r = await fetch(`${URL_}/functions/v1/release-notifier`, {
+    method: "POST", signal: AbortSignal.timeout(25000),
+    headers: { "Content-Type": "application/json", apikey: SRK, Authorization: `Bearer ${SRK}`, "x-cron-secret": await secret("CRON_SECRET", "cron_secret") },
+    body: JSON.stringify({ action: "relay", posts: posts.map(({ text, image_url }) => ({ text, image_url })) }),
+  }).catch(() => null);
+  if (!r?.ok) console.warn("relay failed", r?.status || "no answer");
+}
+
+const cleanSlug = (value: unknown) => String(value || "").replace(/[^\w-]/g, "").slice(0, 80) || null;
+
+/** Posts with a slug go out once: a second one with the same slug is ignored. */
+async function enqueue(posts: any[], kinds = ["news", "announcement"]) {
   const link = await getLink();
   const linked = link.status === "linked";
   const clean = (Array.isArray(posts) ? posts : []).slice(0, 20).filter((p) => p?.text).map((p) => ({
-    kind: p.kind === "announcement" ? "announcement" : "news",
+    kind: kinds.includes(p.kind) ? p.kind : kinds[0],
+    slug: cleanSlug(p.slug),
+    expires_at: Number.isFinite(Date.parse(p.expires_at)) ? new Date(p.expires_at).toISOString() : null,
     text: String(p.text).slice(0, 4000),
     image_url: /^https:\/\//.test(p.image_url || "") ? String(p.image_url).slice(0, 1000) : null,
     priority: Number(p.priority) || 1,
   // An announcement written while nothing is linked is reported as not sent,
   // so it must not go out by surprise later.
-  })).filter((p) => linked || p.kind === "news");
-  if (clean.length) await rows("whatsapp_posts", { method: "POST", body: JSON.stringify(clean) });
-  await rows(`whatsapp_posts?created_at=lt.${ago(14 * 24 * HOUR)}&select=id`, { method: "DELETE" });
+  })).filter((p) => linked || p.kind !== "announcement");
+  const added = clean.length
+    ? await rows("whatsapp_posts?on_conflict=slug&select=id,kind,text,image_url", { method: "POST", headers: { Prefer: "return=representation,resolution=ignore-duplicates" }, body: JSON.stringify(clean) })
+    : [];
+  // Specials are remembered for over a year, so a yearly list is not repeated.
+  await rows(`whatsapp_posts?kind=neq.special&created_at=lt.${ago(14 * 24 * HOUR)}&select=id`, { method: "DELETE" });
+  await rows(`whatsapp_posts?created_at=lt.${ago(400 * 24 * HOUR)}&select=id`, { method: "DELETE" });
+  await relay(added.filter((p: any) => p.kind === "special"));
   const started = linked && (await nextPosts()).length > 0 ? await wake() : false;
-  return { ok: true, linked, queued: clean.length, started };
+  return { ok: true, linked, queued: added.length, started };
+}
+
+/** The daily specials: may ask what was already posted, and add to the queue. */
+async function specialsAction(body: any) {
+  if (body.action === "seen") {
+    const slugs = (Array.isArray(body.slugs) ? body.slugs : []).slice(0, 100).map(cleanSlug).filter(Boolean);
+    const found = slugs.length ? await rows(`whatsapp_posts?slug=in.(${slugs.join(",")})&select=slug`) : [];
+    return { seen: found.map((p: any) => p.slug) };
+  }
+  if (body.action === "enqueue") return await enqueue(body.posts, ["special"]);
+  return { error: "unknown_action" };
 }
 
 // ── the workflow ───────────────────────────────────────────────────────────
@@ -173,7 +209,11 @@ Deno.serve(async (req) => {
 
   try {
     const runnerToken = req.headers.get("x-runner-token");
-    if (runnerToken) return await isRunner(runnerToken) ? json(await runnerAction(body)) : json({ error: "forbidden" }, 403);
+    if (runnerToken) {
+      const workflow = await runnerOf(runnerToken);
+      if (!workflow) return json({ error: "forbidden" }, 403);
+      return json(await (workflow === SPECIALS_WORKFLOW ? specialsAction(body) : runnerAction(body)));
+    }
 
     const given = req.headers.get("x-cron-secret");
     if (given) {

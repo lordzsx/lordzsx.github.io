@@ -8,11 +8,10 @@
 //  - {"action":"announce", ...}                    -> Discord notifier + Telegram "My Zord" + WhatsApp channel
 //  WhatsApp posts are queued in the `whatsapp` function, which paces and sends them.
 //  - {"action":"dry"}                              -> report what would be sent, send nothing
+//  - {"action":"relay", posts}                     -> Discord + Telegram: special posts, sent on by `whatsapp`
 //
-// Telegram: there is ONE channel now ("My Zord", formerly the manga channel).
-// Anime, manga and news all go there, and every post starts with a clear type
-// label (أنمي / مانجا / مانهوا / مانها / خبر) plus a matching hashtag so the
-// channel can be filtered by type.
+// Every post is written once (whatsappFormat.js), in English, and looks the
+// same on each channel. Telegram has ONE channel, "My Zord", for everything.
 //
 // Each release is stored once in release_events (unique release_identifier),
 // so nothing is posted twice; every delivery attempt is logged in notification_log.
@@ -28,7 +27,8 @@
 //  - Only RELEASING-status media are posted as new episodes/chapters.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
-import { announcementImage, buildAnnouncementPost, buildNewsPost, newsImage, newsPriority } from "./whatsappFormat.js";
+import { toEnglish } from "./english.js";
+import { announcementImage, buildAnnouncementPost, buildChapterPost, buildEpisodePost, buildNewsPost, isEnglish, newsImage, newsKey, newsPriority, toDiscord, toTelegram } from "./whatsappFormat.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
@@ -40,9 +40,9 @@ const NEWS_LOOKUP_BATCH = 25;
 // The platform stops a run after about 150 s; the rest waits for the next one.
 const NEWS_TIME_BUDGET_MS = 90 * 1000;
 const FETCH_TIMEOUT_MS = 10000;
-const COLORS = { anime: 0x8b5cf6, manga: 0xdc2626, manhwa: 0x2563eb, manhua: 0xd97706, notify: 0xdc2626 };
-const KIND_AR: Record<string, string> = { anime: "أنمي", manga: "مانجا", manhwa: "مانهوا", manhua: "مانها", news: "خبر" };
-const KIND_ICON: Record<string, string> = { anime: "🎬", manga: "📖", manhwa: "📖", manhua: "📖", news: "📰" };
+const COLOR = 0xff2a22;
+// Smaller works are recorded but not announced, or the channel would drown.
+const MIN_CHAPTER_POPULARITY = 3000;
 
 const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: s, headers: { "Content-Type": "application/json" } });
 
@@ -70,7 +70,10 @@ function withTimeout(ms = FETCH_TIMEOUT_MS) {
 const titleOf = (m: any) => m.title?.english || m.title?.romaji || "Untitled";
 const statusAr = (s: string) => s === "RELEASING" ? "مستمر" : s === "FINISHED" ? "منتهي" : s === "NOT_YET_RELEASED" ? "قريباً" : s === "HIATUS" ? "متوقف" : "متخلى عنه";
 const kindOf = (m: any) => m.type === "ANIME" ? "anime" : m.countryOfOrigin === "KR" ? "manhwa" : (m.countryOfOrigin === "CN" || m.countryOfOrigin === "TW") ? "manhua" : "manga";
-const fmtNum = (n: number) => String(n);
+// The site hides these, so the channels do too (src/lib/contentRules.js).
+// Rank is how much of the work the tag describes, in percent.
+const HIDDEN_TAGS = ["Boys' Love", "Girls' Love", "Yaoi", "Yuri"];
+const allowed = (m: any) => !m.isAdult && !(m.tags || []).some((t: any) => HIDDEN_TAGS.includes(t.name) && t.rank >= 60);
 
 async function anilist(query: string, variables: Record<string, unknown>) {
   const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ query, variables }), signal: withTimeout() });
@@ -78,7 +81,7 @@ async function anilist(query: string, variables: Record<string, unknown>) {
   return (await r.json())?.data;
 }
 
-const MEDIA = `id idMal isAdult type countryOfOrigin format status episodes chapters title{ romaji english } coverImage{ extraLarge large } description(asHtml:false)`;
+const MEDIA = `id idMal isAdult type countryOfOrigin format status episodes chapters title{ romaji english } coverImage{ extraLarge large } description(asHtml:false) popularity tags{ name rank } nextAiringEpisode{ airingAt }`;
 
 async function airedRecently() {
   const now = Math.floor(Date.now() / 1000);
@@ -89,7 +92,7 @@ async function airedRecently() {
     out.push(...(d?.Page?.airingSchedules || []));
     if (!d?.Page?.pageInfo?.hasNextPage) break;
   }
-  return out.filter((a) => a.media && !a.media.isAdult && a.media.idMal && a.media.status === "RELEASING");
+  return out.filter((a) => a.media && allowed(a.media) && a.media.idMal && a.media.status === "RELEASING");
 }
 
 // Latest English chapters from MangaDex that link to a MAL entry; newest chapter per work.
@@ -98,6 +101,8 @@ async function chaptersRecently() {
   const qs = new URLSearchParams();
   qs.set("limit", "100");
   qs.append("translatedLanguage[]", "en");
+  // Chapters scheduled for the future would otherwise fill the whole page.
+  qs.set("includeFuturePublishAt", "0");
   qs.set("order[publishAt]", "desc");
   qs.append("includes[]", "manga");
   qs.append("contentRating[]", "safe");
@@ -107,7 +112,7 @@ async function chaptersRecently() {
   const r = await fetch(url, { headers: { "User-Agent": "MyZord/2.0 (+https://lordzsx.github.io)" }, signal: withTimeout() });
   if (!r.ok) throw new Error(`MangaDex ${r.status}: ${(await r.text()).slice(0, 200)}`);
   const d = await r.json();
-  const best = new Map<number, { mal: number; chapter: number; mdx: string; at: string }>();
+  const best = new Map<number, { mal: number; chapter: number; name: string; at: string }>();
   for (const ch of d?.data || []) {
     const num = parseFloat(ch.attributes?.chapter);
     if (!isFinite(num)) continue;
@@ -115,13 +120,13 @@ async function chaptersRecently() {
     const mal = parseInt(manga?.attributes?.links?.mal);
     if (!mal) continue;
     const prev = best.get(mal);
-    if (!prev || num > prev.chapter) best.set(mal, { mal, chapter: num, mdx: ch.id, at: ch.attributes?.publishAt });
+    if (!prev || num > prev.chapter) best.set(mal, { mal, chapter: num, name: ch.attributes?.title || "", at: ch.attributes?.publishAt });
   }
   const list = [...best.values()];
   if (!list.length) return [];
   const q = `query($ids:[Int]){ Page(perPage:50){ media(idMal_in:$ids, type:MANGA){ ${MEDIA} } } }`;
   const media = (await anilist(q, { ids: list.slice(0, 50).map((x) => x.mal) }))?.Page?.media || [];
-  const byMal = new Map(media.filter((m: any) => !m.isAdult && m.status === "RELEASING").map((m: any) => [m.idMal, m]));
+  const byMal = new Map(media.filter((m: any) => allowed(m) && m.status === "RELEASING").map((m: any) => [m.idMal, m]));
   return list.filter((x) => byMal.has(x.mal)).map((x) => ({ ...x, media: byMal.get(x.mal) }));
 }
 
@@ -151,7 +156,7 @@ async function postDiscord(hook: string, embed: Record<string, unknown>) {
   if (!hook) return false;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
-      const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "My Zord", avatar_url: `${SITE}/icon-512.png`, embeds: [embed] }), signal: withTimeout() });
+      const r = await fetch(hook, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: "My Zord", avatar_url: `${SITE}/icon-512-v3.png`, embeds: [embed] }), signal: withTimeout() });
       if (r.ok) return true;
       if (r.status === 429) { const w = Number((await r.json().catch(() => ({})))?.retry_after || 2); await new Promise((s) => setTimeout(s, Math.min(w, 10) * 1000)); continue; }
       if (r.status >= 500 && attempt < 2) { await new Promise((s) => setTimeout(s, 1500)); continue; }
@@ -164,13 +169,15 @@ async function postDiscord(hook: string, embed: Record<string, unknown>) {
   return false;
 }
 
-async function postTelegram(token: string, chat: string, photo: string | undefined, caption: string) {
+async function postTelegram(token: string, chat: string, photo: string | undefined, text: string) {
+  const { html, buttons } = toTelegram(text, SITE);
+  if (html.length > 1000) photo = undefined;
   if (!token || !chat) return false;
   for (let attempt = 0; attempt < 3; attempt++) {
     try {
       const r = await fetch(`https://api.telegram.org/bot${token}/${photo ? "sendPhoto" : "sendMessage"}`, {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: withTimeout(),
-        body: JSON.stringify(photo ? { chat_id: chat, photo, caption: caption.slice(0, 1024), parse_mode: "HTML" } : { chat_id: chat, text: caption, parse_mode: "HTML" }),
+        body: JSON.stringify({ chat_id: chat, parse_mode: "HTML", reply_markup: buttons, ...(photo ? { photo, caption: html } : { text: html, link_preview_options: { is_disabled: true } }) }),
       });
       if (r.ok) return true;
       if (r.status === 429) { const w = Number((await r.json().catch(() => ({})))?.parameters?.retry_after || 2); await new Promise((s) => setTimeout(s, Math.min(w, 10) * 1000)); continue; }
@@ -186,14 +193,8 @@ async function postTelegram(token: string, chat: string, photo: string | undefin
   return false;
 }
 
-const esc = (s: string) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
-// Every Telegram post starts with its type, e.g. "🎬 أنمي" or "📖 مانهوا",
-// and ends with a hashtag (#أنمي, #مانجا, ...) so the channel can be filtered.
-function tgCaption(kind: string, title: string, line: string, link: string, linkText = "افتح في My Zord") {
-  const label = KIND_AR[kind] || kind;
-  return `${KIND_ICON[kind] || "•"} <b>${label}</b>\n\n<b>${esc(title)}</b>\n${esc(line)}\n\n<a href="${link}">${linkText}</a>\n\n#${label.replace(/\s+/g, "_")} #MyZord`;
-}
+const embed = (text: string, image?: string) => ({ ...toDiscord(text, SITE), color: COLOR, ...(image ? { image: { url: image } } : {}), timestamp: new Date().toISOString() });
+const coverOf = (m: any) => m.coverImage?.extraLarge || m.coverImage?.large;
 
 // ── News feed (Zord News, refreshed by GitHub Actions every 3 hours) ──
 async function newsToPost(dry: boolean) {
@@ -237,7 +238,7 @@ async function queueWhatsApp(cron: string, posts: unknown[]) {
   try {
     const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/functions/v1/whatsapp`, {
       method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": cron },
-      body: JSON.stringify({ action: "enqueue", posts }), signal: withTimeout(20000),
+      body: JSON.stringify({ action: "enqueue", posts }), signal: withTimeout(30000),
     });
     if (!r.ok) throw new Error(`whatsapp ${r.status}`);
     return await r.json();
@@ -270,13 +271,25 @@ Deno.serve(async (req) => {
 
   // ── App update announcement ──
   if (body.action === "announce") {
-    const title = String(body.title || "تحديث جديد لـ My Zord").slice(0, 200);
+    const title = String(body.title || "A new version of My Zord").slice(0, 200);
     const lines = (Array.isArray(body.lines) ? body.lines : []).map((l: unknown) => String(l).slice(0, 300)).slice(0, 15);
-    const text = lines.map((l: string) => `• ${l}`).join("\n").slice(0, 3800);
-    const d = await postDiscord(hooks.notify, { title, url: SITE, color: COLORS.notify, description: text, thumbnail: { url: `${SITE}/icon-512.png` }, footer: { text: "My Zord • التحديثات" }, timestamp: new Date().toISOString() });
-    const t = await postTelegram(tg.token, tg.chat, undefined, `📢 <b>تحديث</b>\n\n<b>${esc(title)}</b>\n\n${esc(text)}\n\n${SITE}\n\n#تحديث #MyZord`);
-    const wa = (await queueWhatsApp(cron, [{ kind: "announcement", text: buildAnnouncementPost({ kind: "update", title, lines }, SITE), image_url: announcementImage("update", SITE) }])).queued > 0;
+    const text = await toEnglish(buildAnnouncementPost({ kind: "update", title, lines }, SITE), await secret("GEMINI_API_KEY", "gemini_api_key"));
+    const image = announcementImage("update", SITE);
+    const d = await postDiscord(hooks.notify, embed(text, image));
+    const t = await postTelegram(tg.token, tg.chat, image, text);
+    const wa = (await queueWhatsApp(cron, [{ kind: "announcement", text, image_url: image }])).queued > 0;
     return json({ ok: d || t || wa, discord: d, telegram: t, whatsapp: wa });
+  }
+
+  // ── Special posts, written by scripts/whatsapp/specials.mjs ──
+  if (body.action === "relay") {
+    const sent = { discord: 0, telegram: 0 };
+    for (const p of (Array.isArray(body.posts) ? body.posts : []).slice(0, 5)) {
+      if (await postDiscord(hooks.notify, embed(String(p.text), p.image_url))) sent.discord++;
+      if (await postTelegram(tg.token, tg.chat, p.image_url, String(p.text))) sent.telegram++;
+    }
+    console.log("relay", JSON.stringify(sent));
+    return json({ ok: true, ...sent });
   }
 
   const dry = body.action === "dry";
@@ -301,11 +314,11 @@ Deno.serve(async (req) => {
       .select("id").single();
     if (error) continue; // already handled
     report.anime.new++;
-    const m = a.media, link = `${SITE}/discover/anime/${m.idMal}`;
-    const line = `الحلقة ${a.episode}${m.episodes ? ` من ${m.episodes}` : ""} متاحة الآن`;
+    const m = a.media;
+    const text = buildEpisodePost({ title: titleOf(m), episode: a.episode, total: m.episodes, nextAt: m.nextAiringEpisode?.airingAt, malId: m.idMal }, SITE);
     let d = false, t = false, err = "";
-    try { d = await postDiscord(hooks.anime, { title: titleOf(m), url: link, color: COLORS.anime, description: line, image: { url: m.coverImage?.extraLarge || m.coverImage?.large }, footer: { text: "My Zord • أنمي" }, timestamp: new Date(a.airingAt * 1000).toISOString() }); } catch (e) { err += `discord: ${e} `; }
-    try { t = await postTelegram(tg.token, tg.chat, m.coverImage?.extraLarge || m.coverImage?.large, tgCaption("anime", titleOf(m), line, link)); } catch (e) { err += `telegram: ${e}`; }
+    try { d = await postDiscord(hooks.anime, embed(text, coverOf(m))); } catch (e) { err += `discord: ${e} `; }
+    try { t = await postTelegram(tg.token, tg.chat, coverOf(m), text); } catch (e) { err += `telegram: ${e}`; }
     if (d || t) report.anime.sent++;
     await SB.from("notification_log").insert({ release_event_id: ev.id, sent_to_discord: d, sent_to_telegram: t, sent_push: false, status: d || t ? "sent" : "failed", error: err || null, sent_at: new Date().toISOString() });
     await new Promise((r) => setTimeout(r, 400));
@@ -319,20 +332,23 @@ Deno.serve(async (req) => {
   let posted = 0;
   for (const c of dry ? [] : chapters) {
     if (posted >= MAX_MANGA_POSTS) break;
-    const m = c.media, kind = kindOf(m);
+    const m = c.media;
     const wid = await workId(m);
     if (!wid) continue;
+    // An old chapter uploaded again is not news.
+    const { data: latest } = await SB.from("release_events").select("number").eq("work_id", wid).eq("content_type", "chapter").order("number", { ascending: false }).limit(1).maybeSingle();
+    if (latest && Number(latest.number) >= c.chapter) continue;
     const { data: ev, error } = await SB.from("release_events")
       .insert({ work_id: wid, content_type: "chapter", number: c.chapter, release_identifier: `manga:${m.idMal}:ch:${c.chapter}`, source: "mangadex", detected_at: new Date().toISOString() })
       .select("id").single();
     if (error) continue;
     report.manga.new++;
+    if ((m.popularity || 0) < MIN_CHAPTER_POPULARITY) continue;
     posted++;
-    const link = `${SITE}/discover/manga/${m.idMal}`;
-    const line = `الفصل ${fmtNum(c.chapter)} متاح الآن`;
+    const text = buildChapterPost({ title: titleOf(m), chapter: c.chapter, name: c.name, malId: m.idMal }, SITE);
     let d = false, t = false, err = "";
-    try { d = await postDiscord(hooks.manga, { title: titleOf(m), url: link, color: (COLORS as any)[kind], description: `${line} • ${KIND_AR[kind]}`, image: { url: m.coverImage?.extraLarge || m.coverImage?.large }, footer: { text: `My Zord • ${KIND_AR[kind]}` }, timestamp: c.at || new Date().toISOString() }); } catch (e) { err += `discord: ${e} `; }
-    try { t = await postTelegram(tg.token, tg.chat, m.coverImage?.extraLarge || m.coverImage?.large, tgCaption(kind, titleOf(m), line, link)); } catch (e) { err += `telegram: ${e}`; }
+    try { d = await postDiscord(hooks.manga, embed(text, coverOf(m))); } catch (e) { err += `discord: ${e} `; }
+    try { t = await postTelegram(tg.token, tg.chat, coverOf(m), text); } catch (e) { err += `telegram: ${e}`; }
     if (d || t) report.manga.sent++;
     await SB.from("notification_log").insert({ release_event_id: ev.id, sent_to_discord: d, sent_to_telegram: t, sent_push: false, status: d || t ? "sent" : "failed", error: err || null, sent_at: new Date().toISOString() });
     await new Promise((r) => setTimeout(r, 400));
@@ -349,12 +365,14 @@ Deno.serve(async (req) => {
     // Claim the URL first so a parallel run can never post it twice
     const { error } = await SB.from("news_posts").insert({ url: a.source_url, posted: false });
     if (error) continue;
-    const summary = String(a.summary || "").slice(0, 600);
-    const cat = a.category ? ` • ${a.category}` : "";
-    const caption = `📰 <b>خبر${esc(cat)}</b>\n\n<b>${esc(a.headline)}</b>\n\n${esc(summary)}\n\n${a.work?.malId ? `<a href="${SITE}/discover/${a.work.type}/${a.work.malId}">${esc(a.work.title)}</a> • ` : ""}<a href="${esc(a.source_url)}">${esc(a.source_name || "المصدر")}</a>\n\n#خبر #MyZord`;
-    const ok = await postTelegram(tg.token, tg.chat, a.image_url, caption);
-    if (ok) { try { await postDiscord(hooks.notify, { title: a.headline, url: a.work?.malId ? `${SITE}/discover/${a.work.type}/${a.work.malId}` : a.source_url, color: COLORS.notify, description: summary, image: { url: a.image_url }, footer: { text: `My Zord • ${a.category}` } }); } catch { /* ignore */ } }
-    if (ok) forWhatsApp.push({ kind: "news", text: buildNewsPost(a, SITE), image_url: await newsImage(a), priority: newsPriority(a) });
+    let ok = false;
+    if (isEnglish(a)) {
+      const text = buildNewsPost(a, SITE), image = await newsImage(a);
+      const t = await postTelegram(tg.token, tg.chat, image, text);
+      const d = await postDiscord(hooks.notify, embed(text, image));
+      ok = t || d;
+      if (ok) forWhatsApp.push({ kind: "news", slug: newsKey(a), text, image_url: image, priority: newsPriority(a) });
+    }
     await SB.from("news_posts").update({ posted: ok, posted_at: new Date().toISOString() }).eq("url", a.source_url);
     if (ok) report.news.sent++;
     await new Promise((r) => setTimeout(r, 400));
@@ -364,6 +382,7 @@ Deno.serve(async (req) => {
     report.news.whatsapp_queued = wa.queued;
     report.news.whatsapp_linked = wa.linked;
   }
+  if (!dry) console.log("releases", JSON.stringify({ anime: report.anime, manga: report.manga }));
   if (!dry) console.log("news", JSON.stringify(report.news));
   return json(report);
 });

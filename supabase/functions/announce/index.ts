@@ -2,13 +2,13 @@
 // (Discord "My Zord Notifier", the single Telegram "My Zord" channel, and the
 // WhatsApp Channel).
 // POST { kind: 'update'|'news'|'problem'|'fixed', title, lines: string[],
-//        image_url?: string (https, attached as the WhatsApp post's poster/
-//        cover image; the branded picture of its kind when left out), spoiler?: boolean (adds a spoiler warning line before
-//        the details in the WhatsApp caption), channels?: string[] (any of
+//        image_url?: string (https; the branded picture of its kind when left
+//        out), spoiler?: boolean (adds a spoiler warning), channels?: string[] (any of
 //        'telegram', 'discord', 'whatsapp'; all of them when left out) }
 // Only signed-in admins (admin / super_admin / owner) may post, not moderators.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
-import { announcementImage, buildAnnouncementPost } from "./whatsappFormat.js";
+import { toEnglish } from "./english.js";
+import { announcementImage, buildAnnouncementPost, toDiscord, toTelegram } from "./whatsappFormat.js";
 
 const CORS = {
   "Access-Control-Allow-Origin": "*",
@@ -22,12 +22,7 @@ const SITE = Deno.env.get("SITE_URL") || "https://lordzsx.github.io";
 const db = (path: string, init: RequestInit = {}) =>
   fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.headers || {}) } });
 
-const KINDS: Record<string, { label: string; color: number; icon: string; tag: string }> = {
-  update:  { label: "تحديث جديد", color: 0xdc2626, icon: "📢", tag: "تحديث" },
-  news:    { label: "خبر", color: 0x7c3aed, icon: "📰", tag: "خبر" },
-  problem: { label: "تنبيه: مشكلة", color: 0xf59e0b, icon: "⚠️", tag: "تنبيه" },
-  fixed:   { label: "تم الإصلاح", color: 0x22c55e, icon: "✅", tag: "إصلاح" },
-};
+const COLORS: Record<string, number> = { update: 0xff2a22, news: 0xff2a22, problem: 0xffb300, fixed: 0x22c55e };
 
 async function secrets() {
   const r = await db("app_secrets?select=name,value");
@@ -38,6 +33,7 @@ async function secrets() {
     tgToken: Deno.env.get("TELEGRAM_BOT_TOKEN") || m.telegram_bot_token || "",
     // One Telegram channel for everything: "My Zord" (the former manga channel).
     tgChat: Deno.env.get("TELEGRAM_CHAT_ID") || m.telegram_chat_id || m.telegram_manga_chat_id || "",
+    gemini: Deno.env.get("GEMINI_API_KEY") || m.gemini_api_key || "",
     cron: Deno.env.get("CRON_SECRET") || m.cron_secret || "",
   };
 }
@@ -55,8 +51,6 @@ async function callerIsAdmin(auth: string | null) {
   return pr.role === "admin" && (!pr.admin_role || pr.admin_role === "user") ? user : null;
 }
 
-const esc = (s: string) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -64,7 +58,7 @@ Deno.serve(async (req) => {
   if (!admin) return json({ error: "forbidden" }, 403);
   let body: any;
   try { body = JSON.parse((await req.text()).slice(0, 8000)); } catch { return json({ error: "bad_json" }, 400); }
-  const kind = KINDS[body?.kind] ? body.kind : "news";
+  const kind = COLORS[body?.kind] ? body.kind : "news";
   const title = String(body?.title || "").trim().slice(0, 180);
   const lines = (Array.isArray(body?.lines) ? body.lines : []).map((l: unknown) => String(l).trim()).filter(Boolean).slice(0, 15).map((l: string) => l.slice(0, 300));
   if (!title) return json({ error: "title_required" }, 400);
@@ -75,34 +69,36 @@ Deno.serve(async (req) => {
   const wanted = (id: string) => !Array.isArray(body?.channels) || body.channels.includes(id);
 
   const s = await secrets();
-  const K = KINDS[kind];
-  const head = `${K.label} • ${title}`;
-  const text = lines.map((l: string) => `• ${l}`).join("\n");
+  const image = imageUrl || announcementImage(kind, SITE);
+  // The channels are in English; an announcement written in Arabic is translated.
+  const text = await toEnglish(buildAnnouncementPost({ kind, title, lines, spoiler }, SITE), s.gemini);
 
   let discord = false, telegram = false, whatsapp = false;
   if (s.discord && wanted("discord")) {
     const r = await fetch(s.discord, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      username: "My Zord", avatar_url: `${SITE}/icon-512-v2.png`,
-      embeds: [{ title: head, url: SITE, color: K.color, description: text || undefined, thumbnail: { url: `${SITE}/icon-512-v2.png` }, footer: { text: "My Zord • القناة الرسمية" }, timestamp: new Date().toISOString() }],
-    }) });
-    discord = r.ok;
+      username: "My Zord", avatar_url: `${SITE}/icon-512-v3.png`,
+      embeds: [{ ...toDiscord(text, SITE), color: COLORS[kind], image: { url: image }, timestamp: new Date().toISOString() }],
+    }) }).catch(() => null);
+    discord = !!r?.ok;
   }
   if (s.tgToken && s.tgChat && wanted("telegram")) {
-    const r = await fetch(`https://api.telegram.org/bot${s.tgToken}/sendMessage`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({
-      chat_id: s.tgChat, parse_mode: "HTML", disable_web_page_preview: true,
-      text: `${K.icon} <b>${esc(K.label)}</b>\n\n<b>${esc(title)}</b>${text ? `\n\n${esc(text)}` : ""}\n\n<a href="${SITE}">افتح My Zord</a>\n\n#${K.tag} #MyZord`,
-    }) });
-    telegram = r.ok;
+    const { html, buttons } = toTelegram(text, SITE);
+    const send = (method: string, content: Record<string, unknown>) => fetch(`https://api.telegram.org/bot${s.tgToken}/${method}`, {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ chat_id: s.tgChat, parse_mode: "HTML", reply_markup: buttons, ...content }),
+    }).then((r) => r.ok, () => false);
+    // A caption holds 1024 characters; a longer announcement goes without the picture.
+    telegram = (html.length <= 1000 && await send("sendPhoto", { photo: image, caption: html }))
+      || await send("sendMessage", { text: html, link_preview_options: { is_disabled: true } });
   }
   if (wanted("whatsapp")) {
     // Queued: the `whatsapp` function posts it within a minute or two. It
     // queues nothing while no number is linked.
     const r = await fetch(`${URL_}/functions/v1/whatsapp`, { method: "POST", headers: { "Content-Type": "application/json", "x-cron-secret": s.cron }, body: JSON.stringify({
       action: "enqueue",
-      posts: [{ kind: "announcement", text: buildAnnouncementPost({ kind, title, lines, spoiler }, SITE), image_url: imageUrl || announcementImage(kind, SITE) }],
+      posts: [{ kind: "announcement", text, image_url: image }],
     }) }).catch(() => null);
     whatsapp = !!r?.ok && (await r.json()).queued > 0;
   }
-  await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: head.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
+  await db("audit_log", { method: "POST", body: JSON.stringify({ user_id: admin.id, actor_user_id: admin.id, actor_email: admin.email, action: "announce", target_type: "channels", target_label: `${kind}: ${title}`.slice(0, 120), result: discord || telegram || whatsapp ? "success" : "failed", source: "announce", severity: kind === "problem" ? "warning" : "info" }) }).catch(() => {});
   return json({ ok: discord || telegram || whatsapp, discord, telegram, whatsapp });
 });

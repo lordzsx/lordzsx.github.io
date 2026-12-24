@@ -1,7 +1,8 @@
 /**
- * WhatsApp channel posts, in the style of the big anime news channels:
- * picture on top, one punchy bold headline with its emoji, a short paragraph,
- * then the links and hashtags.
+ * Posts for our channels: WhatsApp, Telegram and Discord. They are in English
+ * and read in one glance: a bold headline, one sentence, one link. The picture
+ * says the rest. Each post is written once, in WhatsApp's own formatting, and
+ * toTelegram / toDiscord turn that text into theirs.
  *
  * The edge functions cannot import from src/, so supabase/functions/announce
  * and supabase/functions/release-notifier each hold an exact copy of this
@@ -12,50 +13,46 @@ const SITE = 'https://lordzsx.github.io';
 // The first match wins, so the more specific subjects come first.
 // Each has the emoji for the caption and the label printed on the picture.
 const NEWS_TOPICS = [
-  [/تأجيل|تؤجل|يتأجل|إيقاف|اعتذار|يعتذر|إلغاء/, '⚠️', 'تنويه'],
-  [/وفاة|رحيل/, '🕊️', 'رحيل'],
-  [/نهايتها|نهايته|انتهاء|ختام|الفصل الأخير|الحلقة الأخيرة/, '💔', 'نهاية'],
-  [/جائزة|جوائز|شباك التذاكر|مبيعات|مليون/, '🏆', 'إنجاز'],
-  [/موسم (ثان|ثالث|رابع|خامس|جديد)|جزء جديد|اقتباس|تحويل|مشروع أنمي|أنمي جديد|إنتاج/, '🚨', 'إعلان رسمي'],
-  [/عرض (دعائي|ترويجي|تشويقي)|عرضاً (دعائي|ترويجي|تشويقي)|العرض (الدعائي|الترويجي|التشويقي)|عرضاً جديداً|العرض الرئيسي|عرضه الترويجي|إعلان رسمي|الفيديو|تريلر/, '🎬', 'عرض جديد'],
-  [/موعد|مواعيد|تاريخ عرض|ابتداءً من|ينطلق|انطلاق/, '📅', 'موعد العرض'],
-  [/أغاني|أغنية|شارة|شارات|موسيقى/, '🎵', 'موسيقى'],
-  [/طاقم|ممثل|مؤدي/, '🎙️', 'طاقم العمل'],
-  [/ملصق|بوستر|صورة رسمية|تصميم/, '🖼️', 'صورة جديدة'],
-  [/مانغا|مانجا|مانهوا|مانها|ويبتون|رواية/, '📖', 'مانغا'],
+  [/\b(delay(ed|s)?|postponed?|hiatus|cancel(l?ed|s)?|suspend(s|ed)?|apologi[sz]es?|ceases?)\b/i, '⚠️', 'Heads up'],
+  [/\b(dies|passed away|passes away|death of|obituary)\b/i, '🕊️', 'In memory'],
+  [/\b(ends|to end|final (chapter|episode|volume|arc))\b/i, '💔', 'The end'],
+  [/\b(awards?|box office|million|billion|record|copies)\b/i, '🏆', 'Milestone'],
+  [/\b(trailer|teaser|promo|pv|video)\b/i, '🎬', 'New trailer'],
+  [/\b(broadcast|release|premiere|air|airing|the) dates?\b/i, '📅', 'Release date'],
+  [/\b((new|\d(st|nd|rd|th)|second|third|fourth|fifth|final) season|season \d|sequel|adaptation|(anime|manga) announced|announce[sd]?|announcing|green ?lit|spin-?off|gets? .*anime|new anime)\b/i, '🚨', 'Announced'],
+  [/\b(premieres?|debuts?|starts?|stream(s|ing)?)\b/i, '📅', 'Release date'],
+  [/\b(theme songs?|opening|soundtrack|music|songs?)\b/i, '🎵', 'Music'],
+  [/\b(casts?|voice actors?|staff|director)\b/i, '🎙️', 'Cast'],
+  [/\b(visual|poster|illustration|artwork|image)\b/i, '🖼️', 'New visual'],
+  [/\b(manga|manhwa|manhua|webtoon|novel)\b/i, '📖', 'Manga'],
 ];
 
 const ANNOUNCEMENTS = {
-  update: { icon: '🚀', label: 'تحديث جديد في My Zord', bullet: '✨', tag: '#تحديث' },
-  news: { icon: '📰', label: '', bullet: '🔹', tag: '#خبر' },
-  problem: { icon: '⚠️', label: 'تنبيه من My Zord', bullet: '🔸', tag: '#تنبيه' },
-  fixed: { icon: '✅', label: 'تم الإصلاح', bullet: '☑️', tag: '#إصلاح' },
+  update: { icon: '🚀', label: 'New update' },
+  news: { icon: '📣', label: '' },
+  problem: { icon: '⚠️', label: 'Known issue' },
+  fixed: { icon: '✅', label: 'Fixed' },
 };
 
-const FOLLOW = '> تابع القناة وفعّل 🔔 ليصلك كل جديد';
+const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+export const hasArabic = (value) => /[\u0600-\u06FF]/.test(String(value ?? ''));
 
 // Characters WhatsApp reads as formatting would break the bold headline.
-const clean = (value) => String(value ?? '').replace(/[*_~`]/g, ' ').replace(/\s+/g, ' ').trim();
+export const clean = (value) => String(value ?? '').replace(/[*_~`]/g, ' ').replace(/\s+/g, ' ').trim();
 
-function shorten(value, max) {
+export function shorten(value, max) {
   const text = clean(value);
   if (text.length <= max) return text;
-  const cut = text.slice(0, max);
-  const sentence = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('؟ '), cut.lastIndexOf('! '));
-  if (sentence > max * 0.5) return cut.slice(0, sentence + 1);
-  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max * 0.5)).replace(/[،,:؛.\s]+$/, '')}…`;
+  const cut = text.slice(0, max - 1);
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), max * 0.5)).replace(/[\s,:;.\-–]+$/, '')}…`;
 }
 
-function workTag(title) {
-  const tag = clean(title).replace(/['’]/g, '').replace(/[^\p{L}\p{N}]+/gu, '_').replace(/^_+|_+$/g, '');
-  return tag && tag.length <= 32 && !/^\d+$/.test(tag) ? `#${tag}` : '';
-}
-
-const join = (blocks) => blocks.filter(Boolean).join('\n\n');
+export const join = (blocks) => blocks.filter(Boolean).join('\n\n');
 
 /** 3 = big news, 1 = small. Only the most important news reaches WhatsApp. */
 export function newsPriority(article = {}) {
-  const { icon } = newsTopic(article.headline, article.category);
+  const { icon } = newsTopic(article.headline_en, article.category);
   if (icon === '🚨') return 3;
   return ['⚠️', '🕊️', '💔', '🏆', '🎬', '📅'].includes(icon) ? 2 : 1;
 }
@@ -63,7 +60,35 @@ export function newsPriority(article = {}) {
 export function newsTopic(headline, category = '') {
   const hit = NEWS_TOPICS.find(([pattern]) => pattern.test(String(headline || '')));
   if (hit) return { icon: hit[1], label: hit[2] };
-  return category === 'مانغا' ? { icon: '📖', label: 'مانغا' } : { icon: '📰', label: 'أخبار الأنمي' };
+  return category === 'مانغا' ? { icon: '📖', label: 'Manga' } : { icon: '📰', label: 'Anime news' };
+}
+
+/**
+ * Several sites report the same announcement in different words. Posts with
+ * the same key are the same news, and only the first one is kept.
+ */
+export function newsKey(article = {}) {
+  const { icon } = newsTopic(article.headline_en, article.category);
+  return article.work?.malId && ['🚨', '💔', '📅'].includes(icon) ? `news-${article.work.malId}-${icon === '🚨' ? 'new' : icon === '💔' ? 'end' : 'date'}` : null;
+}
+
+/** An article reaches the channels only if its English text really is English. */
+export const isEnglish = (article = {}) => !!article.headline_en && !hasArabic(article.headline_en);
+
+/** The one sentence under the headline. */
+function newsLine(article) {
+  const summary = clean(article.summary_en);
+  if (!summary || hasArabic(summary)) return '';
+  // Our own AniList articles repeat the headline: only the date and studio are new.
+  if (article.source_name === 'AniList') {
+    const [, year, month] = /Expected: (\d{4})(?:\/(\d{1,2}))?/.exec(summary) || [];
+    const studio = /Studio: (.+?)\.?$/.exec(summary)?.[1];
+    const when = year ? `Coming ${month ? `${MONTHS[month - 1]} ` : 'in '}${year}` : '';
+    if (when) return `${when}${studio ? `, made by ${studio}` : ''}.`;
+    return studio ? `Made by ${studio}.` : '';
+  }
+  const first = /^.{40,}?[.!?](?=\s+["'A-Z]|$)/.exec(summary)?.[0] || summary;
+  return shorten(first, 180);
 }
 
 /**
@@ -93,21 +118,15 @@ export const announcementImage = (kind, site = SITE) => `${site}/brand/whatsapp-
 /** Caption for one Zord News article. */
 export function buildNewsPost(article = {}, site = SITE) {
   const { work, trailer } = article;
-  const category = clean(article.category);
-  const topic = newsTopic(article.headline, category);
-  const links = [
-    trailer?.site === 'youtube' && trailer.id ? `🎬 العرض: https://youtu.be/${trailer.id}` : '',
-    work?.malId ? `📲 صفحة العمل: ${site}/discover/${work.type}/${work.malId}` : '',
-    // Without a work page of ours, the source is the only link to read more.
-    article.source_name ? `📌 المصدر: ${clean(article.source_name)}${work?.malId || !article.source_url ? '' : `\n${article.source_url}`}` : '',
-  ].filter(Boolean);
-  const tags = [workTag(work?.title), category ? `#${category.replace(/\s+/g, '_')}` : '', '#MyZord'].filter(Boolean);
+  const { icon } = newsTopic(article.headline_en, article.category);
+  const page = work?.malId ? `${site}/discover/${work.type}/${work.malId}` : article.source_url;
   return join([
-    `${topic.icon} *${topic.label}*\n*${clean(article.headline)}*`,
-    shorten(article.summary, 300),
-    links.join('\n'),
-    FOLLOW,
-    tags.join(' '),
+    `${icon} *${shorten(article.headline_en, 120)}*`,
+    newsLine(article),
+    [
+      trailer?.site === 'youtube' && trailer.id ? `▶️ https://youtu.be/${trailer.id}` : '',
+      page ? `🔗 ${page}` : '',
+    ].filter(Boolean).join('\n'),
   ]);
 }
 
@@ -117,12 +136,69 @@ export function buildAnnouncementPost({ kind = 'news', title = '', lines = [], s
   // Written by an admin: kept as typed, so links and deliberate formatting survive.
   const points = lines.map((line) => String(line ?? '').trim()).filter(Boolean);
   return join([
-    meta.label ? `${meta.icon} *${meta.label}*\n*${clean(title)}*` : `${meta.icon} *${clean(title)}*`,
-    spoiler ? '🚫 *تحذير: يحتوي على حرق للأحداث*' : '',
+    `${meta.icon} *${meta.label ? `${meta.label}: ` : ''}${clean(title)}*`,
+    spoiler ? '🚫 *Spoilers ahead*' : '',
     // A single line reads as a paragraph, several as a list.
-    points.length === 1 ? points[0] : points.map((point) => `${meta.bullet} ${point}`).join('\n'),
-    `📲 ${site}`,
-    FOLLOW,
-    `${meta.tag} #MyZord`,
+    points.length === 1 ? points[0] : points.map((point) => `• ${point}`).join('\n'),
+    `🔗 ${site}`,
   ]);
+}
+
+const dayName = (seconds) => {
+  const d = new Date(seconds * 1000);
+  return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
+};
+
+/** A new episode, with the date of the next one. */
+export function buildEpisodePost({ title, episode, total, nextAt, malId }, site = SITE) {
+  const last = total && episode >= total;
+  return join([
+    `📺 *${shorten(title, 100)}*`,
+    [last ? `Episode ${episode} is out, and it is the last one.` : `Episode ${episode}${total ? ` of ${total}` : ''} is out.`, !last && nextAt ? `Next one: ${dayName(nextAt)}.` : ''].filter(Boolean).join(' '),
+    `🔗 ${site}/discover/anime/${malId}?ep=${episode}`,
+  ]);
+}
+
+/** A new chapter. Its own title is shown when it has one. */
+export function buildChapterPost({ title, chapter, name, malId }, site = SITE) {
+  return join([
+    `📖 *${shorten(title, 100)}*`,
+    `Chapter ${chapter} is out${clean(name) ? `: ${shorten(name, 80)}` : ''}.`,
+    `🔗 ${site}/discover/manga/${malId}?chapter=${chapter}`,
+  ]);
+}
+
+// ── the same post on Telegram and Discord ──
+const LINK = /^(🔗|▶️) (https:\/\/\S+)$/;
+const linkLabel = (icon, url, site) => (icon === '▶️' ? 'Watch the trailer' : url.startsWith(site) ? 'Open in My Zord' : 'Read more');
+
+/** Text without its link lines, and those links on their own. */
+function splitLinks(text, site) {
+  const links = [];
+  const body = String(text).split('\n').filter((line) => {
+    const [, icon, url] = LINK.exec(line) || [];
+    if (url) links.push({ text: linkLabel(icon, url, site), url });
+    return !url;
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { body, links };
+}
+
+/** HTML, and the links as buttons under the post. */
+export function toTelegram(text, site = SITE) {
+  const { body, links } = splitLinks(text, site);
+  const html = body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  return { html, buttons: links.length ? { inline_keyboard: [links] } : undefined };
+}
+
+/** An embed: the headline is its title and opens the main link. */
+export function toDiscord(text, site = SITE) {
+  const { body, links } = splitLinks(text, site);
+  const [headline, ...rest] = body.split('\n');
+  const main = links.find((l) => l.text !== 'Watch the trailer') || links[0];
+  const others = links.filter((l) => l !== main).map((l) => `[${l.text}](${l.url})`);
+  return {
+    title: headline.replace(/\*/g, '').slice(0, 256),
+    ...(main ? { url: main.url } : {}),
+    description: join([rest.join('\n').trim().replace(/\*([^*\n]+)\*/g, '**$1**'), others.join('\n')]).slice(0, 4000) || undefined,
+  };
 }

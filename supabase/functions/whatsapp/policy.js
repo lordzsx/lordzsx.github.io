@@ -7,25 +7,29 @@ export const ANNOUNCEMENT_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 export const MAX_ATTEMPTS = 3;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** Lists, farewells and the like, written by scripts/whatsapp/specials.mjs. */
+export const SPECIAL_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+
 /**
- * What to send now: every waiting announcement, then at most one news post an
+ * What to send now: every waiting announcement, then at most one other post an
  * hour and ten a day. A slow, steady rhythm is what keeps the number safe.
- * Among waiting news the most important goes first, then the newest.
+ * Among the others the most important goes first, then the newest.
  */
-export function choosePosts(waiting, newsSentAt = [], now = Date.now()) {
-  const usable = waiting.filter((p) => !p.sent_at && (p.attempts || 0) < MAX_ATTEMPTS);
+export function choosePosts(waiting, othersSentAt = [], now = Date.now()) {
+  const usable = waiting.filter((p) => !p.sent_at && (p.attempts || 0) < MAX_ATTEMPTS
+    && !(p.expires_at && Date.parse(p.expires_at) <= now));
   const age = (p) => now - Date.parse(p.created_at);
   const announcements = usable
     .filter((p) => p.kind === 'announcement' && age(p) < ANNOUNCEMENT_MAX_AGE_MS)
     .sort((a, b) => Date.parse(a.created_at) - Date.parse(b.created_at))
     .slice(0, 3);
-  const sent = newsSentAt.map((t) => now - Date.parse(t)).filter((ms) => ms < DAY_MS);
-  const newsAllowed = sent.length < NEWS_PER_DAY && !sent.some((ms) => ms < NEWS_GAP_MS);
-  const news = !newsAllowed ? [] : usable
-    .filter((p) => p.kind === 'news' && age(p) < NEWS_MAX_AGE_MS)
+  const sent = othersSentAt.map((t) => now - Date.parse(t)).filter((ms) => ms < DAY_MS);
+  const allowed = sent.length < NEWS_PER_DAY && !sent.some((ms) => ms < NEWS_GAP_MS);
+  const others = !allowed ? [] : usable
+    .filter((p) => (p.kind === 'news' && age(p) < NEWS_MAX_AGE_MS) || (p.kind === 'special' && age(p) < SPECIAL_MAX_AGE_MS))
     .sort((a, b) => (b.priority - a.priority) || (Date.parse(b.created_at) - Date.parse(a.created_at)))
     .slice(0, 1);
-  return [...announcements, ...news];
+  return [...announcements, ...others];
 }
 
 /** Digits only, with the country code. Accepts +, 00, spaces and Arabic digits. */

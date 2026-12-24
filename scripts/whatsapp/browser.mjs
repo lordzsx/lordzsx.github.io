@@ -24,3 +24,11 @@ export async function openCamera() {
 export async function dataUrl(file, mime) {
   return `data:${mime};base64,${(await readFile(file)).toString('base64')}`;
 }
+
+/** Fetches a picture and returns it as a data: URL. */
+export async function download(url) {
+  const r = await fetch(url, { headers: { 'User-Agent': 'Mozilla/5.0 (compatible; MyZord news)' }, signal: AbortSignal.timeout(20000) });
+  const type = /^image\/[\w.+-]+/.exec(r.headers.get('content-type') || '')?.[0];
+  if (!r.ok || !type) throw new Error(`picture ${r.status}`);
+  return `data:${type};base64,${Buffer.from(await r.arrayBuffer()).toString('base64')}`;
+}
