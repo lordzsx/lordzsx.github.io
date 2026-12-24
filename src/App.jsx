@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { BrowserRouter as Router, Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -16,6 +16,7 @@ import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
 import Layout from './components/Layout';
+import PageTurnRouter from './components/PageTurnRouter';
 import ScrollMemory from './components/ScrollMemory';
 import WelcomeVideo from './components/WelcomeVideo';
 import { APP_VERSION as CURRENT_VERSION } from './lib/releaseNotes';
@@ -517,7 +518,7 @@ function App() {
       <QueryClientProvider client={queryClientInstance}>
         <MotionConfig reducedMotion={appearance.motion ? "user" : "always"}>
         {/* Router always mounted so pages load in background */}
-        <Router>
+        <PageTurnRouter>
           <ScrollMemory />
           <RouteWatcher onChange={handleRouteChange} />
           <DesktopShortcuts />
@@ -532,7 +533,7 @@ function App() {
             <SelectionGestures />
             <FranchiseAskHost />
           </div>
-        </Router>
+        </PageTurnRouter>
 
         {/* PIN lock after splash */}
         {!pinUnlocked && isPinEnabled() && (

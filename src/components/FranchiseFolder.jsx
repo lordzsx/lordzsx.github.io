@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { memo, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -211,8 +212,8 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
               initial={{ y: '100%' }}
               animate={{ y: 0 }}
               exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 30, stiffness: 280 }}
-              className="relative w-full max-w-3xl max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border/40 pb-nav-safe"
+              transition={sheetTransition}
+              className="zord-sheet zord-sheet-wide relative w-full max-w-3xl max-h-[88vh] overflow-y-auto overscroll-contain rounded-t-3xl border-t border-border/40 pb-nav-safe"
               style={{ background: '#0a0a0a' }}
             >
               {/* Header */}

@@ -1,7 +1,8 @@
+import PageHead from '@/components/PageHead';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Volume from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
-import { Zap, RefreshCw } from 'lucide-react';
+import { RefreshCw } from 'lucide-react';
 import { getBestImage } from '../lib/imageUtils';
 import { prefetchDetail } from '../lib/prefetch';
 import { typeLabelAr } from '../lib/workKind';
@@ -93,23 +94,19 @@ export default function ChronoDrop() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      {/* Header */}
-      <div className="sticky top-header-safe z-30 px-4 pt-4 pb-3 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.98)' }}>
-        <div className="flex items-center justify-between mb-3">
-          <div>
-            <h2 className="text-lg font-black text-foreground flex items-center gap-2">
-              <Zap size={18} className="text-neon" /> Chrono Drop
-              <span className="flex items-center gap-1 text-[9px] font-black px-2 py-0.5 rounded-full bg-red-500/15 text-red-400">
-                <span className="w-1.5 h-1.5 rounded-full bg-red-500 animate-pulse" /> {t('chrono.live')}
-              </span>
-            </h2>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{t('chrono.subtitle')}</p>
-          </div>
-          <button onClick={() => fetchPage(1, tab, true)} aria-label={t('chrono.refresh')} className="w-9 h-9 rounded-xl bg-muted/30 border border-border/40 flex items-center justify-center">
-            <RefreshCw size={15} className={loading ? 'animate-spin text-neon' : 'text-muted-foreground'} />
-          </button>
-        </div>
-        <div className="flex rounded-2xl p-1 bg-muted/25 border border-border/40">
+      <div className="px-4 pt-4 max-w-3xl lg:max-w-5xl mx-auto">
+        <PageHead
+          title="Chrono Drop"
+          note={t('chrono.subtitle')}
+          side={(
+            <button type="button" onClick={() => fetchPage(1, tab, true)} aria-label={t('chrono.refresh')} className="page-icon">
+              <RefreshCw size={17} className={loading ? 'animate-spin text-neon' : ''} />
+            </button>
+          )}
+        />
+      </div>
+      <div className="sticky top-header-safe z-30 px-4 py-2 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.98)' }}>
+        <div className="mx-auto flex max-w-3xl rounded-2xl p-1 bg-muted/25 border border-border/40 lg:max-w-5xl">
           {[['anime', t('chrono.tab.anime')], ['manga', t('chrono.tab.manga')]].map(([tabKey, l]) => (
             <button key={tabKey} onClick={() => setTab(tabKey)}
               className={`flex-1 h-9 rounded-xl text-xs font-black transition-all ${tab === tabKey ? 'bg-neon text-primary-foreground' : 'text-muted-foreground'}`}>
@@ -128,7 +125,7 @@ export default function ChronoDrop() {
 
         {groups.map(g => (
           <section key={g.key} className="mb-5">
-            <div className="flex items-center gap-2 mb-2.5 sticky z-20 py-1" style={{ top: 'calc(var(--header-offset) + 118px)' }}>
+            <div className="flex items-center gap-2 mb-2.5 sticky z-20 py-1" style={{ top: 'calc(var(--header-offset) + 62px)' }}>
               <span className={`w-2 h-2 rounded-full ${g.key === 'upcoming' ? 'bg-amber-400' : 'bg-neon'}`} />
               <h3 className="text-sm font-black text-foreground">{g.label}</h3>
               <span className="text-[10px] text-muted-foreground">{g.items.length}</span>

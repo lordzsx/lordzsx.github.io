@@ -9,6 +9,9 @@ import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 
+/** Rows that answer a question about time say so on their cards. */
+export const SECTION_CONTEXT = { airing: 'airing', upcoming: 'upcoming', gems: 'browse', recommended: 'browse' };
+
 const TTL = 5 * 60 * 1000;
 
 /**
@@ -16,7 +19,7 @@ const TTL = 5 * 60 * 1000;
  * Cached items render on the very first frame, then refresh silently; a failed
  * refresh keeps whatever is already on screen.
  */
-export default function DiscoverSection({ mode, emoji, title, subtitle, type, fetchOpts }) {
+export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts }) {
   const navigate = useNavigate();
   const { t, dir } = useLang();
   const optsKey = JSON.stringify(fetchOpts || {});
@@ -74,7 +77,7 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
       <HScrollRow>
         {visible.map((it, i) => (
           <div key={`${it.mal_id || it._anilist_id || i}`} className={ROW_ITEM}>
-            <WorkPoster item={it} section={navType} index={i} />
+            <WorkPoster item={it} section={navType} index={i} context={SECTION_CONTEXT[mode]} rank={mode === 'trending' ? i + 1 : undefined} />
           </div>
         ))}
       </HScrollRow>
@@ -84,7 +87,6 @@ export default function DiscoverSection({ mode, emoji, title, subtitle, type, fe
   return (
     <section ref={sectionRef} className="mb-6" dir={dir}>
       <SectionHeader
-        emoji={emoji}
         title={title}
         subtitle={subtitle}
         onViewAll={() => navigate(`/discover/section/${mode}${type ? `?type=${type}` : ''}`)}

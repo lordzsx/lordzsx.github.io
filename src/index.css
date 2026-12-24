@@ -94,8 +94,10 @@
     @apply border-border outline-ring/50;
   }
 
+  /* Until the app sets html[dir] from the chosen language. */
+  html:not([dir]) { direction: rtl; }
+
   html {
-    direction: rtl;
     overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
   }
@@ -253,15 +255,6 @@
   100% { transform: translateX(100%); }
 }
 
-/* Hero autoplay progress on the active dot (pausable) */
-.hero-progress {
-  animation: zord-hero-progress 8s linear forwards;
-}
-@keyframes zord-hero-progress {
-  from { transform: scaleX(0); }
-  to { transform: scaleX(1); }
-}
-
 /* Hover-only affordances are hidden on touch-only screens. */
 @media (hover: none) {
   .zord-mouse-only { display: none !important; }
@@ -368,19 +361,6 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   animation: zord-page-in 0.16s cubic-bezier(0.22, 1, 0.36, 1) both;
   transform-origin: 50% 8%;
 }
-/* Main-tab swipes follow the physical order of the bottom bar, in RTL and LTR. */
-@keyframes zord-page-swipe-left {
-  from { opacity: .25; transform: translate3d(7%, 0, 0) scale(.992); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes zord-page-swipe-right {
-  from { opacity: .25; transform: translate3d(-7%, 0, 0) scale(.992); }
-  to { opacity: 1; transform: none; }
-}
-.page-swipe-left { animation: zord-page-swipe-left .22s cubic-bezier(.22,1,.36,1) both; }
-.page-swipe-right { animation: zord-page-swipe-right .22s cubic-bezier(.22,1,.36,1) both; }
-@media (prefers-reduced-motion: reduce) { .page-swipe-left, .page-swipe-right { animation: none; } }
-
 /* Launch screen. The splash component supplies the artwork; these rules keep
    it a real full-screen layer on every device instead of a flow element that
    can be scrolled away or leave the app visible behind it. */
@@ -515,7 +495,6 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   -webkit-backdrop-filter: blur(22px) saturate(155%);
   box-shadow: 0 8px 30px -22px rgba(0, 0, 0, 0.95);
   transition: box-shadow 180ms ease, background 180ms ease, border-color 180ms ease;
-  animation: zord-header-in 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .zord-header.is-scrolled {
   background: linear-gradient(180deg, rgba(12, 12, 14, 0.98), rgba(3, 3, 4, 0.97));
@@ -681,11 +660,6 @@ html.radius-round .rounded-2xl { border-radius: 1.4rem !important; }
   .zord-avatar { width: 36px; height: 36px; }
   .zord-wordmark { display: none; }
 }
-@keyframes zord-header-in {
-  from { opacity: 0; transform: translateY(-8px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-.reduce-motion .zord-header { animation: none; }
 .reduce-motion .zord-header-progress { transition: none; }
 
 

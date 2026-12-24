@@ -1,3 +1,4 @@
+import PageHead from '@/components/PageHead';
 import { searchAllNamesIncludingNonMal } from '../lib/anilistWork';
 import { VolumeSkeleton } from '@/components/media/Volume';
 import { searchKitsuPage } from '../lib/kitsu';
@@ -5,7 +6,7 @@ import { ListError } from '@/components/media/ListStates';
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, Loader2, X, Compass, ArrowUp } from 'lucide-react';
+import { Search, Loader2, X, ArrowUp } from 'lucide-react';
 import { filterItems, adultGenreIds, canViewAdult } from '../lib/contentFilter';
 import { WHITELIST_VISIBLE_GENRE_IDS } from '../lib/contentRules';
 import { matchesFilter } from '../lib/filterMatch';
@@ -514,15 +515,7 @@ export default function Discover() {
   return (
     <div className="page-x py-4 lg:py-6">
       {/* Hero header */}
-      <div className="relative overflow-hidden rounded-3xl border border-border/40 mb-4 p-4 lg:p-6"
-        style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgb(var(--neon-rgb) / 0.16) 0%, transparent 55%), hsl(var(--card))' }}>
-        <div className="flex items-center justify-between gap-3 mb-4">
-          <div className="min-w-0">
-            <h1 className="text-xl lg:text-2xl font-black text-foreground flex items-center gap-2">
-              <Compass size={20} className="text-neon flex-shrink-0" /> {t('discover.title')}
-            </h1>
-            <p className="text-[11px] text-muted-foreground mt-0.5">{t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })}</p>
-          </div>
+      <PageHead title={t('discover.title')} note={t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })} side={(
           <div className="flex bg-background/60 rounded-2xl p-1 border border-border/40 flex-shrink-0">
             {TYPES.map(ty => (
               <button
@@ -536,9 +529,7 @@ export default function Discover() {
               </button>
             ))}
           </div>
-        </div>
-
-        {/* Search + filters */}
+      )}>
         <form onSubmit={handleSearch} className="flex gap-2">
           <div className="flex-1 flex items-center gap-2 bg-background/70 rounded-2xl px-3.5 h-11 border border-border/50 focus-within:border-neon/50 transition-colors">
             <Search size={16} className="text-muted-foreground/60 flex-shrink-0" />
@@ -568,7 +559,7 @@ export default function Discover() {
           </p>
         )}
         <LibraryLegend className="mt-2 px-1" />
-      </div>
+      </PageHead>
 
       <div className="flex mb-3"><FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort="popularity" summary={filterSummary} className="w-full justify-center h-12 text-sm" /></div>
 
@@ -608,7 +599,7 @@ export default function Discover() {
           </div>
           <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
             {items.map((item, i) => (
-              <WorkPoster key={`${item.mal_id}-${i}`} item={item} index={i % 24} section={type} />
+              <WorkPoster key={`${item.mal_id}-${i}`} item={item} index={i % 24} section={type} context="browse" />
             ))}
           </div>
           {/* Infinite scroll trigger */}

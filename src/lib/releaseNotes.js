@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.33.0';
+export const APP_VERSION = '2.34.0';
 export const APP_RELEASE_DATE = '2026-12-24';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'صفحات تفتح فوراً، لون رئيسي من اختيارك، وصفحة إعدادات جديدة',
-  en: 'Pages that open instantly, any accent color you like, and a new Settings page',
+  ar: 'رف جديد للأعمال المميزة، وصفحات تُقلب، وبطاقات تناسب كل صفحة',
+  en: 'A new featured shelf, pages that turn, and cards made for the page they are on',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

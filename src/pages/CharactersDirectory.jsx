@@ -1,3 +1,5 @@
+import { sheetTransition } from '@/lib/motion';
+import PageHead from '@/components/PageHead';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Volume, { VolumeSkeleton } from '@/components/media/Volume';
 import { createPortal } from 'react-dom';
@@ -100,8 +102,8 @@ function FilterSheet({ open, onClose, sort, onSort, gender, onGender, onReset, c
           <button type="button" aria-label={t('charactersDirectory.close')}
             className="absolute inset-0 bg-black/70 backdrop-blur-sm" onClick={onClose} />
           <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 320 }}
-            className="relative z-10 flex max-h-[82vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-card shadow-2xl">
+            transition={sheetTransition}
+            className="zord-sheet relative z-10 flex max-h-[82vh] w-full flex-col overflow-hidden rounded-t-3xl border border-white/10 bg-card shadow-2xl">
             <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
               <button type="button" onClick={onReset}
                 className="text-[11px] font-bold text-muted-foreground">
@@ -316,20 +318,7 @@ export default function CharactersDirectory() {
 
   return (
     <div className="page-x py-4 lg:py-6" dir={dir}>
-      <div className="relative mb-4 overflow-hidden rounded-3xl border border-border/40 p-4 lg:p-6"
-        style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgb(var(--neon-rgb) / 0.17) 0%, transparent 55%), hsl(var(--card))' }}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-xl font-black text-foreground lg:text-2xl">
-              <Users size={20} className="flex-shrink-0 text-neon" /> {t('charactersDirectory.title')}
-            </h1>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('charactersDirectory.subtitle')}</p>
-          </div>
-          <span className="flex-shrink-0 rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[9.5px] font-black text-white/65">
-            {t('charactersDirectory.total', { n: total > 0 ? totalLabel : '…' })}
-          </span>
-        </div>
-
+      <PageHead title={t('charactersDirectory.title')} note={t('charactersDirectory.subtitle')} side={<span className="page-count">{t('charactersDirectory.total', { n: total > 0 ? totalLabel : '…' })}</span>}>
         <form onSubmit={(event) => {
           event.preventDefault();
           const next = new URLSearchParams(params);
@@ -371,11 +360,11 @@ export default function CharactersDirectory() {
             );
           })}
         </div>
-      </div>
+      </PageHead>
 
       <div className="mb-3 flex items-center gap-2">
         <button type="button" onClick={() => setFiltersOpen(true)} aria-label={t('charactersDirectory.filterAria')}
-          className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border text-xs font-bold transition-colors ${
+          className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border sm:flex-none sm:px-6 text-xs font-bold transition-colors ${
             activeFilters ? 'border-neon/40 bg-neon/10 text-neon' : 'border-border/40 bg-muted/20 text-muted-foreground'
           }`}>
           <SlidersHorizontal size={14} /> {t('charactersDirectory.filter')}

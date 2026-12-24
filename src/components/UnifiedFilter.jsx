@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
@@ -127,8 +128,8 @@ export default function UnifiedFilter({
       {open && (
         <>
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 z-[200]" onClick={onClose} />
-          <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 left-0 right-0 z-[210] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col overscroll-contain" dir={dir} role="dialog" aria-label={t('filter.aria')} data-testid="unified-filter">
+          <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetTransition}
+            className="zord-sheet fixed bottom-0 left-0 right-0 z-[210] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col overscroll-contain" dir={dir} role="dialog" aria-label={t('filter.aria')} data-testid="unified-filter">
             <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 flex-shrink-0">
               <button onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className="text-xs text-muted-foreground">{t('filter.reset')}</button>
               <div className="w-10 h-1 rounded-full bg-border" />

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { VolumeSkeleton } from '@/components/media/Volume';
+import { RowCardSkeleton } from '@/components/media/Volume';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { Search as SearchIcon, X, Loader2, Tv, BookOpen, Clock3, Sparkles, Compass, ArrowLeft } from 'lucide-react';
 import { searchCatalogBoth, dedupeSearchItems } from '@/lib/searchCatalog';
@@ -300,9 +300,9 @@ export default function Search() {
             )}
 
             {loading && !list.length ? (
-              <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
-                {Array.from({ length: 12 }).map((_, i) => (
-                  <VolumeSkeleton key={i} />
+              <div className="work-rows">
+                {Array.from({ length: 9 }).map((_, i) => (
+                  <RowCardSkeleton key={i} />
                 ))}
               </div>
             ) : error ? (
@@ -337,9 +337,9 @@ export default function Search() {
                   <p className="text-[11px] font-bold text-white/45">{t('searchPage.resultsFor', { q: urlQuery })}</p>
                   <p className="shrink-0 text-[10px] font-black tabular-nums text-white/30">{list.length}</p>
                 </div>
-                <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
+                <div className="work-rows">
                   {list.map(({ item, section }, index) => (
-                    <WorkPoster key={`${section}:${item.workId || item.mal_id || item.title}:${index}`} item={item} section={section} index={index % 24} />
+                    <WorkPoster key={`${section}:${item.workId || item.mal_id || item.title}:${index}`} item={item} section={section} index={index % 24} layout="row" />
                   ))}
                 </div>
                 <button type="button" onClick={() => navigate(`/discover?type=${type === 'manga' ? 'manga' : 'anime'}&q=${encodeURIComponent(urlQuery.trim())}`)}

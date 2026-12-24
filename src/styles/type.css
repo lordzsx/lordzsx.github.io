@@ -1,0 +1,56 @@
+/* ── Reading sizes, page tops and touch ────────────────────────────────────
+   Interface text had been drifting down to 8–10px. The utilities keep their
+   names; their real sizes are set here once, larger on a desk than in a hand. */
+.text-\[8px\], .text-\[8\.5px\], .text-\[9px\], .text-\[9\.5px\] { font-size: 10.5px; }
+.text-\[10px\], .text-\[10\.5px\] { font-size: 11.5px; }
+.text-\[11px\], .text-\[11\.5px\] { font-size: 12.5px; }
+@media (min-width: 1024px) {
+  .text-\[10px\], .text-\[10\.5px\] { font-size: 12px; }
+  .text-\[11px\], .text-\[11\.5px\] { font-size: 13px; }
+}
+
+.page-head { margin-bottom: 16px; }
+.page-head-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 14px; }
+.page-title { color: hsl(var(--foreground)); font-size: 26px; font-weight: 900; line-height: 1.25; }
+.page-note { margin-top: 2px; color: hsl(var(--muted-foreground)); font-size: 13px; line-height: 1.6; }
+.page-side { flex-shrink: 0; padding-top: 4px; }
+.page-count { color: hsl(var(--muted-foreground)); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.page-icon { display: grid; width: 42px; height: 42px; place-items: center; border: 1px solid hsl(var(--border)); border-radius: 12px; color: hsl(var(--foreground) / .75); }
+.page-icon:active { transform: scale(.94); }
+.page-icon:disabled { opacity: .5; }
+.section-title { color: hsl(var(--foreground)); font-size: 18px; font-weight: 900; line-height: 1.35; }
+.section-more { display: inline-flex; flex-shrink: 0; align-items: center; gap: 2px; min-height: 32px; color: hsl(var(--primary)); font-size: 13px; font-weight: 700; }
+.section-more:active { opacity: .65; }
+@media (min-width: 1024px) {
+  .page-head { margin-bottom: 22px; }
+  .page-title { font-size: 36px; }
+  .page-note, .page-count, .section-more { font-size: 14px; }
+  .section-title { font-size: 21px; }
+}
+
+/* A day of releases: the hour stands beside its works and follows the scroll. */
+.airtime { padding-block: 4px 18px; }
+.airtime-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
+.airtime-clock { color: hsl(var(--foreground)); font-size: 19px; font-weight: 900; font-variant-numeric: tabular-nums; }
+.airtime-when { color: hsl(var(--primary)); font-size: 13px; font-weight: 800; }
+.airtime[data-state="done"] .airtime-clock { color: hsl(var(--muted-foreground)); }
+@media (min-width: 768px) {
+  .airtime { display: grid; grid-template-columns: 116px minmax(0, 1fr); gap: 20px; padding-block: 6px 22px; }
+  .airtime-head { position: sticky; top: calc(var(--header-offset, 64px) + 12px); align-self: start; flex-direction: column; gap: 0; padding-top: 6px; }
+  .airtime-clock { font-size: 23px; }
+}
+
+/* Fingers get room, a mouse keeps the compact controls. */
+@media (pointer: coarse) {
+  .page-side button, .section-more { min-height: 40px; }
+}
+/* A keyboard always sees where it is, even where a control forgot to say so. */
+:where(button, a, [role="button"], [role="link"], [tabindex="0"]):focus-visible { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+
+/* A phone on its side: height is precious, so the bar is one line. */
+@media (max-height: 520px) and (orientation: landscape) {
+  .zord-bottom-nav > div { height: 46px; border-radius: 16px; }
+  .zord-bottom-nav button { flex-direction: row; gap: 7px; }
+  .zord-bottom-nav button > span:last-child { font-size: 12px; }
+  .zord-bottom-nav { padding-bottom: calc(var(--safe-bottom) + 5px) !important; }
+}

@@ -1,0 +1,136 @@
+/* The featured shelf on Home. Sizes: --h book height, --w open cover, --s spine. */
+.fs {
+  --h: 268px; --w: calc(var(--h) * .7); --s: 25px; --g: 4px;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 14px 16px 6px;
+}
+.fs-in { position: relative; max-width: 1640px; margin-inline: auto; display: grid; gap: 18px; }
+
+/* Key art behind the shelf, dissolving into whatever background is chosen. */
+.fs-back { position: absolute; inset: 0; z-index: -1; -webkit-mask-image: linear-gradient(#000 30%, transparent 92%); mask-image: linear-gradient(#000 30%, transparent 92%); }
+.fs-back img { width: 100%; height: 100%; object-fit: cover; opacity: .34; filter: blur(16px) saturate(1.2); transform: scale(1.1); animation: fs-back-in .7s ease both; }
+@keyframes fs-back-in { from { opacity: 0; } }
+
+.fs-books { display: flex; justify-content: center; gap: var(--g); height: var(--h); touch-action: pan-y; }
+.fs-book {
+  position: relative;
+  flex: 0 0 var(--s);
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: hsl(var(--muted));
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1);
+  transition: flex-basis .5s cubic-bezier(.3, .9, .3, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.fs-book[data-open] {
+  flex-basis: var(--w);
+  border-start-end-radius: var(--vol-r);
+  border-end-end-radius: var(--vol-r);
+}
+/* The cover keeps its size while the book opens; only the opening widens. */
+.fs-book > img { position: absolute; inset-block: 0; left: 50%; height: 100%; width: var(--w); max-width: none; transform: translateX(-50%); object-fit: cover; }
+.fs-book::after {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / .14);
+  background: linear-gradient(to left, rgb(255 255 255 / .22) 0 2px, rgb(0 0 0 / .4) 4px 6px, transparent 11px);
+}
+[dir="ltr"] .fs-book::after { background: linear-gradient(to right, rgb(255 255 255 / .22) 0 2px, rgb(0 0 0 / .4) 4px 6px, transparent 11px); }
+.fs-spine {
+  position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;
+  padding-block: 14px;
+  background: rgb(8 8 10 / .4);
+  color: #fff; text-shadow: 0 0 5px #000, 0 0 2px #000; font-size: 11px; font-weight: 800; line-height: 1;
+  writing-mode: vertical-rl;
+  transition: opacity .3s ease, background-color .2s ease;
+}
+.fs-spine > span { max-height: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fs-book[data-open] .fs-spine { opacity: 0; }
+.fs-book:focus-visible { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+@media (hover: hover) { .fs-book:not([data-open]):hover .fs-spine { background: rgb(var(--neon-rgb) / .82); color: hsl(var(--primary-foreground)); } }
+
+.fs-band {
+  position: absolute; inset-inline: 0; bottom: 0; z-index: 1;
+  padding: 13px 14px 6px; text-align: start;
+  clip-path: polygon(0 9px, 100% 0, 100% 100%, 0 100%);
+  background: hsl(var(--muted)); color: #fff;
+  font-size: 12.5px; font-weight: 800; white-space: nowrap;
+}
+.fs-band > span:last-child { position: relative; }
+.fs-band-fill { position: absolute; inset: 0; background: rgb(var(--neon-rgb) / .5); transform-origin: left; animation: fs-fill 8s linear both; }
+[dir="rtl"] .fs-band-fill { transform-origin: right; }
+.fs-band-fill[data-stopped] { animation: none; }
+@keyframes fs-fill { from { transform: scaleX(0); } }
+
+.fs-text { min-width: 0; animation: fs-text-in .4s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes fs-text-in { from { opacity: 0; transform: translateY(8px); } }
+.fs-title {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  color: hsl(var(--foreground)); font-size: 30px; font-weight: 900; line-height: 1.2; text-align: start; text-wrap: balance;
+}
+[dir="rtl"] .fs-title { text-align: right; }
+.fs-title--mid { font-size: 24px; }
+.fs-title--long { font-size: 19px; }
+.fs-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 14px; margin-top: 8px; color: hsl(var(--foreground) / .72); font-size: 13px; font-weight: 600; }
+.fs-score { display: inline-flex; align-items: center; gap: 4px; color: hsl(var(--foreground)); font-weight: 800; }
+.fs-score svg { color: #facc15; }
+.fs-next { margin-top: 4px; color: hsl(var(--primary)); font-size: 13px; font-weight: 700; }
+.fs-synopsis { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 62ch; margin-top: 10px; color: hsl(var(--foreground) / .68); font-size: 13px; line-height: 1.75; }
+[dir="rtl"] .fs-synopsis { text-align: right; }
+
+.fs-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.fs-actions button { display: inline-flex; height: 48px; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; font-size: 14px; font-weight: 800; white-space: nowrap; transition: transform .12s ease, background-color .15s ease, border-color .15s ease; }
+.fs-actions button:active { transform: scale(.96); }
+.fs-actions button:focus-visible { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+.fs-actions .fs-main { flex: 1 1 130px; padding-inline: 18px; background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
+.fs-actions .fs-side { flex: 1 1 120px; padding-inline: 14px; border: 1px solid hsl(var(--foreground) / .16); background: hsl(var(--background) / .55); color: hsl(var(--foreground)); }
+.fs-actions .fs-side[data-marked] { border-color: var(--mark); }
+.fs-actions .fs-icon { flex: 0 0 48px; padding: 0; }
+@media (hover: hover) { .fs-actions .fs-side:hover { border-color: rgb(var(--neon-rgb) / .6); } .fs-actions .fs-main:hover { filter: brightness(1.08); } }
+html.radius-sharp .fs-actions button { border-radius: 4px; }
+html.radius-round .fs-actions button { border-radius: 24px; }
+/* Phones and tablets: the shelf stops on touch, so its control only takes room;
+   tapping the cover or the title opens the work, so does the details button. */
+@media (max-width: 639px) { .fs-actions .fs-stop { display: none; } }
+@media (max-width: 1023px) { .fs-actions .fs-more { display: none; } }
+
+@media (max-width: 359px) { .fs { --h: 224px; --s: 21px; } }
+@media (min-width: 640px) {
+  .fs { --h: 330px; --s: 38px; --g: 5px; padding: 20px 24px 10px; }
+  .fs-title { font-size: 38px; } .fs-title--mid { font-size: 31px; } .fs-title--long { font-size: 24px; }
+  .fs-actions .fs-main, .fs-actions .fs-side:not(.fs-icon) { flex: 0 0 auto; padding-inline: 22px; }
+  .fs-spine { font-size: 13px; }
+  .fs-book > .fs-spine > span { line-height: 1.2; }
+}
+/* Side by side as soon as there is width for it, including a phone on its side. */
+@media (min-width: 740px) {
+  .fs-in { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 28px; }
+  .fs-text { order: -1; }
+}
+@media (min-width: 740px) and (max-width: 1023px) and (min-height: 521px) {
+  .fs { --h: 310px; --s: 31px; }
+  .fs-title { font-size: 34px; } .fs-title--mid { font-size: 28px; } .fs-title--long { font-size: 22px; }
+  .fs-synopsis { -webkit-line-clamp: 3; }
+}
+@media (min-width: 740px) and (max-height: 520px) {
+  .fs { --h: min(250px, 62svh); --s: 26px; }
+  .fs-title { font-size: 26px; } .fs-title--mid { font-size: 22px; } .fs-title--long { font-size: 18px; }
+}
+@media (min-width: 1024px) and (min-height: 521px) {
+  .fs { --h: clamp(340px, 50vh, 430px); --s: 42px; --g: 6px; padding: 44px 32px 30px; }
+  .fs-in { gap: 56px; }
+  .fs-back { -webkit-mask-image: linear-gradient(#000 45%, transparent); mask-image: linear-gradient(#000 45%, transparent); }
+  .fs-back img { opacity: .3; }
+  .fs-back img[data-banner] { opacity: .5; filter: none; transform: none; }
+  .fs-back::after { content: ''; position: absolute; inset: 0; background: linear-gradient(to left, hsl(var(--background) / .92) 18%, hsl(var(--background) / .55) 60%, hsl(var(--background) / .35)); }
+  [dir="ltr"] .fs-back::after { background: linear-gradient(to right, hsl(var(--background) / .92) 18%, hsl(var(--background) / .55) 60%, hsl(var(--background) / .35)); }
+  .fs-title { font-size: 54px; line-height: 1.1; } .fs-title--mid { font-size: 42px; } .fs-title--long { font-size: 30px; }
+  .fs-facts, .fs-next { font-size: 15px; } .fs-facts { margin-top: 14px; }
+  .fs-synopsis { -webkit-line-clamp: 3; font-size: 15px; margin-top: 14px; }
+  .fs-actions { margin-top: 26px; }
+}
+@media (min-width: 1600px) and (min-height: 800px) { .fs { --h: 500px; --s: 50px; } .fs-title { font-size: 66px; } }
+@media (prefers-reduced-motion: reduce) { .fs-book, .fs-text, .fs-back img { transition: none; animation: none; } }
+.eco .fs-back img { animation: none; }

@@ -219,11 +219,13 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 }
 .vol-meta > span { overflow: hidden; text-overflow: ellipsis; }
 .vol-meta > span + span { flex-shrink: 0; }
+.vol-meta > .vol-dot + span { flex-shrink: 0; }
+.vol-meta > .vol-dot + span + span { flex-shrink: 1; }
 .vol-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--dot); }
 
 /* Narrow cards (small card size on a phone) keep the number, drop the rest. */
 @container (min-width: 101px) and (max-width: 130px) {
-  .vol-tab:has(~ .vol-corner) > svg { display: none; }
+  .vol-tab > svg { display: none; }
 }
 @container (max-width: 100px) {
   .obi { font-size: 10px; padding-inline: 8px 5px; gap: 4px; }
@@ -253,6 +255,44 @@ button.vol-card > * { flex-shrink: 0; }
     color: hsl(var(--primary-foreground));
   }
   .vol-card:hover .vol:not([data-tone]):not([data-progress]) .obi-score svg { color: currentColor; }
+}
+
+/* Your place in a library work: a lighter stretch of the same band. */
+.vol[data-tone] .obi-fill { background: rgb(255 255 255 / .22); }
+.vol-rank { font-size: 13px; font-weight: 900; font-variant-numeric: tabular-nums; }
+
+/* The same work as a wide slip, for pages read down a list. */
+.work-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 10px; }
+.work-row > .vol-press {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr);
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border: 1px solid hsl(var(--border));
+  border-radius: var(--vol-spine);
+  border-start-end-radius: calc(var(--vol-r) + 2px);
+  border-end-end-radius: calc(var(--vol-r) + 2px);
+  background: hsl(var(--card));
+  transition: border-color .18s ease, transform .15s ease;
+}
+.work-row .vol { min-height: 100%; border-radius: var(--vol-spine); }
+.work-row > .vol-press:active { transform: scale(.985); }
+.work-row > .vol-press:active .vol, .work-row:hover .vol { transform: none; }
+.work-row[data-selected] > .vol-press { border-color: rgb(var(--neon-rgb)); }
+.work-row[data-selected] .vol { outline: none; }
+.work-row > .vol-press:focus-visible { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+@media (hover: hover) { .work-row:hover > .vol-press { border-color: rgb(var(--neon-rgb) / .55); } }
+.work-row-text { display: flex; min-width: 0; flex-direction: column; justify-content: center; gap: 4px; padding: 9px 13px; }
+.work-row .vol-title { font-size: 14.5px; }
+.work-row-lead { color: hsl(var(--primary)); font-size: 12.5px; font-weight: 800; }
+.work-row-facts { display: flex; flex-wrap: wrap; align-items: center; gap: 0 11px; color: hsl(var(--foreground) / .74); font-size: 12px; font-weight: 600; line-height: 1.65; }
+.work-row-facts .obi-score { color: hsl(var(--foreground)); font-weight: 800; }
+.work-row-facts .obi-score svg { color: #facc15; }
+.work-row-note { overflow: hidden; color: hsl(var(--muted-foreground)); font-size: 11.5px; text-overflow: ellipsis; white-space: nowrap; }
+@media (min-width: 1024px) {
+  .work-rows { grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)); gap: 14px; }
+  .work-row > .vol-press { grid-template-columns: 94px minmax(0, 1fr); }
 }
 
 /* ── Wide cards (news, work summaries, dated lists) ───────────────────────── */

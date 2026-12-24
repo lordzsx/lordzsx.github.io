@@ -1,25 +1,27 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { VolumeSkeleton } from '@/components/media/Volume';
+import { SECTION_CONTEXT } from '@/components/discover/DiscoverSection';
 import WorkPoster from '@/components/media/WorkPoster';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader2, ArrowRight } from 'lucide-react';
+import { Loader2, ChevronLeft } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
 import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import PageHead from '@/components/PageHead';
 import AutoRetry from '@/components/AutoRetry';
 
 function sectionTitles(t) {
   return {
-    trending: `🔥 ${t('discoverSectionPage.title.trending')}`,
-    recommended: `✨ ${t('discoverSectionPage.title.recommended')}`,
-    gems: `💎 ${t('discoverSectionPage.title.gems')}`,
-    airing: `📺 ${t('discoverSectionPage.title.airing')}`,
-    upcoming: `🗓️ ${t('discoverSectionPage.title.upcoming')}`,
-    top: `🏆 ${t('discoverSectionPage.title.top')}`,
-    new: `🆕 ${t('discoverSectionPage.title.new')}`,
+    trending: t('discoverSectionPage.title.trending'),
+    recommended: t('discoverSectionPage.title.recommended'),
+    gems: t('discoverSectionPage.title.gems'),
+    airing: t('discoverSectionPage.title.airing'),
+    upcoming: t('discoverSectionPage.title.upcoming'),
+    top: t('discoverSectionPage.title.top'),
+    new: t('discoverSectionPage.title.new'),
   };
 }
 
@@ -98,11 +100,15 @@ export default function DiscoverSectionPage() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="flex items-center gap-2 px-4 pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
-        <button onClick={() => navigate(-1)} className="p-2 -mr-2">
-          <ArrowRight size={24} className="text-foreground" strokeWidth={2.5} />
-        </button>
-        <h2 className="text-base font-black text-foreground">{TITLES[mode] || t('discoverSectionPage.title.default')}</h2>
+      <div className="page-x" style={{ paddingTop: 'calc(var(--safe-top) + 16px)' }}>
+        <PageHead
+          title={TITLES[mode] || t('discoverSectionPage.title.default')}
+          side={(
+            <button type="button" onClick={() => navigate(-1)} className="page-icon" aria-label={t('backButton.back')}>
+              <ChevronLeft size={20} strokeWidth={2.4} className={dir === 'ltr' ? 'rotate-180' : ''} />
+            </button>
+          )}
+        />
       </div>
 
       <div className="page-x py-4">
@@ -120,7 +126,7 @@ export default function DiscoverSectionPage() {
           <>
             <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
               {items.map((it, i) => (
-                <WorkPoster key={`${it.mal_id || it._anilist_id || i}`} item={it} section={navType} index={i} />
+                <WorkPoster key={`${it.mal_id || it._anilist_id || i}`} item={it} section={navType} index={i} context={SECTION_CONTEXT[mode]} rank={mode === 'trending' ? i + 1 : undefined} />
               ))}
             </div>
             <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">

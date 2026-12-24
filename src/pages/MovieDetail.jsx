@@ -340,7 +340,7 @@ export default function MovieDetail() {
           </span>
 
           <div className="mb-4 flex items-start gap-4">
-            <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+            <motion.div data-work-cover
               className="w-[132px] flex-shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-muted/20 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)]"
               style={{ aspectRatio: '2/3' }}>
               {image ? (

@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
-  Calendar, CalendarDays, Radio, RefreshCw, Sparkles, WifiOff,
+  Calendar, RefreshCw, WifiOff,
 } from 'lucide-react';
+import PageHead from '@/components/PageHead';
 import PosterCard from '@/components/media/PosterCard';
-import { VolumeSkeleton, countLabel } from '@/components/media/Volume';
-import { useAppearance, gridColsClass } from '@/lib/appearance';
+import { RowCardSkeleton, countLabel } from '@/components/media/Volume';
+import { genreNames } from '@/lib/cardFacts';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { prefetchDetail } from '@/lib/prefetch';
@@ -87,52 +88,38 @@ function fullDate(date, isEn) {
   } catch { return date.toDateString(); }
 }
 
-function SkeletonGrid({ cardSize }) {
-  return (
-    <div className={`grid ${gridColsClass(cardSize)} gap-2.5 lg:gap-3.5`}>
-      {Array.from({ length: 18 }).map((_, i) => (
-        <VolumeSkeleton key={i} />
-      ))}
-    </div>
-  );
-}
-
-function ScheduleCard({ anime, index, state, time, isEn, onOpen }) {
+function ScheduleRow({ anime, index, state, isEn, onOpen }) {
+  const lang = isEn ? 'en' : 'ar';
   const workId = anime.mal_id;
   return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 10, scale: 0.985 }}
-      animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, scale: 0.97 }}
-      transition={{ type: 'spring', stiffness: 360, damping: 30, delay: Math.min(index, 14) * 0.012 }}
+    <PosterCard
+      image={getBestImage(anime.images)}
+      title={getDisplayTitle(anime)}
+      score={anime.score}
+      live={state?.kind === 'live'}
+      row={{
+        facts: [
+          typeLabelAr(anime, lang),
+          anime.episodes ? countLabel(anime.episodes, 'episode', lang) : '',
+          anime.studios?.[0]?.name,
+        ],
+        note: genreNames(anime, lang, 3).join(isEn ? ', ' : '، '),
+      }}
+      index={index}
       onPointerDown={() => workId && prefetchDetail('anime', workId, anime)}
-    >
-      <PosterCard
-        image={getBestImage(anime.images)}
-        title={getDisplayTitle(anime)}
-        meta={anime.episodes ? countLabel(anime.episodes, 'episode', isEn ? 'en' : 'ar') : ''}
-        score={anime.score}
-        topLeft={typeLabelAr(anime, isEn ? 'en' : 'ar')}
-        topRight={time ? <span>{time}</span> : null}
-        live={state?.kind === 'live'}
-        bottomRight={state?.kind === 'live' ? (isEn ? 'LIVE' : 'الآن') : state?.kind === 'soon' ? (isEn ? `in ${relativeMs(state.inMs, true)}` : `بعد ${relativeMs(state.inMs, false)}`) : null}
-        index={index}
-        onLongPress={() => openQuickActions(anime, 'anime')}
-        selectItem={anime}
-        selectSection="anime"
-        libraryId={workId}
-        librarySection="anime"
-        onClick={onOpen}
-      />
-    </motion.div>
+      onLongPress={() => openQuickActions(anime, 'anime')}
+      selectItem={anime}
+      selectSection="anime"
+      libraryId={workId}
+      librarySection="anime"
+      onClick={onOpen}
+    />
   );
 }
 
 export default function Schedule() {
   const { t, lang, dir } = useLang();
   const isEn = lang === 'en';
-  const appearance = useAppearance();
   const navigate = useNavigate();
   useScrollRestoration('schedule');
 
@@ -245,55 +232,41 @@ export default function Schedule() {
     };
   }), [items, activeDate, now, isEn]);
 
-  const visible = useMemo(() => [...decorated].sort((a, b) => a.minutes - b.minutes), [decorated]);
-
-  const liveCount = useMemo(() => decorated.filter(d => d.state.kind === 'live').length, [decorated]);
-  const nextUp = useMemo(() => decorated
-    .filter(d => d.state.kind === 'soon')
-    .sort((a, b) => a.state.inMs - b.state.inMs)
-    .slice(0, 3), [decorated]);
+  // The day is read as a timeline: everything that airs at the same minute
+  // shares one heading; works without a known time close the day.
+  const slots = useMemo(() => {
+    const byTime = new Map();
+    [...decorated].sort((a, b) => a.minutes - b.minutes).forEach((entry) => {
+      const slot = byTime.get(entry.minutes) || { minutes: entry.minutes, time: entry.time, state: entry.state, entries: [] };
+      if (entry.state.kind === 'live') slot.state = entry.state;
+      slot.entries.push(entry);
+      byTime.set(entry.minutes, slot);
+    });
+    return [...byTime.values()];
+  }, [decorated]);
+  const nextSlot = slots.find((slot) => slot.state.kind === 'soon');
 
   const updatedLabel = updatedAt ? relativeMs(Date.now() - updatedAt, isEn) : '—';
   const dayLabel = DAYS[activeIndex] ? t(DAYS[activeIndex].labelKey) : '';
 
   return (
-    <div className="p-3 lg:p-5 pb-28 lg:pb-10" dir={dir}>
-      {/* Hero */}
-      <motion.section
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        className="relative mb-4 overflow-hidden rounded-3xl border border-white/10 bg-[radial-gradient(120%_140%_at_0%_0%,rgba(220,20,60,.18),transparent_55%),radial-gradient(100%_100%_at_100%_100%,rgba(124,58,237,.13),transparent_60%)] p-4 lg:p-5"
-      >
-        <div className="pointer-events-none absolute -right-8 -top-10 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
-        <div className="relative flex flex-wrap items-start gap-3">
-          <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-2xl border border-primary/25 bg-primary/15 shadow-[0_10px_24px_-14px_rgba(220,20,60,.9)]">
-            <CalendarDays size={21} className="text-primary" />
-          </span>
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-lg font-black text-foreground">{t('schedule.title')}</h1>
-              {liveCount > 0 && (
-                <span className="flex items-center gap-1 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-2 py-0.5 text-[9.5px] font-black text-emerald-300">
-                  <Radio size={10} className="animate-pulse" /> {liveCount} {isEn ? 'live' : 'مباشر'}
-                </span>
-              )}
-            </div>
-            <p className="mt-0.5 text-[11px] font-bold text-muted-foreground">{isToday ? t('schedule.today') : dayLabel} · {fullDate(activeDate, isEn)}</p>
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
-              <span className="rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[9.5px] font-bold text-foreground/70">{isEn ? `${items.length} works` : `${items.length} عمل`}</span>
-              <span className="rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[9.5px] font-bold text-foreground/70">{isEn ? `updated ${updatedLabel}` : `تحديث ${updatedLabel}`}</span>
-              <span className="rounded-lg border border-white/10 bg-white/[0.05] px-2 py-1 text-[9.5px] font-bold text-foreground/70">{isEn ? 'KSA time' : 'بتوقيت مكة'}</span>
-            </div>
-          </div>
+    <div className="page-x py-4 pb-28 lg:py-6 lg:pb-10" dir={dir}>
+      <PageHead
+        title={t('schedule.title')}
+        note={`${fullDate(activeDate, isEn)}${isEn ? ', KSA time' : '، بتوقيت مكة'}`}
+        side={(
           <button
+            type="button"
             onClick={() => loadDay(activeDay, { force: true })}
             disabled={refreshing}
-            className="flex h-9 items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-black text-foreground/70 transition-all hover:text-foreground active:scale-95 disabled:opacity-50"
+            aria-label={t('schedule.refresh', { ago: updatedLabel })}
+            title={t('schedule.refresh', { ago: updatedLabel })}
+            className="page-icon"
           >
-            <RefreshCw size={13} className={refreshing ? 'animate-spin' : ''} /> {isEn ? 'Refresh' : 'تحديث'}
+            <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
           </button>
-        </div>
-      </motion.section>
+        )}
+      />
 
       {/* Day strip */}
       <div className="mb-3 grid grid-cols-7 gap-1">
@@ -305,15 +278,15 @@ export default function Schedule() {
               key={day.key}
               whileTap={{ scale: 0.95 }}
               onClick={() => setActiveDay(day.key)}
-              className={`relative flex flex-col items-center gap-0.5 rounded-2xl border px-1 py-2 text-center transition-colors ${
-                isActive ? 'border-transparent text-white' : isDayToday ? 'border-primary/30 bg-primary/[0.06] text-primary' : 'border-white/[0.06] bg-white/[0.025] text-muted-foreground hover:text-foreground'
+              className={`relative flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 text-center transition-colors ${
+                isActive ? 'border-transparent text-primary-foreground' : isDayToday ? 'border-primary/30 bg-primary/[0.06] text-primary' : 'border-white/[0.06] bg-white/[0.025] text-muted-foreground hover:text-foreground'
               }`}
             >
               {isActive && (
                 <motion.span
                   layoutId="schedule-day-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 34 }}
-                  className="pointer-events-none absolute inset-0 rounded-2xl bg-primary shadow-[0_10px_28px_-12px_rgba(220,20,60,.9)]"
+                  className="pointer-events-none absolute inset-0 rounded-xl bg-primary"
                 />
               )}
               <span className="relative z-10 text-[11.5px] font-black">{t(day.shortKey)}</span>
@@ -324,30 +297,9 @@ export default function Schedule() {
         })}
       </div>
 
-      {/* Next up strip */}
-      {nextUp.length > 0 && !loading && (
-        <motion.div initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} className="mb-4 rounded-2xl border border-white/10 bg-white/[0.03] p-3">
-          <div className="mb-2 flex items-center gap-1.5 text-[10px] font-black text-muted-foreground">
-            <Sparkles size={12} className="text-primary" /> {isEn ? 'Coming up' : 'القادم'}
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-0.5">
-            {nextUp.map(({ anime, state, time }) => (
-              <button key={anime.mal_id} onClick={() => navigate(detailPathFor('anime', anime.mal_id))}
-                className="flex min-w-[150px] flex-1 items-center gap-2 rounded-xl border border-white/[0.06] bg-white/[0.025] p-2 text-start transition-colors hover:border-primary/25">
-                <span className="vol-mini w-9"><img src={getBestImage(anime.images)} alt="" loading="lazy" /></span>
-                <span className="min-w-0">
-                  <span className="block truncate text-[10.5px] font-black text-foreground">{getDisplayTitle(anime)}</span>
-                  <span className="mt-0.5 block text-[9.5px] font-bold text-primary">{time} · {isEn ? `in ${relativeMs(state.inMs, true)}` : `بعد ${relativeMs(state.inMs, false)}`}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </motion.div>
-      )}
-
       {/* Content */}
       {loading && items.length === 0 ? (
-        <SkeletonGrid cardSize={appearance.cardSize} />
+        <div className="work-rows">{Array.from({ length: 9 }, (_, i) => <RowCardSkeleton key={i} />)}</div>
       ) : error && items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-3xl border border-red-500/15 bg-red-500/[0.03] py-16 text-center">
           <WifiOff size={34} className="mb-3 text-red-400/60" />
@@ -358,26 +310,34 @@ export default function Schedule() {
             <RefreshCw size={13} /> {isEn ? 'Try again' : 'إعادة المحاولة'}
           </button>
         </div>
-      ) : visible.length === 0 ? (
+      ) : slots.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Calendar size={40} className="mb-3 text-muted-foreground/20" />
           <p className="text-sm font-bold text-muted-foreground">{t('schedule.noAiringToday')}</p>
         </div>
       ) : (
-        <motion.div layout className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
-          <AnimatePresence mode="popLayout" initial={false}>
-            {visible.map(({ anime, state, time }, i) => (
-              <ScheduleCard
-                key={anime.mal_id}
-                anime={anime}
-                index={i}
-                state={state}
-                time={time}
-                isEn={isEn}
-                onOpen={() => navigate(detailPathFor('anime', anime.mal_id))}
-              />
-            ))}
-          </AnimatePresence>
+        <motion.div key={activeDay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="airtimes">
+          {slots.map((slot) => (
+            <section key={slot.minutes} className="airtime" data-state={slot === nextSlot ? 'next' : slot.state.kind}>
+              <h2 className="airtime-head">
+                <span className="airtime-clock">{slot.time || t('schedule.noTime')}</span>
+                {slot.state.kind === 'live' ? <span className="airtime-when">{t('schedule.now')}</span> : null}
+                {slot === nextSlot ? <span className="airtime-when">{isEn ? `in ${relativeMs(slot.state.inMs, true)}` : `بعد ${relativeMs(slot.state.inMs, false)}`}</span> : null}
+              </h2>
+              <div className="work-rows">
+                {slot.entries.map(({ anime, state }, i) => (
+                  <ScheduleRow
+                    key={anime.mal_id}
+                    anime={anime}
+                    index={i}
+                    state={state}
+                    isEn={isEn}
+                    onOpen={() => navigate(detailPathFor('anime', anime.mal_id))}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
         </motion.div>
       )}
 

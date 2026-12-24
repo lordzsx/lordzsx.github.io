@@ -180,7 +180,7 @@ export default function ZordHeader() {
             <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50" dir={dir}>
               {t('header.searchPlaceholder')}
             </span>
-            <kbd className="zord-kbd shrink-0">⌘K</kbd>
+            <kbd className="zord-kbd zord-mouse-only shrink-0">⌘K</kbd>
           </button>
         </div>
 

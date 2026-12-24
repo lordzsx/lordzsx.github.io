@@ -19,7 +19,7 @@ const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
  * the quick actions, a tap navigates.
  */
 export default function HomeRow({
-  title, emoji, subtitle, items, section, badgeFn, badgeKeyFn, onClick,
+  title, subtitle, items, section, badgeFn, badgeKeyFn, onClick,
   loading, error, onRetry, onViewAll,
 }) {
   const navigate = useNavigate();
@@ -79,7 +79,7 @@ export default function HomeRow({
 
   return (
     <section className="mb-6" dir={dir}>
-      <SectionHeader emoji={emoji} title={title} subtitle={subtitle} onViewAll={onViewAll} />
+      <SectionHeader title={title} subtitle={subtitle} onViewAll={onViewAll} />
       {body()}
     </section>
   );

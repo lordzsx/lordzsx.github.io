@@ -1,3 +1,4 @@
+import PageHead from '@/components/PageHead';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { VolumeSkeleton } from '@/components/media/Volume';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -217,20 +218,7 @@ export default function Movies() {
 
   return (
     <div className="page-x py-4 lg:py-6">
-      <div className="relative mb-4 overflow-hidden rounded-3xl border border-border/40 p-4 lg:p-6"
-        style={{ background: 'radial-gradient(120% 140% at 100% 0%, rgb(var(--neon-rgb) / 0.17) 0%, transparent 55%), hsl(var(--card))' }}>
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h1 className="flex items-center gap-2 text-xl font-black text-foreground lg:text-2xl">
-              <Clapperboard size={21} className="flex-shrink-0 text-neon" /> {t('movies.title')}
-            </h1>
-            <p className="mt-0.5 text-[11px] text-muted-foreground">{t('movies.subtitle')}</p>
-          </div>
-          <span className="flex-shrink-0 rounded-full border border-white/10 bg-black/20 px-2.5 py-1 text-[9.5px] font-black text-white/65">
-            {t('movies.total', { n: totalLabel })}
-          </span>
-        </div>
-
+      <PageHead title={t('movies.title')} note={t('movies.subtitle')} side={<span className="page-count">{t('movies.total', { n: totalLabel })}</span>}>
         <form onSubmit={(event) => { event.preventDefault(); setSearch(searchInput.trim()); }} className="flex gap-2">
           <div className="flex h-11 flex-1 items-center gap-2 rounded-2xl border border-border/50 bg-background/70 px-3.5 transition-colors focus-within:border-neon/50">
             <Search size={16} className="flex-shrink-0 text-muted-foreground/60" />
@@ -266,12 +254,12 @@ export default function Movies() {
             );
           })}
         </div>
-      </div>
+      </PageHead>
 
       <div className="mb-3 flex items-center gap-2">
-        <div className="flex-1">
+        <div className="flex-1 sm:flex-none">
           <FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort={DEFAULT_SORT}
-            className="w-full justify-center h-10" />
+            className="w-full justify-center h-10 sm:px-6" />
         </div>
         {hasFilters && (
           <button type="button" onClick={clearAll}

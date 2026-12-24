@@ -590,7 +590,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6" dir={dir}>
           <div className="flex gap-4 items-start mb-4">
             <motion.button
-              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+              data-work-cover
               onClick={() => cover && setImageViewerOpen(true)}
               className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}

@@ -387,18 +387,18 @@ export default function Library() {
         {/* Search + Advanced Filter button */}
         <div className="flex gap-2 mb-2">
           <div className="relative flex-1">
-            <Search size={14} className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/50" />
+            <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/50" />
             <input
               value={search}
               onChange={e => setSearch(e.target.value)}
               placeholder={t('library.search.placeholder')}
-              className="w-full bg-[#1a1a1a] border border-border/30 rounded-xl pr-9 pl-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
+              className="w-full bg-[#1a1a1a] border border-border/30 rounded-xl px-9 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/50 outline-none"
             />
             {searching && (
-              <Loader2 size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-primary animate-spin" />
+              <Loader2 size={14} className="absolute end-3 top-1/2 -translate-y-1/2 text-primary animate-spin" />
             )}
             {search && !searching && (
-              <button onClick={() => setSearch('')} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground/50">
+              <button onClick={() => setSearch('')} className="absolute end-3 top-1/2 -translate-y-1/2 text-muted-foreground/50">
                 <X size={14} />
               </button>
             )}
@@ -427,7 +427,7 @@ export default function Library() {
             >
               {statusTabLabel(s, t)}
               {activeTab !== s && statusCounts[s] > 0 && (
-                <span className="mr-1 text-[9px] font-black opacity-60">{statusCounts[s]}</span>
+                <span className="ms-1 text-[9px] font-black opacity-60">{statusCounts[s]}</span>
               )}
             </button>
           ))}

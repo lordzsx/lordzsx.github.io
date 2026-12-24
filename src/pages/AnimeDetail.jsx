@@ -1485,7 +1485,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             {/* Poster */}
             <div className="w-[132px] flex-shrink-0">
               <motion.button
-                initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35 }}
+                data-work-cover
                 onClick={() => { if (image) { setImageViewerStart(0); setImageViewerOpen(true); } }}
                 className="relative w-full rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
                 style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}

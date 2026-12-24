@@ -56,3 +56,6 @@ export function staggerChild(index = 0) {
 
 /** Sliding active indicator shared by every tab / segmented control. */
 export const indicatorTransition = { type: 'spring', stiffness: 420, damping: 36 };
+
+/** Bottom sheets and popups. Critically damped, so the page never shows under a bouncing edge. */
+export const sheetTransition = { type: 'spring', stiffness: 340, damping: 37, mass: 1 };

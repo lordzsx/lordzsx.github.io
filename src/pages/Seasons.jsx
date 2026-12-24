@@ -9,11 +9,8 @@ import {
 import { jikanGet } from '../lib/jikan';
 import { seasonsState, setSeasonsState } from '../lib/seasonsStore';
 import { getDisplayTitle, titleMatches } from '../lib/titleSystem';
-import { openQuickActions } from '../lib/quickActions';
 import { indicatorTransition } from '../lib/motion';
-import PosterCard from '@/components/media/PosterCard';
-import { prefetchDetail } from '@/lib/prefetch';
-import { typeLabelAr } from '@/lib/workKind';
+import WorkPoster from '@/components/media/WorkPoster';
 import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
@@ -522,25 +519,5 @@ export default function Seasons() {
 }
 
 function SeasonCard({ item, index, onClick }) {
-  const { t, lang } = useLang();
-  const image = item.images?.jpg?.large_image_url || item.images?.jpg?.image_url;
-  return (
-    <PosterCard
-      index={index}
-      image={image}
-      title={getDisplayTitle(item)}
-      meta={item.year ? String(item.year) : ''}
-      score={item.score}
-      topLeft={item.type ? <span className="font-bold text-white">{typeLabelAr(item, lang)}</span> : null}
-      isNew={!!item.airing}
-      newLabel={t('seasons.ongoing')}
-      onClick={onClick}
-      onPointerDown={() => { if (item.mal_id) prefetchDetail('anime', item.mal_id, item); }}
-      onLongPress={() => openQuickActions(item, 'anime')}
-      selectItem={item}
-      selectSection="anime"
-      libraryId={item.mal_id}
-      librarySection="anime"
-    />
-  );
+  return <WorkPoster item={item} section="anime" index={index} context="season" onClick={onClick} />;
 }

@@ -6,7 +6,7 @@ import { isMouseEvent } from '@/lib/pointerKind';
 import { getAdultVersion, isBlocked, subscribeAdult, withSection } from '@/lib/contentFilter';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
-import Volume, { VolumeText, countLabel, releaseLabel } from './Volume';
+import Volume, { Score, VolumeText, countLabel, releaseLabel } from './Volume';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
@@ -18,6 +18,8 @@ import { resolveWorkStatus } from '@/lib/workStatus';
  * Latest, Schedule, Movies, Favorites), so a work looks the same everywhere:
  * a manga volume whose band carries the score and the latest number, with the
  * title, publication state and year under it.
+ * `row` ({ lead, facts, note }) lays the same card out as a wide slip for pages
+ * that are read down a list, like the schedule and search.
  * Respects the Appearance settings (data-score / data-card-title).
  */
 export default function PosterCard(props) {
@@ -51,6 +53,8 @@ function WorkCard({
   librarySection = 'anime',
   contextItem = null,
   quietStatus = false,
+  showStatus = true,
+  row = null,
   className = '',
 }) {
   const { t, lang } = useLang();
@@ -109,7 +113,7 @@ function WorkCard({
     <div
       {...pick.cardProps}
       data-selected={isSel ? '' : undefined}
-      className={`vol-card group relative min-w-0 ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
+      className={`vol-card group relative min-w-0 ${row ? 'work-row' : ''} ${index < 12 ? 'zord-card-in' : 'zord-card-fade'} ${className}`}
       style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
       <button
@@ -144,11 +148,11 @@ function WorkCard({
           title={label}
           onError={onImageError}
           tone={markEntry?.color}
-          tab={selecting ? null : markEntry ? libraryLabel(markEntry, lang, t) : topLeft}
+          tab={selecting || row ? null : markEntry ? libraryLabel(markEntry, lang, t) : topLeft}
           tabIcon={markEntry ? LIBRARY_ICONS[markEntry.icon] : undefined}
-          corner={topRight}
-          score={score}
-          main={main}
+          corner={row ? null : topRight}
+          score={row ? null : score}
+          main={row ? (markEntry ? libraryLabel(markEntry, lang, t) : null) : main}
           live={live}
           progress={progress}
         >
@@ -176,14 +180,26 @@ function WorkCard({
           )}
         </Volume>
 
-        <VolumeText title={label} status={status} meta={meta}>
+        {row ? (
+          <span className="work-row-text">
+            {row.lead ? <span className="work-row-lead" data-live={live ? '' : undefined}>{row.lead}</span> : null}
+            <span className="vol-title zord-title" dir="auto">{label}</span>
+            <span className="work-row-facts">
+              <Score value={score} size={11} />
+              {row.facts?.filter(Boolean).map((fact) => <bdi key={fact}>{fact}</bdi>)}
+            </span>
+            {row.note ? <span className="work-row-note" dir="auto">{row.note}</span> : null}
+          </span>
+        ) : (
+        <VolumeText title={label} status={showStatus ? status : null} meta={meta}>
           {release?.date ? (
             <span className="vol-meta">
-              <span dir="auto">{release.date}</span>
+              <span dir="auto" className={release.relative ? 'max-sm:hidden' : ''}>{release.date}</span>
               {release.relative ? <span dir="auto" className="text-primary">{release.relative}</span> : null}
             </span>
           ) : null}
         </VolumeText>
+        )}
       </button>
     </div>
   );

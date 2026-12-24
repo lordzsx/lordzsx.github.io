@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { askFranchise } from '@/lib/franchiseSync';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -93,7 +94,7 @@ export default function AnimeDetailModal({ item, onClose }) {
           initial={{ y: '100%', opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           exit={{ y: '100%', opacity: 0 }}
-          transition={{ type: 'spring', damping: 28, stiffness: 300 }}
+          transition={sheetTransition}
           className="relative w-full sm:max-w-2xl max-h-[92dvh] overflow-y-auto overscroll-contain glass-heavy rounded-t-3xl sm:rounded-2xl"
         >
           {/* Hero image */}

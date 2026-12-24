@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { useState, useCallback } from 'react';
 import { Gamepad2, Plus, X, Trash2, Gem, Waves } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -88,7 +89,7 @@ export default function GameProgress() {
         {modalOpen && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setModalOpen(false)} className="absolute inset-0 bg-black/70 backdrop-blur-sm" />
-            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 25, stiffness: 300 }} className="relative w-full sm:max-w-md glass-heavy rounded-t-3xl sm:rounded-2xl p-6">
+            <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetTransition} className="relative w-full sm:max-w-md glass-heavy rounded-t-3xl sm:rounded-2xl p-6">
               <div className="sm:hidden w-10 h-1 rounded-full bg-muted-foreground/30 mx-auto mb-4" />
               <div className="flex items-center justify-between mb-6">
                 <h2 className="text-lg font-bold">إضافة لعبة</h2>

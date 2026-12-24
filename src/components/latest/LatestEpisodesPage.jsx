@@ -82,7 +82,7 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
         index={i}
         section={mediaType}
         badgeKey={isAnime ? `ep_${workKey}_${num || 0}` : `ch_${workKey}_${num || 0}`}
-        badge={fresh ? <span className="rounded-full bg-[#39FF14] px-1.5 py-0.5 text-[8px] font-black text-black">NEW</span> : null}
+        badge={fresh ? <span className="hidden rounded-full bg-primary sm:inline-block px-1.5 py-0.5 text-[8px] font-black text-primary-foreground">NEW</span> : null}
         onClick={item._source === 'comix' ? () => navigate(`/discover?type=manga&q=${encodeURIComponent(item.title || '')}`) : undefined}
       />
     );

@@ -1,3 +1,4 @@
+import PageHead from '@/components/PageHead';
 import { useMemo, useState } from 'react';
 import PosterCard from '@/components/media/PosterCard';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
@@ -37,10 +38,10 @@ export default function Favorites() {
 
   return (
     <div className="p-4 lg:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-foreground">{t('favorites.title')}</h2>
-        {items.length > 0 && <span className="text-xs text-muted-foreground">{t('favorites.count', { n: items.length })}</span>}
-      </div>
+      <PageHead
+        title={t('favorites.title')}
+        side={items.length > 0 ? <span className="page-count">{t('favorites.count', { n: items.length })}</span> : null}
+      />
 
       {items.length > 0 && (
         <div className="mb-3">

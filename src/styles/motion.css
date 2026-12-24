@@ -1,0 +1,58 @@
+/* ── Moving between pages ─────────────────────────────────────────────────
+   Opening something turns a page over the old one, cut on the slant of the Z
+   in the logo; going back turns it away. Main pages slide a little along the
+   order of the bar. The header and the bar stay still.
+   The kind of move is on <html data-turn> (see PageTurnRouter.jsx).         */
+html[data-turn] .zord-header { view-transition-name: zord-header; }
+html[data-turn] .zord-bottom-nav { view-transition-name: zord-nav; }
+::view-transition { pointer-events: none; }
+::view-transition-group(zord-header), ::view-transition-group(zord-nav) { z-index: 10; }
+::view-transition-group(work-cover) { z-index: 5; animation-duration: .36s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+::view-transition-old(work-cover), ::view-transition-new(work-cover) { height: 100%; width: 100%; object-fit: cover; animation-duration: .2s; }
+::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
+::view-transition-image-pair(root) { isolation: auto; }
+
+/* Arabic pages are turned from the left edge to the right, English the other way. */
+@keyframes turn-in-rtl {
+  from { clip-path: polygon(-30% 0, 0 0, -30% 100%, -30% 100%); }
+  to { clip-path: polygon(-30% 0, 130% 0, 100% 100%, -30% 100%); }
+}
+@keyframes turn-in-ltr {
+  from { clip-path: polygon(130% 0, 100% 0, 130% 100%, 130% 100%); }
+  to { clip-path: polygon(130% 0, -30% 0, 0 100%, 130% 100%); }
+}
+@keyframes turn-under { to { transform: translateX(var(--turn-shift)) scale(.985); filter: brightness(.45); } }
+@keyframes turn-uncover { from { transform: translateX(var(--turn-shift)) scale(.985); filter: brightness(.45); } }
+html[data-turn][dir="rtl"] { --turn-shift: 5%; --turn-in: turn-in-rtl; --tab: -1; }
+html[data-turn] { --turn-shift: -5%; --turn-in: turn-in-ltr; --tab: 1; }
+
+html[data-turn="open"]::view-transition-new(root) { animation: var(--turn-in) .36s cubic-bezier(.3, .9, .3, 1) both; }
+html[data-turn="open"]::view-transition-old(root) { animation: turn-under .36s cubic-bezier(.3, .9, .3, 1) both; }
+html[data-turn="back"]::view-transition-old(root) { z-index: 1; animation: var(--turn-in) .26s cubic-bezier(.5, 0, .4, 1) reverse both; }
+html[data-turn="back"]::view-transition-new(root) { animation: turn-uncover .26s cubic-bezier(.3, .9, .3, 1) both; }
+
+@keyframes tab-out { to { opacity: 0; transform: translateX(calc(var(--from) * -1)); } }
+@keyframes tab-in { from { opacity: 0; transform: translateX(var(--from)); } }
+html[data-turn="next"] { --from: calc(var(--tab) * 28px); }
+html[data-turn="prev"] { --from: calc(var(--tab) * -28px); }
+html[data-turn="next"]::view-transition-old(root), html[data-turn="prev"]::view-transition-old(root) { animation: tab-out .12s ease-in both; }
+html[data-turn="next"]::view-transition-new(root), html[data-turn="prev"]::view-transition-new(root) { animation: tab-in .24s .07s cubic-bezier(.22, 1, .36, 1) both; }
+
+/* A page the reader already knows comes back whole, not card by card. */
+.page-return .zord-card-in, .page-return .zord-card-fade { animation: none; }
+
+/* Bottom sheets belong to phones. With room to spare they become a panel that
+   floats in the middle of the lower edge instead of stretching across it. */
+@media (min-width: 768px) {
+  .zord-sheet {
+    width: min(100% - 3rem, 40rem);
+    max-width: none;
+    margin-inline: auto;
+    margin-bottom: 1.5rem;
+    border-width: 1px;
+    border-radius: 1.5rem;
+    max-height: min(82vh, 52rem);
+    box-shadow: 0 30px 80px rgb(0 0 0 / .6);
+  }
+  .zord-sheet-wide { width: min(100% - 3rem, 60rem); }
+}

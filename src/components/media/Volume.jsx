@@ -131,3 +131,18 @@ export function VolumeSkeleton({ className = '', portrait = false }) {
     </div>
   );
 }
+
+/** Loading placeholder for a wide work card. */
+export function RowCardSkeleton() {
+  return (
+    <div className="work-row" aria-hidden="true">
+      <div className="vol-press">
+        <span className="vol"><span className="shimmer !absolute inset-0" /></span>
+        <span className="work-row-text">
+          <span className="block h-3.5 w-3/4 rounded-sm shimmer" />
+          <span className="block h-2.5 w-1/2 rounded-sm shimmer" />
+        </span>
+      </div>
+    </div>
+  );
+}

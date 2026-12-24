@@ -11,6 +11,42 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.34.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'رف جديد للأعمال المميزة، وصفحات تُقلب عند الانتقال، وبطاقات تناسب كل صفحة.',
+      en: 'A new featured shelf, pages that turn as you move, and cards made for the page they are on.',
+    },
+    features: {
+      ar: [
+        'الأعمال المميزة صارت رفاً من المجلدات: المجلد المفتوح يعرض غلافه ومعلوماته وأزرار المتابعة والإضافة والإعلان.',
+        'حركة قلب صفحة عند الانتقال بين الصفحات، والغلاف الذي تضغطه ينتقل معك إلى صفحة العمل ويعود إلى مكانه.',
+      ],
+      en: [
+        'Featured is now a shelf of volumes: the open one shows its cover, key facts, and buttons to continue, add or watch the trailer.',
+        'Pages turn as you move between them, and the cover you press travels with you to its page and back.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'كل بطاقة تعرض ما يهم في صفحتها: موعد الحلقة في الجدول، وتاريخ النزول في المواسم، والترتيب في الرائج، ومكان توقفك في المكتبة.',
+        'الجدول مرتب حسب ساعة العرض، ونتائج البحث بطاقات عريضة أوضح.',
+        'نصوص أوضح على الجوال، ولوحات الفلترة تظهر بحجم مناسب على التابلت والكمبيوتر.',
+      ],
+      en: [
+        'Each card shows what matters on its page: airtime in Schedule, release date in Seasons, rank in Trending, your place in Library.',
+        'Schedule is grouped by airing time, and search results are wide, clearer cards.',
+        'More readable text on phones, and filter panels sized for tablets and computers.',
+      ],
+    },
+    fixes: {
+      ar: ['سحب الصفحة يميناً أو يساراً لم يعد ينقلك إلى صفحة أخرى.', 'صفحات كانت تظهر من اليمين لليسار مع اللغة الإنجليزية.'],
+      en: ['Swiping a page sideways no longer moves you to another page.', 'Some pages were laid out right to left in English.'],
+    },
+    other: [],
+  },
+  {
     version: '2.33.0',
     date: '2026-12-24',
     status: 'published',

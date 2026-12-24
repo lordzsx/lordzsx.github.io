@@ -3,6 +3,8 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 import '@/styles/cards.css'
+import '@/styles/motion.css'
+import '@/styles/type.css'
 
 import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'

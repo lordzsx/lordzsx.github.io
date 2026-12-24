@@ -1,5 +1,5 @@
 import { Check, Heart } from 'lucide-react';
-import Volume, { VolumeText, countLabel } from './media/Volume';
+import Volume, { VolumeText, countLabel, releaseLabel } from './media/Volume';
 import { LIBRARY_STATUS_KEYS } from './media/LibraryMark';
 import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useLongPress } from '../hooks/useLongPress';
@@ -8,6 +8,7 @@ import { useSelectable } from '../lib/multiSelect';
 import { isMouseEvent } from '../lib/pointerKind';
 import { getDisplayStatus } from '../lib/smartStatus';
 import { resolveWorkStatus } from '../lib/workStatus';
+import { useContinueIndex } from '../lib/continueIndex';
 import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
 import { normalizeWorkType, typeLabelAr } from '../lib/workKind';
@@ -30,6 +31,16 @@ export default function SelectableItemCard({
   // Do not say the same word twice (an unstarted work is «قريباً» in both).
   const status = publication && t(publication.labelKey) !== statusLabel ? publication : null;
   const typeLabel = section === 'manga' ? typeLabelAr(item) : normalizeWorkType(item, 'anime');
+
+  // In your own library the card says how far you are, not only how long it is.
+  const place = useContinueIndex().get(`${section}:${item.malId}`);
+  const unit = section === 'manga' ? 'chapter' : 'episode';
+  const total = Number(section === 'manga' ? item.chapters : item.episodes) || 0;
+  const at = Number(place?.number) || 0;
+  const showPlace = at > 0 && display.label !== 'مكتمل';
+  const main = showPlace
+    ? (total ? <span dir="ltr">{at} / {total}</span> : releaseLabel(at, unit, lang))
+    : total ? countLabel(total, unit, lang) : null;
 
   const pick = useSelectable([{ item, section }]);
   const { selecting } = pick;
@@ -83,9 +94,8 @@ export default function SelectableItemCard({
         tone={statusColor}
         tab={selecting ? null : statusLabel}
         score={item.score}
-        main={item.episodes
-          ? countLabel(item.episodes, 'episode', lang)
-          : item.chapters ? countLabel(item.chapters, 'chapter', lang) : null}
+        main={main}
+        progress={showPlace && total ? Math.min(100, (at / total) * 100) : null}
       >
         {selecting ? (
           <span className="vol-check" data-on={selected ? '' : undefined}>

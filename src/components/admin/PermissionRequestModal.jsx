@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Send, Loader2, CheckCircle } from 'lucide-react';
@@ -52,8 +53,8 @@ export default function PermissionRequestModal({ open, onClose }) {
           />
           <motion.div
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed bottom-0 inset-x-0 z-[71] bg-card border-t border-border/40 rounded-t-3xl p-5 pb-8 max-h-[90vh] overflow-y-auto"
+            transition={sheetTransition}
+            className="zord-sheet fixed bottom-0 inset-x-0 z-[71] bg-card border-t border-border/40 rounded-t-3xl p-5 pb-8 max-h-[90vh] overflow-y-auto"
             dir={dir}
           >
             <div className="flex items-center justify-between mb-4">

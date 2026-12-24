@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Check, Trash2, Plus, X, ShieldCheck, LogIn } from 'lucide-react';
@@ -53,8 +54,8 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
 
           <motion.div
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="relative w-full max-w-md rounded-t-3xl border-t border-border/40 pb-nav-safe"
+            transition={sheetTransition}
+            className="zord-sheet relative w-full max-w-md rounded-t-3xl border-t border-border/40 pb-nav-safe"
             style={{ background: '#0a0a0a' }}
           >
             <div className="flex items-center justify-between px-4 pt-4 pb-3 border-b border-border/20">

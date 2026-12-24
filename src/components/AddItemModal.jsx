@@ -1,3 +1,4 @@
+import { sheetTransition } from '@/lib/motion';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Plus } from 'lucide-react';
@@ -85,7 +86,7 @@ export default function AddItemModal({ open, onClose, onSave, type = 'anime', ed
             initial={{ y: '100%', opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: '100%', opacity: 0 }}
-            transition={{ type: 'spring', damping: 25, stiffness: 300 }}
+            transition={sheetTransition}
             className="relative w-full sm:max-w-lg max-h-[90dvh] overflow-y-auto glass-heavy rounded-t-3xl sm:rounded-2xl p-6"
           >
             {/* Handle bar (mobile) */}
