@@ -80,3 +80,14 @@ test('text books are hidden by their format, whatever the mode; manga, anime and
   const rows = await onlyAllowed([{ mal_id: 911, title: 'I' }, { mal_id: 912, title: 'J' }], 'manga');
   assert.deepEqual(rows.map((row) => row.mal_id), [912]);
 });
+
+test('no account and no leftover switch can show +18 works', async () => {
+  const { setCurrentUserEmail } = await import('./ownerAccount.js');
+  sessionStorage.setItem('zord_adult_unlocked', '1');
+  setCurrentUserEmail('someone@example.com');
+  assert.equal(isBlocked({ mal_id: 951, type: 'OVA', title: 'K', genres: [{ mal_id: 12, name: 'Hentai' }] }), true);
+  assert.equal(isBlockedStorageItem({ malId: '952', type: 'OVA', title: 'L', genre: 'Comedy, Erotica' }), true);
+  assert.equal(isBlocked({ mal_id: 953, type: 'TV', title: 'M', rating: 'R+ - Mild Nudity', genres: [{ mal_id: 9, name: 'Ecchi' }] }), false);
+  setCurrentUserEmail(null);
+  sessionStorage.removeItem('zord_adult_unlocked');
+});

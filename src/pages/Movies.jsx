@@ -4,7 +4,7 @@ import { VolumeSkeleton } from '@/components/media/Volume';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, Clapperboard, Loader2, Search, X } from 'lucide-react';
 import { jikanList } from '@/lib/jikan';
-import { adultGenreIds, canViewAdult, filterItems } from '@/lib/contentFilter';
+import { blockedGenreIds, filterItems } from '@/lib/contentFilter';
 import { expandSearchTerm } from '@/lib/searchAliases';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { ListError } from '@/components/media/ListStates';
@@ -89,8 +89,8 @@ export default function Movies() {
     if (filterStatus) params.set('status', filterStatus);
     if (filterRating) params.set('rating', filterRating);
     if (genres.length) params.set('genres', genres.join(','));
-    params.set('genres_exclude', adultGenreIds().join(','));
-    if (!canViewAdult()) params.set('sfw', 'true');
+    params.set('genres_exclude', blockedGenreIds().join(','));
+    params.set('sfw', 'true');
     return `/anime?${params.toString()}`;
   }, [search, sort, filterYear, filterStatus, filterRating, genres]);
 

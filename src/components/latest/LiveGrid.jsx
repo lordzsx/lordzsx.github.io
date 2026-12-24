@@ -99,7 +99,7 @@ export default function LiveGrid({
       window.removeEventListener('storage', onStorage);
     };
   }, [refreshOnLibrary]);
-  // The cache may have been written while the whitelisted session was unlocked.
+  // The cache may be older than a filter rule.
   // Filter it once on mount; re-reading + re-filtering the whole cached feed on
   // every library/scroll render was pure waste.
   const [initialItems] = useState(() => {

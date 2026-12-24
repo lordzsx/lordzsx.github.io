@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, X, Loader2, Tv, BookOpen, User, Clock3, ArrowUpRight, Sparkles } from 'lucide-react';
-import { filterItems, canViewAdult, adultGenreIds } from '../lib/contentFilter';
+import { filterItems, blockedGenreIds } from '../lib/contentFilter';
 import { jikanGet } from '../lib/jikan';
 import { searchCatalogBoth } from '../lib/searchCatalog';
 import { detailPathFor } from '../lib/workId';
@@ -38,14 +38,9 @@ const GENRES_LIST = [
   { id: 62, ar: 'ايسيكاي', en: 'Isekai' }, { id: 63, ar: 'جريمة', en: 'Crime' },
 ];
 
-// Hentai + Erotica: normal genres for the whitelisted account only.
-const ADULT_GENRES = [
-  { id: 12, ar: 'هنتاي', en: 'Hentai' }, { id: 49, ar: 'إيروتيكا', en: 'Erotica' },
-];
 const genreName = (g, lang) => (lang === 'en' ? g.en : g.ar);
 const visibleGenres = (lang) => {
-  const list = canViewAdult() ? [...GENRES_LIST, ...ADULT_GENRES] : GENRES_LIST;
-  return [...list].sort((a, b) => genreName(a, lang).localeCompare(genreName(b, lang), lang === 'en' ? 'en' : 'ar'));
+  return [...GENRES_LIST].sort((a, b) => genreName(a, lang).localeCompare(genreName(b, lang), lang === 'en' ? 'en' : 'ar'));
 };
 
 export default function GlobalSearch({ open, onClose }) {
@@ -98,7 +93,7 @@ export default function GlobalSearch({ open, onClose }) {
     setLoading(true);
     setError(false);
     try {
-      const safeQ = `&genres_exclude=${adultGenreIds().join(',')}${canViewAdult() ? '' : '&sfw=true'}`;
+      const safeQ = `&genres_exclude=${blockedGenreIds().join(',')}&sfw=true`;
       const { anime, manga } = await Promise.race([
         searchCatalogBoth(v, { extraJikanQuery: safeQ }),
         new Promise((_, reject) => setTimeout(() => reject(new Error('search timed out')), 4500)),

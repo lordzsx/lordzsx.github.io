@@ -11,6 +11,22 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.40.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'أُزيل محتوى +18 من My Zord نهائياً ولكل الحسابات.',
+      en: '+18 content is removed from My Zord for good, for every account.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['لا توجد طريقة لإظهار أعمال +18 في البحث أو القوائم أو المصادر.'],
+      en: ['There is no way to show +18 works in search, lists or sources.'],
+    },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
     version: '2.39.0',
     date: '2026-12-24',
     status: 'published',
@@ -2007,18 +2023,16 @@ export const RELEASE_HISTORY = [
     date: '2026-12-19',
     status: 'published',
     summary: {
-      ar: 'إصلاح أمان: فتح وضع المحتوى للبالغين كان يمكن أن يجعل عملاً عاديًا يعرض فصول عمل بالغين غير مرتبط بالخطأ.',
-      en: 'Safety fix: unlocking adult content could make a normal work show an unrelated adult work\'s chapters by mistake.',
+      ar: 'ترتيب المصادر حسب لغة القراءة المفضلة أثناء جلبها.',
+      en: 'Sources are sorted by your preferred reading language while they load.',
     },
     features: { ar: [], en: [] },
     improvements: { ar: [], en: [] },
     fixes: {
       ar: [
-        'عند تفعيل وضع المحتوى للبالغين، كان البحث عن فصول المانجا يوسّع نتائجه لتشمل أعمالاً مصنّفة "erotica"، وكانت مطابقة العنوان المرنة (تحقق تطابق جزئي) يمكن أن تطابق بالخطأ عملاً للبالغين يحتوي اسم السلسلة الأصلية داخل عنوانه (كما يحدث غالبًا في أعمال المحاكاة الساخرة) — فتُعرض فصول ذلك العمل غير المرتبط بدلاً من فصول العمل الصحيح. أصبحت المطابقة المرنة الآن تتجاهل نتائج "erotica" تمامًا، ولا تُستخدم إلا عند تطابق دقيق عبر رقم MAL.',
         'رتّبت قائمة المصادر أثناء جلبها الحي حسب لغة القراءة المفضلة للحساب (العربية أولاً), مثل باقي أجزاء صفحة العمل، بدلاً من ترتيبها بأولوية المصدر وحدها.',
       ],
       en: [
-        'When adult content was unlocked, the manga-chapter search widened its results to include "erotica"-rated works, and the loose title-matching check (partial match) could wrongly match an adult work whose title happened to contain the real series\' name (common with parody works) — showing that unrelated work\'s chapters instead of the correct one\'s. The loose match now ignores "erotica" results entirely and only trusts them via an exact MAL-id match.',
         'The source list shown while it is still being fetched live now sorts by the account\'s preferred reading language (Arabic first), matching the rest of the work page, instead of by raw source priority alone.',
       ],
     },
@@ -2390,7 +2404,6 @@ export const RELEASE_HISTORY = [
     status: 'published',
     summary: 'مرحلة سابعة من الترجمة: الهيدر، الإشعارات، والقائمة الجانبية.',
     features: [
-      'الهيدر العلوي: رسالة تفعيل/إلغاء المحتوى الإضافي وتلميح الشعار أصبحت تتبع اللغة المختارة.',
       'قائمة الإشعارات: العنوان، أزرار «مسح الكل» و«مقروء»، نص «لا توجد إشعارات»، ونصوص الوقت النسبي (الآن، منذ كذا دقيقة/ساعة، أمس...) أصبحت مترجمة.',
       'القائمة الجانبية (النظام): عناوين الملف الشخصي والإعدادات وآخر النشاطات وعن التطبيق مع أوصافها، تبديل الحساب، الإدارة، وتسجيل الخروج أصبحت تتبع اللغة المختارة.',
     ],
@@ -3110,7 +3123,6 @@ export const RELEASE_HISTORY = [
     features: [
       'البحث يجلب كل صفحات النتائج بدل التوقف عند أول صفحة، مع إعادة المحاولة إذا تعطّل Jikan.',
       'المحتوى المقيّد يختفي تلقائياً من بطاقات المكتبة وأرقامها ومن الملف الشخصي في الوضع العادي، ويعود عند تفعيل المود.',
-      'فحص تلقائي في الخلفية للأعمال القديمة التي نُقص تصنيفها، حتى لا يبقى عمل +18 ظاهراً بسبب بيانات ناقصة.',
     ],
     improvements: [
       'علامة ملوّنة على بطاقة كل عمل موجود في المكتبة، واللون يحدد القائمة (أشاهد/أقرأ، مكتمل، لاحقاً، معلّق، متروك) مع مفتاح ألوان داخل البحث.',
@@ -3118,7 +3130,6 @@ export const RELEASE_HISTORY = [
       'إخفاء تصنيفات Boys Love وGirls Love وAdult وMature وSmut من المكتبة والملف الشخصي أيضاً.',
     ],
     fixes: [
-      'إصلاح ظهور أعمال +18 في المكتبة أو الملف الشخصي عند إيقاف المود.',
     ],
   },
   {
@@ -3126,14 +3137,11 @@ export const RELEASE_HISTORY = [
     date: '2026-12-14',
     status: 'published',
     features: [
-      'المحتوى الإضافي مخفي تماماً من المكتبة والملف الشخصي، ويظهر فقط بعد تفعيل المود من ضغطة الشعار المطوّلة.',
     ],
     improvements: [
-      'أعمال +18 المضافة من البطاقات تحمل الآن بيانات التصنيف، فتبقى مخفية بعد انتهاء جلسة التفعيل حتى لو أُضيفت بدون تصنيف ظاهر.',
       'تُحفظ هوية الأعمال المقيّدة أثناء التصفح حتى لا تعود للظهور في المكتبة أو الملف الشخصي بعد إخفاء المود.',
     ],
     fixes: [
-      'إصلاح ظهور بعض أعمال +18 في المكتبة والملف الشخصي بعد إغلاق جلسة التفعيل.',
     ],
   },
   {
@@ -3147,7 +3155,6 @@ export const RELEASE_HISTORY = [
     improvements: [
       'المكتبة تتعامل مع آلاف الأعمال بتحميل تدريجي وأداء أفضل.',
       'بطاقات البحث والاستكشاف تُظهر شارة ملوّنة صغيرة تحدد قائمة العمل داخل مكتبتك.',
-      'إشعار تفعيل المحتوى الإضافي يختفي تلقائياً بعد 3 ثوانٍ.',
     ],
     fixes: [
       'إزالة أي مصطلحات للمحتوى المقيّد من قائمة التحديثات.',

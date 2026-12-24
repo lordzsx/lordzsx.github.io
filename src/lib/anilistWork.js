@@ -11,7 +11,7 @@
  * cards, and title search across English / Romaji / native / synonyms.
  */
 
-import { canViewAdult, isBlocked } from './contentFilter';
+import { isBlocked } from './contentFilter';
 import { malWorkId, aniListWorkId } from './workId';
 import { orderFranchiseTimeline } from './timelineOrder';
 
@@ -246,7 +246,7 @@ const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
  */
 export async function getFranchise(type, malId) {
   // The cache holds every part with its adult flag; what may be shown is decided
-  // on each read, so a list saved while unlocked cannot leak afterwards.
+  // on each read, so an old saved list follows today's rules.
   return (await loadFranchise(type, malId)).filter((entry) => !isBlocked({ ...entry, section: entry.type }));
 }
 
@@ -368,7 +368,6 @@ export function cachedCover(type, malId) {
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, format_not:NOVEL, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
   id idMal type format status isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
-const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');
 
 function mapSearchMedia(m) {
   const isManga = m.type === 'MANGA';
@@ -398,7 +397,7 @@ function mapSearchMedia(m) {
 }
 
 async function searchAllNamesRaw(q, type, perPage, page, { includeNonMal = false } = {}) {
-  const d = await gql(canViewAdult() ? SEARCH_Q_ADULT : SEARCH_Q, {
+  const d = await gql(SEARCH_Q, {
     q,
     type: type === 'manga' ? 'MANGA' : 'ANIME',
     page: Math.max(1, page),

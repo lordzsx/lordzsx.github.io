@@ -1,6 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, useCallback, useRef } from 'react';
 import { base44, supabase } from '@/api/base44Client';
-import { setCurrentUserEmail, clearAdultUnlock } from '@/lib/contentFilter';
+import { setCurrentUserEmail } from '@/lib/ownerAccount';
 import { initUserStore } from '@/lib/userStore';
 import { rememberAccount } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData, applyRemoteLibraryChange } from '@/lib/storage';
@@ -188,7 +188,6 @@ export const AuthProvider = ({ children }) => {
             await new Promise((r) => setTimeout(r, 400));
           }
           if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
-          clearAdultUnlock();
           checkUserAuth();
         }, 500);
         return;
@@ -232,7 +231,6 @@ export const AuthProvider = ({ children }) => {
     saveBootUser(null);
     setUser(null);
     setIsAuthenticated(false);
-    clearAdultUnlock();
     disableCloudStorage();
     clearUserData();
     base44.auth.logout(shouldRedirect ? '/login' : undefined);

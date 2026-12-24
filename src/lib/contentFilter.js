@@ -1,132 +1,17 @@
 /**
- * Global Content Filter
- * Blocks: Hentai, explicit NSFW (+18/Rx), Boys Love (primary), Girls Love (primary)
- * Allowed: Ecchi, Harem, and all non-explicitly-adult genres
- * Authorized account: kh.m.ezzi2023@gmail.com
- *
- * Hentai/Erotica stay hidden even for the authorized account until it performs
- * the unlock gesture. The unlock lives in sessionStorage, so it disappears as
- * soon as the app/tab is closed.
+ * Global content filter, the same for every account, with no way to turn it off.
+ * Blocks: hentai, erotica and anything rated +18/Rx, Boys Love, Girls Love.
+ * Allowed: ecchi, harem, R+ and everything else.
  */
 
-import { ALWAYS_BLOCKED_GENRE_IDS, WHITELIST_VISIBLE_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_WHOLE_WORDS, BLOCKED_RATINGS as RATING_LIST, WHITELIST_EMAIL } from './contentRules.js';
+import { ALWAYS_BLOCKED_GENRE_IDS, BLOCKED_GENRE_IDS as GENRE_LIST, BLOCKED_KEYWORDS, BLOCKED_WHOLE_WORDS, BLOCKED_RATINGS as RATING_LIST } from './contentRules.js';
 
 const BLOCKED_GENRE_IDS = new Set(GENRE_LIST);
 const BLOCKED_RATINGS = new Set(RATING_LIST);
-const ADULT_UNLOCK_KEY = 'zord_adult_unlocked';
-const ADULT_EVENT = 'zord_adult_changed';
 
-let _currentUserEmail = null;
-let _adultVersion = 0;
-let _adultUnlockedCache = null;
-const _adultListeners = new Set();
-
-export function setCurrentUserEmail(email) {
-  const prev = _currentUserEmail;
-  _currentUserEmail = email || null;
-  _storedEmailCache = undefined;
-  if (prev !== _currentUserEmail && (prev || !_currentUserEmail)) clearAdultUnlock();
-}
-
-/** True only after the authorized account performed the unlock gesture in this session. */
-export function isAdultUnlocked() {
-  if (_adultUnlockedCache !== null) return _adultUnlockedCache;
-  try { _adultUnlockedCache = sessionStorage.getItem(ADULT_UNLOCK_KEY) === '1'; } catch { _adultUnlockedCache = false; }
-  return _adultUnlockedCache;
-}
-
-/** Adult works are visible only to the authorized account, and only after the gesture. */
-export function canViewAdult() {
-  return isWhitelisted() && isAdultUnlocked();
-}
-
-function notifyAdult() {
-  _adultVersion += 1;
-  _adultListeners.forEach((fn) => { try { fn(); } catch { /* ignore */ } });
-  try {
-    window.dispatchEvent(new Event(ADULT_EVENT));
-    window.dispatchEvent(new Event('zord_data_changed'));
-  } catch { /* ignore */ }
-}
-
-export function getAdultVersion() {
-  return _adultVersion;
-}
-
-export function subscribeAdult(listener) {
-  _adultListeners.add(listener);
-  return () => _adultListeners.delete(listener);
-}
-
-export function setAdultUnlocked(on) {
-  if (!isWhitelisted()) return null;
-  const next = !!on;
-  try {
-    if (next) sessionStorage.setItem(ADULT_UNLOCK_KEY, '1');
-    else sessionStorage.removeItem(ADULT_UNLOCK_KEY);
-  } catch {
-    _adultUnlockedCache = null;
-    return null;
-  }
-  _adultUnlockedCache = next;
-  notifyAdult();
-  return next;
-}
-
-export function toggleAdultUnlocked() {
-  return setAdultUnlocked(!isAdultUnlocked());
-}
-
-export function clearAdultUnlock() {
-  _adultUnlockedCache = false;
-  try { sessionStorage.removeItem(ADULT_UNLOCK_KEY); } catch { /* ignore */ }
-  notifyAdult();
-}
-
-// While auth is still resolving (first paint, or a page opened from a link),
-// fall back to the email already persisted with the stored Supabase session so
-// the whitelisted account sees its genres immediately.
-// Scanning every localStorage key (and JSON-parsing each auth token) for every
-// card in a feed was a hidden main-thread cost. Cache the result; the auth
-// listener invalidates it through setCurrentUserEmail().
-let _storedEmailCache;
-let _storedEmailAt = 0;
-const STORED_EMAIL_TTL = 10000;
-
-function storedEmail() {
-  if (_storedEmailCache !== undefined && Date.now() - _storedEmailAt < STORED_EMAIL_TTL) {
-    return _storedEmailCache;
-  }
-  let email = null;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !/^sb-.*-auth-token$/.test(k)) continue;
-      const v = JSON.parse(localStorage.getItem(k) || 'null');
-      email = v?.user?.email || v?.currentSession?.user?.email;
-      if (email) break;
-    }
-  } catch { /* ignore */ }
-  _storedEmailCache = email;
-  _storedEmailAt = Date.now();
-  return email;
-}
-
-const isOwnerEmail = (email) => String(email || '').trim().toLowerCase() === WHITELIST_EMAIL;
-
-export function isWhitelisted() {
-  if (_currentUserEmail) return isOwnerEmail(_currentUserEmail);
-  return isOwnerEmail(storedEmail());
-}
-
-/**
- * Returns true if the item should be BLOCKED (filtered out)
- * Only blocks if the prohibited category is the PRIMARY classification
- */
-/** Genre ids to exclude from API requests for the current account. */
-export function adultGenreIds() {
-  const all = [...new Set([...GENRE_LIST, ...ALWAYS_BLOCKED_GENRE_IDS])];
-  return canViewAdult() ? all.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id)) : all;
+/** Genre ids to exclude from API requests. */
+export function blockedGenreIds() {
+  return [...new Set([...GENRE_LIST, ...ALWAYS_BLOCKED_GENRE_IDS])];
 }
 
 const ALWAYS_BLOCKED_GENRE_NAMES = new Set([
@@ -206,9 +91,8 @@ function isBlockedGenreValue(value) {
 }
 
 /**
- * True for +18 works independently of the current unlock state. Used to tag
- * library rows and remember their ids, so they stay hidden after the session
- * unlock ends even when the saved row has no genre metadata.
+ * True for +18 works. Used to tag library rows and remember their ids, so they
+ * stay hidden even when the saved row has no genre metadata.
  */
 export function isAdultWork(item) {
   if (!item) return false;
@@ -232,7 +116,7 @@ export function isAdultWork(item) {
   ]);
 }
 
-/** Adult or always-blocked (BL/GL) — used to remember ids even while unlocked. */
+/** Adult or always-blocked (BL/GL) — works whose ids are remembered. */
 export function isRestrictedWork(item) {
   if (!item) return false;
   if (isAdultWork(item)) return true;
@@ -323,10 +207,6 @@ function itemId(item) {
 // Remember the identity of a restricted work so title-only rows (favorites,
 // notifications, continue entries) stay hidden even when they carry no genre.
 function rememberBlockedId(item) {
-  // Adult works must be remembered even while the session unlock is active:
-  // otherwise a row added from a poster without genre metadata would reappear
-  // in the library/profile after the unlock ends.
-  if (canViewAdult() && !isRestrictedWork(item)) return;
   const id = itemId(item);
   if (!id) return;
   const section = sectionOf(item);
@@ -371,9 +251,6 @@ function isBlockedInternal(item) {
   if (!item || isTextBook(item)) return true;
 
   const genres = itemGenres(item);
-  if (canViewAdult()) {
-    return genres.some(isAlwaysBlockedGenre) || (item.tags || []).some(isAlwaysBlockedGenre);
-  }
 
   if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
   if (isBlockedId(item)) return true;
@@ -418,7 +295,6 @@ export function filterItems(items = []) {
  * Clean blocked items from local storage data object.
  */
 export function cleanStorageData(data) {
-  if (canViewAdult()) return data;
   const clean = { ...data };
   for (const section of ['anime', 'manga', 'favorites', 'characters']) {
     if (clean[section]) {
@@ -435,10 +311,6 @@ export function cleanStorageData(data) {
  */
 function isBlockedStorageItemInternal(item) {
   if (!item || isTextBook(item)) return true;
-  // BL/GL stay blocked even while the +18 unlock is active.
-  if (itemGenres(item).some(isAlwaysBlockedGenre)) return true;
-  if ((item.tags || []).some(isAlwaysBlockedGenre)) return true;
-  if (canViewAdult()) return false;
   if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
   if (isBlockedId(item)) return true;
 
@@ -461,7 +333,6 @@ export function isBlockedStorageItem(item) {
 
 /** Notifications and activity rows can carry a title or a message. */
 export function isBlockedNotification(notification) {
-  if (canViewAdult()) return false;
   if (!notification) return true;
   return isBlockedStorageItem({
     title: notification.title,
@@ -474,6 +345,5 @@ export function isBlockedNotification(notification) {
 
 /** Check blocked genres from a genre name string. */
 export function hasBlockedGenre(genreString = '') {
-  if (canViewAdult()) return false;
   return hasBlockedText(genreString);
 }

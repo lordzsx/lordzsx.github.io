@@ -3,8 +3,7 @@ import { useMemo, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal, Search, X, Wand2 } from 'lucide-react';
-import { GENRES, GENRE_GROUPS, genreById, genreLabel, genreGroupLabel, WHITELIST_ONLY_GENRES } from '@/lib/genres';
-import { canViewAdult } from '@/lib/contentFilter';
+import { GENRES, GENRE_GROUPS, genreById, genreLabel, genreGroupLabel } from '@/lib/genres';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
@@ -59,7 +58,6 @@ export function FilterTrigger({ value, onOpen, defaultSort = '', summary = '', c
 export function FilterChips({ value, onChange, options = {}, defaultSort = '' }) {
   const { t, lang } = useLang();
   const set = (patch) => onChange({ ...value, ...patch });
-  const adultAllowed = canViewAdult();
   const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
   const all = [];
   if (value.sort && value.sort !== defaultSort) all.push([t('filter.sortLabel', { label: labelOf((options.sort || DEFAULT_SORTS).find(s => s.value === value.sort)) || value.sort }), () => set({ sort: defaultSort })]);
@@ -70,11 +68,11 @@ export function FilterChips({ value, onChange, options = {}, defaultSort = '' })
   if (value.rating) all.push([labelOf(RATINGS.find(r => r.value === value.rating)), () => set({ rating: '' })]);
   if (value.minScore) all.push([`★ ${value.minScore}+`, () => set({ minScore: '' })]);
   value.genres.forEach(id => {
-    if (!adultAllowed && WHITELIST_ONLY_GENRES.includes(id)) return;
+    if (!genreById(id)) return;
     all.push([genreLabel(genreById(id), lang), () => set({ genres: value.genres.filter(x => x !== id) })]);
   });
   value.exclude.forEach(id => {
-    if (!adultAllowed && WHITELIST_ONLY_GENRES.includes(id)) return;
+    if (!genreById(id)) return;
     all.push([t('filter.withoutGenre', { genre: genreLabel(genreById(id), lang) }), () => set({ exclude: value.exclude.filter(x => x !== id) })]);
   });
   if (!all.length) return null;
@@ -104,17 +102,13 @@ export default function UnifiedFilter({
   const set = (patch) => onChange({ ...value, ...patch });
   const sorts = options.sort || DEFAULT_SORTS;
   const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
-  // Hentai + Erotica appear only after the authorized account unlocks them.
-  const allowAdult = canViewAdult();
 
   const genreList = useMemo(() => {
     const q = gq.trim().toLowerCase();
     return GENRES
-      .filter((g) => allowAdult || !WHITELIST_ONLY_GENRES.includes(g.id))
-      .filter((g) => (allowAdult && WHITELIST_ONLY_GENRES.includes(g.id))
-        || !availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
+      .filter((g) => !availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
       .filter((g) => (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q.toLowerCase())));
-  }, [gq, gGroup, availableGenres, value.genres, value.exclude, allowAdult]);
+  }, [gq, gGroup, availableGenres, value.genres, value.exclude]);
 
   const toggleType = (v) => set({ types: multiType ? (value.types.includes(v) ? value.types.filter(x => x !== v) : [...value.types, v]) : (value.types[0] === v ? [] : [v]) });
   const tapGenre = (id) => {
@@ -187,13 +181,13 @@ export default function UnifiedFilter({
                 </Group>
               )}
               {has('genres') && (
-                <Group title={t('filter.group.genres', { n: availableGenres && !allowAdult ? availableGenres.size : GENRES.filter((g) => allowAdult || !WHITELIST_ONLY_GENRES.includes(g.id)).length })}>
+                <Group title={t('filter.group.genres', { n: availableGenres ? availableGenres.size : GENRES.length })}>
                   <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-muted/20 border border-border/30 mb-3">
                     <Search size={14} className="text-muted-foreground" />
                     <input value={gq} onChange={e => setGq(e.target.value)} placeholder={t('filter.genreSearch')} className="flex-1 bg-transparent outline-none text-sm text-foreground" />
                   </div>
                   <div className="flex gap-2 mb-3 overflow-x-auto scrollbar-hide">
-                    {[{ key: 'all', label: t('filter.genreAll') }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && (availableGenres.has(x.id) || (allowAdult && WHITELIST_ONLY_GENRES.includes(x.id)))))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.key === 'all' ? g.label : genreGroupLabel(g.key, lang)}</button>)}
+                    {[{ key: 'all', label: t('filter.genreAll') }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && availableGenres.has(x.id)))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.key === 'all' ? g.label : genreGroupLabel(g.key, lang)}</button>)}
                   </div>
                   {allowExclude && <p className="text-[10px] text-muted-foreground mb-2">{t('filter.excludeHint')}</p>}
                   <div className="flex flex-wrap gap-2">

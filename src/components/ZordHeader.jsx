@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from 'react';
+import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
@@ -9,7 +9,6 @@ import RepairCenter from './repair/RepairCenter';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
 import { useToast } from '@/components/ui/use-toast';
-import { isWhitelisted, isAdultUnlocked, toggleAdultUnlocked } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 
 const DESKTOP_NAV = [
@@ -44,33 +43,8 @@ export default function ZordHeader() {
   const [progress, setProgress] = useState(0);
   useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
   const { toast } = useToast();
-  const adultPress = useRef(null);
-  const adultFired = useRef(false);
 
   const openSearch = () => setSearchOpen(true);
-
-  const startAdultGesture = () => {
-    if (!isWhitelisted()) return;
-    adultFired.current = false;
-    clearTimeout(adultPress.current);
-    adultPress.current = setTimeout(() => {
-      adultFired.current = true;
-      const on = toggleAdultUnlocked();
-      if (on === null) return;
-      toast({
-        duration: 3000,
-        title: on ? t('header.adultOnTitle') : t('header.adultOffTitle'),
-        description: on ? t('header.adultOnDesc') : t('header.adultOffDesc'),
-      });
-    }, 1200);
-  };
-  const cancelAdultGesture = () => clearTimeout(adultPress.current);
-  const onLogoClick = (e) => {
-    if (adultFired.current) {
-      e.preventDefault();
-      adultFired.current = false;
-    }
-  };
 
   useEffect(() => {
     const open = () => setNovaOpen(true);
@@ -135,12 +109,6 @@ export default function ZordHeader() {
             to="/"
             className="zord-brand flex items-center gap-2 select-none"
             draggable={false}
-            title={isWhitelisted() && !isAdultUnlocked() ? t('header.adultUnlockHint') : undefined}
-            onPointerDown={startAdultGesture}
-            onPointerUp={cancelAdultGesture}
-            onPointerLeave={cancelAdultGesture}
-            onPointerCancel={cancelAdultGesture}
-            onClick={onLogoClick}
             onContextMenu={(e) => e.preventDefault()}
           >
             <BrandLogo size={34} />

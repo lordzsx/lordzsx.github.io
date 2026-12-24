@@ -26,11 +26,5 @@ export const BLOCKED_WHOLE_WORDS = ['xxx'];
 // تقييمات عمرية محجوبة
 export const BLOCKED_RATINGS = ['Rx - Hentai', 'Rx'];
 
-// 2) بريد لا يُطبَّق عليه أي حجب
-export const WHITELIST_EMAIL = 'kh.m.ezzi2023@gmail.com';
-
-// 5) محجوب دائماً، حتى عن الحساب المستثنى أعلاه
+// 2) محجوبة حتى لو كانت تصنيفاً جانبياً للعمل
 export const ALWAYS_BLOCKED_GENRE_IDS = [28, 26]; // Boys Love + Girls Love
-
-// 6) تصنيفات تظهر للحساب المستثنى فقط (فارغة حالياً)
-export const WHITELIST_VISIBLE_GENRE_IDS = [12, 49]; // Erotica + Hentai for the whitelisted account only

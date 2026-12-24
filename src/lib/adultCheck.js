@@ -8,7 +8,7 @@
  * remembered on the device and banned ids go to the content filter, which
  * then hides the work everywhere.
  */
-import { canViewAdult, isBlocked, isRestrictedWork, isTextBook, markRestrictedId, withSection } from './contentFilter.js';
+import { isBlocked, isRestrictedWork, isTextBook, markRestrictedId, withSection } from './contentFilter.js';
 
 const API = 'https://graphql.anilist.co';
 const STORE_KEY = 'zord_age_check_v2';
@@ -116,12 +116,10 @@ export async function onlyAllowed(entries, sectionFor, idFor = (entry) => entry?
       try { await askAboutIds(section, ids.slice(i, i + BATCH)); } catch { /* stays unverified */ }
     }
   }
-  const unlocked = canViewAdult();
   return first.filter((entry) => {
     if (hasDetails(entry)) return true;
     const id = numericId(idFor(entry));
-    const verdict = id ? knownVerdict(sectionOf(entry), id) : null;
-    return unlocked ? verdict !== 'book' : verdict === 'ok';
+    return !!id && knownVerdict(sectionOf(entry), id) === 'ok';
   });
 }
 
@@ -131,7 +129,6 @@ const TITLE_BATCH = 10;
 /** The same check for rows that have a title and no id (the Comix feed). */
 export async function onlyAllowedTitles(rows, section = 'manga') {
   const first = (rows || []).filter((row) => !isBlocked(withSection(row, section)));
-  if (canViewAdult()) return first;
   const answers = readStore();
   const keyOf = (row) => `title:${norm(row.title)}`;
   const fresh = (key) => {

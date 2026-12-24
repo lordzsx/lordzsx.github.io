@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { BookOpen, ChevronDown, Info, Loader2, Mail, Shield } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
-import { isWhitelisted } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { APP_RELEASE_DATE, APP_VERSION } from '@/lib/releaseNotes';
 import { Group, LinkRow } from './ui';
@@ -70,9 +69,6 @@ export default function AboutSettings() {
         ))}
         <WhatsNew />
       </Group>
-      {isWhitelisted() && (
-        <p className="mb-5 rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 text-[13px] leading-relaxed text-amber-200/90">{t('settings.about.whitelistNote')}</p>
-      )}
       <Group>
         {links.map(([path, icon, key]) => <LinkRow key={path} icon={icon} label={t(key)} data-route={path} onClick={() => navigate(path)} />)}
       </Group>

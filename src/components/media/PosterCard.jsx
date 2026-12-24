@@ -1,9 +1,9 @@
-import { useMemo, useSyncExternalStore } from 'react';
+import { useMemo } from 'react';
 import { Check } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useSelectable } from '@/lib/multiSelect';
 import { isMouseEvent } from '@/lib/pointerKind';
-import { getAdultVersion, isBlocked, subscribeAdult, withSection } from '@/lib/contentFilter';
+import { isBlocked, withSection } from '@/lib/contentFilter';
 import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
 import Volume, { Score, WorkBadges, VolumeText, countLabel, releaseLabel } from './Volume';
@@ -24,10 +24,9 @@ import { resolveWorkStatus } from '@/lib/workStatus';
  */
 export default function PosterCard(props) {
   // The last gate: whatever list a page was given, a banned work draws no card.
-  const adult = useSyncExternalStore(subscribeAdult, getAdultVersion);
   const work = props.contextItem || props.selectItem;
   const section = props.selectSection || props.librarySection || 'anime';
-  const banned = useMemo(() => !!work && isBlocked(withSection(work, section)), [work, section, adult]);
+  const banned = useMemo(() => !!work && isBlocked(withSection(work, section)), [work, section]);
   return banned ? null : <WorkCard {...props} />;
 }
 

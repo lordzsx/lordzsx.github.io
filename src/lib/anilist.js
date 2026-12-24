@@ -16,7 +16,6 @@
  * relations/recommendations sub-endpoints — these need Jikan-specific ids.
  */
 
-import { canViewAdult } from './contentFilter';
 import { aniListWorkId } from './workId';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
@@ -198,7 +197,6 @@ const MAL_TO_AL = {
   1:['g','Action'],2:['g','Adventure'],4:['g','Comedy'],8:['g','Drama'],10:['g','Fantasy'],14:['g','Horror'],
   7:['g','Mystery'],22:['g','Romance'],24:['g','Sci-Fi'],36:['g','Slice of Life'],30:['g','Sports'],
   37:['g','Supernatural'],41:['g','Thriller'],9:['g','Ecchi'],18:['g','Mecha'],19:['g','Music'],
-  12:['g','Hentai'],
   40:['g','Psychological'],66:['g','Mahou Shoujo'],
   27:['t','Shounen'],42:['t','Seinen'],25:['t','Shoujo'],43:['t','Josei'],15:['t','Kids'],
   62:['t','Isekai'],72:['t','Reincarnation'],23:['t','School'],17:['t','Martial Arts'],38:['t','Military'],
@@ -222,7 +220,7 @@ async function listPath(base, params){
   const type = isAnime ? 'ANIME' : 'MANGA';
   const page = parseInt(params.get('page') || '1');
   const perPage = Math.min(parseInt(params.get('limit') || '24'), 50);
-  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false'])];
+  const args = [`type: ${type}`, 'isAdult: false'];
   if (params.get('genres')) {
     const ids = params.get('genres').split(',').map(Number);
     const g = [], t = [];
@@ -271,12 +269,12 @@ async function seasonsPath(base, params){
   const seg = parts[2];
   let args;
   if (seg === 'upcoming') {
-    args = ['type: ANIME', ...(canViewAdult() ? [] : ['isAdult: false']), 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
+    args = ['type: ANIME', 'isAdult: false', 'status: NOT_YET_RELEASED', 'format_in: [TV, TV_SHORT, ONA, OVA]', 'sort: START_DATE'];
   } else {
     // parts = ['', 'seasons', '{year}', '{season}'] — season is parts[3], year is parts[2]
     const season = parts[3];
     const year = parts[2];
-    args = ['type: ANIME', ...(canViewAdult() ? [] : ['isAdult: false']), `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
+    args = ['type: ANIME', 'isAdult: false', `season: ${season.toUpperCase()}`, `seasonYear: ${year}`, 'sort: POPULARITY_DESC'];
   }
   const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
@@ -312,7 +310,7 @@ async function schedulesPath(params){
   const d = await gql(q);
   const seen = new Map();
   for (const s of (d.Page.airingSchedules || [])) {
-    if (!s.media || s.media.status !== 'RELEASING' || (!canViewAdult() && s.media.isAdult)) continue;
+    if (!s.media || s.media.status !== 'RELEASING' || s.media.isAdult) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item || !item.mal_id) continue;
@@ -382,7 +380,7 @@ function recentItemsFrom(all) {
   const seen = new Set();
   const items = [];
   for (const s of ordered) {
-    if (!s.media || (!canViewAdult() && s.media.isAdult)) continue;
+    if (!s.media || s.media.isAdult) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item) continue;
@@ -449,7 +447,7 @@ export async function recentAiredEpisodes(perPage = 24, page = 1) {
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
   const isManga = opts.type === 'manga';
   const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
-  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false']), ...(type === 'MANGA' ? ['format_not: NOVEL'] : [])];
+  const args = [`type: ${type}`, 'isAdult: false', ...(type === 'MANGA' ? ['format_not: NOVEL'] : [])];
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');
@@ -471,8 +469,7 @@ export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
 // ─── Upcoming works (not yet released) — used by the Latest page ────────────
 export async function upcomingWorks(mediaType = 'anime', page = 1, perPage = 24) {
   const type = mediaType === 'manga' ? 'MANGA' : 'ANIME';
-  const adultArg = canViewAdult() ? '' : 'isAdult: false, ';
-  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, ${adultArg}format_not: NOVEL, status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
+  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, isAdult: false, format_not: NOVEL, status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
   const items = (d.Page.media || []).map(normalizeMedia).filter(it => it && it.mal_id);
   return { items, hasNext: !!(d.Page.pageInfo && d.Page.pageInfo.hasNextPage) };
@@ -504,7 +501,7 @@ async function subPath(base){
     const d = await gql(q);
     const groups = {};
     (d?.Media?.relations?.edges || []).forEach(e => {
-      if (!e.node?.idMal || (!canViewAdult() && e.node.isAdult)) return;
+      if (!e.node?.idMal || e.node.isAdult) return;
       const rel = REL_MAP[e.relationType] || 'Other';
       (groups[rel] = groups[rel] || []).push({ mal_id: e.node.idMal, type: e.node.type === 'ANIME' ? 'anime' : 'manga', name: e.node.title?.english || e.node.title?.romaji || '' });
     });
@@ -588,7 +585,7 @@ export async function anilistCharacter(alId){
   const d = await gql(q);
   const c = d?.Character;
   if (!c) return null;
-  const edges = (c.media?.edges || []).filter(e => e.node && (canViewAdult() || !e.node.isAdult) && e.node.idMal);
+  const edges = (c.media?.edges || []).filter(e => e.node && !e.node.isAdult && e.node.idMal);
   const role = (r) => (r === 'MAIN' ? 'Main' : 'Supporting');
   const entry = (e) => { const n = normalizeMedia(e.node); return { role: role(e.characterRole), [e.node.type === 'ANIME' ? 'anime' : 'manga']: { mal_id: n.mal_id, title: n.title, images: n.images } }; };
   const va = edges.flatMap(e => e.voiceActors || [])[0];

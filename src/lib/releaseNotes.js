@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.39.0';
+export const APP_VERSION = '2.40.0';
 export const APP_RELEASE_DATE = '2026-12-24';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'التواصل: محادثات ومكالمات وريلز وقصص مع أصدقائك',
-  en: 'Social: chats, calls, reels and stories with your friends',
+  ar: 'أُزيل محتوى +18 من My Zord نهائياً ولكل الحسابات',
+  en: '+18 content is removed from My Zord for good, for every account',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

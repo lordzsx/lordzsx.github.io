@@ -7,8 +7,7 @@ import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Search, Loader2, X, ArrowUp } from 'lucide-react';
-import { filterItems, adultGenreIds, canViewAdult } from '../lib/contentFilter';
-import { WHITELIST_VISIBLE_GENRE_IDS } from '../lib/contentRules';
+import { filterItems, blockedGenreIds } from '../lib/contentFilter';
 import { matchesFilter } from '../lib/filterMatch';
 import { jikanList } from '../lib/jikan';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
@@ -72,8 +71,6 @@ const SORT_OPTIONS = [
   { value: 'popularity', labelKey: 'discover.sort.popularity' },
 ];
 
-// Adult categories (Hentai / Erotica / BL / GL) are always excluded
-
 const isMovieResult = (item) => {
   const values = [item?.type, item?.format, item?.mediaType, item?.kind]
     .filter(Boolean)
@@ -94,7 +91,7 @@ function saveDiscoverState(s) {
 export default function Discover() {
   const { t, lang } = useLang();
   const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
-  const ADULT_GENRE_IDS = adultGenreIds();
+  const BLOCKED_IDS = blockedGenreIds();
   useScrollRestoration('discover');
 
   const location = useLocation();
@@ -160,13 +157,11 @@ export default function Discover() {
   const [filterMinScore, setFilterMinScore] = useState(urlHas('minScore') ? urlState.minScore : (saved.filterMinScore || ''));
   const [filterGenres, setFilterGenres] = useState(() => {
     const base = urlHas('genres') ? urlState.genres : urlGenreId ? [urlGenreId] : (saved.filterGenres || []);
-    return canViewAdult() ? base : base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
+    return base.filter(id => !BLOCKED_IDS.includes(id));
   });
   const [blockedGenres, setBlockedGenres] = useState(() => {
     const extra = urlHas('exclude') ? urlState.exclude : (saved.blockedGenres || []);
-    const base = [...ADULT_GENRE_IDS, ...extra.filter(id => !ADULT_GENRE_IDS.includes(id))];
-    if (!canViewAdult()) return [...new Set([...ADULT_GENRE_IDS, ...base])];
-    return base.filter(id => !WHITELIST_VISIBLE_GENRE_IDS.includes(id));
+    return [...new Set([...BLOCKED_IDS, ...extra])];
   });
   const [sortBy, setSortBy] = useState(urlHas('sort') ? urlState.sort : (saved.sortBy || 'popularity'));
 
@@ -175,7 +170,7 @@ export default function Discover() {
     const params = discoverStateToParams({
       type, q: search, sort: sortBy, status: filterStatus, format: filterAnimeType,
       year: filterYear, season: filterSeason, rating: filterRating, minScore: filterMinScore,
-      genres: filterGenres, exclude: blockedGenres.filter(id => !ADULT_GENRE_IDS.includes(id)),
+      genres: filterGenres, exclude: blockedGenres.filter(id => !BLOCKED_IDS.includes(id)),
     });
     const next = params.toString();
     const current = location.search.replace(/^\?/, '');
@@ -206,18 +201,18 @@ export default function Discover() {
     saveDiscoverState({ type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterMinScore, filterGenres, blockedGenres, sortBy });
   }, [type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterMinScore, filterGenres, blockedGenres, sortBy]);
 
-  const hasActiveFilters = filterYear || filterSeason || filterStatus || filterAnimeType || filterRating || filterMinScore || filterGenres.length > 0 || blockedGenres.length !== ADULT_GENRE_IDS.length;
+  const hasActiveFilters = filterYear || filterSeason || filterStatus || filterAnimeType || filterRating || filterMinScore || filterGenres.length > 0 || blockedGenres.length !== BLOCKED_IDS.length;
   const aliasHint = search.trim() ? expandSearchTerm(search.trim()) : '';
 
   // The unified filter works on one value object; these map it onto the page state
   const fv = {
     sort: sortBy, types: filterAnimeType ? [filterAnimeType] : [], status: filterStatus, year: filterYear, season: filterSeason,
-    rating: filterRating, minScore: filterMinScore, genres: filterGenres, exclude: blockedGenres.filter(id => !ADULT_GENRE_IDS.includes(id)),
+    rating: filterRating, minScore: filterMinScore, genres: filterGenres, exclude: blockedGenres.filter(id => !BLOCKED_IDS.includes(id)),
   };
   const setFv = (v) => {
     setSortBy(v.sort || 'popularity'); setFilterAnimeType(v.types[0] || ''); setFilterStatus(v.status); setFilterYear(v.year);
     setFilterSeason(v.season); setFilterRating(v.rating); setFilterMinScore(v.minScore); setFilterGenres(v.genres);
-    setBlockedGenres([...ADULT_GENRE_IDS, ...v.exclude]);
+    setBlockedGenres([...BLOCKED_IDS, ...v.exclude]);
   };
 
   const abortControllerRef = useRef(null);
@@ -337,7 +332,7 @@ export default function Discover() {
     season: filterSeason,
     minScore: filterMinScore,
     genres: filterGenres,
-    exclude: blockedGenres.filter(id => !adultGenreIds().includes(id)),
+    exclude: blockedGenres.filter(id => !blockedGenreIds().includes(id)),
   }), [filterAnimeType, filterStatus, filterYear, filterSeason, filterMinScore, filterGenres, blockedGenres]);
   const passesFilters = useCallback((item) => matchesFilter(item, unifiedFilter), [unifiedFilter]);
 
@@ -506,7 +501,7 @@ export default function Discover() {
   const resetFilters = () => {
     setFilterYear(''); setFilterSeason(''); setFilterStatus('');
     setFilterAnimeType(''); setFilterRating(''); setFilterMinScore(''); setFilterGenres([]);
-    setBlockedGenres(ADULT_GENRE_IDS); setSortBy('popularity');
+    setBlockedGenres(BLOCKED_IDS); setSortBy('popularity');
   };
 
 

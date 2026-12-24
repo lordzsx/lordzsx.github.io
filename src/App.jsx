@@ -39,7 +39,7 @@ import { updateLibraryOnce } from './lib/libraryUpdater';
 import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 import { checkNewsForLibrary } from './lib/newsNotifier';
-import { subscribeAdult, getAdultVersion, isBlocked } from './lib/contentFilter';
+import { isBlocked } from './lib/contentFilter';
 import { isBootPath } from './lib/bootPath';
 import { LAST_ROUTE_KEY, restorableRoute, saveLastRoute, isColdStartEntry } from './lib/lastRoute';
 import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
@@ -193,9 +193,6 @@ function LegacyDetailRedirect({ type, autoTab }) {
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
-  // Remount the routed page when +18 visibility changes, so every list
-  // refetches/filters immediately instead of keeping stale cards.
-  const adultVersion = useSyncExternalStore(subscribeAdult, getAdultVersion);
   if (AUTH_PATHS.includes(pathname)) return <AuthPages />;
 
   // Show loading spinner while checking app public settings or auth
@@ -223,7 +220,7 @@ const AuthenticatedApp = () => {
     <Suspense
       fallback={<Spinner />}
     >
-      <Routes key={adultVersion}>
+      <Routes>
         <Route element={<Layout />}>
           <Route path="/" element={<Home />} />
           <Route path="/anime" element={<Anime />} />

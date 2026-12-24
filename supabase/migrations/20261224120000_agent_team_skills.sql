@@ -70,7 +70,7 @@ insert into public.agent_skills (name, title, description, content, triggers, ag
 - One failing part must not take the page down: keep the rest and show the error in its place.
 - Never show a raw code or an English system message to an Arabic reader.$s$, '["فارغ", "فارغة", "فراغ", "لا يظهر", "لا تظهر", "لا يحمل", "رسالة خطأ", "اعد المحاولة", "empty", "skeleton", "spinner", "retry", "loading state", "error message"]', '[]', 'builtin', true),
 ('content-safety', 'فلترة المحتوى', 'The adult filter, blocked genres and what may be listed at all.', $s$- All rules live in src/lib/contentFilter.js. Every list, search result, direct link, saved item and notification passes through it: filterItems for lists, isBlocked for one work.
-- In normal mode only adult (+18) works are hidden. R+ and ecchi stay visible: this was the owner's choice.
+- Adult (+18), hentai and erotica works are hidden for every account, always. There is no unlock, and none may be added. R+ and ecchi stay visible: this was the owner's choice.
 - Never weaken a rule or add a second way around it. If a request asks for that, call no_change and explain.
 - The app is for anime and manga only. isTextBook hides everything else, and it stays that way.
 - When you add a rule, add a case to src/lib/contentFilter.test.js.$s$, '["فلتر المحتوى", "محتوى الكبار", "للكبار", "حظر", "حجب", "محظور", "adult", "nsfw", "mature", "blocked", "content filter", "ecchi"]', '[]', 'builtin', true),

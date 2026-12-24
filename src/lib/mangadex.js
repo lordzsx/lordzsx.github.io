@@ -3,7 +3,6 @@
  * Provides: title search, chapter list, page URLs
  */
 
-import { canViewAdult } from './contentFilter';
 import { mangaDexWorkId } from './workId';
 
 const BASE = 'https://api.mangadex.org';
@@ -401,7 +400,7 @@ export async function findMangaDexForMal(malId, titles = [], { aniListId = null 
     if (tried.has(key)) continue;
     tried.add(key);
     const url = `${BASE}/manga?title=${encodeURIComponent(t)}&limit=10&order[relevance]=desc`
-      + `&contentRating[]=safe&contentRating[]=suggestive${canViewAdult() ? '&contentRating[]=erotica' : ''}`;
+      + `&contentRating[]=safe&contentRating[]=suggestive`;
     let json;
     try { json = await mdFetchJson(url); } catch { continue; }
     const list = json.data || [];
@@ -414,24 +413,15 @@ export async function findMangaDexForMal(malId, titles = [], { aniListId = null 
     // No MAL-linked result -- MangaDex's own relevance ranking is not proof
     // of a correct match (a common/short title can rank an unrelated work
     // first), so only accept the top hit if its title actually matches the
-    // one we searched for. The loose substring check in sameWork() is unsafe
-    // for erotica-rated results specifically: adult parody doujin routinely
-    // reuse a mainstream series' exact name inside a longer title (e.g. an
-    // erotica work titled "<Series> Ero Special"), so without this filter,
-    // unlocking +18 content could silently swap a normal work's chapter list
-    // for an unrelated adult doujin's. Erotica candidates are only ever
-    // trusted via the exact MAL-id match above, never via this loose check.
-    const nonErotica = list.filter(m => m.attributes?.contentRating !== 'erotica');
-    const plausible = nonErotica.find(m => sameWork(m, titleList));
+    // one we searched for.
+    const plausible = list.find(m => sameWork(m, titleList));
     if (plausible) return plausible;
     // No verified match in this query: try the next known title. Returning
     // rank #1 here used to attach a completely different work's chapters.
   }
   // Last resort: a dedicated search on the primary title, still gated by
   // the same title-similarity check -- never trust rank #1 blindly, that's
-  // how a work ends up showing another work's chapters entirely. Not adult-
-  // content-rating-widened, so no erotica-vs-mainstream filtering is needed
-  // here.
+  // how a work ends up showing another work's chapters entirely.
   try {
     const json = await mdFetchJson(`${BASE}/manga?title=${encodeURIComponent(titleList[0] || '')}&limit=5&order[relevance]=desc`);
     const list = json.data || [];
@@ -467,7 +457,7 @@ export async function getMangaDexChaptersAll(mangaId, langs = ['ar', 'en']) {
   const lq = langs.map(l => `translatedLanguage[]=${l}`).join('&');
   for (let page = 0; page < 60; page++) {
     const url = `${BASE}/manga/${mangaId}/feed?limit=500&offset=${offset}&${lq}&order[chapter]=desc&order[publishAt]=desc`
-      + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive${canViewAdult() ? '&contentRating[]=erotica' : ''}`;
+      + `&includes[]=scanlation_group&contentRating[]=safe&contentRating[]=suggestive`;
     let json = null;
     for (let attempt = 0; attempt < 3 && !json; attempt++) {
       try { json = await mdFetchJson(url); } catch (e) {
