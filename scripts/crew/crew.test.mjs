@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { birthday, buildPlan, count, firstSentence, gem, news, quiz, slotOf, today, topFive, versus } from './plan.js';
+import { birthday, buildPlan, count, firstSentence, gem, news, quiz, slotOf, today, topFive, versus, edit } from './plan.js';
 import { MEMBERS } from './members.js';
 import { clipHtml } from './clips.mjs';
 import { compose } from './music.mjs';
@@ -81,4 +81,10 @@ test('a private message always gets an answer, in the member\'s language', () =>
   const waiting = [{ chat: 'c', msg: 'm' }, { chat: 'd', msg: 'n' }];
   assert.deepEqual(words.applyChats(waiting, [{ n: 0, body: 'I am an AI account.' }]), [{ chat: 'c', msg: 'm', body: 'I am an AI account.' }, { chat: 'd', msg: 'n', body: words.BUSY }]);
   assert.equal(words.applyChats(waiting, null)[0].body, words.BUSY);
+});
+test('an edit cuts on the beat and keeps the label in its header', async () => {
+  const chars = { Media: { bannerImage: null, characters: { nodes: [1, 2].map((i) => ({ name: { full: `Hero ${i}` }, image: { large: 'data:,' } })) } } };
+  const [x] = await edit(async (q) => (q.includes('characters') ? chars : ask(q)), { y: 2026, m: 12, d: 24 }, () => 0.3);
+  const { html, seconds, mood } = clipHtml(x.clip, x.member, x.slug);
+  assert.equal(mood, 'phonk'); assert.ok(seconds > 10 && seconds < 16); assert.ok(html.includes('ذكاء اصطناعي')); assert.ok(!html.includes('class="sign"'));
 });

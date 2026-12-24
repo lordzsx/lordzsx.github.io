@@ -98,7 +98,7 @@ const runner: Record<string, (b: any) => Promise<unknown>> = {
   },
   avatar: async ({ key, done }) => {
     // The number after v changes with the drawing, so no old picture stays cached.
-    const path = `crew/${key}-v3.jpg`;
+    const path = `crew/${key}-v4.jpg`;
     if (!done) return { url: await signed("public-files", path) };
     await api(`/rest/v1/social_profiles?user_id=eq.${idOf(key)}`, { avatar_url: `${URL_}/storage/v1/object/public/public-files/${path}` }, "PATCH");
     return { ok: true };

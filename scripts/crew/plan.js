@@ -196,6 +196,44 @@ export async function recs(ask, day, roll) {
   }];
 }
 
+/**
+ * A fast edit of one famous work, cut on the beat from AniList's own art: the
+ * cover, the wide banner and the main characters. No episode footage.
+ */
+const BEAT = 60 / 130;
+const CUTS = [ // beats, look, [across %, down %, zoom], extras
+  [4, 'ink', [50, 30, 1], {}], [2, 'ink', [50, 24, 2.1], { shake: true }], [2, 'ink', [30, 60, 1.6], { wipe: true }],
+  [1, 'ink', [62, 34, 2.6], {}], [1, 'ink', [40, 34, 2.6], {}], [2, 'ink', [50, 50, 1.2], { shake: true }],
+  [2, 'red', [50, 26, 2.3], { shake: true }], [2, 'red', [50, 40, 1.3], {}], [2, 'color', [50, 20, 1.15], { wipe: true, hot: true }],
+  [1, 'color', [30, 40, 1.7], { hot: true }], [1, 'color', [70, 40, 1.7], { hot: true }], [1, 'ink', [50, 30, 2], { shake: true }],
+  [1, 'red', [50, 30, 2], {}], [4, 'color', [50, 30, 1], { wipe: true, hot: true }],
+];
+const HOOKS = [
+  (t) => [`لو ما تابعت ${t} للحين`, 'وش تنتظر بالضبط؟ 👀'], (t) => [`${t} ما ينشرح`, 'لازم تعيشه 🔥'],
+  (t) => [`أقوى لحظة في ${t}؟`, 'اكتبها بدون حرق 🤐'], (t) => [`مين مجنون ${t} هنا؟`, 'أثبت وجودك 😤'],
+];
+export async function edit(ask, day, roll) {
+  const m = pick(await famous(ask, 1 + Math.floor(roll() * 3)), roll);
+  if (!m) return [];
+  const q = 'query($id:Int){ Media(id:$id){ bannerImage characters(sort:[ROLE,RELEVANCE], perPage:4){ nodes{ name{ full } image{ large } } } } }';
+  const more = (await ask(q, { id: m.id }))?.Media;
+  const cast = (more?.characters?.nodes || []).filter((c) => c?.image?.large && !c.image.large.includes('default'));
+  if (cast.length < 2) return [];
+  const title = titleOf(m).split(/:| Season /)[0].trim();
+  const hook = pick(HOOKS, roll)(title);
+  const art = [cover(m), cast[0].image.large, more.bannerImage || cover(m), cast[1].image.large];
+  const shots = CUTS.map(([beats, look, crop, extra], i) => {
+    // The drop belongs to the characters, one name each.
+    const who = i >= 6 && i < 13 ? cast[Math.floor((i - 6) / 2) % cast.length] : null;
+    return { ...extra, look, crop, dur: Number((beats * BEAT).toFixed(3)), hook, image: who ? who.image.large : art[i % art.length], key: who ? who.name.full : title, rest: who ? '🔥' : i === CUTS.length - 1 ? 'أسطورة' : 'غير' };
+  });
+  return [{
+    slug: `edit-${m.id}`, member: 'sadara', kind: 'reel', tags: ['ايدت_انمي'], work: workOf(m),
+    body: `${title} 🔥 ${hook[1]}`, facts: [`مونتاج سريع عن ${titleOf(m)}`, `من شخصياته: ${cast.slice(0, 3).map((c) => c.name.full).join('، ')}`],
+    clip: { mood: 'phonk', ask: 'مين شخصيتك المفضلة؟', shots },
+  }];
+}
+
 const HIDDEN = [...BLOCKED_KEYWORDS, 'ecchi', 'إيتشي', 'ايتشي', 'رواية', 'روايات', 'novel'];
 export function news(articles, now) {
   return articles.filter((a) => {
@@ -247,9 +285,9 @@ export async function season(ask, day, roll) {
 
 /** Three runs a day, each with its own programme. Extra builders are spares. */
 const PROGRAMME = {
-  morning: { reels: 2, posts: 1, order: [today, countdown, birthday, recs, gem], talk: [question] },
-  afternoon: { reels: 2, posts: 1, order: [recs, quiz, versus, 'news'], talk: [season] },
-  evening: { reels: 2, posts: 1, order: ['turn', 'news', quiz], talk: [question] },
+  morning: { reels: 2, posts: 1, order: [edit, today, countdown, birthday, recs, gem], talk: [question] },
+  afternoon: { reels: 2, posts: 1, order: [edit, recs, quiz, versus, 'news'], talk: [season] },
+  evening: { reels: 2, posts: 1, order: [edit, 'turn', 'news', quiz], talk: [question] },
 };
 export const slotOf = (now) => { const h = new Date(now + RIYADH).getUTCHours(); return h < 13 ? 'morning' : h < 19 ? 'afternoon' : 'evening'; };
 

@@ -7,6 +7,8 @@ import { dice } from './plan.js';
 
 const RATE = 44100;
 const MOODS = {
+  // Fast cuts land on the beat: clips.mjs counts on 130.
+  phonk: { bpm: [130, 130], scale: [0, 1, 3, 5, 7, 8, 10], chords: [[0, 0, 5, 6], [0, 0, 1, 0]], kick: [0, 1, 2, 3], hat: true, bass: 0.46 },
   drive: { bpm: [112, 128], scale: [0, 2, 3, 5, 7, 8, 10], chords: [[0, 5, 2, 6], [0, 3, 5, 4], [0, 6, 5, 6]], kick: [0, 1, 2, 3], hat: true, bass: 0.34 },
   build: { bpm: [104, 118], scale: [0, 2, 3, 5, 7, 8, 11], chords: [[0, 0, 5, 4], [0, 3, 0, 4]], kick: [0, 2], hat: true, bass: 0.3 },
   ticks: { bpm: [96, 108], scale: [0, 2, 3, 5, 7, 9, 10], chords: [[0, 3, 0, 3], [0, 1, 0, 6]], kick: [0], hat: true, bass: 0.26 },

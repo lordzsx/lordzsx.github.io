@@ -3,7 +3,11 @@
  * person. Each is flat shapes on a 200 by 200 board, inside the round crop.
  */
 const INK = '#17131a';
-const eye = (x, y, r = 9) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.35}" r="${r * 0.32}" fill="#fff"/>`;
+// Big glossy anime eyes: a coloured rim of light under two highlights.
+const eye = (x, y, r = 9) => `<ellipse cx="${x}" cy="${y}" rx="${r * 1.12}" ry="${r * 1.34}" fill="${INK}"/><path d="M${x - r * 0.75} ${y + r * 0.45}q${r * 0.75} ${r * 0.85} ${r * 1.5} 0q-${r * 0.75} ${r * 0.2} -${r * 1.5} 0z" fill="#7fd8ff" opacity=".85"/><circle cx="${x + r * 0.4}" cy="${y - r * 0.55}" r="${r * 0.46}" fill="#fff"/><circle cx="${x - r * 0.45}" cy="${y + r * 0.25}" r="${r * 0.2}" fill="#fff"/>`;
+const cheeks = (x1, x2, y) => [x1, x2].map((x) => `<ellipse cx="${x}" cy="${y}" rx="10" ry="6" fill="#ff5c7a" opacity=".45"/>`).join('');
+const spark = (x, y, r) => `<path d="M${x} ${y - r}Q${x} ${y} ${x + r} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r} ${y}Q${x} ${y} ${x} ${y - r}z" fill="#fff"/>`;
+const CHEEKS = { nabd: [68, 132, 102], mawid: [66, 134, 124], laghz: [58, 142, 134], sadara: [66, 134, 110], dhikra: [66, 134, 108], majlis: [62, 138, 118] };
 const ART = {
   // زاجل, the messenger pigeon, with a sealed letter.
   nabd: `<path d="M40 178C38 128 62 108 100 108s62 22 60 70z" fill="#cfd6e4"/><circle cx="100" cy="88" r="46" fill="#eef1f7"/>
@@ -32,4 +36,6 @@ const ART = {
     <path d="M78 108q22-16 44 0 4 34-24 44 8-16-4-22-16-2-16-22z" fill="#ffc531"/><path d="M80 112q20-10 40 0" fill="none" stroke="#e08a00" stroke-width="4"/>`,
 };
 
-export const mascot = (key, size) => `<svg viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true">${ART[key]}</svg>`;
+/** The creature as a sticker: white edge, soft shadow, blush and sparkles. */
+const EDGE = 'drop-shadow(3px 0 0 #fff) drop-shadow(-3px 0 0 #fff) drop-shadow(0 3px 0 #fff) drop-shadow(0 -3px 0 #fff) drop-shadow(0 7px 8px #0006)';
+export const mascot = (key, size) => `<svg viewBox="0 0 200 200" width="${size}" height="${size}" aria-hidden="true" style="overflow:visible"><g style="filter:${size > 120 ? EDGE : 'none'}">${ART[key]}</g>${cheeks(...CHEEKS[key])}${size > 120 ? spark(24, 52, 11) + spark(176, 40, 8) + spark(182, 120, 6) : ''}</svg>`;

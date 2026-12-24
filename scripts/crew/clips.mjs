@@ -22,7 +22,7 @@ function words(text, at, step = 0.07, move = 'rise') {
   return parts.map((w, i) => `<bdi class="w" style="animation:${go(move, at + i * step)}">${w.trim()}</bdi>`).join(' ');
 }
 const scene = (from, to, html, style = '') => `<section class="scene" data-from="${from}" data-to="${to}" style="${style}">${html}</section>`;
-const face = (m, key, size, art) => (art ? `<img src="${art}" style="width:${size}px;height:${size}px">` : mascot(key, size));
+
 
 const BASE = `
 *{margin:0;box-sizing:border-box}
@@ -53,6 +53,8 @@ img{display:block;object-fit:cover}
 @keyframes grow{from{transform:scaleX(0)}}
 @keyframes show{from{opacity:0}}
 @keyframes hide{to{opacity:0}}
+@keyframes shake{0%{transform:translate(26px,-14px)}20%{transform:translate(-22px,12px)}40%{transform:translate(14px,8px)}60%{transform:translate(-8px,-6px)}80%{transform:translate(4px,2px)}100%{transform:none}}
+@keyframes wipe{from{transform:translateX(0)}to{transform:translateX(105%)}}
 @keyframes flash{from{opacity:.85}to{opacity:0}}
 `;
 
@@ -97,27 +99,52 @@ function draw(s, at, end, m, n) {
   return scene(at, end, `${inner}<div style="position:absolute;inset:0;background:#fff;pointer-events:none;animation:${go('flash', at, 0.18, 'linear')}"></div>`);
 }
 
+/**
+ * A fast edit, framed like an anime edit page: who posted it, a two line hook,
+ * one window of cuts, and a caption with its key word lit.
+ */
+function edit(s, at, end, head, m) {
+  const d = end - at;
+  const look = { ink: 'grayscale(1) contrast(1.75) brightness(1.08)', red: 'grayscale(1) sepia(1) saturate(7) hue-rotate(-50deg) brightness(.82) contrast(1.5)', color: 'saturate(1.25) contrast(1.08)' }[s.look];
+  const [x, y, zoom] = s.crop;
+  return scene(at, end, `
+    <div style="position:absolute;inset:0;background:#07070a"></div>
+    <img src="${s.image}" style="position:absolute;inset:0;width:100%;height:100%;filter:blur(36px) brightness(.4) saturate(1.5)">
+    <div style="position:absolute;top:96px;left:0;right:0;height:118px;display:flex;gap:18px;align-items:center;justify-content:center;background:linear-gradient(90deg,#0000,#000 18% 82%,#0000);border-bottom:4px solid ${m.color}">${head}</div>
+    <div style="position:absolute;top:214px;left:0;right:0;height:176px;background:#000;display:grid;place-content:center;text-align:center;font-size:38px;line-height:1.45;padding:0 24px">${s.hook.map((line) => `<p class="fit" data-fit="70"><bdi>${esc(line)}</bdi></p>`).join('')}</div>
+    <div style="position:absolute;top:390px;left:0;right:0;height:634px;overflow:hidden;background:#000">
+      <div style="width:100%;height:100%;${s.shake ? `animation:${go('shake', at, 0.3, 'linear')}` : ''}">
+        <div style="width:100%;height:100%;transform:scale(${zoom});transform-origin:${x}% ${y}%">
+          <img src="${s.image}" style="width:100%;height:100%;object-position:${x}% ${y}%;filter:${look};animation:${go('punch', at, d, 'cubic-bezier(.1,.8,.2,1)')}"></div></div>
+      ${s.look === 'color' ? '' : `<div style="position:absolute;inset:0;background:repeating-conic-gradient(from 0deg at 50% 45%,#0000 0 3deg,#000 3deg 3.6deg);-webkit-mask:radial-gradient(circle at 50% 45%,#0000 38%,#000 85%);opacity:.6"></div>`}
+      ${s.wipe ? `<div style="position:absolute;inset:0;background:#fff;animation:${go('wipe', at, 0.22, 'cubic-bezier(.6,0,.3,1)')}"></div>` : ''}
+      <div class="cap fit" data-fit="110" style="bottom:18px;left:126px;right:24px;font-size:46px;font-style:italic"><bdi style="color:${s.look === 'red' || s.hot ? '#ff3b30' : '#35f2e0'};text-shadow:0 0 22px currentColor">${esc(s.key)}</bdi> ${esc(s.rest)}</div>
+    </div>`);
+}
+
 /** The last moment: ask for an answer, and say again that a program made it. */
-const outro = (at, end, m, key, art, ask) => scene(at, end, `
+const outro = (at, end, m, key, ask) => scene(at, end, `
   <div style="position:absolute;inset:0;background:radial-gradient(110% 80% at 50% 30%,${m.color},#0b0a10 85%)"></div>
-  <div style="position:absolute;top:230px;left:210px;width:300px;height:300px;border-radius:50%;overflow:hidden;border:10px solid #fff;display:grid;place-items:center;background:${m.color};animation:${go('pop', at + 0.05, 0.4)}">${face(m, key, 280, art)}</div>
+  <div style="position:absolute;top:230px;left:210px;width:300px;height:300px;border-radius:50%;overflow:hidden;border:10px solid #fff;display:grid;place-items:center;background:${m.color};animation:${go('pop', at + 0.05, 0.4)}">${mascot(key, 250)}</div>
   <div class="cap fit" data-fit="230" style="top:580px;right:50px;left:50px;font-size:58px">${words(ask, at + 0.15, 0.06, 'pop')}</div>
   <p style="position:absolute;top:850px;left:0;right:0;text-align:center;font-size:30px;animation:${go('rise', at + 0.4)}">${m.name}، حساب ${AI_LABEL}</p>`, 'z-index:40');
 /** idea.clip with its pictures already turned into data: URLs. */
-export function clipHtml(clip, member, seed, art = null) {
+export function clipHtml(clip, member, seed) {
   const m = MEMBERS[member];
   let t = 0;
   const cuts = [];
-  const scenes = clip.shots.map((s, n) => { const at = Number(t.toFixed(2)); t += s.dur; cuts.push(at + 0.02); return draw(s, at, Number(t.toFixed(2)), m, n + Math.floor(dice(seed)() * 2)); });
+  const fast = clip.shots.some((x) => x.crop);
+  const head = `<span style="display:grid;width:80px;height:80px;border-radius:50%;overflow:hidden;background:${m.color}">${mascot(member, 80)}</span><b style="font-size:40px">${m.name}</b><i style="font-style:normal;font-size:24px;font-weight:500;border-right:3px solid #ffffff55;padding-right:18px">${AI_LABEL}</i>`;
+  const scenes = clip.shots.map((s, n) => { const at = Number(t.toFixed(2)); t += s.dur; cuts.push(at + 0.02); if (s.crop) return edit(s, at, Number(t.toFixed(2)), head, m); return draw(s, at, Number(t.toFixed(2)), m, n + Math.floor(dice(seed)() * 2)); });
   const at = Number(t.toFixed(2));
   const seconds = Number((at + 1.8).toFixed(2));
   cuts.push(at);
   const bars = clip.shots.map((s, i) => `<span><i style="animation:${go('grow', clip.shots.slice(0, i).reduce((a, b) => a + b.dur, 0), s.dur, 'linear')}"></i></span>`).join('');
   const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}</style><body>
   ${scenes.join('')}
-  <div class="bars">${bars}</div>
-  <div class="sign"><b style="background:${m.color}">${face(m, member, 52, art)}</b>${m.name}<i>${AI_LABEL}</i></div>
-  ${outro(at, seconds + 1, m, member, art, clip.ask)}
+  ${fast ? '' : `<div class="bars">${bars}</div>
+  <div class="sign"><b style="background:${m.color}">${mascot(member, 52)}</b>${m.name}<i>${AI_LABEL}</i></div>`}
+  ${outro(at, seconds + 1, m, member, clip.ask)}
   <script>
   window.ready = (async () => {
     const want = ['500 30px Alexandria', '900 30px Alexandria', '400 30px Lalezar'];
@@ -150,9 +177,9 @@ export function clipHtml(clip, member, seed, art = null) {
 }
 
 /** Account picture: the drawn character (or the flat one), and the AI mark. */
-export function avatarHtml(member, art = null) {
+export function avatarHtml(member) {
   const m = MEMBERS[member];
-  return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}html,body{width:400px;height:400px}body{background:${m.color};display:grid;justify-items:center;align-content:start}</style><body>
-  ${art ? `<img src="${art}" style="width:400px;height:400px">` : `<div style="margin-top:18px">${mascot(member, 320)}</div>`}<p style="position:absolute;bottom:16px;background:#17131a;color:#fff;font:900 34px/1.35 Alexandria;padding:0 24px;border-radius:99px">AI</p>
-  <script>window.ready = Promise.all([document.fonts.load('900 30px Alexandria', 'A'), ...[...document.images].map((i) => i.decode())]);</script></body></html>`;
+  return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}html,body{width:400px;height:400px}body{background:radial-gradient(circle at 50% 38%,#ffffff8c,#ffffff00 55%),radial-gradient(circle at 50% 30%,${m.color} 40%,#17131a 125%);display:grid;justify-items:center;align-content:start}</style><body>
+  <div style="margin-top:18px">${mascot(member, 320)}</div><p style="position:absolute;bottom:16px;background:#17131a;color:#fff;font:900 34px/1.35 Alexandria;padding:0 24px;border-radius:99px">AI</p>
+  <script>window.ready = Promise.all([document.fonts.load('900 30px Alexandria', 'A')]);</script></body></html>`;
 }

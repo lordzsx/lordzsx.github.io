@@ -15,8 +15,8 @@ export async function openStudio() {
   const load = async (html) => { await page.setContent(html, { waitUntil: 'load', timeout: 30000 }); await page.evaluate(() => window.ready); };
   return {
     /** Writes <base>.mp4 and <base>.jpg; `stills` also keeps single moments (seconds). */
-    async film(clip, member, seed, base, { stills = [], art = null } = {}) {
-      const { html, seconds, mood, cuts } = clipHtml(clip, member, seed, art);
+    async film(clip, member, seed, base, { stills = [] } = {}) {
+      const { html, seconds, mood, cuts } = clipHtml(clip, member, seed);
       await page.setViewportSize({ width: W, height: H });
       await load(html);
       const shoot = async (t, quality = 92) => { await page.evaluate((ms) => window.seek(ms), t * 1000); return page.screenshot({ type: 'jpeg', quality }); };
@@ -39,9 +39,9 @@ export async function openStudio() {
       await writeFile(`${base}.jpg`, await shoot(Math.min(4.2, seconds / 2), 78));
       return { seconds, size: (await stat(`${base}.mp4`)).size };
     },
-    async avatar(member, file, art) {
+    async avatar(member, file) {
       await page.setViewportSize({ width: 400, height: 400 });
-      await load(avatarHtml(member, art));
+      await load(avatarHtml(member));
       await writeFile(file, await page.screenshot({ type: 'jpeg', quality: 90 }));
     },
     close: () => browser.close(),
