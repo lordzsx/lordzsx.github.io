@@ -30,7 +30,7 @@ export function isNotStarted(item) {
 /** The plan status an unstarted work is filed under until it begins airing. */
 export function planStatusFor(item) {
   const section = item?.section
-    || (/manga|manhwa|manhua|novel|one.?shot|مانجا|مانهوا|مانها|رواية/i.test(String(item?.type || '')) ? 'manga' : 'anime');
+    || (/manga|manhwa|manhua|one.?shot|مانجا|مانهوا|مانها/i.test(String(item?.type || '')) ? 'manga' : 'anime');
   return section === 'manga' ? 'قراءة لاحقاً' : 'مشاهدة لاحقاً';
 }
 

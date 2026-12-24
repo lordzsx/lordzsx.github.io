@@ -11,6 +11,46 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.38.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'صفحة جديدة لفريق الترجمة: يترجم نصك ويراجعه ويعطي كل سطر درجة.',
+      en: 'A new translation team page: it translates your text, reviews it and scores every line.',
+    },
+    features: {
+      ar: [
+        'الصق الحوار أو أضف صورة صفحة أو ملف SRT، واختر العربية أو الإنجليزية.',
+        'مراجع مستقل يقيّم كل سطر من 100، وما يقل عن 90 تُعاد صياغته أو يُعلَّم لك.',
+        'قاموس لكل عمل يحفظ الأسماء والمصطلحات على جهازك.',
+      ],
+      en: [
+        'Paste dialogue, add a page image or an SRT file, and choose Arabic or English.',
+        'An independent reviewer scores every line out of 100. Lines under 90 are rewritten or marked for you.',
+        'Each work keeps its own glossary of names and terms on your device.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
+    version: '2.37.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'المكتبة والاستكشاف والبحث للأنمي والمانجا فقط.',
+      en: 'Library, Discover and search are for anime and manga only.',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['تبويبات وفلاتر أبسط: أنمي ومانجا بأنواعها في كل الصفحات.'],
+      en: ['Simpler tabs and filters: anime, and manga in all its kinds, on every page.'],
+    },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
     version: '2.36.0',
     date: '2026-12-24',
     status: 'published',
@@ -33,29 +73,6 @@ export const RELEASE_HISTORY = [
     },
     fixes: { ar: [], en: [] },
     other: [],
-  },
-  {
-    version: '2.35.0',
-    date: '2026-12-24',
-    status: 'published',
-    summary: {
-      ar: 'الروايات نوع كامل بجانب الأنمي والمانجا، مع قارئ خاص بها.',
-      en: 'Novels are now a full type beside anime and manga, with their own reader.',
-    },
-    features: {
-      ar: [
-        'قسم للروايات في المكتبة والاستكشاف والمفضلة والسجل والرئيسية.',
-        'قارئ نصوص يفتح ملفات EPUB وTXT من جهازك، مع فهرس الفصول وتغيير الخط والحجم وطريقة القراءة.',
-        'يحفظ القارئ مكان توقفك وتجده في المتابعة. الملفات نفسها تبقى على جهازك ولا تُرفع.',
-      ],
-      en: [
-        'Novels have their own section in Library, Discover, Favorites, History and Home.',
-        'A text reader opens EPUB and TXT files from your device, with a chapter list, text settings and reading modes.',
-        'The reader keeps your place and shows it in Continue. The files themselves stay on your device and are never uploaded.',
-      ],
-    },
-    improvements: { ar: [], en: [] },
-    fixes: { ar: [], en: [] },
   },
   {
     version: '2.34.0',
@@ -1149,13 +1166,13 @@ export const RELEASE_HISTORY = [
     fixes: {
       ar: [
         'الشريط السفلي يعرض الآن Latest وLibrary وHome وSchedule وSeasons مباشرة، دون زر «المزيد» أو قائمة منبثقة.',
-        'صفحة الأحدث: أُضيفت فلاتر «رواية» و«ون شوت» الناقصة إلى أقسام المانجا.',
-        'مطابقة أنواع المانجا أصبحت تتجاهل الشرطات والمسافات، لذلك يعمل «One-shot» و«Light Novel» من MangaDex وJikan وComix.',
+        'صفحة الأحدث: أُضيف فلتر «ون شوت» الناقص إلى أقسام المانجا.',
+        'مطابقة أنواع المانجا أصبحت تتجاهل الشرطات والمسافات، لذلك يعمل «One-shot» من MangaDex وJikan وComix.',
       ],
       en: [
         'The bottom bar now shows Latest, Library, Home, Schedule and Seasons directly, with no More button or pop-up menu.',
-        'Latest: the missing Novel and One-shot chips are back in the manga type filters.',
-        'Manga type matching now ignores dashes and spaces, so One-shot and Light Novel work across MangaDex, Jikan and Comix.',
+        'Latest: the missing One-shot chip is back in the manga type filters.',
+        'Manga type matching now ignores dashes and spaces, so One-shot works across MangaDex, Jikan and Comix.',
       ],
     },
   },
@@ -2384,7 +2401,7 @@ export const RELEASE_HISTORY = [
     status: 'published',
     summary: 'مرحلة رابعة من الترجمة: صفحة استكشف بالكامل.',
     features: [
-      'صفحة استكشف أصبحت تتبع اللغة المختارة بالكامل: العنوان والوصف، تبديل أنمي/مانجا، خانة البحث ورسالة «بحث ذكي»، أنواع الأنمي والمانجا (مسلسل، فلم، مانهوا، رواية خفيفة...)، حالات العرض (مستمر، مكتمل، قادم قريباً...)، خيارات الفرز الستة، كل الاقتراحات الجاهزة (مثل «يُعرض الآن»، «إيسيكاي»، «مانهوا شائعة»)، ورسائل عدم وجود نتائج.',
+      'صفحة استكشف أصبحت تتبع اللغة المختارة بالكامل: العنوان والوصف، تبديل أنمي/مانجا، خانة البحث ورسالة «بحث ذكي»، أنواع الأنمي والمانجا (مسلسل، فلم، مانهوا...)، حالات العرض (مستمر، مكتمل، قادم قريباً...)، خيارات الفرز الستة، كل الاقتراحات الجاهزة (مثل «يُعرض الآن»، «إيسيكاي»، «مانهوا شائعة»)، ورسائل عدم وجود نتائج.',
       'أسماء التصنيفات في ملخص الفلتر النشط أصبحت تُترجم أيضاً بفضل أن كل تصنيف محفوظ أصلاً باسمه العربي والإنجليزي.',
     ],
     improvements: [],
@@ -3358,7 +3375,7 @@ export const RELEASE_HISTORY = [
       'شعار جديد وفيديو افتتاحي متحرك مع صوت يظهر عند كل تشغيل بملء الشاشة (يمكن إيقافه من الإعدادات).',
       'تحديث إلزامي تلقائي: عند صدور نسخة جديدة تظهر شاشة توضح الخطوات والوقت المتوقع ثم يُعاد التشغيل تلقائياً.',
       'قسم «أين تشاهده / تقرأه رسمياً» وزر مشاركة رابط العمل في صفحة كل عمل.',
-      'فلتر النوع في الاستكشاف: مانجا / مانهوا / مانها / رواية / ون شوت.',
+      'فلتر النوع في الاستكشاف: مانجا / مانهوا / مانها / ون شوت.',
       'تغيير كلمة المرور من الإعدادات، وخلفية أسود أو رمادي.',
       'ترتيب صفحة المواسم حسب الشعبية أو التقييم أو الأعضاء أو الاسم.',
     ],

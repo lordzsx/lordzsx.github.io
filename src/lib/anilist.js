@@ -245,8 +245,9 @@ async function listPath(base, params){
   else if (st === 'upcoming') args.push('status: NOT_YET_RELEASED');
   else if (st === 'hiatus') args.push('status: HIATUS');
   const tf = params.get('type');
-  const fmt = { tv:'TV', movie:'MOVIE', ova:'OVA', ona:'ONA', special:'SPECIAL', novel:'NOVEL', lightnovel:'NOVEL', oneshot:'ONE_SHOT' }[tf];
+  const fmt = { tv:'TV', movie:'MOVIE', ova:'OVA', ona:'ONA', special:'SPECIAL', oneshot:'ONE_SHOT' }[tf];
   if (fmt) args.push(`format: ${fmt}`);
+  if (!isAnime && !fmt && !['manga', 'manhwa', 'manhua'].includes(tf)) args.push('format_not: NOVEL');
   if (!isAnime && tf === 'manga') args.push('format: MANGA', 'countryOfOrigin: "JP"');
   if (!isAnime && tf === 'manhwa') args.push('format: MANGA', 'countryOfOrigin: "KR"');
   if (!isAnime && tf === 'manhua') args.push('format: MANGA', 'countryOfOrigin: "CN"');
@@ -446,12 +447,9 @@ export async function recentAiredEpisodes(perPage = 24, page = 1) {
 // and is personalized by the user's top library genre. All reuse the same
 // normalization so existing card rendering works unchanged.
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
-  const isNovel = opts.type === 'novel';
-  const isManga = opts.type === 'manga' || isNovel;
+  const isManga = opts.type === 'manga';
   const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
-  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false'])];
-  // Novels have a row of their own, so the manga rows leave them out.
-  if (type === 'MANGA') args.push(isNovel ? 'format: NOVEL' : 'format_not: NOVEL');
+  const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false']), ...(type === 'MANGA' ? ['format_not: NOVEL'] : [])];
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');
@@ -474,7 +472,7 @@ export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
 export async function upcomingWorks(mediaType = 'anime', page = 1, perPage = 24) {
   const type = mediaType === 'manga' ? 'MANGA' : 'ANIME';
   const adultArg = canViewAdult() ? '' : 'isAdult: false, ';
-  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, ${adultArg}status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
+  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ${type}, ${adultArg}format_not: NOVEL, status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } } }`;
   const d = await gql(q);
   const items = (d.Page.media || []).map(normalizeMedia).filter(it => it && it.mal_id);
   return { items, hasNext: !!(d.Page.pageInfo && d.Page.pageInfo.hasNextPage) };

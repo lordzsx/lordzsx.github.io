@@ -71,7 +71,7 @@ export function labelFromTitle(title) {
 }
 
 /** True when AniList lists a real continuation (not a movie/OVA) for this work. */
-const SEQUEL_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA', 'MANGA', 'NOVEL', 'ONE_SHOT']);
+const SEQUEL_FORMATS = new Set(['TV', 'TV_SHORT', 'ONA', 'MANGA', 'ONE_SHOT']);
 
 export function hasSequelRelation(bundle) {
   // A sequel movie or a bonus OVA is not the next season. Ignoring those

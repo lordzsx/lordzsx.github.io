@@ -241,7 +241,7 @@ const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
 
 /**
  * Every part of a work's franchise — anime seasons, movies, OVAs, the manga,
- * light novels — walking AniList relations (max 60 entries). Returns entries
+ * one-shots — walking AniList relations (max 60 entries). Returns entries
  * with { malId, type: 'anime'|'manga', format, title, cover, year }.
  */
 export async function getFranchise(type, malId) {
@@ -365,7 +365,7 @@ export function cachedCover(type, malId) {
 }
 
 // ── Search across every official name ────────────────────────────────────
-const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
+const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, format_not:NOVEL, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
   id idMal type format status isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
 const SEARCH_Q_ADULT = SEARCH_Q.replace('isAdult:false, ', '');

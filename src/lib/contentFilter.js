@@ -240,6 +240,26 @@ export function isRestrictedWork(item) {
     || (item.tags || []).some(isAlwaysBlockedGenre);
 }
 
+const TEXT_BOOK = /\bnovel\b|lightnovel|رواية/i;
+
+/**
+ * Text books are not part of the app, in either mode. The catalogues list them
+ * beside manga, so they are recognised by their format and dropped here.
+ * News articles have no format and are not affected.
+ */
+export function isTextBook(item) {
+  if (!item) return false;
+  if ([item.type, item.format, item.media_type, item.mediaType, item.kind, item.unit]
+    .some((value) => typeof value === 'string' && TEXT_BOOK.test(value.replace(/_/g, ' ')))) return true;
+  // Rows saved from a file by version 2.35.0.
+  return /^bk:/.test(String(item.malId ?? item.workId ?? ''));
+}
+
+/** The original an anime was made from, or nothing when that is a text book. */
+export function sourceName(source) {
+  return source && TEXT_BOOK.test(source) && !/visual/i.test(source) ? null : source;
+}
+
 function itemGenres(item) {
   const list = [
     ...(item?.genres || []),
@@ -274,8 +294,8 @@ function readBlockedIds() {
 }
 
 const MANGA_TYPES = new Set([
-  'manga', 'manhwa', 'manhua', 'novel', 'light novel', 'one-shot', 'one shot', 'oneshot', 'doujinshi', 'oel',
-  'مانجا', 'مانهوا', 'مانها', 'رواية', 'رواية خفيفة', 'ون شوت',
+  'manga', 'manhwa', 'manhua', 'one-shot', 'one shot', 'oneshot', 'doujinshi', 'oel',
+  'مانجا', 'مانهوا', 'مانها', 'ون شوت',
 ]);
 const ANIME_TYPES = new Set([
   'tv', 'movie', 'ova', 'ona', 'special', 'tv special', 'tv short', 'music', 'pv', 'cm', 'anime',
@@ -289,7 +309,7 @@ function sectionOf(item) {
   if (section === 'manga' || section === 'manhwa' || section === 'manhua') return 'manga';
   if (section === 'anime') return 'anime';
   const type = String(item?.type || '').toLowerCase().replace(/_/g, ' ').trim();
-  if (MANGA_TYPES.has(type)) return 'manga';
+  if (MANGA_TYPES.has(type) || isTextBook(item)) return 'manga';
   if (ANIME_TYPES.has(type)) return 'anime';
   if (item?.published || item?.chapters != null || item?.volumes != null) return 'manga';
   if (item?.aired || item?.episodes != null) return 'anime';
@@ -348,7 +368,7 @@ function isBlockedId(item) {
 }
 
 function isBlockedInternal(item) {
-  if (!item) return true;
+  if (!item || isTextBook(item)) return true;
 
   const genres = itemGenres(item);
   if (canViewAdult()) {
@@ -414,7 +434,7 @@ export function cleanStorageData(data) {
  * labels must be checked as well as MAL genre ids.
  */
 function isBlockedStorageItemInternal(item) {
-  if (!item) return true;
+  if (!item || isTextBook(item)) return true;
   // BL/GL stay blocked even while the +18 unlock is active.
   if (itemGenres(item).some(isAlwaysBlockedGenre)) return true;
   if ((item.tags || []).some(isAlwaysBlockedGenre)) return true;

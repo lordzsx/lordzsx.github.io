@@ -3,6 +3,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { editable } from './guard.mjs';
+import { outline } from './repomap.mjs';
 
 const str = { type: 'STRING' };
 const int = { type: 'INTEGER' };
@@ -11,9 +12,11 @@ const fn = (name, description, properties, required) => ({ name, description, pa
 export const DECLARATIONS = [
   fn('list_files', 'List site source files whose path contains the text (all when empty).', { contains: str }, []),
   fn('search', 'Find a literal text in the source, case-insensitive. Returns path:line: text.', { text: str, path_contains: str }, ['text']),
-  fn('read_file', 'Read lines of a file (up to 400 per call).', { path: str, start: int, end: int }, ['path']),
+  fn('outline', 'Names defined in a file with their line numbers. Use it before reading a long file.', { path: str }, ['path']),
+  fn('read_file', 'Read lines of a file (up to 400 per call). Read only the part you need. Files under supabase/functions and workers can be read, not edited.', { path: str, start: int, end: int }, ['path']),
   fn('replace', 'Replace one exact piece of a file. old_text must occur exactly once; copy it without the line numbers.', { path: str, old_text: str, new_text: str }, ['path', 'old_text', 'new_text']),
   fn('create_file', 'Create a new file under src/.', { path: str, content: str }, ['path', 'content']),
+  fn('delete_file', 'Delete a file under src/ that nothing uses any more.', { path: str }, ['path']),
   fn('finish', 'The change is complete.', { summary_ar: { type: 'STRING', description: 'What changed for users and why, 1-3 plain Arabic sentences, no code' } }, ['summary_ar']),
   fn('no_change', 'Nothing in the site files should change (question answered, outside cause, not reproducible in code, or out of reach).', { reason_ar: { type: 'STRING', description: 'Plain Arabic explanation or answer for the admin' } }, ['reason_ar']),
 ];
@@ -28,6 +31,15 @@ export function makeTools(root) {
     const resolved = fs.realpathSync(probe);
     if (resolved !== base && !resolved.startsWith(base + path.sep)) throw new Error('This path leaves the site.');
     return full;
+  };
+  // Server code explains many failures. It can be read here but never changed.
+  const readable = (p) => {
+    if (typeof p === 'string' && /^(supabase\/functions|workers)\/[\w./-]+\.(ts|js|mjs)$/.test(p) && !p.split('/').some((x) => ['', '.', '..'].includes(x))) {
+      const full = path.join(root, p);
+      if (fs.existsSync(full) && fs.realpathSync(full) === path.join(fs.realpathSync(root), p)) return full;
+      throw new Error('There is no such file.');
+    }
+    return real(p);
   };
   const all = () => {
     const out = ['index.source.html', 'sw.js', 'manifest.json', 'tailwind.config.js'].filter((f) => fs.existsSync(path.join(root, f)));
@@ -52,14 +64,18 @@ export function makeTools(root) {
         const lines = fs.readFileSync(path.join(root, f), 'utf8').split('\n');
         for (let i = 0; i < lines.length; i += 1) {
           if (!lines[i].toLowerCase().includes(needle)) continue;
-          hits.push(`${f}:${i + 1}: ${lines[i].trim().slice(0, 220)}`);
-          if (hits.length >= 60) return { hits, note: 'Only the first 60 are shown. Narrow the search.' };
+          hits.push(`${f}:${i + 1}: ${lines[i].trim().slice(0, 180)}`);
+          if (hits.length >= 40) return { hits, note: 'Only the first 40 are shown. Narrow the search.' };
         }
       }
       return { hits };
     },
+    outline: ({ path: p }) => {
+      const text = fs.readFileSync(readable(p), 'utf8');
+      return { total_lines: text.split('\n').length, names: outline(text).slice(0, 200).join(' ') };
+    },
     read_file: ({ path: p, start = 1, end }) => {
-      const lines = fs.readFileSync(real(p), 'utf8').split('\n');
+      const lines = fs.readFileSync(readable(p), 'utf8').split('\n');
       const from = Math.max(1, Number(start) || 1);
       const to = Math.min(lines.length, Number(end) || from + 249, from + 399);
       return { total_lines: lines.length, text: lines.slice(from - 1, to).map((l, i) => `${from + i}| ${l.length > 1200 ? `${l.slice(0, 1200)}…[cut]` : l}`).join('\n') };
@@ -76,6 +92,12 @@ export function makeTools(root) {
       if (count !== 1) throw new Error(count ? `old_text occurs ${count} times. Include more surrounding lines.` : 'old_text was not found. Read the file again and copy it exactly.');
       const at = before.indexOf(from);
       fs.writeFileSync(full, before.slice(0, at) + fit(new_text) + before.slice(at + from.length));
+      return { ok: true };
+    },
+    delete_file: ({ path: p }) => {
+      const full = real(p);
+      if (!p.startsWith('src/') || !fs.lstatSync(full).isFile()) throw new Error('Only files under src/ can be deleted.');
+      fs.unlinkSync(full);
       return { ok: true };
     },
     create_file: ({ path: p, content }) => {

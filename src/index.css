@@ -6,9 +6,9 @@
   :root {
     --font-cairo: 'Cairo', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', 'Microsoft YaHei', sans-serif;
     --neon-rgb: 232 32 58;
-    /* The agent team's colour: violet in the repair center, ember in the admin page. */
-    --team: 124 58 237;
-    --team-ink: 196 181 253;
+    /* The agent team wears the account's own colour. */
+    --team: var(--neon-rgb);
+    --team-ink: var(--neon-rgb);
     --background: 0 0% 0%;
     --foreground: 0 0% 95%;
     --card: 0 0% 7%;

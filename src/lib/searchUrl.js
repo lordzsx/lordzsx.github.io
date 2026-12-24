@@ -37,19 +37,12 @@ export function discoverStateToParams(state = {}) {
 
 export function discoverStateFromParams(search = '') {
   const params = new URLSearchParams(search);
-  let type = params.get('type') || DISCOVER_DEFAULTS.type;
-  let format = params.get('format') || '';
-  // Links from before novels had their own tab.
-  if (type === 'manga' && /^(light)?novel$/.test(format)) {
-    type = 'novel';
-    if (format === 'lightnovel') format = '';
-  }
   return {
-    type,
+    type: params.get('type') === 'manga' ? 'manga' : DISCOVER_DEFAULTS.type,
     q: params.get('q') || '',
     sort: params.get('sort') || DISCOVER_DEFAULTS.sort,
     status: params.get('status') || '',
-    format,
+    format: /novel/.test(params.get('format') || '') ? '' : params.get('format') || '',
     year: params.get('year') || '',
     season: params.get('season') || '',
     rating: params.get('rating') || '',

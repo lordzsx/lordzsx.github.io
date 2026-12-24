@@ -70,7 +70,6 @@ export default function Home() {
             loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }} />
           <DiscoverSection mode="airing" title={t('home.section.airingNow')}     type="anime" />
           <DiscoverSection mode="trending" title={t('home.section.trendingManga')}    type="manga" />
-          <DiscoverSection mode="trending" title={t('home.section.trendingNovels')}   type="novel" />
           <DiscoverSection mode="recommended" title={t('home.section.recommended')}    type="anime" />
           <DiscoverSection mode="gems" title={t('home.section.gems')}    type="anime" />
           <DiscoverSection mode="upcoming" title={t('home.section.upcoming')}        type="anime" />

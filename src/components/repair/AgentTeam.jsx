@@ -2,11 +2,14 @@ import { enterToSend } from '@/lib/enterToSend';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle, Bot, Check, ChevronDown, Clock3, ExternalLink, Bug, Loader2, Megaphone, RotateCcw, Send, Settings2, ShieldAlert, Undo2, Upload,
-  UserCheck, UserCog, UserX, X,
+  Paperclip, Sparkles, UserCheck, UserCog, UserX, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { roleLabel } from '@/lib/adminPermissions';
 import { TEAM, callTeam, loadTeam } from '@/lib/siteAgents';
+import { ACCEPT, MAX_FILES, uploadFile } from '@/lib/teamWorkspace';
+import ConversationBar from './ConversationBar';
+import { FileList } from './ChatFiles';
 
 const REPO = 'https://github.com/lordzsx/lordzsx.github.io';
 
@@ -48,6 +51,14 @@ const ERROR = {
   server_error: { ar: 'حدث خطأ في الخادم ولم يكتمل الإجراء.', en: 'The server hit an error and the action did not finish.' },
   not_found: { ar: 'لم يعد هذا العنصر موجودًا.', en: 'This item no longer exists.' },
   not_sent: { ar: 'لم يصل الإعلان إلى أي قناة. راجع ربط القنوات.', en: 'No channel accepted the announcement. Check the channel links.' },
+  file_type: { ar: 'هذا النوع من الملفات لا يستطيع الفريق قراءته. أرسل صورة أو PDF أو ملفًا نصيًا.', en: 'The team cannot read this kind of file. Send a picture, a PDF or a text file.' },
+  file_size: { ar: 'الملف أكبر من 8 ميجابايت.', en: 'The file is larger than 8 MB.' },
+  file_upload: { ar: 'لم يُرفع الملف. تحقق من الاتصال وحاول مجددًا.', en: 'The file was not uploaded. Check the connection and try again.' },
+  file_count: { ar: `يمكنك إرسال ${MAX_FILES} ملفات في الرسالة الواحدة.`, en: `You can send ${MAX_FILES} files in one message.` },
+  just_checked: { ar: 'انتهى فحص قبل دقائق. انتظر قليلًا قبل فحص جديد.', en: 'An inspection just finished. Wait a few minutes.' },
+  not_started: { ar: 'لم يبدأ الفحص. تحقق من رمز GitHub المحفوظ.', en: 'The inspection did not start. Check the saved GitHub token.' },
+  runner_lost: { ar: 'توقف جهاز التنفيذ فجأة، فأُعيدت المهمة إلى الانتظار.', en: 'The machine doing the work stopped, so the job is waiting again.' },
+  took_too_long: { ar: 'احتاجت المهمة وقتًا أطول من المسموح. قسّمها إلى طلبات أصغر.', en: 'The job took longer than allowed. Split it into smaller requests.' },
   forbidden: { ar: 'هذا متاح للمسؤولين فقط.', en: 'Admins only.' },
 };
 const SUGGESTIONS = {
@@ -102,7 +113,13 @@ export function JobCard({ job, undone, lang, busy, onAction }) {
           {pick(status)}
         </span>
       </div>
-      {job.status === 'running' && <p className="mt-2 text-[11px] text-white/55">{pick(STAGE[job.stage], '…')}</p>}
+      {job.status === 'running' && <p className="mt-2 text-[12px] text-white/65">{pick(STAGE[job.stage], '…')}</p>}
+      {job.status === 'queued' && job.after_job && !job.error && <p className="mt-2 text-[12px] text-white/65">{lang === 'en' ? 'Starts when the change it builds on is finished' : 'يبدأ بعد انتهاء التعديل الذي يعتمد عليه'}</p>}
+      {job.skills?.length > 0 && (
+        <p className="mt-2 flex flex-wrap items-center gap-x-1.5 text-[11.5px] text-white/60"><Sparkles size={12} className="shrink-0" />
+          <span>{lang === 'en' ? 'Skills:' : 'المهارات:'}</span><bdi>{job.skills.join(lang === 'en' ? ', ' : '، ')}</bdi>
+        </p>
+      )}
       {job.summary && !['queued', 'running'].includes(job.status) && <p className="mt-2 whitespace-pre-wrap break-words text-[11.5px] leading-relaxed text-white/70">{job.summary}</p>}
       {job.error && <p className="mt-2 flex items-start gap-1.5 text-[11px] leading-relaxed text-amber-200/80"><AlertTriangle size={12} className="mt-0.5 shrink-0" />{pick(ERROR[job.error], job.error)}</p>}
       {job.status === 'review' && flags.length > 0 && (
@@ -205,25 +222,46 @@ export function ActionCard({ item, busy, onDecide }) {
   );
 }
 
+const EMPTY = { messages: [], jobs: [], actions: [], settings: null, conversations: [], check: null };
+/** The general conversation has no id of its own. */
+const keyOf = (conversation) => conversation || 'general';
+
 /** The team's live state and everything an admin can do with it. */
 export function useAgentTeam(enabled = true) {
   const { lang } = useLang();
-  const [data, setData] = useState({ messages: [], jobs: [], actions: [], settings: null });
+  const [data, setData] = useState(EMPTY);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [pendingText, setPendingText] = useState('');
+  const [conversation, setConversation] = useState(null);
+  const [opening, setOpening] = useState(false);
+  // One waiting message per conversation, so several can be answered at once.
+  const [sending, setSending] = useState({});
   const [busyIds, setBusyIds] = useState([]);
   const [savingSettings, setSavingSettings] = useState(false);
+  const current = useRef(null);
   const say = useCallback((e) => {
     const entry = ERROR[e?.code];
     setError(entry ? entry[lang === 'en' ? 'en' : 'ar'] : (lang === 'en' ? 'Could not reach the team. Try again.' : 'تعذّر الوصول إلى الفريق. حاول مجددًا.'));
   }, [lang]);
 
   const refresh = useCallback(async () => {
-    const next = await loadTeam();
-    setData(next);
+    const asked = current.current;
+    const next = await loadTeam(asked);
+    // The admin may have opened another conversation while this one was loading.
+    if (asked === current.current) setData(next);
     return next;
   }, []);
+
+  const open = useCallback(async (id) => {
+    current.current = id;
+    setConversation(id);
+    setError('');
+    setData((prev) => ({ ...prev, messages: [] }));
+    if (id === 'new') return;
+    setOpening(true);
+    try { await refresh(); } catch (e) { say(e); }
+    if (current.current === id) setOpening(false);
+  }, [refresh, say]);
 
   useEffect(() => {
     if (enabled) refresh().catch(say).finally(() => setLoading(false));
@@ -242,21 +280,37 @@ export function useAgentTeam(enabled = true) {
   const undone = useMemo(() => new Set(data.jobs.filter((j) => j.source_job && !['failed', 'rejected'].includes(j.status)).map((j) => j.source_job)), [data.jobs]);
 
   /** Resolves to true once the message is saved. */
-  const send = async (value) => {
+  const send = async (value, files = []) => {
     const message = value.trim();
-    if (!message || pendingText) return false;
+    const from = conversation;
+    const key = from === 'new' ? `new-${Date.now()}` : keyOf(from);
+    if ((!message && !files.length) || (from !== 'new' && sending[key]) || (from === 'new' && Object.values(sending).some((x) => x.fresh))) return false;
     setError('');
-    setPendingText(message);
+    setSending((all) => ({ ...all, [key]: { text: message, files, fresh: from === 'new' } }));
     try {
-      await callTeam('send', { text: message });
-      await refresh();
+      const reply = await callTeam('send', { text: message, conversation_id: from, attachments: files });
+      if (from === 'new' && current.current === 'new' && reply.conversation_id) await open(reply.conversation_id);
+      else await refresh();
       return true;
     } catch (e) {
-      say(e);
+      if (current.current === from) say(e);
       // The reply may only have been slow: keep the text unless it was saved.
       const next = await refresh().catch(() => null);
+      if (from === 'new') {
+        const saved = next?.conversations.find((c) => Date.now() - new Date(c.created_at).getTime() < 240_000 && message.startsWith(c.title.slice(0, 40)));
+        if (saved && current.current === 'new') await open(saved.id);
+        return !!saved;
+      }
       return !!next?.messages.slice(-4).some((m) => m.author === 'admin' && m.text === message);
-    } finally { setPendingText(''); }
+    } finally { setSending(({ [key]: _done, ...rest }) => rest); }
+  };
+  const pending = conversation === 'new' ? Object.values(sending).find((x) => x.fresh) : sending[keyOf(conversation)];
+  const pendingText = pending ? pending.text || pending.files.map((f) => f.name).join(', ') : '';
+
+  const editConversation = async (id, patch) => {
+    try { await callTeam('conversation_update', { id, ...patch }); } catch (e) { say(e); }
+    if (patch.archived && current.current === id) await open(null);
+    else await refresh().catch(() => {});
   };
 
   const run = async (id, action, body) => {
@@ -279,7 +333,15 @@ export function useAgentTeam(enabled = true) {
     setSavingSettings(false);
   };
 
-  return { ...data, undone, loading, error, pendingText, busyIds, savingSettings, refresh, send, act, decide, saveSetting };
+  const checkNow = async () => {
+    setError('');
+    try { await callTeam('watch_now'); return true; } catch (e) { say(e); return false; }
+  };
+
+  return {
+    ...data, undone, loading, error, busyIds, savingSettings, refresh, send, act, decide, saveSetting, checkNow, say,
+    conversation, opening, open, editConversation, sending, pendingText, pendingFiles: pending?.files || [], reading: Object.keys(sending).length > 0,
+  };
 }
 
 export function TeamSettings({ team, className = '' }) {
@@ -301,37 +363,62 @@ export function TeamSettings({ team, className = '' }) {
 /** The conversation: messages, with every job and action where it was created. */
 export function TeamChat({ team, initialText = '', suggestions = null, autoFocus = false, className = '' }) {
   const { lang, dir } = useLang();
-  const { messages, jobs, actions, loading, error, pendingText } = team;
+  const { messages, jobs, actions, loading, opening, error, pendingText, pendingFiles, conversation } = team;
   const [text, setText] = useState(initialText);
+  const [files, setFiles] = useState([]);
+  const [uploading, setUploading] = useState(0);
   const endRef = useRef(null);
+  const pickRef = useRef(null);
   const inputRef = useRef(null);
   useEffect(() => { setText(initialText); }, [initialText]);
   useEffect(() => { if (autoFocus) inputRef.current?.focus(); }, [autoFocus]);
 
   const feed = useMemo(() => [
-    ...messages.filter((m) => !m.job_id).map((m) => ({ type: 'message', at: m.created_at, id: m.id, item: m })),
-    ...jobs.map((j) => ({ type: 'job', at: j.created_at, id: j.id, item: j })),
-    ...actions.map((a) => ({ type: 'action', at: a.created_at, id: a.id, item: a })),
-  ].sort((a, b) => new Date(a.at) - new Date(b.at)), [messages, jobs, actions]);
+    ...messages.map((m) => ({ type: 'message', at: m.created_at, id: m.id, item: m })),
+    ...jobs.filter((j) => (j.conversation_id || null) === conversation).map((j) => ({ type: 'job', at: j.created_at, id: j.id, item: j })),
+    ...actions.filter((a) => (a.conversation_id || null) === conversation).map((a) => ({ type: 'action', at: a.created_at, id: a.id, item: a })),
+  ].sort((a, b) => new Date(a.at) - new Date(b.at)), [messages, jobs, actions, conversation]);
 
   const lastId = feed[feed.length - 1]?.id;
   // Scroll the conversation only, never the page around it.
   useEffect(() => {
     const box = endRef.current?.parentElement;
     if (box) box.scrollTop = box.scrollHeight;
-  }, [lastId, pendingText]);
+  }, [lastId, feed.length, pendingText]);
 
   const submit = async (value = text) => {
-    if (!value.trim() || pendingText) return;
+    if ((!value.trim() && !files.length) || pendingText || uploading) return;
+    const sent = files;
     setText('');
-    if (!(await team.send(value))) setText((typed) => (typed.trim() ? `${value}\n${typed}` : value));
+    setFiles([]);
+    if (!(await team.send(value, sent))) {
+      setText((typed) => (typed.trim() ? `${value}\n${typed}` : value));
+      setFiles((chosen) => [...sent, ...chosen].slice(0, MAX_FILES));
+    }
+  };
+
+  const attach = async (list) => {
+    const chosen = [...list];
+    if (!chosen.length) return;
+    const room = MAX_FILES - files.length - uploading;
+    if (chosen.length > room) team.say({ code: 'file_count' });
+    await Promise.all(chosen.slice(0, Math.max(0, room)).map(async (file) => {
+      setUploading((n) => n + 1);
+      try { const done = await uploadFile(file); setFiles((all) => [...all, done]); } catch (e) { team.say({ code: `file_${e.message}` }); }
+      setUploading((n) => n - 1);
+    }));
   };
 
   return (
-    <div className={`flex min-h-0 flex-col ${className}`} dir={dir}>
-      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4">
-        {loading && <div className="flex justify-center py-10"><Loader2 size={22} className="animate-spin text-[rgb(var(--team-ink))]" /></div>}
-        {!loading && feed.length === 0 && !pendingText && (
+    <div className={`relative flex min-h-0 flex-col ${className}`} dir={dir}
+      onDragOver={(e) => { if (e.dataTransfer?.types?.includes('Files')) e.preventDefault(); }}
+      onDrop={(e) => { if (e.dataTransfer?.files?.length) { e.preventDefault(); attach(e.dataTransfer.files); } }}>
+      <ConversationBar team={team} onOpened={() => inputRef.current?.focus()} />
+      {/* Pictures arrive after the text: stay at the end unless the admin scrolled up. */}
+      <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
+        onLoadCapture={(e) => { const box = e.currentTarget; if (box.scrollHeight - box.scrollTop - box.clientHeight < 480) box.scrollTop = box.scrollHeight; }}>
+        {(loading || opening) && <div className="flex justify-center py-10"><Loader2 size={22} className="animate-spin text-[rgb(var(--team-ink))]" /></div>}
+        {!loading && !opening && feed.length === 0 && !pendingText && (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
             <Bot size={30} className="text-[rgb(var(--team-ink)/0.6)]" />
             <p className="text-sm font-black text-white/85">{lang === 'en' ? 'Tell the team what to fix or change' : 'اطلب من الفريق أي إصلاح أو تعديل'}</p>
@@ -346,17 +433,19 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
           ? <JobCard key={id} job={item} undone={team.undone.has(id)} lang={lang} busy={team.busyIds.includes(id)} onAction={team.act} />
           : (
             <div key={id} className={`flex ${item.author === 'admin' ? 'justify-start' : 'justify-end'}`}>
-              <div className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 ${item.author === 'admin' ? 'bg-[rgb(var(--team))] text-white' : 'border border-white/[0.08] bg-white/[0.05] text-white/85'}`}>
-                <p className={`mb-0.5 text-[11px] font-black ${item.author === 'admin' ? 'text-white/70' : 'text-[rgb(var(--team-ink))]'}`}>
+              <div className={`max-w-[86%] rounded-2xl px-3.5 py-2.5 ${item.author === 'admin' ? 'bg-[rgb(var(--team))] text-primary-foreground' : 'border border-white/[0.08] bg-white/[0.05] text-white/85'}`}>
+                <p className={`mb-0.5 text-[11px] font-black ${item.author === 'admin' ? 'opacity-75' : 'text-[rgb(var(--team-ink))]'}`}>
                   {item.author === 'admin' ? item.user_name : TEAM[item.agent]?.[lang === 'en' ? 'en' : 'ar']}
                 </p>
                 <p dir="auto" className="whitespace-pre-wrap break-words text-[12.5px] leading-relaxed">{item.text}</p>
+                <FileList files={item.attachments} />
               </div>
             </div>
           )))}
         {pendingText && (
           <>
-            <div className="flex justify-start"><p dir="auto" className="max-w-[86%] whitespace-pre-wrap break-words rounded-2xl bg-[rgb(var(--team)/0.7)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-white">{pendingText}</p></div>
+            <div className="flex justify-start"><p dir="auto" className="max-w-[86%] whitespace-pre-wrap break-words rounded-2xl bg-[rgb(var(--team)/0.8)] px-3.5 py-2.5 text-[12.5px] leading-relaxed text-primary-foreground">{pendingText}</p></div>
+            {pendingFiles.length > 0 && <div className="flex justify-start"><FileList files={pendingFiles} /></div>}
             <p className="flex items-center justify-end gap-1.5 text-[11px] text-white/50"><Loader2 size={12} className="animate-spin" />{lang === 'en' ? 'The team lead is reading…' : 'قائد الفريق يقرأ طلبك…'}</p>
           </>
         )}
@@ -365,21 +454,30 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
 
       <div className="border-t border-white/[0.08] px-4 pt-3" style={{ paddingBottom: 'max(0.75rem, env(safe-area-inset-bottom))' }}>
         {error && <p role="alert" className="mb-2 text-[11.5px] font-bold text-rose-300">{error}</p>}
-        {!text && (suggestions || feed.length < 3) && (
+        {!text && !files.length && feed.length < 3 && (
           <div className="mb-2 flex flex-wrap gap-1.5">
             {(suggestions || SUGGESTIONS[lang === 'en' ? 'en' : 'ar']).map((s) => (
               <button key={s} type="button" disabled={!!pendingText} onClick={() => submit(s)} className="rounded-full border border-[rgb(var(--team)/0.25)] bg-[rgb(var(--team)/0.1)] px-3 py-1.5 text-[11px] font-bold text-[rgb(var(--team-ink))] disabled:opacity-40">{s}</button>
             ))}
           </div>
         )}
+        {(files.length > 0 || uploading > 0) && (
+          <div className="mb-2 flex flex-wrap items-center gap-1.5">
+            <FileList files={files} onRemove={(path) => setFiles((all) => all.filter((f) => f.path !== path))} />
+            {uploading > 0 && <span className="flex items-center gap-1.5 text-[12px] text-white/65"><Loader2 size={13} className="animate-spin" />{lang === 'en' ? 'Uploading…' : 'جارٍ الرفع…'}</span>}
+          </div>
+        )}
         <form className="flex items-end gap-2" onSubmit={(e) => { e.preventDefault(); submit(); }}>
-          <textarea ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={text.length > 60 || text.includes('\n') ? 4 : 1} maxLength={4000} dir="auto"
+          <input ref={pickRef} type="file" multiple accept={ACCEPT} hidden onChange={(e) => { attach(e.target.files); e.target.value = ''; }} />
+          <button type="button" onClick={() => pickRef.current?.click()} aria-label={lang === 'en' ? 'Attach files' : 'إرفاق ملفات'}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl border border-white/10 bg-white/[0.04] text-white/75"><Paperclip size={17} /></button>
+          <textarea ref={inputRef} onPaste={(e) => { if (e.clipboardData?.files?.length) { e.preventDefault(); attach(e.clipboardData.files); } }} value={text} onChange={(e) => setText(e.target.value)} rows={text.length > 60 || text.includes('\n') ? 4 : 1} maxLength={4000} dir="auto"
             onKeyDown={enterToSend(() => submit())} enterKeyHint="send"
             aria-label={lang === 'en' ? 'Message the team' : 'رسالة إلى الفريق'}
-            placeholder={lang === 'en' ? 'What should be fixed or changed?' : 'ما الذي تريد إصلاحه أو تغييره؟'}
+            placeholder={lang === 'en' ? 'What should change?' : 'ما الذي تريد إصلاحه أو تغييره؟'}
             className="min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-white/10 bg-black/30 px-3.5 py-3 text-base leading-snug text-white outline-none placeholder:text-white/50 focus:border-[rgb(var(--team)/0.6)] sm:text-[13px]" />
-          <button type="submit" disabled={!text.trim() || !!pendingText} aria-label={lang === 'en' ? 'Send' : 'إرسال'}
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--team))] text-white disabled:opacity-35">
+          <button type="submit" disabled={(!text.trim() && !files.length) || !!pendingText || uploading > 0} aria-label={lang === 'en' ? 'Send' : 'إرسال'}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-2xl bg-[rgb(var(--team))] text-primary-foreground disabled:opacity-35">
             {pendingText ? <Loader2 size={17} className="animate-spin" /> : <Send size={17} className="rtl:-scale-x-100" />}
           </button>
         </form>

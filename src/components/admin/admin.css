@@ -1,7 +1,5 @@
-/* Admin page. The team's colour is the ember of the My Zord logo. */
+/* Admin page. The team wears the account's own colour. */
 .admin-room {
-  --team: 214 24 58;
-  --team-ink: 255 142 122;
   --plate: 24 19 22;
   --plate-line: 255 255 255;
 }
@@ -23,14 +21,14 @@
 .zf-row.is-top .zf-unit:first-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
 .zf-row.is-top .zf-unit:last-child { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
 .zf-row.is-bottom .zf-unit:last-child { clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 0 100%); }
-.zf-lead { min-height: 104px; clip-path: polygon(46% 0, 100% 0, 54% 100%, 0 100%); width: 100%; background: linear-gradient(100deg, rgb(120 12 30), rgb(var(--team)) 45%, rgb(226 74 34)); }
+.zf-lead { min-height: 104px; clip-path: polygon(46% 0, 100% 0, 54% 100%, 0 100%); width: 100%; color: hsl(var(--primary-foreground)); background: linear-gradient(100deg, color-mix(in srgb, rgb(var(--team)) 72%, #000), rgb(var(--team)) 55%); }
 .zf-lead > span { max-width: 44%; }
-.zf-unit[data-state="queued"] { background: rgb(52 24 30); }
-.zf-unit[data-state="running"] { background: rgb(150 20 44); }
+.zf-unit[data-state="queued"] { background: color-mix(in srgb, rgb(var(--team)) 16%, rgb(var(--plate))); }
+.zf-unit[data-state="running"] { background: color-mix(in srgb, rgb(var(--team)) 48%, rgb(var(--plate))); }
 .zf-unit[data-state="review"] { background: rgb(112 72 8); }
 .zf-unit[data-state="failed"] { background: repeating-linear-gradient(135deg, rgb(58 26 30) 0 6px, rgb(var(--plate)) 6px 12px); }
 .zf-unit[data-state="running"]::after {
-  content: ''; position: absolute; inset: auto 0 0; height: 3px; background: rgb(255 176 96);
+  content: ''; position: absolute; inset: auto 0 0; height: 3px; background: rgb(var(--team));
   transform-origin: left; animation: zf-work 1.8s ease-in-out infinite alternate;
 }
 @keyframes zf-work { from { transform: scaleX(.15); } to { transform: scaleX(1); } }

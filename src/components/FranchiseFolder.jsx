@@ -58,16 +58,16 @@ function computeSeriesStatus(parts, section) {
 // Part ordering buckets: TV → Movie → Special → OVA → ONA.
 function typeBucket(t, sec) {
   const s = String(t || '').toLowerCase();
-  if (sec === 'manga') return /novel|رواية/.test(s) ? 'novel' : 'manga';
+  if (sec === 'manga') return 'manga';
   if (s.includes('movie') || s.includes('فلم') || s.includes('فيلم')) return 'movie';
   if (s.includes('special') || s.includes('خاص')) return 'special';
   if (s.includes('ova') || s.includes('أوفا')) return 'ova';
   if (s.includes('ona') || s.includes('أونا')) return 'ona';
   return 'tv';
 }
-const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona', 'manga', 'novel'];
+const BUCKET_ORDER = ['tv', 'movie', 'special', 'ova', 'ona', 'manga'];
 function bucketLabel(b) {
-  return ({ tv: 'TV', movie: 'Movie', special: 'Special', ova: 'OVA', ona: 'ONA', manga: 'Manga', novel: 'Novel' })[b] || b;
+  return ({ tv: 'TV', movie: 'Movie', special: 'Special', ova: 'OVA', ona: 'ONA', manga: 'Manga' })[b] || b;
 }
 
 function ts(v) { const t = new Date(v?.createdAt || v?.id || 0).getTime(); return isNaN(t) ? 0 : t; }

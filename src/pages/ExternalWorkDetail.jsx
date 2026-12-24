@@ -26,7 +26,6 @@ import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueSto
 import { getMarks, hydrateMarks, toggleMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
 import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
-import NovelShelf, { readerPath } from '../components/novel/NovelShelf';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
 import WorkTitles from '../components/work/WorkTitles';
@@ -121,7 +120,7 @@ function titleItemFrom(bundle, isManga) {
     SPECIAL: 'Special', MUSIC: 'Music',
   }[bundle.format] || 'TV';
   const type = isManga
-    ? bundle.format === 'NOVEL' ? 'Novel' : (country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga')
+    ? (country === 'KR' ? 'Manhwa' : ['CN', 'TW'].includes(country) ? 'Manhua' : 'Manga')
     : animeType;
   return {
     title: bundle.title?.romaji || bundle.title || '',
@@ -244,8 +243,6 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     };
   }, [bundle?.id, id, type, isMangaDex]);
 
-  // Novels are read from the user's own files, so no chapter site is asked.
-  const isNovel = isManga && bundle?.format === 'NOVEL';
   const chaptersReqRef = useRef(0);
   const loadChapters = useCallback(({ silent = false } = {}) => {
     if (!isManga || !bundle) return;
@@ -272,12 +269,12 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }, [isManga, bundle, isMangaDex, id]);
 
   useEffect(() => {
-    if (!isManga || isNovel || !bundle || chapters !== null) return;
+    if (!isManga || !bundle || chapters !== null) return;
     loadChapters();
-  }, [isManga, isNovel, bundle, chapters, loadChapters]);
+  }, [isManga, bundle, chapters, loadChapters]);
 
   useEffect(() => {
-    if (!isManga || isNovel || !bundle) return undefined;
+    if (!isManga || !bundle) return undefined;
     const refresh = () => {
       if (document.visibilityState === 'visible') loadChapters({ silent: true });
     };
@@ -289,7 +286,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       document.removeEventListener('visibilitychange', refresh);
       window.removeEventListener('focus', refresh);
     };
-  }, [isManga, isNovel, bundle, loadChapters]);
+  }, [isManga, bundle, loadChapters]);
 
   useEffect(() => {
     setSeasonNumber(null);
@@ -318,7 +315,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       title: workTitle(bundle),
       type: {
         TV: 'TV', TV_SHORT: 'TV Short', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA',
-        SPECIAL: 'Special', MUSIC: 'Music', MANGA: 'Manga', ONE_SHOT: 'One-shot', NOVEL: 'Novel',
+        SPECIAL: 'Special', MUSIC: 'Music', MANGA: 'Manga', ONE_SHOT: 'One-shot',
       }[bundle.format] || (isManga ? 'Manga' : 'TV'),
       score: bundle.averageScore ? +(bundle.averageScore / 10).toFixed(2) : null,
       imageUrl: bundle.coverImage?.extraLarge || bundle.coverImage?.large || null,
@@ -429,7 +426,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const titleItem = useMemo(() => titleItemFrom(bundle, isManga), [bundle, isManga]);
   const [comixLatest, setComixLatest] = useState(0);
   useEffect(() => {
-    if (!isManga || isNovel || !bundle) return undefined;
+    if (!isManga || !bundle) return undefined;
     let on = true;
     latestChapterNumber({
       malId: bundle.idMal || null,
@@ -480,17 +477,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       if (epAired) openAnimeEpisode(Math.min(epAired, lastWatchedEpisode + 1 || 1));
       return;
     }
-    if (cont?.unit === 'novel') {
-      navigate(readerPath(workId, cont.book), { state: { inApp: true, details: { title: workTitle(bundle), imageUrl: cont.imageUrl || '' } } });
-      return;
-    }
     if (!readingList.length) { setActiveTab('chapters'); return; }
     const found = cont?.number != null
       ? readingList.findIndex(c => String(c.chapter ?? c.num) === String(cont.number))
       : -1;
     const firstReadable = readingList.findIndex(c => !c.gap && c.pages > 0 && !c.externalUrl);
     openChapter(found >= 0 && !readingList[found]?.gap ? found : (firstReadable >= 0 ? firstReadable : 0));
-  }, [isManga, readingList, cont, epAired, lastWatchedEpisode, openAnimeEpisode, openChapter, navigate, workId, bundle]);
+  }, [isManga, readingList, cont, epAired, lastWatchedEpisode, openAnimeEpisode, openChapter]);
 
   const handleShare = useCallback(async () => {
     const url = window.location.href;
@@ -522,7 +515,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const synopsisShort = synopsis.length > 300 && !synopsisExpanded ? `${synopsis.slice(0, 300).trim()}...` : synopsis;
   const score = bundle.averageScore ? (bundle.averageScore / 10).toFixed(1) : null;
   const hasProgress = isManga ? cont?.number != null : lastWatchedEpisode > 0;
-  const progressChapter = isNovel ? null : isManga ? cont?.number : (lastWatchedEpisode || null);
+  const progressChapter = isManga ? cont?.number : (lastWatchedEpisode || null);
   const progressPct = isManga && cont?.pages > 0
     ? Math.min(100, Math.round(((cont.page || 0) + 1) / cont.pages * 100))
     : 0;
@@ -531,7 +524,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const TABS = [
     { key: 'overview', label: t('animeDetail.tabs.overview'), icon: Info },
     ...(isManga
-      ? [{ key: 'chapters', label: t(isNovel ? 'novel.tab' : 'animeDetail.tabs.chapters'), icon: BookOpen }]
+      ? [{ key: 'chapters', label: t('animeDetail.tabs.chapters'), icon: BookOpen }]
       : [{ key: 'episodes', label: t('animeDetail.tabs.episodes'), icon: Film }]),
     { key: 'characters', label: t('animeDetail.tabs.characters'), icon: Users },
     { key: 'stats', label: t('animeDetail.tabs.stats'), icon: BarChart3 },
@@ -754,8 +747,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           </div>
         )}
 
-        {activeTab === 'chapters' && isNovel && <NovelShelf workId={workId} details={{ title, imageUrl: cover }} />}
-        {activeTab === 'chapters' && isManga && !isNovel && (
+        {activeTab === 'chapters' && isManga && (
           <div className="mb-8">
             {notReleased ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">

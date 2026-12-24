@@ -6,7 +6,7 @@ const EDITABLE = [/^src\/.+\.(jsx?|mjs|css|json|sql|svg)$/, /^index\.source\.htm
 // The team's own controls and the sign-in path. Never touched automatically;
 // an admin's change to them always waits for the publish button.
 const SENSITIVE = [
-  /^src\/api\//, /^src\/lib\/(AuthContext|accountsStore|accountScope|auditLog|adminPermissions|adminAccess|errorMonitor|siteAgents|siteAgentsPolicy|repairAgents|safeStorage)\b/,
+  /^src\/api\//, /^src\/lib\/(AuthContext|accountsStore|accountScope|auditLog|adminPermissions|adminAccess|errorMonitor|siteAgents|siteAgentsPolicy|repairAgents|teamWorkspace|safeStorage)\b/,
   /^src\/pages\/(Login|Register|ForgotPassword|ResetPassword|Admin)\.jsx$/,
   /^src\/components\/(admin|repair|accounts|diagnostics)\//,
   /^src\/components\/(ProtectedRoute|AuthLayout|CaptchaField|ChangePassword|MultiAccountSwitcher|PinLock|ForceUpdate)\.jsx$/,
@@ -31,7 +31,7 @@ const RISKY_STRICT = [
   [/window\.open|location\s*(\.\w+)?\s*=|location\.(assign|replace)/, 'redirect'],
   [/postMessage|localStorage|sessionStorage|indexedDB/, 'storage_or_messages'],
 ];
-const LIMITS = { strict: { files: 4, lines: 120 }, normal: { files: 12, lines: 800 } };
+const LIMITS = { strict: { files: 4, lines: 120 }, normal: { files: 25, lines: 2000 } };
 
 export function editable(path) {
   return typeof path === 'string' && path.length < 200

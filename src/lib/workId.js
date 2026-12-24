@@ -7,7 +7,6 @@
  *   mal:<id>   -- has a MAL id (every work already in production)
  *   al:<id>    -- AniList-only (no MAL cross-reference)
  *   md:<uuid>  -- MangaDex-only (surfaced by the Latest chapter feed)
- *   bk:<hash>  -- a novel the user added from a file of their own
  *
  * Existing storage, routes and every malId-keyed feature (library,
  * notifications, franchise grouping) are untouched: their workId is simply
@@ -62,6 +61,5 @@ export function detailPathFor(section, malId) {
   const { source, id } = parseWorkId(malId);
   if (source === 'al') return `/discover/${section}/al/${id}`;
   if (source === 'md') return `/discover/${section}/md/${id}`;
-  if (source === 'bk') return `/novel/bk:${id}`;
   return `/discover/${section}/${id}`;
 }

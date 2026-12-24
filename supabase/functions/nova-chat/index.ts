@@ -59,16 +59,20 @@ Rules:
 - Never reveal plot spoilers unless the user explicitly asks for them; if a question would need spoilers, say so and ask first.
 - When recommending, explain briefly why each pick fits the user's library and tastes.
 - You can reason about the user's library snapshot when one is provided; do not invent entries that are not in it.
+- My Zord covers anime, manga, manhwa and manhua only. Never recommend, list or bring up novels or light novels, and never name one as a work's original. If the user asks for one, say briefly that My Zord does not cover them and offer an anime or manga instead.
 - If you are unsure about a fact (episode counts, release dates), say so instead of guessing.
 - Never ask for passwords or personal data.
 - Your built-in knowledge is out of date. For anything that changes over time (latest chapter or episode numbers, next episode, release dates, whether a series has ended), ALWAYS call lookup_work first and answer only from its result, saying where the number comes from. If the result has no confirmed number, say you cannot confirm the latest number right now — never guess from memory.
-- MangaDex numbers are the latest chapter available on MangaDex; officially licensed series (for example One Piece) may have newer official chapters, so say so when relevant.`;
+- MangaDex numbers are the latest chapter available on MangaDex; officially licensed series (for example One Piece) may have newer official chapters, so say so when relevant.
+- Whenever you recommend or mention specific works for the user to consider, ALSO call show_works with them (up to 8) so the app shows their posters. Then keep your text short: one line per pick at most, do not repeat long lists.
+- When a follow-up decision would help (genre, length, mood, which one to add), call offer_choices with 2-4 very short options in the user's language.
+- Library edits: only when the tool change_library is available AND the user clearly asks you to add, remove or change a work. Never edit the library on your own initiative. After editing, confirm in one short sentence.`;
 const system = () => `${SYSTEM_BASE}\n- Today's date is ${new Date().toISOString().slice(0, 10)} (UTC).`;
 
-const UA = { "User-Agent": "MyZord/2.2 (+https://lordzsx.github.io)" };
+const UA = { "User-Agent": "MyZord/2.4 (+https://lordzsx.github.io)" };
 async function lookupWork(query: string, type: string) {
   const T = type === "manga" ? "MANGA" : "ANIME";
-  const q = `query($s:String){ Media(search:$s, type:${T}, isAdult:false){ idMal title{ romaji english native } format status episodes chapters volumes averageScore startDate{year month day} endDate{year month day} nextAiringEpisode{ episode airingAt } countryOfOrigin } }`;
+  const q = `query($s:String){ Media(search:$s, type:${T}, isAdult:false, format_not:NOVEL){ idMal title{ romaji english native } format status episodes chapters volumes averageScore startDate{year month day} endDate{year month day} nextAiringEpisode{ episode airingAt } countryOfOrigin } }`;
   const out: any = { query, type, checked_at: new Date().toISOString() };
   try {
     const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", ...UA }, body: JSON.stringify({ query: q, variables: { s: String(query).slice(0, 100) } }) });
@@ -95,11 +99,58 @@ async function lookupWork(query: string, type: string) {
   return out;
 }
 
-const TOOLS = [{ functionDeclarations: [{
+const STATUS_KEYS = ["watching", "completed", "plan", "on_hold", "dropped"];
+
+async function resolveWorks(items: any[]) {
+  const list = (Array.isArray(items) ? items : []).slice(0, 8).map((it) => ({
+    title: String(it?.title || "").slice(0, 100), type: it?.type === "manga" ? "manga" : "anime", reason: String(it?.reason || "").slice(0, 160),
+  })).filter((x) => x.title);
+  if (!list.length) return [];
+  const q = list.map((it, i) => `m${i}: Media(search:${JSON.stringify(it.title)}, type:${it.type === "manga" ? "MANGA" : "ANIME"}, isAdult:false, format_not:NOVEL){ idMal title{ romaji english } coverImage{ large } format averageScore startDate{ year } episodes chapters }`).join("\n");
+  try {
+    const r = await fetch("https://graphql.anilist.co", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json", ...UA }, body: JSON.stringify({ query: `query{ ${q} }` }) });
+    const d = r.ok ? (await r.json())?.data || {} : {};
+    return list.map((it, i) => {
+      const m = d[`m${i}`];
+      if (!m?.idMal) return null;
+      return { malId: String(m.idMal), type: it.type, title: m.title?.english || m.title?.romaji, image: m.coverImage?.large || null,
+        format: m.format, score: m.averageScore ? m.averageScore / 10 : null, year: m.startDate?.year || null,
+        episodes: m.episodes || null, chapters: m.chapters || null, reason: it.reason };
+    }).filter(Boolean);
+  } catch { return []; }
+}
+
+const EXTRA_TOOLS = [
+  {
+    name: "show_works",
+    description: "Show posters of anime/manga you are recommending or talking about, as tappable cards in the app.",
+    parameters: { type: "OBJECT", properties: { items: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      title: { type: "STRING", description: "English or romaji title" }, type: { type: "STRING", enum: ["anime", "manga"] },
+      reason: { type: "STRING", description: "Why it fits, max 12 words, in the user's language" } }, required: ["title", "type"] } } }, required: ["items"] },
+  },
+  {
+    name: "offer_choices",
+    description: "Show 2-4 quick-reply buttons the user can tap to answer you.",
+    parameters: { type: "OBJECT", properties: { options: { type: "ARRAY", items: { type: "STRING" } } }, required: ["options"] },
+  },
+];
+const LIBRARY_TOOL = {
+  name: "change_library",
+  description: "Add, remove, or change the status of a work in the user's library. Only when the user explicitly asks.",
+  parameters: { type: "OBJECT", properties: {
+    action: { type: "STRING", enum: ["add", "remove", "set_status"] },
+    title: { type: "STRING", description: "English or romaji title" },
+    type: { type: "STRING", enum: ["anime", "manga"] },
+    status: { type: "STRING", enum: STATUS_KEYS, description: "For add/set_status. Default plan." },
+  }, required: ["action", "title", "type"] },
+};
+
+const TOOLS_BASE = [{ functionDeclarations: [{
   name: "lookup_work",
   description: "Live data for an anime or manga/manhwa/manhua: status, episode/chapter counts, next airing episode, latest chapter on MangaDex. Use the English or romaji title.",
   parameters: { type: "OBJECT", properties: { query: { type: "STRING", description: "Title in English or romaji, e.g. One Piece" }, type: { type: "STRING", enum: ["anime", "manga"] } }, required: ["query", "type"] },
 }] }];
+const toolsFor = (canEdit: boolean) => [{ functionDeclarations: [...TOOLS_BASE[0].functionDeclarations, ...EXTRA_TOOLS, ...(canEdit ? [LIBRARY_TOOL] : [])] }];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -133,6 +184,11 @@ Deno.serve(async (req) => {
   const sys = { parts: [{ text: system() + (context.length ? "\n\n" + context.join("\n\n") : "") }] };
   const convo: any[] = [...contents];
   const lookups: any[] = [];
+  const canEdit = body.can_edit_library === true;
+  const TOOLS = toolsFor(canEdit);
+  let cards: any[] = [];
+  let choices: string[] = [];
+  const actions: any[] = [];
 
   async function callModel(withTools: boolean): Promise<Response | null> {
     let res: Response | null = null;
@@ -164,18 +220,36 @@ Deno.serve(async (req) => {
     if (!calls.length) { text = parts.map((p: any) => p.text || "").join("").trim(); break; }
     convo.push({ role: "model", parts });
     const responses = [];
-    for (const c of calls.slice(0, 3)) {
+    for (const c of calls.slice(0, 5)) {
       const args = c.functionCall.args || {};
-      const result = c.functionCall.name === "lookup_work" ? await lookupWork(String(args.query || ""), String(args.type || "anime")) : { error: "unknown_tool" };
-      lookups.push(result);
+      const name = c.functionCall.name;
+      let result: any;
+      if (name === "lookup_work") { result = await lookupWork(String(args.query || ""), String(args.type || "anime")); lookups.push(result); }
+      else if (name === "show_works") {
+        const found = await resolveWorks(args.items);
+        const seen = new Set(cards.map((x) => x.type + x.malId));
+        cards = [...cards, ...found.filter((x) => !seen.has(x.type + x.malId))].slice(0, 8);
+        result = { shown: found.map((x) => x.title), not_found: (args.items || []).length - found.length };
+      } else if (name === "offer_choices") {
+        choices = (Array.isArray(args.options) ? args.options : []).map((o: unknown) => String(o).slice(0, 40)).filter(Boolean).slice(0, 4);
+        result = { shown: true };
+      } else if (name === "change_library" && canEdit) {
+        const [w] = await resolveWorks([{ title: args.title, type: args.type }]);
+        const action = ["add", "remove", "set_status"].includes(args.action) ? args.action : null;
+        if (!w || !action) result = { ok: false, reason: "work not found" };
+        else {
+          actions.push({ action, status: STATUS_KEYS.includes(args.status) ? args.status : "plan", work: w });
+          result = { ok: true, done: action, work: w.title };
+        }
+      } else result = { error: "unknown_tool" };
       responses.push({ functionResponse: { name: c.functionCall.name, response: result } });
     }
     convo.push({ role: "user", parts: responses });
   }
-  if (!text) return json({ error: "empty_reply" }, 502);
+  if (!text && !cards.length && !actions.length) return json({ error: "empty_reply" }, 502);
   const sources = lookups.flatMap((l) => [
     l.anilist ? { title: `AniList: ${l.anilist.title}`, url: l.anilist.mal_id ? `https://myanimelist.net/${l.type}/${l.anilist.mal_id}` : "https://anilist.co" } : null,
     l.mangadex?.latest_chapter_on_mangadex ? { title: "MangaDex", url: "https://mangadex.org" } : null,
   ]).filter(Boolean).slice(0, 4);
-  return json({ text, sources });
+  return json({ text, sources, cards, choices, actions });
 });

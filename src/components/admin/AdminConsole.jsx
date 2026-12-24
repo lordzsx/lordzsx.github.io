@@ -72,7 +72,7 @@ export default function AdminConsole({ me, sections }) {
     else setChat(true);
   };
   const badge = { team: waiting, people: requests };
-  const room = <TeamChat key={tab} team={team} suggestions={ASK[tab][k]} autoFocus={!wide} className="min-h-0 flex-1" />;
+  const room = <TeamChat team={team} suggestions={ASK[tab][k]} autoFocus={!wide} className="min-h-0 flex-1" />;
 
   return (
     <div dir={dir} className="admin-room page-x pb-24 pt-4 text-white lg:pb-10">
@@ -114,7 +114,7 @@ export default function AdminConsole({ me, sections }) {
             <div className="fixed inset-x-0 z-40 px-3" style={{ bottom: 'calc(var(--safe-bottom) + 82px)' }}>
               <button type="button" onClick={talk} className="mx-auto flex h-13 min-h-[52px] w-full max-w-[560px] items-center gap-3 rounded-2xl border border-white/20 bg-[#1c1519] px-4 text-start shadow-[0_12px_30px_rgba(0,0,0,.7)]">
                 <MessageSquare size={18} className="shrink-0 text-[rgb(var(--team-ink))]" />
-                <span className="flex-1 truncate text-[13.5px] font-bold text-white/85">{team.pendingText ? L('قائد الفريق يقرأ طلبك…', 'The team lead is reading…') : L('اطلب أي شيء من الفريق', 'Ask the team for anything')}</span>
+                <span className="flex-1 truncate text-[13.5px] font-bold text-white/85">{team.reading ? L('قائد الفريق يقرأ طلبك…', 'The team lead is reading…') : L('اطلب أي شيء من الفريق', 'Ask the team for anything')}</span>
               </button>
             </div>
           )}

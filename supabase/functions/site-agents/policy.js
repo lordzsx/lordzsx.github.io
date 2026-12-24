@@ -45,10 +45,10 @@ const MAX_ATTEMPTS = 3;
 
 /** Turn what the workflow reports into the job's next row and an optional team message. */
 export function finishPatch(job, body, now = Date.now()) {
-  const done = { stage: null, finished_at: new Date(now).toISOString(), error: null };
+  const done = { stage: null, finished_at: new Date(now).toISOString(), error: null, rebase: false, progress: null };
   const summary = typeof body.summary === 'string' ? body.summary.trim().slice(0, 2000) : job.summary;
   const again = (error, feedback, minutes, attempts = job.attempts) => ({
-    row: { status: 'queued', stage: null, error, feedback, attempts, not_before: new Date(now + minutes * 60_000).toISOString() },
+    row: { status: 'queued', stage: null, error, feedback, attempts, rebase: false, not_before: new Date(now + minutes * 60_000).toISOString() },
   });
   switch (body.outcome) {
     case 'published':
@@ -63,9 +63,17 @@ export function finishPatch(job, body, now = Date.now()) {
       if (now - new Date(job.created_at).getTime() > 2 * 86_400_000) {
         return { row: { ...done, status: 'failed', error: 'ai_quota' }, message: `توقفت المهمة لأن خدمة الذكاء الاصطناعي المجانية لم تتوفر ليومين: ${job.title}` };
       }
-      return again(body.outcome === 'busy' ? 'ai_busy' : 'ai_quota', job.feedback, body.outcome === 'busy' ? 10 : 60, Math.max(0, job.attempts - 1));
-    case 'stale': // someone else published meanwhile
-      return again('site_changed', job.feedback, 0, Math.max(0, job.attempts - 1));
+    {
+      const wait = again(body.outcome === 'busy' ? 'ai_busy' : 'ai_quota', job.feedback, body.outcome === 'busy' ? 10 : 60, Math.max(0, job.attempts - 1));
+      // Unfinished edits and notes stay with the job: the next try continues from them.
+      if (typeof body.progress === 'string' && body.progress) Object.assign(wait.row, { progress: body.progress.slice(0, 12_000), patch: typeof body.patch === 'string' && body.patch ? body.patch.slice(0, 200_000) : null });
+      return wait;
+    }
+    case 'stale': { // someone else published meanwhile: the reviewed change only has to be moved over
+      const next = again('site_changed', job.feedback, 0, Math.max(0, job.attempts - 1));
+      next.row.rebase = !!job.patch && !job.approved_by;
+      return next;
+    }
     case 'failed': {
       const error = clean(body.error, 300) || 'failed';
       if (job.attempts < MAX_ATTEMPTS && body.retry !== false) return again(error, String(body.feedback || error).slice(0, 4000), 0);
@@ -139,4 +147,128 @@ export function profileChange(type, params, actor, target, request = null) {
 export function maskEmail(email) {
   const [name, host] = String(email || '').split('@');
   return host ? `${name.slice(0, 2)}***@${host}` : '';
+}
+
+// ── skills ─────────────────────────────────────────────────────────────────
+/** Arabic and English text in one comparable form. */
+export function plain(text) {
+  return ` ${String(text || '').toLowerCase()
+    .replace(/[\u064b-\u065f\u0670\u0640]/g, '').replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim()} `;
+}
+
+/** The skills that fit a request: named ones first, then by how many of their trigger words appear. */
+export function pickSkills(text, skills, { wanted = [], limit = 3 } = {}) {
+  const hay = plain(text);
+  const asked = new Set((Array.isArray(wanted) ? wanted : []).map(String));
+  return skills.map((skill) => {
+    let score = asked.has(skill.name) ? 100 : 0;
+    for (const trigger of new Set((skill.triggers || []).map(plain))) {
+      const word = trigger.trim();
+      if (word.length < 2) continue;
+      // Arabic words carry prefixes (ال، و، ب، لل) and suffixes, so a longer word may match inside.
+      if (hay.includes(` ${word} `)) score += word.includes(' ') ? 4 : 3;
+      else if (/[\u0600-\u06ff]/.test(word) && word.length >= 3 && new RegExp(` (?:و|ف)?(?:ال|لل|بال|كال|ب|ل|ك)?${word}(?:ه|ها|هم|ي|ات|ين|ان|ك|نا)? `, 'u').test(hay)) score += 2;
+    }
+    return { skill, score };
+  }).filter((x) => x.score > 1).sort((a, b) => b.score - a.score || (a.skill.name < b.skill.name ? -1 : 1)).slice(0, limit).map((x) => x.skill);
+}
+
+const slug = (value) => String(value || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+/** Clean values of a skill an admin or the lead wrote, or null. */
+export function checkSkill(input) {
+  const content = String(input?.content || '').replace(/\r\n/g, '\n').trim();
+  const title = clean(input?.title || input?.name, 80);
+  const name = slug(input?.name) || slug(input?.title);
+  const description = clean(input?.description, 400);
+  if (name.length < 2 || !title || !description || content.length < 20 || content.length > 24_000) return null;
+  const triggers = [...new Set((Array.isArray(input?.triggers) ? input.triggers : []).map((t) => clean(t, 40)).filter((t) => t.length > 1))].slice(0, 40);
+  return { name, title, description, content, triggers };
+}
+
+/** A SKILL.md file: YAML front matter with name and description, then the text. */
+export function parseSkill(text) {
+  const m = /^\ufeff?---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(String(text || ''));
+  if (!m) return null;
+  const lines = m[1].split(/\r?\n/);
+  const field = (key) => {
+    const i = lines.findIndex((l) => l.startsWith(`${key}:`));
+    if (i < 0) return '';
+    let value = lines[i].slice(key.length + 1).trim();
+    if (!value || /^[>|][+-]?$/.test(value)) {
+      value = '';
+      for (let j = i + 1; j < lines.length && /^\s+/.test(lines[j]); j += 1) value += ` ${lines[j].trim()}`;
+    }
+    return value.trim().replace(/^(["'])([\s\S]*)\1$/, '$2');
+  };
+  const name = field('name');
+  const description = field('description').slice(0, 400);
+  // No trigger list in that format, so the name and the first long words of the description stand in.
+  const common = new Set(['when', 'with', 'this', 'that', 'from', 'your', 'user', 'users', 'uses', 'using', 'skill', 'into', 'should', 'wants', 'asks', 'claude', 'files', 'file', 'code', 'help', 'helps', 'make', 'create', 'whenever', 'also', 'such', 'other', 'them', 'they', 'existing', 'building']);
+  const words = `${name} ${description}`.toLowerCase().match(/[a-z]{4,}/g) || [];
+  return checkSkill({ name, title: name, description, content: m[2], triggers: [...new Set(words.filter((w) => !common.has(w)))].slice(0, 14) });
+}
+
+/** Only public GitHub repositories. Returns one raw file, or a folder to look through. */
+export function skillSource(url) {
+  let u;
+  try { u = new URL(String(url || '').trim()); } catch { return null; }
+  if (u.protocol !== 'https:') return null;
+  const parts = u.pathname.split('/').filter(Boolean);
+  if (parts.some((p) => !/^[A-Za-z0-9_.-]+$/.test(p) || p === '..' || p === '.') || parts.length < 2) return null;
+  const [owner, repo, kind, ref, ...rest] = parts;
+  if (u.hostname === 'raw.githubusercontent.com' && parts.length > 3) return { file: u.origin + u.pathname };
+  if (u.hostname !== 'github.com') return null;
+  const clean_ = repo.replace(/\.git$/, '');
+  if (kind === 'blob' && rest.length) return { file: `https://raw.githubusercontent.com/${owner}/${clean_}/${ref}/${rest.join('/')}` };
+  if (!kind || (kind === 'tree' && ref)) return { owner, repo: clean_, ref: ref || 'HEAD', folder: rest.join('/') };
+  return null;
+}
+
+// ── connectors ─────────────────────────────────────────────────────────────
+/** A public https address. No ports, no IP numbers, no internal names. */
+export function connectorUrl(value) {
+  let u;
+  try { u = new URL(String(value || '').trim()); } catch { return null; }
+  const host = u.hostname.toLowerCase();
+  if (u.protocol !== 'https:' || u.port || u.username || u.password || u.href.length > 300) return null;
+  if (!/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(host) || !/\.[a-z]{2,}$/.test(host)) return null;
+  if (/(^|\.)(localhost|local|internal|localdomain|home|lan|arpa|nip\.io|sslip\.io|localtest\.me|supabase\.co|supabase\.in|supabase\.net)$/.test(host)) return null;
+  return u.href;
+}
+/** By default a connector may only look things up. */
+export const connectorToolAllowed = (connector, tool) => {
+  const found = (connector?.tools || []).find((t) => t.name === tool);
+  return !!found && !!connector.enabled && (!connector.read_only || found.read === true);
+};
+
+// ── files ──────────────────────────────────────────────────────────────────
+const FILE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'application/pdf', 'text/plain', 'text/markdown', 'text/csv', 'application/json'];
+/** Files the browser uploaded to this admin's own private folder. */
+export function checkAttachments(list, userId) {
+  return (Array.isArray(list) ? list : []).slice(0, 5).filter((a) => a && FILE_TYPES.includes(a.type)
+    && new RegExp(`^${userId}/[A-Za-z0-9-]{8,60}\\.[a-z0-9]{2,5}$`).test(String(a.path)))
+    .map((a) => ({ path: a.path, name: clean(a.name, 100) || 'file', type: a.type }));
+}
+
+// ── daily inspection ───────────────────────────────────────────────────────
+const FINDING = ['crash', 'blank', 'missing_part', 'sideways_scroll', 'slow', 'broken_images'];
+const FIXABLE = ['crash', 'blank', 'sideways_scroll'];
+/** What the inspection reports, reduced to known sections, kinds and lengths. */
+export function checkResults(list) {
+  const seen = new Set();
+  return (Array.isArray(list) ? list : []).filter((r) => r && isAgent(r.section) && !seen.has(r.section) && seen.add(r.section)).map((r) => ({
+    section: r.section,
+    pages: Math.max(0, Math.min(50, Number(r.pages) || 0)),
+    findings: (Array.isArray(r.findings) ? r.findings : []).filter((f) => FINDING.includes(f?.kind)).slice(0, 12)
+      .map((f) => ({ kind: f.kind, page: clean(f.page, 80), view: f.view === 'desktop' ? 'desktop' : 'phone', detail: clean(f.detail, 300) })),
+  }));
+}
+export const isFixable = (finding) => FIXABLE.includes(finding.kind);
+/** The same finding gets the same mark every day, so it is sent once. */
+export function findingMark(section, f) {
+  let h = 2166136261;
+  for (const c of `${section}|${f.kind}|${f.page}|${f.view}|${f.kind === 'crash' ? f.detail : ''}`) h = Math.imul(h ^ c.codePointAt(0), 16777619);
+  return `check-${(h >>> 0).toString(36)}`;
 }

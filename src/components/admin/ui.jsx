@@ -33,7 +33,7 @@ export function useMedia(query) {
 export const plate = 'rounded-2xl border border-white/[0.09] bg-[#131013]';
 export const field = 'h-11 min-w-0 rounded-xl border border-white/[0.12] bg-black/40 px-3 text-base text-white outline-none placeholder:text-white/45 focus:border-white/50 sm:text-[13px]';
 export const quiet = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 text-[12.5px] font-bold text-white/80 disabled:opacity-40';
-export const strong = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[rgb(var(--team))] px-4 text-[12.5px] font-black text-white disabled:opacity-40';
+export const strong = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[rgb(var(--team))] px-4 text-[12.5px] font-black text-primary-foreground disabled:opacity-40';
 
 export const Loading = () => <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-white/50" /></div>;
 

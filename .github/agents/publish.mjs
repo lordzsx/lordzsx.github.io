@@ -18,8 +18,9 @@ const finish = async (outcome, body = {}) => {
   process.exit(0);
 };
 
-if (process.env.BUILD_RESULT !== 'success' || process.env.VERIFY_RESULT !== 'success') {
-  const log = `${read('logs/build.log')}\n${read('logs/verify.log')}`.trim().slice(-3500) || 'The checks did not finish.';
+if (process.env.CHECK_RESULT !== 'success') {
+  // The end of each log says what failed.
+  const log = ['build', 'lint', 'tests', 'verify'].map((n) => [n, read(`logs/${n}.log`).trim().slice(-1300)]).filter(([, t]) => t).map(([n, t]) => `## ${n}\n${t}`).join('\n').slice(0, 5000) || 'The checks did not finish.';
   await finish('failed', { error: 'checks_failed', feedback: `The build, lint, tests or browser check failed:\n${log}`, retry: !meta.approved });
 }
 if (meta.decision !== 'publish') await finish('review');
