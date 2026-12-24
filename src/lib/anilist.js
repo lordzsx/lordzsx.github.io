@@ -446,9 +446,12 @@ export async function recentAiredEpisodes(perPage = 24, page = 1) {
 // and is personalized by the user's top library genre. All reuse the same
 // normalization so existing card rendering works unchanged.
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
-  const isManga = opts.type === 'manga';
+  const isNovel = opts.type === 'novel';
+  const isManga = opts.type === 'manga' || isNovel;
   const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
   const args = [`type: ${type}`, ...(canViewAdult() ? [] : ['isAdult: false'])];
+  // Novels have a row of their own, so the manga rows leave them out.
+  if (type === 'MANGA') args.push(isNovel ? 'format: NOVEL' : 'format_not: NOVEL');
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');

@@ -1,0 +1,17 @@
+/* Text of a novel. Colours come from the theme on the reader itself. */
+.novel-text { overflow-wrap: break-word; -webkit-user-select: text; user-select: text; font-feature-settings: 'kern'; }
+.novel-text p { margin: 0 0 1em; }
+.novel-text :is(h1, h2, h3, h4, h5, h6) { margin: 1.4em 0 .8em; font-weight: 800; line-height: 1.45; break-after: avoid; }
+.novel-text :is(h1, h2) { font-size: 1.4em; }
+.novel-text h3 { font-size: 1.2em; }
+.novel-text > :first-child, .novel-text > div:first-child > :first-child { margin-top: 0; }
+.novel-text img { display: block; max-width: 100%; max-height: var(--novel-page, 80vh); height: auto; margin: 1em auto; object-fit: contain; break-inside: avoid; }
+.novel-text blockquote { margin: 1em 0; margin-inline-start: 1em; opacity: .85; }
+.novel-text :is(ul, ol) { margin: 0 0 1em; padding-inline-start: 1.6em; list-style: revert; }
+.novel-text hr { width: 30%; margin: 2em auto; border: 0; border-top: 1px solid currentColor; opacity: .35; }
+.novel-text a[data-path] { color: hsl(var(--primary)); cursor: pointer; }
+.novel-text table { max-width: 100%; border-collapse: collapse; margin: 1em 0; font-size: .9em; }
+.novel-text :is(td, th) { border: 1px solid currentColor; padding: .3em .5em; }
+.novel-text pre { white-space: pre-wrap; }
+.novel-text sup { line-height: 1; }
+.novel-justify p { text-align: justify; }

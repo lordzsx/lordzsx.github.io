@@ -10,6 +10,7 @@ const MATCHERS = [
   [/^\/discover\/section\//, 'DiscoverSectionPage'],
   [/^\/discover\/[^/]+\/(al|md)\//, 'ExternalWorkDetail'],
   [/^\/(discover|read|watch)\/[^/]+\/[^/]+$/, 'AnimeDetail'],
+  [/^\/novel\/[^/]+(\/[^/]+)?$/, 'NovelPage'],
   [/^\/schedule$/, 'Schedule'],
   [/^\/activity$/, 'ActivityLog'],
   [/^\/seasons$/, 'Seasons'],
@@ -44,5 +45,5 @@ export const IDLE_ORDER = [
   'Discover', 'Search', 'News', 'AccountHub', 'NotificationSettings', 'History',
   'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
-  'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga',
+  'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'NovelPage',
 ];

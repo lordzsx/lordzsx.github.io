@@ -17,7 +17,7 @@ import WorkPoster from '../components/media/WorkPoster';
 import LibraryLegend from '../components/media/LibraryLegend';
 import { genreById, genreLabel } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
-import { mangaTypeFilters } from '../lib/workKind';
+import { COMIC_TYPE_FILTERS, NOVEL_TYPE_FILTERS, isNovelWork, mangaTypeFilters } from '../lib/workKind';
 import { expandSearchTerm } from '../lib/searchAliases';
 import { refineSearchResults, dedupeSearchItems } from '../lib/searchCatalog';
 import { discoverStateFromParams, discoverStateToParams } from '../lib/searchUrl';
@@ -30,6 +30,7 @@ import { reportError } from '../lib/errorMonitor';
 const TYPES = [
   { value: 'anime', labelKey: 'discover.type.anime' },
   { value: 'manga', labelKey: 'discover.type.manga' },
+  { value: 'novel', labelKey: 'discover.type.novel' },
 ];
 
 const SEASONS = [
@@ -110,6 +111,9 @@ export default function Discover() {
   const typeChanged = !!(urlType && _s.type && urlType !== _s.type);
   const saved = typeChanged ? {} : _s;
   const [type, setType] = useState(urlType || _s.type || 'anime');
+  // The catalogues list novels among manga; here they are a type of their own.
+  const media = type === 'novel' ? 'manga' : type;
+  const typeOptions = type === 'anime' ? ANIME_TYPES : type === 'novel' ? NOVEL_TYPE_FILTERS : COMIC_TYPE_FILTERS;
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -192,11 +196,7 @@ export default function Discover() {
 
   // A saved anime type/status must not leak into manga (and vice versa).
   useEffect(() => {
-    const animeTypes = ['tv', 'movie', 'ova', 'ona', 'special'];
-    const mangaTypes = ['manga', 'manhwa', 'manhua', 'lightnovel'];
-    if (filterAnimeType && ((type === 'manga' && animeTypes.includes(filterAnimeType)) || (type === 'anime' && mangaTypes.includes(filterAnimeType)))) {
-      setFilterAnimeType('');
-    }
+    if (filterAnimeType && filterAnimeType !== 'movie' && !typeOptions.some((ty) => ty.value === filterAnimeType)) setFilterAnimeType('');
     const validStatuses = type === 'anime' ? ['airing', 'complete', 'upcoming'] : ['publishing', 'complete', 'hiatus', 'upcoming'];
     if (filterStatus && !validStatuses.includes(filterStatus)) setFilterStatus('');
   }, [type, filterAnimeType, filterStatus]);
@@ -227,7 +227,7 @@ export default function Discover() {
   // long tail of matches are not silently dropped.
   const fetchSearchPage = useCallback(async (page, signal) => {
     const term = expandSearchTerm(search) || search;
-    const path = `/${type}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
+    const path = `/${media}?${new URLSearchParams({ q: term, page, limit: 24 })}`;
     const jikanOpts = { signal, allowFallback: false, timeoutMs: 4000, maxAttempts: 1 };
     const jikanPage = async () => {
       let lastError;
@@ -258,8 +258,8 @@ export default function Discover() {
       timed(jikanPage(), 4500),
       // includeNonMal: surface a work AniList knows but MAL never listed
       // (e.g. "Magic Emperor") instead of silently dropping it from search.
-      timed(searchAllNamesIncludingNonMal(term, type, 50, page), 5000),
-      timed(searchKitsuPage(term, type, page, 20, signal), 5000),
+      timed(searchAllNamesIncludingNonMal(term, media, 50, page), 5000),
+      timed(searchKitsuPage(term, media, page, 20, signal), 5000),
     ]);
     if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
     const j = jikan.status === 'fulfilled' ? jikan.value : null;
@@ -281,14 +281,14 @@ export default function Discover() {
       total: narrowed ? refined.length : total,
       jikanUnavailable: !j,
     };
-  }, [search, type]);
+  }, [search, media]);
 
   const buildUrl = useCallback((p) => {
     if (search) {
       // Acronyms / Arabic community names / near-typos search as the real title.
       const term = expandSearchTerm(search) || search;
       const params = new URLSearchParams({ q: term, page: p, limit: 24 });
-      return `/${type}?${params}`;
+      return `/${media}?${params}`;
     }
     if (type === 'anime' && filterYear && filterSeason) {
       return `/seasons/${filterYear}/${filterSeason}?page=${p}`;
@@ -305,13 +305,13 @@ export default function Discover() {
     const { order_by: orderBy, sort: sortDir } = SORT_MAP[sortBy] || SORT_MAP.popularity;
     const params = new URLSearchParams({ page: p, limit: 25, order_by: orderBy, sort: sortDir });
     if (filterStatus) params.set('status', filterStatus);
-    if (filterAnimeType) params.set('type', filterAnimeType);
+    if (filterAnimeType || type === 'novel') params.set('type', filterAnimeType || 'lightnovel');
     if (filterRating) params.set('rating', filterRating);
     if (filterGenres.length > 0) params.set('genres', filterGenres.join(','));
     if (blockedGenres.length > 0) params.set('genres_exclude', blockedGenres.join(','));
     if (filterYear) params.set('start_date', `${filterYear}-01-01`);
-    return `/${type}?${params}`;
-  }, [type, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterGenres, blockedGenres, sortBy]);
+    return `/${media}?${params}`;
+  }, [type, media, search, filterYear, filterSeason, filterStatus, filterAnimeType, filterRating, filterGenres, blockedGenres, sortBy]);
 
   const seenIdsRef = useRef(new Set());
 
@@ -339,7 +339,9 @@ export default function Discover() {
     genres: filterGenres,
     exclude: blockedGenres.filter(id => !adultGenreIds().includes(id)),
   }), [filterAnimeType, filterStatus, filterYear, filterSeason, filterMinScore, filterGenres, blockedGenres]);
-  const passesFilters = useCallback((item) => matchesFilter(item, unifiedFilter), [unifiedFilter]);
+  const passesFilters = useCallback((item) => (
+    (type === 'anime' || isNovelWork(item) === (type === 'novel')) && matchesFilter(item, unifiedFilter)
+  ), [type, unifiedFilter]);
 
   // Initial fetch — reset on filter/search change
   useEffect(() => {
@@ -490,12 +492,17 @@ export default function Discover() {
     { label: t('discover.preset.seasonYear', { year: currentYear }), apply: { filterYear: String(currentYear) } },
     { label: t('discover.preset.isekai'), apply: { filterGenres: [62] } },
     { label: t('discover.preset.romcom'), apply: { filterGenres: [22, 4] } },
+  ] : type === 'novel' ? [
+    { label: t('discover.preset.topRatedNovels'), apply: { sortBy: 'rating' } },
+    { label: t('discover.preset.ongoingNovels'), apply: { filterStatus: 'publishing' } },
+    { label: t('discover.preset.completeNovels'), apply: { filterStatus: 'complete', sortBy: 'rating' } },
+    { label: t('discover.preset.isekai'), apply: { filterGenres: [62] } },
+    { label: t('discover.preset.actionFantasy'), apply: { filterGenres: [1, 10] } },
   ] : [
     { label: t('discover.preset.topRatedManga'), apply: { sortBy: 'rating' } },
     { label: t('discover.preset.popularManhwa'), apply: { filterAnimeType: 'manhwa' } },
     { label: t('discover.preset.popularManhua'), apply: { filterAnimeType: 'manhua' } },
     { label: t('discover.preset.ongoingManga'), apply: { filterAnimeType: 'manga', filterStatus: 'publishing' } },
-    { label: t('discover.preset.lightNovels'), apply: { filterAnimeType: 'lightnovel' } },
     { label: t('discover.preset.actionFantasy'), apply: { filterGenres: [1, 10] } },
   ];
 
@@ -515,7 +522,7 @@ export default function Discover() {
   return (
     <div className="page-x py-4 lg:py-6">
       {/* Hero header */}
-      <PageHead title={t('discover.title')} note={t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })} side={(
+      <PageHead title={t('discover.title')} note={t('discover.subtitle', { kind: t(`discover.subtitle.${type}`) })} side={(
           <div className="flex bg-background/60 rounded-2xl p-1 border border-border/40 flex-shrink-0">
             {TYPES.map(ty => (
               <button
@@ -537,7 +544,7 @@ export default function Discover() {
               ref={searchRef}
               value={searchInput}
               onChange={e => setSearchInput(e.target.value)}
-              placeholder={type === 'anime' ? t('discover.search.anime') : t('discover.search.manga')}
+              placeholder={t(`discover.search.${type}`)}
               className="flex-1 min-w-0 bg-transparent text-sm outline-none text-foreground placeholder:text-muted-foreground/45"
               enterKeyHint="search"
               dir="auto"
@@ -564,7 +571,7 @@ export default function Discover() {
       <div className="flex mb-3"><FilterTrigger value={fv} onOpen={() => setShowFilters(true)} defaultSort="popularity" summary={filterSummary} className="w-full justify-center h-12 text-sm" /></div>
 
       <FilterChips value={fv} onChange={setFv} defaultSort="popularity"
-        options={{ type: type === 'anime' ? ANIME_TYPES : mangaTypeFilters(lang), status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES, sort: SORT_OPTIONS }} />
+        options={{ type: typeOptions, status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES, sort: SORT_OPTIONS }} />
 
       {/* Grid */}
       {loading && items.length === 0 ? (
@@ -591,7 +598,7 @@ export default function Discover() {
         <>
           <div className="flex items-center justify-between mb-2.5">
             <p className="text-xs font-bold text-muted-foreground">
-              {search ? t('discover.resultsFor', { q: search }) : (type === 'anime' ? t('discover.allAnime') : t('discover.allManga'))}
+              {search ? t('discover.resultsFor', { q: search }) : (t(type === 'anime' ? 'discover.allAnime' : type === 'novel' ? 'discover.allNovels' : 'discover.allManga'))}
             </p>
             <p className="text-[11px] text-muted-foreground/70">
               {t('discover.shownOf', { shown: items.length, total: totalResults != null && totalResults > items.length ? t('discover.ofTotal', { total: totalResults }) : '' })}
@@ -599,7 +606,7 @@ export default function Discover() {
           </div>
           <div className={`grid ${gridCls} gap-2.5 lg:gap-3.5`}>
             {items.map((item, i) => (
-              <WorkPoster key={`${item.mal_id}-${i}`} item={item} index={i % 24} section={type} context="browse" />
+              <WorkPoster key={`${item.mal_id}-${i}`} item={item} index={i % 24} section={media} context="browse" />
             ))}
           </div>
           {/* Infinite scroll trigger */}
@@ -640,7 +647,7 @@ export default function Discover() {
         open={showFilters} onClose={() => setShowFilters(false)}
         value={fv} onChange={setFv} defaultSort="popularity"
         facets={['sort', 'type', 'status', 'year', ...(type === 'anime' ? ['season', 'rating'] : []), 'score', 'genres']}
-        options={{ sort: SORT_OPTIONS, type: type === 'anime' ? ANIME_TYPES : mangaTypeFilters(lang), status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES }}
+        options={{ sort: SORT_OPTIONS, type: typeOptions, status: type === 'anime' ? ANIME_STATUSES : MANGA_STATUSES }}
         allowExclude presets={PRESETS.map(p => ({ label: p.label, apply: {
           sort: p.apply.sortBy || 'popularity', status: p.apply.filterStatus || '', types: p.apply.filterAnimeType ? [p.apply.filterAnimeType] : [],
           year: p.apply.filterYear || '', genres: p.apply.filterGenres || [] } }))}

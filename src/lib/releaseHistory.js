@@ -11,6 +11,29 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.35.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'الروايات نوع كامل بجانب الأنمي والمانجا، مع قارئ خاص بها.',
+      en: 'Novels are now a full type beside anime and manga, with their own reader.',
+    },
+    features: {
+      ar: [
+        'قسم للروايات في المكتبة والاستكشاف والمفضلة والسجل والرئيسية.',
+        'قارئ نصوص يفتح ملفات EPUB وTXT من جهازك، مع فهرس الفصول وتغيير الخط والحجم وطريقة القراءة.',
+        'يحفظ القارئ مكان توقفك وتجده في المتابعة. الملفات نفسها تبقى على جهازك ولا تُرفع.',
+      ],
+      en: [
+        'Novels have their own section in Library, Discover, Favorites, History and Home.',
+        'A text reader opens EPUB and TXT files from your device, with a chapter list, text settings and reading modes.',
+        'The reader keeps your place and shows it in Continue. The files themselves stay on your device and are never uploaded.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.34.0',
     date: '2026-12-24',
     status: 'published',

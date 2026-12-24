@@ -10,6 +10,7 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
 import { useLang } from '../lib/i18n';
+import { isNovelFavorite } from '../lib/workKind';
 import { detailPathFor } from '../lib/workId';
 
 export default function Favorites() {
@@ -18,22 +19,26 @@ export default function Favorites() {
     { value: 'all', label: t('favorites.tab.all') },
     { value: 'anime', label: t('favorites.tab.anime') },
     { value: 'manga', label: t('favorites.tab.manga') },
+    { value: 'novel', label: t('library.tab.novel') },
   ];
   const appearance = useAppearance();
   const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   useScrollRestoration('favorites');
-  const items = useMemo(() => getSection('favorites'), [libVersion]);
+  const items = useMemo(() => {
+    const rows = getSection('manga');
+    return getSection('favorites').map((item) => ({ ...item, kind: isNovelFavorite(item, rows) ? 'novel' : item.type }));
+  }, [libVersion]);
   const [typeFilter, setTypeFilter] = useState('all');
 
   const filtered = useMemo(
-    () => items.filter(item => typeFilter === 'all' || item.type === typeFilter),
+    () => items.filter(item => typeFilter === 'all' || item.kind === typeFilter),
     [items, typeFilter],
   );
 
   const tabsWithCount = TYPE_TABS.map(t => ({
     ...t,
-    count: t.value === 'all' ? items.length : items.filter(i => i.type === t.value).length
+    count: t.value === 'all' ? items.length : items.filter(i => i.kind === t.value).length
   }));
 
   return (
@@ -69,7 +74,7 @@ function FavCard({ item, i, onClick, t }) {
       <PosterCard
         image={item.imageUrl}
         title={item.title}
-        meta={type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
+        meta={item.kind === 'novel' ? t('library.tab.novel') : type === 'manga' ? t('favorites.tab.manga') : t('favorites.tab.anime')}
         score={item.score}
         topRight={<Heart size={11} className="text-crimson" fill="currentColor" />}
         index={i}

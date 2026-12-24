@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { X, Play, BookOpen, ChevronLeft } from 'lucide-react';
+import { X, Play, BookOpen, BookOpenText, ChevronLeft } from 'lucide-react';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { detailPathFor } from '@/lib/workId';
 import Volume, { VolumeText } from '@/components/media/Volume';
+
+const novelPath = (it) => `/novel/${encodeURIComponent(it.malId)}/${it.book}`;
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
   const { t } = useLang();
@@ -20,6 +22,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
       <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 pt-1.5 -mx-1 px-1">
         {items.slice(0, 12).map(it => {
           const isEpisode = it.unit === 'episode';
+          const isNovel = it.unit === 'novel';
           const total = totalFor(it);
           const pagePct = isEpisode
             ? (it.duration ? Math.min(100, (it.time / it.duration) * 100) : 0)
@@ -27,14 +30,16 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
           const chapterPct = total && Number(total) > 0 && Number.isFinite(Number(it.number))
             ? Math.min(100, (Number(it.number) / Number(total)) * 100)
             : null;
-          const pct = chapterPct ?? pagePct;
-          const progress = total
+          const pct = isNovel ? Number(it.pct) || 0 : chapterPct ?? pagePct;
+          const progress = isNovel
+            ? `${Math.round(pct)}%`
+            : total
             ? t(isEpisode ? 'continue.episodeProgress' : 'continue.chapterProgress', { n: it.number, total })
             : t(isEpisode ? 'home.nextEpisode' : 'continue.chapterNumber', { n: it.number });
           return (
             <div key={`${it.type}:${it.malId}`} className="vol-card relative w-[150px] flex-shrink-0">
               <button
-                onClick={() => navigate(detailPathFor(it.type, it.malId))}
+                onClick={() => navigate(isNovel ? novelPath(it) : detailPathFor(it.type, it.malId), isNovel ? { state: { inApp: true } } : undefined)}
                 className="vol-press block w-full text-start"
               >
                 <Volume image={it.imageUrl} title={it.title} main={progress} progress={pct} />
@@ -93,7 +98,8 @@ export default function ContinueRow() {
 
   const anime = items.filter(it => it.type === 'anime' && it.unit === 'episode');
   const manga = items.filter(it => it.type === 'manga' && it.unit === 'chapter');
-  if (!anime.length && !manga.length) return null;
+  const novels = items.filter(it => it.unit === 'novel');
+  if (!anime.length && !manga.length && !novels.length) return null;
 
   const history = (
     <button type="button" onClick={() => navigate('/history')} className="section-more">
@@ -107,6 +113,8 @@ export default function ContinueRow() {
         trailing={history} items={anime} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
       <Shelf title={t('continue.readingManga')} icon={<BookOpen size={15} className="text-[#DC143C]" />}
         trailing={anime.length ? null : history} items={manga} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
+      <Shelf title={t('continue.readingNovels')} icon={<BookOpenText size={15} className="text-primary" />}
+        trailing={anime.length || manga.length ? null : history} items={novels} navigate={navigate} onRemove={removeContinue} totalFor={totalFor} />
     </div>
   );
 }

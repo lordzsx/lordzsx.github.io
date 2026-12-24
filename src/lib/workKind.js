@@ -11,10 +11,26 @@ export function mangaKind(item) {
   const t = String(item?.type || '').toLowerCase();
   if (t === 'manhwa') return 'manhwa';
   if (t === 'manhua') return 'manhua';
-  if (t.includes('novel')) return 'novel';
+  if (t.includes('novel') || t.includes('رواية')) return 'novel';
   if (t === 'one-shot' || t === 'one_shot' || t === 'oneshot') return 'oneshot';
   if (t === 'manga' || t === 'doujinshi') return 'manga';
   return null;
+}
+
+/** Novels are saved beside manga in the account and shown as a type of their own. */
+export const isNovelWork = (item) => mangaKind(item) === 'novel';
+
+/**
+ * A favourite keeps only a title, so its kind comes from the library row
+ * (`rows`), a file of the user's own, or the work page this device last saw.
+ */
+export function isNovelFavorite(favorite, rows = []) {
+  if (favorite?.type !== 'manga') return false;
+  const id = String(favorite.originalId || favorite.malId || '').replace(/^mal_/, '');
+  if (id.startsWith('bk:')) return true;
+  const row = rows.find((item) => String(item.malId) === id);
+  if (row) return isNovelWork(row);
+  try { return isNovelWork(JSON.parse(localStorage.getItem(`zord_work_cache:manga_${id}`) || 'null')?.item); } catch { return false; }
 }
 
 const TYPE_ALIASES = {
@@ -76,6 +92,11 @@ export const MANGA_TYPE_FILTERS = [
   { value: 'novel', label: 'Novel' },
   { value: 'oneshot', label: 'One-shot' },
 ];
+
+const NOVEL_TYPES = new Set(['novel', 'lightnovel']);
+export const NOVEL_TYPE_FILTERS = MANGA_TYPE_FILTERS.filter((type) => NOVEL_TYPES.has(type.value));
+/** Manga formats without novels, for pages where novels have their own tab. */
+export const COMIC_TYPE_FILTERS = MANGA_TYPE_FILTERS.filter((type) => !NOVEL_TYPES.has(type.value));
 
 export function mangaTypeFilters() {
   return MANGA_TYPE_FILTERS;

@@ -6,6 +6,7 @@ import { pageKeyFor, IDLE_ORDER } from './routeMatch';
 export const pages = {
   Anime: lazyPage(() => import('../pages/Anime.jsx')),
   Manga: lazyPage(() => import('../pages/Manga.jsx')),
+  NovelPage: lazyPage(() => import('../pages/NovelPage.jsx')),
   Discover: lazyPage(() => import('../pages/Discover')),
   DiscoverSectionPage: lazyPage(() => import('../pages/DiscoverSectionPage')),
   AnimeDetail: lazyPage(() => import('../pages/AnimeDetail.jsx')),

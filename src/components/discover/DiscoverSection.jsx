@@ -24,7 +24,7 @@ export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts
   const { t, dir } = useLang();
   const optsKey = JSON.stringify(fetchOpts || {});
   const cacheKey = `discover:${mode}:${type || 'anime'}:${optsKey}`;
-  const navType = mode === 'airing' ? 'anime' : (type || 'anime');
+  const navType = mode === 'airing' ? 'anime' : type === 'novel' ? 'manga' : (type || 'anime');
 
   const sectionRef = useRef(null);
   const [near, setNear] = useState(false);
