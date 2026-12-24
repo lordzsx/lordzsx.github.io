@@ -846,7 +846,7 @@ export default function VideoPlayer({
   const cuesNow = currentSub ? activeCues(currentSub.cues, currentTime, subDelay) : [];
   const subPx = SUB_SIZES[subSize] || 22;
   const subtitleLook = useMemo(() => {
-    const ink = '#ffffff';
+    const ink = subColor;
     const plate = subStyle === 'broadcast'
       ? Math.max(subBg, 0.46)
       : subStyle === 'box' ? Math.max(subBg, 0.72)
@@ -866,14 +866,14 @@ export default function VideoPlayer({
       borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 8 : background === 'transparent' ? 0 : 5,
       unicodeBidi: 'plaintext',
     };
-  }, [subBg, subStyle, subFont]);
+  }, [subBg, subStyle, subFont, subColor]);
 
   const cueCss = useMemo(() => {
-    const ink = '#ffffff';
+    const ink = subColor;
     const plate = subStyle === 'broadcast' ? Math.max(subBg, 0.46) : subStyle === 'box' ? Math.max(subBg, 0.72) : subBg;
     const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
     return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:none}`;
-  }, [subBg, subStyle, subPx, subFont]);
+  }, [subBg, subStyle, subPx, subFont, subColor]);
 
   useEffect(() => {
     if (activeSub !== 'off') lastSubRef.current = activeSub;
