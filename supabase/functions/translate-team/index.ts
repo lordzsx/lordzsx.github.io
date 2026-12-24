@@ -21,18 +21,21 @@ const MODELS = {
 };
 const MAX_BODY = 6 * 1024 * 1024;
 
-let keyCache: { v: string | null; at: number } | null = null;
+let keyCache: { v: string; at: number } | null = null;
 async function geminiKey(): Promise<string | null> {
   const env = Deno.env.get("GEMINI_API_KEY");
   if (env) return env;
   if (keyCache && Date.now() - keyCache.at < 300_000) return keyCache.v;
-  const srk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-  const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/app_secrets?name=eq.gemini_api_key&select=value`, {
-    headers: { apikey: srk, Authorization: `Bearer ${srk}` },
-  });
-  const rows = r.ok ? await r.json() : [];
-  keyCache = { v: rows?.[0]?.value || null, at: Date.now() };
-  return keyCache.v;
+  try {
+    const srk = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+    const r = await fetch(`${Deno.env.get("SUPABASE_URL")}/rest/v1/app_secrets?name=eq.gemini_api_key&select=value`, {
+      headers: { apikey: srk, Authorization: `Bearer ${srk}` },
+    });
+    const value = r.ok ? (await r.json())?.[0]?.value : null;
+    // Only a real key is remembered, so a passing database error is not.
+    if (value) keyCache = { v: value, at: Date.now() };
+    return value || null;
+  } catch { return null; }
 }
 
 // Per account: 6 requests a minute, 40 a day. Best effort, kept in memory.

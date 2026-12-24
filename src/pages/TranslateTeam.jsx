@@ -138,6 +138,8 @@ export default function TranslateTeam() {
   const imageInput = useRef(null);
   const subsInput = useRef(null);
   const job = useRef(0);
+  const shown = useRef('');
+  shown.current = slot(work, lang);
 
   useEffect(() => () => { job.current += 1; }, []);
 
@@ -157,7 +159,8 @@ export default function TranslateTeam() {
   };
   const addSubs = async (file) => {
     if (!file) return;
-    const found = file.size <= TEXT_BYTES ? parseSubtitles(await file.text()) : [];
+    let found = [];
+    try { if (file.size <= TEXT_BYTES) found = parseSubtitles(await file.text()); } catch { /* unreadable file: same message */ }
     if (!found.length) { toast({ title: t('team.error.bad_subs'), variant: 'destructive' }); return; }
     setSubs({ name: file.name, lines: found }); setImage(null); setKind('anime');
   };
@@ -174,7 +177,7 @@ export default function TranslateTeam() {
       (u) => { if (stale()) return; setRun({ step: u.step, batch: u.batch, batches: u.batches }); if (u.lines.length) setResult({ ...meta, lines: u.lines }); }, stale);
     if (stale()) return;
     setRun(null);
-    if (out.lines.length) { setResult({ ...meta, lines: out.lines }); changeTerms(out.glossary); }
+    if (out.lines.length) { setResult({ ...meta, lines: out.lines }); saveGlossary(work, lang, out.glossary); if (shown.current === slot(work, lang)) setTerms(out.glossary); }
     if (out.error) setError(out.error.code || 'failed');
     else if (!out.lines.length) setError('no_text');
   };

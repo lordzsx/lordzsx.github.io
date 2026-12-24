@@ -4,7 +4,7 @@
 // Seven separate requests would burn the small free Gemini quota in a couple of
 // pages. No network and no Deno here, so node --test can cover it.
 
-export const LIMITS = { lines: 60, chars: 6000, imageChars: 5_600_000, glossary: 80 };
+export const LIMITS = { lines: 60, chars: 6000, lineChars: 600, imageChars: 5_600_000, glossary: 80 };
 export const TAGS = ['DIALOGUE', 'THOUGHT', 'NARRATION', 'SFX', 'AMBIGUOUS'];
 export const FONTS = ['normal', 'shout', 'thought', 'narration', 'sfx'];
 export const MAX_POINTS = { accuracy: 30, voice: 30, consistency: 20, fit: 20 };
@@ -25,6 +25,8 @@ function cleanGlossary(list) {
 export function readRequest(body) {
   const step = body?.step;
   if (step !== 'translate' && step !== 'review') return { error: 'bad_step' };
+  // Refused, not clipped: a line must never lose its ending silently.
+  if (Array.isArray(body.lines) && body.lines.some((l) => String(l?.original ?? '').trim().length > LIMITS.lineChars)) return { error: 'too_long' };
   const out = {
     step,
     lang: body.lang === 'en' ? 'en' : 'ar',
@@ -33,7 +35,7 @@ export function readRequest(body) {
     brief: clip(body.brief, 600),
     glossary: cleanGlossary(body.glossary),
     lines: (Array.isArray(body.lines) ? body.lines : []).slice(0, LIMITS.lines + 1).map((l) => ({
-      id: Number(l?.id), original: clip(l?.original, 600), text: clip(l?.text, 600),
+      id: Number(l?.id), original: clip(l?.original, LIMITS.lineChars), text: clip(l?.text, 600),
       tag: oneOf(l?.tag, TAGS, 'DIALOGUE'), speaker: clip(l?.speaker, 60),
       seconds: Math.max(0, Math.min(60, Number(l?.seconds) || 0)),
     })).filter((l) => Number.isInteger(l.id) && l.original),
@@ -131,7 +133,7 @@ export function readAnswer(r, raw) {
         const parts = Object.fromEntries(Object.entries(MAX_POINTS).map(([k, max]) => [k, points(l[k], max)]));
         // The total is added up here: a model's own sum is often wrong.
         const score = Object.values(parts).reduce((a, b) => a + b, 0);
-        return { id, ...parts, score, issue: clip(l.issue, 300), rewrite: score < PASS ? clip(l.rewrite, 600) : '' };
+        return { id, ...parts, score, issue: score < PASS ? clip(l.issue, 300) : '', rewrite: score < PASS ? clip(l.rewrite, 600) : '' };
       }),
     };
   }

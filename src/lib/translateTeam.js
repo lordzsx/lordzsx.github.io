@@ -27,7 +27,7 @@ const stamp = (s) => {
 /** SRT or VTT → lines that remember their timing. */
 export function parseSubtitles(text) {
   const out = [];
-  for (const block of String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n{2,}/)) {
+  for (const block of String(text || '').replace(/^\uFEFF/, '').replace(/\r/g, '').split(/\n(?:[ \t]*\n)+/)) {
     const rows = block.split('\n');
     const at = rows.findIndex((row) => row.includes('-->'));
     if (at < 0) continue;

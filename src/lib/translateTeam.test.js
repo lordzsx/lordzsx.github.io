@@ -61,6 +61,22 @@ test('subtitles keep their timing through a round trip', () => {
   assert.equal(toBatches(Array.from({ length: 81 }, (_, id) => ({ id, original: 'a' }))).length, 3);
 });
 
+test('a separator line holding spaces still splits cues', () => {
+  const lines = parseSubtitles('1\n00:00:01,000 --> 00:00:02,000\nA\n  \n2\n00:00:03,000 --> 00:00:04,000\nB');
+  assert.deepEqual(lines.map((l) => l.original), ['A', 'B']);
+});
+
+test('a line over the limit is refused, not cut', () => {
+  assert.equal(readRequest({ step: 'translate', lines: [{ id: 1, original: 'x'.repeat(601) }] }).error, 'too_long');
+  assert.equal(readRequest({ step: 'translate', lines: [{ id: 1, original: 'x'.repeat(600) }] }).error, undefined);
+});
+
+test('a passing line carries no complaint', () => {
+  const r = readRequest({ step: 'review', lines: [{ id: 1, original: 'a', text: 'b' }] });
+  const [line] = readAnswer(r, JSON.stringify({ lines: [{ id: 1, accuracy: 30, voice: 28, consistency: 20, fit: 20, issue: 'i', rewrite: 'c' }] })).lines;
+  assert.deepEqual([line.issue, line.rewrite], ['', '']);
+});
+
 test('the saved glossary wins over new guesses', () => {
   const out = mergeGlossary([{ term: 'Rin', translation: 'رِن' }], [{ term: 'rin ', translation: 'رين' }, { term: 'Ki', translation: 'كي' }]);
   assert.deepEqual(out.map((g) => g.translation), ['رِن', 'كي']);
