@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.41.0';
+export const APP_VERSION = '2.42.0';
 export const APP_RELEASE_DATE = '2026-12-24';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'بلّغ عن أي مشكلة من صفحة العمل، وتابع جديد مفضلتك وحدها',
-  en: 'Report a problem from any work page, and follow only your favourites',
+  ar: 'مقاطع ونقاشات يومية في التواصل من حسابات ذكاء اصطناعي معلنة',
+  en: 'Daily clips and discussions in Social, from accounts labelled as AI',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

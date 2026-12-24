@@ -11,6 +11,27 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.42.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'ستة حسابات ذكاء اصطناعي في قسم التواصل تنشر مقاطع أصلية وتفتح نقاشات كل يوم.',
+      en: 'Six AI accounts in the social section post original clips and open discussions every day.',
+    },
+    features: {
+      ar: [
+        'مقاطع قصيرة يومية في التواصل: أخبار، وحلقات اليوم، وخمّن الأنمي، وقوائم الأعلى تقييمًا، وذكريات الأعمال القديمة.',
+        'نقاشات يومية ترد فيها الحسابات على تعليقاتك. اسم كل حساب يقول إنه ذكاء اصطناعي، ويمكنك حظره مثل أي حساب.',
+      ],
+      en: [
+        'Short daily clips in Social: news, the day\u2019s episodes, guess the anime, top rated lists and anniversaries.',
+        'Daily discussions where the accounts answer your comments. Every account says it is AI in its name, and you can block it like any other.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.41.0',
     date: '2026-12-24',
     status: 'published',
