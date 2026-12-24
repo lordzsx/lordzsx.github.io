@@ -1,6 +1,8 @@
 /**
- * WhatsApp channel posts. The channel is in English, and a post is read in one
- * glance: a bold headline, one sentence, one link. The picture says the rest.
+ * Posts for our channels: WhatsApp, Telegram and Discord. They are in English
+ * and read in one glance: a bold headline, one sentence, one link. The picture
+ * says the rest. Each post is written once, in WhatsApp's own formatting, and
+ * toTelegram / toDiscord turn that text into theirs.
  *
  * The edge functions cannot import from src/, so supabase/functions/announce
  * and supabase/functions/release-notifier each hold an exact copy of this
@@ -70,8 +72,8 @@ export function newsKey(article = {}) {
   return article.work?.malId && ['🚨', '💔', '📅'].includes(icon) ? `news-${article.work.malId}-${icon === '🚨' ? 'new' : icon === '💔' ? 'end' : 'date'}` : null;
 }
 
-/** An article reaches the channel only if its English text really is English. */
-export const readyForWhatsApp = (article = {}) => !!article.headline_en && !hasArabic(article.headline_en);
+/** An article reaches the channels only if its English text really is English. */
+export const isEnglish = (article = {}) => !!article.headline_en && !hasArabic(article.headline_en);
 
 /** The one sentence under the headline. */
 function newsLine(article) {
@@ -140,4 +142,63 @@ export function buildAnnouncementPost({ kind = 'news', title = '', lines = [], s
     points.length === 1 ? points[0] : points.map((point) => `• ${point}`).join('\n'),
     `🔗 ${site}`,
   ]);
+}
+
+const dayName = (seconds) => {
+  const d = new Date(seconds * 1000);
+  return `${MONTHS[d.getUTCMonth()].slice(0, 3)} ${d.getUTCDate()}`;
+};
+
+/** A new episode, with the date of the next one. */
+export function buildEpisodePost({ title, episode, total, nextAt, malId }, site = SITE) {
+  const last = total && episode >= total;
+  return join([
+    `📺 *${shorten(title, 100)}*`,
+    [last ? `Episode ${episode} is out, and it is the last one.` : `Episode ${episode}${total ? ` of ${total}` : ''} is out.`, !last && nextAt ? `Next one: ${dayName(nextAt)}.` : ''].filter(Boolean).join(' '),
+    `🔗 ${site}/discover/anime/${malId}?ep=${episode}`,
+  ]);
+}
+
+/** A new chapter. Its own title is shown when it has one. */
+export function buildChapterPost({ title, chapter, name, malId }, site = SITE) {
+  return join([
+    `📖 *${shorten(title, 100)}*`,
+    `Chapter ${chapter} is out${clean(name) ? `: ${shorten(name, 80)}` : ''}.`,
+    `🔗 ${site}/discover/manga/${malId}?chapter=${chapter}`,
+  ]);
+}
+
+// ── the same post on Telegram and Discord ──
+const LINK = /^(🔗|▶️) (https:\/\/\S+)$/;
+const linkLabel = (icon, url, site) => (icon === '▶️' ? 'Watch the trailer' : url.startsWith(site) ? 'Open in My Zord' : 'Read more');
+
+/** Text without its link lines, and those links on their own. */
+function splitLinks(text, site) {
+  const links = [];
+  const body = String(text).split('\n').filter((line) => {
+    const [, icon, url] = LINK.exec(line) || [];
+    if (url) links.push({ text: linkLabel(icon, url, site), url });
+    return !url;
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { body, links };
+}
+
+/** HTML, and the links as buttons under the post. */
+export function toTelegram(text, site = SITE) {
+  const { body, links } = splitLinks(text, site);
+  const html = body.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\*([^*\n]+)\*/g, '<b>$1</b>');
+  return { html, buttons: links.length ? { inline_keyboard: [links] } : undefined };
+}
+
+/** An embed: the headline is its title and opens the main link. */
+export function toDiscord(text, site = SITE) {
+  const { body, links } = splitLinks(text, site);
+  const [headline, ...rest] = body.split('\n');
+  const main = links.find((l) => l.text !== 'Watch the trailer') || links[0];
+  const others = links.filter((l) => l !== main).map((l) => `[${l.text}](${l.url})`);
+  return {
+    title: headline.replace(/\*/g, '').slice(0, 256),
+    ...(main ? { url: main.url } : {}),
+    description: join([rest.join('\n').trim().replace(/\*([^*\n]+)\*/g, '**$1**'), others.join('\n')]).slice(0, 4000) || undefined,
+  };
 }

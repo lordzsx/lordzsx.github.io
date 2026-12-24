@@ -2,10 +2,11 @@
  * Draws and queues today's special channel posts (see specials.js).
  *   node scripts/whatsapp/specials.mjs plan <folder>     pictures and posts.json
  *   node scripts/whatsapp/specials.mjs enqueue <folder>  hands them to the queue
+ *   node scripts/whatsapp/specials.mjs feed <folder>     feed.json for the news page
  * With DRY=1, plan skips the "already posted?" question and takes everything.
- * The workflow publishes the pictures between the two steps.
+ * The workflow publishes the pictures between the first two steps.
  */
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { buildSpecials } from './specials.js';
 import { featureHtml, gridHtml } from './card.html.mjs';
@@ -80,8 +81,23 @@ async function plan() {
 async function enqueue() {
   const posts = JSON.parse(await readFile(path.join(out, 'posts.json'), 'utf8'));
   if (!posts.length) return;
-  const { queued, linked } = await queue('enqueue', { posts });
+  const { queued, linked } = await queue('enqueue', {
+    posts: posts.map(({ kind, slug, priority, text, image_url, expires_at }) => ({ kind, slug, priority, text, image_url, expires_at })),
+  });
   console.log(`queued ${queued} of ${posts.length}, linked: ${linked}`);
 }
 
-await (step === 'enqueue' ? enqueue() : plan());
+/** The last week's posts for the site, newest first: only those whose picture is still there. */
+async function feed() {
+  const files = new Set(await readdir(out));
+  const read = async (file) => JSON.parse(await readFile(path.join(out, file), 'utf8').catch(() => '[]'));
+  const added = (await read('posts.json')).map((p) => ({
+    slug: p.slug, title: p.text.split('\n')[0].replace(/[*]/g, '').replace(/^\S+ /, ''), title_ar: p.ar, path: p.path, items: p.items || [],
+    image_url: p.image_url, at: new Date(now).toISOString(),
+  }));
+  const old = (await read('feed.json')).filter((p) => !added.some((a) => a.slug === p.slug));
+  const all = [...added, ...old].filter((p) => files.has(p.image_url.split('/').pop()));
+  await writeFile(path.join(out, 'feed.json'), JSON.stringify(all));
+}
+
+await { enqueue, feed, plan }[step]();

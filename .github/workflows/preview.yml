@@ -13,7 +13,9 @@ jobs:
       - run: |
           export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1; npm install --global playwright@1.56.1; export NODE_PATH="$(npm root --global)"
           for d in 2026-12-24 2026-12-30 2027-01-01 2024-10-02; do DRY=1 NOW="${d}T06:00:00Z" node scripts/whatsapp/specials.mjs plan "out/$d" 2>&1 | tee -a out.log; done
-          node scripts/whatsapp/news-cards.mjs out/news 2>&1 | tee -a out.log
+          node scripts/whatsapp/specials.mjs feed out/2026-12-24 2>&1 | tee -a out.log
+          node -e "
+          (async()=>{for(const f of ['','&includeFuturePublishAt=0']){const s=new Date(Date.now()-36e5).toISOString().slice(0,19);const r=await fetch('https://api.mangadex.org/chapter?limit=100&translatedLanguage[]=en&order[publishAt]=desc&includes[]=manga&publishAtSince='+s+f,{headers:{'User-Agent':'MyZord/2.0 (+https://lordzsx.github.io)'}});const d=await r.json();const c=d.data||[];console.log('mdx',f,r.status,d.total,c.length,c.filter(x=>x.relationships.find(y=>y.type==='manga')?.attributes?.links?.mal).length,c.slice(0,5).map(x=>x.attributes.publishAt).join(' '),JSON.stringify(d.errors||''))}})()" 2>&1 | tee -a out.log
           mkdir -p out; mv out.log out/
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add out; git commit -qm preview; git push -q

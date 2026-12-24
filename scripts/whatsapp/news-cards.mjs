@@ -6,7 +6,7 @@
  */
 import { mkdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { newsCardName, newsTopic, readyForWhatsApp, shorten } from '../../src/lib/whatsappFormat.js';
+import { newsCardName, newsTopic, isEnglish, shorten } from '../../src/lib/whatsappFormat.js';
 import { featureHtml } from './card.html.mjs';
 import { dataUrl, download, openCamera } from './browser.mjs';
 
@@ -16,7 +16,7 @@ const out = process.argv[2] || 'news-cards';
 const root = new URL('../../', import.meta.url);
 
 const { articles = [] } = JSON.parse(await readFile(new URL('data/news.json', root), 'utf8'));
-const recent = articles.filter((a) => a.source_url && readyForWhatsApp(a) && /^https:\/\//.test(a.image_url || '')
+const recent = articles.filter((a) => a.source_url && isEnglish(a) && /^https:\/\//.test(a.image_url || '')
   && (a.category === 'أنمي' || a.category === 'مانغا')
   && !(Date.parse(a.published_at || '') < Date.now() - MAX_AGE_MS));
 
