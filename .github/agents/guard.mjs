@@ -6,7 +6,7 @@ const EDITABLE = [/^src\/.+\.(jsx?|mjs|css|json|sql|svg)$/, /^index\.source\.htm
 // The team's own controls and the sign-in path. Never touched automatically;
 // an admin's change to them always waits for the publish button.
 const SENSITIVE = [
-  /^src\/api\//, /^src\/lib\/(AuthContext|accountsStore|accountScope|auditLog|adminPermissions|errorMonitor|siteAgents|siteAgentsPolicy|repairAgents|safeStorage)\b/,
+  /^src\/api\//, /^src\/lib\/(AuthContext|accountsStore|accountScope|auditLog|adminPermissions|adminAccess|errorMonitor|siteAgents|siteAgentsPolicy|repairAgents|safeStorage)\b/,
   /^src\/pages\/(Login|Register|ForgotPassword|ResetPassword|Admin)\.jsx$/,
   /^src\/components\/(admin|repair|accounts|diagnostics)\//,
   /^src\/components\/(ProtectedRoute|AuthLayout|CaptchaField|ChangePassword|MultiAccountSwitcher|PinLock|ForceUpdate)\.jsx$/,

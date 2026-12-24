@@ -29,7 +29,16 @@ generated build output.
 ## Site repair team
 
 Admins (`admin`, `super_admin`, `owner`) talk to the team in the repair center
-or in Admin → Agents. Uncaught code errors from any visitor also become jobs.
+or on the admin page. Uncaught code errors from any visitor also become jobs.
+
+The admin page is built around the team. The lead can read site numbers,
+accounts (addresses are masked), access requests and the admin log, and it can
+prepare admin actions such as changing a role or posting an announcement. It
+never runs them: each one waits in `agent_actions` until an admin confirms its
+card, and the server checks that admin's rank again at that moment. Moderators
+see only the read-only sections they were granted. Everyone else gets the 404
+page. The rules live in `src/lib/adminAccess.js` and, for the database, in
+`supabase/migrations/20261224040000_admin_agents.sql`.
 
 - `supabase/functions/site-agents`: chat, permissions and the job queue.
 - `.github/workflows/site-agents.yml`: one job per run. `think` writes and

@@ -3,7 +3,8 @@
  * Reading is limited by row-level security and every action is checked again
  * on the server; hiding the buttons here is only a courtesy.
  */
-import { base44, supabase } from '@/api/base44Client';
+import { supabase } from '@/api/base44Client';
+import { isSiteManager } from '@/lib/adminAccess';
 
 export const TEAM = {
   lead: { ar: 'قائد الفريق', en: 'Team lead' },
@@ -16,19 +17,37 @@ export const TEAM = {
   'frontend-agent': { ar: 'وكيل الواجهة', en: 'Interface agent' },
 };
 
-/** Admin, super admin or owner. Moderators do not reach the team. */
-export function isSiteManager(user) {
-  if (!user || user.suspended) return false;
-  const role = user.admin_role || user.adminRole;
-  if (['admin', 'super_admin', 'owner'].includes(role)) return true;
-  return user.role === 'admin' && (!role || role === 'user');
+/**
+ * The signed-in account's own profile, straight from the database. A failed
+ * read throws: "could not check" must never look like "not an admin".
+ */
+export async function loadMe() {
+  const { data } = await supabase.auth.getSession();
+  const user = data.session?.user;
+  if (!user) return null;
+  const { data: profile, error } = await supabase.from('profiles')
+    .select('id,email,full_name,role,admin_role,permissions,suspended').eq('id', user.id).maybeSingle();
+  if (error) throw error;
+  return profile;
 }
 
 export async function currentManager() {
   try {
-    const me = await base44.auth.me();
+    const me = await loadMe();
     return isSiteManager(me) ? me : null;
   } catch { return null; }
+}
+
+/** What is waiting for a manager's decision right now. */
+export async function countWaiting() {
+  const count = (q) => q.then(({ count: n, error }) => (error ? 0 : n || 0));
+  const head = { count: 'exact', head: true };
+  const parts = await Promise.all([
+    count(supabase.from('agent_jobs').select('id', head).eq('status', 'review')),
+    count(supabase.from('agent_actions').select('id', head).eq('status', 'proposed')),
+    count(supabase.from('permission_requests').select('id', head).eq('status', 'pending')),
+  ]);
+  return parts.reduce((a, b) => a + b, 0);
 }
 
 export async function callTeam(action, body = {}) {
@@ -42,12 +61,13 @@ export async function callTeam(action, body = {}) {
 }
 
 export async function loadTeam() {
-  const [messages, jobs, settings] = await Promise.all([
+  const [messages, jobs, settings, actions] = await Promise.all([
     supabase.from('agent_messages').select('*').order('created_at', { ascending: false }).limit(60),
     supabase.from('agent_jobs').select('id,kind,status,stage,agent,title,patch,files,flags,summary,error,commit_sha,source_job,attempts,not_before,created_at,updated_at').order('created_at', { ascending: false }).limit(40),
     supabase.from('agent_settings').select('*').maybeSingle(),
+    supabase.from('agent_actions').select('*').order('created_at', { ascending: false }).limit(40),
   ]);
   const failed = messages.error || jobs.error || settings.error;
   if (failed) throw failed;
-  return { messages: messages.data.reverse(), jobs: jobs.data, settings: settings.data };
+  return { messages: messages.data.reverse(), jobs: jobs.data, settings: settings.data, actions: actions.data || [] };
 }

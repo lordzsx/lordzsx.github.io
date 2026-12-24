@@ -7,13 +7,11 @@ import { ACCENTS, BACKGROUNDS, CARD_SIZES, FONT_SIZES, RADII, TITLE_LANGS, START
 import { APP_VERSION, APP_RELEASE_DATE } from '../lib/releaseNotes';
 import { RELEASE_HISTORY, localizeEntry } from '../lib/releaseHistory';
 import CommunityLinks from '@/components/community/CommunityLinks';
-import AnnouncePanel from '@/components/community/AnnouncePanel';
-import WhatsAppLinkPanel from '@/components/community/WhatsAppLinkPanel';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { exportData, importData, saveData, clearUserData } from '../lib/storage';
 import { base44 } from '@/api/base44Client';
-import { canAccessAdmin } from '@/lib/auditLog';
+import { useAdminAccess } from '@/hooks/useAdminAccess';
 import PermissionRequestModal from '@/components/admin/PermissionRequestModal';
 import { clearAll as clearOfflineCache } from '@/lib/media/offlineCache';
 import { CHAPTER_LANGS, chapterLangPref } from '@/lib/chapterLang';
@@ -220,8 +218,7 @@ export default function Settings() {
   );
   const [showConfirmClear, setShowConfirmClear] = useState(false);
   const [showPermReq, setShowPermReq] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
-  useEffect(() => { canAccessAdmin().then(setIsAdmin); }, []);
+  const isAdmin = useAdminAccess().sections.length > 0;
 
   useEffect(() => {
     const sections = SECTIONS.map(([id]) => document.getElementById(id)).filter(Boolean);
@@ -726,8 +723,6 @@ export default function Settings() {
               <ChevronLeft size={15} />
             </button>
           )}
-          {isAdmin && <AnnouncePanel />}
-          {isAdmin && <WhatsAppLinkPanel />}
           <button onClick={handleLogout} className="w-full flex items-center gap-3 rounded-2xl border border-red-500/30 p-3 text-right text-red-400 hover:bg-red-500/10">
             <LogOut size={18} />
             <div className="flex-1"><p className="text-sm font-bold">{t('settings.account.logout')}</p><p className="text-[10.5px] text-red-400/70">{t('settings.account.logoutSub')}</p></div>

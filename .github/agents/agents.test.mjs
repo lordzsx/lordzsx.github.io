@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { editable, inspect } from './guard.mjs';
 import { makeTools } from './tools.mjs';
-import { clean, finishPatch, isAgent, isManager, isSafeRepoPath, runnerClaimsOk } from '../../supabase/functions/site-agents/policy.js';
+import { canManage, checkAction, clean, finishPatch, maskEmail, profileChange, isAgent, isManager, isSafeRepoPath, runnerClaimsOk } from '../../supabase/functions/site-agents/policy.js';
 
 const diff = (file, added, removed = [], head = '') => `diff --git a/${file} b/${file}\n${head}--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n${removed.map((l) => `-${l}\n`).join('')}${added.map((l) => `+${l}\n`).join('')}`;
 
@@ -120,4 +120,25 @@ test('a busy model is replaced and foreign signatures are swapped', async () => 
     assert.notEqual(seen[3][0], seen[1][0]);
     assert.equal(seen[3][1].contents[0].parts[0].thoughtSignature, 'skip_thought_signature_validator');
   } finally { globalThis.fetch = real; }
+});
+
+test('prepared admin actions carry only known, complete values', () => {
+  const id = '00000000-0000-4000-8000-000000000001';
+  assert.deepEqual(checkAction('set_role', { user_id: id, role: 'admin', extra: 1 }), { user_id: id, role: 'admin' });
+  for (const bad of [['set_role', { user_id: id, role: 'owner' }], ['set_role', { user_id: 'x&role=eq.a', role: 'admin' }], ['review_request', { request_id: '1' }], ['review_request', { request_id: 'a&b', approve: true }], ['announce', { kind: 'news', title: 'x', channels: ['sms'] }], ['team_settings', { daily_limit: 99 }], ['incident_status', { fingerprint: 'a', status: 'gone' }], ['drop_table', {}], ['suspend_user', null]]) {
+    assert.equal(checkAction(...bad), null, JSON.stringify(bad));
+  }
+});
+
+test('a confirmed action never reaches above the manager who confirmed it', () => {
+  const [owner, admin, other, user] = [['1', 'owner'], ['2', 'admin'], ['3', 'admin'], ['4', 'user']].map(([id, admin_role]) => ({ id, admin_role }));
+  assert.ok(canManage(owner, admin) && !canManage(admin, other) && !canManage(admin, owner) && !canManage(owner, owner));
+  assert.equal(profileChange('set_role', { role: 'admin' }, admin, user), null);
+  assert.equal(profileChange('suspend_user', {}, admin, owner), null);
+  assert.equal(profileChange('suspend_user', {}, { ...admin, suspended: true }, user), null);
+  assert.deepEqual(profileChange('set_role', { role: 'moderator' }, admin, user), { admin_role: 'moderator', role: 'user' });
+  assert.equal(profileChange('review_request', { approve: true }, admin, user, { requested_role: 'owner' }), null);
+  assert.equal(profileChange('review_request', { approve: true }, owner, user, { requested_permission: 'system.settings' }), null);
+  assert.deepEqual(profileChange('review_request', { approve: true }, admin, user, { requested_permission: 'audit.view' }), { permissions: ['audit.view'], admin_role: 'moderator', role: 'user' });
+  assert.equal(maskEmail('someone@example.com'), 'so***@example.com');
 });

@@ -29,6 +29,8 @@ export const DEFAULT_LAYOUT = {
 const PAGE_LAYOUTS = [
   // The home screen is the app's root: there is nothing behind it.
   { pattern: '/', layout: { showBackButton: false } },
+  // The team's chat bar sits where the arrow would be.
+  { pattern: '/admin', layout: { showBackButton: false } },
 
   // Detail / immersive pages — own back button, no global header or bottom nav
   { pattern: '/discover/:type/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },

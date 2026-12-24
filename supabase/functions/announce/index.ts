@@ -6,7 +6,7 @@
 //        cover image; the branded picture of its kind when left out), spoiler?: boolean (adds a spoiler warning line before
 //        the details in the WhatsApp caption), channels?: string[] (any of
 //        'telegram', 'discord', 'whatsapp'; all of them when left out) }
-// Only signed-in admins (profiles.role = 'admin' or an admin_role) may post.
+// Only signed-in admins (admin / super_admin / owner) may post, not moderators.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { announcementImage, buildAnnouncementPost } from "./whatsappFormat.js";
 
@@ -51,7 +51,8 @@ async function callerIsAdmin(auth: string | null) {
   const rows = p.ok ? await p.json() : [];
   const pr = rows?.[0];
   if (!pr || pr.suspended) return null;
-  return pr.role === "admin" || (pr.admin_role && pr.admin_role !== "user") ? user : null;
+  if (["admin", "super_admin", "owner"].includes(pr.admin_role)) return user;
+  return pr.role === "admin" && (!pr.admin_role || pr.admin_role === "user") ? user : null;
 }
 
 const esc = (s: string) => String(s || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
