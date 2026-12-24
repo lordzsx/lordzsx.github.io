@@ -8,9 +8,10 @@ on:
       - '.github/scripts/update_news.py'
       - '.github/workflows/fetch-news.yml'
       - 'scripts/whatsapp/**'
-  # Every 3 hours (GitHub cron is always UTC).
+  # GitHub drops and delays many scheduled runs, so it is asked every hour and
+  # the "due" job lets one through only when the news is over 2.5 hours old.
   schedule:
-    - cron: '0 */3 * * *'
+    - cron: '23 * * * *'
   # Manual run from the Actions tab.
   workflow_dispatch:
 
@@ -23,7 +24,28 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.age.outputs.run }}
+    steps:
+      - id: age
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            last="$(gh api "repos/$GITHUB_REPOSITORY/commits?path=data/news.json&per_page=1" --jq '.[0].commit.committer.date')"
+            age=$(( $(date +%s) - $(date -d "$last" +%s) ))
+            echo "News is $((age / 60)) minutes old."
+            if [ "$age" -lt 9000 ]; then run=false; fi
+          fi
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
   update-news:
+    needs: due
+    if: needs.due.outputs.run == 'true'
     name: Fetch, dedupe & translate
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -87,4 +109,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/news.json
           git commit -m "chore(news): auto-update $(date -u +'%Y-%m-%d %H:%M UTC')"
-          git push
+          # Someone may have pushed to main while the news was being written.
+          for attempt in 1 2 3 4 5; do
+            git push && exit 0
+            sleep $((attempt * 3))
+            git pull --rebase
+          done
+          exit 1
