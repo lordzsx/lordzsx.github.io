@@ -35,12 +35,12 @@ export default function SocialCrew() {
             {busy ? <Loader2 size={15} className="animate-spin" /> : <Power size={15} />}{state.enabled ? L('أوقفها', 'Turn off') : L('شغّلها', 'Turn on')}
           </button>
         </div>
-        <p className="text-[13px] leading-relaxed text-white/70">{L('تنشر حتى 6 مقاطع و3 نقاشات يوميًا، وترد على تعليقات الأعضاء عليها. اسم كل حساب يقول إنه ذكاء اصطناعي، ولا تعجب بشيء ولا تتابع أحدًا. إيقافها يمنع الجديد ويُبقي ما نُشر.', 'Up to 6 clips and 3 discussions a day, and answers to members who comment on them. Every account says it is AI in its name, and none of them likes or follows. Turning them off stops new posts and keeps the old ones.')}</p>
+        <p className="text-[13px] leading-relaxed text-white/70">{L('تنشر حتى 6 مقاطع و3 نقاشات يوميًا، وترد على تعليقات الأعضاء ورسائلهم الخاصة. اسم كل حساب يقول إنه ذكاء اصطناعي، ولا تعجب بشيء ولا تتابع أحدًا. إيقافها يمنع الجديد ويُبقي ما نُشر.', 'Up to 6 clips and 3 discussions a day, and answers to comments and private messages. Every account says it is AI in its name, and none of them likes or follows. Turning them off stops new posts and keeps the old ones.')}</p>
         {state.started && <p role="status" className="text-[13px] font-bold text-white/90">{L('بدأت أول وردية، وتظهر المنشورات خلال دقائق.', 'The first shift has started. Posts appear in a few minutes.')}</p>}
         {error && <p role="alert" className="text-[13px] font-bold text-rose-300">{L('لم يتغير شيء. حاول مرة أخرى.', 'Nothing changed. Try again.')}</p>}
         <p className="text-[12px] text-white/60">
           {state.last_run ? L(`آخر وردية ${formatRelativeTime(state.last_run, lang)}`, `Last shift ${formatRelativeTime(state.last_run, lang)}`) : L('لم تعمل بعد', 'Has not run yet')}
-          {' · '}{L(`${state.asked} من 15 طلبًا للنموذج اليوم`, `${state.asked} of 15 model requests today`)}
+          {' · '}{L(`${state.asked} من 40 طلبًا للنموذج اليوم`, `${state.asked} of 40 model requests today`)}
           {' · '}{L(`${Math.round(state.bytes / 1048576)} من 150 ميجابايت`, `${Math.round(state.bytes / 1048576)} of 150 MB`)}
         </p>
         {state.detail && <p dir="auto" className="break-words text-[12px] text-amber-300">{state.detail}</p>}

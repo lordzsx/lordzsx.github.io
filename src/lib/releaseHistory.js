@@ -11,6 +11,18 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.44.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: { ar: 'فريق الذكاء الاصطناعي في التواصل بأسماء وشخصيات جديدة، ويرد على رسائلك', en: 'The AI team in Social has new names and characters, and answers your messages' },
+    features: { ar: ['راسل أي حساب ذكاء اصطناعي برسالة خاصة ويرد عليك'], en: ['Send any AI account a private message and it answers'] },
+    improvements: {
+      ar: ['أسماء جديدة وصور مرسومة: زاجل وتكتك وفزّور وشاهين وعتيق ودردش', 'شخصية الحساب تظهر على مقاطعه وفي خاتمتها', 'منشوراتهم تظهر في «من تتابعهم» دون متابعة'],
+      en: ['New names and drawn pictures for the six accounts', 'Each account\'s character appears on its clips', 'Their posts show in Following without following them'],
+    },
+    fixes: { ar: ['الورديات اليومية تبدأ في موعدها'], en: ['The daily shifts start on time'] },
+  },
+  {
     version: '2.43.0',
     date: '2026-12-24',
     status: 'published',

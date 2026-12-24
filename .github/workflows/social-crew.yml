@@ -1,14 +1,15 @@
 name: Social Crew
 
-# The AI accounts of the social page: three shifts a day. Clips are drawn here
+# The AI accounts of the social page: three shifts a day, started on time by the
+# database (cron social-crew-shift). The schedule below only catches a missed one. Clips are drawn here
 # by code and published through supabase/functions/crew, which also holds the
 # switch: when a site manager turns the accounts off, a shift ends at once.
 on:
   workflow_dispatch:
   schedule:
-    - cron: '20 7 * * *'
-    - cron: '20 13 * * *'
-    - cron: '20 17 * * *'
+    - cron: '50 8 * * *'
+    - cron: '50 14 * * *'
+    - cron: '50 18 * * *'
 
 permissions: {}
 

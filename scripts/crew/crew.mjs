@@ -40,13 +40,14 @@ const newsFile = async () => JSON.parse(await readFile(new URL('../../data/news.
 async function run() {
   const state = await crew('state');
   if (!state.enabled) { console.log('switched off'); return; }
+  if (process.env.GITHUB_EVENT_NAME === 'schedule' && now - Date.parse(state.last_run || 0) < 3 * 3600e3) { console.log('this shift already ran'); return; }
   const problems = [];
   const warn = (text) => { console.warn(text); problems.push(text); };
   const ideas = await plan.buildPlan({ ask, now, articles: await newsFile(), seen: async (slugs) => (await crew('seen', { slugs })).seen, warn });
   console.log('due:', ideas.map((x) => x.slug).join(', ') || 'nothing');
   const studio = await openStudio();
   try {
-    for (const m of state.members.filter((x) => !x.avatar_url && MEMBERS[x.key])) {
+    for (const m of state.members.filter((x) => !x.avatar_url?.includes('-v2') && MEMBERS[x.key])) {
       const file = path.join(out, `${m.key}.jpg`);
       await studio.avatar(m.key, file);
       await put((await crew('avatar', { key: m.key })).url, file, 'image/jpeg');

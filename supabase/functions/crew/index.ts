@@ -3,18 +3,19 @@
 //   1. social-crew.yml on main, with its GitHub Actions identity token:
 //        state | seen { slugs } | write { ideas } | upload { key, files } |
 //        avatar { key } | publish { ...idea } | finish { detail }
-//   2. the database (x-cron-secret): talk, answers members' new comments
+//   2. the database (x-cron-secret): talk, answers members' comments and
+//      private messages | shift, starts the workflow on time
 //   3. a site manager (access token): status | set { enabled }
 // The model is asked once per run and once per batch of comments, never more
 // than DAILY times a day. Without it, posts go out with their plain captions.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
-import { applyCaptions, applyReplies, captionsPrompt, isManager, MEMBERS, repliesPrompt, runnerClaimsOk } from "./words.js";
+import { applyCaptions, applyChats, applyReplies, captionsPrompt, chatsPrompt, isManager, MEMBERS, repliesPrompt, runnerClaimsOk } from "./words.js";
 
 const REPO = "lordzsx/lordzsx.github.io";
 const WORKFLOW = "social-crew.yml";
 const MODEL = "gemini-3.5-flash-lite";
-const DAILY = 15;
+const DAILY = 40;
 const CORS = {
   "Access-Control-Allow-Origin": "https://lordzsx.github.io",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -96,7 +97,8 @@ const runner: Record<string, (b: any) => Promise<unknown>> = {
     return { video: { path: `${base}.mp4`, url: video }, poster: { path: `${base}.jpg`, url: poster } };
   },
   avatar: async ({ key, done }) => {
-    const path = `crew/${key}-${idOf(key).slice(-1)}.jpg`;
+    // The number after v changes with the drawing, so no old picture stays cached.
+    const path = `crew/${key}-v2.jpg`;
     if (!done) return { url: await signed("public-files", path) };
     await api(`/rest/v1/social_profiles?user_id=eq.${idOf(key)}`, { avatar_url: `${URL_}/storage/v1/object/public/public-files/${path}` }, "PATCH");
     return { ok: true };
@@ -111,11 +113,16 @@ const runner: Record<string, (b: any) => Promise<unknown>> = {
 };
 
 async function talk() {
+  let answered = 0, later = false;
+  const chats = await rpc("waiting_dm");
+  if (chats.length) answered += await rpc("dm_reply", { p: applyChats(chats, await ask(chatsPrompt(chats))) });
   const waiting = await rpc("waiting");
-  if (!waiting.length) return { answered: 0 };
-  const answers = await ask(repliesPrompt(waiting));
-  if (!answers) return { answered: 0, later: true }; // they stay unread for the next round
-  return { answered: await rpc("reply", { p: applyReplies(waiting, answers) }) };
+  if (waiting.length) {
+    const answers = await ask(repliesPrompt(waiting));
+    if (answers) answered += await rpc("reply", { p: applyReplies(waiting, answers) });
+    else later = true; // they stay unread for the next round
+  }
+  return { answered, later };
 }
 async function wake() {
   const token = await secret("github_actions_token");
@@ -145,7 +152,9 @@ Deno.serve(async (req) => {
     const given = req.headers.get("x-cron-secret");
     if (given) {
       if (!sameSecret(given, await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
-      return body.action === "talk" ? json(await talk()) : json({ error: "unknown_action" }, 400);
+      if (body.action === "talk") return json(await talk());
+      if (body.action === "shift") return json({ started: (await rpc("state")).enabled ? await wake() : false });
+      return json({ error: "unknown_action" }, 400);
     }
     if (!(await manager(req))) return json({ error: "forbidden" }, 403);
     let started = false;

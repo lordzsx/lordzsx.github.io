@@ -72,3 +72,8 @@ test('an account never claims to be a person', () => {
   assert.equal(words.clean('hello', 200), '');
 });
 test('members and their descriptions match', () => assert.deepEqual(Object.keys(words.MEMBERS), Object.keys(MEMBERS)));
+test('a private message always gets an answer, in the member\'s language', () => {
+  const waiting = [{ chat: 'c', msg: 'm' }, { chat: 'd', msg: 'n' }];
+  assert.deepEqual(words.applyChats(waiting, [{ n: 0, body: 'I am an AI account.' }]), [{ chat: 'c', msg: 'm', body: 'I am an AI account.' }, { chat: 'd', msg: 'n', body: words.BUSY }]);
+  assert.equal(words.applyChats(waiting, null)[0].body, words.BUSY);
+});

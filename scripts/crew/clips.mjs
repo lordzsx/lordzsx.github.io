@@ -8,6 +8,7 @@
  */
 import { AI_LABEL, MEMBERS } from './members.js';
 import { dice } from './plan.js';
+import { mascot } from './mascots.mjs';
 
 export const W = 720;
 export const H = 1280;
@@ -31,7 +32,8 @@ body{position:relative;font-family:Alexandria,sans-serif;font-weight:700;directi
 bdi{unicode-bidi:isolate}
 img{display:block;object-fit:cover}
 .fit{overflow-wrap:anywhere}
-.sign{position:absolute;z-index:50;top:36px;right:40px;display:flex;gap:12px;align-items:center;font-size:24px;padding:7px 18px;background:#000000b8;color:#fff}
+.sign{position:absolute;z-index:50;top:30px;right:36px;display:flex;gap:12px;align-items:center;font-size:24px;padding:5px 6px 5px 20px;border-radius:99px;background:#000000c2;color:#fff}
+.sign b{display:grid;width:58px;height:58px;border-radius:50%;overflow:hidden}
 .sign i{font-style:normal;font-size:20px;font-weight:500}
 .fit:not([style*=center]) bdi{text-align:right}
 @keyframes rise{from{opacity:0;transform:translateY(46px)}}
@@ -54,12 +56,13 @@ img{display:block;object-fit:cover}
 @keyframes drift{from{transform:translateY(20px)}to{transform:translateY(-20px)}}
 `;
 
-/** The last second: whose clip this is, and that a machine made it. */
-const bumper = (at, end, m) => scene(at, end, `
+/** The last moments: whose clip this is, and that a machine made it. */
+const bumper = (at, end, m, key) => scene(at, end, `
   <div style="position:absolute;inset:0;background:${m.color};animation:${go('curtain', at, 0.45, 'cubic-bezier(.7,0,.2,1)')}"></div>
-  <div style="position:absolute;inset:0;display:grid;place-content:center;text-align:center;color:${m.ink};padding-bottom:160px">
-    <p style="font:400 190px/1.15 Lalezar;animation:${go('rise', at + 0.25)}">${m.name}</p>
-    <p style="font-size:33px;animation:${go('rise', at + 0.38)}">حساب ${AI_LABEL} في My Zord</p>
+  <div style="position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:${m.ink};padding-bottom:190px">
+    <div style="width:420px;height:420px;border-radius:50%;background:#ffffff2e;display:grid;place-items:center;animation:${go('pop', at + 0.15, 0.55)}">${mascot(key, 370)}</div>
+    <p style="font:400 150px/1.3 Lalezar;margin-top:14px;animation:${go('rise', at + 0.35)}">${m.name}</p>
+    <p style="font-size:33px;animation:${go('rise', at + 0.48)}">حساب ${AI_LABEL} في My Zord</p>
   </div>`, 'z-index:60');
 
 const FORMATS = {
@@ -204,8 +207,8 @@ export function clipHtml(clip, member, seed) {
   const at = f.seconds - 1.4;
   const html = `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}${f.css}</style><body>
   ${f.html}
-  <div class="sign">${m.name}<i>${AI_LABEL}</i></div>
-  ${bumper(at, f.seconds + 1, m)}
+  <div class="sign"><b style="background:${m.color}">${mascot(member, 58)}</b>${m.name}<i>${AI_LABEL}</i></div>
+  ${bumper(at, f.seconds + 1, m, member)}
   <script>
   window.ready = (async () => {
     const want = ['500 30px Alexandria', '700 30px Alexandria', '900 30px Alexandria', '800 30px Handjet', '600 30px Handjet', '400 30px Lalezar', '400 30px Rakkas'];
@@ -239,10 +242,10 @@ export function clipHtml(clip, member, seed) {
   return { html, seconds: f.seconds, mood: f.mood, cuts: f.cuts };
 }
 
-/** Account picture: the first letter, and the label under it. */
+/** Account picture: the account's creature, and the label under it. */
 export function avatarHtml(member) {
   const m = MEMBERS[member];
-  return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}body{width:400px;height:400px;background:${m.color};color:${m.ink};text-align:center}</style><body>
-  <p style="font:400 150px/1 Lalezar;padding-top:88px">${m.name}</p><p style="display:inline-block;margin-top:22px;background:${m.ink};color:${m.color};font:900 46px/1.3 Alexandria;padding:0 26px;border-radius:99px">AI</p>
-  <script>window.ready = Promise.all([document.fonts.load('400 30px Lalezar', 'أ'), document.fonts.load('900 30px Alexandria', 'A')]);</script></body></html>`;
+  return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><link rel="stylesheet" href="${FONTS}"><style>${BASE}html,body{width:400px;height:400px}body{background:${m.color};display:grid;justify-items:center;align-content:start}</style><body>
+  <div style="margin-top:18px">${mascot(member, 320)}</div><p style="position:absolute;bottom:18px;background:#17131a;color:#fff;font:900 40px/1.35 Alexandria;padding:0 30px;border-radius:99px">AI</p>
+  <script>window.ready = document.fonts.load('900 30px Alexandria', 'A');</script></body></html>`;
 }
