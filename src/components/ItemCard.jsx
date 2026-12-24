@@ -10,7 +10,7 @@ const STATUS_CONFIG = {
   'خطة للقراءة':   { bg: 'bg-orange-500', icon: '⏱' },
 };
 
-export default function ItemCard({ item, onEdit, onDelete, onFavorite, isFav, index = 0, onClick }) {
+export default function ItemCard({ item, onDelete, onFavorite, isFav, index = 0, onClick }) {
   const [imgError, setImgError] = useState(false);
 
   const scoreColor = item.score >= 9 ? 'text-neon' :
