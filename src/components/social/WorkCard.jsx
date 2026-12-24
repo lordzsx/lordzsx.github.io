@@ -1,7 +1,7 @@
 import { ExternalLink } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { isBlocked } from '@/lib/contentFilter';
-import { STANDALONE } from '@/lib/social/base';
+import { MY_ZORD, STANDALONE } from '@/lib/social/base';
 import { useText } from './ui';
 
 /** Where a shared work opens in My Zord. */
@@ -16,6 +16,6 @@ export default function WorkCard({ work, large = false }) {
     <span className="min-w-0 flex-1"><b className="line-clamp-2 text-[14.5px] leading-snug"><bdi>{work.title}</bdi></b>
       <span className="mt-1 flex items-center gap-1.5 text-[12.5px] opacity-80">{{ anime: L('أنمي', 'Anime'), manga: L('مانجا', 'Manga'), movie: L('فيلم', 'Film') }[work.type]} · {L('افتح في My Zord', 'Open in My Zord')}{STANDALONE && <ExternalLink size={12} />}</span></span>
   </>;
-  const look = `flex items-center gap-3 ${large ? 'rounded-2xl bg-white/[0.06] p-3' : 'w-[240px] max-w-full py-1'}`;
-  return STANDALONE ? <a href={workPath(work)} target="_blank" rel="noopener" className={look}>{inside}</a> : <Link to={workPath(work)} className={look}>{inside}</Link>;
+  const look = `flex items-center gap-3 ${large ? 'rounded-2xl bg-ink/[0.06] p-3' : 'w-[240px] max-w-full py-1'}`;
+  return STANDALONE ? <a href={MY_ZORD + workPath(work)} target="_blank" rel="noopener" className={look}>{inside}</a> : <Link to={workPath(work)} className={look}>{inside}</Link>;
 }

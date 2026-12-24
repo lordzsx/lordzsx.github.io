@@ -33,18 +33,17 @@ export default function Stories() {
   const mine = people.find((g) => g.person.user_id === me.user_id);
   const others = people.filter((g) => g !== mine).sort((a, b) => a.seen - b.seen);
   const order = mine ? [mine, ...others] : others;
-  const ring = (g) => (g.seen ? 'ring-white/25' : 'ring-primary');
   const item = 'flex w-[72px] shrink-0 flex-col items-center gap-1.5 text-center text-[12px] font-bold';
   return (
     <section aria-label={L('القصص', 'Stories')} className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 pt-1" style={{ scrollbarWidth: 'none' }}>
       <span className={`${item} relative`}>
-        <button type="button" onClick={() => (mine ? setOpen(mine.person.user_id) : setWriting(true))} aria-label={mine ? L('قصتي', 'My story') : L('أضف قصة', 'Add a story')} className={`rounded-full p-[3px] ${mine ? 'ring-2 ring-white/40' : ''}`}><Avatar person={me} size={56} /></button>
+        <button type="button" onClick={() => (mine ? setOpen(mine.person.user_id) : setWriting(true))} aria-label={mine ? L('قصتي', 'My story') : L('أضف قصة', 'Add a story')} className={`rounded-full p-[3px] ${mine ? 'ring-2 ring-ink/40' : ''}`}><Avatar person={me} size={56} /></button>
         <button type="button" onClick={() => setWriting(true)} aria-label={L('أضف قصة', 'Add a story')} className="absolute end-0 top-9 grid h-8 w-8 place-items-center"><span className="grid h-6 w-6 place-items-center rounded-full bg-primary text-primary-foreground ring-[3px] ring-background"><Plus size={14} strokeWidth={3.5} /></span></button>
         <span className="w-full truncate">{L('قصتي', 'My story')}</span>
       </span>
       {others.map((g) => (
         <button key={g.person.user_id} type="button" onClick={() => setOpen(g.person.user_id)} className={item}>
-          <span className={`rounded-full p-[3px] ring-2 ${ring(g)}`}><Avatar person={g.person} size={56} /></span>
+          <span className={`rounded-full p-[3px] ${g.seen ? 'ring-2 ring-ink/25' : 'social-story'}`}><Avatar person={g.person} size={56} /></span>
           <span dir="auto" className="w-full truncate">{g.person.display_name}</span>
         </button>
       ))}
@@ -115,7 +114,7 @@ function Player({ people: given, first, onClose }) {
   const zone = (by) => ({ onPointerDown: () => { down.current = Date.now(); setHeld(true); }, onPointerUp: () => { setHeld(false); if (Date.now() - down.current < 300) step(by); }, onPointerCancel: () => setHeld(false), onPointerLeave: () => setHeld(false), onContextMenu: (e) => e.preventDefault() });
   const round = 'grid h-12 w-12 shrink-0 place-items-center rounded-full';
   return createPortal(
-    <div data-zord-overlay dir={L.dir} role="dialog" aria-modal="true" aria-label={L(`قصة ${group.person.display_name}`, `${group.person.display_name}'s story`)} className="fixed inset-0 z-[83] bg-black text-white">
+    <div data-zord-overlay dir={L.dir} role="dialog" aria-modal="true" aria-label={L(`قصة ${group.person.display_name}`, `${group.person.display_name}'s story`)} className="on-dark fixed inset-0 z-[83] bg-black text-white">
       <div className="relative mx-auto h-full max-w-[calc(100dvh*9/16)] select-none overflow-hidden">
         {failed ? <p className="absolute inset-0 grid place-items-center">{L('تعذّر تحميل القصة', 'Could not load this story')}</p> : !url ? <Busy className="h-full items-center" />
           : media.type === 'video' ? <video key={story.id} ref={video} src={url} autoPlay playsInline onEnded={() => step(1)} onTimeUpdate={(e) => { const v = e.currentTarget; if (bar.current && v.duration) bar.current.style.transform = `scaleX(${v.currentTime / v.duration})`; }} className="h-full w-full object-contain" />

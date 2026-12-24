@@ -1,6 +1,7 @@
 // Server side of the social page. Three actions:
 //   ice   signed-in member   servers that help two devices find each other for a call
 //   key   signed-in member   the public key a browser needs to receive notifications
+//   decline  whoever holds the notification of that call: the signature in it proves so
 //   push  the database only  (x-cron-secret) notify a member's devices
 // verify_jwt is off because each action proves its caller itself.
 //
@@ -10,9 +11,9 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import webpush from "npm:web-push@3.6.7";
 
-const ORIGIN = "https://lordzsx.github.io";
+// My Zord's section and Zord Chat, the app of its own.
+const ORIGINS = ["https://lordzsx.github.io", "https://zord-chat.github.io"];
 const CORS = {
-  "Access-Control-Allow-Origin": ORIGIN,
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
@@ -21,6 +22,8 @@ const json = (b: unknown, s = 200) => new Response(JSON.stringify(b), { status: 
 const URL_ = Deno.env.get("SUPABASE_URL")!;
 const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const STUN = [{ urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"] }];
+
+const UUID = /^[0-9a-f-]{36}$/;
 
 const db = (path: string, init: RequestInit = {}) =>
   fetch(`${URL_}/rest/v1/${path}`, { ...init, headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json", ...(init.headers || {}) } });
@@ -70,8 +73,10 @@ const TEXT: Record<string, [string, string]> = {
   work: ["شارك معك عملًا", "shared a title with you"],
   group: ["أضافك إلى المجموعة", "added you to the group"],
   dm_request: ["يريد مراسلتك", "wants to message you"],
-  call_audio: ["يتصل بك", "is calling you"],
-  call_video: ["يتصل بك بالفيديو", "is video calling you"],
+  call_audio: ["مكالمة صوتية واردة", "Incoming voice call"],
+  call_video: ["مكالمة فيديو واردة", "Incoming video call"],
+  answered: ["أُجيب على المكالمة", "The call was answered"],
+  declined: ["رُفضت المكالمة", "The call was declined"],
   missed_call: ["مكالمة فائتة", "missed call"],
   follow: ["بدأ بمتابعتك", "started following you"],
   request: ["يطلب متابعتك", "asked to follow you"],
@@ -80,19 +85,48 @@ const TEXT: Record<string, [string, string]> = {
   comment: ["علّق على منشورك", "commented on your post"],
 };
 
+/** A signature only this server can make, good for declining one call. */
+async function signCall(id: string, secret: string) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`decline:${id}`)));
+  return Array.from(sig, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+/** The caller's picture, and a way to decline without opening the app. */
+async function callExtras(id: string, secret: string) {
+  if (!UUID.test(id)) return {};
+  try {
+    const [k] = await rows(`social_calls?id=eq.${id}&select=caller_id`);
+    const [who] = k ? await rows(`social_profiles?user_id=eq.${k.caller_id}&select=avatar_url`) : [];
+    return { icon: who?.avatar_url || undefined, decline: { url: `${URL_}/functions/v1/social`, call: id, token: await signCall(id, secret) } };
+  } catch { return {}; }
+}
+async function decline(b: any) {
+  const id = String(b.call), given = String(b.token);
+  if (!UUID.test(id)) return json({ error: "bad" }, 400);
+  const right = await signCall(id, (await vapid()).privateKey);
+  let diff = given.length ^ right.length;
+  for (let i = 0; i < right.length; i++) diff |= right.charCodeAt(i) ^ given.charCodeAt(i);
+  if (diff) return json({ error: "denied" }, 403);
+  const r = await db("rpc/social_call_decline", { method: "POST", body: JSON.stringify({ p_call: id }) });
+  return json({ ok: r.ok }, r.ok ? 200 : 500);
+}
+
 async function push(b: any) {
   const text = TEXT[b.what];
-  if (!text || !/^[0-9a-f-]{36}$/.test(String(b.user_id))) return json({ error: "bad" }, 400);
+  if (!text || !UUID.test(String(b.user_id))) return json({ error: "bad" }, 400);
   const devices = await rows(`social_push?user_id=eq.${b.user_id}&select=endpoint,p256dh,auth,lang`);
   if (!devices.length) return json({ sent: 0 });
   const keys = await vapid();
   const call = b.what.startsWith("call_");
+  const done = b.what === "answered" || b.what === "declined"; // stop ringing here too
+  const ringing = call ? await callExtras(String(b.tag).slice(5), keys.privateKey) : {};
   let sent = 0;
   await Promise.all(devices.map(async (d: any) => {
-    const payload = JSON.stringify({ title: (b.name || "My Zord") + (b.group ? ` · ${b.group}` : ""), body: text[d.lang === "en" ? 1 : 0], path: b.path, tag: b.tag, call });
+    const payload = JSON.stringify({ title: (b.name || "My Zord") + (b.group ? ` · ${b.group}` : ""), body: text[d.lang === "en" ? 1 : 0], path: b.path, tag: b.tag, call, done, lang: d.lang, ...ringing });
     try {
       await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, {
-        vapidDetails: { subject: ORIGIN, ...keys }, TTL: call ? 40 : 86400, urgency: call ? "high" : "normal", timeout: 8000 });
+        vapidDetails: { subject: ORIGINS[0], ...keys }, TTL: call || done ? 40 : 86400, urgency: call || done ? "high" : "normal", timeout: 8000 });
       sent += 1;
     } catch (e: any) { // the browser dropped this subscription
       if (e?.statusCode === 404 || e?.statusCode === 410) await db(`social_push?endpoint=eq.${encodeURIComponent(d.endpoint)}`, { method: "DELETE" });
@@ -116,6 +150,13 @@ async function ice() {
 }
 
 Deno.serve(async (req) => {
+  const res = await answer(req);
+  const from = req.headers.get("origin") || "";
+  res.headers.set("Access-Control-Allow-Origin", ORIGINS.includes(from) ? from : ORIGINS[0]);
+  return res;
+});
+
+async function answer(req: Request): Promise<Response> {
   if (req.method === "OPTIONS") return new Response(null, { headers: CORS });
   if (req.method !== "POST") return json({ error: "method" }, 405);
   let b: any;
@@ -126,6 +167,7 @@ Deno.serve(async (req) => {
       if (!cron_secret || req.headers.get("x-cron-secret") !== cron_secret) return json({ error: "denied" }, 403);
       return await push(b);
     }
+    if (b.action === "decline") return await decline(b);
     if (!(await member(req))) return json({ error: "denied" }, 401);
     if (b.action === "ice") return await ice();
     if (b.action === "key") return json({ publicKey: (await vapid()).publicKey });
@@ -134,4 +176,4 @@ Deno.serve(async (req) => {
     console.error("social", String(e));
     return json({ error: "server" }, 500);
   }
-});
+}

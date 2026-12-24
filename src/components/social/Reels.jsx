@@ -6,10 +6,10 @@ import * as api from '@/lib/social/api';
 import { useMine } from '@/lib/social/me';
 import { shortNumber } from '@/lib/social/format';
 import { ShareSheet } from './People';
-import { Comments, Composer, PostTools, forgetPosts, useFeed, useLike } from './Posts';
+import { Comments, Composer, PostTools, forgetPosts, Words, useFeed, useLike } from './Posts';
 import { Avatar, Busy, Empty, Failed, solid, useFile, useText } from './ui';
 
-let quiet = true; // browsers only start clips by themselves without sound
+let quiet = false; // the reader's own choice, for this visit
 export default function Reels({ first, author }) {
   const L = useText();
   const navigate = useNavigate();
@@ -17,6 +17,7 @@ export default function Reels({ first, author }) {
   const [start, setStart] = useState(first ? undefined : null);
   const [active, setActive] = useState(null);
   const [muted, setMuted] = useState(quiet);
+  const [held, setHeld] = useState(false); // the browser wants a touch before it allows sound
   const [writing, setWriting] = useState(false);
   const box = useRef(null);
   useEffect(() => { if (first) api.feed({ scope: 'explore', post: first }).then((r) => setStart(r[0] || null), () => setStart(null)); }, [first]);
@@ -41,27 +42,34 @@ export default function Reels({ first, author }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   });
-  const sound = () => { quiet = !muted; setMuted(quiet); };
+  const sound = () => { setHeld(false); quiet = !muted; setMuted(quiet); };
+  const hold = useCallback(() => { setHeld(true); setMuted(true); }, []);
+  const release = (e) => {
+    if (!held || e.target.closest('[data-sound]')) return;
+    setHeld(false); setMuted(false);
+    if (e.target.tagName === 'VIDEO') e.stopPropagation(); // this touch only asked for sound
+  };
   const pos = items?.findIndex((p) => p.id === active) ?? -1;
   return (
-    <div dir={L.dir} className="fixed inset-0 z-[30] bg-black font-cairo text-white">
+    <div dir={L.dir} onClickCapture={release} className="on-dark fixed inset-0 z-[30] bg-black font-cairo text-white">
       <div className="absolute inset-x-0 top-0 z-20 flex items-center bg-gradient-to-b from-black/60 to-transparent px-2 pb-6" style={{ paddingTop: 'calc(var(--safe-top) + 6px)' }}>
         <button type="button" onClick={() => ((window.history.state?.idx ?? 0) > 0 ? navigate(-1) : navigate(at(), { replace: true }))} aria-label={L('رجوع', 'Back')} className="grid h-12 w-12 place-items-center"><ArrowRight size={23} className="ltr:rotate-180" /></button>
         <h1 className="flex-1 text-[18px] font-black">{L('ريلز', 'Reels')}</h1>
-        <button type="button" onClick={sound} aria-pressed={muted} aria-label={muted ? L('تشغيل الصوت', 'Sound on') : L('كتم الصوت', 'Sound off')} className="grid h-12 w-12 place-items-center">{muted ? <VolumeX size={21} /> : <Volume2 size={21} />}</button>
+        <button type="button" data-sound onClick={sound} aria-pressed={muted} aria-label={muted ? L('تشغيل الصوت', 'Sound on') : L('كتم الصوت', 'Sound off')} className="grid h-12 w-12 place-items-center">{muted ? <VolumeX size={21} /> : <Volume2 size={21} />}</button>
         <button type="button" onClick={() => setWriting(true)} aria-label={L('نشر ريلز', 'New reel')} className="grid h-12 w-12 place-items-center"><Plus size={24} /></button>
       </div>
+      {held && count > 0 && <p role="status" className="pointer-events-none absolute inset-x-0 z-20 mx-auto flex w-fit items-center gap-2 rounded-full bg-black/65 px-4 py-2 text-[13.5px] font-bold" style={{ top: 'calc(var(--safe-top) + 64px)' }}><VolumeX size={17} />{L('اضغط الشاشة لتشغيل الصوت', 'Tap for sound')}</p>}
       {!items ? <div className="grid h-full place-items-center">{f.failed ? <Failed onRetry={() => f.reload()} /> : <Busy />}</div>
         : !items.length ? <div className="grid h-full place-items-center"><Empty title={L('لا ريلز بعد', 'No reels yet')} note={L('انشر أول مقطع قصير.', 'Share the first short clip.')}><button type="button" className={solid} onClick={() => setWriting(true)}>{L('نشر ريلز', 'New reel')}</button></Empty></div>
         : <div ref={box} className="h-full snap-y snap-mandatory overflow-y-auto overscroll-contain" style={{ scrollbarWidth: 'none' }}>
-            {items.map((p, i) => <Reel key={p.id} n={i} post={p} near={Math.abs(i - Math.max(pos, 0)) <= 1} active={active === p.id && !writing} muted={muted} onPatch={patch} onDrop={drop} L={L} />)}
+            {items.map((p, i) => <Reel key={p.id} n={i} post={p} near={Math.abs(i - Math.max(pos, 0)) <= 1} active={active === p.id && !writing} muted={muted} onHold={hold} onPatch={patch} onDrop={drop} L={L} />)}
           </div>}
       <Composer open={writing} start="reel" onClose={() => setWriting(false)} onPosted={() => { forgetPosts(); f.reload(); box.current?.scrollTo({ top: 0 }); }} />
     </div>
   );
 }
 
-function Reel({ n, post, near, active, muted, onPatch, onDrop, L }) {
+function Reel({ n, post, near, active, muted, onHold, onPatch, onDrop, L }) {
   const clip = post.media[0] || {};
   const me = useMine();
   const video = useRef(null);
@@ -92,13 +100,13 @@ function Reel({ n, post, near, active, muted, onPatch, onDrop, L }) {
     if (!active) { v.pause(); return undefined; }
     setPaused(false);
     v.currentTime = 0;
-    v.play().catch(() => { v.muted = true; v.play().catch(() => setPaused(true)); });
+    v.play().catch((e) => { if (e.name !== 'NotAllowedError') return; if (!v.muted) { onHold(); v.muted = true; } v.play().catch(() => setPaused(true)); });
     const early = setTimeout(report, 3000); // a view counts even if the tab closes next
     const t = setInterval(report, 10000);
     const hide = () => { if (document.visibilityState === 'hidden') { v.pause(); report(); } else v.play().catch(() => {}); };
     document.addEventListener('visibilitychange', hide);
     return () => { clearTimeout(early); clearInterval(t); document.removeEventListener('visibilitychange', hide); report(); };
-  }, [active, url, report]);
+  }, [active, url, report, onHold]);
   const tap = useRef(null);
   const onTap = () => {
     if (tap.current) { clearTimeout(tap.current); tap.current = null; like(true); setBurst((b) => b + 1); return; }
@@ -124,7 +132,7 @@ function Reel({ n, post, near, active, muted, onPatch, onDrop, L }) {
       </div>
       <div className="absolute bottom-0 start-0 z-10 pe-2 ps-4" style={{ insetInlineEnd: 64, paddingBottom: 'calc(var(--safe-bottom) + 24px)' }}>
         <Link to={at(`/u/${post.author.handle}`)} className="inline-flex max-w-full items-center gap-2.5"><Avatar person={post.author} size={40} /><b dir="auto" className="truncate text-[15px]">{post.author.display_name}</b></Link>
-        {post.body && <p dir="auto" className="mt-2 line-clamp-2 text-start text-[14px] leading-relaxed">{post.body}</p>}
+        {post.body && <p dir="auto" className="mt-2 line-clamp-2 text-start text-[14px] leading-relaxed"><Words text={post.body} /></p>}
         {post.views > 0 && <p className="mt-1 text-[12px] text-white/75">{L(`${shortNumber(post.views)} مشاهدة`, `${shortNumber(post.views)} views`)}</p>}
       </div>
       <span ref={bar} dir="ltr" className="absolute inset-x-0 bottom-0 z-10 h-[3px] origin-left scale-x-0 bg-primary" />

@@ -17,6 +17,10 @@ module.exports = {
         'deep-sea': '#0A3D62',
         charcoal: '#0D0D0D',
         crimson: '#E63946',
+        ink: 'rgb(var(--ink) / <alpha-value>)',
+        danger: 'rgb(var(--danger) / <alpha-value>)',
+        sheet: 'rgb(var(--sheet) / <alpha-value>)',
+        avatar: { DEFAULT: 'rgb(var(--avatar) / <alpha-value>)', ink: 'rgb(var(--avatar-ink) / <alpha-value>)' },
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

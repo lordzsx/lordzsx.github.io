@@ -32,7 +32,7 @@ export default function Alerts() {
         {data.asks.map((p) => <PersonRow key={p.user_id} person={p}><button type="button" className={solid} onClick={() => answer(p, true)}>{L('قبول', 'Accept')}</button><button type="button" className={plain} onClick={() => answer(p, false)}>{L('رفض', 'Decline')}</button></PersonRow>)}</section>}
       {!data.rows.length && !data.asks.length && <Empty Icon={Bell} title={L('لا تنبيهات بعد', 'No alerts yet')} note={L('المتابعات والإعجابات والتعليقات تظهر هنا.', 'Follows, likes and comments show up here.')} />}
       <ul>{data.rows.map((a) => (
-        <li key={a.id}><Link to={a.post_id ? at(`/post/${a.post_id}`) : at(`/u/${a.actor.handle}`)} className="flex min-h-[64px] items-center gap-3 rounded-2xl px-1 py-2 hover:bg-white/[0.05]">
+        <li key={a.id}><Link to={a.post_id ? at(`/post/${a.post_id}`) : at(`/u/${a.actor.handle}`)} className="flex min-h-[64px] items-center gap-3 rounded-2xl px-1 py-2 hover:bg-ink/[0.05]">
           <Avatar person={a.actor} size={46} />
           <span className="min-w-0 flex-1 text-start"><span className="block text-[14px] leading-snug"><b dir="auto">{a.actor.display_name}</b> {text[a.type]}</span>{a.body && <span dir="auto" className="block truncate text-start text-[13px] text-muted-foreground">{a.body}</span>}<time className="block text-[12px] text-muted-foreground">{formatRelativeTime(a.created_at, L.lang)}</time></span>
           {!a.read_at && <span className="h-2.5 w-2.5 shrink-0 rounded-full bg-primary" />}

@@ -1,10 +1,15 @@
-import brand from '@/social-app/brand.json';
+import brand from './brand.json';
 
-// The same pages run in two places: as the section /social of My Zord, and as
-// the social network's own site, whose page carries data-social-app.
+// The same pages run in two apps: as the section /social of My Zord, and as
+// Zord Chat, whose page carries data-social-app. This folder,
+// components/social and pages/Social.jsx are the same files in both projects.
 export const STANDALONE = typeof document !== 'undefined' && 'socialApp' in document.documentElement.dataset;
-/** The social network's own site, seen from My Zord. */
-export const APP = { name: brand.name, href: `/${brand.slug}/` };
+/** Zord Chat's name and address. */
+export const APP = { name: brand.name, href: brand.url };
+/** My Zord's address, seen from Zord Chat. */
+export const MY_ZORD = STANDALONE ? brand.home : '';
+/** What the network is called where the member is reading. */
+export const net = (L) => (STANDALONE ? APP.name : L('التواصل', 'Social'));
 const BASE = STANDALONE ? '' : '/social';
 /** An address inside the social pages, wherever they are running. */
 export const at = (path = '') => (BASE + path) || '/';

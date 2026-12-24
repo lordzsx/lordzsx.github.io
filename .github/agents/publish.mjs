@@ -42,19 +42,13 @@ for (const f of ['index.html', '404.html', 'version.json']) {
   if (!plain(path.join(built, f))) await finish('failed', { error: 'bad_build', retry: false });
   fs.copyFileSync(path.join(built, f), path.join(root, f));
 }
-// The social network's own site is built with My Zord and must match its build.
-const own = JSON.parse(fs.readFileSync(path.join(root, 'src/social-app/brand.json'), 'utf8')).slug;
-const page = path.join(built, own, 'index.html');
-if (!/^[a-z0-9-]+$/.test(own) || !fs.existsSync(page) || !plain(page)) await finish('failed', { error: 'bad_build', retry: false });
-fs.mkdirSync(path.join(root, own), { recursive: true });
-fs.copyFileSync(page, path.join(root, own, 'index.html'));
 fs.mkdirSync(path.join(root, 'assets'), { recursive: true });
 for (const f of fs.readdirSync(path.join(built, 'assets'))) {
   const from = path.join(built, 'assets', f);
   if (!/^[A-Za-z0-9_.-]+$/.test(f) || !plain(from)) await finish('failed', { error: 'bad_build', retry: false });
   fs.copyFileSync(from, path.join(root, 'assets', f));
 }
-git(['add', '--sparse', 'index.html', '404.html', 'version.json', 'assets', `${own}/index.html`]);
+git(['add', '--sparse', 'index.html', '404.html', 'version.json', 'assets']);
 const title = String(meta.title).replace(/[\r\n@<>]+/g, ' ').slice(0, 90);
 git(['-c', 'user.name=My Zord Agents', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-F', '-'], `fix(agents): ${title}\n\nJob: ${meta.job_id}\n`);
 const sha = git(['rev-parse', 'HEAD']).trim();

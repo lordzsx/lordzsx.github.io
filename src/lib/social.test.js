@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { errorText, linkParts } from './social/format.js';
+import { errorText, linkParts, onlyEmoji, postParts, workKey } from './social/format.js';
+import { toWorks } from './social/works.js';
 import { shareWorkWith, onShareWork } from './social/share.js';
 import { pageKeyFor } from './routeMatch.js';
 
@@ -30,9 +31,27 @@ test('work pages share by the device until a member sheet is there', () => {
   assert.deepEqual(seen, ['out', work, 'out']);
 });
 
-test('the section and the network’s own site stay apart', () => {
+test('Zord Chat is another site: My Zord only points to it', () => {
   assert.equal(pageKeyFor('/social/chat/x'), 'Social');
-  const { slug } = JSON.parse(read('../social-app/brand.json'));
-  assert.ok(read('../../sw.js').includes(`\\/${slug}(`), 'My Zord’s worker must leave the other site alone');
-  assert.match(read('../../social.source.html'), /data-social-app/);
+  const { url } = JSON.parse(read('./social/brand.json'));
+  assert.notEqual(new URL(url).host, 'lordzsx.github.io');
+  assert.ok(read('../../index.source.html').includes(url), 'old /zordchat links must reach the new address');
+});
+
+test('tags are read the way the database reads them', () => {
+  const tags = (t) => postParts(t).filter((p) => p.tag).map((p) => p.tag);
+  assert.deepEqual(tags('#ون_بيس رائع #OnePiece و #123 https://x.co/a#frag a#no'), ['ون_بيس', 'onepiece']);
+  const text = 'قل #أنمي، ثم #進撃!';
+  assert.equal(postParts(text).map((p) => p.text).join(''), text);
+  assert.match(read('../../supabase/migrations/20261224170000_social_topics.sql'), /\{2,40\}/);
+});
+
+test('titles found by name use the ids of our own pages', () => {
+  const list = toWorks([{ id: 5, idMal: 21, type: 'ANIME', title: { romaji: 'One Piece' }, coverImage: { large: 'c' } }, { id: 9, idMal: null, type: 'MANGA', title: { english: 'X' } }]);
+  assert.deepEqual(list.map(workKey), ['anime::21', 'manga:al:9']);
+  assert.equal(workKey({ type: 'movie', id: '7' }), 'anime::7');
+});
+
+test('only emoji are shown large', () => {
+  assert.ok(onlyEmoji('🔥❤️')); assert.ok(!onlyEmoji('🔥 a')); assert.ok(!onlyEmoji('12')); assert.ok(!onlyEmoji(''));
 });

@@ -25,6 +25,7 @@ import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
 import { shareWorkWith } from '../lib/social/share';
+import WorkTalk from '../components/WorkTalk';
 import { useLang } from '../lib/i18n';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { isBootPath } from '../lib/bootPath';
@@ -1549,6 +1550,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       </div>
 
       <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
+
+        {item && <WorkTalk className="mb-3" work={{ type: cinema ? 'movie' : type, id, title: getDisplayTitle(item), cover: bundle?.coverImage?.extraLarge || getBestImage(item.images) }} />}
 
         {/* ── Tabs ── */}
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">

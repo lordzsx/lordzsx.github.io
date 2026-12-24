@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { at } from '@/lib/social/base';
+import { at, net } from '@/lib/social/base';
 import { Search, UserPlus, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '@/lib/social/api';
@@ -42,15 +42,15 @@ export default function People() {
   return (
     <div className="mx-auto max-w-[620px]">
       <div className="relative">
-        <Search size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-white/50" />
+        <Search size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-ink/50" />
         <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" placeholder={L('ابحث بالاسم أو المعرّف', 'Search by name or handle')} aria-label={L('ابحث عن أشخاص', 'Search for people')} className={`${field} h-12 ps-11 pe-11`} />
-        {q && <button type="button" onClick={() => { setQ(''); input.current?.focus(); }} aria-label={L('مسح', 'Clear')} className="absolute inset-y-0 end-0 grid w-11 place-items-center text-white/60"><X size={17} /></button>}
+        {q && <button type="button" onClick={() => { setQ(''); input.current?.focus(); }} aria-label={L('مسح', 'Clear')} className="absolute inset-y-0 end-0 grid w-11 place-items-center text-ink/60"><X size={17} /></button>}
       </div>
       <div className="mt-3">
         {failed ? <Failed onRetry={() => setAgain((n) => n + 1)} />
-          : ask.length < 2 ? <Empty Icon={Search} title={L('من تبحث عنه؟', 'Who are you looking for?')} note={L('اكتب حرفين على الأقل. يظهر هنا من أنشأ حسابًا في التواصل.', 'Type at least two letters. People appear here once they set up a social account.')} />
+          : ask.length < 2 ? <Empty Icon={Search} title={L('من تبحث عنه؟', 'Who are you looking for?')} note={L(`اكتب حرفين على الأقل. يظهر هنا من أنشأ حسابًا في ${net(L)}.`, `Type at least two letters. People appear here once they set up a ${net(L)} account.`)} />
           : !found ? <Busy />
-          : !found.length ? <Empty title={L('لا يوجد أحد بهذا الاسم', 'Nobody by that name')} note={L('ربما لم ينشئ حسابه في التواصل بعد.', 'They may not have set up a social account yet.')} />
+          : !found.length ? <Empty title={L('لا يوجد أحد بهذا الاسم', 'Nobody by that name')} note={L(`ربما لم ينشئ حسابه في ${net(L)} بعد.`, `They may not have set up a ${net(L)} account yet.`)} />
           : found.map((p) => (
             <PersonRow key={p.user_id} person={p}>
               <FollowButton person={p} status={p.status} onChange={(status) => setFound((all) => all.map((x) => (x.user_id === p.user_id ? { ...x, status } : x)))} />

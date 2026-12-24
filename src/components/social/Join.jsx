@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Globe, Lock } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import { net } from '@/lib/social/base';
 import * as api from '@/lib/social/api';
 import { cleanHandle, isHandle, suggestedName } from '@/lib/social/format';
 import { loadMine } from '@/lib/social/me';
@@ -32,7 +33,7 @@ export default function Join() {
   return (
     <form onSubmit={go} className="mx-auto max-w-[440px] space-y-5 py-4">
       <div>
-        <h2 className="text-[20px] font-black text-foreground">{L('أنشئ حسابك في التواصل', 'Set up your social account')}</h2>
+        <h2 className="text-[20px] font-black text-foreground">{L(`أنشئ حسابك في ${net(L)}`, `Set up your ${net(L)} account`)}</h2>
         <p className="mt-1 text-[13.5px] leading-relaxed text-muted-foreground">{L('لن يجدك أحد هنا قبل هذه الخطوة، وبريدك لا يظهر لأي عضو.', 'Nobody can find you here before this step, and your e-mail is never shown to members.')}</p>
       </div>
       <label className="block">
@@ -49,8 +50,8 @@ export default function Join() {
       </label>
       <div role="radiogroup" aria-label={L('نوع الحساب', 'Account type')} className="grid grid-cols-2 gap-2">
         {kinds.map(({ v, Icon, t, n }) => (
-          <button key={t} type="button" role="radio" aria-checked={isPrivate === v} onClick={() => setPrivate(v)} className={`rounded-2xl border p-4 text-start ${isPrivate === v ? 'border-primary bg-primary/10' : 'border-white/[0.12]'}`}>
-            <Icon size={20} className={isPrivate === v ? 'text-primary' : 'text-white/60'} />
+          <button key={t} type="button" role="radio" aria-checked={isPrivate === v} onClick={() => setPrivate(v)} className={`rounded-2xl border p-4 text-start ${isPrivate === v ? 'border-primary bg-primary/10' : 'border-ink/[0.12]'}`}>
+            <Icon size={20} className={isPrivate === v ? 'text-primary' : 'text-ink/60'} />
             <span className="mt-2 block text-[15px] font-black text-foreground">{t}</span>
             <span className="mt-0.5 block text-[12.5px] leading-relaxed text-muted-foreground">{n}</span>
           </button>

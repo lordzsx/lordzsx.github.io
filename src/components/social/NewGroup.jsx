@@ -20,7 +20,7 @@ export function PickFriends({ picked, onPick, skip }) {
   return <ul>{list.map((p) => { const on = picked.includes(p.user_id); return (
     <li key={p.user_id}><button type="button" role="checkbox" aria-checked={on} onClick={() => onPick(on ? picked.filter((x) => x !== p.user_id) : [...picked, p.user_id])} className="flex min-h-[60px] w-full items-center gap-3 text-start">
       <Avatar person={p} size={44} /><span dir="auto" className="min-w-0 flex-1 truncate text-start text-[14.5px] font-black">{p.display_name}</span>
-      <span className={`grid h-7 w-7 place-items-center rounded-full ${on ? 'bg-primary text-primary-foreground' : 'border-2 border-white/25'}`}>{on && <Check size={16} strokeWidth={3} />}</span>
+      <span className={`grid h-7 w-7 place-items-center rounded-full ${on ? 'bg-primary text-primary-foreground' : 'border-2 border-ink/25'}`}>{on && <Check size={16} strokeWidth={3} />}</span>
     </button></li>); })}</ul>;
 }
 

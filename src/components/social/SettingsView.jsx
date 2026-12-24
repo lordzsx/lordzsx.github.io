@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as api from '@/lib/social/api';
 import { forgetMine, patchMine, useMine } from '@/lib/social/me';
-import { APP, STANDALONE } from '@/lib/social/base';
+import { APP, MY_ZORD, STANDALONE, net } from '@/lib/social/base';
 import { base44 } from '@/api/base44Client';
 import { useLang } from '@/lib/i18n';
 import { fileSize } from '@/lib/social/format';
@@ -15,7 +15,8 @@ import { forgetChats } from './Chats';
 import { forgetPosts } from './Posts';
 import { Avatar, Busy, Empty, PersonRow, Sheet, field, plain, say, solid, useText, useTry } from './ui';
 
-export default function SettingsView() {
+/** `extra` holds the host app's own settings, such as its look. */
+export default function SettingsView({ extra }) {
   const L = useText();
   const me = useMine();
   const { user } = useAuth();
@@ -62,20 +63,21 @@ export default function SettingsView() {
         <div className="flex flex-wrap gap-2 py-3">
           {STANDALONE ? <>
             <button type="button" className={plain} lang={L.lang === 'en' ? 'ar' : 'en'} onClick={() => setLang(L.lang === 'en' ? 'ar' : 'en')}>{L.lang === 'en' ? 'العربية' : 'English'}</button>
-            <a href="/" className={plain}>{L('فتح My Zord', 'Open My Zord')}</a>
-            <button type="button" className={plain} onClick={() => run(async () => { await base44.auth.logout(); window.location.replace(APP.href); })}>{L('تسجيل الخروج', 'Sign out')}</button>
+            <a href={MY_ZORD} className={plain}>{L('فتح My Zord', 'Open My Zord')}</a>
+            <button type="button" className={plain} onClick={() => run(async () => { await base44.auth.logout(); window.location.replace(import.meta.env.BASE_URL); })}>{L('تسجيل الخروج', 'Sign out')}</button>
           </> : <><p className="w-full text-[13.5px] leading-relaxed text-muted-foreground">{L('التطبيق المستقل، بنفس حسابك ومحادثاتك. يمكنك تثبيته وحده على جهازك.', 'The full app, with the same account and chats. You can install it on its own.')}</p><a href={APP.href} className={plain}>{L(`فتح ${APP.name}`, `Open ${APP.name}`)}</a></>}
         </div>
       </Group>
+      {extra}
       {store && <Group title={L('مساحتك', 'Your space')}>
-        <div className="py-3"><div className="h-2 overflow-hidden rounded-full bg-white/[0.12]"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (store.used / store.limit) * 100)}%` }} /></div><p className="mt-2 text-[13px] text-muted-foreground">{L(`${fileSize(store.used)} من ${fileSize(store.limit)}. احذف منشورات أو رسائل فيها ملفات لتوفير مساحة.`, `${fileSize(store.used)} of ${fileSize(store.limit)}. Delete posts or messages with files to free space.`)}</p></div>
+        <div className="py-3"><div className="h-2 overflow-hidden rounded-full bg-ink/[0.12]"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (store.used / store.limit) * 100)}%` }} /></div><p className="mt-2 text-[13px] text-muted-foreground">{L(`${fileSize(store.used)} من ${fileSize(store.limit)}. احذف منشورات أو رسائل فيها ملفات لتوفير مساحة.`, `${fileSize(store.used)} of ${fileSize(store.limit)}. Delete posts or messages with files to free space.`)}</p></div>
       </Group>}
       <Group title={L('الحساب', 'Account')}>
         <p className="py-3 text-[13.5px] leading-relaxed text-muted-foreground">{L('المحادثات محفوظة على خادم الموقع ولا يراها أي عضو غيركما، لكنها ليست مشفّرة من طرف إلى طرف. المكالمات مشفّرة ولا نسجّلها.', 'Chats are kept on the site’s server and no other member can see them, but they are not end-to-end encrypted. Calls are encrypted and never recorded.')}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" className={plain} onClick={() => run(async () => setBlocked(await api.blocked()))}>{L('الحسابات المحظورة', 'Blocked accounts')}</button>
           {manager && <button type="button" className={plain} onClick={() => run(async () => setReports(await api.openReports()))}>{L('بلاغات الأعضاء', 'Member reports')}</button>}
-          <button type="button" className={`${plain} text-[#ff8c9b]`} onClick={() => setLeaving(true)}>{L('حذف حساب التواصل', 'Delete social account')}</button>
+          <button type="button" className={`${plain} text-danger`} onClick={() => setLeaving(true)}>{L(`حذف حساب ${net(L)}`, `Delete ${net(L)} account`)}</button>
         </div>
       </Group>
       <Sheet open={!!blocked} onClose={() => setBlocked(null)} title={L('الحسابات المحظورة', 'Blocked accounts')}>
@@ -83,7 +85,7 @@ export default function SettingsView() {
       </Sheet>
       <Sheet open={!!reports} onClose={() => setReports(null)} title={L('بلاغات الأعضاء', 'Member reports')} tall>
         <div className="space-y-3 overflow-y-auto px-5 pb-5">{!reports ? <Busy /> : !reports.length ? <Empty title={L('لا بلاغات مفتوحة', 'No open reports')} /> : reports.map((r) => (
-          <article key={r.id} className="rounded-2xl bg-white/[0.05] p-3">
+          <article key={r.id} className="rounded-2xl bg-ink/[0.05] p-3">
             <PersonRow person={r.target} onOpen={() => setReports(null)} />
             <p className="text-[13.5px]"><b>{{ spam: L('إزعاج', 'Spam'), abuse: L('إساءة', 'Abuse'), sexual: L('محتوى جنسي', 'Sexual content'), minor: L('خطر على قاصر', 'A minor is at risk') }[r.reason] || L('سبب آخر', 'Other')}</b> · {{ user: L('حساب', 'Account'), post: L('منشور', 'Post'), comment: L('تعليق', 'Comment'), message: L('رسالة', 'Message') }[r.kind]}</p>
             {r.details && <p dir="auto" className="mt-1 text-[13.5px]">{r.details}</p>}
@@ -91,9 +93,9 @@ export default function SettingsView() {
             <div className="mt-2 flex gap-2">{r.kind !== 'user' && <button type="button" className={solid} onClick={() => run(async () => { await api.moderate(r.id, true); setReports((x) => x.filter((y) => y.item_id !== r.item_id)); })}>{L('حذف المحتوى', 'Remove content')}</button>}<button type="button" className={plain} onClick={() => run(async () => { await api.moderate(r.id, false); setReports((x) => x.filter((y) => y !== r)); })}>{L('تجاهل', 'Dismiss')}</button></div>
           </article>))}</div>
       </Sheet>
-      <Sheet open={leaving} onClose={() => setLeaving(false)} title={L('حذف حساب التواصل؟', 'Delete your social account?')}>
+      <Sheet open={leaving} onClose={() => setLeaving(false)} title={L(`حذف حساب ${net(L)}؟`, `Delete your ${net(L)} account?`)}>
         <div className="space-y-4 px-5 pb-5"><p className="text-[14px] leading-relaxed text-muted-foreground">{L('تُحذف منشوراتك ومحادثاتك وملفاتك ومتابعوك نهائيًا. حسابك في My Zord ومكتبتك لا يتأثران.', 'Your posts, chats, files and followers are removed for good. Your My Zord account and library stay as they are.')}</p>
-          <button type="button" disabled={busy} className={`${solid} w-full`} onClick={() => run(async () => { await disablePush().catch(() => {}); await api.leave(me.user_id); forgetMessages(); forgetChats(); forgetPosts(); forgetMine(); navigate('/', { replace: true }); say(L('حُذف حساب التواصل', 'Social account deleted')); })}>{busy ? L('جارٍ الحذف…', 'Deleting…') : L('حذف نهائي', 'Delete for good')}</button></div>
+          <button type="button" disabled={busy} className={`${solid} w-full`} onClick={() => run(async () => { await disablePush().catch(() => {}); await api.leave(me.user_id); forgetMessages(); forgetChats(); forgetPosts(); forgetMine(); navigate('/', { replace: true }); say(L(`حُذف حساب ${net(L)}`, `${net(L)} account deleted`)); })}>{busy ? L('جارٍ الحذف…', 'Deleting…') : L('حذف نهائي', 'Delete for good')}</button></div>
       </Sheet>
     </div>
   );
@@ -106,15 +108,15 @@ async function square(file) {
   canvas.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, 384, 384);
   return new Promise((resolve) => { canvas.toBlob(resolve, 'image/webp', 0.86); });
 }
-const Group = ({ title, children }) => <section><h2 className="mb-1 text-[17px] font-black">{title}</h2><div className="divide-y divide-white/[0.09]">{children}</div></section>;
+export const Group = ({ title, children }) => <section><h2 className="mb-1 text-[17px] font-black">{title}</h2><div className="divide-y divide-ink/[0.09]">{children}</div></section>;
 function Snapshot({ data }) {
   const text = data?.body;
-  return text ? <blockquote dir="auto" className="mt-2 border-s-2 border-white/25 ps-3 text-start text-[13.5px] text-muted-foreground">{text}</blockquote> : null;
+  return text ? <blockquote dir="auto" className="mt-2 border-s-2 border-ink/25 ps-3 text-start text-[13.5px] text-muted-foreground">{text}</blockquote> : null;
 }
 function Switch({ on, onChange, title, note }) {
   return <button type="button" role="switch" aria-checked={!!on} onClick={() => onChange(!on)} className="flex min-h-[60px] w-full items-center gap-4 py-3 text-start"><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-bold">{title}</span>{note && <span className="block text-[12.5px] leading-relaxed text-muted-foreground">{note}</span>}</span>
-    <span aria-hidden="true" className={`flex h-[30px] w-[50px] shrink-0 items-center rounded-full p-[3px] transition-colors ${on ? 'justify-end bg-primary' : 'justify-start bg-white/[0.2]'}`}><span className="h-6 w-6 rounded-full bg-white" /></span></button>;
+    <span aria-hidden="true" className={`flex h-[30px] w-[50px] shrink-0 items-center rounded-full p-[3px] transition-colors ${on ? 'justify-end bg-primary' : 'justify-start bg-ink/[0.2]'}`}><span className="h-6 w-6 rounded-full bg-white" /></span></button>;
 }
-function Choice({ title, note, value, onChange, options }) {
-  return <div className="py-3"><p className="text-[14.5px] font-bold">{title}</p><p className="mb-2 text-[12.5px] text-muted-foreground">{note}</p><div role="radiogroup" aria-label={title} className="flex rounded-xl bg-white/[0.07] p-1">{options.map(([id, text]) => <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`h-10 flex-1 rounded-lg text-[13px] font-black ${value === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{text}</button>)}</div></div>;
+export function Choice({ title, note, value, onChange, options }) {
+  return <div className="py-3"><p className="text-[14.5px] font-bold">{title}</p>{note && <p className="text-[12.5px] text-muted-foreground">{note}</p>}<div role="radiogroup" aria-label={title} className="mt-2 flex rounded-xl bg-ink/[0.07] p-1">{options.map(([id, text]) => <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`h-10 flex-1 rounded-lg text-[13px] font-black ${value === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{text}</button>)}</div></div>;
 }

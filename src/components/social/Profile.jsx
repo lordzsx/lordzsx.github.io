@@ -67,7 +67,7 @@ export default function Profile({ handle }) {
             {friend && <><button type="button" onClick={() => call('audio')} aria-label={L('اتصال صوتي', 'Voice call')} className={`${plain} !px-3.5`}><Phone size={17} /></button><button type="button" onClick={() => call('video')} aria-label={L('اتصال فيديو', 'Video call')} className={`${plain} !px-3.5`}><Video size={18} /></button></>}
           </>}
       </div>
-      {rel?.follows_me === 'pending' && <div className="mt-3 flex items-center gap-3 rounded-2xl bg-white/[0.06] p-3"><p className="flex-1 text-[13.5px] font-bold">{L('يريد متابعتك', 'Wants to follow you')}</p><button type="button" className={solid} onClick={() => run(async () => { await api.accept(who.user_id); load(); })}>{L('قبول', 'Accept')}</button><button type="button" className={plain} onClick={() => run(async () => { await api.removeFollower(me.user_id, who.user_id); load(); })}>{L('رفض', 'Decline')}</button></div>}
+      {rel?.follows_me === 'pending' && <div className="mt-3 flex items-center gap-3 rounded-2xl bg-ink/[0.06] p-3"><p className="flex-1 text-[13.5px] font-bold">{L('يريد متابعتك', 'Wants to follow you')}</p><button type="button" className={solid} onClick={() => run(async () => { await api.accept(who.user_id); load(); })}>{L('قبول', 'Accept')}</button><button type="button" className={plain} onClick={() => run(async () => { await api.removeFollower(me.user_id, who.user_id); load(); })}>{L('رفض', 'Decline')}</button></div>}
       <div className="mt-5">
         {rel?.i_blocked ? null : !seesPosts ? <Empty Icon={Lock} title={L('هذا الحساب خاص', 'This account is private')} note={L('أضفه لترى منشوراته بعد أن يقبل.', 'Add them to see their posts once they accept.')} /> : <>
           <Tabs label={L('المحتوى', 'Content')} value={tab} onChange={setTab} items={[{ id: 'post', text: L('المنشورات', 'Posts') }, { id: 'reel', text: L('ريلز', 'Reels') }]} />
@@ -96,7 +96,7 @@ function Tile({ post, L }) {
   const m = post.media?.[0];
   const [url] = useFile(m ? m.poster || m.path : null);
   return (
-    <li><Link to={post.kind === 'reel' ? at(`/reels/${post.id}?by=${post.author_id}`) : at(`/post/${post.id}`)} aria-label={post.body?.slice(0, 60) || L('منشور', 'Post')} className={`relative block overflow-hidden rounded-lg bg-white/[0.06] ${post.kind === 'reel' ? 'aspect-[9/14]' : 'aspect-square'}`}>
+    <li><Link to={post.kind === 'reel' ? at(`/reels/${post.id}?by=${post.author_id}`) : at(`/post/${post.id}`)} aria-label={post.body?.slice(0, 60) || L('منشور', 'Post')} className={`relative block overflow-hidden rounded-lg bg-ink/[0.06] ${post.kind === 'reel' ? 'aspect-[9/14]' : 'aspect-square'}`}>
       {m ? url && <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <span dir="auto" className="line-clamp-5 block p-2.5 text-start text-[13px] leading-relaxed">{post.body}</span>}
       {m?.type === 'video' && <span className="absolute bottom-1.5 start-1.5 flex items-center gap-1 text-[12px] font-bold text-white drop-shadow">{post.kind === 'reel' ? <><Eye size={14} />{shortNumber(post.views)}</> : <Clapperboard size={15} />}</span>}
     </Link></li>

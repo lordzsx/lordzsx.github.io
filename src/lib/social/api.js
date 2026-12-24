@@ -56,6 +56,8 @@ export const messages = async (chat, before) => {
 };
 export const send = (m) => rpc('send', { p_id: m.id, p_chat: m.chat_id, p_kind: m.kind, p_body: m.body || null, p_media: m.media || null, p_reply: m.reply_to || null });
 export const unsend = (id) => rpc('unsend', { p_id: id });
+export const react = (id, emoji) => rpc('react', { p_id: id, p_emoji: emoji || null });
+export const edit = (id, body) => rpc('edit', { p_id: id, p_body: body });
 export const markRead = (chat) => rpc('read', { p_chat: chat });
 export const setChat = (chat, action) => rpc('chat_set', { p_chat: chat, p_action: action });
 export const createGroup = (name, users) => rpc('group_create', { p_name: name, p_users: users });
@@ -65,7 +67,10 @@ export const badge = () => rpc('badge');
 
 /* posts */
 export const feed = (o) => rpc('feed', { p_kind: o.kind || null, p_scope: o.scope || 'home', p_before: o.before || null, p_limit: o.limit || 12, p_post: o.post || null });
-export const addPost = async (p) => out(await table('posts').insert({ id: p.id, kind: p.kind, body: p.body || '', media: p.media || [], work: p.work || null }));
+/** Posts under a tag, about a title, or the most engaging: { tag, work, sort: new|day|week|all, skip }. */
+export const browse = (o) => rpc('browse', { p_tag: o.tag || null, p_work: o.work || null, p_sort: o.sort || 'new', p_skip: o.skip || 0, p_limit: o.limit || 12 });
+export const trends = () => rpc('trends');
+export const addPost = async (p) => out(await table('posts').insert({ id: p.id, kind: p.kind, body: p.body || '', media: p.media || [], work: p.work || null, ...(p.spoiler ? { spoiler: true } : {}) }));
 export const deletePost = async (p) => { out(await table('posts').delete().eq('id', p.id)); await removeFiles(p.media.flatMap((m) => [m.path, m.poster])); };
 export const like = async (id, on) => {
   if (on) { const { error } = await table('likes').insert({ post_id: id }); if (error && error.code !== '23505') out({ error }); return; }

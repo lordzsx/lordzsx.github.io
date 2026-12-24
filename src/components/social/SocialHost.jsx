@@ -1,10 +1,10 @@
 import { useEffect } from 'react';
 import { STANDALONE, at, onSocial } from '@/lib/social/base';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
 import { startLive, stopLive, useLive } from '@/lib/social/live';
-import { listenForCalls } from '@/lib/social/call';
+import { listenForCalls, openCall } from '@/lib/social/call';
 import { loadMine, useMine } from '@/lib/social/me';
 import { renewPush } from '@/lib/social/push';
 import { forgetChats, lastLine, loadChats } from './Chats';
@@ -13,7 +13,8 @@ import { forgetPosts } from './Posts';
 import { forgetStories } from './Stories';
 import CallScreen from './CallScreen';
 import WorkShare from './WorkShare';
-import { useText } from './ui';
+import { errorText } from '@/lib/social/format';
+import { say, useText } from './ui';
 import './social.css';
 
 /** Kept beside every page for members who joined: the live line, calls and a word about new messages. */
@@ -21,6 +22,7 @@ export default function SocialHost({ userId }) {
   const L = useText();
   const me = useMine();
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const joined = !!me && me.user_id === userId;
   useEffect(() => { loadMine(userId).catch(() => {}); return () => { stopLive(); forgetMessages(); forgetChats(); forgetPosts(); forgetStories(); }; }, [userId]);
   useEffect(() => {
@@ -30,6 +32,12 @@ export default function SocialHost({ userId }) {
     const off = listenForCalls(userId);
     return () => { off(); stopLive(); };
   }, [joined, userId]);
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (!joined || !onSocial() || !(q.get('call') || q.has('answer'))) return;
+    navigate(pathname, { replace: true }); // a refresh must not answer again
+    openCall(q.get('call'), q.has('answer')).catch((e) => say(errorText(e, L.lang)));
+  }, [joined, pathname, search]);
   useLive('message', async (m) => {
     if (m.sender_id === userId || m.kind === 'call' || onSocial()) return;
     const chat = (await loadChats().catch(() => [])).find((c) => c.id === m.chat_id);

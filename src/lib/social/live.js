@@ -37,7 +37,7 @@ export function refreshBadge(delay = 250) {
   }, delay);
 }
 
-const EVENTS = ['message', 'unsent', 'read', 'read_self', 'chat', 'alert', 'call', 'call_state', 'story'];
+const EVENTS = ['message', 'unsent', 'reaction', 'edited', 'read', 'read_self', 'chat', 'alert', 'call', 'call_state', 'story'];
 export function startLive(id) {
   if (me === id) return;
   stopLive();

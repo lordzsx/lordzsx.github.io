@@ -4,6 +4,12 @@
 
 @layer base {
   :root {
+    /* Tokens the social pages share with Zord Chat, which gives them its own values. */
+    --ink: 255 255 255;
+    --danger: 255 140 155;
+    --sheet: 18 17 19;
+    --avatar: 38 37 40;
+    --avatar-ink: 255 255 255;
     --font-cairo: 'Cairo', 'Noto Sans JP', 'Noto Sans SC', 'Noto Sans KR', 'Hiragino Sans', 'Yu Gothic', 'Microsoft YaHei', sans-serif;
     --neon-rgb: 232 32 58;
     /* The agent team wears the account's own colour. */

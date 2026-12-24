@@ -53,7 +53,7 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.pathname === '/version.json') return; // always live (force update)
   if (url.pathname.startsWith('/functions/')) return;
-  if (/^\/zordchat(\/|$)/.test(url.pathname)) return; // the social network's own site (src/social-app)
+  if (/^\/zordchat(\/|$)/.test(url.pathname)) return; // Zord Chat's old address, which now only sends people on
   if (/^\/zordbrowser(\/|$)/.test(url.pathname)) return; // Zord Browser's site, plain files in /zordbrowser
 
   // Navigations: live HTML, or the cached shell when the network is gone or

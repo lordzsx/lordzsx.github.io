@@ -19,6 +19,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useLang } from '@/lib/i18n';
 import { isBootPath } from '@/lib/bootPath';
 import { toast } from '@/components/ui/use-toast';
+import WorkTalk from '@/components/WorkTalk';
 import LibraryButton from '@/components/LibraryButton';
 import WorkTitles from '@/components/work/WorkTitles';
 import CharactersTab from '@/components/work/CharactersTab';
@@ -367,6 +368,7 @@ export default function MovieDetail() {
       </header>
 
       <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4 lg:px-8" dir={dir}>
+        <WorkTalk work={{ type: 'movie', id, title: getDisplayTitle(titleItem), cover: image }} />
         <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Info size={13} /> {t('movieDetail.story')}</p>
           {synopsisWaitingAr ? (

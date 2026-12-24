@@ -54,6 +54,9 @@ export function layoutMessages(messages) {
   });
 }
 
+/** One to three emoji and nothing else: shown large. */
+export const onlyEmoji = (text) => /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u.test(String(text || '').trim());
+
 /** 40 bars from a decoded or recorded sound, each 0..1. */
 export function toBars(levels, count = 40) {
   if (!levels?.length) return Array(count).fill(0.15);
@@ -75,6 +78,27 @@ export function linkParts(text) {
   return String(text || '').split(LINK).filter(Boolean).map((part) => (/^https?:\/\//.test(part) ? { href: part } : { text: part }));
 }
 
+// The same letters as social.tags_in in 20261224170000_social_topics.sql.
+const TAG = /(^|[^0-9A-Za-z_&/#\u00C0-\u024F\u0621-\u064A\u0660-\u0669\u0671-\u06D3])#([0-9A-Za-z_\u00C0-\u024F\u0621-\u064A\u0660-\u0669\u0671-\u06D3\u3040-\u30FF\u4E00-\u9FFF]{2,40})/g;
+/** A post's text split into plain parts, links and #tags. */
+export function postParts(text) {
+  return linkParts(text).flatMap((part) => {
+    if (part.href) return [part];
+    const out = []; let from = 0;
+    for (const m of part.text.matchAll(TAG)) {
+      if (/^[0-9_\u0660-\u0669]+$/.test(m[2])) continue;
+      const at = m.index + m[1].length;
+      if (at > from) out.push({ text: part.text.slice(from, at) });
+      out.push({ tag: m[2].toLowerCase(), text: `#${m[2]}` });
+      from = at + m[2].length + 1;
+    }
+    if (from < part.text.length) out.push({ text: part.text.slice(from) });
+    return out;
+  });
+}
+/** How a title is named in addresses and in the database: anime::21. A film is the same title as its anime entry. */
+export const workKey = (w) => `${w.type === 'movie' ? 'anime' : w.type}:${w.source || ''}:${w.id}`;
+
 const ERRORS = {
   duplicate: ['هذا المعرّف مأخوذ، جرّب غيره', 'That handle is taken, try another'],
   not_allowed: ['هذا الإجراء غير متاح', 'This is not available'],
@@ -85,6 +109,8 @@ const ERRORS = {
   busy: ['في مكالمة أخرى الآن', 'On another call right now'],
   call_over: ['انتهت المكالمة', 'The call is over'],
   too_fast: ['محاولات كثيرة، انتظر قليلًا', 'Too many tries, wait a moment'],
+  edit_late: ['يمكن تعديل الرسالة خلال ساعة من إرسالها', 'A message can be edited for an hour after sending'],
+  no_screen: ['لم تبدأ مشاركة الشاشة', 'Screen sharing did not start'],
   not_found: ['لم نجد هذا الحساب أو المحتوى', 'We could not find this account or post'],
   too_big: ['الملف أكبر من 25 ميغابايت', 'The file is larger than 25 MB'],
   too_long: ['الريلز حتى 90 ثانية', 'Reels can be up to 90 seconds'],
