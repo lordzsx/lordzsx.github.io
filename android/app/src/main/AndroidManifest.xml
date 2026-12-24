@@ -8,6 +8,7 @@
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
+        android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
         android:supportsRtl="true"
         android:theme="@style/Theme.MyZord">
 
@@ -58,6 +59,12 @@
                 <data android:pathPrefix="/social" />
             </intent-filter>
         </activity>
+
+        <!-- The launcher switches these on at start and crashes if they are not declared -->
+        <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
+            <meta-data android:name="android.support.customtabs.trusted.MANAGE_SPACE_URL" android:value="@string/launch_url" />
+        </activity>
+        <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
         <!-- Site notifications show under My Zord's name and icon -->
         <service
