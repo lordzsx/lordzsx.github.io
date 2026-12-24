@@ -2,22 +2,30 @@ name: Site Repair Team
 
 # Runs one job of the repair team (supabase/functions/site-agents):
 #   think   → the specialist writes the change, the reviewer checks it
-#   build   → compiles it            (no secrets, no write access)
-#   verify  → lint, tests, browser   (no secrets, no write access)
-#   publish → commits it to main     (runs none of the changed code)
+#   check   → builds it, lint, tests, browser   (no secrets, no write access)
+#   publish → commits it to main                (runs none of the changed code)
+# Up to three runs work side by side, one per slot. Each asks the database for
+# its own job; a change that meets a newer release is moved onto it.
 # The database decides what is waiting; an idle run ends after a few seconds.
 on:
   workflow_dispatch:
+    inputs:
+      slot:
+        description: Which of the parallel teams this run is
+        type: choice
+        options: ['1', '2', '3']
+        default: '1'
   schedule:
     - cron: '*/5 * * * *'
 
 permissions: {}
 
 concurrency:
-  group: site-agents
+  group: site-agents-${{ inputs.slot || '1' }}
   cancel-in-progress: false
 
 env:
+  SLOT: ${{ inputs.slot || '1' }}
   # Both values are public: they ship inside the site itself.
   VITE_SUPABASE_URL: https://pamtctbuenukkoratfch.supabase.co
   VITE_SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhbXRjdGJ1ZW51a2tvcmF0ZmNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNzIzMDQsImV4cCI6MjExMTc0ODMwNH0.YFQKsK2WurFgFaee2ECBMNSrLAm-SS_fLyQAoqOZwwU
@@ -75,8 +83,8 @@ jobs:
           path: ${{ runner.temp }}/change
           retention-days: 1
 
-  build:
-    name: Build
+  check:
+    name: Build and test
     needs: think
     if: needs.think.outputs.decision == 'publish' || needs.think.outputs.decision == 'review'
     runs-on: ubuntu-latest
@@ -96,16 +104,32 @@ jobs:
         with:
           name: change
           path: ${{ runner.temp }}/change
-      - run: npm ci --no-audit --no-fund --ignore-scripts
-      - name: Apply and build
+      - name: Install
         run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/logs"
+          npm ci --no-audit --no-fund --ignore-scripts &
+          npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1 &
+          wait %1 && wait %2
+      - name: Build, lint and tests side by side
+        run: |
+          mkdir -p "$RUNNER_TEMP/logs" "$RUNNER_TEMP/site"
           git apply --index "$RUNNER_TEMP/change/patch.diff"
-          npm run build 2>&1 | tee "$RUNNER_TEMP/logs/build.log"
-          mkdir -p "$RUNNER_TEMP/site"
+          npm run lint > "$RUNNER_TEMP/logs/lint.log" 2>&1 & lint=$!
+          node --test --test-reporter=dot src/lib/*.test.js .github/agents/*.test.mjs > "$RUNNER_TEMP/logs/tests.log" 2>&1 & tests=$!
+          bad=0
+          npm run build > "$RUNNER_TEMP/logs/build.log" 2>&1 || bad=1
+          wait $lint || bad=1
+          wait $tests || bad=1
+          tail -n 60 "$RUNNER_TEMP"/logs/*.log
+          [ "$bad" = 0 ]
           cp -r dist/. "$RUNNER_TEMP/site/"
           cp index.html 404.html version.json "$RUNNER_TEMP/site/"
+      - name: Open it in a real browser
+        env:
+          PLAYWRIGHT_FROM: ${{ runner.temp }}/browser
+          CHROME_PATH: /usr/bin/google-chrome
+        run: |
+          set -o pipefail
+          node .github/agents/smoke.mjs "$RUNNER_TEMP/site" 2>&1 | tee "$RUNNER_TEMP/logs/verify.log"
       - uses: actions/upload-artifact@v4
         with:
           name: site
@@ -114,59 +138,13 @@ jobs:
       - if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: logs-build
-          path: ${{ runner.temp }}/logs
-          retention-days: 1
-
-  verify:
-    name: Test
-    needs: [think, build]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.sha }}
-          persist-credentials: false
-          sparse-checkout-cone-mode: false
-          sparse-checkout: |
-            /*
-            !/assets/
-      - uses: actions/download-artifact@v4
-        with:
-          name: change
-          path: ${{ runner.temp }}/change
-      - uses: actions/download-artifact@v4
-        with:
-          name: site
-          path: ${{ runner.temp }}/site
-      - run: npm ci --no-audit --no-fund --ignore-scripts
-      - run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1
-      - name: Lint, tests and a real browser
-        env:
-          PLAYWRIGHT_FROM: ${{ runner.temp }}/browser
-          CHROME_PATH: /usr/bin/google-chrome
-        run: |
-          set -o pipefail
-          mkdir -p "$RUNNER_TEMP/logs"
-          git apply --index "$RUNNER_TEMP/change/patch.diff"
-          {
-            npm run lint
-            node --test --test-reporter=dot src/lib/*.test.js .github/agents/*.test.mjs
-            node .github/agents/smoke.mjs "$RUNNER_TEMP/site"
-          } 2>&1 | tee "$RUNNER_TEMP/logs/verify.log"
-      - if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: logs-verify
+          name: logs-check
           path: ${{ runner.temp }}/logs
           retention-days: 1
 
   publish:
     name: Publish
-    needs: [think, build, verify]
+    needs: [think, check]
     if: always() && (needs.think.outputs.decision == 'publish' || needs.think.outputs.decision == 'review')
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -187,12 +165,13 @@ jobs:
         with:
           name: change
           path: ${{ runner.temp }}/work/change
-      - if: needs.build.result == 'success'
+      - if: needs.check.result == 'success'
         uses: actions/download-artifact@v4
         with:
           name: site
           path: ${{ runner.temp }}/work/site
-      - if: needs.build.result != 'success' || needs.verify.result != 'success'
+      - if: needs.check.result != 'success'
+        continue-on-error: true
         uses: actions/download-artifact@v4
         with:
           pattern: logs-*
@@ -202,8 +181,7 @@ jobs:
         id: publish
         env:
           WORK_DIR: ${{ runner.temp }}/work
-          BUILD_RESULT: ${{ needs.build.result }}
-          VERIFY_RESULT: ${{ needs.verify.result }}
+          CHECK_RESULT: ${{ needs.check.result }}
         run: node .github/agents/publish.mjs
 
   next:
@@ -215,6 +193,6 @@ jobs:
     permissions:
       actions: write
     steps:
-      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/site-agents.yml/dispatches" -f ref=main
+      - run: gh api -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/site-agents.yml/dispatches" -f ref=main -f "inputs[slot]=$SLOT"
         env:
           GH_TOKEN: ${{ github.token }}

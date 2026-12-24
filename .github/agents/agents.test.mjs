@@ -5,7 +5,9 @@ import os from 'node:os';
 import path from 'node:path';
 import { editable, inspect } from './guard.mjs';
 import { makeTools } from './tools.mjs';
-import { canManage, checkAction, clean, finishPatch, maskEmail, profileChange, isAgent, isManager, isSafeRepoPath, runnerClaimsOk } from '../../supabase/functions/site-agents/policy.js';
+import { rank, outline } from './repomap.mjs';
+import { compact, order } from './gemini.mjs';
+import { canManage, checkAction, clean, finishPatch, maskEmail, profileChange, isAgent, isManager, isSafeRepoPath, runnerClaimsOk, pickSkills, checkSkill, parseSkill, skillSource, connectorUrl, connectorToolAllowed, checkAttachments, checkResults, findingMark } from '../../supabase/functions/site-agents/policy.js';
 
 const diff = (file, added, removed = [], head = '') => `diff --git a/${file} b/${file}\n${head}--- a/${file}\n+++ b/${file}\n@@ -1 +1 @@\n${removed.map((l) => `-${l}\n`).join('')}${added.map((l) => `+${l}\n`).join('')}`;
 
@@ -141,4 +143,89 @@ test('a confirmed action never reaches above the manager who confirmed it', () =
   assert.equal(profileChange('review_request', { approve: true }, owner, user, { requested_permission: 'system.settings' }), null);
   assert.deepEqual(profileChange('review_request', { approve: true }, admin, user, { requested_permission: 'audit.view' }), { permissions: ['audit.view'], admin_role: 'moderator', role: 'user' });
   assert.equal(maskEmail('someone@example.com'), 'so***@example.com');
+});
+
+test('skills are chosen from the words of the request, in both languages', () => {
+  const skills = [{ name: 'design-ui', triggers: ['لون', 'بطاقة', 'button'] }, { name: 'performance', triggers: ['بطيء', 'سرعة', 'slow'] }, { name: 'new-page', triggers: ['صفحة جديدة'] }];
+  const names = (t, o) => pickSkills(t, skills, o).map((s) => s.name);
+  assert.deepEqual(names('غيّر لون البطاقة في الرئيسية'), ['design-ui']);
+  assert.deepEqual(names('الموقع بطئ والسرعة ضعيفة'), ['performance']);
+  assert.deepEqual(names('أضف صفحة جديدة للأخبار'), ['new-page']);
+  assert.deepEqual(names('make this button faster, it is slow'), ['design-ui', 'performance']);
+  assert.deepEqual(names('hello'), []);
+  assert.deepEqual(names('hello', { wanted: ['performance', 'nothing'] }), ['performance']);
+});
+
+test('a skill file is read, and a broken one is refused', () => {
+  const s = parseSkill('---\nname: Frontend Design\ndescription: >\n  Guidance for visual\n  interfaces\n---\n# Title\nDo this and then that, always.');
+  assert.equal(s.name, 'frontend-design');
+  assert.equal(s.description, 'Guidance for visual interfaces');
+  assert.ok(s.triggers.includes('interfaces'));
+  assert.equal(parseSkill('no front matter'), null);
+  assert.equal(checkSkill({ name: 'x', title: 'x', description: 'x', content: 'short' }), null);
+});
+
+test('skills come from public GitHub only', () => {
+  assert.equal(skillSource('https://github.com/a/b/blob/main/skills/x/SKILL.md').file, 'https://raw.githubusercontent.com/a/b/main/skills/x/SKILL.md');
+  assert.deepEqual(skillSource('https://github.com/a/b'), { owner: 'a', repo: 'b', ref: 'HEAD', folder: '' });
+  for (const u of ['http://github.com/a/b', 'https://evil.example/a/b/blob/main/SKILL.md', 'https://github.com/a', 'https://github.com/a/b/issues/1', 'x']) assert.equal(skillSource(u), null, u);
+});
+
+test('connectors reach public addresses only and look things up by default', () => {
+  assert.ok(connectorUrl('https://mcp.example.com/mcp'));
+  for (const u of ['http://mcp.example.com', 'https://127.0.0.1/x', 'https://localhost', 'https://[::1]/', 'https://a.internal', 'https://x.supabase.co/rest', 'https://mcp.example.com:8443/', 'https://u:p@mcp.example.com', 'https://2130706433/', 'https://10.0.0.1.nip.io/']) assert.equal(connectorUrl(u), null, u);
+  const c = { enabled: true, read_only: true, tools: [{ name: 'search', read: true }, { name: 'delete' }] };
+  assert.ok(connectorToolAllowed(c, 'search'));
+  assert.ok(!connectorToolAllowed(c, 'delete'));
+  assert.ok(connectorToolAllowed({ ...c, read_only: false }, 'delete'));
+  assert.ok(!connectorToolAllowed({ ...c, read_only: false }, 'missing'));
+});
+
+test('an admin can attach only files from their own folder', () => {
+  const me = '00000000-0000-4000-8000-000000000001';
+  const ok = { path: `${me}/aaaaaaaa-1111.png`, name: 'a.png', type: 'image/png' };
+  assert.equal(checkAttachments([ok, { ...ok, path: 'other/aaaaaaaa.png' }, { ...ok, path: `${me}/../x/aaaaaaaa.png` }, { ...ok, type: 'text/html' }, null], me).length, 1);
+});
+
+test('inspection reports are reduced to what is known, and the same fault keeps its mark', () => {
+  const [r, ...rest] = checkResults([{ section: 'manga-agent', pages: 2, findings: [{ kind: 'crash', page: '/manga', view: 'phone', detail: 'x' }, { kind: 'other' }] }, { section: 'nobody' }, { section: 'manga-agent' }]);
+  assert.equal(rest.length, 0);
+  assert.equal(r.findings.length, 1);
+  assert.equal(findingMark('a', r.findings[0]), findingMark('a', { ...r.findings[0] }));
+  assert.match(findingMark('a', r.findings[0]), /^[A-Za-z0-9_-]{1,64}$/);
+});
+
+test('an interrupted job keeps its work, and a reviewed change is only moved', () => {
+  const job = { attempts: 1, created_at: new Date().toISOString(), title: 't', patch: 'p' };
+  const q = finishPatch(job, { outcome: 'quota', progress: 'read a', patch: 'half' }).row;
+  assert.deepEqual([q.status, q.progress, q.patch, q.attempts], ['queued', 'read a', 'half', 0]);
+  assert.ok(!('patch' in finishPatch(job, { outcome: 'quota' }).row));
+  assert.equal(finishPatch(job, { outcome: 'stale' }).row.rebase, true);
+  assert.equal(finishPatch({ ...job, approved_by: 'x' }, { outcome: 'stale' }).row.rebase, false);
+  assert.equal(finishPatch(job, { outcome: 'answered', summary: 's' }).row.rebase, false);
+});
+
+test('the map puts the fitting file first', () => {
+  const f = (path, text) => ({ path, text, symbols: outline(text), lines: text.split('\n').length });
+  const files = [f('src/pages/News.jsx', 'export default function News() {}'), f('src/components/ReaderToolbar.jsx', 'export function ReaderToolbar() {}\nconst zoomLevel = 1;'), f('src/lib/a.js', 'const x1y = 2;')];
+  assert.equal(rank('make the reader toolbar zoom buttons larger', files)[0].path, 'src/components/ReaderToolbar.jsx');
+  assert.deepEqual(outline('export const abc = 1;\n  const inner = 2;\nasync function run() {}'), ['abc:1', 'run:3']);
+});
+
+test('old readings are dropped, the request and the last turns stay', () => {
+  const reading = (n) => ({ role: 'user', parts: [{ functionResponse: { name: 'read_file', response: { text: `${n}`.repeat(8000) } } }] });
+  const contents = [{ role: 'user', parts: [{ text: 'request' }] }];
+  for (let i = 1; i <= 6; i += 1) contents.push({ role: 'model', parts: [{ functionCall: { name: 'read_file' } }] }, reading(i));
+  const small = compact(contents, 5000);
+  assert.equal(small[0], contents[0]);
+  assert.equal(small.at(-1), contents.at(-1));
+  assert.match(small[2].parts[0].functionResponse.response.note, /Dropped/);
+  assert.equal(compact(contents, 1e6), contents);
+});
+
+test('teams working together start on different models', () => {
+  const list = ['a', 'b', 'c', 'last'];
+  assert.deepEqual([1, 2, 3].map((n) => order(list, n)[0]), ['a', 'b', 'c']);
+  assert.deepEqual(order(list, 3), ['c', 'a', 'b', 'last']);
+  assert.deepEqual(order(list, undefined), list);
 });

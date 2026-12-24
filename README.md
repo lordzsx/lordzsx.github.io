@@ -41,9 +41,15 @@ page. The rules live in `src/lib/adminAccess.js` and, for the database, in
 `supabase/migrations/20261224040000_admin_agents.sql`.
 
 - `supabase/functions/site-agents`: chat, permissions and the job queue.
-- `.github/workflows/site-agents.yml`: one job per run. `think` writes and
-  reviews, `build` and `verify` run the change without secrets, `publish`
-  commits it to `main`.
+- `.github/workflows/site-agents.yml`: one job per run, up to three runs side
+  by side. `think` writes and reviews, `check` builds and tests the change
+  without secrets, `publish` commits it to `main`. A reviewed change that meets
+  a newer release is moved onto it without asking the AI again.
+- `.github/workflows/site-watch.yml`: the daily inspection of the live site, one
+  test team per section, without AI. Its supervisor queues what can be fixed.
+- `supabase/functions/site-agents/workspace.ts`: skills, private files, pictures
+  and connectors (remote MCP servers, read-only unless an admin says otherwise).
+  Imported skills arrive switched off. Connector keys stay in `app_secrets`.
 - `.github/agents/guard.mjs`: which files may change and what must wait for an
   admin. The team cannot change these files itself.
 

@@ -3,9 +3,11 @@
 import fs from 'node:fs';
 import { call } from './api.mjs';
 
-const { job, reports = [], auto_publish = false } = await call('claim');
+const { job, reports = [], auto_publish = false, skills = [], files = [], others = [] } = await call('claim', { slot: Number(process.env.SLOT) || 1 });
 if (job) {
-  fs.writeFileSync(process.env.JOB_FILE, JSON.stringify({ job, reports, auto_publish }));
+  fs.writeFileSync(process.env.JOB_FILE, JSON.stringify({ job, reports, auto_publish, skills, files, others }));
+  // Links to private files must not appear in the public log.
+  for (const f of files) console.log(`::add-mask::${f.url}`);
   console.log(`job ${job.id} (${job.kind}, ${job.agent}, try ${job.attempts})`);
 } else console.log('nothing to do');
-fs.appendFileSync(process.env.GITHUB_OUTPUT, `job_id=${job?.id || ''}\nneeds_maps=${reports.some((r) => r.stack) && !job?.approved}\n`);
+fs.appendFileSync(process.env.GITHUB_OUTPUT, `job_id=${job?.id || ''}\nneeds_maps=${reports.some((r) => r.stack) && !job?.approved && !job?.rebase}\n`);

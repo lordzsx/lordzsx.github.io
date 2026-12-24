@@ -60,14 +60,28 @@ export async function callTeam(action, body = {}) {
   throw failure;
 }
 
-export async function loadTeam() {
-  const [messages, jobs, settings, actions] = await Promise.all([
-    supabase.from('agent_messages').select('*').order('created_at', { ascending: false }).limit(60),
-    supabase.from('agent_jobs').select('id,kind,status,stage,agent,title,patch,files,flags,summary,error,commit_sha,source_job,attempts,not_before,created_at,updated_at').order('created_at', { ascending: false }).limit(40),
+const JOB = 'id,kind,status,stage,agent,title,patch,files,flags,summary,error,commit_sha,source_job,attempts,not_before,created_at,updated_at,conversation_id,skills,attachments,after_job,rebase,slot';
+
+/** Everything the team page shows. Messages come from one conversation only; null is the general one. */
+export async function loadTeam(conversation = null) {
+  const mine = (q) => (conversation ? q.eq('conversation_id', conversation) : q.is('conversation_id', null));
+  const latest = (table, columns, limit) => supabase.from(table).select(columns).order('created_at', { ascending: false }).limit(limit);
+  const [messages, jobs, settings, actions, conversations, checks, skills] = await Promise.all([
+    conversation === 'new' ? { data: [] } : mine(supabase.from('agent_messages').select('*').is('job_id', null)).order('created_at', { ascending: false }).limit(80),
+    latest('agent_jobs', JOB, 60),
     supabase.from('agent_settings').select('*').maybeSingle(),
-    supabase.from('agent_actions').select('*').order('created_at', { ascending: false }).limit(40),
+    latest('agent_actions', '*', 40),
+    supabase.from('agent_conversations').select('*').eq('archived', false).order('updated_at', { ascending: false }).limit(60),
+    latest('agent_checks', 'id,results,facts,created_at', 1),
+    supabase.from('agent_skills').select('name,title'),
   ]);
-  const failed = messages.error || jobs.error || settings.error;
+  const failed = messages.error || jobs.error || settings.error || conversations.error;
   if (failed) throw failed;
-  return { messages: messages.data.reverse(), jobs: jobs.data, settings: settings.data, actions: actions.data || [] };
+  const titles = new Map((skills.data || []).map((k) => [k.name, k.title]));
+  return {
+    messages: [...messages.data].reverse(),
+    jobs: jobs.data.map((j) => ({ ...j, skills: (j.skills || []).map((name) => titles.get(name) || name) })),
+    settings: settings.data, actions: actions.data || [],
+    conversations: conversations.data, check: checks.data?.[0] || null,
+  };
 }

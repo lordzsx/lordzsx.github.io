@@ -1,24 +1,42 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, Minus, Plus, UserCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Minus, Plug, Plus, UserCheck } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
 import { useLang } from '@/lib/i18n';
 import { TEAM } from '@/lib/siteAgents';
 import { ActionCard, JobCard, TeamSettings } from '@/components/repair/AgentTeam';
 import TeamFormation from './TeamFormation';
+import TeamInspection from './TeamInspection';
+import TeamSkills from './TeamSkills';
+import TeamConnectors from './TeamConnectors';
 import { Empty, Failed, Loading, counted, plate, quiet, useText } from './ui';
 
-function DailyLimit({ team }) {
+const VIEWS = {
+  skills: { ar: 'مهارات الفريق', en: 'Team skills', hintAr: 'اكتب مهارة أو حمّلها، ويختار الفريق المناسب لكل طلب', hintEn: 'Write or download skills. The team picks what fits', Icon: BookOpen, View: TeamSkills },
+  connectors: { ar: 'الموصلات والصور', en: 'Connectors and pictures', hintAr: 'خدمات خارجية يستعين بها الفريق', hintEn: 'Outside services the team can use', Icon: Plug, View: TeamConnectors },
+};
+
+function Stepper({ label, value, min, max, busy, onChange }) {
   const L = useText();
-  const { settings, savingSettings, saveSetting } = team;
-  if (!settings) return null;
-  const step = (by) => saveSetting({ daily_limit: Math.min(50, Math.max(0, settings.daily_limit + by)) });
   const button = 'grid h-11 w-11 place-items-center rounded-xl border border-white/[0.12] bg-white/[0.04] text-white disabled:opacity-35';
   return (
     <div className="flex items-center gap-2 px-1">
-      <p className="min-w-0 flex-1 text-[12.5px] font-bold text-white/80">{L('أقصى عدد للإصلاحات التلقائية يوميًا', 'Automatic fixes a day, at most')}</p>
-      <button type="button" className={button} disabled={savingSettings || settings.daily_limit <= 0} onClick={() => step(-1)} aria-label={L('أقل', 'Fewer')}><Minus size={15} /></button>
-      <output className="w-8 text-center text-[15px] font-black tabular-nums text-white">{settings.daily_limit}</output>
-      <button type="button" className={button} disabled={savingSettings || settings.daily_limit >= 50} onClick={() => step(1)} aria-label={L('أكثر', 'More')}><Plus size={15} /></button>
+      <p className="min-w-0 flex-1 text-[12.5px] font-bold text-white/80">{label}</p>
+      <button type="button" className={button} disabled={busy || value <= min} onClick={() => onChange(value - 1)} aria-label={`${label}: ${L('أقل', 'fewer')}`}><Minus size={15} /></button>
+      <output className="w-8 text-center text-[15px] font-black tabular-nums text-white">{value}</output>
+      <button type="button" className={button} disabled={busy || value >= max} onClick={() => onChange(value + 1)} aria-label={`${label}: ${L('أكثر', 'more')}`}><Plus size={15} /></button>
     </div>
+  );
+}
+
+function Limits({ team }) {
+  const L = useText();
+  const { settings, savingSettings, saveSetting } = team;
+  if (!settings) return null;
+  return (
+    <>
+      <Stepper label={L('فرق تعمل في الوقت نفسه', 'Teams working at once')} value={settings.parallel || 1} min={1} max={3} busy={savingSettings} onChange={(v) => saveSetting({ parallel: v })} />
+      <Stepper label={L('أقصى عدد للإصلاحات التلقائية يوميًا', 'Automatic fixes a day, at most')} value={settings.daily_limit} min={0} max={50} busy={savingSettings} onChange={(v) => saveSetting({ daily_limit: v })} />
+    </>
   );
 }
 
@@ -28,6 +46,9 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
   const L = useText();
   const [agent, setAgent] = useState('');
   const [all, setAll] = useState(false);
+  const [params, setParams] = useSearchParams();
+  const view = VIEWS[params.get('v')];
+  const show = (v) => { setParams(v ? { s: 'team', v } : { s: 'team' }); window.scrollTo({ top: 0 }); };
   const { jobs, actions, undone, busyIds, act, decide } = team;
 
   const review = jobs.filter((j) => j.status === 'review');
@@ -39,6 +60,17 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
       .sort((a, b) => live(a) - live(b) || new Date(b.created_at) - new Date(a.created_at));
   }, [jobs, agent]);
 
+  if (view) {
+    return (
+      <div className="space-y-4">
+        <div className="flex items-center gap-1">
+          <button type="button" onClick={() => show('')} aria-label={L('رجوع إلى الفريق', 'Back to the team')} className="-ms-2 grid h-11 w-11 place-items-center rounded-xl text-white/75 hover:bg-white/[0.07]"><ArrowRight size={18} className="ltr:rotate-180" /></button>
+          <h2 className="text-[17px] font-black text-white">{L(view.ar, view.en)}</h2>
+        </div>
+        <view.View />
+      </div>
+    );
+  }
   if (team.loading) return <Loading />;
   if (team.error && !team.settings) return <Failed onRetry={() => team.refresh().catch(() => {})} />;
   const card = (job) => <JobCard key={job.id} job={job} undone={undone.has(job.id)} lang={lang} busy={busyIds.includes(job.id)} onAction={act} />;
@@ -46,7 +78,7 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
 
   return (
     <div className="space-y-7">
-      <TeamFormation jobs={jobs} waiting={waiting} reading={!!team.pendingText} selected={agent} onSelect={setAgent} onLead={() => onTalk('')} />
+      <TeamFormation jobs={jobs} waiting={waiting} reading={team.reading} selected={agent} onSelect={setAgent} onLead={() => onTalk('')} />
       {team.error && <p role="alert" className="text-[12.5px] font-bold text-rose-300">{team.error}</p>}
 
       <section aria-labelledby="admin-waiting">
@@ -77,11 +109,26 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
         </div>
       </section>
 
+      <TeamInspection team={team} />
+
+      <section aria-labelledby="admin-tools">
+        <h2 id="admin-tools" className="mb-2.5 text-[15px] font-black text-white">{L('أدوات الفريق', 'The team’s tools')}</h2>
+        <div className={`${plate} divide-y divide-white/[0.06]`}>
+          {Object.entries(VIEWS).map(([id, v]) => (
+            <button key={id} type="button" onClick={() => show(id)} className="flex min-h-16 w-full items-center gap-3 px-3.5 text-start">
+              <v.Icon size={17} className="shrink-0 text-[rgb(var(--team-ink))]" />
+              <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-white/90">{L(v.ar, v.en)}</span><span className="block text-[12px] text-white/60">{L(v.hintAr, v.hintEn)}</span></span>
+              <ChevronLeft size={16} className="shrink-0 text-white/50 ltr:rotate-180" />
+            </button>
+          ))}
+        </div>
+      </section>
+
       <section aria-labelledby="admin-rules">
         <h2 id="admin-rules" className="mb-2.5 text-[15px] font-black text-white">{L('ما يفعله الفريق وحده', 'What the team does by itself')}</h2>
         <div className={`${plate} space-y-3 p-3`}>
           <TeamSettings team={team} className="flex-col sm:flex-row" />
-          <DailyLimit team={team} />
+          <Limits team={team} />
         </div>
       </section>
     </div>

@@ -1,0 +1,32 @@
+name: Site Inspection
+
+# Opens the live site the way a visitor does, one test team per section, and
+# reports to the team's supervisor (supabase/functions/site-agents). It uses no
+# AI. The database starts it every day; an admin can start it from the page.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: site-watch
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: .github/agents
+          persist-credentials: false
+      - run: npm install --no-save --no-audit --no-fund --ignore-scripts --prefix "$RUNNER_TEMP/browser" playwright-core@1.56.1
+      - run: node .github/agents/watch.mjs
+        env:
+          PLAYWRIGHT_FROM: ${{ runner.temp }}/browser
+          CHROME_PATH: /usr/bin/google-chrome

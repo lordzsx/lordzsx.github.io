@@ -3,7 +3,14 @@
 // list is long. The Lite and 3.5 models are left out on purpose: Nova and the
 // translators live on them, and this team must not use up their share.
 // Gemma comes last: weaker, but its daily quota is large.
-const MODELS = (process.env.AGENT_MODELS || 'gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemini-4-hydrogen,gemma-4-31b-it').split(',');
+const LIST = (process.env.AGENT_MODELS || 'gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemini-4-hydrogen,gemma-4-31b-it').split(',');
+/** Teams that work at the same time start on different models, so they do not wait for one another's quota. */
+export function order(list, slot) {
+  const shift = (Math.max(1, Number(slot) || 1) - 1) % (list.length - 1 || 1);
+  const strong = list.slice(0, -1);
+  return [...strong.slice(shift), ...strong.slice(0, shift), list[list.length - 1]];
+}
+const MODELS = order(LIST, process.env.SLOT);
 const TIMEOUT = 90_000;
 const MAX_FAILURES = 2; // per model over the whole job: a busy model must not eat the job's time
 const LAST_FAILURES = 12; // nothing comes after the last model, so it gets more patience
@@ -11,6 +18,32 @@ const MAX_PAUSES = 8; // waits for a per-minute quota to refill
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class QuotaError extends Error {}
+
+// About how many tokens a conversation may grow to before old readings are dropped.
+const ROOM = 30_000;
+const GEMMA_ROOM = 11_000; // its per-minute limit refuses anything larger
+const size = (contents) => contents.reduce((n, c) => n + c.parts.reduce((m, p) => m + (p.inlineData ? 900 : JSON.stringify(p).length / 3.6), 0), 0);
+
+/**
+ * Drop what was read long ago, oldest first, and leave a note in its place. The
+ * request, the edits and the last turns stay. This is what keeps a job inside
+ * the free limits: every turn sends the whole conversation again.
+ */
+export function compact(contents, room, keep = 4) {
+  let left = size(contents);
+  if (left <= room) return contents;
+  return contents.map((c, i) => {
+    if (left <= room || i === 0 || i >= contents.length - keep || c.role !== 'user') return c;
+    const parts = c.parts.map((p) => {
+      const r = p.functionResponse;
+      if (!r || left <= room || !['read_file', 'search', 'list_files', 'outline'].includes(r.name) || JSON.stringify(r.response).length < 400) return p;
+      const short = { ...p, functionResponse: { ...r, response: { note: 'Dropped to save room. Ask again if you still need it.' } } };
+      left -= (JSON.stringify(p).length - JSON.stringify(short).length) / 3.6;
+      return short;
+    });
+    return { ...c, parts };
+  });
+}
 
 let current = 0;
 let failures = 0;
@@ -45,7 +78,7 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
-          contents: portable(contents, model),
+          contents: portable(compact(contents, model.startsWith('gemma') ? GEMMA_ROOM : ROOM), model),
           ...(tools ? { tools: [{ functionDeclarations: tools }], toolConfig: { functionCallingConfig: { mode: 'ANY' } } } : {}),
           generationConfig: { maxOutputTokens: maxTokens, ...(schema ? { responseMimeType: 'application/json', responseSchema: schema } : {}) },
         }),

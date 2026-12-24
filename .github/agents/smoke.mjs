@@ -4,6 +4,7 @@ import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { pretendVisitor } from './pretend.mjs';
 
 const dist = path.resolve(process.argv[2] || 'dist');
 const { chromium } = createRequire(path.join(process.env.PLAYWRIGHT_FROM || process.cwd(), 'x.js'))(process.env.PLAYWRIGHT_PACKAGE || 'playwright-core');
@@ -15,13 +16,6 @@ const server = http.createServer((req, res) => {
   fs.createReadStream(file).pipe(res);
 }).listen(0);
 const origin = `http://localhost:${server.address().port}`;
-
-const uid = '00000000-0000-4000-8000-000000000001';
-const user = { id: uid, aud: 'authenticated', role: 'authenticated', email: 'smoke@example.invalid', user_metadata: {}, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' };
-const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
-const exp = Math.floor(Date.now() / 1000) + 86400;
-const session = { access_token: `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: uid, role: 'authenticated', exp })}.x`, refresh_token: 'x', token_type: 'bearer', expires_in: 86400, expires_at: exp, user };
-const profile = { id: uid, email: user.email, full_name: 'Smoke', role: 'user', admin_role: 'user', permissions: [], suspended: false };
 
 const PAGES = ['/', '/discover', '/latest', '/search', '/library', '/news', '/settings', '/schedule', '/about', '/admin'];
 const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH, args: ['--no-sandbox'] } : {});
@@ -44,21 +38,7 @@ async function visit(page, url, viewport) {
 }
 await Promise.all([[390, 844], [1366, 800]].map(async ([width, height]) => {
   const context = await browser.newContext({ viewport: { width, height }, locale: 'ar', serviceWorkers: 'block' });
-  await context.addInitScript(([s, id, version]) => {
-    localStorage.setItem('zord_seen_version', version);
-    localStorage.setItem('zord_intro_off', '1');
-    localStorage.setItem('sb-pamtctbuenukkoratfch-auth-token', JSON.stringify(s));
-    for (const k of [id, 'guest']) localStorage.setItem(`zord_welcome_watched_${k}`, '1');
-  }, [session, uid, JSON.parse(fs.readFileSync(path.join(dist, 'version.json'), 'utf8')).version]);
-  await context.route((url) => url.origin !== origin, async (route) => {
-    const url = new URL(route.request().url());
-    const reply = (body) => route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, contentType: 'application/json', body: JSON.stringify(body) });
-    if (url.pathname.startsWith('/auth/v1/user')) return reply(user);
-    if (url.pathname.startsWith('/auth/v1/')) return reply(session);
-    if (url.pathname.startsWith('/rest/v1/profiles')) return reply(/vnd\.pgrst\.object/.test(route.request().headers().accept || '') ? profile : [profile]);
-    if (url.pathname.startsWith('/rest/v1/')) return reply([]);
-    return route.abort();
-  });
+  await pretendVisitor(context, { origin, version: JSON.parse(fs.readFileSync(path.join(dist, 'version.json'), 'utf8')).version });
   const page = await context.newPage();
   for (const url of PAGES) await visit(page, url, width < 500 ? 'phone' : 'desktop');
   await context.close();
