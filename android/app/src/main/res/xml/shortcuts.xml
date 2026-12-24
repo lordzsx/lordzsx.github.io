@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="discover" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_discover">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.lordzsx.myzord"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://lordzsx.github.io/discover" />
+    </shortcut>
+    <shortcut android:shortcutId="latest" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_latest">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.lordzsx.myzord"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://lordzsx.github.io/latest" />
+    </shortcut>
+    <shortcut android:shortcutId="library" android:enabled="true" android:icon="@mipmap/ic_launcher" android:shortcutShortLabel="@string/shortcut_library">
+        <intent android:action="android.intent.action.VIEW" android:targetPackage="io.github.lordzsx.myzord"
+            android:targetClass="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:data="https://lordzsx.github.io/library" />
+    </shortcut>
+</shortcuts>

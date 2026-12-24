@@ -1,0 +1,45 @@
+plugins { id 'com.android.application' }
+
+// The signing key never lives in this public repository. keystore.properties
+// (storeFile, storePassword, keyAlias, keyPassword) is passed by path instead.
+def keyFile = file(System.getenv('MYZORD_KEYSTORE_PROPERTIES') ?: rootProject.file('keystore.properties'))
+def keys = new Properties()
+if (keyFile.exists()) keyFile.withInputStream { keys.load(it) }
+
+android {
+    namespace 'io.github.lordzsx.myzord'
+    compileSdk 36
+    defaultConfig {
+        applicationId 'io.github.lordzsx.myzord'
+        minSdk 24
+        targetSdk 36
+        versionCode 1
+        versionName '1.0.0'
+    }
+    signingConfigs {
+        release {
+            if (keys.storeFile) {
+                storeFile new File(keyFile.parentFile, keys.storeFile)
+                storePassword keys.storePassword
+                keyAlias keys.keyAlias
+                keyPassword keys.keyPassword
+            }
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (keys.storeFile) signingConfig signingConfigs.release
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.8.0'
+}

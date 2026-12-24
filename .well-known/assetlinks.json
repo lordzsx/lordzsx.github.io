@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.lordzsx.myzord",
+      "sha256_cert_fingerprints": ["17:26:14:08:C6:CA:74:42:AB:88:89:BE:1E:46:08:25:CE:43:C1:95:2B:5B:25:42:D9:03:59:E3:70:56:B0:A9"]
+    }
+  }
+]

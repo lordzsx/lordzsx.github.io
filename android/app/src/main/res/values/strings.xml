@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">My Zord</string>
+    <string name="launch_url" translatable="false">https://lordzsx.github.io/</string>
+    <string name="shortcut_discover">استكشاف</string>
+    <string name="shortcut_latest">آخر الإصدارات</string>
+    <string name="shortcut_library">مكتبتي</string>
+    <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://lordzsx.github.io\"}}]</string>
+</resources>
