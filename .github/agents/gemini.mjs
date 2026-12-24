@@ -11,7 +11,7 @@ export function order(list, slot) {
   return [...strong.slice(shift), ...strong.slice(0, shift), list[list.length - 1]];
 }
 const MODELS = order(LIST, process.env.SLOT);
-const TIMEOUT = 90_000;
+const TIMEOUT = 60_000; // Gemma, the last one, is slower and gets twice that
 const MAX_FAILURES = 2; // per model over the whole job: a busy model must not eat the job's time
 const LAST_FAILURES = 12; // nothing comes after the last model, so it gets more patience
 const MAX_PAUSES = 8; // waits for a per-minute quota to refill
@@ -74,7 +74,7 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
     try {
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
-        signal: AbortSignal.timeout(TIMEOUT),
+        signal: AbortSignal.timeout(model.startsWith('gemma') ? TIMEOUT * 2 : TIMEOUT),
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
@@ -106,6 +106,8 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
       }
     } catch (e) { last = e?.name === 'TimeoutError' ? 'timeout' : 'network'; }
     console.log(`model ${model}: ${last} after ${Math.round((Date.now() - started) / 1000)}s`);
+    // A model that hangs once hangs again: with others left, waiting a second minute is not worth it.
+    if (last === 'timeout' && current < MODELS.length - 1) giveUp = true;
     if (counts) failures += 1;
     const limit = current === MODELS.length - 1 ? LAST_FAILURES : MAX_FAILURES;
     if (counts && !giveUp) delay = Math.min(30_000, delay * failures);
