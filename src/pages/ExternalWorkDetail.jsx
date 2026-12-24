@@ -30,6 +30,9 @@ import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
 import WorkTitles from '../components/work/WorkTitles';
+import LoadFailed from '@/components/media/LoadFailed';
+import ReportProblem from '@/components/work/ReportProblem';
+import WorkPageSkeleton, { ChapterRowsSkeleton } from '@/components/work/WorkPageSkeleton';
 import WorkStats from '../components/work/WorkStats';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
@@ -150,6 +153,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [bundle, setBundle] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
+  const [retry, setRetry] = useState(0);
   const [activeTab, setActiveTab] = useState('overview');
   const [posterBroken, setPosterBroken] = useState(false);
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
@@ -215,13 +219,13 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       if (!on) return;
       if (!b) { setError(true); setLoading(false); return; }
       if (isBlocked({ ...b, title: workTitle(b), genres: b.genres })) {
-        setError(true); setLoading(false); return;
+        setError('hidden'); setLoading(false); return;
       }
       setBundle(b);
       setLoading(false);
     }).catch(() => { if (on) { setError(true); setLoading(false); } });
     return () => { on = false; };
-  }, [type, id, isMangaDex]);
+  }, [type, id, isMangaDex, retry]);
 
   useEffect(() => {
     if (!bundle) return undefined;
@@ -496,15 +500,19 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }, [bundle]);
 
   if (loading) {
-    return <div className="min-h-dvh flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>;
+    return <WorkPageSkeleton />;
   }
-  if (error || !bundle) {
+  // Hidden works say so once; only a real failure is worth trying again.
+  if (error === 'hidden') {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center gap-3 bg-background text-white/70 px-6 text-center" dir={dir}>
-        <p>{t('externalWork.notFound')}</p>
-        <button onClick={() => navigate(-1)} className="text-primary text-sm font-bold">{t('franchise.close')}</button>
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
+        <p className="text-muted-foreground">{t('externalWork.notFound')}</p>
+        <button type="button" onClick={() => navigate(-1)} className="min-h-11 text-sm font-bold text-primary">{t('animeDetail.back')}</button>
       </div>
     );
+  }
+  if (error || !bundle) {
+    return <LoadFailed id={`external-work:${id}`} message={t('externalWork.notFound')} onRetry={() => setRetry((n) => n + 1)} onBack={() => navigate(-1)} />;
   }
 
   const title = workTitle(bundle);
@@ -587,12 +595,12 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         )}
         {!cover && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6" dir={dir}>
-          <div className="flex gap-4 items-start mb-4">
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
+          <div className="work-hero-top flex gap-4 items-start mb-4">
             <motion.button
               data-work-cover
               onClick={() => cover && setImageViewerOpen(true)}
-              className="relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
+              className="work-hero-cover relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
             >
               {cover && !posterBroken
@@ -603,10 +611,10 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             </motion.button>
 
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
-              className="flex-1 min-w-0 pt-1">
+              className="work-hero-info flex-1 min-w-0 pt-1">
               <div className="mb-2.5">
                 {workStatus && <div className="mb-1.5"><WorkStatusBadge status={workStatus} /></div>}
-                <WorkTitles item={titleItem} type={section} titleClassName="text-xl" />
+                <WorkTitles item={titleItem} type={section} titleClassName="text-xl lg:text-[34px] lg:!leading-tight" />
               </div>
               <div className="flex items-center gap-1.5 flex-wrap mb-3.5">
                 {score && (
@@ -625,7 +633,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             </motion.div>
           </div>
 
-          <div className="space-y-2">
+          <div className="work-hero-actions space-y-2">
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={handlePrimary}
@@ -637,7 +645,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                     ? (isManga ? t('animeDetail.primary.continueReading') : t('animeDetail.primary.continueWatching'))
                     : (isManga ? t('animeDetail.primary.startReading') : t('animeDetail.primary.startWatching'))}
                   {progressChapter != null && (
-                    <span className="text-[11px] font-bold text-white/85">• {isManga ? t('animeDetail.chapterWord') : t('animeDetail.episodeWord')} {progressChapter}</span>
+                    <span className="text-[11px] font-bold opacity-85">• {isManga ? t('animeDetail.chapterWord') : t('animeDetail.episodeWord')} {progressChapter}</span>
                   )}
                 </span>
                 {isManga && progressPct > 0 && (
@@ -656,6 +664,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               </motion.button>
             </div>
             <LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} />
+            <ReportProblem type={type} id={id} source={source} title={title} number={progressChapter ?? null} />
           </div>
         </div>
       </div>
@@ -668,7 +677,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
             return (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
                 className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-                  active ? 'text-white' : 'text-muted-foreground hover:text-white/70'
+                  active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-white/70'
                 }`}
               >
                 {active && (
@@ -756,10 +765,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
             ) : chaptersLoading ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3">
-                <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
-                <p className="text-xs text-muted-foreground">{t('animeDetail.chapters.searchingMangaDex')}</p>
-              </div>
+              <ChapterRowsSkeleton label={t('animeDetail.chapters.searchingMangaDex')} />
             ) : readingList.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center">
                 <BookOpen size={30} className="text-white/15 mx-auto mb-2" />

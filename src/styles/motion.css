@@ -56,3 +56,15 @@ html[data-turn="next"]::view-transition-new(root), html[data-turn="prev"]::view-
   }
   .zord-sheet-wide { width: min(100% - 3rem, 60rem); }
 }
+
+/* The connection line: above the bottom bar on a phone, at the bottom edge elsewhere. */
+.zord-offline { bottom: calc(var(--bottomnav-offset) + 10px); }
+.zord-offline-note { animation: zord-offline-in .28s cubic-bezier(.22, 1, .36, 1); }
+@keyframes zord-offline-in { from { opacity: 0; transform: translateY(12px); } }
+@media (min-width: 1024px) { .zord-offline { bottom: 22px; } }
+@media (prefers-reduced-motion: reduce) { .zord-offline-note { animation: none; } }
+
+.zord-toast { animation: zord-toast-in .26s cubic-bezier(.22, 1, .36, 1); }
+@keyframes zord-toast-in { from { opacity: 0; transform: translateY(-14px); } }
+@media (min-width: 640px) { .zord-toast { animation-name: zord-offline-in; } }
+@media (prefers-reduced-motion: reduce) { .zord-toast { animation: none; } }

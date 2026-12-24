@@ -7,7 +7,7 @@ import { scopedMigrate } from './accountScope';
 
 const KEY = () => scopedMigrate('zord_latest_state');
 
-export const LATEST_TABS = ['episodes', 'new', 'following'];
+export const LATEST_TABS = ['episodes', 'new', 'following', 'favorites'];
 export const LATEST_TYPES = ['anime', 'manga'];
 
 export function loadLatestState() {

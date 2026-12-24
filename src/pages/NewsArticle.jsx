@@ -9,6 +9,7 @@ import { newsHeadline, newsSummary, newsCategoryLabel } from '@/lib/news';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { articleKey, timeAgo, CAT_COLOR, NEWS_CACHE_KEY } from './News';
 import { useLang } from '../lib/i18n';
+import LoadFailed from '@/components/media/LoadFailed';
 
 /** Quick-facts block for news not tied to an anime/manga in the app (games, films, industry…). */
 function NewsFacts({ a, paragraphs, color }) {
@@ -41,6 +42,7 @@ export default function NewsArticle() {
     } catch { return null; }
   });
   const [state, setState] = useState(a ? 'ok' : 'loading');
+  const [retry, setRetry] = useState(0);
   const [imgOk, setImgOk] = useState(true);
   const [trailerOpen, setTrailerOpen] = useState(false);
   const [trailer, setTrailer] = useState(null);
@@ -58,8 +60,8 @@ export default function NewsArticle() {
         setA(visible);
         setState(visible ? 'ok' : 'missing');
       })
-      .catch(() => setState('missing'));
-  }, [key]);  
+      .catch(() => setState('failed'));
+  }, [key, retry]);  
 
   const share = async () => {
     const url = window.location.href;
@@ -89,7 +91,8 @@ export default function NewsArticle() {
         <button onClick={share} aria-label={t('newsArticle.share')} className="w-10 h-10 flex items-center justify-center text-white/80"><Share2 size={19} /></button>
       </div>
 
-      {state === 'loading' && <div className="flex justify-center py-24"><Loader2 className="animate-spin text-white/40" /></div>}
+      {state === 'loading' && <div role="status" aria-busy="true" className="mx-auto max-w-3xl"><span className="block aspect-video shimmer" /><div className="space-y-3 p-4"><span className="block h-6 w-11/12 rounded-md shimmer" /><span className="block h-6 w-2/3 rounded-md shimmer" /><span className="!mt-6 block h-3 w-full rounded shimmer" /><span className="block h-3 w-[94%] rounded shimmer" /><span className="block h-3 w-4/5 rounded shimmer" /></div></div>}
+      {state === 'failed' && <LoadFailed id={`news:${key}`} message={t('list.loadFailed')} onRetry={() => { setState('loading'); setRetry((n) => n + 1); }} onBack={() => navigate('/news')} backLabel={t('newsArticle.allNews')} />}
       {state === 'missing' && (
         <div className="text-center py-24 px-6">
           <p className="text-white/70 text-sm">{t('newsArticle.noLongerAvailable')}</p>

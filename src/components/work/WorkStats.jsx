@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Heart, Loader2 } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
 import { useLang } from '../../lib/i18n';
 
@@ -54,7 +54,7 @@ export default function WorkStats({ type, malId, item }) {
     return () => { on = false; };
   }, [type, malId, sourceLabel]);
 
-  if (state === 'loading') return <div className="flex justify-center py-16"><Loader2 className="animate-spin text-white/40" /></div>;
+  if (state === 'loading') return <div role="status" aria-busy="true" className="space-y-4"><span className="block h-24 rounded-2xl shimmer" /><span className="block h-44 rounded-2xl shimmer" /></div>;
   if (state !== 'ok' || !data) return <p className="text-center text-sm text-white/50 py-16">{t('workStats.loadFailed')}</p>;
 
   const nothing = !data.scores.some(Boolean) && !data.lists.some(l => l[1]);

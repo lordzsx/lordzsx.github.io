@@ -24,7 +24,9 @@ import WorkTitles from '@/components/work/WorkTitles';
 import CharactersTab from '@/components/work/CharactersTab';
 import { FranchiseSection, useFranchise } from '@/components/work/Franchise';
 import RelatedSections from '@/components/RelatedSections';
-import AutoRetry from '@/components/AutoRetry';
+import LoadFailed from '@/components/media/LoadFailed';
+import ReportProblem from '@/components/work/ReportProblem';
+import WorkPageSkeleton from '@/components/work/WorkPageSkeleton';
 import TrailerModal from '@/components/TrailerModal';
 import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
 
@@ -41,27 +43,6 @@ function Fact({ icon: Icon, label, value }) {
         <span className="mb-1 block text-[10px] leading-none text-muted-foreground">{label}</span>
         <span className="block truncate text-xs font-bold leading-none text-white/85">{value}</span>
       </span>
-    </div>
-  );
-}
-
-function MovieSkeleton() {
-  return (
-    <div className="min-h-dvh">
-      <div className="relative h-[330px] overflow-hidden bg-muted/10">
-        <div className="max-w-3xl lg:max-w-6xl mx-auto px-4 pt-16 flex gap-4">
-          <div className="h-52 w-36 flex-shrink-0 rounded-2xl bg-muted/25 animate-pulse" />
-          <div className="flex-1 space-y-3 pt-5">
-            <div className="h-6 w-3/4 rounded bg-muted/25 animate-pulse" />
-            <div className="h-3 w-1/2 rounded bg-muted/20 animate-pulse" />
-            <div className="h-8 w-2/3 rounded-full bg-muted/20 animate-pulse" />
-          </div>
-        </div>
-      </div>
-      <div className="max-w-3xl lg:max-w-6xl mx-auto px-4 py-6 space-y-4">
-        <div className="h-28 rounded-2xl bg-muted/15 animate-pulse" />
-        <div className="h-48 rounded-2xl bg-muted/15 animate-pulse" />
-      </div>
     </div>
   );
 }
@@ -197,7 +178,7 @@ export default function MovieDetail() {
 
   if (coldHiddenWork) return <Navigate to="/" replace />;
 
-  if (loading) return <MovieSkeleton />;
+  if (loading) return <WorkPageSkeleton />;
 
   const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: 'anime', isAdult: bundle.isAdult, genres: bundle.genres });
 
@@ -215,14 +196,8 @@ export default function MovieDetail() {
 
   if (error || !item) {
     return (
-      <div className="min-h-dvh flex flex-col items-center justify-center gap-4 px-6 text-center" dir={dir}>
-        <p className="text-muted-foreground">{t('movieDetail.loadFailed')}</p>
-        <div className="flex items-center gap-3">
-          <AutoRetry id={`movie-detail:${id}`} onRetry={() => setRetry((value) => value + 1)}
-            reason={t('autoRetry.reasonNetwork')} maxAttempts={3} />
-          <button onClick={() => navigate('/movies')} className="text-primary text-sm">{t('movieDetail.backToMovies')}</button>
-        </div>
-      </div>
+      <LoadFailed id={`movie-detail:${id}`} message={t('movieDetail.loadFailed')} onRetry={() => setRetry((value) => value + 1)}
+        onBack={() => navigate('/movies')} backLabel={t('movieDetail.backToMovies')} />
     );
   }
 
@@ -335,14 +310,14 @@ export default function MovieDetail() {
             <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.07] to-transparent" />
           </>
         )}
-        <div className="relative z-10 mx-auto max-w-3xl lg:max-w-6xl px-4 pb-6 pt-16">
-          <span className="mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary">
+        <div className="relative z-10 mx-auto max-w-3xl lg:max-w-6xl px-4 pb-6 pt-16 work-hero">
+          <span className="work-hero-label mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary">
             <Clapperboard size={11} /> {t('movieDetail.pageLabel')}
           </span>
 
-          <div className="mb-4 flex items-start gap-4">
+          <div className="work-hero-top mb-4 flex items-start gap-4">
             <motion.div data-work-cover
-              className="w-[132px] flex-shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-muted/20 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)]"
+              className="work-hero-cover w-[132px] flex-shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-muted/20 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)]"
               style={{ aspectRatio: '2/3' }}>
               {image ? (
                 <img src={image} alt={getDisplayTitle(titleItem)} className="h-full w-full object-cover" />
@@ -353,8 +328,8 @@ export default function MovieDetail() {
               )}
             </motion.div>
 
-            <div className="min-w-0 flex-1 pt-1">
-              <WorkTitles item={titleItem} type="anime" titleClassName="text-xl lg:text-2xl" />
+            <div className="work-hero-info min-w-0 flex-1 pt-1 lg:mb-2">
+              <WorkTitles item={titleItem} type="anime" titleClassName="text-xl lg:text-[34px] lg:!leading-tight" />
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {item.score ? (
                   <span className="flex items-center gap-1 rounded-full border border-yellow-500/20 bg-yellow-500/15 px-2 py-0.5 text-xs font-black text-yellow-400">
@@ -373,7 +348,7 @@ export default function MovieDetail() {
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="work-hero-actions space-y-2">
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`)}
                 className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
@@ -386,11 +361,12 @@ export default function MovieDetail() {
             </div>
             <LibraryButton selectedStatus={currentStatus} section="anime" onSelect={handleAdd}
               onRemove={() => { if (libItem) deleteItem('anime', libItem.id); }} />
+            <ReportProblem type="anime" id={id} title={getDisplayTitle(titleItem)} film />
           </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4" dir={dir}>
+      <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4 lg:px-8" dir={dir}>
         <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Info size={13} /> {t('movieDetail.story')}</p>
           {synopsisWaitingAr ? (

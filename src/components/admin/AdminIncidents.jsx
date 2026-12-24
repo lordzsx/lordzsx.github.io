@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Check, Copy, Loader2, RefreshCw, Search, ShieldCheck } from 'lucide-react';
 import { supabase } from '@/api/base44Client';
 import { useLang } from '@/lib/i18n';
@@ -15,8 +16,8 @@ const STATUS_LABEL = {
   en: { open: 'Open', acknowledged: 'In progress', resolved: 'Resolved', ignored: 'Ignored' },
 };
 const CATEGORY_LABEL = {
-  ar: { network: 'شبكة', build: 'بناء/تحميل', server: 'خادم', auth: 'حساب', data: 'بيانات', media: 'وسائط', reader: 'قارئ', permission: 'صلاحية', ui: 'واجهة', app: 'تطبيق', unknown: 'غير معروف' },
-  en: { network: 'Network', build: 'Build/load', server: 'Server', auth: 'Auth', data: 'Data', media: 'Media', reader: 'Reader', permission: 'Permission', ui: 'UI', app: 'App', unknown: 'Unknown' },
+  ar: { network: 'شبكة', build: 'بناء/تحميل', server: 'خادم', auth: 'حساب', data: 'بيانات', media: 'وسائط', reader: 'قارئ', permission: 'صلاحية', ui: 'واجهة', app: 'تطبيق', unknown: 'غير معروف', report: 'بلاغ مستخدم' },
+  en: { network: 'Network', build: 'Build/load', server: 'Server', auth: 'Auth', data: 'Data', media: 'Media', reader: 'Reader', permission: 'Permission', ui: 'UI', app: 'App', unknown: 'Unknown', report: 'User report' },
 };
 const SEVERITY_STYLE = {
   fatal: 'border-red-500/40 bg-red-500/10 text-red-300',
@@ -66,7 +67,7 @@ function mergeReports(rows) {
     const key = row.fingerprint || row.id;
     const prev = groups.get(key);
     if (!prev) {
-      groups.set(key, { ...row, occurrences: Number(row.occurrences) || 1, ids: [row.id] });
+      groups.set(key, { ...row, occurrences: Number(row.occurrences) || 1, ids: [row.id], notes: [row.context?.note].filter(Boolean) });
       continue;
     }
     const last = new Date(row.last_seen || row.created_date || 0).getTime();
@@ -77,6 +78,7 @@ function mergeReports(rows) {
       ...(latestIsRow ? row : {}),
       occurrences: (Number(prev.occurrences) || 1) + (Number(row.occurrences) || 1),
       ids: [...(prev.ids || []), row.id],
+      notes: [...prev.notes, row.context?.note].filter(Boolean),
       status: latestIsRow ? row.status : prev.status,
     });
   }
@@ -197,7 +199,7 @@ export default function AdminIncidents() {
             <li key={report.fingerprint} className={plate}>
               <button type="button" aria-expanded={isOpen} onClick={() => setOpenId(isOpen ? '' : report.fingerprint)} className="flex w-full items-start gap-3 p-3.5 text-start">
                 <span className="min-w-0 flex-1">
-                  <span dir="ltr" className="zord-title line-clamp-2 break-words text-[13px] font-bold leading-relaxed text-white/90">{report.message || (en ? 'No message' : 'بلا رسالة')}</span>
+                  <span dir={report.category === 'report' ? 'auto' : 'ltr'} className="zord-title text-start line-clamp-2 break-words text-[13px] font-bold leading-relaxed text-white/90">{report.message || (en ? 'No message' : 'بلا رسالة')}</span>
                   <span className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[12px] text-white/65">
                     <span className={`rounded-md border px-1.5 py-0.5 font-bold ${SEVERITY_STYLE[report.severity] || SEVERITY_STYLE.error}`}>{categories[report.category] || report.category}</span>
                     <span dir="ltr" className="break-all">{report.route || '/'}</span>
@@ -210,7 +212,9 @@ export default function AdminIncidents() {
               {isOpen && (
                 <div className="space-y-3 border-t border-white/[0.08] p-3.5">
                   <div className="flex flex-wrap gap-2">
-                    <SendToTeamButton fingerprint={report.fingerprint} className={strong} />
+                    {report.category === 'report'
+                      ? <Link to={report.route || '/'} className={strong}>{en ? 'Open the work' : 'افتح صفحة العمل'}</Link>
+                      : <SendToTeamButton fingerprint={report.fingerprint} className={strong} />}
                     <select value={report.status} disabled={isBusy} onChange={(e) => updateStatus(report, e.target.value)} aria-label={en ? 'Change status' : 'غيّر الحالة'} className={`${field} bg-[#131013]`}>
                       {STATUSES.map((value) => <option key={value} value={value}>{labels[value]}</option>)}
                     </select>
@@ -219,6 +223,7 @@ export default function AdminIncidents() {
                       {copiedId === report.fingerprint ? (en ? 'Copied' : 'تم النسخ') : (en ? 'Copy report' : 'انسخ البلاغ')}
                     </button>
                   </div>
+                  {report.category === 'report' && report.notes.map((note, i) => <p key={i} dir="auto" className="rounded-xl bg-white/[0.05] px-3 py-2.5 text-start text-[13.5px] leading-relaxed text-white/90">{note}</p>)}
                   {TEAM[triage.agent] && <p className="text-[12.5px] text-white/75">{en ? 'Goes to' : 'يذهب إلى'}: {TEAM[triage.agent][en ? 'en' : 'ar']}</p>}
                   {triage.likelyCause && <p className="text-[12.5px] leading-relaxed text-white/75">{en ? 'Likely cause' : 'السبب المحتمل'}: {triage.likelyCause[lang] || triage.likelyCause.ar}</p>}
                   <pre dir="ltr" className="selectable max-h-56 overflow-auto whitespace-pre-wrap break-words rounded-xl bg-black/50 p-3 text-left text-[11px] leading-relaxed text-white/70">{reportText(report)}</pre>

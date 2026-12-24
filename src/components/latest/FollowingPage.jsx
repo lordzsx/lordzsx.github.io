@@ -4,6 +4,7 @@ import LiveGrid from './LiveGrid';
 import { matchesFilter } from '@/lib/filterMatch';
 import ReleaseCard from './ReleaseCard';
 import { getSection } from '@/lib/storage';
+import { favoriteWorks } from '@/lib/favoriteWorks';
 import { recentAiredEpisodes } from '@/lib/anilist';
 import { recentMangaChapters, recentMangaUpdates } from '@/lib/mangadex';
 import { useLang } from '../../lib/i18n';
@@ -14,26 +15,33 @@ const WATCHING = {
   manga: ['يقرأ حالياً', 'يشاهد حالياً'],
 };
 
+const EMPTY = {
+  following: ['noAnimeWatching', 'noMangaReading'],
+  favorites: ['noAnimeFavorites', 'noMangaFavorites'],
+};
+
 const itemKeys = (item) => [item.workId, item.malId, item.mal_id, item.id]
   .filter((v) => v !== null && v !== undefined && v !== '')
   .map(String);
 
 /**
- * Page 3 — a plain library view: every work in the user's own library that is
- * being watched / read right now. The latest feed is used only to enrich a
+ * Pages 3 and 4 — a plain library view: every work in the user's own library
+ * that is being watched / read right now, or every work in the favourites. The latest feed is used only to enrich a
  * card with its newest episode/chapter; it never decides which works appear.
  * Works with a fresh release come first (new cards land top-right in RTL), the
  * rest follow in library order.
  */
-export default function FollowingPage({ mediaType, filter, freshness = 'all', sort = 'newest' }) {
+export default function FollowingPage({ source = 'following', mediaType, filter, freshness = 'all', sort = 'newest' }) {
   const navigate = useNavigate();
   const { t } = useLang();
   const isAnime = mediaType === 'anime';
+  const favorites = source === 'favorites';
   const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
 
   const fetchFn = useCallback(async () => {
-    const lib = getSection(mediaType)
-      .filter((it) => WATCHING[mediaType].includes(it.status))
+    const own = favorites ? favoriteWorks(mediaType) : getSection(mediaType)
+      .filter((it) => WATCHING[mediaType].includes(it.status));
+    const lib = own
       .map((it) => ({
         ...it,
         workId: it.workId || it.malId || it.mal_id || '',
@@ -93,7 +101,7 @@ export default function FollowingPage({ mediaType, filter, freshness = 'all', so
 
     const rest = lib.filter((it) => !used.has(it));
     return { items: [...merged, ...rest], hasNext: false };
-  }, [isAnime, mediaType]);
+  }, [isAnime, mediaType, favorites]);
 
   const renderCard = (item, i) => (
     <ReleaseCard
@@ -106,24 +114,22 @@ export default function FollowingPage({ mediaType, filter, freshness = 'all', so
 
   return (
     <LiveGrid
-      key={`following-${mediaType}`}
+      key={`${source}-${mediaType}`}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
       fetchFn={fetchFn}
       refreshMs={60000}
       refreshOnLibrary
       renderCard={renderCard}
-      emptyTitle={isAnime ? t('followingPage.noAnimeWatching') : t('followingPage.noMangaReading')}
-      emptyHint={isAnime
-        ? t('followingPage.addAnimeWatchingHint')
-        : t('followingPage.addMangaReadingHint')}
+      emptyTitle={t(`followingPage.${EMPTY[source][isAnime ? 0 : 1]}`)}
+      emptyHint={t(`followingPage.${favorites ? 'favoritesHint' : isAnime ? 'addAnimeWatchingHint' : 'addMangaReadingHint'}`)}
       emptyAction={(
         <button
-          onClick={() => navigate('/library')}
-          className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95"
-          style={{ background: 'rgb(var(--neon-rgb))' }}
+          type="button"
+          onClick={() => navigate(favorites ? '/discover' : '/library')}
+          className="mt-2 min-h-11 rounded-xl bg-primary px-5 text-[12.5px] font-black text-primary-foreground transition-transform active:scale-[.97]"
         >
-          {t('followingPage.openLibrary')}
+          {t(favorites ? 'followingPage.browse' : 'followingPage.openLibrary')}
         </button>
       )}
     />

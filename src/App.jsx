@@ -26,6 +26,7 @@ const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_ve
 import ForceUpdate from './components/ForceUpdate';
 import QuickActionsHost from './components/QuickActionsHost';
 import GlobalErrorToast from './components/diagnostics/GlobalErrorToast';
+import OfflineBar from './components/OfflineBar';
 import MultiSelectBar from './components/MultiSelectBar';
 import SelectionGestures from './components/SelectionGestures';
 import DesktopShortcuts from './components/DesktopShortcuts';
@@ -553,6 +554,7 @@ function App() {
 
         <ForceUpdate />
         <GlobalErrorToast />
+        <OfflineBar />
         <Toaster />
         </MotionConfig>
       </QueryClientProvider>

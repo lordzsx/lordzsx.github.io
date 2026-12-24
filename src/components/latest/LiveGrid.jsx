@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { VolumeSkeleton } from '@/components/media/Volume';
+import { GridSkeleton } from '@/components/media/ListStates';
 import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
@@ -7,6 +7,7 @@ import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import { formatRelativeTime } from '@/lib/relativeTime';
 import { sortLatest } from '@/lib/latestFilters';
+import { useOnline } from '@/lib/online';
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
@@ -85,6 +86,7 @@ export default function LiveGrid({
   refreshOnLibrary = false,
 }) {
   const { t, lang } = useLang();
+  const online = useOnline();
   const [libVersion, setLibVersion] = useState(0);
   useEffect(() => {
     if (!refreshOnLibrary) return undefined;
@@ -141,7 +143,9 @@ export default function LiveGrid({
       }
       const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId || it.id);
       fresh.forEach((it) => seenRef.current.add(keyOf(it)));
-      setItems((prev) => mergeRelease(prev, fresh, { reorder: window.scrollY < 160 }));
+      // A list drawn from the library also drops what was removed from it.
+      const listed = refreshOnLibrary ? new Set(fresh.map(keyOf)) : null;
+      setItems((prev) => mergeRelease(listed ? prev.filter((it) => listed.has(keyOf(it))) : prev, fresh, { reorder: window.scrollY < 160 }));
       setHasMore(!!res.hasNext);
       pageRef.current = 2;
       setError(null);
@@ -166,7 +170,7 @@ export default function LiveGrid({
       setLoading(false);
       busyRef.current = false;
     }
-  }, [cacheKey]);
+  }, [cacheKey, refreshOnLibrary, t]);
 
   const loadMore = useCallback(async () => {
     if (busyRef.current || loadingMore || !hasMore) return;
@@ -240,6 +244,13 @@ export default function LiveGrid({
     };
   }, [loadFirst, refreshMs]);
 
+  // Back online: bring the list up to date without waiting for the next tick.
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (online && !wasOnline.current) loadFirst({ refresh: true });
+    wasOnline.current = online;
+  }, [online, loadFirst]);
+
   const shown = useMemo(
     () => sortLatest(clientFilter ? items.filter(clientFilter) : items, sort),
     [items, clientFilter, sort],
@@ -249,19 +260,16 @@ export default function LiveGrid({
   if (items.length === 0) {
     if (loading) {
       return (
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
-          {Array.from({ length: 12 }).map((_, i) => (
-            <VolumeSkeleton key={i} />
-          ))}
-        </div>
+        <GridSkeleton />
       );
     }
 
-    if (error) {
+    // Some feeds answer an outage with an empty list; do not call that "nothing new".
+    if (error || (!online && !refreshOnLibrary)) {
       return (
         <div className="flex flex-col items-center justify-center py-16 gap-3">
-          <AlertTriangle size={28} className="text-muted-foreground/30" />
-          <p className="text-xs text-muted-foreground">{error}</p>
+          {online && <AlertTriangle size={28} className="text-muted-foreground/60" />}
+          {online && <p className="text-[13px] text-muted-foreground">{error}</p>}
           <AutoRetry
             id="live-grid:first"
             onRetry={() => { setError(null); setLoading(true); return loadFirst(); }}
@@ -305,7 +313,7 @@ export default function LiveGrid({
         </div>
       </div>
 
-      {refreshError && (
+      {refreshError && online && (
         <div className="w-full mb-2 flex items-center justify-center px-3 py-2 rounded-xl border border-primary/30"
           style={{ background: 'rgb(var(--neon-rgb) / 0.08)' }}>
           <AutoRetry

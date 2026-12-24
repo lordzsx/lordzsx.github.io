@@ -39,7 +39,7 @@ export default function AccountHub() {
           })}
         </div>
       </div>
-      <Suspense fallback={<div className="flex justify-center py-20"><div className="w-7 h-7 border-[3px] border-border border-t-primary rounded-full animate-spin" /></div>}>
+      <Suspense fallback={<div role="status" aria-busy="true" className="space-y-3 px-4 pt-4"><span className="block h-32 rounded-2xl shimmer" /><span className="block h-20 rounded-2xl shimmer" /><span className="block h-48 rounded-2xl shimmer" /></div>}>
         <Page />
       </Suspense>
     </div>

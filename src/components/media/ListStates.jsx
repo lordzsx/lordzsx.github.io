@@ -2,12 +2,13 @@
  * Loading / empty / error building blocks shared by every list, so all three
  * states look like the content they replace.
  */
-import { AlertCircle, Inbox } from 'lucide-react';
+import { AlertCircle, Inbox, WifiOff } from 'lucide-react';
 import { ROW_ITEM } from './HScrollRow';
 import { VolumeSkeleton } from './Volume';
 import { useLang } from '@/lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
+import { useOnline } from '@/lib/online';
 
 export function RowSkeleton({ count = 6 }) {
   return (
@@ -48,6 +49,17 @@ export function ListEmpty({ message, actionLabel, onAction, icon: Icon = Inbox }
 
 export function ListError({ message, onRetry, retryId }) {
   const { t } = useLang();
+  const online = useOnline();
+  // Nothing is broken when the network is gone, so no error and no details.
+  if (!online) {
+    return (
+      <div className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 py-3">
+        {onRetry
+          ? <AutoRetry id={retryId || `list:${message || 'load-failed'}`} onRetry={onRetry} />
+          : <><WifiOff size={16} className="shrink-0 text-amber-400" /><p className="text-[12.5px] font-bold text-white/75">{t('list.offline')}</p></>}
+      </div>
+    );
+  }
   return (
     <div className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-xl border border-crimson/25 bg-crimson/[0.06]">
       <div className="min-w-0 flex-1 pt-0.5">

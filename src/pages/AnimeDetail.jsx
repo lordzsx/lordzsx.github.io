@@ -38,7 +38,7 @@ const VideoPlayer = lazy(loadVideoPlayer);
 const MangaReader = lazy(loadMangaReader);
 const SmartSource = lazy(loadSmartSource);
 const OverlayFallback = ({ onClose }) => <OverlayLoading onClose={onClose} />;
-const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl bg-black/60 animate-pulse" />;
+const PlayerFallback = () => <div className="w-full aspect-video rounded-3xl shimmer" />;
 
 /** Text + artwork for the share card of a work page. */
 function buildShareOpts({ item, bundle, type, id, isAnime, t, path }) {
@@ -75,6 +75,9 @@ import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
 import AutoRetry from '../components/AutoRetry';
+import LoadFailed from '../components/media/LoadFailed';
+import ReportProblem from '../components/work/ReportProblem';
+import WorkPageSkeleton, { ChapterRowsSkeleton } from '../components/work/WorkPageSkeleton';
 import TrailerModal from '../components/TrailerModal';
 import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../components/work/Franchise';
 import { movieRuntime } from '@/lib/movieMeta';
@@ -1270,66 +1273,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   if (coldHiddenWork) return <Navigate to="/" replace />;
 
-  if (loading) return (
-    <div className="relative min-h-dvh overflow-hidden bg-background" role="status" aria-live="polite">
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_-10%,rgb(var(--neon-rgb)/0.16),transparent_58%)]" />
-      <div className="relative z-10 mx-auto w-full max-w-6xl px-4 pb-12 pt-7 sm:px-6 lg:px-8">
-        <div className="mb-6 flex items-center justify-between gap-3" dir={dir}>
-          <button onClick={() => navigate(-1)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-bold text-white/75 active:scale-95">
-            <ArrowRight size={14} className={dir === 'rtl' ? '' : 'rotate-180'} /> {t('animeDetail.back')}
-          </button>
-          <span className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1.5 text-[10.5px] font-bold text-white/60">
-            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/15 border-t-primary" />
-            {t('animeDetail.loading')}
-          </span>
-        </div>
-
-        <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)] lg:gap-10">
-          <div className="mx-auto w-[150px] max-w-full sm:w-[180px] lg:mx-0 lg:w-full">
-            <div className="aspect-[2/3] w-full rounded-2xl border border-white/[0.06] bg-white/[0.08] shimmer" />
-          </div>
-
-          <div className="min-w-0">
-            <div className="mb-2 h-3 w-24 rounded bg-white/[0.08] shimmer" />
-            <div className="h-7 w-4/5 rounded-lg bg-white/[0.12] shimmer sm:h-9" />
-            <div className="mt-2 h-4 w-1/2 rounded bg-white/[0.08] shimmer" />
-            <div className="mt-4 flex flex-wrap gap-2">
-              {[0, 1, 2, 3].map((i) => <span key={i} className="h-6 w-16 rounded-full bg-white/[0.07] shimmer" />)}
-            </div>
-            <div className="mt-5 grid grid-cols-2 gap-2 sm:grid-cols-3">
-              {[0, 1, 2].map((i) => <span key={i} className="h-10 rounded-xl bg-white/[0.06] shimmer" />)}
-            </div>
-            <div className="mt-5 flex gap-2">
-              <span className="h-11 flex-1 rounded-xl bg-primary/25 shimmer" />
-              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
-              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
-              <span className="h-11 w-12 rounded-xl bg-white/[0.08] shimmer" />
-            </div>
-            <p className="mt-4 text-[11px] font-medium text-white/40">{t('animeDetail.loadingHint')}</p>
-          </div>
-        </div>
-
-        <div className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(280px,1fr)]">
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
-            <div className="mb-3 h-3 w-24 rounded bg-white/[0.10] shimmer" />
-            <div className="space-y-2.5">
-              <div className="h-3 w-full rounded bg-white/[0.07] shimmer" />
-              <div className="h-3 w-11/12 rounded bg-white/[0.07] shimmer" />
-              <div className="h-3 w-10/12 rounded bg-white/[0.07] shimmer" />
-              <div className="h-3 w-9/12 rounded bg-white/[0.07] shimmer" />
-            </div>
-          </div>
-          <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
-            <div className="mb-3 h-3 w-20 rounded bg-white/[0.10] shimmer" />
-            <div className="grid grid-cols-2 gap-2">
-              {[0, 1, 2, 3].map((i) => <span key={i} className="h-12 rounded-xl bg-white/[0.06] shimmer" />)}
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+  if (loading) return <WorkPageSkeleton />;
 
   // AniList's own adult flag is a second opinion: MAL rates some +18 works R+.
   const bannedByAniList = !!bundle && isBlocked({ mal_id: id, section: type, format: bundle.format, isAdult: bundle.isAdult, genres: bundle.genres });
@@ -1348,20 +1292,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }
 
   if (!item) return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-4" dir={dir}>
-      <p className="text-muted-foreground">{t('animeDetail.error.loadFailed')}</p>
-      <div className="flex gap-3">
-        <AutoRetry
-          id={`anime-detail:${id}`}
-          onRetry={() => { setItem(null); setLoading(true); setRetryKey(k => k + 1); }}
-          pending={loading}
-          reason={t('autoRetry.reasonNetwork')}
-          maxAttempts={3}
-          className="items-center text-center"
-        />
-        <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('animeDetail.back')}</button>
-      </div>
-    </div>
+    <LoadFailed
+      id={`anime-detail:${id}`}
+      message={t('animeDetail.error.loadFailed')}
+      onRetry={() => { setItem(null); setLoading(true); setRetryKey(k => k + 1); }}
+      pending={loading}
+      onBack={() => navigate(-1)}
+    />
   );
 
   const image = bundle?.coverImage?.extraLarge || getBestImage(item.images);
@@ -1483,11 +1420,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6" dir={dir}>
+        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
           {/* Poster + Info side by side */}
-          <div className="flex gap-4 items-start mb-4">
+          <div className="work-hero-top flex gap-4 items-start mb-4">
             {/* Poster */}
-            <div className="w-[132px] flex-shrink-0">
+            <div className="work-hero-cover w-[132px] flex-shrink-0">
               <motion.button
                 data-work-cover
                 onClick={() => { if (image) { setImageViewerStart(0); setImageViewerOpen(true); } }}
@@ -1515,7 +1452,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
             {/* Right side: title + meta + actions */}
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
-              className="flex-1 min-w-0 pt-1">
+              className="work-hero-info flex-1 min-w-0 pt-1">
               <div
                 className="mb-2.5 no-callout"
                 style={{ userSelect: 'none', WebkitUserSelect: 'none', WebkitTouchCallout: 'none' }}
@@ -1530,7 +1467,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 }}
               >
                 {workStatus && <div className="mb-1.5"><WorkStatusBadge status={workStatus} /></div>}
-                <WorkTitles item={titleItem} type={type} mangaDexTitle={mdxTitle} titleClassName="text-xl" />
+                <WorkTitles item={titleItem} type={type} mangaDexTitle={mdxTitle} titleClassName="text-xl lg:text-[34px] lg:!leading-tight" />
                 {copied && <span className="text-[10px] font-bold text-primary">{t('animeDetail.copied')}</span>}
               </div>
 
@@ -1564,7 +1501,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             </motion.div>
           </div>
           {/* Actions: full width so the status button always shows completely */}
-          <div className="space-y-2">
+          <div className="work-hero-actions space-y-2">
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={onPrimary}
@@ -1573,7 +1510,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <span className="flex items-center gap-2 text-sm">
                   {isAnime ? <PlayCircle size={17} className="fill-white/15" /> : <BookOpen size={16} />}
                   {isMovie ? t('animeDetail.primary.watchMovie') : hasProgress ? (isAnime ? t('animeDetail.primary.continueWatching') : t('animeDetail.primary.continueReading')) : (isAnime ? t('animeDetail.primary.startWatching') : t('animeDetail.primary.startReading'))}
-                  {contAll?.number != null && <span className="text-[11px] font-bold text-white/85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
+                  {contAll?.number != null && <span className="text-[11px] font-bold opacity-85">• {isAnime ? t('animeDetail.episodeWord') : t('animeDetail.chapterWord')} {contAll.number}</span>}
                 </span>
                 {contAll?.pages > 0 && (
                   <span className="block w-full h-1 rounded-full bg-black/30 overflow-hidden" dir={dir}>
@@ -1601,10 +1538,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
               }}
             />
             {notifOn && !notifEligible && (
-              <p className="text-[10px] text-primary/70 leading-tight">
+              <p className="text-[11px] leading-relaxed text-white/60">
                 {workComingSoon ? t('animeDetail.notifHint.comingSoon') : workFinished ? t('animeDetail.notifHint.finished') : t(isAnime ? 'animeDetail.notifHint.eligible' : 'animeDetail.notifHint.eligibleManga')}
               </p>
             )}
+            <ReportProblem type={type} id={id} title={getDisplayTitle(titleItem)} film={isMovie}
+              number={isAnime ? (activeTab === 'episodes' ? curEp : null) : (contAll?.number ?? null)} />
           </div>
         </div>
       </div>
@@ -1619,7 +1558,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             return (
               <button key={tab.key} onClick={() => setActiveTab(tab.key)}
                 className={`relative flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-xs font-bold transition-colors whitespace-nowrap ${
-                  active ? 'text-white' : 'text-muted-foreground hover:text-white/70'
+                  active ? 'text-primary-foreground' : 'text-muted-foreground hover:text-white/70'
                 }`}
               >
                 {active && (
@@ -1889,10 +1828,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
             ) : loadingChapters ? (
-              <div className="flex flex-col items-center justify-center py-12 gap-3">
-                <div className="w-6 h-6 border-2 border-muted border-t-primary rounded-full animate-spin" />
-                <p className="text-xs text-muted-foreground">{t('animeDetail.chapters.searchingMangaDex')}</p>
-              </div>
+              <ChapterRowsSkeleton label={t('animeDetail.chapters.searchingMangaDex')} />
             ) : chaptersError && sourceGroups.length === 0 && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 bg-card rounded-2xl border border-border/40">
                 <AlertCircle size={32} className="text-orange-400/70" />

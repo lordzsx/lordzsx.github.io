@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, Loader2, RefreshCw, WifiOff } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { reportError } from '@/lib/errorMonitor';
+import { useOnline } from '@/lib/online';
 import ErrorDetails from './diagnostics/ErrorDetails';
 
 // Retry attempts are shared across mounts of the same error surface: many
@@ -27,6 +28,8 @@ function recordFor(id) {
  * A retry surface that runs itself. While it is working the retry button is
  * replaced by a loader. After the configured attempts fail, the real reason
  * is shown instead of silently offering the same button forever.
+ * Without a connection it spends no attempts: it waits and starts over by
+ * itself when the network returns.
  */
 export default function AutoRetry({
   id,
@@ -47,6 +50,7 @@ export default function AutoRetry({
   const [tick, setTick] = useState(0);
   const retryRef = useRef(onRetry);
   retryRef.current = onRetry;
+  const online = useOnline();
 
   useEffect(() => {
     let cancelled = false;
@@ -54,6 +58,12 @@ export default function AutoRetry({
     let unknown = false;
     const rec = recordFor(id);
     if (rec.resetTimer) { clearTimeout(rec.resetTimer); rec.resetTimer = null; }
+
+    if (!online) {
+      Object.assign(rec, { count: 0, failed: false, error: '' });
+      setPhase('offline');
+      return undefined;
+    }
 
     if (pending) {
       setPhase('running');
@@ -156,7 +166,7 @@ export default function AutoRetry({
         }, 30_000);
       }
     };
-  }, [id, tick, maxAttempts, delay, pending, t]);
+  }, [id, tick, maxAttempts, delay, pending, online, t]);
 
   const manualRetry = () => {
     const rec = recordFor(id);
@@ -174,6 +184,15 @@ export default function AutoRetry({
   };
 
   if (phase === 'success') return null;
+
+  if (!online || phase === 'offline') {
+    return (
+      <p role="status" className={`flex items-center gap-2 ${compact ? 'text-[11.5px]' : 'text-[12.5px]'} font-bold leading-relaxed text-white/75 ${className}`}>
+        <WifiOff size={compact ? 14 : 16} className="shrink-0 text-amber-400" />
+        <span>{t('autoRetry.offline')}</span>
+      </p>
+    );
+  }
 
   if (phase === 'running' || phase === 'waiting') {
     return (

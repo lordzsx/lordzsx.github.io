@@ -3,14 +3,14 @@ import { at } from '@/lib/social/base';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, Users, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
-import { sheetTransition } from '@/lib/motion';
 import { toast } from '@/components/ui/use-toast';
-import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import Sheet from '@/components/ui/BottomSheet';
 import * as api from '@/lib/social/api';
 import { errorText } from '@/lib/social/format';
+
+export { Sheet };
 
 /** Inline bilingual text: L('عربي', 'English'). L.lang and L.dir come along. */
 export function useText() {
@@ -81,39 +81,6 @@ export function PersonRow({ person, children, onOpen }) {
   );
 }
 
-/** Bottom sheet on a phone, centred panel with room to spare. */
-export function Sheet({ open, onClose, title, children, tall = false }) {
-  const L = useText();
-  const box = useRef(null);
-  const close = useRef(onClose); close.current = onClose;
-  useBodyScrollLock(open);
-  useEffect(() => {
-    if (!open) return undefined;
-    const before = document.activeElement;
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close.current(); } };
-    window.addEventListener('keydown', onKey, true);
-    const t = setTimeout(() => { if (!box.current?.contains(document.activeElement)) box.current?.focus(); }, 30);
-    return () => { clearTimeout(t); window.removeEventListener('keydown', onKey, true); before?.focus?.({ preventScroll: true }); };
-  }, [open]);
-  return createPortal(
-    <AnimatePresence>
-      {open && (
-        <div data-zord-overlay dir={L.dir} className="fixed inset-0 z-[82] flex items-end">
-          <motion.div className="absolute inset-0 bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
-          <motion.section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} transition={sheetTransition}
-            initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-            className={`zord-sheet relative flex w-full flex-col overflow-hidden rounded-t-3xl border-t border-white/[0.12] bg-[#121113] text-foreground outline-none ${tall ? 'h-[82dvh]' : 'max-h-[86dvh]'}`}
-            style={{ paddingBottom: 'var(--safe-bottom)' }}>
-            <header className="flex shrink-0 items-center ps-5">
-              <h2 className="flex-1 truncate text-[16px] font-black">{title}</h2>
-              <button type="button" onClick={onClose} aria-label={L('إغلاق', 'Close')} className="grid h-14 w-14 place-items-center text-white/70"><X size={20} /></button>
-            </header>
-            {children}
-          </motion.section>
-        </div>
-      )}
-    </AnimatePresence>, document.body);
-}
 /** A sheet that is only a list of actions. */
 export function ActionSheet({ open, onClose, title, actions }) {
   return (

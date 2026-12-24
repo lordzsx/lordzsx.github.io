@@ -11,6 +11,44 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.41.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'زر للإبلاغ عن المشكلات في صفحات الأعمال، وتبويب لجديد مفضلتك، وتعامل أوضح مع انقطاع الاتصال.',
+      en: 'Report a problem from any work page, a tab for what is new in your favourites, and clearer behaviour when the connection drops.',
+    },
+    features: {
+      ar: [
+        'زر «إبلاغ عن مشكلة» في صفحات الأنمي والمانجا والأفلام: رابط لا يعمل، أو ترجمة ناقصة، أو معلومات خاطئة، ويصل بلاغك إلى الإدارة.',
+        'تبويب «مفضلاتي» في صفحة الأحدث يعرض أعمال مفضلتك وحدها، وما صدر حديثًا في الأول.',
+      ],
+      en: [
+        'A "Report a problem" button on anime, manga and movie pages: a link that does not work, a missing translation or wrong details. Your report goes to the admins.',
+        'A "My favourites" tab on the Latest page shows only the works in your favourites, newest releases first.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'عند انقطاع الاتصال يظهر سطر واحد واضح بدل رسائل الخطأ، وتُحمّل الصفحات وحدها عند عودته، ويُحفظ بلاغك حتى يُرسل.',
+        'شاشات انتظار على شكل الصفحة نفسها في صفحات الأعمال والشخصيات والأخبار والإحصائيات.',
+        'صفحة العمل على الكمبيوتر: غلاف أكبر، والاسم والأزرار بجانبه.',
+        'الرسائل القصيرة أصغر، ولها زر إغلاق ظاهر، ولا تختفي تحت شريط الهاتف.',
+      ],
+      en: [
+        'When the connection drops you see one clear line instead of errors, pages load by themselves when it returns, and your report is kept until it can be sent.',
+        'Loading screens now have the shape of the page itself on work, character, news and stats pages.',
+        'Work pages on a computer: a bigger cover with the name and buttons beside it.',
+        'Short messages are smaller, have a visible close button and stay clear of the phone status bar.',
+      ],
+    },
+    fixes: {
+      ar: ['العمل الذي تزيله من مكتبتك يختفي من «ما أتابعه» مباشرة.'],
+      en: ['A work you remove from your library leaves "What I\'m Following" right away.'],
+    },
+    other: [],
+  },
+  {
     version: '2.40.0',
     date: '2026-12-24',
     status: 'published',

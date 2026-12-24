@@ -43,8 +43,8 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
 
   return (
     <div className={`min-w-0 ${className}`}>
-      <h1 className={`font-black text-white leading-snug tracking-tight ${titleClassName}`} dir="auto">
-        {info.primary}
+      <h1 className={`font-black text-white leading-snug tracking-tight ${titleClassName}`}>
+        <bdi>{info.primary}</bdi>
       </h1>
       {info.secondary && (
         <button
@@ -52,7 +52,7 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
           onClick={() => setOpen(true)}
           onPointerEnter={() => { loadDiscover().catch(() => {}); }}
           onTouchStart={() => { loadDiscover().catch(() => {}); }}
-          className="mt-1 flex items-center gap-1.5 max-w-full text-start text-[11px] text-white/45 hover:text-white/75 transition-colors"
+          className="mt-1 flex items-center gap-1.5 max-w-full text-start text-[11px] text-white/60 hover:text-white/75 transition-colors"
           aria-label={t('workTitles.openAll')}
         >
           <Languages size={11} className="flex-shrink-0" />
@@ -101,7 +101,7 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
                   className="w-full flex items-center gap-2 rounded-xl bg-white/[0.03] border border-white/[0.06] px-3 py-2.5 text-start active:scale-[0.99] transition-transform"
                 >
                   <span className="flex-1 min-w-0">
-                    <span className="block text-[12.5px] font-bold text-white/90 truncate" dir="auto">{name}</span>
+                    <span className="block text-[12.5px] font-bold text-white/90 truncate"><bdi>{name}</bdi></span>
                     <span className="block text-[9.5px] text-white/35 mt-0.5">
                       {i === 0 ? t('workTitles.primary') : t('workTitles.alternate')}
                     </span>

@@ -17,6 +17,7 @@ function allowedRoles(rows, section) {
   const list = (rows || []).map((row) => ({ ...row, entry: roleWork(row, section) })).filter((row) => row.entry);
   return onlyAllowed(list, section, (row) => row.entry.mal_id);
 }
+import LoadFailed from '@/components/media/LoadFailed';
 
 export default function CharacterDetail() {
   const { id } = useParams();
@@ -25,6 +26,7 @@ export default function CharacterDetail() {
   const ROLE_MAP = { Main: t('characterDetail.role.main'), Supporting: t('characterDetail.role.supporting'), Villain: t('characterDetail.role.villain') };
   const [char, setChar] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [retry, setRetry] = useState(0);
   const [showSpoiler, setShowSpoiler] = useState(false);
   const [arabicAbout, setArabicAbout] = useState(null);
   const [translating, setTranslating] = useState(false);
@@ -70,19 +72,28 @@ export default function CharacterDetail() {
       })
       .catch(() => { if (on) setLoading(false); });
     return () => { on = false; };
-  }, [id]);
+  }, [id, retry]);
 
   if (loading) return (
-    <div className="min-h-dvh flex items-center justify-center">
-      <div className="w-8 h-8 border-4 border-muted border-t-primary rounded-full animate-spin" />
+    <div className="min-h-dvh" role="status" aria-busy="true" dir={dir}>
+      <div className="mx-auto flex max-w-xl items-end gap-4 px-4 pb-6 pt-16">
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <span className="block h-7 w-4/5 rounded-lg shimmer" />
+          <span className="block h-4 w-2/5 rounded shimmer" />
+          <span className="block h-6 w-24 rounded-full shimmer" />
+        </div>
+        <span className="block h-44 w-32 shrink-0 rounded-2xl shimmer" />
+      </div>
+      <div className="mx-auto max-w-xl space-y-3 px-4">
+        <span className="block h-20 rounded-2xl shimmer" />
+        <span className="block h-44 rounded-2xl shimmer" />
+      </div>
     </div>
   );
 
   if (!char) return (
-    <div className="min-h-dvh flex flex-col items-center justify-center gap-4">
-      <p className="text-muted-foreground">{t('characterDetail.loadFailed')}</p>
-      <button onClick={() => navigate(-1)} className="text-primary text-sm">{t('characterDetail.back')}</button>
-    </div>
+    <LoadFailed id={`character:${id}`} message={t('characterDetail.loadFailed')} onRetry={() => setRetry((n) => n + 1)}
+      onBack={() => navigate(-1)} backLabel={t('characterDetail.back')} />
   );
 
   const image = char.images?.jpg?.image_url || char.images?.webp?.image_url;
@@ -115,7 +126,7 @@ export default function CharacterDetail() {
         className="fixed right-4 z-[75] w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/50"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
-        <ArrowRight size={20} className="text-white" />
+        <ArrowRight size={20} className="text-primary-foreground" />
       </button>
 
       {/* Hero */}

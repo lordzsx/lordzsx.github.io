@@ -120,7 +120,7 @@ export default function ChronoDrop() {
       <div className="px-4 py-3 max-w-3xl lg:max-w-5xl mx-auto">
         {loading && items.length === 0 && (
           <div className="space-y-3">
-            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-44 rounded-3xl bg-muted/25 animate-pulse" />)}
+            {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-44 rounded-3xl shimmer" />)}
           </div>
         )}
 

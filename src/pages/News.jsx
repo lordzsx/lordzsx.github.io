@@ -363,7 +363,7 @@ export default function News() {
                   className={`relative flex-shrink-0 px-3.5 py-1.5 rounded-full text-[11px] font-bold border transition-colors ${active ? 'border-transparent text-white' : 'border-white/[0.07] text-white/45 bg-[#141414]'}`}>
                   {active && (
                     <motion.span layoutId="news-cat" transition={indicatorTransition}
-                      className="absolute inset-0 rounded-full" style={{ background: `${CAT_COLOR[c] || '#39FF14'}2b`, border: `1px solid ${color}` }} />
+                      className="absolute inset-0 rounded-full" style={{ background: `color-mix(in srgb, ${color} 17%, transparent)`, border: `1px solid ${color}` }} />
                   )}
                   <span className="relative">{categoryLabel(c, t)}{counts[c] ? <span className="opacity-60"> ({counts[c]})</span> : null}</span>
                 </button>
@@ -378,12 +378,12 @@ export default function News() {
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="slip">
-                <div className="bg-muted/20 animate-pulse" style={{ aspectRatio: '16/9' }} />
+                <div className="shimmer" style={{ aspectRatio: '16/9' }} />
                 <div className="p-4 space-y-2">
-                  <div className="h-3 w-16 rounded bg-muted/25 animate-pulse" />
-                  <div className="h-4 w-11/12 rounded bg-muted/25 animate-pulse" />
-                  <div className="h-3 w-full rounded bg-muted/15 animate-pulse" />
-                  <div className="h-3 w-4/5 rounded bg-muted/15 animate-pulse" />
+                  <div className="h-3 w-16 rounded shimmer" />
+                  <div className="h-4 w-11/12 rounded shimmer" />
+                  <div className="h-3 w-full rounded shimmer" />
+                  <div className="h-3 w-4/5 rounded shimmer" />
                 </div>
               </div>
             ))}

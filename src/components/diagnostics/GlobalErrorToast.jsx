@@ -3,6 +3,7 @@ import { AlertTriangle, WifiOff, Wrench, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { subscribeErrorEvents } from '@/lib/errorMonitor';
 import ErrorDetails from './ErrorDetails';
+import { isOnline } from '@/lib/online';
 
 /**
  * Last-resort surface for failures no component caught (window errors and
@@ -14,7 +15,8 @@ export default function GlobalErrorToast() {
   const [incident, setIncident] = useState(null);
 
   useEffect(() => subscribeErrorEvents((detail) => {
-    if (!detail) return;
+    // The connection line already says it when the network is gone.
+    if (!detail || (detail.classification?.category === 'network' && !isOnline())) return;
     setIncident(detail);
   }), []);
 
