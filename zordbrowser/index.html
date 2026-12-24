@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>متصفح Zord</title>
+<meta name="description" content="متصفح لأندرويد يحجب الإعلانات والمتعقبين ويمسح أثرك بلمسة. مجاني، بالعربية والإنجليزية.">
+<meta name="theme-color" content="#4414ad">
+<link rel="canonical" href="https://lordzsx.github.io/zordbrowser/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="متصفح Zord">
+<meta property="og:description" content="متصفح لأندرويد يحجب الإعلانات والمتعقبين ويمسح أثرك بلمسة.">
+<meta property="og:url" content="https://lordzsx.github.io/zordbrowser/">
+<meta property="og:image" content="https://lordzsx.github.io/zordbrowser/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="preload" href="readex-arabic.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script>
+// Language and colours are set before the first paint.
+(function(){var d=document.documentElement,l,t;try{l=localStorage.zbLang;t=localStorage.zbTheme}catch(e){}
+l=new URLSearchParams(location.search).get('lang')||l||(/^ar/i.test(navigator.language||'')?'ar':'en');
+if(l==='en'){d.lang='en';d.dir='ltr'}if(t)d.dataset.theme=t})()
+</script>
+</head>
+<body>
+<canvas id="wall" aria-hidden="true"></canvas>
+
+<header id="top">
+  <div class="arm head">
+    <div>
+      <h1><span lang="ar">متصفح Zord</span><span lang="en">Zord Browser</span></h1>
+      <p><span lang="ar">يفتح المواقع بلا إعلانات ولا متعقبين، ويمسح أثرك بلمسة.</span><span lang="en">Opens websites without the ads and trackers, and erases your trail in one tap.</span></p>
+    </div>
+    <button id="lang" type="button"><span lang="ar" aria-label="Switch to English">English</span><span lang="en" aria-label="التبديل إلى العربية">العربية</span></button>
+  </div>
+  <div id="mid"></div>
+  <div class="arm foot">
+    <a class="btn main big" data-apk href="#download"><span lang="ar">تنزيل لأندرويد</span><span lang="en">Download for Android</span></a>
+    <p><span lang="ar">مجاني، <b data-size></b>، لأندرويد 10 أو أحدث</span><span lang="en">Free, <b data-size></b>, for Android 10 or newer</span></p>
+  </div>
+</header>
+
+<main>
+  <section id="does" aria-labelledby="does-h">
+    <h2 id="does-h"><span lang="ar">ما الذي يفعله عنك</span><span lang="en">What it does for you</span></h2>
+    <div class="slope">
+      <article>
+        <h3><span lang="ar">يحجب قبل التحميل</span><span lang="en">Blocks before anything loads</span></h3>
+        <p><span lang="ar">يوقف الإعلانات والمتعقبين، ويخفي نوافذ ملفات الارتباط، ويحذف رموز التتبع من الروابط. إن تعطّل موقع، أوقف الحماية عنه وحده.</span><span lang="en">Ads and trackers are stopped, cookie notices are hidden and tracking codes are cut from links. If a site breaks, drop the shields for that site only.</span></p>
+      </article>
+      <article>
+        <h3><span lang="ar">يجرّب الاتصال الآمن أولًا</span><span lang="en">Tries the secure version first</span></h3>
+        <p><span lang="ar">إن لم يكن للموقع نسخة آمنة، يخبرك ويترك القرار لك.</span><span lang="en">When a site has no secure version, it tells you and lets you decide.</span></p>
+      </article>
+      <article>
+        <h3><span lang="ar">يحرق كل شيء بلمسة</span><span lang="en">Burns it all in one tap</span></h3>
+        <p><span lang="ar">زر اللهب يغلق التبويبات ويمسح السجل وملفات الارتباط. تبقى إشاراتك المرجعية وإعداداتك.</span><span lang="en">The flame closes your tabs and erases history and cookies. Bookmarks and settings stay.</span></p>
+      </article>
+      <article>
+        <h3><span lang="ar">يبحث في أماكن كثيرة معًا</span><span lang="en">Searches many places at once</span></h3>
+        <p><span lang="ar">يسأل Zord Engine مصادر مثل Bing وويكيبيديا، ويجمع الإجابات في صفحة واحدة. وإن فضّلت Google أو DuckDuckGo، فاختره من الإعدادات.</span><span lang="en">Zord Engine asks sources such as Bing and Wikipedia and merges the answers on one page. Prefer Google or DuckDuckGo? Pick it in Settings.</span></p>
+      </article>
+      <article>
+        <h3><span lang="ar">يريح عينيك</span><span lang="en">Goes easy on your eyes</span></h3>
+        <p><span lang="ar">وضع قراءة يُبقي المقال وحده، ووضع داكن للمواقع التي لا تملكه، وترجمة للصفحة.</span><span lang="en">Reader view keeps only the article, dark mode works on sites that have none, and pages can be translated.</span></p>
+      </article>
+      <article>
+        <h3><span lang="ar">يرتّب تبويباتك</span><span lang="en">Keeps tabs in their place</span></h3>
+        <p><span lang="ar">مساحات منفصلة للمنزل والعمل واللعب. والتبويبات القديمة تنام لتوفير الذاكرة.</span><span lang="en">Separate spaces for home, work and play. Older tabs sleep to free memory.</span></p>
+      </article>
+    </div>
+  </section>
+
+  <section id="see" aria-labelledby="see-h">
+    <h2 id="see-h"><span lang="ar">هكذا يبدو على هاتفك</span><span lang="en">How it looks on your phone</span></h2>
+    <div class="shots">
+      <figure><span lang="ar"><img src="shots/home-ar.webp" width="415" height="900" loading="lazy" alt="صفحة البداية في Zord، على شكل حرف Z كبير"></span><span lang="en"><img src="shots/home-en.webp" width="415" height="900" loading="lazy" alt="The Zord start page, shaped like a giant Z"></span><figcaption><span lang="ar">صفحة البداية بخلفية متحركة</span><span lang="en">The start page, with its moving wallpaper</span></figcaption></figure>
+      <figure><img src="shots/engine.webp" width="474" height="900" loading="lazy" alt="Zord Engine"><figcaption><span lang="ar">البحث في عدة مصادر معًا</span><span lang="en">Search that asks many sources at once</span></figcaption></figure>
+      <figure><img src="shots/tabs.webp" width="415" height="900" loading="lazy" alt="Tabs in Zord: Home, Work, Play, Private"><figcaption><span lang="ar">التبويبات في مساحاتها</span><span lang="en">Tabs, each in its space</span></figcaption></figure>
+    </div>
+  </section>
+
+  <section id="colours" aria-labelledby="col-h">
+    <h2 id="col-h"><span lang="ar">ستة ألوان، جرّبها هنا</span><span lang="en">Six looks. Try them here</span></h2>
+    <p class="lead"><span lang="ar">هذه مظاهر المتصفح نفسها. اختر واحدًا وستتلوّن الصفحة به.</span><span lang="en">These are the browser’s own looks. Pick one and this page wears it.</span></p>
+    <div id="looks" role="radiogroup" aria-labelledby="col-h"></div>
+  </section>
+
+  <section id="download" aria-labelledby="dl-h">
+    <h2 id="dl-h"><span lang="ar">التنزيل والتثبيت</span><span lang="en">Download and install</span></h2>
+    <div class="get">
+      <div class="plate">
+        <h3>Android</h3>
+        <p><span lang="ar">الإصدار <b data-version></b>، <b data-size></b>، لأندرويد 10 أو أحدث.</span><span lang="en">Version <b data-version></b>, <b data-size></b>, for Android 10 or newer.</span></p>
+        <a class="btn main big" data-apk href="#download"><span lang="ar">تنزيل ملف APK</span><span lang="en">Download the APK</span></a>
+        <details><summary><span lang="ar">التحقق من الملف</span><span lang="en">Check the file</span></summary><p><span lang="ar">بصمة SHA-256 للملف الأصلي:</span><span lang="en">SHA-256 of the original file:</span></p><code data-sha dir="ltr"></code></details>
+      </div>
+      <ol>
+        <li><span lang="ar">نزّل الملف، ثم افتحه من الإشعار أو من مجلد التنزيلات.</span><span lang="en">Download the file, then open it from the notification or your Downloads folder.</span></li>
+        <li><span lang="ar">سيطلب أندرويد السماح بالتثبيت من هذا المصدر، لأن التطبيق ليس من متجر Play. اسمح به، ثم ارجع.</span><span lang="en">Android asks to allow installs from this source, because the app isn’t from the Play Store. Allow it, then go back.</span></li>
+        <li><span lang="ar">اضغط «تثبيت». ستجده بين تطبيقاتك باسم Zord.</span><span lang="en">Tap Install. You’ll find it among your apps as Zord.</span></li>
+      </ol>
+    </div>
+    <p class="note"><span lang="ar">التحديثات لا تصل تلقائيًا. نزّل الإصدار الجديد من هنا وثبّته فوق القديم، وتبقى بياناتك.</span><span lang="en">Updates don’t arrive by themselves. Download the new version here and install it over the old one; your data stays.</span></p>
+    <p class="note"><span lang="ar">نسختا Windows وLinux قيد التجهيز.</span><span lang="en">Windows and Linux versions are being prepared.</span></p>
+  </section>
+
+  <section id="honest" aria-labelledby="hon-h">
+    <h2 id="hon-h"><span lang="ar">قبل أن تثبّته</span><span lang="en">Before you install</span></h2>
+    <div class="two">
+      <div>
+        <h3><span lang="ar">ما يخرج من هاتفك</span><span lang="en">What leaves your phone</span></h3>
+        <ul>
+          <li><span lang="ar">الصفحات التي تفتحها، كأي متصفح.</span><span lang="en">The pages you open, as in any browser.</span></li>
+          <li><span lang="ar">ما تكتبه في شريط العنوان يصل إلى Google لعرض الاقتراحات. يمكنك إيقافه، ولا يحدث في التبويبات الخاصة.</span><span lang="en">What you type in the address bar goes to Google for suggestions. You can turn that off, and private tabs never do it.</span></li>
+          <li><span lang="ar">كلمات بحثك في Zord Engine تصل إلى المصادر التي تظهر أسفل النتائج، دون ملفات الارتباط.</span><span lang="en">What you search in Zord Engine goes to the sources listed under the results, without cookies.</span></li>
+          <li><span lang="ar">تنزيل أسبوعي لقوائم الحجب، وفحص Google للمواقع الخطرة.</span><span lang="en">A weekly download of the block lists, and Google’s check for dangerous sites.</span></li>
+        </ul>
+      </div>
+      <div>
+        <h3><span lang="ar">ما لا يفعله</span><span lang="en">What it doesn’t do</span></h3>
+        <ul>
+          <li><span lang="ar">لا يشغّل إضافات Chrome على أندرويد، ولا يزامن بين الأجهزة.</span><span lang="en">Run Chrome extensions on Android, or sync between devices.</span></li>
+          <li><span lang="ar">لا يشغّل المحتوى المحمي مثل Netflix.</span><span lang="en">Play protected video such as Netflix.</span></li>
+          <li><span lang="ar">لا يحجب بعض إعلانات YouTube التي تأتي من خوادم الفيديو نفسها.</span><span lang="en">Block some YouTube ads, which come from the same servers as the video.</span></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <a href="/"><span lang="ar">My Zord، مكتبة الأنمي والمانجا</span><span lang="en">My Zord, the anime and manga library</span></a>
+  <a href="/zordchat/"><span lang="ar">Zord Chat، المحادثات والمكالمات</span><span lang="en">Zord Chat, messages and calls</span></a>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
