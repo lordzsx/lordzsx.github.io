@@ -1,0 +1,19 @@
+name: Preview
+on: { push: { branches: ['claude/wa-probe'] } }
+permissions: { contents: write }
+jobs:
+  p:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: |
+          export PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1; npm install --global playwright@1.56.1; export NODE_PATH="$(npm root --global)"
+          for d in 2026-12-24 2026-12-30 2027-01-01 2024-10-02; do DRY=1 NOW="${d}T06:00:00Z" node scripts/whatsapp/specials.mjs plan "out/$d" 2>&1 | tee -a out.log; done
+          node scripts/whatsapp/news-cards.mjs out/news 2>&1 | tee -a out.log
+          mkdir -p out; mv out.log out/
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add out; git commit -qm preview; git push -q
