@@ -1,0 +1,226 @@
+[
+  {
+    "slug": "today-2024-10-02",
+    "priority": 5,
+    "hours": 12,
+    "ar": "حلقات الأربعاء الجديدة",
+    "path": "/schedule",
+    "items": [
+      {
+        "tag": "10:00",
+        "title": "Murai In Love, ep 5",
+        "path": "/discover/anime/52080"
+      },
+      {
+        "tag": "12:00",
+        "title": "POKÉTOON (2024), ep 3",
+        "path": "/discover/anime/59944"
+      },
+      {
+        "tag": "16:00",
+        "title": "Acro Trip, ep 1",
+        "path": "/discover/anime/53723"
+      },
+      {
+        "tag": "18:00",
+        "title": "Re:Zero kara Hajimeru Kyuukei Jikan (Break Time) 3rd Season, ep 1",
+        "path": "/discover/anime/60012"
+      },
+      {
+        "tag": "18:00",
+        "title": "The Prince of Tennis II U-17 World Cup Semifinal, ep 1",
+        "path": "/discover/anime/55570"
+      },
+      {
+        "tag": "18:56",
+        "title": "KamiErabi GOD.app Season 2, ep 1",
+        "path": "/discover/anime/56967"
+      },
+      {
+        "tag": "20:00",
+        "title": "True Beauty, ep 9",
+        "path": "/discover/anime/57192"
+      }
+    ],
+    "text": "📺 *Wednesday's new episodes*\n\n*10:00*  Murai In Love, ep 5\n*12:00*  POKÉTOON (2024), ep 3\n*16:00*  Acro Trip, ep 1\n*18:00*  Re:Zero kara Hajimeru Kyuukei Jikan…, ep 1\n*18:00*  The Prince of Tennis II U-17 World…, ep 1\n*18:56*  KamiErabi GOD.app Season 2, ep 1\n*20:00*  True Beauty, ep 9\n\nMecca time.\n\n🔗 https://lordzsx.github.io/schedule",
+    "expires_at": "2024-10-02T18:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_today-2024-10-02.jpg"
+  },
+  {
+    "slug": "season-2024-fall",
+    "priority": 5,
+    "hours": 48,
+    "ar": "مواعيد أنميات خريف 2024",
+    "path": "/seasons",
+    "items": [
+      {
+        "tag": "Sep 27",
+        "title": "Loner Life in Another World",
+        "path": "/discover/anime/57891"
+      },
+      {
+        "tag": "Sep 29",
+        "title": "Uzumaki",
+        "path": "/discover/anime/40333"
+      },
+      {
+        "tag": "Sep 29",
+        "title": "Let This Grieving Soul Retire",
+        "path": "/discover/anime/58172"
+      },
+      {
+        "tag": "Oct 2",
+        "title": "Re:ZERO -Starting Life in Another World- Season 3",
+        "path": "/discover/anime/54857"
+      },
+      {
+        "tag": "Oct 3",
+        "title": "Blue Box",
+        "path": "/discover/anime/57181"
+      },
+      {
+        "tag": "Oct 3",
+        "title": "Is It Wrong To Try To Pick Up Girls in a Dungeon? V",
+        "path": "/discover/anime/57066"
+      },
+      {
+        "tag": "Oct 4",
+        "title": "DAN DA DAN",
+        "path": "/discover/anime/57334"
+      },
+      {
+        "tag": "Oct 5",
+        "title": "BLUE LOCK Season 2",
+        "path": "/discover/anime/54865"
+      },
+      {
+        "tag": "Oct 5",
+        "title": "Orb: On the Movements of the Earth",
+        "path": "/discover/anime/52215"
+      },
+      {
+        "tag": "Oct 5",
+        "title": "BLEACH: Thousand-Year Blood War - The Conflict",
+        "path": "/discover/anime/56784"
+      },
+      {
+        "tag": "Oct 7",
+        "title": "Yakuza Fiancé: Raise wa Tanin ga Ii",
+        "path": "/discover/anime/56964"
+      },
+      {
+        "tag": "Oct 8",
+        "title": "Seirei Gensouki: Spirit Chronicles Season 2",
+        "path": "/discover/anime/50306"
+      },
+      {
+        "tag": "Oct 13",
+        "title": "Shangri-La Frontier Season 2",
+        "path": "/discover/anime/58572"
+      },
+      {
+        "tag": "Oct 13",
+        "title": "DEMON LORD 2099",
+        "path": "/discover/anime/54853"
+      },
+      {
+        "tag": "Oct 14",
+        "title": "Arifureta: From Commonplace to World's Strongest Season 3",
+        "path": "/discover/anime/52995"
+      }
+    ],
+    "text": "🍁 *Fall 2024: when your anime starts*\n\n*Sep 27*  Loner Life in Another World\n*Sep 29*  Uzumaki\n*Sep 29*  Let This Grieving Soul Retire\n*Oct 2*  Re:ZERO -Starting Life in Another World…\n*Oct 3*  Blue Box\n*Oct 3*  Is It Wrong To Try To Pick Up Girls in a…\n*Oct 4*  DAN DA DAN\n*Oct 5*  BLUE LOCK Season 2\n*Oct 5*  Orb: On the Movements of the Earth\n*Oct 5*  BLEACH: Thousand-Year Blood War - The Conflict\n*Oct 7*  Yakuza Fiancé: Raise wa Tanin ga Ii\n*Oct 8*  Seirei Gensouki: Spirit Chronicles Season 2\n*Oct 13*  Shangri-La Frontier Season 2\n*Oct 13*  DEMON LORD 2099\n*Oct 14*  Arifureta: From Commonplace to World's…\n\n🔗 https://lordzsx.github.io/seasons",
+    "expires_at": "2024-10-04T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_season-2024-fall.jpg"
+  },
+  {
+    "slug": "end-101517",
+    "priority": 5,
+    "hours": 48,
+    "ar": "وداعاً Jujutsu Kaisen",
+    "path": "/discover/manga/113138",
+    "text": "💔 *Goodbye, Jujutsu Kaisen*\n\nAfter 6 years and 272 chapters, the manga has reached its end. Thank you for every page.\n\nLeave a ❤️ if it meant something to you.\n\n🔗 https://lordzsx.github.io/discover/manga/113138",
+    "expires_at": "2024-10-04T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-101517.jpg"
+  },
+  {
+    "slug": "end-119276",
+    "priority": 5,
+    "hours": 48,
+    "ar": "وداعاً The Advanced Player of the Tutorial Tower",
+    "path": "/discover/manga/146742",
+    "text": "💔 *Goodbye, The Advanced Player of the Tutorial Tower*\n\nAfter 4 years and 223 chapters, the manhwa has reached its end. Thank you for every page.\n\nLeave a ❤️ if it meant something to you.\n\n🔗 https://lordzsx.github.io/discover/manga/146742",
+    "expires_at": "2024-10-04T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-119276.jpg"
+  },
+  {
+    "slug": "end-174576",
+    "priority": 4,
+    "hours": 36,
+    "ar": "انتهى موسم Wistoria: Wand and Sword",
+    "path": "/discover/anime/58059",
+    "text": "🎬 *That's a wrap: Wistoria: Wand and Sword*\n\nAll 12 episodes are out. How was it?\n\n🔥 Loved it   👍 Good   😴 Not for me\n\n🔗 https://lordzsx.github.io/discover/anime/58059",
+    "expires_at": "2024-10-03T18:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-174576.jpg"
+  },
+  {
+    "slug": "end-171457",
+    "priority": 4,
+    "hours": 36,
+    "ar": "انتهى موسم Makeine: Too Many Losing Heroines!",
+    "path": "/discover/anime/57524",
+    "text": "🎬 *That's a wrap: Makeine: Too Many Losing Heroines!*\n\nAll 12 episodes are out. How was it?\n\n🔥 Loved it   👍 Good   😴 Not for me\n\n🔗 https://lordzsx.github.io/discover/anime/57524",
+    "expires_at": "2024-10-03T18:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-171457.jpg"
+  },
+  {
+    "slug": "end-162896",
+    "priority": 4,
+    "hours": 36,
+    "ar": "انتهى موسم The Elusive Samurai",
+    "path": "/discover/anime/54724",
+    "text": "🎬 *That's a wrap: The Elusive Samurai*\n\nAll 12 episodes are out. How was it?\n\n🔥 Loved it   👍 Good   😴 Not for me\n\n🔗 https://lordzsx.github.io/discover/anime/54724",
+    "expires_at": "2024-10-03T18:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-162896.jpg"
+  },
+  {
+    "slug": "end-167419",
+    "priority": 4,
+    "hours": 36,
+    "ar": "انتهى موسم Why Does Nobody Remember Me in This World?",
+    "path": "/discover/anime/56062",
+    "text": "🎬 *That's a wrap: Why Does Nobody Remember Me in This World?*\n\nAll 12 episodes are out. How was it?\n\n🔥 Loved it   👍 Good   😴 Not for me\n\n🔗 https://lordzsx.github.io/discover/anime/56062",
+    "expires_at": "2024-10-03T18:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_end-167419.jpg"
+  },
+  {
+    "slug": "birthday-105156-5",
+    "priority": 4,
+    "hours": 18,
+    "ar": "5 سنة على انطلاق Cautious Hero: The Hero Is Overpowered but Overly Cautious",
+    "path": "/discover/anime/38659",
+    "text": "🎂 *Cautious Hero: The Hero Is Overpowered but Overly Cautious turns 5 today*\n\nThe anime began on Oct 2, 2019. When did you discover it?\n\n🔗 https://lordzsx.github.io/discover/anime/38659",
+    "expires_at": "2024-10-03T00:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_birthday-105156-5.jpg"
+  },
+  {
+    "slug": "gem-165171",
+    "priority": 2,
+    "hours": 30,
+    "ar": "جوهرة مخفية: Medalist",
+    "path": "/discover/anime/55318",
+    "text": "💎 *Hidden gem: Medalist*\n\nDrama, Psychological, Sports. 13 episodes, rated 83% on AniList, and still not talked about enough.\n\n🔗 https://lordzsx.github.io/discover/anime/55318",
+    "expires_at": "2024-10-03T12:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2024-10-02_gem-165171.jpg"
+  }
+]

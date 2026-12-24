@@ -1,0 +1,242 @@
+[
+  {
+    "slug": "season-2027-winter",
+    "priority": 5,
+    "hours": 48,
+    "ar": "مواعيد أنميات شتاء 2027",
+    "path": "/seasons",
+    "items": [
+      {
+        "tag": "Jan 6",
+        "title": "Sekiro: No Defeat",
+        "path": "/discover/anime/65066"
+      },
+      {
+        "tag": "Jan 6",
+        "title": "Medaka Kuroiwa is Impervious to My Charms Season 2",
+        "path": "/discover/anime/61304"
+      },
+      {
+        "tag": "Jan 7",
+        "title": "SSS-Class Revival Hunter",
+        "path": "/discover/anime/64950"
+      },
+      {
+        "tag": "Jan 8",
+        "title": "The Guy She Was Interested In Wasn't a Guy At All",
+        "path": "/discover/anime/61035"
+      },
+      {
+        "tag": "Jan 8",
+        "title": "Are You a Jirai Girl, Chihara-san?",
+        "path": "/discover/anime/63174"
+      },
+      {
+        "tag": "Jan 9",
+        "title": "One Punch Man Season 3 Part 2",
+        "path": "/discover/anime/63193"
+      },
+      {
+        "tag": "Jan 9",
+        "title": "Hirayasumi",
+        "path": "/discover/anime/62100"
+      },
+      {
+        "tag": "Jan 10",
+        "title": "MASHLE: MAGIC AND MUSCLES The Tri-Magicathlon Divine Visionary Final Exam Arc",
+        "path": "/discover/anime/58934"
+      },
+      {
+        "tag": "Jan 10",
+        "title": "Shangri-La Frontier Season 3",
+        "path": "/discover/anime/61338"
+      },
+      {
+        "tag": "Jan 10",
+        "title": "Though I Am an Inept Villainess Cour 2",
+        "path": "/discover/anime/65032"
+      },
+      {
+        "tag": "Jan 13",
+        "title": "The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season 2",
+        "path": "/discover/anime/56732"
+      },
+      {
+        "tag": "Jan 13",
+        "title": "I Got a Cheat Skill in Another World and Became Unrivaled in the Real World, Too 2nd Season",
+        "path": "/discover/anime/63822"
+      },
+      {
+        "tag": "Jan 14",
+        "title": "Spice and Wolf: MERCHANT MEETS THE WISE WOLF Season 2",
+        "path": "/discover/anime/59928"
+      },
+      {
+        "tag": "Jan 19",
+        "title": "SAKAMOTO DAYS Season 2",
+        "path": "/discover/anime/63139"
+      },
+      {
+        "tag": "Feb 4",
+        "title": "THE ONE PIECE",
+        "path": "/discover/anime/57557"
+      }
+    ],
+    "text": "❄️ *Winter 2027: when your anime starts*\n\n*Jan 6*  Sekiro: No Defeat\n*Jan 6*  Medaka Kuroiwa is Impervious to My Charms…\n*Jan 7*  SSS-Class Revival Hunter\n*Jan 8*  The Guy She Was Interested In Wasn't a Guy…\n*Jan 8*  Are You a Jirai Girl, Chihara-san?\n*Jan 9*  One Punch Man Season 3 Part 2\n*Jan 9*  Hirayasumi\n*Jan 10*  MASHLE: MAGIC AND MUSCLES The…\n*Jan 10*  Shangri-La Frontier Season 3\n*Jan 10*  Though I Am an Inept Villainess Cour 2\n*Jan 13*  The World's Finest Assassin Gets…\n*Jan 13*  I Got a Cheat Skill in Another World and…\n*Jan 14*  Spice and Wolf: MERCHANT MEETS THE WISE WOLF…\n*Jan 19*  SAKAMOTO DAYS Season 2\n*Feb 4*  THE ONE PIECE\n\n🔗 https://lordzsx.github.io/seasons",
+    "expires_at": "2027-01-01T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2026-12-30_season-2027-winter.jpg"
+  },
+  {
+    "slug": "movies-2027",
+    "priority": 5,
+    "hours": 48,
+    "ar": "أفلام الأنمي القادمة في 2027",
+    "path": "/movies",
+    "items": [
+      {
+        "tag": "Jan 1",
+        "title": "Norman the Snowman: Kodomo-tachi no Hitotsuboshi",
+        "path": "/discover/anime/63221"
+      },
+      {
+        "tag": "Jan 15",
+        "title": "Mobile Suit Gundam SEED FREEDOM ZERO",
+        "path": "/discover/anime/60230"
+      },
+      {
+        "tag": "Jan 22",
+        "title": "Aikatsu Stars!: Hoshiboshi no Progress",
+        "path": "/discover/anime/64541"
+      },
+      {
+        "tag": "Jan 29",
+        "title": "Pole Princess!!: Croix du Nord",
+        "path": "/"
+      },
+      {
+        "tag": "Feb 5",
+        "title": "Love Live! Nijigasaki Gakuen School Idol Doukoukai: Kanketsu-hen Saishuushou",
+        "path": "/discover/anime/60160"
+      },
+      {
+        "tag": "Feb 11",
+        "title": "ghost – end of night",
+        "path": "/discover/anime/61813"
+      },
+      {
+        "tag": "Feb 19",
+        "title": "Medalist Movie",
+        "path": "/discover/anime/63326"
+      },
+      {
+        "tag": "Mar 5",
+        "title": "Doraemon: Nobita no Jouki Jikansha",
+        "path": "/discover/anime/64920"
+      },
+      {
+        "tag": "Mar 19",
+        "title": "CHERRY AND VIRGIN",
+        "path": "/discover/anime/48832"
+      },
+      {
+        "tag": "Apr 16",
+        "title": "Detective Conan: The Two Great Detectives",
+        "path": "/discover/anime/65603"
+      },
+      {
+        "tag": "May 21",
+        "title": "GIRLS BAND CRY THE MOVIE",
+        "path": "/discover/anime/62550"
+      },
+      {
+        "tag": "May",
+        "title": "The Eminence in Shadow: Lost Echoes",
+        "path": "/discover/anime/57584"
+      },
+      {
+        "tag": "Jun 4",
+        "title": "Haikyuu!!: VS Chiisana Kyojin",
+        "path": "/discover/anime/58967"
+      },
+      {
+        "tag": "Aug 6",
+        "title": "ONE PIECE FILM: GOD VALLEY",
+        "path": "/discover/anime/64858"
+      }
+    ],
+    "text": "🍿 *Anime movies coming in 2027*\n\n*Jan 1*  Norman the Snowman: Kodomo-tachi no…\n*Jan 15*  Mobile Suit Gundam SEED FREEDOM ZERO\n*Jan 22*  Aikatsu Stars!: Hoshiboshi no Progress\n*Jan 29*  Pole Princess!!: Croix du Nord\n*Feb 5*  Love Live! Nijigasaki Gakuen School Idol…\n*Feb 11*  ghost – end of night\n*Feb 19*  Medalist Movie\n*Mar 5*  Doraemon: Nobita no Jouki Jikansha\n*Mar 19*  CHERRY AND VIRGIN\n*Apr 16*  Detective Conan: The Two Great Detectives\n*May 21*  GIRLS BAND CRY THE MOVIE\n*May*  The Eminence in Shadow: Lost Echoes\n*Jun 4*  Haikyuu!!: VS Chiisana Kyojin\n*Aug 6*  ONE PIECE FILM: GOD VALLEY\n\nDates are for Japan.\n\n🔗 https://lordzsx.github.io/movies",
+    "expires_at": "2027-01-01T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2026-12-30_movies-2027.jpg"
+  },
+  {
+    "slug": "best-2026-fall",
+    "priority": 4,
+    "hours": 48,
+    "ar": "أفضل أنميات خريف 2026",
+    "path": "/seasons",
+    "items": [
+      {
+        "tag": "88%",
+        "title": "Black Clover Season 2",
+        "path": "/discover/anime/61967"
+      },
+      {
+        "tag": "84%",
+        "title": "The Ramparts of Ice Season 2",
+        "path": "/discover/anime/64534"
+      },
+      {
+        "tag": "84%",
+        "title": "Aoashi Season 2",
+        "path": "/discover/anime/61603"
+      },
+      {
+        "tag": "83%",
+        "title": "Blue Box Season 2",
+        "path": "/discover/anime/61323"
+      },
+      {
+        "tag": "82%",
+        "title": "Cyberpunk: Edgerunners 2",
+        "path": "/discover/anime/61990"
+      },
+      {
+        "tag": "82%",
+        "title": "Fool Night",
+        "path": "/discover/anime/64459"
+      },
+      {
+        "tag": "80%",
+        "title": "Overgeared",
+        "path": "/discover/anime/64340"
+      },
+      {
+        "tag": "80%",
+        "title": "Dragon Ball Super: Beerus",
+        "path": "/discover/anime/63367"
+      },
+      {
+        "tag": "79%",
+        "title": "Ranma1/2 (2024) Season 3",
+        "path": "/discover/anime/63801"
+      }
+    ],
+    "text": "🏆 *The best of Fall 2026*\n\n*88%*  Black Clover Season 2\n*84%*  The Ramparts of Ice Season 2\n*84%*  Aoashi Season 2\n*83%*  Blue Box Season 2\n*82%*  Cyberpunk: Edgerunners 2\n*82%*  Fool Night\n*80%*  Overgeared\n*80%*  Dragon Ball Super: Beerus\n*79%*  Ranma1/2 (2024) Season 3\n\nScores by AniList users. What is your number one?",
+    "expires_at": "2027-01-01T06:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2026-12-30_best-2026-fall.jpg"
+  },
+  {
+    "slug": "gem-165171",
+    "priority": 2,
+    "hours": 30,
+    "ar": "جوهرة مخفية: Medalist",
+    "path": "/discover/anime/55318",
+    "text": "💎 *Hidden gem: Medalist*\n\nDrama, Psychological, Sports. 13 episodes, rated 83% on AniList, and still not talked about enough.\n\n🔗 https://lordzsx.github.io/discover/anime/55318",
+    "expires_at": "2026-12-31T12:00:00.000Z",
+    "kind": "special",
+    "image_url": "https://raw.githubusercontent.com/lordzsx/lordzsx.github.io/channel-cards/2026-12-30_gem-165171.jpg"
+  }
+]
