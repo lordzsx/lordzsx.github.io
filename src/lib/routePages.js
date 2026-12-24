@@ -31,6 +31,7 @@ export const pages = {
   Settings: lazyPage(() => import('../pages/Settings')),
   NotificationSettings: lazyPage(() => import('../pages/NotificationSettings')),
   Admin: lazyPage(() => import('../pages/Admin')),
+  TranslateTeam: lazyPage(() => import('../pages/TranslateTeam.jsx')),
   About: lazyPage(() => import('../pages/About')),
 };
 

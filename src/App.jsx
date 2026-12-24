@@ -54,7 +54,7 @@ const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, NovelPage, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
-  NotificationSettings, Admin, About,
+  NotificationSettings, Admin, About, TranslateTeam,
 } = pages;
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -260,6 +260,7 @@ const AuthenticatedApp = () => {
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
+          <Route path="/translate" element={<TranslateTeam />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
