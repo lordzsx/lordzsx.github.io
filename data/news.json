@@ -1,7 +1,23 @@
 {
-  "last_updated": "2026-12-24T18:48:44+03:00",
-  "last_checked": "2026-12-24T18:48:44+03:00",
+  "last_updated": "2026-12-25T01:06:17+03:00",
+  "last_checked": "2026-12-25T01:06:17+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: The Great Ruler 3",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة The Great Ruler 2nd Season بعنوان The Great Ruler 3. الموعد المتوقع: 2026/12. الاستوديو: Motion Magic.",
+      "headline_en": "New season announced: The Great Ruler 3",
+      "summary_en": "A new installment in the The Great Ruler 2nd Season series, The Great Ruler 3, was officially announced. Expected: 2026/12. Studio: Motion Magic.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221557",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221557-sk5YktezG8C2.jpg",
+      "published_at": "2026-12-25T01:05:15+03:00",
+      "work": {
+        "malId": "65517",
+        "type": "anime",
+        "title": "The Great Ruler 3"
+      }
+    },
     {
       "headline": "إطلاق فيديو موسيقي خاص لمانغا Jujutsu Kaisen بأغنية Yoake no Uta",
       "summary": "طرحت مجلة شوئيشا الفيديو الموسيقي الثالث والستين ضمن سلسلة JUMP MV، مستعرضة صفحات من مانغا Jujutsu Kaisen للكاتب غيغي أكوتامي. يرافق الفيديو أغنية Yoake no Uta من أداء المغني jo0ji، والتي تُعد شارة النهاية للجزء الأول من أرك لعبة التصفية.",
@@ -19,6 +35,38 @@
       }
     },
     {
+      "headline": "تفاصيل جديدة وتأكيد طاقم العمل لأنمي Otherworldly Munchkin",
+      "summary": "كشف الموقع الرسمي لأنمي Otherworldly Munchkin عن انضمام أفراد جدد لطاقم التمثيل الصوتي للعمل. ومن المقرر أن يبدأ عرض السلسلة الفنتازية في شهر يناير المقبل مع متابعة الأحداث المشوقة.",
+      "headline_en": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP! Anime Adds 2 New Cast Members",
+      "summary_en": "The official website for the television anime Otherworldly Munchkin announced additional cast members for the fantasy series. The anime is scheduled to premiere in January with exciting dungeon-crawling adventures.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/24/otherworldly-munchkin-lets-speedrun-the-dungeon-with-only-1-hp-anime-new-cast-members",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/d17b65acb7/otherworldly_munchkin_serena_sherwood_header.jpg",
+      "published_at": "2026-12-24T13:13:00+00:00",
+      "work": {
+        "malId": "60253",
+        "type": "anime",
+        "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
+      }
+    },
+    {
+      "headline": "استعراض الأغاني الدعائية في العرض الجديد لأنمي Arcanadea",
+      "summary": "نشر أنمي Arcanadea عرضاً دعائياً رئيسياً جديداً يستعرض شارة البداية بصوت الفنان Sou وشارة النهاية بصوت فريق SILENT SIREN. يترقب عشاق العمل عرضه القريب ضمن خطة البث الحالية.",
+      "headline_en": "ARCANADEA Anime Unveils Main Trailer",
+      "summary_en": "The ARCANADEA anime published a new main trailer previewing the opening theme song performed by Sou and the ending theme song by SILENT SIREN. Fans are eagerly anticipating the upcoming broadcast.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/24/arcanadea-anime-unveils-main-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/a7507d6899/arcanadea_ermeda_header.jpg",
+      "published_at": "2026-12-24T12:27:00+00:00",
+      "work": {
+        "malId": "60549",
+        "type": "anime",
+        "title": "ARCANADEA"
+      }
+    },
+    {
       "headline": "الكشف عن موعد العرض وطاقم العمل لأنمي Ma no Mono-tachi wa Kuwadateru",
       "summary": "أعلن الموقع الرسمي لأنمي الكوميديا الخيالية القادم عن موعد عرضه في أبريل 2027، مع الكشف عن انضمام ثلاثة أعضاء جدد إلى طاقم التمثيل الصوتي وطاقم العمل. يستند الأنمي إلى مانغا الكوميديا والإيتشي للكاتبين تاكوجي كاتو وغاشيغاشي، وقد تم إصدار عرض تشويقي جديد يستعرض أجواء العمل.",
       "headline_en": "Revealing the show date and cast of the anime Ma no Mono-tachi wa Kuwadateru",
@@ -28,6 +76,38 @@
       "source_url": "https://myanimelist.net/news/75089757?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798105136-6d1d61560959c91a1f86c2608b595f04.jpeg",
       "published_at": "2026-12-24T09:39:41+00:00"
+    },
+    {
+      "headline": "الإعلان عن موعد العرض وعرض تشويقي لأنمي The Demons Are Planning Something Good",
+      "summary": "أزاح الحساب الرسمي لأنمي الكوميديا والفنتازيا The Demons Are Planning Something Good الستار عن أول عرض تشويقي. كما تم تأكيد موعد العرض في أبريل 2027 مع انضمام شخصيات جديدة.",
+      "headline_en": "The Demons Are Planning Something Good Anime Reveals April 2027 Broadcast in Teaser Trailer",
+      "summary_en": "The official website for The Demons Are Planning Something Good revealed the fantasy comedy anime's first teaser trailer, confirming an April 2027 broadcast date and three additional cast members.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/24/the-demons-are-planning-something-good-anime-april-2027-broadcast-teaser-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/9366acc1f3/the-demons-are-planning-something-good.jpg",
+      "published_at": "2026-12-24T09:23:00+00:00",
+      "work": {
+        "malId": "61301",
+        "type": "anime",
+        "title": "Ma no Monotachi wa Kuwadateru"
+      }
+    },
+    {
+      "headline": "تأكيد موعد عرض أنمي Fall in Love, You False Angels في أبريل 2027",
+      "summary": "كشف الموقع الرسمي لأنمي الكوميديا الرومانسية المقتبس من مانغا Coco Uzuki عن موعد العرض في أبريل 2027. كما تم الكشف عن رسم بصري احتفالي بمناسبة أعياد الميلاد مع تأكيد البث عبر نتفليكس.",
+      "headline_en": "MAPPA's Fall in Love, You False Angels Anime Confirms April 2027 Netflix Release, Reveals Christmas Visual",
+      "summary_en": "The upcoming TV anime adaptation of Coco Uzuki's romantic comedy manga Fall in Love, You False Angels confirmed an April 2027 premiere and released a new Christmas illustration while streaming on Netflix.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/mappas-fall-in-love-you-false-angels-anime-confirms-april-2027-netflix-release-reveals-christmas-visual/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213131-8Kksqofy66fL.jpg",
+      "published_at": "2026-12-24T05:58:15+00:00",
+      "work": {
+        "malId": "64380",
+        "type": "anime",
+        "title": "Fall in Love, You False Angels"
+      }
     },
     {
       "headline": "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
@@ -317,6 +397,38 @@
         "malId": "63712",
         "type": "anime",
         "title": "So What's Wrong with Getting Reborn as a Goblin?"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن إنتاج موسم ثالث لأنمي A Returner's Magic Should Be Special",
+      "summary": "أُعلن رسمياً عن إنتاج موسم ثالث لأنمي A Returner's Magic Should Be Special فور انتهاء عرض الحلقات الأخيرة من الموسم الثاني. وقد تم نشر فيديو قصير احتفالاً بهذا الإعلان ليبهج متابعي العمل.",
+      "headline_en": "A Returner's Magic Should Be Special Season 3 Anime Announced",
+      "summary_en": "A third season has been officially announced for the A Returner's Magic Should Be Special anime adaptation following the conclusion of its second season. A short commemorative video was also published to celebrate the news.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/23/a-returners-magic-should-be-special-season-3-anime-announced",
+      "image_url": "https://a.storyblok.com/f/178900/1200x675/5bfd8423a9/a_returners_magic_should_be_special_season3_announcement_header.jpg",
+      "published_at": "2026-12-23T17:00:00+00:00",
+      "work": {
+        "malId": "54852",
+        "type": "anime",
+        "title": "A Returner's Magic Should Be Special"
+      }
+    },
+    {
+      "headline": "الإعلان الرسمي عن إنتاج موسم ثالث لأنمي Reincarnated as a Sword",
+      "summary": "شهدت نهاية الموسم الثاني من أنمي Reincarnated as a Sword الإعلان رسمياً عن بدء العمل على موسم ثالث جديد. وتم الكشف عن رسم بصري احتفالي وفيديو ترويجي يظهر فيه الشخصيات الرئيسية برفقة شخصية غامضة.",
+      "headline_en": "Reincarnated as a Sword Season 3 Anime Announced",
+      "summary_en": "The Reincarnated as a Sword anime concluded its second season and announced a third season is in production. A new visual and announcement video were released featuring Fran and Teacher alongside a mysterious figure.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/23/reincarnated-as-a-sword-season-3-anime-announced",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/df27ba8be9/reincarnated_as_a_sword_season3_announcement_art.jpg",
+      "published_at": "2026-12-23T16:37:00+00:00",
+      "work": {
+        "malId": "49891",
+        "type": "anime",
+        "title": "Reincarnated as a Sword"
       }
     },
     {
