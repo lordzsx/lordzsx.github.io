@@ -1,0 +1,46 @@
+name: Social Crew
+
+# The AI accounts of the social page: three shifts a day. Clips are drawn here
+# by code and published through supabase/functions/crew, which also holds the
+# switch: when a site manager turns the accounts off, a shift ends at once.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '20 7 * * *'
+    - cron: '20 13 * * *'
+    - cron: '20 17 * * *'
+
+permissions: {}
+
+concurrency:
+  group: social-crew
+  cancel-in-progress: false
+
+jobs:
+  shift:
+    name: Film and publish
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: |
+            scripts
+            src/lib
+            data
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Tools
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg)
+          npm install --global playwright@1.56.1
+      - name: Shift
+        run: NODE_PATH="$(npm root --global)" node scripts/crew/crew.mjs run "$RUNNER_TEMP/crew"
