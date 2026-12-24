@@ -98,7 +98,7 @@ function brief() {
     parts.push(`What was published most recently (may already cover the request):\n${latest}`);
   } catch { /* the file moved: the agent can still look for itself */ }
   if (others.length) parts.push(`Other specialists are working on these at the same time. Do not do their part:\n${others.map((o) => `- ${o.agent}: ${o.title}`).join('\n')}`);
-  if (job.progress) parts.push(`An earlier try of yours was interrupted by the AI limit. ${job.patch ? 'Its edits are already in the files. ' : ''}Continue from it instead of starting over:\n${job.progress}`);
+  if (job.progress) parts.push(`An earlier try of yours was interrupted by the AI limit. ${job.patch ? 'Its edits are already in the files but NOT published: call finish when they are complete. ' : ''}Continue from it instead of starting over:\n${job.progress}`);
   if (job.feedback) parts.push(`Your previous attempt did not pass. ${job.patch ? 'Its edits are already applied to the files, so continue from them. ' : ''}What went wrong:\n${job.feedback}`);
   return parts.join('\n\n');
 }
@@ -222,6 +222,11 @@ try {
     const contents = [{ role: 'user', parts: [{ text: brief() }, ...await sentFiles()] }];
     for (let round = 0; ; round += 1) {
       const result = await write(contents);
+      // After an interruption the files hold this job's own edits, which are easily taken for the live site.
+      if (result.name === 'no_change' && round === 0 && diffNow()) {
+        contents.push({ role: 'user', parts: [{ text: 'The files hold edits of yours that are NOT published yet. If they do what was asked, call finish so they go live. Call no_change again only if they should be thrown away.' }] });
+        continue;
+      }
       if (result.name === 'no_change') { reset(); await end('answered', { summary: String(result.args?.reason_ar || '').slice(0, 2000) }); }
       const patch = diffNow();
       const check = inspect(patch, { strict: job.strict, knownHosts: known });
