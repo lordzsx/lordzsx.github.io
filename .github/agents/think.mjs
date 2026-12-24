@@ -86,7 +86,7 @@ function brief() {
 
 async function write(contents) {
   const tools = makeTools(root);
-  const deadline = Date.now() + 14 * 60_000;
+  const deadline = Date.now() + 18 * 60_000;
   for (let step = 0; step < 70; step += 1) {
     if (Date.now() > deadline) throw new Error('took_too_long');
     const reply = await generate({ system: SYSTEM, contents, tools: DECLARATIONS });

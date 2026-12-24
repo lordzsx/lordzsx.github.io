@@ -174,23 +174,26 @@ async function leadTool(name: string, args: any, ctx: any) {
   return { error: "unknown_tool" };
 }
 
-async function gemini(key: string, contents: any[]) {
+async function gemini(key: string, contents: any[], run: { model: number; deadline: number }) {
   let last = "";
-  for (const model of MODELS) {
+  for (; run.model < MODELS.length; run.model++) {
+    const left = run.deadline - Date.now();
+    if (left < 3000) throw new Error("too_long");
     try {
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-        method: "POST", signal: AbortSignal.timeout(50_000),
+      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS[run.model]}:generateContent`, {
+        method: "POST", signal: AbortSignal.timeout(Math.min(35_000, left)),
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: LEAD }] }, contents, tools: TOOLS, generationConfig: { maxOutputTokens: 8000 } }),
       });
       if (r.ok) {
         const c = (await r.json())?.candidates?.[0]?.content;
         if (c?.parts?.length) return c;
-        last = "empty"; continue;
-      }
-      last = `http_${r.status}`;
-      console.warn("gemini", model, r.status);
+        last = "empty";
+      } else last = `http_${r.status}`;
     } catch { last = "timeout"; }
+    console.warn("gemini", MODELS[run.model], last);
+    // The next model cannot read this one's thought signatures: Google's placeholder stands in.
+    for (const c of contents) for (const p of c.parts) if (p.thoughtSignature) p.thoughtSignature = "skip_thought_signature_validator";
   }
   throw new Error(last || "model_error");
 }
@@ -212,9 +215,9 @@ async function chat(user: any, text: string) {
   const key = Deno.env.get("GEMINI_API_KEY") || await secret("gemini_api_key");
   if (!key) return json({ error: "not_configured" }, 503);
   try {
-    const deadline = Date.now() + 110_000;
-    for (let step = 0; step < 8 && Date.now() < deadline; step++) {
-      const c = await gemini(key, contents);
+    const run = { model: 0, deadline: Date.now() + 120_000 };
+    for (let step = 0; step < 8; step++) {
+      const c = await gemini(key, contents, run);
       contents.push({ role: "model", parts: c.parts });
       const calls = c.parts.filter((p: any) => p.functionCall).map((p: any) => p.functionCall);
       if (!calls.length) {

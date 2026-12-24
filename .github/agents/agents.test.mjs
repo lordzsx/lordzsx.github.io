@@ -99,3 +99,24 @@ test('small helpers', () => {
   assert.ok(isSafeRepoPath('src/pages/News.jsx') && !isSafeRepoPath('src/../.env') && !isSafeRepoPath('package.json'));
   assert.equal(clean('a\n\u202eb  c', 3), 'a b');
 });
+
+test('a busy model is replaced and foreign signatures are swapped', async () => {
+  const { generate } = await import('./gemini.mjs');
+  const real = globalThis.fetch;
+  const seen = [];
+  globalThis.fetch = async (url, init) => {
+    seen.push([url.match(/models\/([^:]+)/)[1], JSON.parse(init.body)]);
+    if (seen.length > 1 && seen.length < 5) return new Response('busy', { status: 503 });
+    return Response.json({ candidates: [{ content: { parts: [{ functionCall: { name: 'x' }, thoughtSignature: 'sig' }] } }] });
+  };
+  try {
+    const pause = async () => {};
+    const first = await generate({ system: 's', contents: [{ role: 'user', parts: [{ text: 'a' }] }], pause });
+    const contents = [{ role: 'model', parts: first.parts }];
+    await generate({ system: 's', contents, pause });
+    assert.equal(seen.length, 5);
+    assert.equal(seen[1][1].contents[0].parts[0].thoughtSignature, 'sig');
+    assert.notEqual(seen[4][0], seen[1][0]);
+    assert.equal(seen[4][1].contents[0].parts[0].thoughtSignature, 'skip_thought_signature_validator');
+  } finally { globalThis.fetch = real; }
+});
