@@ -22,18 +22,8 @@
     <link rel="dns-prefetch" href="https://cdn.myanimelist.net" />
     <link rel="dns-prefetch" href="https://s4.anilist.co" />
     <script>
-      // The social network's own site lives in a folder: its deeper addresses
-      // and a finished Google sign-in both arrive here first.
-      (function () {
-        var base = '/zordchat/', l = location;
-        if (l.pathname.indexOf(base) === 0) { l.replace(base + '?goto=' + encodeURIComponent('/' + l.pathname.slice(base.length) + l.search + l.hash)); return; }
-        if (l.pathname !== '/' || !/[?&#](code|access_token|error)=/.test(l.search + l.hash)) return;
-        try {
-          var back = JSON.parse(localStorage.getItem('zord_return_to') || 'null');
-          localStorage.removeItem('zord_return_to');
-          if (back && back.to === base && Date.now() - back.at < 9e5) l.replace(base + l.search + l.hash);
-        } catch (e) { /* stays in My Zord */ }
-      })();
+      // Zord Chat used to live in /zordchat/; its links still arrive here.
+      if (/^\/zordchat(\/|$)/.test(location.pathname)) location.replace('https://zord-chat.github.io/' + location.pathname.slice(10) + location.search + location.hash);
     </script>
     <title>My Zord</title>
     <meta name="description" content="My Zord — تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
@@ -43,10 +33,8 @@
     <meta property="og:description" content="تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
     <meta property="og:url" content="https://lordzsx.github.io/" />
     <meta property="og:image" content="https://lordzsx.github.io/icon-512-v3.png" />
-    <script type="module" crossorigin src="/assets/index-2A9m7JU0.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/type-Ca-jFubw.js">
-    <link rel="stylesheet" crossorigin href="/assets/type-D7l2dlcR.css">
-    <link rel="stylesheet" crossorigin href="/assets/index-BnwewkOS.css">
+    <script type="module" crossorigin src="/assets/index.source-B1rqHiT2.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-QA4PQpFl.css">
   </head>
   <body style="background:#000000;margin:0">
     <div id="root"></div>

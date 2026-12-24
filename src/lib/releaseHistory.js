@@ -11,6 +11,42 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.43.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'مكالمات التواصل تظهر وترن مثل اتصال الهاتف، ووسوم ونقاشات وترتيب للأكثر تفاعلًا، وريلز يبدأ بصوته.',
+      en: 'Social calls look and ring like a phone call, with tags, talks, top posts, and reels that start with sound.',
+    },
+    features: {
+      ar: [
+        'المكالمة الواردة تظهر أعلى الشاشة بزري «رد» و«رفض»، ويرن جهازك والموقع مغلق إن فعّلت الإشعارات.',
+        'أثناء المكالمة: مشاركة الشاشة من الكمبيوتر، وتبديل الصورتين، ونافذة عائمة، وتفاعلات تطير على الشاشتين.',
+        'الوسوم في المنشورات، وتبويب «الأكثر تفاعلًا»، ونقاشات لكل أنمي ومانجا وفيلم مع إخفاء الحرق.',
+        'التفاعل على الرسائل، وتعديلها خلال ساعة، والسحب للرد.',
+      ],
+      en: [
+        'An incoming call appears at the top with Answer and Decline, and your device rings while the site is closed if notifications are on.',
+        'In a call: share a computer screen, swap the pictures, a floating window, and reactions that fly on both screens.',
+        'Tags in posts, a "Top" tab, and talks for each anime, manga and film with hidden spoilers.',
+        'React to messages, edit them within an hour, and swipe to reply.',
+      ],
+    },
+    improvements: {
+      ar: [
+        'الريلز يبدأ بصوته، وإن منعه المتصفح تكفي لمسة واحدة.',
+        'المكالمة تعيد الوصل وحدها عند تبدل الشبكة، وتقدّم الصوت على الصورة إن ضعفت.',
+        'Zord Chat صار موقعًا وتطبيقًا مستقلًا بنفس شكل قسم التواصل ونفس حسابك ومحادثاتك.',
+      ],
+      en: [
+        'Reels start with sound; if the browser blocks it, one touch is enough.',
+        'A call reconnects by itself when the network changes, and puts voice before picture on a weak one.',
+        'Zord Chat is now its own site and app, with the same look as the Social section and the same account and chats.',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.42.0',
     date: '2026-12-24',
     status: 'published',
