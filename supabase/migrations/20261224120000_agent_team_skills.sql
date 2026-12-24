@@ -168,3 +168,4 @@ update public.agent_skills set agents = '["frontend-agent"]' where name = 'desig
 update public.agent_skills set triggers = triggers - 'قسم' - 'رابط' - 'صفحة' - 'page' - 'section' - 'menu' || '["اضف قسم","انشئ صفحة","add a page","new section"]' where name = 'new-page' and origin = 'builtin';
 update public.agent_skills set triggers = triggers - 'نص' - 'text' - 'كلمة' || '["النص","النصوص","صياغة"]' where name = 'translate-texts' and origin = 'builtin';
 update public.agent_skills set triggers = triggers - 'تعليق' - 'تحميل' - 'loading' || '["ثقيل","يعلق","بطء"]' where name = 'performance' and origin = 'builtin';
+update public.agent_skills set triggers = triggers - 'effect' || '["animate"]' where name = 'motion' and origin = 'builtin';
