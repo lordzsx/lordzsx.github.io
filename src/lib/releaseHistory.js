@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.38.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'صفحة جديدة لفريق الترجمة: يترجم نصك ويراجعه ويعطي كل سطر درجة.',
+      en: 'A new translation team page: it translates your text, reviews it and scores every line.',
+    },
+    features: {
+      ar: [
+        'الصق الحوار أو أضف صورة صفحة أو ملف SRT، واختر العربية أو الإنجليزية.',
+        'مراجع مستقل يقيّم كل سطر من 100، وما يقل عن 90 تُعاد صياغته أو يُعلَّم لك.',
+        'قاموس لكل عمل يحفظ الأسماء والمصطلحات على جهازك.',
+      ],
+      en: [
+        'Paste dialogue, add a page image or an SRT file, and choose Arabic or English.',
+        'An independent reviewer scores every line out of 100. Lines under 90 are rewritten or marked for you.',
+        'Each work keeps its own glossary of names and terms on your device.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
     version: '2.37.0',
     date: '2026-12-24',
     status: 'published',
