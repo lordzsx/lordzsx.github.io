@@ -6,7 +6,8 @@
  *   { slug, priority, hours, text, card, ar, path, items? }
  * The slug is what keeps a post from going out twice, and `card` is drawn by
  * card.html.mjs. `ar`, `path` and `items` are for the site's news page: the
- * Arabic headline, where the post leads, and the list in full.
+ * Arabic headline, where the post leads, and the list in full. The AI accounts
+ * of the social page (scripts/crew) use the same rules for what may be shown.
  */
 import { BLOCKED_KEYWORDS } from '../../src/lib/contentRules.js';
 import { clean, join, shorten } from '../../src/lib/whatsappFormat.js';
@@ -28,15 +29,15 @@ export function riyadhDay(now) {
   const [y, m, day] = [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()];
   return { y, m, d: day, week: d.getUTCDay(), key: d.toISOString().slice(0, 10), start: Date.UTC(y, m - 1, day) - RIYADH };
 }
-const fuzzy = (ms) => Number(new Date(ms + RIYADH).toISOString().slice(0, 10).replaceAll('-', ''));
+export const fuzzy = (ms) => Number(new Date(ms + RIYADH).toISOString().slice(0, 10).replaceAll('-', ''));
 const seasonOf = (y, m) => ({ ...SEASONS[Math.floor((m - 1) / 3)], year: y });
 const dateOf = ({ year, month, day }) => (month ? `${MONTHS[month - 1]}${day ? ` ${day}` : ''}` : `${year}`);
 const order = (s) => s.year * 10000 + (s.month || 13) * 100 + (s.day || 32);
-const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+export const DAYS_AR = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 const clock = (seconds) => new Date(seconds * 1000 + RIYADH).toISOString().slice(11, 16);
 
-const titleOf = (m) => clean(m.title?.english || m.title?.romaji);
-const pathOf = (m) => (m.idMal ? `/discover/${m.type.toLowerCase()}/${m.idMal}` : '/');
+export const titleOf = (m) => clean(m.title?.english || m.title?.romaji);
+export const pathOf = (m) => (m.idMal ? `/discover/${m.type.toLowerCase()}/${m.idMal}` : '/');
 const pageOf = (m) => `${SITE}${pathOf(m)}`;
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 /** Names it by its own kind: a manhwa's readers do not call it a manga. */
@@ -45,14 +46,14 @@ const kindOf = (m) => (m.type === 'ANIME' ? 'anime' : { KR: 'manhwa', CN: 'manhu
 const FIELDS = `id idMal type format status episodes chapters popularity averageScore genres tags{ name rank } countryOfOrigin
   title{ romaji english } coverImage{ extraLarge } startDate{ year month day } endDate{ year month day }
   relations{ edges{ relationType node{ type format status } } }`;
-const LIST = (args) => `query($page:Int=1){ Page(page:$page, perPage:50){ media(isAdult:false, ${args}){ ${FIELDS} } } }`;
+export const LIST = (args) => `query($page:Int=1){ Page(page:$page, perPage:50){ media(isAdult:false, ${args}){ ${FIELDS} } } }`;
 // The site hides these (src/lib/contentRules.js), so the channels do too. Rank
 // is how much of the work the tag describes, in percent.
 const HIDDEN_TAGS = ["Boys' Love", "Girls' Love", 'Yaoi', 'Yuri'];
-const usable = (m) => m?.coverImage?.extraLarge && titleOf(m) && !m.genres?.includes('Ecchi')
+export const usable = (m) => m?.coverImage?.extraLarge && titleOf(m) && !m.genres?.includes('Ecchi')
   && !m.tags?.some((t) => HIDDEN_TAGS.includes(t.name) && t.rank >= 60) && !BLOCKED_KEYWORDS.some((word) => titleOf(m).toLowerCase().includes(word));
 const list = async (ask, args) => ((await ask(LIST(args)))?.Page?.media || []).filter(usable);
-const isSequel = (m) => (m.relations?.edges || []).some((e) => e.relationType === 'PREQUEL' || e.relationType === 'PARENT');
+export const isSequel = (m) => (m.relations?.edges || []).some((e) => e.relationType === 'PREQUEL' || e.relationType === 'PARENT');
 
 // ── lists ──
 const cell = (m, tag) => ({ image: m.coverImage.extraLarge, title: titleOf(m), tag });

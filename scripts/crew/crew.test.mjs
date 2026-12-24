@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildPlan, count, firstSentence, news, quiz, slotOf } from './plan.js';
+import { MEMBERS } from './members.js';
+import { TYPES, clipHtml } from './clips.mjs';
+import { compose } from './music.mjs';
+import * as words from '../../supabase/functions/crew/words.js';
+
+const NOW = Date.parse('2026-12-24T07:20:00Z');
+const media = (i) => ({ id: i, idMal: i + 1000, type: 'ANIME', format: 'TV', episodes: 12 + i, popularity: 100000 - i, averageScore: 80 + (i % 5), genres: ['Action', 'Drama'], tags: [], countryOfOrigin: 'JP', title: { english: `Work ${i}` }, coverImage: { extraLarge: `https://s4.anilist.co/${i}.jpg` }, startDate: { year: 2010, month: 12, day: 24 }, endDate: {}, relations: { edges: [] } });
+const ask = async (q) => (q.includes('airingSchedules')
+  ? { Page: { pageInfo: {}, airingSchedules: [1, 2, 3, 4].map((i) => ({ episode: i, airingAt: NOW / 1000 + i * 600, media: media(i) })) } }
+  : { Page: { media: Array.from({ length: 20 }, (_, i) => media(i + 1)) } });
+const article = (x) => ({ headline: 'خبر عن أنمي', summary: 'ملخص الخبر. وجملة ثانية.', category: 'أنمي', source_name: 'AniList', source_url: 'https://a/1', image_url: 'https://cdn.example/1.jpg', published_at: '2026-12-24T01:00:00Z', ...x });
+
+test('each shift plans two clips and a discussion, all by known members', async () => {
+  for (const slot of ['morning', 'afternoon', 'evening']) {
+    const ideas = await buildPlan({ ask, now: NOW, slot, articles: [article()] });
+    assert.equal(ideas.filter((x) => x.kind === 'reel').length, 2, slot);
+    assert.equal(ideas.filter((x) => x.kind === 'post').length, 1, slot);
+    for (const x of ideas) { assert.ok(MEMBERS[x.member]); assert.match(x.slug, /^[\w-]{3,80}$/); assert.ok(x.body.length <= 260); }
+  }
+  assert.equal(slotOf(NOW), 'morning');
+});
+test('what already went out is not planned again', async () => {
+  const first = await buildPlan({ ask, now: NOW, slot: 'afternoon', articles: [article()] });
+  const again = await buildPlan({ ask, now: NOW, slot: 'afternoon', articles: [article()], seen: async (s) => s.filter((x) => first.some((f) => f.slug === x)), warn() {} });
+  assert.ok(!again.some((x) => first.some((f) => f.slug === x.slug)));
+});
+test('news: adult works, novels and old items stay out, and foreign photos are not shown', () => {
+  const list = [article(), article({ source_url: 'https://a/2', summary_en: 'an ecchi manga' }), article({ source_url: 'https://a/3', headline: 'رواية جديدة' }), article({ source_url: 'https://a/4', published_at: '2026-12-01T00:00:00Z' })];
+  const got = news(list, NOW);
+  assert.equal(got.length, 1);
+  assert.equal(got[0].clip.image, null);
+});
+test('a quiz never tells its answer', async () => {
+  const [x] = await quiz(ask, { y: 2026, m: 12, d: 24 }, () => 0.3);
+  assert.ok(!JSON.stringify([x.body, x.facts, x.tags]).includes(x.clip.title));
+  assert.equal(x.work, undefined);
+});
+test('text helpers', () => {
+  assert.equal(count(3, ['a', 'b', 'سنوات', 'سنة']), '3 سنوات');
+  assert.equal(count(11, ['a', 'b', 'سنوات', 'سنة']), '11 سنة');
+  assert.equal(firstSentence('جملة أولى. جملة ثانية.'), 'جملة أولى.');
+  assert.ok(firstSentence('كلمة '.repeat(80)).length <= 151);
+});
+test('every format says it is AI and escapes what it is given', () => {
+  const image = 'data:,';
+  const x = '<b onload=1>';
+  const samples = { news: { title: x, text: x, category: x, source: x, image }, today: { title: x, line: x, rows: [{ time: '10:00', title: x, episode: 1, image }] }, countdown: { days: 3, unit: x, title: x, date: x, image }, top: { title: x, line: x, items: [{ rank: 1, title: x, score: 1, image }] }, quiz: { clues: [x], title: x, image }, versus: { sides: [{ title: x, image, line: x }, { title: x, image, line: x }] }, birthday: { from: 1, to: 2, years: x, kind: 'أنمي', title: x, date: x, image }, gem: { title: x, image, rows: [[x, x]] } };
+  for (const type of TYPES) {
+    const { html, seconds } = clipHtml({ type, ...samples[type] }, 'nabd', 's');
+    assert.ok(!html.includes(x), type); assert.ok(html.includes('ذكاء اصطناعي')); assert.ok(seconds < 90);
+  }
+});
+test('music is the same for one seed, and as long as the clip', () => {
+  const a = compose('drive', 2, [0.5], 'x');
+  assert.ok(a.equals(compose('drive', 2, [0.5], 'x')));
+  assert.ok(!a.equals(compose('drive', 2, [0.5], 'y')));
+  assert.equal(a.length, 44 + 2 * 44100 * 2);
+});
+test('captions: a bad answer falls back to the plain one', () => {
+  const ideas = [{ slug: 'a', key: 'nabd', body: 'الأصل' }, { slug: 'b', key: 'majlis', body: 'سؤال', talk: true }];
+  const bad = words.applyCaptions(ideas, [{ n: 0, body: 'زوروا https://x.com', reply_key: 'laghz', reply: 'رد' }, { n: 1, body: 'سؤال جديد؟', reply_key: 'laghz', reply: 'زاوية أخرى' }]);
+  assert.equal(bad[0].body, 'الأصل'); assert.deepEqual(bad[0].comments, []);
+  assert.equal(bad[1].body, 'سؤال جديد؟'); assert.deepEqual(bad[1].comments, [{ key: 'laghz', body: 'زاوية أخرى' }]);
+  assert.deepEqual(words.applyCaptions(ideas, null).map((x) => x.body), ['الأصل', 'سؤال']);
+});
+test('an account never claims to be a person', () => {
+  for (const s of ['شاهدته ثلاث مرات', 'أنا إنسان مثلك', 'من ذكريات طفولتي']) assert.equal(words.clean(s, 200), '', s);
+  assert.ok(words.clean('هل شاهدته من قبل؟', 200));
+  assert.equal(words.clean('hello', 200), '');
+});
+test('members and their descriptions match', () => assert.deepEqual(Object.keys(words.MEMBERS), Object.keys(MEMBERS)));
