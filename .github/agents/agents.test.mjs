@@ -90,6 +90,7 @@ test('job outcomes', () => {
   assert.equal(finishPatch({ ...job, attempts: 3 }, { outcome: 'failed', error: 'e' }).row.status, 'failed');
   assert.equal(finishPatch(job, { outcome: 'failed', error: 'e', retry: false }).row.status, 'failed');
   assert.equal(finishPatch(job, { outcome: 'quota' }).row.attempts, 0);
+  assert.equal(finishPatch(job, { outcome: 'busy' }).row.error, 'ai_busy');
   assert.equal(finishPatch({ ...job, created_at: '2026-01-01' }, { outcome: 'quota' }).row.status, 'failed');
   assert.equal(finishPatch(job, { outcome: 'nope' }), null);
 });

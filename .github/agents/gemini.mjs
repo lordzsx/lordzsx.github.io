@@ -49,9 +49,9 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
         last = `empty_${candidate?.finishReason || 'reply'}`;
       } else {
         last = `http_${response.status}`;
-        const detail = (await response.text()).slice(0, 300).replace(/\s+/g, ' ');
-        if (response.status === 429) { quota = true; delay = 35_000; }
-        else if (response.status < 500) { giveUp = true; last += ` ${detail}`; } // another try cannot help
+        const detail = (await response.text()).slice(0, 4000).replace(/\s+/g, ' ');
+        if (response.status === 429) { quota = true; delay = 35_000; last += ` ${/"quotaId":\s*"([^"]+)"/.exec(detail)?.[1] || ''}`; }
+        else if (response.status < 500) { giveUp = true; last += ` ${detail.slice(0, 300)}`; } // another try cannot help
       }
     } catch (e) { last = e?.name === 'TimeoutError' ? 'timeout' : 'network'; }
     console.log(`model ${model}: ${last} after ${Math.round((Date.now() - started) / 1000)}s`);

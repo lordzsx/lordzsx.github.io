@@ -180,5 +180,6 @@ try {
 } catch (e) {
   console.log(`stopped: ${e instanceof QuotaError ? 'ai quota' : e.message.split('\n')[0].slice(0, 200)}`);
   if (e instanceof QuotaError) await end('quota');
+  if (/^model_unavailable:(http_5|timeout|network)/.test(e.message)) await end('busy');
   await end('failed', { error: e.message.split('\n')[0].slice(0, 200) });
 }

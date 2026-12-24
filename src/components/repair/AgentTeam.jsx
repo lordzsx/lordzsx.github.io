@@ -33,6 +33,7 @@ const FLAG = {
 };
 const ERROR = {
   ai_quota: { ar: 'انتهى حد الذكاء الاصطناعي المجاني. يعيد المحاولة تلقائيًا بعد ساعة.', en: 'The free AI limit ran out. It retries by itself in an hour.' },
+  ai_busy: { ar: 'خوادم الذكاء الاصطناعي مزدحمة الآن. يعيد المحاولة تلقائيًا بعد دقائق.', en: 'The AI servers are busy. It retries by itself in a few minutes.' },
   site_changed: { ar: 'تغيّر الموقع أثناء العمل، فيعيد الفريق المحاولة على النسخة الجديدة.', en: 'The site changed meanwhile, so the team is redoing it on the new version.' },
   site_changed_since_review: { ar: 'تغيّر الموقع بعد كتابة هذا التعديل، فلم يعد ينطبق. اطلبه من جديد.', en: 'The site changed after this was written, so it no longer applies. Ask for it again.' },
   later_changes_conflict: { ar: 'توجد تعديلات أحدث على الأسطر نفسها، فلا يمكن التراجع تلقائيًا.', en: 'Newer changes touch the same lines, so it cannot be undone automatically.' },

@@ -58,11 +58,12 @@ export function finishPatch(job, body, now = Date.now()) {
       return { row: { ...done, finished_at: null, status: 'review', summary }, message: `جاهز وينتظر موافقتك قبل النشر: ${job.title}${summary ? `\n${summary}` : ''}` };
     case 'answered':
       return { row: { ...done, status: 'answered', summary }, message: `${job.title}\n${summary || 'لا يحتاج إلى تغيير في ملفات الموقع.'}` };
+    case 'busy': // Google's models are overloaded
     case 'quota': // the free AI limit: wait, and do not count it as a failed try
       if (now - new Date(job.created_at).getTime() > 2 * 86_400_000) {
-        return { row: { ...done, status: 'failed', error: 'ai_quota' }, message: `توقفت المهمة لأن حد الذكاء الاصطناعي المجاني لم يتوفر ليومين: ${job.title}` };
+        return { row: { ...done, status: 'failed', error: 'ai_quota' }, message: `توقفت المهمة لأن خدمة الذكاء الاصطناعي المجانية لم تتوفر ليومين: ${job.title}` };
       }
-      return again('ai_quota', job.feedback, 60, Math.max(0, job.attempts - 1));
+      return again(body.outcome === 'busy' ? 'ai_busy' : 'ai_quota', job.feedback, body.outcome === 'busy' ? 10 : 60, Math.max(0, job.attempts - 1));
     case 'stale': // someone else published meanwhile
       return again('site_changed', job.feedback, 0, Math.max(0, job.attempts - 1));
     case 'failed': {
