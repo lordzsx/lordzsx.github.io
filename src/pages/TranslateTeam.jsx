@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, ChevronDown, Copy, Download, FileText, ImagePlus, Languages, Plus, Square, Trash2, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { supabase } from '@/api/base44Client';
+import { enterToSend } from '@/lib/enterToSend';
 import { copyText } from '@/lib/clipboard';
 import { scopedMigrate } from '@/lib/accountScope';
 import { toast } from '@/components/ui/use-toast';
@@ -179,13 +180,6 @@ export default function TranslateTeam() {
   };
   const stop = () => { job.current += 1; setRun(null); };
 
-  // Enter sends and Shift+Enter breaks the line; a phone keyboard has no Shift+Enter.
-  const onKeyDown = (e) => {
-    if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing || !window.matchMedia('(pointer: fine)').matches) return;
-    e.preventDefault();
-    start();
-  };
-
   const copy = async () => {
     await copyText(result.lines.map((l) => l.text).join('\n'));
     toast({ title: t('team.copied') });
@@ -225,7 +219,7 @@ export default function TranslateTeam() {
             <button type="button" aria-label={t('team.remove')} onClick={() => setSubs(null)} className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground"><X size={18} /></button>
           </div>
         ) : (
-          <textarea dir="auto" rows={6} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={onKeyDown} aria-label={t('team.text')} placeholder={t('team.text')} className={`${FIELD} resize-y py-3 leading-7`} />
+          <textarea dir="auto" rows={6} value={text} onChange={(e) => setText(e.target.value)} onKeyDown={enterToSend(start)} enterKeyHint="send" aria-label={t('team.text')} placeholder={t('team.text')} className={`${FIELD} resize-y py-3 leading-7`} />
         )}
         {!image && !subs && (
           <div className="flex flex-wrap gap-2">
