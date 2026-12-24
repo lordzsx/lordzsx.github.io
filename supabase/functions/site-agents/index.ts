@@ -31,7 +31,9 @@ const SRK = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const REPO = "lordzsx/lordzsx.github.io";
 const WORKFLOW = "site-agents.yml";
 const AUDIENCE = "my-zord-site-agents";
-const MODELS = ["gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite"];
+// Not the models Nova, the translators or the repair workflow lead with: free
+// quotas are per model, about 20 requests a day for Flash. Gemma has far more.
+const MODELS = ["gemini-3.7-flash", "gemini-3-flash-preview", "gemma-4-31b-it"];
 const MAX_BODY = 300 * 1024;
 
 const db = (path: string, init: RequestInit = {}) =>
@@ -181,7 +183,7 @@ async function gemini(key: string, contents: any[], run: { model: number; deadli
     if (left < 3000) throw new Error("too_long");
     try {
       const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODELS[run.model]}:generateContent`, {
-        method: "POST", signal: AbortSignal.timeout(Math.min(35_000, left)),
+        method: "POST", signal: AbortSignal.timeout(Math.min(run.model < 2 ? 30_000 : 60_000, left)),
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({ systemInstruction: { parts: [{ text: LEAD }] }, contents, tools: TOOLS, generationConfig: { maxOutputTokens: 8000 } }),
       });
@@ -192,8 +194,9 @@ async function gemini(key: string, contents: any[], run: { model: number; deadli
       } else last = `http_${r.status}`;
     } catch { last = "timeout"; }
     console.warn("gemini", MODELS[run.model], last);
-    // The next model cannot read this one's thought signatures: Google's placeholder stands in.
-    for (const c of contents) for (const p of c.parts) if (p.thoughtSignature) p.thoughtSignature = "skip_thought_signature_validator";
+    // The next model cannot read this one's thought signatures: Google's placeholder stands in, Gemma needs none.
+    const gemma = MODELS[run.model + 1]?.startsWith("gemma");
+    for (const c of contents) for (const p of c.parts) if (p.thoughtSignature) { if (gemma) delete p.thoughtSignature; else p.thoughtSignature = "skip_thought_signature_validator"; }
   }
   throw new Error(last || "model_error");
 }

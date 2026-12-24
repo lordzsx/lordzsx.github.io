@@ -1,21 +1,30 @@
 // Minimal Gemini client: retries, model fallback and one clear quota error.
-const MODELS = (process.env.AGENT_MODELS || 'gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite').split(',');
+// Free quotas are per model and small (about 20 requests a day for Flash), so the
+// list is long. The Lite and 3.5 models are left out on purpose: Nova and the
+// translators live on them, and this team must not use up their share.
+// Gemma comes last: weaker, but its daily quota is large.
+const MODELS = (process.env.AGENT_MODELS || 'gemini-4-hydrogen,gemini-helium,gemini-3.8-flash,gemini-3.6-flash,gemma-4-31b-it').split(',');
 const TIMEOUT = 90_000;
-const MAX_FAILURES = 3; // over the whole job: a busy model must not eat the job's time
+const MAX_FAILURES = 2; // per model over the whole job: a busy model must not eat the job's time
+const MAX_PAUSES = 8; // waits for a per-minute quota to refill
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 export class QuotaError extends Error {}
 
 let current = 0;
 let failures = 0;
+let pauses = 0;
 const author = new WeakMap(); // part -> the model that signed it
 
-/** A thought signature only means something to its own model; others get Google's documented placeholder. */
+/** A thought signature only means something to its own model; other Gemini models get Google's placeholder, Gemma none. */
 export function portable(contents, model) {
   return contents.map((content) => ({
     ...content,
-    parts: content.parts.map((part) => (part.thoughtSignature && author.get(part) !== model
-      ? { ...part, thoughtSignature: 'skip_thought_signature_validator' } : part)),
+    parts: content.parts.map((part) => {
+      if (!part.thoughtSignature || author.get(part) === model) return part;
+      const { thoughtSignature: _dropped, ...rest } = part;
+      return model.startsWith('gemma') ? rest : { ...rest, thoughtSignature: 'skip_thought_signature_validator' };
+    }),
   }));
 }
 
@@ -27,6 +36,7 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
     const started = Date.now();
     let delay = 4000;
     let giveUp = false;
+    let counts = true;
     try {
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
@@ -40,25 +50,32 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
         }),
       });
       if (response.ok) {
-        const candidate = (await response.json())?.candidates?.[0];
+        const body = await response.json();
+        const candidate = body?.candidates?.[0];
         if (candidate?.content?.parts?.length) {
           for (const part of candidate.content.parts) author.set(part, model);
-          console.log(`model ${model}: ok in ${Math.round((Date.now() - started) / 1000)}s`);
+          const used = candidate.content.parts.filter((p) => p.functionCall).map((p) => p.functionCall.name).join(',') || 'text';
+          console.log(`model ${model}: ${used} in ${Math.round((Date.now() - started) / 1000)}s, ${body.usageMetadata?.promptTokenCount ?? '?'} tokens in`);
           return candidate.content;
         }
         last = `empty_${candidate?.finishReason || 'reply'}`;
       } else {
         last = `http_${response.status}`;
         const detail = (await response.text()).slice(0, 4000).replace(/\s+/g, ' ');
-        if (response.status === 429) { quota = true; delay = 35_000; last += ` ${/"quotaId":\s*"([^"]+)"/.exec(detail)?.[1] || ''}`; }
+        if (response.status === 429) {
+          quota = true;
+          const id = /"quotaId":\s*"([^"]+)"/.exec(detail)?.[1] || '';
+          last += ` ${id}`;
+          if (/PerMinute/.test(id) && pauses < MAX_PAUSES) { pauses += 1; counts = false; delay = 61_000; } else giveUp = true;
+        }
         else if (response.status < 500) { giveUp = true; last += ` ${detail.slice(0, 300)}`; } // another try cannot help
       }
     } catch (e) { last = e?.name === 'TimeoutError' ? 'timeout' : 'network'; }
     console.log(`model ${model}: ${last} after ${Math.round((Date.now() - started) / 1000)}s`);
-    failures += 1;
+    if (counts) failures += 1;
     if (giveUp || failures >= MAX_FAILURES) { current += 1; failures = 0; } else await pause(delay);
   }
   current = 0;
-  if (quota) throw new QuotaError(last);
+  if (quota && !/^(http_5|timeout|network)/.test(last)) throw new QuotaError(last);
   throw new Error(`model_unavailable:${last.split(' ')[0]}`);
 }

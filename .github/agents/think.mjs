@@ -58,6 +58,7 @@ const AREAS = {
 const SYSTEM = `You are ${job.agent}, a senior engineer on the repair team of My Zord, an Arabic (RTL, default) and English anime and manga web app. React 18 + Vite + Tailwind, source under src/, served as a static site.
 Your area: ${AREAS[job.agent][0]}. Likely files: ${AREAS[job.agent][1]}.
 How to work:
+- Requests to you are scarce: call every tool you already know you need together in one turn (several searches, reads or edits at once), and finish in as few turns as you can.
 - Investigate with search and read_file until you know the real cause or the exact place. Never edit a file you have not read.
 - Make the smallest change that fully does the job. Keep the file's style. Do not reformat, rename or refactor anything else.
 - Every visible text needs Arabic and English, the way the surrounding code does it (t('key') with both languages in src/lib/i18n.js, or lang === 'en' ? … : …).
@@ -80,6 +81,10 @@ function brief() {
     }
   }
   if (job.request) parts.push(`The request:\n${job.request}`);
+  // Files named in the request are handed over at once, which saves turns.
+  const named = [...new Set(job.request?.match(/src\/[\w./-]+\.(?:jsx?|css)/g) || [])].slice(0, 3);
+  const { read_file } = makeTools(root);
+  for (const p of named) { try { parts.push(`${p}:\n${read_file({ path: p, end: 400 }).text}`); } catch { /* not a real file: the agent will search */ } }
   if (job.feedback) parts.push(`Your previous attempt did not pass. ${job.patch ? 'Its edits are already applied to the files, so continue from them. ' : ''}What went wrong:\n${job.feedback}`);
   return parts.join('\n\n');
 }

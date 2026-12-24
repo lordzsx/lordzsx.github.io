@@ -107,7 +107,7 @@ test('a busy model is replaced and foreign signatures are swapped', async () => 
   const seen = [];
   globalThis.fetch = async (url, init) => {
     seen.push([url.match(/models\/([^:]+)/)[1], JSON.parse(init.body)]);
-    if (seen.length > 1 && seen.length < 5) return new Response('busy', { status: 503 });
+    if (seen.length > 1 && seen.length < 4) return new Response('busy', { status: 503 });
     return Response.json({ candidates: [{ content: { parts: [{ functionCall: { name: 'x' }, thoughtSignature: 'sig' }] } }] });
   };
   try {
@@ -115,9 +115,9 @@ test('a busy model is replaced and foreign signatures are swapped', async () => 
     const first = await generate({ system: 's', contents: [{ role: 'user', parts: [{ text: 'a' }] }], pause });
     const contents = [{ role: 'model', parts: first.parts }];
     await generate({ system: 's', contents, pause });
-    assert.equal(seen.length, 5);
+    assert.equal(seen.length, 4);
     assert.equal(seen[1][1].contents[0].parts[0].thoughtSignature, 'sig');
-    assert.notEqual(seen[4][0], seen[1][0]);
-    assert.equal(seen[4][1].contents[0].parts[0].thoughtSignature, 'skip_thought_signature_validator');
+    assert.notEqual(seen[3][0], seen[1][0]);
+    assert.equal(seen[3][1].contents[0].parts[0].thoughtSignature, 'skip_thought_signature_validator');
   } finally { globalThis.fetch = real; }
 });
