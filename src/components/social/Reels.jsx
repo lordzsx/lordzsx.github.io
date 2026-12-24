@@ -93,10 +93,11 @@ function Reel({ n, post, near, active, muted, onPatch, onDrop, L }) {
     setPaused(false);
     v.currentTime = 0;
     v.play().catch(() => { v.muted = true; v.play().catch(() => setPaused(true)); });
+    const early = setTimeout(report, 3000); // a view counts even if the tab closes next
     const t = setInterval(report, 10000);
     const hide = () => { if (document.visibilityState === 'hidden') { v.pause(); report(); } else v.play().catch(() => {}); };
     document.addEventListener('visibilitychange', hide);
-    return () => { clearInterval(t); document.removeEventListener('visibilitychange', hide); report(); };
+    return () => { clearTimeout(early); clearInterval(t); document.removeEventListener('visibilitychange', hide); report(); };
   }, [active, url, report]);
   const tap = useRef(null);
   const onTap = () => {

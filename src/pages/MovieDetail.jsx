@@ -13,6 +13,7 @@ import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { addItem, deleteItem, getSection, isFavorite, toggleFavorite, updateItem, useLibraryVersion } from '@/lib/storage';
 import { shareWork } from '@/lib/shareCard';
+import { shareWorkWith } from '@/lib/social/share';
 import { getOfficialPlatformLinks } from '@/lib/officialLinks';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useLang } from '@/lib/i18n';
@@ -314,7 +315,7 @@ export default function MovieDetail() {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
-      <button type="button" onClick={handleShare} aria-label={t('movieDetail.share')}
+      <button type="button" onClick={() => shareWorkWith({ type: 'movie', id, title: getDisplayTitle(titleItem), cover: image }, handleShare)} aria-label={t('movieDetail.share')}
         className="fixed left-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
       </button>

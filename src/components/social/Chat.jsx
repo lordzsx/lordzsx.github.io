@@ -154,7 +154,7 @@ export default function Chat({ id, split }) {
   const waiting = chat.status === 'request';
   const start = (kind) => startCall(id, other, kind).catch((e) => say(errorText(e, L.lang)));
   const act = (action) => run(async () => { await api.setChat(id, action); await loadChats(); });
-  const status = isGroup ? (typing && people?.get(typing) ? L(`${people.get(typing).display_name} يكتب…`, `${people.get(typing).display_name} is typing…`) : L(`${other.members} عضو`, `${other.members} members`)) : typing ? L('يكتب…', 'typing…') : here ? L('هنا الآن', 'here now') : chat.online ? L('متصل', 'online') : `@${other.handle}`;
+  const status = isGroup ? (typing && people?.get(typing) ? L(`${people.get(typing).display_name} يكتب…`, `${people.get(typing).display_name} is typing…`) : L(`الأعضاء: ${other.members}`, `${other.members} members`)) : typing ? L('يكتب…', 'typing…') : here ? L('هنا الآن', 'here now') : chat.online ? L('متصل', 'online') : `@${other.handle}`;
   const msg = menu && menu !== 'chat' ? menu : null;
 
   return (

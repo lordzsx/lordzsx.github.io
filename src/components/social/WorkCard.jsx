@@ -13,7 +13,7 @@ export default function WorkCard({ work, large = false }) {
   if (isBlocked({ type: work.type, section: work.type, mal_id: work.id, title: work.title })) return <p className="py-1 text-[13.5px] opacity-70">{L('هذا العمل محجوب في الوضع العادي', 'This title is hidden in normal mode')}</p>;
   const inside = <>
     {work.cover && <img src={work.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`shrink-0 rounded-lg object-cover ${large ? 'h-[104px] w-[72px]' : 'h-[76px] w-[53px]'}`} />}
-    <span className="min-w-0 flex-1"><b dir="auto" className="line-clamp-2 block text-start text-[14.5px] leading-snug">{work.title}</b>
+    <span className="min-w-0 flex-1"><b className="line-clamp-2 text-[14.5px] leading-snug"><bdi>{work.title}</bdi></b>
       <span className="mt-1 flex items-center gap-1.5 text-[12.5px] opacity-80">{{ anime: L('أنمي', 'Anime'), manga: L('مانجا', 'Manga'), movie: L('فيلم', 'Film') }[work.type]} · {L('افتح في My Zord', 'Open in My Zord')}{STANDALONE && <ExternalLink size={12} />}</span></span>
   </>;
   const look = `flex items-center gap-3 ${large ? 'rounded-2xl bg-white/[0.06] p-3' : 'w-[240px] max-w-full py-1'}`;

@@ -11,6 +11,34 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.38.0',
+    date: '2026-12-24',
+    status: 'published',
+    summary: {
+      ar: 'صفحة التواصل في القائمة، وتطبيق Zord Chat المستقل بنفس حسابك ومحادثاتك.',
+      en: 'A Social page in the menu, and the separate Zord Chat app with the same account and chats.',
+    },
+    features: {
+      ar: [
+        'ابحث عن أصدقائك بالاسم وأضفهم، وراسلهم بالنص والصور والمقاطع والملفات والرسائل الصوتية.',
+        'مكالمات صوت وفيديو بين الأصدقاء، ومجموعات دردشة حتى 50 عضوًا.',
+        'منشورات وريلز وقصص تختفي بعد 24 ساعة، مع إعجابات وتعليقات ومتابعين ووقت مشاهدة.',
+        'حساب عام أو خاص، وتختار من يراسلك ومن يرى أنك متصل، مع حظر وإبلاغ ورسائل مختفية.',
+        'شارك أي أنمي أو مانجا أو فيلم من صفحته إلى صديق أو في منشوراتك.',
+      ],
+      en: [
+        'Find friends by name and add them, then send text, photos, clips, files and voice messages.',
+        'Voice and video calls between friends, and group chats of up to 50.',
+        'Posts, reels and 24 hour stories, with likes, comments, followers and watch time.',
+        'A public or private account; you choose who can message you and who sees you online, with block, report and disappearing messages.',
+        'Share any anime, manga or film from its page to a friend or to your posts.',
+      ],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+    other: [],
+  },
+  {
     version: '2.37.0',
     date: '2026-12-24',
     status: 'published',

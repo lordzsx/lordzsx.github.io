@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { at, onSocial } from '@/lib/social/base';
+import { STANDALONE, at, onSocial } from '@/lib/social/base';
 import { useNavigate } from 'react-router-dom';
 import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
@@ -12,6 +12,7 @@ import { forgetMessages } from './Chat';
 import { forgetPosts } from './Posts';
 import { forgetStories } from './Stories';
 import CallScreen from './CallScreen';
+import WorkShare from './WorkShare';
 import { useText } from './ui';
 import './social.css';
 
@@ -36,5 +37,5 @@ export default function SocialHost({ userId }) {
     const open = () => navigate(at(`/chat/${chat.id}`));
     toast({ title: chat.other.display_name, description: lastLine(m, false, L), action: <ToastAction altText={L('فتح المحادثة', 'Open chat')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
   });
-  return joined ? <CallScreen /> : null;
+  return joined ? <><CallScreen />{!STANDALONE && <WorkShare />}</> : null;
 }

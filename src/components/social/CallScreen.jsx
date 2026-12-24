@@ -6,10 +6,10 @@ import { answerCall, flipCam, hangUp, shrink, toggleCam, toggleMic, useCall } fr
 import { clock, errorText } from '@/lib/social/format';
 import { Avatar, say, useText } from './ui';
 
-function Stream({ stream, muted, className, mirror }) {
+function Stream({ stream, muted, className, mirror, style }) {
   const el = useRef(null);
   useEffect(() => { const v = el.current; if (v && v.srcObject !== stream) { v.srcObject = stream || null; v.play?.().catch(() => {}); } });
-  return <video ref={el} autoPlay playsInline muted={muted} className={className} style={mirror ? { transform: 'scaleX(-1)' } : undefined} />;
+  return <video ref={el} autoPlay playsInline muted={muted} className={className} style={{ ...style, ...(mirror ? { transform: 'scaleX(-1)' } : {}) }} />;
 }
 function Timer({ since }) {
   const [, tick] = useState(0);
@@ -55,7 +55,7 @@ export default function CallScreen() {
             {c.phase === 'live' && !c.theirMic && <p className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-white/70"><MicOff size={14} />{L('كتم الميكروفون', 'Microphone is off')}</p>}</div>
         </div>
       )}
-      {c.local && c.cam && c.phase !== 'over' && <Stream key={c.tick} stream={c.local} muted mirror className="absolute z-10 h-[168px] w-[118px] rounded-2xl bg-black object-cover shadow-2xl end-3" />}
+      {c.local && c.cam && c.phase !== 'over' && <Stream key={c.tick} stream={c.local} muted mirror className="absolute z-10 h-[168px] w-[118px] rounded-2xl bg-black object-cover shadow-2xl end-3" style={{ top: 'calc(var(--safe-top) + 72px)' }} />}
       {c.phase !== 'over' && (
         <footer className="absolute inset-x-0 bottom-0 z-10 flex justify-center gap-4 bg-gradient-to-t from-black/80 to-transparent px-4 pt-12" style={{ paddingBottom: 'calc(var(--safe-bottom) + 28px)' }}>
           {c.phase === 'ringing' ? <>

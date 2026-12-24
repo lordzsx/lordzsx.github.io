@@ -371,8 +371,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists social_follow_change on public.social_follows;
-create trigger social_follow_change after insert or update of status or delete on public.social_follows
+create or replace trigger social_follow_change after insert or update of status or delete on public.social_follows
   for each row execute function social.on_follow();
 
 create or replace function social.on_block() returns trigger
@@ -384,8 +383,7 @@ begin
                                       or (user_id = new.blocked_id and actor_id = new.blocker_id);
   return new;
 end $$;
-drop trigger if exists social_block_added on public.social_blocks;
-create trigger social_block_added after insert on public.social_blocks for each row execute function social.on_block();
+create or replace trigger social_block_added after insert on public.social_blocks for each row execute function social.on_block();
 
 -- Opening the account accepts whoever was waiting.
 create or replace function social.on_profile() returns trigger
@@ -396,8 +394,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists social_profile_change on public.social_profiles;
-create trigger social_profile_change after update of is_private on public.social_profiles
+create or replace trigger social_profile_change after update of is_private on public.social_profiles
   for each row execute function social.on_profile();
 
 create or replace function social.on_message() returns trigger
@@ -418,8 +415,7 @@ begin
   end loop;
   return new;
 end $$;
-drop trigger if exists social_message_added on public.social_messages;
-create trigger social_message_added after insert on public.social_messages for each row execute function social.on_message();
+create or replace trigger social_message_added after insert on public.social_messages for each row execute function social.on_message();
 
 create or replace function social.on_alert() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -429,8 +425,7 @@ begin
     case when new.post_id is null then '/social/alerts' else '/social/post/' || new.post_id end, 'alert-' || new.id);
   return new;
 end $$;
-drop trigger if exists social_alert_added on public.social_alerts;
-create trigger social_alert_added after insert on public.social_alerts for each row execute function social.on_alert();
+create or replace trigger social_alert_added after insert on public.social_alerts for each row execute function social.on_alert();
 
 create or replace function social.before_post() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -453,8 +448,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists social_post_check on public.social_posts;
-create trigger social_post_check before insert on public.social_posts for each row execute function social.before_post();
+create or replace trigger social_post_check before insert on public.social_posts for each row execute function social.before_post();
 
 create or replace function social.count_post() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -471,8 +465,7 @@ begin
   update public.social_profiles set posts = greatest(0, posts - 1) where user_id = old.author_id;
   return old;
 end $$;
-drop trigger if exists social_post_count on public.social_posts;
-create trigger social_post_count after insert or delete on public.social_posts for each row execute function social.count_post();
+create or replace trigger social_post_count after insert or delete on public.social_posts for each row execute function social.count_post();
 
 create or replace function social.on_like() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -488,8 +481,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists social_like_change on public.social_likes;
-create trigger social_like_change after insert or delete on public.social_likes for each row execute function social.on_like();
+create or replace trigger social_like_change after insert or delete on public.social_likes for each row execute function social.on_like();
 
 create or replace function social.on_comment() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -508,8 +500,7 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists social_comment_change on public.social_comments;
-create trigger social_comment_change after insert or delete on public.social_comments for each row execute function social.on_comment();
+create or replace trigger social_comment_change after insert or delete on public.social_comments for each row execute function social.on_comment();
 
 -- ── actions the page calls ──────────────────────────────────────────────────
 create or replace function public.social_join(p_handle text, p_name text, p_private boolean, p_avatar text default null) returns void
@@ -756,7 +747,7 @@ language sql stable security definer set search_path = '' as $$
       'unread', (select count(*) from public.social_messages m where m.chat_id = c.id and m.sender_id <> auth.uid() and m.deleted_at is null
                    and (m.expires_at is null or m.expires_at > now())
                    and m.created_at > coalesce(g.read_at, case when c.user_a = auth.uid() then c.read_a else c.read_b end, '-infinity')),
-      'last', (select jsonb_build_object('kind', m.kind, 'body', left(m.body, 120), 'sender_id', m.sender_id, 'deleted', m.deleted_at is not null, 'media', case when m.kind = 'call' then m.media end,
+      'last', (select jsonb_build_object('kind', m.kind, 'body', left(m.body, 120), 'sender_id', m.sender_id, 'deleted', m.deleted_at is not null, 'media', case m.kind when 'call' then m.media when 'work' then jsonb_build_object('title', m.media->>'title') end,
                         'from', case when c.name is not null then (select display_name from public.social_profiles where user_id = m.sender_id) end)
                  from public.social_messages m where m.chat_id = c.id and (m.expires_at is null or m.expires_at > now()) and (g.joined_at is null or m.created_at >= g.joined_at)
                 order by m.created_at desc limit 1)) as j
