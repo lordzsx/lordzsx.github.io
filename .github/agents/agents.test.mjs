@@ -124,6 +124,24 @@ test('a busy model is replaced and foreign signatures are swapped', async () => 
   } finally { globalThis.fetch = real; }
 });
 
+test("the team's own key is used, and a refused one gives way to the repository's", async () => {
+  process.env.GEMINI_API_KEY = 'shared';
+  const { generate, useKey } = await import('./gemini.mjs?own');
+  const real = globalThis.fetch;
+  const used = [];
+  globalThis.fetch = async (url, init) => {
+    used.push(init.headers['x-goog-api-key']);
+    if (used.at(-1) === 'own') return Response.json({ error: { details: [{ reason: 'API_KEY_INVALID' }] } }, { status: 400 });
+    return Response.json({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] });
+  };
+  try {
+    useKey('');
+    useKey('own');
+    await generate({ system: 's', contents: [], pause: async () => {} });
+    assert.deepEqual(used, ['own', 'shared']);
+  } finally { globalThis.fetch = real; delete process.env.GEMINI_API_KEY; }
+});
+
 test('prepared admin actions carry only known, complete values', () => {
   const id = '00000000-0000-4000-8000-000000000001';
   assert.deepEqual(checkAction('set_role', { user_id: id, role: 'admin', extra: 1 }), { user_id: id, role: 'admin' });

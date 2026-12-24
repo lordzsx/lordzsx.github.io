@@ -17,6 +17,11 @@ const LAST_FAILURES = 12; // nothing comes after the last model, so it gets more
 const MAX_PAUSES = 8; // waits for a per-minute quota to refill
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+let key = process.env.GEMINI_API_KEY || '';
+/** The team's own key, kept with the site's other secrets. The repository's key stays as the way back if it is refused. */
+export function useKey(own) { if (own) key = own; }
+const refused = (status, detail) => status === 401 || status === 403 || (status === 400 && /API_KEY_INVALID|API key/i.test(detail));
+
 export class QuotaError extends Error {}
 
 // About how many tokens a conversation may grow to before old readings are dropped.
@@ -75,7 +80,7 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
       const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
         method: 'POST',
         signal: AbortSignal.timeout(model.startsWith('gemma') ? TIMEOUT * 2 : TIMEOUT),
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({
           systemInstruction: { parts: [{ text: system }] },
           contents: portable(compact(contents, model.startsWith('gemma') ? GEMMA_ROOM : ROOM), model),
@@ -96,6 +101,11 @@ export async function generate({ system, contents, tools, schema, maxTokens = 24
       } else {
         last = `http_${response.status}`;
         const detail = (await response.text()).slice(0, 4000).replace(/\s+/g, ' ');
+        if (refused(response.status, detail) && process.env.GEMINI_API_KEY && key !== process.env.GEMINI_API_KEY) {
+          console.log("the team's own AI key was refused: using the repository's key");
+          key = process.env.GEMINI_API_KEY;
+          continue;
+        }
         if (response.status === 429) {
           quota = true;
           const id = /"quotaId":\s*"([^"]+)"/.exec(detail)?.[1] || '';

@@ -343,6 +343,14 @@ async function leadTool(name: string, args: any, ctx: any) {
   return { error: "unknown_tool" };
 }
 
+// The team's own Gemini key. Nova and the translators keep theirs, so neither uses up the other's free quota.
+const TEAM_KEY = "agents_gemini_api_key";
+/** True only when Google says the key itself is bad. Looking up the model list costs no quota. */
+async function keyRefused(key: string) {
+  const r = await fetch("https://generativelanguage.googleapis.com/v1beta/models?pageSize=1", { headers: { "x-goog-api-key": key }, signal: AbortSignal.timeout(8000) }).catch(() => null);
+  return !!r && [400, 401, 403].includes(r.status);
+}
+
 async function gemini(key: string, system: string, contents: any[], run: { model: number; deadline: number }) {
   let last = "";
   for (; run.model < MODELS.length; run.model++) {
@@ -396,7 +404,8 @@ async function chat(user: any, text: string, conversation: string | null, files:
 
   const ctx: any = { user, text, conversation, files, skills, connectors, connectorCalls: 0, drawn: [], links: {}, started: [], actions: [], sawReports: false };
   const say = async (reply: string) => (await insert("agent_messages", { author: "agent", agent: "lead", text: reply.slice(0, 6000), conversation_id: conversation, attachments: ctx.drawn }))[0];
-  const key = Deno.env.get("GEMINI_API_KEY") || await secret("gemini_api_key");
+  const teamKey = await secret(TEAM_KEY);
+  const key = teamKey && !(await keyRefused(teamKey)) ? teamKey : Deno.env.get("GEMINI_API_KEY") || await secret("gemini_api_key");
   if (!key) return json({ error: "not_configured" }, 503);
   try {
     const run = { model: 0, deadline: Date.now() + 120_000 };
@@ -431,7 +440,7 @@ async function chat(user: any, text: string, conversation: string | null, files:
 
 // ── admin actions ──────────────────────────────────────────────────────────
 // Keys an admin may save from the page. They are never sent back to it.
-const KEYS = ["cloudflare_account_id", "cloudflare_ai_token"];
+const KEYS = ["cloudflare_account_id", "cloudflare_ai_token", TEAM_KEY];
 
 /** Skills, connectors, keys and conversations. Returns null for any other action. */
 async function workspaceAction(user: any, body: any) {
@@ -489,6 +498,7 @@ async function workspaceAction(user: any, body: any) {
     case "key_save": {
       const value = String(body.value || "").trim();
       if (!KEYS.includes(body.name) || !/^[\w.-]{10,300}$/.test(value)) return answer({ error: "bad_key" });
+      if (body.name === TEAM_KEY && await keyRefused(value)) return answer({ error: "bad_key" });
       await saveSecret(body.name, value);
       await audit(user, "agent_key_saved", body.name);
       return answer({});
@@ -619,6 +629,10 @@ async function runnerAction(run: { runId: string; watch: boolean }, body: any) {
   if (!UUID.test(String(body.job_id || ""))) return json({ error: "bad_job" }, 400);
   // Only the run that claimed the job may report on it.
   const mine = `agent_jobs?id=eq.${body.job_id}&run_id=eq.${encodeURIComponent(run.runId)}&status=eq.running`;
+  if (body.action === "ai_key") {
+    if (!(await rows(`${mine}&select=id`)).length) return json({ error: "not_yours" }, 409);
+    return json({ key: await secret(TEAM_KEY) });
+  }
   if (body.action === "stage") {
     const row: Record<string, unknown> = { stage: clean(body.stage, 30) };
     if (typeof body.patch === "string") row.patch = body.patch.slice(0, 200_000);

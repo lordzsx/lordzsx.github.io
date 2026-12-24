@@ -45,19 +45,19 @@ function Form({ start, onDone, say }) {
   );
 }
 
-const KEYS = [['cloudflare_account_id', 'Account ID'], ['cloudflare_ai_token', 'API Token']];
-function PictureKeys({ say }) {
+/** A service the team uses with a key. Saved keys stay on the server and are never shown. */
+function KeyBox({ keys, title, on, off, help, say }) {
   const L = useText();
   const { data, reload } = useLoad(() => callTeam('keys').then((r) => r.saved));
   const [open, setOpen] = useState(false);
   const [values, setValues] = useState({});
   const [busy, setBusy] = useState(false);
-  const ready = KEYS.every(([k]) => data?.includes(k));
+  const ready = keys.every(([k]) => data?.includes(k));
   const save = async (e) => {
     e.preventDefault();
     setBusy(true);
     try {
-      for (const [name] of KEYS) if (values[name]?.trim()) await callTeam('key_save', { name, value: values[name].trim() });
+      for (const [name] of keys) if (values[name]?.trim()) await callTeam('key_save', { name, value: values[name].trim() });
       setValues({}); setOpen(false); reload();
     } catch (err) { say(err); }
     setBusy(false);
@@ -67,15 +67,15 @@ function PictureKeys({ say }) {
       <div className="flex items-center gap-3">
         <KeyRound size={16} className="shrink-0 text-white/60" />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[13.5px] font-black text-white/90">{L('خدمة رسم الصور', 'Picture service')}</h3>
-          <p className="text-[12px] leading-relaxed text-white/65">{ready ? L('تعمل على حسابك المجاني في Cloudflare.', 'Runs on your free Cloudflare account.') : L('تعمل على Pollinations المجانية دون حساب. أضف مفتاح Cloudflare المجاني لتصبح أثبت.', 'Runs on the free Pollinations service, no account. Add a free Cloudflare key to make it steadier.')}</p>
+          <h3 className="text-[13.5px] font-black text-white/90">{title}</h3>
+          <p className="text-[12px] leading-relaxed text-white/65">{data ? (ready ? on : off) : ''}</p>
         </div>
         <button type="button" aria-expanded={open} onClick={() => setOpen((v) => !v)} className={quiet}>{ready ? L('غيّر', 'Change') : L('أضف', 'Add')}</button>
       </div>
       {open && (
         <form onSubmit={save} className="space-y-3">
-          <p className="text-[12px] leading-relaxed text-white/65">{L('من لوحة Cloudflare افتح Workers AI ثم Use REST API، وانسخ القيمتين. تُحفظان في الخادم ولا تظهران هنا ثانية.', 'In the Cloudflare dashboard open Workers AI, then Use REST API, and copy both values. They are kept on the server and never shown again.')}</p>
-          {KEYS.map(([k, name]) => <label key={k} className={label}><span dir="ltr">{name}</span><input type="password" autoComplete="off" dir="ltr" value={values[k] || ''} onChange={(e) => setValues({ ...values, [k]: e.target.value })} className={`${field} w-full`} /></label>)}
+          <p className="text-[12px] leading-relaxed text-white/65">{help}</p>
+          {keys.map(([k, name]) => <label key={k} className={label}><span dir="ltr">{name}</span><input type="password" autoComplete="off" dir="ltr" value={values[k] || ''} onChange={(e) => setValues({ ...values, [k]: e.target.value })} className={`${field} w-full`} /></label>)}
           <button type="submit" disabled={busy} className={strong}>{busy && <Loader2 size={14} className="animate-spin" />}{L('احفظ', 'Save')}</button>
         </form>
       )}
@@ -123,7 +123,14 @@ export default function TeamConnectors() {
           );
         })}
       </ul>
-      <PictureKeys say={say} />
+      <KeyBox say={say} title={L('مفتاح الذكاء الاصطناعي للفرق', 'AI key of the teams')} keys={[['agents_gemini_api_key', 'Gemini API key']]}
+        on={L('تعمل الفرق بمفتاح خاص بها، وله حصة منفصلة عن Nova والمترجمين.', 'The teams run on their own key, with a quota separate from Nova and the translators.')}
+        off={L('تعمل الفرق بالمفتاح العام للموقع.', "The teams run on the site's shared key.")}
+        help={L('أنشئ مفتاحًا في Google AI Studio وألصقه هنا. يُختبر قبل حفظه، ولا يظهر هنا ثانية.', 'Create a key in Google AI Studio and paste it here. It is tested before it is saved and never shown again.')} />
+      <KeyBox say={say} title={L('خدمة رسم الصور', 'Picture service')} keys={[['cloudflare_account_id', 'Account ID'], ['cloudflare_ai_token', 'API Token']]}
+        on={L('تعمل على حسابك المجاني في Cloudflare.', 'Runs on your free Cloudflare account.')}
+        off={L('تعمل على Pollinations المجانية دون حساب. أضف مفتاح Cloudflare المجاني لتصبح أثبت.', 'Runs on the free Pollinations service, no account. Add a free Cloudflare key to make it steadier.')}
+        help={L('من لوحة Cloudflare افتح Workers AI ثم Use REST API، وانسخ القيمتين. تُحفظان في الخادم ولا تظهران هنا ثانية.', 'In the Cloudflare dashboard open Workers AI, then Use REST API, and copy both values. They are kept on the server and never shown again.')} />
     </div>
   );
 }
