@@ -1,0 +1,8 @@
+news-1nkwdvz { seconds: 10.6, size: 479157 }
+news-10mju0b { seconds: 10.6, size: 471843 }
+today-2026-12-24 { seconds: 9, size: 288243 }
+birthday-131573-5 { seconds: 11, size: 354550 }
+gem-7472 { seconds: 11.4, size: 571792 }
+top-drama-2026-12 { seconds: 14.05, size: 813728 }
+quiz-140960 { seconds: 14.2, size: 373695 }
+versus-13601-20832 { seconds: 9.4, size: 992015 }

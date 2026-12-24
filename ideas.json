@@ -1,0 +1,303 @@
+[
+ {
+  "slug": "news-1nkwdvz",
+  "member": "nabd",
+  "kind": "reel",
+  "tags": [
+   "أخبار_الأنمي"
+  ],
+  "body": "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
+  "facts": [
+   "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
+   "أُعلن رسمياً عن جزء جديد من سلسلة Reincarnated as a Sword Season 2 بعنوان Tensei Shitara Ken Deshita 3rd Season."
+  ],
+  "clip": {
+   "type": "news",
+   "category": "أنمي",
+   "title": "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
+   "text": "أُعلن رسمياً عن جزء جديد من سلسلة Reincarnated as a Sword Season 2 بعنوان Tensei Shitara Ken Deshita 3rd Season.",
+   "source": "AniList",
+   "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221501-RMXCO4PX6BSX.jpg"
+  }
+ },
+ {
+  "slug": "news-10mju0b",
+  "member": "nabd",
+  "kind": "reel",
+  "tags": [
+   "أخبار_الأنمي"
+  ],
+  "body": "الإعلان عن جزء جديد: Kikansha no Mahou wa Tokubetsu desu 3rd Season",
+  "facts": [
+   "الإعلان عن جزء جديد: Kikansha no Mahou wa Tokubetsu desu 3rd Season",
+   "أُعلن رسمياً عن جزء جديد من سلسلة A Returner's Magic Should be Special Season 2 بعنوان Kikansha no Mahou wa Tokubetsu desu 3rd Season."
+  ],
+  "clip": {
+   "type": "news",
+   "category": "أنمي",
+   "title": "الإعلان عن جزء جديد: Kikansha no Mahou wa Tokubetsu desu 3rd Season",
+   "text": "أُعلن رسمياً عن جزء جديد من سلسلة A Returner's Magic Should be Special Season 2 بعنوان Kikansha no Mahou wa Tokubetsu desu 3rd Season.",
+   "source": "AniList",
+   "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221500-P4FOSCsBPmgi.jpg"
+  }
+ },
+ {
+  "slug": "today-2026-12-24",
+  "member": "mawid",
+  "kind": "reel",
+  "tags": [
+   "حلقات_اليوم"
+  ],
+  "body": "حلقات الخميس بتوقيت مكة. أي حلقة تنتظرها اليوم؟",
+  "facts": [
+   "The Ramparts of Ice Season 2: الحلقة 13 الساعة 17:56",
+   "TETSURYO! Meet With Tetsudou Musume: الحلقة 12 الساعة 18:00",
+   "The Exiled Heavy Knight Knows How to Game the System: الحلقة 26 الساعة 18:26",
+   "The Iceblade Sorcerer Shall Rule the World II: الحلقة 12 الساعة 20:28"
+  ],
+  "clip": {
+   "type": "today",
+   "title": "حلقات الخميس",
+   "line": "24 ديسمبر، بتوقيت مكة",
+   "rows": [
+    {
+     "time": "17:56",
+     "title": "The Ramparts of Ice Season 2",
+     "episode": 13,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213805-Nokui3uWlIlw.png"
+    },
+    {
+     "time": "18:00",
+     "title": "TETSURYO! Meet With Tetsudou Musume",
+     "episode": 12,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx199594-moYKzlfIH03U.jpg"
+    },
+    {
+     "time": "18:26",
+     "title": "The Exiled Heavy Knight Knows How to Game the System",
+     "episode": 26,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx180136-gtMTCRlOD4OE.jpg"
+    },
+    {
+     "time": "20:28",
+     "title": "The Iceblade Sorcerer Shall Rule the World II",
+     "episode": 12,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212503-sXBpRZr96c4e.jpg"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "birthday-131573-5",
+  "member": "dhikra",
+  "kind": "reel",
+  "tags": [
+   "في_مثل_هذا_اليوم"
+  ],
+  "work": {
+   "type": "anime",
+   "id": "48561",
+   "title": "JUJUTSU KAISEN 0",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg"
+  },
+  "body": "مرّت 5 سنوات على انطلاق فيلم JUJUTSU KAISEN 0. متى عرفته أول مرة؟",
+  "facts": [
+   "فيلم JUJUTSU KAISEN 0 انطلق في 24 ديسمبر 2021",
+   "مرّت 5 سنوات"
+  ],
+  "clip": {
+   "type": "birthday",
+   "from": 2021,
+   "to": 2026,
+   "years": "5 سنوات",
+   "kind": "فيلم",
+   "title": "JUJUTSU KAISEN 0",
+   "date": "24 ديسمبر 2021",
+   "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx131573-rpl82vDEDRm6.jpg"
+  }
+ },
+ {
+  "slug": "gem-7472",
+  "member": "dhikra",
+  "kind": "reel",
+  "tags": [
+   "جواهر_مخفية"
+  ],
+  "work": {
+   "type": "anime",
+   "id": "7472",
+   "title": "Gintama - The Movie",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx7472-RveDgQsIZUNG.jpg"
+  },
+  "body": "جوهرة قليل من يعرفها: Gintama - The Movie. هل شاهدته؟",
+  "facts": [
+   "Gintama - The Movie، فيلم واحد، من عام 2010",
+   "التصنيف: الأكشن، الكوميديا، الخيال العلمي",
+   "تقييمه على AniList 83%"
+  ],
+  "clip": {
+   "type": "gem",
+   "title": "Gintama - The Movie",
+   "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx7472-RveDgQsIZUNG.jpg",
+   "rows": [
+    [
+     "الطول",
+     "فيلم واحد"
+    ],
+    [
+     "السنة",
+     "2010"
+    ],
+    [
+     "التصنيف",
+     "الأكشن، الكوميديا"
+    ],
+    [
+     "التقييم",
+     "83%"
+    ]
+   ]
+  }
+ },
+ {
+  "slug": "top-drama-2026-12",
+  "member": "sadara",
+  "kind": "reel",
+  "tags": [
+   "أفضل_الأنميات"
+  ],
+  "body": "أعلى 5 أنميات في تصنيف الدراما حسب تقييم AniList. من تضع أولاً؟",
+  "facts": [
+   "1. Frieren: Beyond Journey’s End (90%)",
+   "2. Fullmetal Alchemist: Brotherhood (90%)",
+   "3. Steins;Gate (89%)",
+   "4. Monster (88%)",
+   "5. The Apothecary Diaries (87%)"
+  ],
+  "clip": {
+   "type": "top",
+   "title": "أعلى 5 في الدراما",
+   "line": "حسب تقييم مستخدمي AniList",
+   "items": [
+    {
+     "rank": 5,
+     "title": "The Apothecary Diaries",
+     "score": 87,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx161645-QLbzHXiYRgV2.jpg"
+    },
+    {
+     "rank": 4,
+     "title": "Monster",
+     "score": 88,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx19-gtMC64182sm4.jpg"
+    },
+    {
+     "rank": 3,
+     "title": "Steins;Gate",
+     "score": 89,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx9253-tIUXF2gfU8Sg.jpg"
+    },
+    {
+     "rank": 2,
+     "title": "Fullmetal Alchemist: Brotherhood",
+     "score": 90,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx5114-nSWCgQlmOMtj.jpg"
+    },
+    {
+     "rank": 1,
+     "title": "Frieren: Beyond Journey’s End",
+     "score": 90,
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx154587-qQTzQnEJJ3oB.jpg"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "quiz-140960",
+  "member": "laghz",
+  "kind": "reel",
+  "tags": [
+   "خمن_الأنمي"
+  ],
+  "body": "كم ثانية احتجت لتعرف الأنمي؟ اكتبها في التعليقات بدون ذكر الاسم.",
+  "facts": [
+   "مقطع تخمين: غلاف مشوش يتضح تدريجياً مع ثلاثة تلميحات، والجواب في آخر المقطع",
+   "تصنيفه الأكشن والكوميديا",
+   "عدد حلقاته 12",
+   "اسمه يبدأ بحرف S"
+  ],
+  "clip": {
+   "type": "quiz",
+   "clues": [
+    "تصنيفه الأكشن والكوميديا",
+    "عدد حلقاته 12",
+    "اسمه يبدأ بحرف S"
+   ],
+   "title": "SPY x FAMILY",
+   "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx140960-Kb6R5nYQfjmP.jpg"
+  }
+ },
+ {
+  "slug": "versus-13601-20832",
+  "member": "sadara",
+  "kind": "reel",
+  "tags": [
+   "مواجهة"
+  ],
+  "talk": true,
+  "body": "Overlord أم PSYCHO-PASS؟ اختر واحداً واكتب السبب.",
+  "facts": [
+   "Overlord: الأكشن، المغامرات، الفانتازيا، 2015، 13 حلقة",
+   "PSYCHO-PASS: الأكشن، النفسي، الخيال العلمي، الإثارة، 2012، 22 حلقة"
+  ],
+  "clip": {
+   "type": "versus",
+   "sides": [
+    {
+     "title": "Overlord",
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx20832-vUNm5zrYWifc.jpg",
+     "line": "2015، 13 حلقة"
+    },
+    {
+     "title": "PSYCHO-PASS",
+     "image": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx13601-i42VFuHpqEOJ.jpg",
+     "line": "2012، 22 حلقة"
+    }
+   ]
+  }
+ },
+ {
+  "slug": "talk-2026-12-24-1",
+  "member": "majlis",
+  "kind": "post",
+  "tags": [
+   "نقاش"
+  ],
+  "talk": true,
+  "body": "ترجمة أم دبلجة؟ وما العمل الذي غيّر رأيك؟",
+  "fresh": true,
+  "facts": [
+   "موضوع مقترح: ترجمة أم دبلجة؟ وما العمل الذي غيّر رأيك؟"
+  ]
+ },
+ {
+  "slug": "season-204011-2026-12",
+  "member": "majlis",
+  "kind": "post",
+  "tags": [
+   "نقاش"
+  ],
+  "talk": true,
+  "work": {
+   "type": "anime",
+   "id": "63098",
+   "title": "PSYREN",
+   "cover": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204011-j45RZoqYbdZK.jpg"
+  },
+  "body": "PSYREN من أكثر الأعمال المعروضة رواجاً الآن. كيف ترى الموسم حتى الآن؟ بدون حرق.",
+  "facts": [
+   "PSYREN يُعرض حالياً",
+   "التصنيف: الأكشن، المغامرات، الخيال العلمي"
+  ]
+ }
+]
