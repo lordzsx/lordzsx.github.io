@@ -10,7 +10,7 @@ import * as api from '@/lib/social/api';
 import { on, useLive } from '@/lib/social/live';
 import { useMine } from '@/lib/social/me';
 import { startCall, useCall } from '@/lib/social/call';
-import { recordVoice, sendFile, sendVoice } from '@/lib/social/media';
+import { recordVoice, saveFile, sendFile, sendVoice } from '@/lib/social/media';
 import { clock, errorText, fileSize, layoutMessages, linkParts, mergeMessages, onlyEmoji } from '@/lib/social/format';
 import { enterToSend } from '@/lib/enterToSend';
 import { copyText } from '@/lib/clipboard';
@@ -376,12 +376,7 @@ const Sending = ({ m, L }) => <p className="flex items-center gap-2"><Paperclip 
 
 function FileCard({ item, L }) {
   const [run, busy] = useTry();
-  const save = () => run(async () => {
-    const link = document.createElement('a');
-    link.href = `${await api.fileUrl(item.path)}&download=${encodeURIComponent(item.name || 'file')}`;
-    link.rel = 'noopener'; link.download = item.name || 'file';
-    link.click();
-  });
+  const save = () => run(() => saveFile(item.path, item.name || 'file'));
   return (
     <button type="button" onClick={save} disabled={busy} className="flex min-w-[210px] items-center gap-3 py-1 text-start">
       <FileText size={26} className="shrink-0" />
@@ -394,13 +389,14 @@ function SharedPost({ id, L }) {
   const [post, setPost] = useState(undefined);
   useEffect(() => { let live = true; api.feed({ post: id, scope: 'explore' }).then((r) => live && setPost(r[0] || null), () => live && setPost(null)); return () => { live = false; }; }, [id]);
   const cover = post?.spoiler ? null : post?.media?.[0];
-  const [url] = useFile(cover?.poster || (cover?.type === 'image' ? cover.path : null));
+  const [stored] = useFile(cover?.poster || (cover?.type === 'image' ? cover.path : null));
+  const url = cover?.type === 'youtube' ? `https://i.ytimg.com/vi/${cover.id}/mqdefault.jpg` : stored;
   if (post === undefined) return <span className="block h-16 w-52" />;
   if (!post) return <span className="italic">{L('منشور غير متاح لك', 'This post is not available to you')}</span>;
   return (
-    <Link to={at(`/post/${id}`)} className="flex w-[230px] items-center gap-3 py-1">
+    <Link to={at(`/${{ reel: 'reels', video: 'videos' }[post.kind] || 'post'}/${id}`)} className="flex w-[230px] items-center gap-3 py-1">
       {url && <img src={url} alt="" className="h-16 w-12 shrink-0 rounded-lg object-cover" />}
-      <span className="min-w-0"><b className="block truncate" dir="auto">{post.author.display_name}</b><span dir="auto" className="line-clamp-2 text-[13px] opacity-85">{post.spoiler ? L('فيه حرق للأحداث', 'Contains spoilers') : post.body || (post.kind === 'reel' ? L('ريلز', 'Reel') : L('منشور', 'Post'))}</span></span>
+      <span className="min-w-0"><b className="block truncate" dir="auto">{post.author.display_name}</b><span dir="auto" className="line-clamp-2 text-[13px] opacity-85">{post.spoiler ? L('فيه حرق للأحداث', 'Contains spoilers') : post.title || post.body || (post.kind === 'reel' ? L('ريلز', 'Reel') : L('منشور', 'Post'))}</span></span>
     </Link>
   );
 }

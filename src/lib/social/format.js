@@ -72,6 +72,31 @@ export function toBars(levels, count = 40) {
   return out.map((v) => Math.round(Math.max(0.12, v / max) * 100) / 100);
 }
 
+/** The longest clip of each kind, in seconds. */
+export const CLIP_SECONDS = { story: 90, reel: 1200, video: 1200 };
+/**
+ * How to make a clip light: the longer it is, the less each second may weigh,
+ * so a minute stays sharp at about 9 MB and twenty minutes still fit in 36 MB.
+ * `side` is the picture's shorter side.
+ */
+export function clipPlan(dur) {
+  const steps = [[60, 9.5], [180, 17], [600, 28], [1200, 36]];
+  let mb = steps[0][1];
+  for (let i = 1; i < steps.length; i += 1) {
+    const [a, x] = steps[i - 1]; const [b, y] = steps[i];
+    if (dur > a) mb = x + (y - x) * Math.min(1, (dur - a) / (b - a));
+  }
+  const secs = Math.max(dur, 60);
+  const audio = dur > 600 ? 40_000 : dur > 180 ? 64_000 : 96_000;
+  const video = Math.floor((mb * 1048576 * 8 * 0.97) / secs - audio);
+  const side = video >= 900_000 ? 720 : video >= 520_000 ? 540 : video >= 300_000 ? 480 : 360;
+  return { bytes: (mb * 1048576 * Math.max(dur, 1)) / secs, video, audio, side, fps: dur > 180 ? 24 : 30 };
+}
+/** The 11 letters that name a YouTube video in any of its links, or null. */
+export const youtubeId = (text) => /(?:youtu\.be\/|youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#\s]*&)?v=|shorts\/|live\/|embed\/))([A-Za-z0-9_-]{11})(?![A-Za-z0-9_-])/.exec(String(text || ''))?.[1] || null;
+/** A name any device accepts for a saved file. */
+export const fileName = (...parts) => (parts.filter(Boolean).join(' - ').replace(/[\\/:*?"<>|#%\p{Cc}]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Zord');
+
 const LINK = /(https?:\/\/[^\s<>"']+)/g;
 /** Text split into plain parts and links. */
 export function linkParts(text) {
@@ -112,8 +137,11 @@ const ERRORS = {
   edit_late: ['يمكن تعديل الرسالة خلال ساعة من إرسالها', 'A message can be edited for an hour after sending'],
   no_screen: ['لم تبدأ مشاركة الشاشة', 'Screen sharing did not start'],
   not_found: ['لم نجد هذا الحساب أو المحتوى', 'We could not find this account or post'],
-  too_big: ['الملف أكبر من 25 ميغابايت', 'The file is larger than 25 MB'],
-  too_long: ['الريلز حتى 90 ثانية', 'Reels can be up to 90 seconds'],
+  too_big: ['الملف أكبر من 38 ميغابايت ولم يستطع جهازك تصغيره', 'The file is larger than 38 MB and this device could not shrink it'],
+  story_long: ['القصة حتى 90 ثانية', 'Stories can be up to 90 seconds'],
+  too_long: ['المقطع حتى 20 دقيقة، وللأطول ضع رابط يوتيوب', 'Clips can be up to 20 minutes; for longer ones use a YouTube link'],
+  stopped: ['أُلغي النشر', 'Posting was cancelled'],
+  no_sound: ['هذا المقطع بلا صوت', 'This clip has no sound'],
   no_room: ['امتلأت مساحتك، احذف وسائط قديمة', 'Your space is full, delete some old media'],
   bad_media: ['تعذّر استخدام هذا الملف، جرّب ملفًا آخر', 'That file could not be used, try another'],
   group_full: ['المجموعة ممتلئة، الحد 50 عضوًا', 'The group is full, the limit is 50 members'],

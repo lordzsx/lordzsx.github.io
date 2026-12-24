@@ -79,3 +79,17 @@
 @keyframes social-burst { 0% { opacity: 0; transform: scale(.4); } 30% { opacity: 1; transform: scale(1.12); } 60% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1); } }
 @media (prefers-reduced-motion: reduce) { .social-call *, .social-incoming *, .social-incoming::before, .social-screen, .social-story::before, .social-burst, .social-new, .social-react, .social-dots i, .social-liked svg, .social-liked::after { animation: none !important; } .social-liked::after { display: none; } .social-fly { animation: social-fade 2.5s both; } .social-burst { display: none; } }
 @keyframes social-fade { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+/* A reel's sound turns while it plays; its bar grows under the finger. */
+.social-disc { display: grid; width: 26px; height: 26px; flex-shrink: 0; place-items: center; border-radius: 50%; background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); }
+.social-disc.is-on { animation: social-drift 3.5s linear infinite; }
+.social-seek > span { height: 3px; transition: height .15s; }
+.social-seek:hover > span, .social-seek:active > span, .social-seek:focus-within > span { height: 8px; }
+.social-seek:has(:focus-visible) { outline: 2.5px solid #fff; outline-offset: -3px; }
+/* The section's own bar, at the bottom of a phone. */
+.social-bar { position: fixed; inset: auto 0 0; z-index: 25; display: grid; grid-template-columns: repeat(5, 1fr); padding: 4px 6px calc(var(--safe-bottom) + 4px); border-top: 1px solid rgb(var(--ink) / .1); background: hsl(var(--background) / .94); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px); }
+.social-bar a { display: flex; min-height: 54px; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border-radius: 16px; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 800; transition: transform .15s; }
+.social-bar a:active { transform: scale(.92); }
+.social-bar a[aria-current] { color: hsl(var(--primary)); }
+.social-bar a[aria-current] svg { animation: social-pop .4s cubic-bezier(.2, 1.7, .4, 1) both; }
+@media (min-width: 768px) { .social-bar { display: none; } }
+@media (prefers-reduced-motion: reduce) { .social-disc.is-on, .social-bar a[aria-current] svg { animation: none; } }

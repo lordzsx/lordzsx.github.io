@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { at } from '@/lib/social/base';
 import { Link, useNavigate } from 'react-router-dom';
-import { Ban, Clapperboard, Eye, Flag, Lock, MessageCircle, MoreHorizontal, Phone, Settings, UserMinus, Video } from 'lucide-react';
+import { Ban, Clapperboard, Flag, Lock, MessageCircle, MoreHorizontal, Phone, Settings, UserMinus, Video } from 'lucide-react';
 import * as api from '@/lib/social/api';
 import { useMine } from '@/lib/social/me';
 import { startCall } from '@/lib/social/call';
@@ -10,6 +10,7 @@ import { shortNumber } from '@/lib/social/format';
 import { loadChats } from './Chats';
 import { FollowButton } from './People';
 import { End, forgetPosts, useFeed } from './Posts';
+import { ReelTile, Saved, VideoCard } from './Clips';
 import { ActionSheet, Avatar, Busy, Empty, Failed, PersonRow, ReportSheet, Sheet, Tabs, iconBtn, plain, say, solid, useFile, useText, useTry } from './ui';
 
 export default function Profile({ handle }) {
@@ -70,8 +71,8 @@ export default function Profile({ handle }) {
       {rel?.follows_me === 'pending' && <div className="mt-3 flex items-center gap-3 rounded-2xl bg-ink/[0.06] p-3"><p className="flex-1 text-[13.5px] font-bold">{L('يريد متابعتك', 'Wants to follow you')}</p><button type="button" className={solid} onClick={() => run(async () => { await api.accept(who.user_id); load(); })}>{L('قبول', 'Accept')}</button><button type="button" className={plain} onClick={() => run(async () => { await api.removeFollower(me.user_id, who.user_id); load(); })}>{L('رفض', 'Decline')}</button></div>}
       <div className="mt-5">
         {rel?.i_blocked ? null : !seesPosts ? <Empty Icon={Lock} title={L('هذا الحساب خاص', 'This account is private')} note={L('أضفه لترى منشوراته بعد أن يقبل.', 'Add them to see their posts once they accept.')} /> : <>
-          <Tabs label={L('المحتوى', 'Content')} value={tab} onChange={setTab} items={[{ id: 'post', text: L('المنشورات', 'Posts') }, { id: 'reel', text: L('ريلز', 'Reels') }]} />
-          <Grid key={tab} author={who.user_id} kind={tab} mine={mine} />
+          <Tabs label={L('المحتوى', 'Content')} value={tab} onChange={setTab} items={[{ id: 'post', text: L('المنشورات', 'Posts') }, { id: 'reel', text: L('ريلز', 'Reels') }, { id: 'video', text: L('فيديو', 'Videos') }, ...(mine ? [{ id: 'saved', text: L('المحفوظة', 'Saved') }] : [])]} />
+          {tab === 'saved' ? <Saved /> : <Grid key={tab} author={who.user_id} kind={tab} mine={mine} />}
         </>}
       </div>
       <PeopleSheet who={who} side={list} mine={mine} onClose={() => setList(null)} onChange={load} />
@@ -90,15 +91,20 @@ function Grid({ author, kind, mine }) {
   const f = useFeed({ scope: author, kind });
   if (!f.items) return f.failed ? <Failed onRetry={() => f.reload()} /> : <Busy />;
   if (!f.items.length) return <Empty title={L('لا شيء هنا بعد', 'Nothing here yet')}>{mine && <Link to={at('/feed')} className={plain}>{L('انشر الآن', 'Post now')}</Link>}</Empty>;
+  if (kind === 'video') return <><div className="mt-3 space-y-3">{f.items.map((p) => <VideoCard key={p.id} post={p} small />)}</div><End on={f.more} onReach={f.next} /></>;
   return <><ul className="mt-2 grid grid-cols-3 gap-1">{f.items.map((p) => <Tile key={p.id} post={p} L={L} />)}</ul><End on={f.more} onReach={f.next} /></>;
 }
 function Tile({ post, L }) {
+  if (post.kind === 'reel') return <li><ReelTile post={post} by={`?by=${post.author_id}`} /></li>;
+  return <PostTile post={post} L={L} />;
+}
+function PostTile({ post, L }) {
   const m = post.media?.[0];
   const [url] = useFile(m ? m.poster || m.path : null);
   return (
-    <li><Link to={post.kind === 'reel' ? at(`/reels/${post.id}?by=${post.author_id}`) : at(`/post/${post.id}`)} aria-label={post.body?.slice(0, 60) || L('منشور', 'Post')} className={`relative block overflow-hidden rounded-lg bg-ink/[0.06] ${post.kind === 'reel' ? 'aspect-[9/14]' : 'aspect-square'}`}>
+    <li><Link to={at(`/post/${post.id}`)} aria-label={post.body?.slice(0, 60) || L('منشور', 'Post')} className="relative block aspect-square overflow-hidden rounded-xl bg-ink/[0.06]">
       {m ? url && <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" /> : <span dir="auto" className="line-clamp-5 block p-2.5 text-start text-[13px] leading-relaxed">{post.body}</span>}
-      {m?.type === 'video' && <span className="absolute bottom-1.5 start-1.5 flex items-center gap-1 text-[12px] font-bold text-white drop-shadow">{post.kind === 'reel' ? <><Eye size={14} />{shortNumber(post.views)}</> : <Clapperboard size={15} />}</span>}
+      {m?.type === 'video' && <span className="absolute bottom-1.5 start-1.5 text-white drop-shadow"><Clapperboard size={15} /></span>}
     </Link></li>
   );
 }

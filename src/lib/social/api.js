@@ -69,8 +69,16 @@ export const badge = () => rpc('badge');
 export const feed = (o) => rpc('feed', { p_kind: o.kind || null, p_scope: o.scope || 'home', p_before: o.before || null, p_limit: o.limit || 12, p_post: o.post || null });
 /** Posts under a tag, about a title, or the most engaging: { tag, work, sort: new|day|week|all, skip }. */
 export const browse = (o) => rpc('browse', { p_tag: o.tag || null, p_work: o.work || null, p_sort: o.sort || 'new', p_skip: o.skip || 0, p_limit: o.limit || 12 });
+/** Reels and videos: { q } words, { sound } an exact sound name, or { saved } mine to watch later. */
+export const clips = (o) => rpc('clips', { p_q: o.q || null, p_sound: o.sound || null, p_saved: !!o.saved, p_kind: o.kind || null, p_skip: o.skip || 0, p_limit: o.limit || 12 });
+export const sounds = (q) => rpc('sounds', { p_q: q || null });
+export const savedIds = async () => out(await table('saves').select('post_id').order('created_at', { ascending: false }).limit(1000)).map((r) => r.post_id);
+export const save = async (id, on) => {
+  if (on) { const { error } = await table('saves').insert({ post_id: id }); if (error && error.code !== '23505') out({ error }); return; }
+  out(await table('saves').delete().eq('post_id', id));
+};
 export const trends = () => rpc('trends');
-export const addPost = async (p) => out(await table('posts').insert({ id: p.id, kind: p.kind, body: p.body || '', media: p.media || [], work: p.work || null, ...(p.spoiler ? { spoiler: true } : {}) }));
+export const addPost = async (p) => out(await table('posts').insert({ id: p.id, kind: p.kind, body: p.body || '', media: p.media || [], work: p.work || null, ...(p.spoiler ? { spoiler: true } : {}), ...(p.title ? { title: p.title } : {}), ...(p.sound ? { sound: p.sound } : {}), ...(p.can_save === false ? { can_save: false } : {}) }));
 export const deletePost = async (p) => { out(await table('posts').delete().eq('id', p.id)); await removeFiles(p.media.flatMap((m) => [m.path, m.poster])); };
 export const like = async (id, on) => {
   if (on) { const { error } = await table('likes').insert({ post_id: id }); if (error && error.code !== '23505') out({ error }); return; }
@@ -100,7 +108,7 @@ export const callRinging = () => rpc('call_ringing');
 /* files */
 export async function upload(path, blob, type) {
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { contentType: type || blob.type || 'application/octet-stream', cacheControl: '31536000' });
-  if (error) throw new Error(/row-level|403|unauthorized/i.test(`${error.message} ${error.statusCode}`) ? 'no_room' : error.message);
+  if (error) throw new Error(/row-level|403|unauthorized/i.test(`${error.message} ${error.statusCode}`) ? 'no_room' : /too large|exceeded|413/i.test(`${error.message} ${error.statusCode}`) ? 'too_big' : error.message);
   return path;
 }
 export async function removeFiles(paths) {

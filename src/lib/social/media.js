@@ -1,10 +1,8 @@
 // Getting pictures, clips, sounds and files small enough to send, and sent.
 import * as api from './api';
-import { toBars } from './format';
+import { CLIP_SECONDS, clipPlan, toBars } from './format';
 
-export const MAX_BYTES = 25 * 1024 * 1024;
-const REEL_SECONDS = 90;
-const KEEP_BYTES = 6 * 1024 * 1024; // a clip already this light is sent as it is
+export const MAX_BYTES = 38 * 1024 * 1024;
 
 const canvasFor = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 const toBlob = (canvas, quality) => new Promise((resolve, reject) => {
@@ -47,33 +45,45 @@ async function readVideo(file) {
 }
 
 /** Re-encode on the device's own video chip. Null when this browser cannot. */
-async function shrinkVideo(file, info, onProgress) {
+async function shrinkVideo(file, info, plan, onProgress, signal) {
   if (typeof VideoEncoder === 'undefined') return null;
+  const awake = await navigator.wakeLock?.request('screen').catch(() => null); // a long clip takes minutes
+  let job; const stop = () => job?.cancel().catch(() => {});
   try {
-    const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS } = await import('mediabunny');
+    const { Input, Output, Conversion, BlobSource, BufferTarget, Mp4OutputFormat, ALL_FORMATS, canEncodeAudio } = await import('mediabunny');
     const input = new Input({ source: new BlobSource(file), formats: ALL_FORMATS });
     const output = new Output({ format: new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
     const even = (n) => Math.round(n / 2) * 2;
-    const scale = Math.min(1, 720 / Math.min(info.w, info.h));
-    const job = await Conversion.init({
+    const scale = Math.min(1, plan.side / Math.min(info.w, info.h));
+    // Some devices make AAC only at 96 kbit/s and above; Opus covers the light rates there.
+    let sound = { codec: 'aac', bitrate: plan.audio };
+    if (!(await canEncodeAudio('aac', { bitrate: plan.audio }))) sound = (await canEncodeAudio('opus', { bitrate: plan.audio })) ? { codec: 'opus', bitrate: plan.audio } : { bitrate: 96_000 };
+    job = await Conversion.init({
       input, output,
-      video: { width: even(info.w * scale), height: even(info.h * scale), fit: 'contain', codec: 'avc', bitrate: 1_300_000, forceTranscode: true },
-      audio: { bitrate: 96_000 },
+      video: { width: even(info.w * scale), height: even(info.h * scale), fit: 'contain', codec: 'avc', bitrate: plan.video, ...(plan.fps ? { frameRate: plan.fps } : {}), forceTranscode: true },
+      audio: sound,
     });
     const lost = job.discardedTracks.some((d) => ['undecodable_source_codec', 'no_encodable_target_codec', 'unknown_source_codec'].includes(d.reason));
     if (!job.isValid || lost) return null;
     job.onProgress = onProgress;
+    signal?.addEventListener('abort', stop, { once: true });
+    if (signal?.aborted) stop();
     await job.execute();
     return new Blob([output.target.buffer], { type: 'video/mp4' });
-  } catch { return null; }
+  } catch { return null; } finally { signal?.removeEventListener('abort', stop); awake?.release().catch(() => {}); }
 }
 
-async function prepareVideo(file, { reel, onProgress }) {
+const halt = (signal) => { if (signal?.aborted) throw new Error('stopped'); };
+async function prepareVideo(file, { limit, onProgress, signal }) {
   const info = await readVideo(file);
-  if (reel && info.dur > REEL_SECONDS + 1) throw new Error('too_long');
+  if (limit && info.dur > limit + 1) throw new Error(limit === CLIP_SECONDS.story ? 'story_long' : 'too_long');
+  halt(signal);
+  const plan = clipPlan(info.dur);
   let blob = file;
-  if (file.size > KEEP_BYTES || !/mp4|webm/.test(file.type)) {
-    const small = await shrinkVideo(file, info, onProgress);
+  // A clip already light enough for its length is sent as it is.
+  if (file.size > Math.min(plan.bytes * 1.15, MAX_BYTES) || !/mp4|webm/.test(file.type)) {
+    const small = await shrinkVideo(file, info, plan, onProgress, signal);
+    halt(signal);
     if (small && small.size < file.size) blob = small;
   }
   if (blob.size > MAX_BYTES) throw new Error('too_big');
@@ -81,14 +91,15 @@ async function prepareVideo(file, { reel, onProgress }) {
 }
 
 /** Send one picked file to `folder` and describe it: what the message or post keeps. */
-export async function sendFile(file, folder, { reel = false, onProgress = () => {} } = {}) {
+export async function sendFile(file, folder, { limit = 0, onProgress = () => {}, onUpload = () => {}, signal } = {}) {
   const path = (type, name) => `${folder}/${newId()}.${ext(type, (name?.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin')}`;
   if (/^image\/(?!svg|gif)/.test(file.type)) {
     const { blob, w, h } = await shrinkImage(file);
     return { type: 'image', path: await put(path(blob.type), blob), w, h, size: blob.size };
   }
   if (file.type.startsWith('video/')) {
-    const { blob, info } = await prepareVideo(file, { reel, onProgress });
+    const { blob, info } = await prepareVideo(file, { limit, onProgress, signal });
+    onUpload();
     const poster = await put(path(info.poster.type), info.poster);
     return { type: 'video', path: await put(path(blob.type), blob), poster, w: info.w, h: info.h, dur: Math.round(info.dur * 10) / 10, size: blob.size };
   }
@@ -97,6 +108,30 @@ export async function sendFile(file, folder, { reel = false, onProgress = () => 
   // Anything else is only ever offered as a download.
   return { type: 'file', path: await put(path('', file.name), file, 'application/octet-stream'), name: file.name.slice(0, 120), size: file.size };
 }
+/** Hand a stored file to the device. A link already on this device needs no trip to the server. */
+export async function saveFile(path, name) {
+  const url = await api.fileUrl(path);
+  drop(url.startsWith('blob:') ? url : `${url}&download=${encodeURIComponent(name)}`, name);
+}
+function drop(href, name) { const a = Object.assign(document.createElement('a'), { href, download: name, rel: 'noopener' }); document.body.append(a); a.click(); a.remove(); }
+/** Only the sound of a clip, taken out on the device: nothing is stored twice. */
+export async function saveSound(path, name, onProgress) {
+  const { Input, Output, Conversion, BlobSource, UrlSource, BufferTarget, Mp4OutputFormat, OggOutputFormat, ALL_FORMATS } = await import('mediabunny');
+  const url = await api.fileUrl(path);
+  const input = new Input({ source: url.startsWith('blob:') ? new BlobSource(await (await fetch(url)).blob()) : new UrlSource(url), formats: ALL_FORMATS });
+  const track = await input.getPrimaryAudioTrack();
+  if (!track) throw new Error('no_sound');
+  const ogg = ['opus', 'vorbis'].includes(track.codec);
+  const output = new Output({ format: ogg ? new OggOutputFormat() : new Mp4OutputFormat({ fastStart: 'in-memory' }), target: new BufferTarget() });
+  const job = await Conversion.init({ input, output, video: { discard: true } });
+  if (!job.isValid) throw new Error('bad_media');
+  job.onProgress = onProgress;
+  await job.execute();
+  const href = URL.createObjectURL(new Blob([output.target.buffer], { type: ogg ? 'audio/ogg' : 'audio/mp4' }));
+  drop(href, `${name}.${ogg ? 'ogg' : 'm4a'}`);
+  setTimeout(() => URL.revokeObjectURL(href), 60000);
+}
+
 async function put(path, blob, type) {
   await api.upload(path, blob, type);
   if (type !== 'application/octet-stream') api.rememberUrl(path, URL.createObjectURL(blob)); // mine shows at once

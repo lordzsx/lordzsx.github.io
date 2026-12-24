@@ -11,6 +11,7 @@ import { forgetChats, lastLine, loadChats } from './Chats';
 import { forgetMessages } from './Chat';
 import { forgetPosts } from './Posts';
 import { forgetStories } from './Stories';
+import { forgetSaves } from '@/lib/social/saves';
 import CallScreen from './CallScreen';
 import WorkShare from './WorkShare';
 import { errorText } from '@/lib/social/format';
@@ -24,7 +25,7 @@ export default function SocialHost({ userId }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const joined = !!me && me.user_id === userId;
-  useEffect(() => { loadMine(userId).catch(() => {}); return () => { stopLive(); forgetMessages(); forgetChats(); forgetPosts(); forgetStories(); }; }, [userId]);
+  useEffect(() => { loadMine(userId).catch(() => {}); return () => { stopLive(); forgetMessages(); forgetChats(); forgetPosts(); forgetStories(); forgetSaves(); }; }, [userId]);
   useEffect(() => {
     if (!joined) return undefined;
     startLive(userId);

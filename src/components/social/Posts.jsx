@@ -1,21 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { at, net } from '@/lib/social/base';
 import { Link, useNavigate } from 'react-router-dom';
-import { BarChart3, Clapperboard, Eye, EyeOff, Flag, Hash, Heart, MessagesSquare, Image as ImageIcon, MessageCircle, MoreHorizontal, PenLine, Send, Trash2, X } from 'lucide-react';
+import { BarChart3, Bookmark, Clapperboard, Download, Link2, Music2, Eye, EyeOff, Flag, Hash, Heart, MessagesSquare, Image as ImageIcon, MessageCircle, MoreHorizontal, PenLine, Send, Trash2, X } from 'lucide-react';
 import * as api from '@/lib/social/api';
 import { announce, useLive } from '@/lib/social/live';
 import { useMine } from '@/lib/social/me';
 import { sendFile } from '@/lib/social/media';
-import { clock, errorText, postParts, shortNumber, workKey } from '@/lib/social/format';
+import { CLIP_SECONDS, clock, errorText, postParts, youtubeId, shortNumber, workKey } from '@/lib/social/format';
 import { enterToSend } from '@/lib/enterToSend';
 import { formatRelativeTime } from '@/lib/relativeTime';
 import { ShareSheet } from './People';
 import WorkCard from './WorkCard';
+import { TakeSheet, VideoCard, canTake, useSave } from './Clips';
 import { Talks, TopSort, Trends, WorkPicker } from './Topics';
 import { ActionSheet, Avatar, Busy, Clip, Empty, Failed, Photo, ReportSheet, Sheet, Tabs, Viewer, field, iconBtn, plain, say, solid, useText, useTry } from './ui';
 
 export const PAGE = 12;
-/** A list of posts that remembers itself between visits. `query` is what api.feed takes, or with `browse` what api.browse takes. */
+/** A list of posts that remembers itself between visits. `query` is what api.feed takes, with `browse` what api.browse takes, with `clips` or `saved` what api.clips takes. */
 const kept = new Map();
 export const forgetPosts = () => kept.clear();
 export function useFeed(query) {
@@ -29,7 +30,7 @@ export function useFeed(query) {
     busy.current = true;
     try {
       const q = JSON.parse(key);
-      const rows = await (q.browse ? api.browse({ ...q, skip: before ? size.current : 0, limit: PAGE }) : api.feed({ ...q, before, limit: PAGE }));
+      const rows = await (q.browse || q.clips || q.saved ? (q.browse ? api.browse : api.clips)({ ...q, skip: before ? size.current : 0, limit: PAGE }) : api.feed({ ...q, before, limit: PAGE }));
       put((s) => ({ items: before ? [...s.items, ...rows.filter((r) => !s.items.some((x) => x.id === r.id))] : rows, more: rows.length === PAGE, failed: false }));
     } catch { put(() => ({ failed: true })); } finally { busy.current = false; }
   }, [key, put]);
@@ -69,19 +70,26 @@ export function PostTools({ post, open, onClose, onDrop }) {
   const [reporting, setReporting] = useState(null);
   const [stats, setStats] = useState(null);
   const [sure, setSure] = useState(false);
+  const [take, setTake] = useState(null);
+  const [saved, save] = useSave(post);
   const mine = post.author_id === me?.user_id;
+  const clip = ['reel', 'video'].includes(post.kind);
   return <>
-    <ActionSheet open={open} onClose={onClose} title={post.kind === 'reel' ? L('الريلز', 'Reel') : L('المنشور', 'Post')} actions={mine ? [
+    <ActionSheet open={open} onClose={onClose} title={{ reel: L('الريلز', 'Reel'), video: L('الفيديو', 'Video') }[post.kind] || L('المنشور', 'Post')} actions={[
+      { Icon: Bookmark, label: saved ? L('إزالة من المحفوظات', 'Remove from saved') : L('حفظ', 'Save'), run: save },
+      clip && canTake(post, me) && { Icon: Download, label: L('تنزيل الفيديو أو الصوت', 'Download the video or sound'), run: () => setTake(post) },
+      ...(mine ? [
       { Icon: BarChart3, label: L('الإحصاءات', 'Stats'), run: () => run(async () => setStats(await api.postStats(post.id))) },
       { Icon: Trash2, label: L('حذف', 'Delete'), danger: true, run: () => setSure(true) },
-    ] : [{ Icon: Flag, label: L('إبلاغ', 'Report'), run: () => setReporting({ kind: 'post', target: post.author_id, item: post.id }) }]} />
+    ] : [{ Icon: Flag, label: L('إبلاغ', 'Report'), run: () => setReporting({ kind: 'post', target: post.author_id, item: post.id }) }])]} />
+    <TakeSheet post={take} onClose={() => setTake(null)} />
     <Sheet open={sure} onClose={() => setSure(false)} title={L('حذف المنشور؟', 'Delete this post?')}>
       <div className="px-5 pb-5"><button type="button" className={`${solid} w-full`} onClick={() => run(async () => { await api.deletePost(post); setSure(false); onDrop?.(post.id); say(L('حُذف', 'Deleted')); })}>{L('حذف', 'Delete')}</button></div>
     </Sheet>
     <Sheet open={!!stats} onClose={() => setStats(null)} title={L('الإحصاءات', 'Stats')}>
       {stats && <dl className="grid grid-cols-2 gap-x-6 gap-y-4 px-5 pb-6">
         {[[L('المشاهدون', 'Viewers'), shortNumber(stats.views)], [L('الإعجابات', 'Likes'), shortNumber(stats.likes)], [L('التعليقات', 'Comments'), shortNumber(stats.comments)],
-          ...(post.kind === 'reel' ? [[L('وقت المشاهدة', 'Watch time'), watchTime(stats.watch_ms, L)], [L('متوسط المشاهدة', 'Average watch'), clock(stats.avg_ms / 1000)], [L('أكملوه للنهاية', 'Watched to the end'), shortNumber(stats.completed)]] : []),
+          ...(clip ? [[L('وقت المشاهدة', 'Watch time'), watchTime(stats.watch_ms, L)], [L('متوسط المشاهدة', 'Average watch'), clock(stats.avg_ms / 1000)], [L('أكملوه للنهاية', 'Watched to the end'), shortNumber(stats.completed)]] : []),
         ].map(([k, v]) => <div key={k}><dt className="text-[12.5px] text-muted-foreground">{k}</dt><dd className="text-[21px] font-black tabular-nums">{v}</dd></div>)}
       </dl>}
     </Sheet>
@@ -111,7 +119,7 @@ export function PostCard({ post, onPatch, onDrop, openComments = false, inTalk =
   const me = useMine();
   // A post counts as seen once it has been on screen for a second.
   useEffect(() => {
-    if (post.kind === 'reel' || post.author_id === me?.user_id) return undefined;
+    if (['reel', 'video'].includes(post.kind) || post.author_id === me?.user_id) return undefined;
     let t;
     const io = new IntersectionObserver(([e]) => { clearTimeout(t); if (e.isIntersecting) t = setTimeout(() => { io.disconnect(); viewed(post.id); }, 1000); }, { threshold: 0.6 });
     io.observe(seen.current);
@@ -120,6 +128,7 @@ export function PostCard({ post, onPatch, onDrop, openComments = false, inTalk =
   const hidden = post.spoiler && !shown && post.author_id !== me?.user_id;
   const long = post.body.length > 320 && !full;
   const media = post.media || [];
+  if (post.kind === 'video') return <div className="border-b border-ink/[0.09] py-4"><VideoCard post={post} /></div>;
   return (
     <article className="border-b border-ink/[0.09] pb-2 pt-3">
       <header className="flex items-center gap-3 px-4 md:px-1">
@@ -200,7 +209,14 @@ export function Composer({ open, start = 'post', work: about = null, text = '', 
   const L = useText();
   const me = useMine();
   const [kind, setKind] = useState(start);
-  const reel = kind === 'reel';
+  const reel = ['reel', 'video'].includes(kind); // a clip and nothing else
+  const [title, setTitle] = useState('');
+  const [link, setLink] = useState('');
+  const [sound, setSound] = useState('');
+  const [offer, setOffer] = useState(true);
+  const [stage, setStage] = useState('');
+  const stop = useRef(null);
+  const tube = kind === 'video' ? youtubeId(link) : null;
   const single = kind !== 'post';
   const [body, setBody] = useState('');
   const [work, setWork] = useState(about);
@@ -219,21 +235,24 @@ export function Composer({ open, start = 'post', work: about = null, text = '', 
     const next = good.map((file) => ({ file, url: URL.createObjectURL(file) }));
     if (single) { clear(); setFiles(next.slice(0, 1)); } else setFiles((now) => [...now, ...next].slice(0, 4));
   };
-  const ready = single ? files.length === 1 : body.trim() || files.length || work;
+  const ready = kind === 'video' ? title.trim() && (files.length === 1 || tube) : single ? files.length === 1 : body.trim() || files.length || work;
   const post = () => run(async () => {
     const media = [];
+    stop.current = new AbortController();
     try {
-      for (const [i, f] of files.entries()) media.push(await sendFile(f.file, `post/${me.user_id}`, { reel: single, onProgress: (p) => setProgress((i + p) / files.length) }));
-      const row = { id: crypto.randomUUID(), kind, body: body.trim(), media, ...(single ? {} : { work, spoiler }) };
+      if (tube && !files.length) media.push({ type: 'youtube', id: tube });
+      for (const [i, f] of files.entries()) media.push(await sendFile(f.file, `post/${me.user_id}`, { limit: CLIP_SECONDS[kind], signal: stop.current.signal, onProgress: (p) => { setStage('shrink'); setProgress((i + p) / files.length); }, onUpload: () => setStage('send') }));
+      const row = { id: crypto.randomUUID(), kind, body: body.trim(), media, ...(single ? {} : { work, spoiler }), ...(kind === 'video' ? { title: title.trim() } : {}), ...(reel && media[0].type === 'video' ? { sound: sound.trim(), can_save: offer } : {}) };
       await api.addPost(row);
-      clear(); setBody(''); setWork(null); setSpoiler(false); onClose(); onPosted?.(row); say(L('نُشر', 'Posted'));
-    } catch (e) { await api.removeFiles(media.flatMap((m) => [m.path, m.poster])); throw e; } finally { setProgress(0); }
+      clear(); setBody(''); setWork(null); setSpoiler(false); setTitle(''); setLink(''); setSound(''); onClose(); onPosted?.(row); say(L('نُشر', 'Posted'));
+    } catch (e) { await api.removeFiles(media.flatMap((m) => [m.path, m.poster])); throw e; } finally { setProgress(0); setStage(''); }
   });
   return (
     <Sheet open={open} onClose={() => { if (!busy) onClose(); }} title={picking ? L('عن أي عمل؟', 'About which title?') : L('نشر جديد', 'New post')}>
       {picking ? <WorkPicker onBack={() => setPicking(false)} onPick={(w) => { setWork(w); setPicking(false); }} /> : <div className="space-y-3 overflow-y-auto px-5 pb-5">
-        <Tabs label={L('النوع', 'Type')} value={kind} onChange={(v) => { if (busy) return; clear(); setKind(v); }} items={[{ id: 'story', text: L('قصة', 'Story') }, { id: 'post', text: L('منشور', 'Post') }, { id: 'reel', text: L('ريلز', 'Reel') }]} />
-        <textarea ref={words} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={enterToSend(() => { if (ready && !busy) post(); })} rows={single ? 2 : 4} maxLength={single ? 300 : 2000} dir="auto" placeholder={single ? L('وصف قصير (اختياري)', 'Short caption (optional)') : L('بماذا تفكر؟', 'What is on your mind?')} aria-label={L('النص', 'Text')} className={`${field} resize-none py-3 leading-7`} />
+        <Tabs label={L('النوع', 'Type')} value={kind} onChange={(v) => { if (busy) return; clear(); setKind(v); }} items={[{ id: 'story', text: L('قصة', 'Story') }, { id: 'post', text: L('منشور', 'Post') }, { id: 'reel', text: L('ريلز', 'Reel') }, { id: 'video', text: L('فيديو', 'Video') }]} />
+        {kind === 'video' && <input value={title} onChange={(e) => setTitle(e.target.value)} disabled={busy} maxLength={100} dir="auto" placeholder={L('عنوان الفيديو', 'Video title')} aria-label={L('عنوان الفيديو', 'Video title')} className={`${field} h-12 font-bold`} />}
+        <textarea ref={words} value={body} onChange={(e) => setBody(e.target.value)} onKeyDown={enterToSend(() => { if (ready && !busy) post(); })} rows={single ? 2 : 4} maxLength={single && kind !== 'video' ? 300 : 2000} dir="auto" placeholder={single ? L('وصف قصير (اختياري)', 'Short caption (optional)') : L('بماذا تفكر؟', 'What is on your mind?')} aria-label={L('النص', 'Text')} className={`${field} resize-none py-3 leading-7`} />
         {files.length > 0 && <div className="flex gap-2 overflow-x-auto">{files.map((f) => (
           <div key={f.url} className="relative h-36 w-28 shrink-0 overflow-hidden rounded-xl bg-black">
             {f.file.type.startsWith('video/') ? <video src={f.url} muted playsInline preload="metadata" className="h-full w-full object-cover" /> : <img src={f.url} alt="" className="h-full w-full object-cover" />}
@@ -245,12 +264,15 @@ export function Composer({ open, start = 'post', work: about = null, text = '', 
           <button type="button" disabled={busy} onClick={() => { setBody((b) => `${b}${b && !/\s$/.test(b) ? ' ' : ''}#`); words.current?.focus(); }} className={plain}><Hash size={17} />{L('وسم', 'Tag')}</button>
           <button type="button" role="switch" aria-checked={spoiler} disabled={busy} onClick={() => setSpoiler(!spoiler)} className={spoiler ? solid : plain}><EyeOff size={17} />{L('فيه حرق', 'Spoiler')}</button>
         </div>}
+        {kind === 'video' && !files.length && <label className="relative block"><Link2 size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-ink/50" /><input type="url" inputMode="url" dir="ltr" value={link} disabled={busy} onChange={(e) => setLink(e.target.value)} placeholder={L('أو ضع رابط يوتيوب', 'Or paste a YouTube link')} aria-label={L('رابط يوتيوب', 'YouTube link')} className={`${field} h-12 ps-11 rtl:text-right`} />{link.trim() && !tube && <span className="mt-1 block text-[13px] text-danger">{L('هذا ليس رابط فيديو من يوتيوب', 'This is not a YouTube video link')}</span>}</label>}
+        {reel && !tube && <label className="relative block"><Music2 size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-ink/50" /><input value={sound} disabled={busy} onChange={(e) => setSound(e.target.value)} maxLength={80} dir="auto" placeholder={L('اسم الصوت (اختياري)', 'Name of the sound (optional)')} aria-label={L('اسم الصوت', 'Name of the sound')} className={`${field} h-12 ps-11`} /></label>}
+        {reel && !tube && <button type="button" role="switch" aria-checked={offer} disabled={busy} onClick={() => setOffer(!offer)} className="flex min-h-11 w-full items-center gap-3 text-start text-[14px] font-bold"><Download size={18} className="text-ink/60" /><span className="flex-1">{L('السماح للآخرين بتنزيله', 'Let others download it')}</span><span dir="ltr" className={`flex h-7 w-12 rounded-full p-[3px] transition-colors ${offer ? 'justify-end bg-primary' : 'bg-ink/20'}`}><span className="h-[22px] w-[22px] rounded-full bg-white" /></span></button>}
         <input ref={pick} type="file" hidden multiple={!single} accept={reel ? 'video/*' : 'image/*,video/*'} onChange={(e) => { add(e.target.files); e.target.value = ''; }} />
         <div className="flex gap-2">
-          <button type="button" disabled={busy} onClick={() => pick.current.click()} className={plain}>{reel ? <Clapperboard size={17} /> : <ImageIcon size={17} />}{reel ? L('اختر مقطعًا', 'Choose a clip') : L('صورة أو مقطع', 'Photo or clip')}</button>
-          <button type="button" disabled={!ready || busy} onClick={post} className={`${solid} flex-1`}>{busy ? (progress > 0 ? `${Math.round(progress * 100)}%` : L('جارٍ النشر…', 'Posting…')) : L('نشر', 'Post')}</button>
+          {busy && stage === 'shrink' ? <button type="button" onClick={() => stop.current?.abort()} className={plain}><X size={17} />{L('إلغاء', 'Cancel')}</button> : <button type="button" disabled={busy || (!!tube && !files.length)} onClick={() => pick.current.click()} className={plain}>{reel ? <Clapperboard size={17} /> : <ImageIcon size={17} />}{reel ? L('اختر مقطعًا', 'Choose a clip') : L('صورة أو مقطع', 'Photo or clip')}</button>}
+          <button type="button" disabled={!ready || busy} onClick={post} className={`${solid} flex-1`}>{busy ? (stage === 'shrink' ? L(`نصغّر المقطع ${Math.round(progress * 100)}%`, `Shrinking ${Math.round(progress * 100)}%`) : stage === 'send' ? L('جارٍ الرفع…', 'Uploading…') : L('جارٍ النشر…', 'Posting…')) : L('نشر', 'Post')}</button>
         </div>
-        <p className="text-[12.5px] text-muted-foreground">{kind === 'story' && `${L('تختفي بعد 24 ساعة.', 'Disappears after 24 hours.')} `}{single && `${L('المقطع حتى 90 ثانية، ونصغّره على جهازك قبل الإرسال.', 'Clips up to 90 seconds; your device shrinks them before sending.')} `}{ me?.is_private ? L('يراه من قبلت متابعتهم فقط.', 'Only followers you accepted will see it.') : L(`يراه كل أعضاء ${net(L)}.`, `Every ${net(L)} member can see it.`)}</p>
+        <p className="text-[12.5px] text-muted-foreground">{kind === 'story' && `${L('تختفي بعد 24 ساعة.', 'Disappears after 24 hours.')} `}{single && `${kind === 'story' ? L('المقطع حتى 90 ثانية.', 'Clips up to 90 seconds.') : kind === 'video' ? L('المقطع حتى 20 دقيقة، ورابط يوتيوب بأي طول.', 'Clips up to 20 minutes, YouTube links of any length.') : L('المقطع حتى 20 دقيقة.', 'Clips up to 20 minutes.')} ${L('جهازك يصغّره قبل الرفع، والمقاطع الطويلة تكون أقل دقة.', 'Your device shrinks it before uploading; long clips come out less sharp.')} `}{me?.is_private ? L('يراه من قبلت متابعتهم فقط.', 'Only followers you accepted will see it.') : L(`يراه كل أعضاء ${net(L)}.`, `Every ${net(L)} member can see it.`)}</p>
       </div>}
     </Sheet>
   );
