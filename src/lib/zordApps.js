@@ -4,7 +4,7 @@
 export const ZORD_APPS = [
   {
     id: 'zord-chat',
-    name: { ar: 'Zord Chat', en: 'Zord Chat' },
+    name: { ar: 'Zord', en: 'Zord' },
     note: {
       ar: 'محادثات ومكالمات وقصص وريلز مع أصدقائك، بنفس حساب My Zord.',
       en: 'Chats, calls, stories and reels with your friends, on the same My Zord account.',
@@ -15,7 +15,7 @@ export const ZORD_APPS = [
   },
   {
     id: 'zord-browser',
-    name: { ar: 'متصفح Zord', en: 'Zord Browser' },
+    name: { ar: 'Zord Web', en: 'Zord Web' },
     note: {
       ar: 'متصفح أندرويد يحجب الإعلانات والمتعقّبين ويمسح أثرك بلمسة.',
       en: 'An Android browser that blocks ads and trackers and erases your trail in one tap.',
