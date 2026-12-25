@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.7',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'الفصل غير المتاح لم يعد طريقاً مسدوداً، وللحلقة عنوان احتياطي',
+      en: 'An unavailable chapter is no longer a dead end, and episodes have a backup address',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'إن فتحت فصلاً غير متاح، ينتقل القارئ تلقائياً إلى أقرب فصل يمكن قراءته ويخبرك بذلك',
+        'إن كانت الحلقة لا تُفتح من العنوان الأول، يجرّب المشغّل عنواناً ثانياً قبل أن يستسلم',
+      ],
+      en: [
+        'Opening an unavailable chapter now moves you to the nearest readable one and says so',
+        'If an episode does not open from the first address, the player tries a second one before giving up',
+      ],
+    },
+    fixes: {
+      ar: ['«هذا الفصل غير متاح للقراءة حالياً» كان يظهر بلا مخرج؛ الآن له مخرج'],
+      en: ['"This chapter is not available to read right now" had no way out; now it does'],
+    },
+  },
+  {
     version: '2.46.5',
     date: '2026-12-25',
     status: 'published',
