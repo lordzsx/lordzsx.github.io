@@ -157,8 +157,8 @@ export default function ZordHeader() {
         </div>
 
   
-        <nav className="me-1 hidden flex-row-reverse items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
-            {DESKTOP_NAV.map(({ path, key, Icon }) => {
+        <nav className="me-1 hidden items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
+            {[...DESKTOP_NAV].reverse().map(({ path, key, Icon }) => {
               const active = navActive(location.pathname, path);
               return (
                 <Link key={path} to={path} title={t(key)} aria-label={t(key)}
