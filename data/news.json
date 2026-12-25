@@ -1,7 +1,88 @@
 {
-  "last_updated": "2026-12-25T13:50:15+03:00",
-  "last_checked": "2026-12-25T13:50:15+03:00",
+  "last_updated": "2026-12-25T20:55:21+03:00",
+  "last_checked": "2026-12-25T20:55:21+03:00",
   "articles": [
+    {
+      "headline": "الكشف عن العنوان الرسمي وعرض ترويجي للموسم الرابع من أنمي A Certain Scientific Railgun",
+      "summary": "كشف الموقع الرسمي عن العنوان الرسمي للموسم الرابع من أنمي A Certain Scientific Railgun ليحمل اسم A Certain Scientific Railgun F، مع نشر فيديو ترويجي خاص يستعرض تفاصيل جديدة حول الأحداث القادمة.",
+      "headline_en": "A Certain Scientific Railgun Season 4 Reveals Official Title and Teaser",
+      "summary_en": "The official website revealed that the fourth season of A Certain Scientific Railgun will be titled A Certain Scientific Railgun F, accompanied by a special teaser video showcasing upcoming events.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/a-certain-scientific-railgun-gun-f-season-4-anime-special-title-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/1b97963ef1/a_certain_scientific_railgun_f_title_logo.jpg",
+      "published_at": "2026-12-25T17:32:00+00:00",
+      "work": {
+        "malId": "6213",
+        "type": "anime",
+        "title": "A Certain Scientific Railgun"
+      }
+    },
+    {
+      "headline": "إطلاق فيديو موسيقي تعاوني لأنمي The Vermilion Mask مع أغنية الشارة",
+      "summary": "أصدر أنمي The Vermilion Mask فيديو موسيقياً تعاونياً يستعرض مشاهد من النصف الأول من السلسلة. ويأتي هذا الإصدار بالتزامن مع أداء فرقة MAN WITH A MISSION لأغنية الشارة الافتتاحية Firestarter.",
+      "headline_en": "The Vermilion Mask Anime Shares Collaboration Music Video with Opening Theme",
+      "summary_en": "The Vermilion Mask anime released a collaboration music video featuring footage from the first cour, accompanied by MAN WITH A MISSION performing the opening theme song Firestarter.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/the-vermilion-mask-anime-collaboration-music-video",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/8fd0f3f16d/the-_vermillion_mask_firestarter_collab_music_video_header.jpg",
+      "published_at": "2026-12-25T15:40:00+00:00"
+    },
+    {
+      "headline": "الإعلان الرسمي عن إنتاج موسم ثانٍ لأنمي Firefly Wedding لعام 2027",
+      "summary": "شهدت الحلقة الأخيرة من الموسم الأول لأنمي Firefly Wedding الإعلان رسمياً عن إنتاج موسم ثانٍ للمسلسل. ومن المقرر أن يبدأ عرض الموسم الجديد في عام 2027، مع الكشف عن رسم بصري تشويقي وعرض ترويجي خاص.",
+      "headline_en": "Firefly Wedding Anime Officially Announces Season 2 for 2027",
+      "summary_en": "The final episode of the first season of Firefly Wedding announced that a second season is officially in production, scheduled to premiere in 2027 alongside a teaser visual and promotional video.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75094328?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798212462-f2469a90028635e33f48aaaf7a542187.jpeg",
+      "published_at": "2026-12-25T15:30:34+00:00",
+      "work": {
+        "malId": "63293",
+        "type": "anime",
+        "title": "Firefly Wedding"
+      }
+    },
+    {
+      "headline": "الكشف عن رسم بصري تشويقي لأنمي Sometimes Even Reality Is a Lie",
+      "summary": "نشر الحساب الرسمي لأنمى Sometimes Even Reality Is a Lie المبني على مانغا للمؤلف Niichi أول رسم بصري تشويقي. يستعرض الرسم الشخصيتين الرئيسيتين استعداداً لعرضه المرتقب في اليابان خلال عام 2027.",
+      "headline_en": "Sometimes Even Reality Is a Lie Anime Reveals Teaser Visual",
+      "summary_en": "The official social media feed for Sometimes Even Reality Is a Lie published a teaser visual featuring the main characters ahead of its 2027 broadcast in Japan.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/sometimes-even-reality-is-a-lie-anime-teaser-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/7916eec534/sometimes_even_reality_is_a_lie_header2.jpg",
+      "published_at": "2026-12-25T15:06:00+00:00"
+    },
+    {
+      "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي I Got a Cheat Skill in Another World",
+      "summary": "أُفرج عن رسم بصري جديد للموسم الثاني من أنمي I Got a Cheat Skill in Another World قبل موعد عرضه المرتقب في 12 يناير 2027. يبرز الرسم الشخصيات الرئيسية وهي تواجه خصوماً جدداً وسط ترقب واسع من الجماهير.",
+      "headline_en": "I Got a Cheat Skill in Another World Season 2 Reveals New Key Visual",
+      "summary_en": "A brand-new key visual was released for the second season of I Got a Cheat Skill in Another World ahead of its January 12, 2027 premiere, highlighting main characters facing new antagonists.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too-2nd-season-anime-key-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/018401e2d1/i-got-a-cheat-skill-in-another-world-and-became-unrivaled-in-the-real-world-too-2nd-season.jpg",
+      "published_at": "2026-12-25T11:25:00+00:00",
+      "work": {
+        "malId": "56906",
+        "type": "anime",
+        "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too (Special) - The Legendary Dragon—Awakens"
+      }
+    },
+    {
+      "headline": "إطلاق العرض الدعائي الجديد لأنمي Promise Me the Spotlight من استوديو Team TillDawn",
+      "summary": "طرح الموقع الرسمي لأنمي Promise Me the Spotlight عرضاً دعائياً جديداً يسلط الضوء على تفاصيل القصة وأعضاء فرقة الفتيات Melty Strawberry. العمل من إخراج Seiji Kishi وإنتاج استوديو TEAM TillDawn.",
+      "headline_en": "Promise Me the Spotlight Anime Releases New Trailer by Team TillDawn",
+      "summary_en": "The official website for Promise Me the Spotlight released a new trailer showcasing the romance series directed by Seiji Kishi at studio TEAM TillDawn.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/promise-me-the-spotlight-anime-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/43c5aff5bb/promise-me-the-spotlight.jpg",
+      "published_at": "2026-12-25T10:50:00+00:00"
+    },
     {
       "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي The Cat and the Dragon",
       "summary": "أصدر طاقم العمل رسماً بصرياً جديداً للموسم الثاني من أنمي الخيال والمغامرات The Cat and the Dragon. يظهر في الصورة تجمع للقطط والكائنات التنينية على إحدى الأسطح قبيل عودة السلسلة في الثاني من يناير 2027.",
