@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, History, SquarePen, ExternalLink, Loader2, ChevronRight, ScanSearch, Bug, Sparkles, Copy, Check, RotateCcw, GitPullRequest } from 'lucide-react';
+import { X, Send, History, SquarePen, ExternalLink, Loader2, ChevronRight, ScanSearch, Bug, Sparkles, Copy, Check, RotateCcw, GitPullRequest, Zap, Hammer } from 'lucide-react';
 import OrionMark from './OrionMark';
 import { enterToSend } from '@/lib/enterToSend';
-import { callOrion } from '@/lib/orion';
+import { callOrion, askOrion } from '@/lib/orion';
 import { useLang } from '@/lib/i18n';
 
 /**
@@ -57,6 +57,8 @@ export default function OrionPanel({ open, onClose }) {
   const [loading, setLoading] = useState(false);
   const [copied, setCopied] = useState('');
   const [lastFailed, setLastFailed] = useState('');
+  const [mode, setMode] = useState('chat');
+  const [chat, setChat] = useState([]);
   const endRef = useRef(null);
   const taRef = useRef(null);
 
@@ -121,10 +123,31 @@ export default function OrionPanel({ open, onClose }) {
     } catch { /* clipboard blocked by the browser */ }
   };
 
+  // Chat mode answers from the same model Nova uses, in seconds. Work mode
+  // hands the words to the agent that edits the code.
+  const quick = async (words) => {
+    const at = Date.now();
+    const next = [...chat, { id: `u-${at}`, mine: true, text: words, at: new Date(at).toISOString() }];
+    setChat(next);
+    setBusy(true);
+    try {
+      const reply = await askOrion(next);
+      setChat((prev) => [...prev, { id: `a-${Date.now()}`, mine: false, text: reply, at: new Date().toISOString() }]);
+    } catch (e) {
+      setError(e.message);
+      setLastFailed(words);
+      setInput(words);
+      setChat((prev) => prev.filter((m) => m.id !== `u-${at}`));
+    }
+    setBusy(false);
+  };
+
   const send = async (value) => {
     const words = (value ?? input).trim();
     if (!words || busy) return;
-    setError(''); setInput(''); setBusy(true);
+    setError('');
+    if (mode === 'chat') { setInput(''); await quick(words); return; }
+    setInput(''); setBusy(true);
     const at = Date.now();
     setThread((prev) => ({
       ...(prev || { issue, messages: [] }),
@@ -150,7 +173,7 @@ export default function OrionPanel({ open, onClose }) {
     remember(0);
   };
 
-  const messages = thread?.messages || [];
+  const messages = mode === 'chat' ? chat : (thread?.messages || []);
   const waiting = !!askedAt;
   const pulls = pullsOf(messages);
 
@@ -191,7 +214,16 @@ export default function OrionPanel({ open, onClose }) {
               </div>
             </div>
 
-            {waiting && (
+            <div role="group" aria-label={t('orion.modeAria')} className="flex items-center gap-1 px-4 pt-2">
+              {[['chat', t('orion.modeChat'), Zap], ['work', t('orion.modeWork'), Hammer]].map(([id, label, Icon]) => (
+                <button key={id} type="button" aria-pressed={mode === id} onClick={() => setMode(id)}
+                  className={`flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11px] font-black transition ${mode === id ? 'bg-violet-500/25 text-violet-100' : 'text-white/45 hover:bg-white/5'}`}>
+                  <Icon size={12} />{label}
+                </button>
+              ))}
+            </div>
+
+            {mode === 'work' && waiting && (
               <div className="relative overflow-hidden px-4 py-2" style={{ background: 'rgba(139,92,246,0.12)' }}>
                 <div className="flex items-center gap-2 text-[11px] font-bold text-violet-100">
                   <Loader2 size={13} className="animate-spin" />
@@ -224,7 +256,7 @@ export default function OrionPanel({ open, onClose }) {
             {!listOpen && (
               <>
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
-                  {!thread && !loading && (
+                  {messages.length === 0 && !loading && (
                     <div className="pt-6 text-center">
                       <div className="relative mx-auto h-20 w-20">
                         <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border border-violet-400/25"
@@ -307,7 +339,7 @@ export default function OrionPanel({ open, onClose }) {
                   </div>
                 )}
 
-                {thread?.url && (
+                {mode === 'work' && thread?.url && (
                   <a href={thread.url} target="_blank" rel="noopener noreferrer" className="mx-4 mb-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2 text-[11px] font-bold text-white/60 hover:bg-white/5">
                     <ExternalLink size={12} /> {t('orion.openOnGithub')} #{issue}
                   </a>

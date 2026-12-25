@@ -26,3 +26,31 @@ export async function callOrion(action, body = {}) {
   failure.code = code;
   throw failure;
 }
+
+/**
+ * A fast answer from the same model Nova uses. It reads the site's code in the
+ * conversation but changes nothing: real edits go through the issue flow.
+ */
+const CHAT_ERROR = {
+  rate_limited: 'طلبات كثيرة الآن. انتظر قليلاً ثم حاول.',
+  not_configured: 'المحادثة السريعة غير مهيّأة بعد.',
+  auth_required: 'سجّل الدخول أولاً.',
+};
+
+export async function askOrion(messages) {
+  const { data } = await supabase.auth.getSession();
+  const res = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/nova-chat`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: import.meta.env.VITE_SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${data?.session?.access_token || ''}`,
+    },
+    body: JSON.stringify({
+      messages: (messages || []).slice(-20).map((m) => ({ role: m.mine ? 'user' : 'assistant', text: String(m.text || '').slice(0, 4000) })),
+    }),
+  });
+  const j = await res.json().catch(() => ({}));
+  if (res.ok && j.text) return j.text;
+  throw new Error(CHAT_ERROR[j.error] || 'تعذّر الوصول إلى أوريون. حاول مجدداً.');
+}
