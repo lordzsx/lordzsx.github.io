@@ -116,11 +116,11 @@ export default function ZordHeader() {
 
   return (
     <>
-      {/* The bar follows the page direction: Arabic puts the mark on the right. */}
+      {/* Fixed left-to-right order: the mark on the left, the actions on the right. */}
       <header
         className={`zord-header fixed top-0 left-0 right-0 z-50 flex items-center ${scrolled ? 'is-scrolled' : ''}`}
         style={{
-          direction: dir,
+          direction: 'ltr',
           paddingTop: 'var(--safe-top)',
           paddingLeft: 'calc(var(--safe-left) + 10px)',
           paddingRight: 'calc(var(--safe-right) + 10px)',
@@ -145,7 +145,7 @@ export default function ZordHeader() {
           <button
             type="button"
             onClick={openSearch}
-            className="zord-search-pill ms-2 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:max-w-[260px]"
+            className="zord-search-pill ms-2 hidden min-w-0 flex-1 items-center gap-2 md:flex max-w-[430px]"
             aria-label={t('header.searchAria')}
           >
             <Search size={15} className="shrink-0" style={{ color: 'rgb(var(--neon-rgb) / 0.8)' }} />
@@ -156,7 +156,8 @@ export default function ZordHeader() {
           </button>
         </div>
 
-          <nav className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
+  
+        <nav className="me-1 hidden items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
             {DESKTOP_NAV.map(({ path, key, Icon }) => {
               const active = navActive(location.pathname, path);
               return (
@@ -175,7 +176,6 @@ export default function ZordHeader() {
               );
             })}
           </nav>
-
         <div className="ms-2 flex shrink-0 items-center gap-1.5">
           <button type="button" onClick={openSearch} className="zord-icon-btn md:hidden" aria-label={t('header.searchAria')}>
             <Search size={18} />

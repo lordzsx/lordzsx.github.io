@@ -11,6 +11,32 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.2',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'الشريط كما كان، وأزرار الصفحات في مكان جديد، والبطاقات تُسحب للأسفل',
+      en: 'The bar as it was, the page buttons in a new place, and cards pulled down into their slots',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'أزرار الصفحات الرئيسية انتقلت إلى نهاية الشريط بجانب الأزرار، بعد أن كانت ملتصقة بالشعار',
+        'بطاقات الجدول تظهر أولاً في الفراغ أعلى مكانها، ثم تُسحب إلى مكانها بسرعة',
+        'لا تظهر أي منشورات أو ريلز لحسابات الذكاء الاصطناعي في Zordia',
+      ],
+      en: [
+        'The main page buttons moved to the end of the bar beside the actions, instead of hugging the mark',
+        'Schedule cards appear in the gap above their cell first, then are pulled into place fast',
+        'No post or reel from the AI accounts shows in Zordia',
+      ],
+    },
+    fixes: {
+      ar: ['أُعيد الشريط العلوي إلى ترتيبه الأصلي: الشعار يساراً والأزرار يميناً'],
+      en: ['The top bar is back to its original order: mark on the left, actions on the right'],
+    },
+  },
+  {
     version: '2.46.1',
     date: '2026-12-25',
     status: 'published',
