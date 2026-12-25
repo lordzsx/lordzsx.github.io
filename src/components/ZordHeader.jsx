@@ -1,6 +1,7 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Wrench, Zap } from 'lucide-react';
+import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
+import OrionMark from './orion/OrionMark';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
@@ -187,7 +188,7 @@ export default function ZordHeader() {
             className={`zord-nova-btn ${manager ? 'is-team' : ''}`}
             title={manager ? t('orion.tagline') : 'Nova'}
           >
-            {manager ? <Wrench size={18} className="text-primary" aria-hidden="true" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            {manager ? <OrionMark size={19} aria-hidden="true" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="11" fill="rgba(123,63,200,0.25)" />
               <path d="M12 3l1.8 5.4h5.7l-4.6 3.3 1.8 5.5L12 14l-4.7 3.2 1.8-5.5L4.5 8.4h5.7z" fill="#9B5DE5" stroke="#C084FC" strokeWidth="0.5" />
             </svg>}
