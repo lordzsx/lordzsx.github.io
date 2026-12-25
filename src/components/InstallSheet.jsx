@@ -1,10 +1,11 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Check, Copy, Download, MonitorSmartphone } from 'lucide-react';
+import { Check, Copy, Download, ExternalLink, MonitorSmartphone } from 'lucide-react';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Choice, softButton } from '@/components/settings/ui';
 import { copyText } from '@/lib/clipboard';
 import { useLang } from '@/lib/i18n';
 import { APK_URL, SITE_URL, canInstall, installNow, isInstalled, platformOf, subscribeInstall } from '@/lib/installApp';
+import { ZORD_APPS } from '@/lib/zordApps';
 
 const STEPS = {
   android: {
@@ -72,6 +73,27 @@ export default function InstallSheet({ open, onClose }) {
           <button type="button" onClick={async () => setCopied(await copyText(SITE_URL))} className={softButton}>
             {copied ? <Check size={15} /> : <Copy size={15} />}{copied ? (en ? 'Copied' : 'نُسخ') : (en ? 'Copy' : 'نسخ')}
           </button>
+        </div>
+
+        <div className="mt-6 border-t border-border/60 pt-5">
+          <h3 className="mb-3 text-[13px] font-black text-foreground">{en ? 'More Zord apps' : 'تطبيقات Zord أخرى'}</h3>
+          <div className="space-y-3">
+            {ZORD_APPS.map((app) => (
+              <div key={app.id} className="rounded-2xl border border-border/60 bg-white/[0.03] p-3.5">
+                <div className="flex items-center gap-3">
+                  <img src={app.logo} alt="" loading="lazy" decoding="async" className="h-11 w-11 shrink-0 rounded-xl object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13.5px] font-black text-foreground">{app.name[en ? 'en' : 'ar']}</p>
+                    <p className="text-[12px] leading-relaxed text-muted-foreground">{app.note[en ? 'en' : 'ar']}</p>
+                  </div>
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2">
+                  <a href={app.site} target="_blank" rel="noreferrer" className={`${softButton} w-full`}><ExternalLink size={15} />{en ? 'Open site' : 'فتح الموقع'}</a>
+                  <a href={app.apk} target="_blank" rel="noreferrer" download className={`${softButton} w-full`}><Download size={15} />{en ? 'Download APK' : 'تحميل APK'}</a>
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </BottomSheet>
