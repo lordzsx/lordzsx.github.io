@@ -8,6 +8,13 @@ const rpc = async (name, args) => out(await supabase.rpc(`social_${name}`, args)
 const table = (name) => supabase.from(`social_${name}`);
 const PERSON = 'user_id, handle, display_name, avatar_url';
 
+// The six AI accounts are deleted in the database (20261225200000_drop_social_crew).
+// Until that migration is applied their rows can still come back from a query,
+// so every list drops them by handle here.
+const AI_HANDLES = new Set(['nabd', 'mawid', 'laghz', 'sadara', 'dhikra', 'majlis']);
+const isAi = (row) => AI_HANDLES.has(String(row?.author?.handle || row?.person?.handle || row?.handle || '').toLowerCase());
+const noAi = (rows) => (Array.isArray(rows) ? rows.filter((row) => !isAi(row)) : rows);
+
 /* accounts */
 export const loadMe = async (id) => {
   const [me, settings] = await Promise.all([
@@ -19,7 +26,7 @@ export const loadMe = async (id) => {
 export const join = (p) => rpc('join', { p_handle: p.handle, p_name: p.name, p_private: p.isPrivate, p_avatar: p.avatar || null });
 export const saveProfile = async (id, patch) => out(await table('profiles').update(patch).eq('user_id', id).select().single());
 export const saveSettings = async (id, patch) => out(await table('settings').update(patch).eq('user_id', id).select().single());
-export const search = (q) => rpc('search', { p_q: q });
+export const search = async (q) => noAi(await rpc('search', { p_q: q }));
 export const profileByHandle = async (handle) => out(await table('profiles').select('*').eq('handle', handle).maybeSingle());
 export const relation = (id) => rpc('relation', { p_user: id });
 export const follow = (id) => rpc('follow', { p_user: id });
@@ -30,7 +37,7 @@ export const people = async (id, side) => {
   const [mine, other] = side === 'followers' ? ['followee_id', 'follower_id'] : ['follower_id', 'followee_id'];
   const rows = out(await table('follows').select(`created_at, person:social_profiles!social_follows_${other}_fkey(${PERSON})`)
     .eq(mine, id).eq('status', 'accepted').order('created_at', { ascending: false }).limit(200));
-  return rows.map((r) => r.person).filter(Boolean);
+  return rows.map((r) => r.person).filter(Boolean).filter((p) => !isAi(p));
 };
 /** Friends: people who follow me and whom I follow. */
 export const friends = async (me) => {
@@ -40,7 +47,7 @@ export const friends = async (me) => {
 };
 export const requests = async (me) => out(await table('follows')
   .select(`person:social_profiles!social_follows_follower_id_fkey(${PERSON})`).eq('followee_id', me).eq('status', 'pending').limit(100))
-  .map((r) => r.person).filter(Boolean);
+  .map((r) => r.person).filter(Boolean).filter((p) => !isAi(p));
 export const block = async (me, id) => out(await table('blocks').insert({ blocker_id: me, blocked_id: id }));
 export const unblock = async (me, id) => out(await table('blocks').delete().eq('blocker_id', me).eq('blocked_id', id));
 export const blocked = async () => out(await table('blocks').select(`person:social_profiles!social_blocks_blocked_id_fkey(${PERSON})`).limit(200))
@@ -66,9 +73,9 @@ export const groupMembers = (chat) => rpc('group_members', { p_chat: chat });
 export const badge = () => rpc('badge');
 
 /* posts */
-export const feed = (o) => rpc('feed', { p_kind: o.kind || null, p_scope: o.scope || 'home', p_before: o.before || null, p_limit: o.limit || 12, p_post: o.post || null });
+export const feed = async (o) => noAi(await rpc('feed', { p_kind: o.kind || null, p_scope: o.scope || 'home', p_before: o.before || null, p_limit: o.limit || 12, p_post: o.post || null }));
 /** Posts under a tag, about a title, or the most engaging: { tag, work, sort: new|day|week|all, skip }. */
-export const browse = (o) => rpc('browse', { p_tag: o.tag || null, p_work: o.work || null, p_sort: o.sort || 'new', p_skip: o.skip || 0, p_limit: o.limit || 12 });
+export const browse = async (o) => noAi(await rpc('browse', { p_tag: o.tag || null, p_work: o.work || null, p_sort: o.sort || 'new', p_skip: o.skip || 0, p_limit: o.limit || 12 }));
 export const trends = () => rpc('trends');
 export const addPost = async (p) => out(await table('posts').insert({ id: p.id, kind: p.kind, body: p.body || '', media: p.media || [], work: p.work || null, ...(p.spoiler ? { spoiler: true } : {}) }));
 export const deletePost = async (p) => { out(await table('posts').delete().eq('id', p.id)); await removeFiles(p.media.flatMap((m) => [m.path, m.poster])); };
