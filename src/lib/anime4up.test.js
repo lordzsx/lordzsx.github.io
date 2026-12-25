@@ -8,6 +8,10 @@ test('builds the server-rendered VnxPlayer routes from a MAL id and episode', ()
     'https://animee4up.com/Anime4up-S2/mal/21/1180/',
     'https://animee4up.com/Anime4up-S4/mal/21/1180/sub/',
     'https://animee4up.com/Anime4up-S1/mal/21/1180/sub/',
+    'https://anime4up.com/Anime4up-S2/mal/21/1180/sub/',
+    'https://anime4up.com/Anime4up-S2/mal/21/1180/',
+    'https://anime4up.com/Anime4up-S4/mal/21/1180/sub/',
+    'https://anime4up.com/Anime4up-S1/mal/21/1180/sub/',
   ]);
   assert.deepEqual(vnxEpisodeUrls('mal_21', '1180'), vnxEpisodeUrls(21, 1180));
   assert.deepEqual(vnxEpisodeUrls('mal:21', '1180'), vnxEpisodeUrls(21, 1180));
@@ -114,4 +118,11 @@ test('extracts Arabic subtitle tracks from the VnxPlayer page', async () => {
   assert.equal(tracks[0].lang, 'ar');
   assert.equal(tracks[0].label, 'العربية');
   assert.equal(tracks[0].default, true);
+});
+
+test('vnxEpisodeUrls falls back to the old domain', () => {
+  const urls = vnxEpisodeUrls(64340, 12);
+  assert.ok(urls.some((u) => u.startsWith('https://animee4up.com/')));
+  assert.ok(urls.some((u) => u.startsWith('https://anime4up.com/')));
+  assert.ok(urls.every((u) => u.includes('/64340/12/')));
 });

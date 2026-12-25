@@ -10,6 +10,9 @@
 import { smartPage } from './smartSource.js';
 
 const BASE = 'https://animee4up.com';
+// The old domain keeps serving the same VnxPlayer pages when the new one
+// refuses a request (403 from some networks), so it is a second candidate.
+const ALT = 'https://anime4up.com';
 const STREAM_PATTERNS = [
   /\b(?:let|const|var)\s+streamUrl\s*=\s*["']([^"']+)["']/i,
   /"streamUrl"\s*:\s*"([^"]+)"/i,
@@ -57,6 +60,10 @@ export function vnxEpisodeUrls(malId, episode) {
     `${BASE}/Anime4up-S2/mal/${id}/${ep}/`,
     `${BASE}/Anime4up-S4/mal/${id}/${ep}/sub/`,
     `${BASE}/Anime4up-S1/mal/${id}/${ep}/sub/`,
+    `${ALT}/Anime4up-S2/mal/${id}/${ep}/sub/`,
+    `${ALT}/Anime4up-S2/mal/${id}/${ep}/`,
+    `${ALT}/Anime4up-S4/mal/${id}/${ep}/sub/`,
+    `${ALT}/Anime4up-S1/mal/${id}/${ep}/sub/`,
   ];
 }
 

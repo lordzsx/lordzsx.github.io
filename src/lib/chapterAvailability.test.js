@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   CHAPTER_AVAILABILITY,
   buildFullChapterList,
+  nearestReadableIndex,
   resolveContinueChapter,
 } from './chapterAvailability.js';
 
@@ -66,4 +67,34 @@ test('an empty series reports no action instead of a dead button', () => {
   const action = resolveContinueChapter({ chapters: [], savedNumber: 5 });
   assert.equal(action.chapter, null);
   assert.equal(action.reason, 'missing');
+});
+
+test('nearestReadableIndex keeps a readable chapter', () => {
+  const list = [{ num: 1, pages: 20 }, { num: 2, pages: 0, gap: true }];
+  assert.equal(nearestReadableIndex(list, 0), 0);
+});
+
+test('nearestReadableIndex looks forward first', () => {
+  const list = [
+    { num: 1, pages: 20 },
+    { num: 2, pages: 0, gap: true },
+    { num: 3, pages: 0, gap: true },
+    { num: 4, pages: 18 },
+  ];
+  assert.equal(nearestReadableIndex(list, 1), 3);
+  assert.equal(nearestReadableIndex(list, 2), 3);
+});
+
+test('nearestReadableIndex falls back to an earlier chapter', () => {
+  const list = [{ num: 1, pages: 20 }, { num: 2, pages: 0, gap: true }];
+  assert.equal(nearestReadableIndex(list, 1), 0);
+});
+
+test('nearestReadableIndex returns null when nothing opens', () => {
+  assert.equal(nearestReadableIndex([{ num: 1, gap: true }], 0), null);
+  assert.equal(nearestReadableIndex([], 0), null);
+});
+
+test('nearestReadableIndex accepts an official page', () => {
+  assert.equal(nearestReadableIndex([{ num: 1, externalUrl: 'https://x' }], 0), 0);
 });
