@@ -84,7 +84,7 @@ import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../component
 import { movieRuntime } from '@/lib/movieMeta';
 import { episodeCountLabel } from '@/lib/episodeCount';
 import { getWorkBundle, getWorkStaff, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
-import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
+import { buildFullChapterList, nearestReadableIndex, resolveContinueChapter } from '../lib/chapterAvailability';
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
@@ -898,8 +898,24 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
-    const chapter = readingList[idx];
+    let index = idx;
+    let chapter = readingList[index];
     if (!chapter) return;
+    // A listed chapter with no pages and no official page is a dead end, so
+    // open the closest chapter that can actually be read and say so.
+    if (chapter.gap && !chapter.pages && !chapter.externalUrl && !chapter.officialUrl && !forceMdx) {
+      const near = nearestReadableIndex(readingList, index);
+      if (near != null && near !== index) {
+        toast({
+          title: t('animeDetail.reader.movedToNearest', {
+            from: chapter.chapter ?? chapter.num,
+            to: readingList[near].chapter ?? readingList[near].num,
+          }),
+        });
+        index = near;
+        chapter = readingList[near];
+      }
+    }
     setStartRatio(scrollRatio || 0);
     const routeChapterNumber = chapter.chapter ?? chapter.num;
     if (routeChapterNumber != null && routeChapterNumber !== '') {
@@ -924,8 +940,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     }
     const officialChapterUrl = chapter.externalUrl || chapter.officialUrl || null;
     if (officialChapterUrl) {
-      setCurrentChapterIdx(idx);
-      setReaderActive(idx);
+      setCurrentChapterIdx(index);
+      setReaderActive(index);
       setReaderLang(chapter.lang || chLang);
       setReaderExternal(officialChapterUrl);
       setReaderOpen(true);
@@ -936,8 +952,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     }
     // No readable MangaDex pages: use the source catalogue for this number.
     if (chapter.gap || !chapter.pages) {
-      setCurrentChapterIdx(idx);
-      setReaderActive(idx);
+      setCurrentChapterIdx(index);
+      setReaderActive(index);
       if (openSourceFallback(chapter)) return;
       setReaderLang(chapter.lang || chLang);
       setReaderExternal(null);
@@ -947,8 +963,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       setReaderError(t('animeDetail.reader.unavailable'));
       return;
     }
-    setCurrentChapterIdx(idx);
-    setReaderActive(idx);
+    setCurrentChapterIdx(index);
+    setReaderActive(index);
     setReaderLang(chapter.lang || chLang);
     setReaderExternal(null);
     setStartPage(page);
@@ -957,13 +973,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     setReaderError(null);
     setReaderPages([]);
     readerFinishedRef.current = false;
-    readerChainRef.current = idx;
+    readerChainRef.current = index;
     const req = ++readerReqRef.current;
     readerRevokeRef.current?.();
     readerRevokeRef.current = null;
     const saver = getPref('dataSaver', false) === true;
     // Quietly get the NEXT chapter ready while this one is read ("يقرأ حالياً" only).
-    const next = readingList[idx + 1];
+    const next = readingList[index + 1];
     if (next && next.pages && !next.externalUrl) {
       prefetchChapter(id, next.num, next.id, getDisplayTitle(item || {}));
       prefetchChapterPages(next.id, saver).then((urls) => warmChapterPages(urls, 2));
@@ -983,6 +999,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       if (req !== readerReqRef.current) return;
       if (!pages.length) {
         if (openSourceFallback(chapter)) return;
+        const near = nearestReadableIndex(readingList, index);
+        if (near != null && near !== index) {
+          toast({ title: t('animeDetail.reader.movedToNearest', { from: chapter.num, to: readingList[near].num }) });
+          openChapter(near);
+          return;
+        }
         throw new Error(t('animeDetail.reader.unavailable'));
       }
       setStartPage(toPage(pages.length));

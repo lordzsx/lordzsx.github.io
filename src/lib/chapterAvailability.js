@@ -62,6 +62,16 @@ function normalise(chapter, preferredLang) {
   };
 }
 
+/** Nearest chapter that can really be opened: forward first, then back. */
+export function nearestReadableIndex(chapters = [], index = 0) {
+  const readable = (c) => !!c && (Number(c.pages) > 0 || c.externalUrl || c.officialUrl);
+  if (!chapters.length) return null;
+  if (readable(chapters[index])) return index;
+  for (let i = index + 1; i < chapters.length; i += 1) if (readable(chapters[i])) return i;
+  for (let i = index - 1; i >= 0; i -= 1) if (readable(chapters[i])) return i;
+  return null;
+}
+
 /**
  * @param {{chapters?: Array, maxChapter?: number, preferredLang?: string}} opts
  * @returns {{list: Array, missing: number, inApp: number, official: number, unavailable: number, maxChapter: number}}
