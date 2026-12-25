@@ -342,10 +342,9 @@ function App() {
 
   // ── FCM: listen for foreground messages ──────────
   useEffect(() => {
-    // Request notification permission silently
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
-    }
+    // Permission is asked for from a button the user presses (see
+    // notificationService), never on arrival: a prompt nobody asked for is
+    // what makes people block notifications for good.
     // Foreground message handler
     // Firebase messaging loads in the background, off the startup path.
     let unsubscribe;

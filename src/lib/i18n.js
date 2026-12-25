@@ -83,8 +83,11 @@ if (typeof window !== 'undefined') {
 // gating) — same thing as getLang(), just the original export name.
 export const appLang = getLang;
 
-export function dirFor(lang) {
-  return lang === 'en' ? 'ltr' : 'rtl';
+// The page keeps one layout in both languages: switching the language changes
+// the words, never where a button sits. Text that must follow its own script
+// still sets dir="auto" where it is rendered.
+export function dirFor() {
+  return 'rtl';
 }
 
 export function applyLang(lang = getLang()) {
@@ -2062,6 +2065,23 @@ export const STRINGS = {
     'settings.danger.deleteButton': 'حذف الحساب نهائياً',
     'settings.danger.deleteAccountFailed': 'تعذر حذف الحساب. يرجى المحاولة مرة أخرى.',
 
+    // OrionPanel
+    'orion.tagline': 'يعدّل موقعك ويفتح PR',
+    'orion.threadsAria': 'الطلبات السابقة',
+    'orion.newAria': 'طلب جديد',
+    'orion.closeAria': 'إغلاق',
+    'orion.working': 'يعمل الآن… قد يأخذ دقائق',
+    'orion.threadsTitle': 'طلباتك',
+    'orion.threadsEmpty': 'لا توجد طلبات بعد.',
+    'orion.closed': 'مغلق',
+    'orion.emptyTitle': 'ماذا نصلح اليوم؟',
+    'orion.emptySub': 'اكتب ما تريد تعديله في الموقع. أقرأ الكود، أصلحه، وأفتح PR تراجعه.',
+    'orion.suggestion.check': 'افحص المصادر التي تعطّلت',
+    'orion.suggestion.fix': 'أصلح آخر عطل في المشغّل',
+    'orion.suggestion.feature': 'أضف زر مشاركة في صفحة الأنمي',
+    'orion.openOnGithub': 'افتح الطلب على GitHub',
+    'orion.placeholder': 'اكتب ما تريد تعديله…',
+    'orion.sendAria': 'إرسال',
     // NovaPanel
     'nova.tagline': 'رفيقك الذكي في My Zord',
     'nova.tab.chat': 'محادثة',
@@ -4239,6 +4259,23 @@ export const STRINGS = {
     'settings.danger.deleteButton': 'Permanently delete account',
     'settings.danger.deleteAccountFailed': 'Could not delete the account. Please try again.',
 
+    // OrionPanel
+    'orion.tagline': 'Edits your site and opens a PR',
+    'orion.threadsAria': 'Previous requests',
+    'orion.newAria': 'New request',
+    'orion.closeAria': 'Close',
+    'orion.working': 'Working… this can take minutes',
+    'orion.threadsTitle': 'Your requests',
+    'orion.threadsEmpty': 'No requests yet.',
+    'orion.closed': 'closed',
+    'orion.emptyTitle': 'What are we fixing today?',
+    'orion.emptySub': 'Write what you want changed on the site. I read the code, fix it, and open a PR for you to review.',
+    'orion.suggestion.check': 'Check the sources that broke',
+    'orion.suggestion.fix': 'Fix the last player bug',
+    'orion.suggestion.feature': 'Add a share button to the anime page',
+    'orion.openOnGithub': 'Open the request on GitHub',
+    'orion.placeholder': 'Write what you want changed…',
+    'orion.sendAria': 'Send',
     // NovaPanel
     'nova.tagline': 'Your smart companion in My Zord',
     'nova.tab.chat': 'Chat',
