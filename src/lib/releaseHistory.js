@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.3',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'أزرار الصفحات الرئيسية وحدها صارت بالترتيب المعاكس',
+      en: 'Only the main page buttons are reversed',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['ترتيب أزرار الصفحات الرئيسية انعكس، وبقية الشريط كما هو'],
+      en: ['The main page buttons run in the opposite order; the rest of the bar is unchanged'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.2',
     date: '2026-12-25',
     status: 'published',
