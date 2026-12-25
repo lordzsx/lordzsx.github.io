@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.5',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'أزرار الصفحات: «الأحدث» يميناً و«المواسم» يساراً، وبقية الشريط ثابتة',
+      en: 'Page buttons: Latest on the right, Seasons on the left, the rest of the bar unchanged',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['ترتيب أزرار الصفحات صار من اليمين: الأحدث، المكتبة، الرئيسية، الجدول، المواسم'],
+      en: ['The page buttons now run right to left: Latest, Library, Home, Schedule, Seasons'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.4',
     date: '2026-12-25',
     status: 'published',
