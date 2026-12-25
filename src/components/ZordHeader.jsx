@@ -141,7 +141,22 @@ export default function ZordHeader() {
             </span>
           </Link>
 
-          <nav className="ms-2 hidden items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
+
+          <button
+            type="button"
+            onClick={openSearch}
+            className="zord-search-pill ms-2 hidden min-w-0 flex-1 items-center gap-2 md:flex lg:max-w-[260px]"
+            aria-label={t('header.searchAria')}
+          >
+            <Search size={15} className="shrink-0" style={{ color: 'rgb(var(--neon-rgb) / 0.8)' }} />
+            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50" dir={dir}>
+              {t('header.searchPlaceholder')}
+            </span>
+            <kbd className="zord-kbd zord-mouse-only shrink-0">⌘K</kbd>
+          </button>
+        </div>
+
+          <nav className="absolute left-1/2 top-1/2 hidden -translate-x-1/2 -translate-y-1/2 items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
             {DESKTOP_NAV.map(({ path, key, Icon }) => {
               const active = navActive(location.pathname, path);
               return (
@@ -160,20 +175,6 @@ export default function ZordHeader() {
               );
             })}
           </nav>
-
-          <button
-            type="button"
-            onClick={openSearch}
-            className="zord-search-pill ms-2 hidden md:flex min-w-0 flex-1 max-w-[430px] items-center gap-2"
-            aria-label={t('header.searchAria')}
-          >
-            <Search size={15} className="shrink-0" style={{ color: 'rgb(var(--neon-rgb) / 0.8)' }} />
-            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50" dir={dir}>
-              {t('header.searchPlaceholder')}
-            </span>
-            <kbd className="zord-kbd zord-mouse-only shrink-0">⌘K</kbd>
-          </button>
-        </div>
 
         <div className="ms-2 flex shrink-0 items-center gap-1.5">
           <button type="button" onClick={openSearch} className="zord-icon-btn md:hidden" aria-label={t('header.searchAria')}>
