@@ -311,15 +311,15 @@ export default function Schedule() {
         </div>
       ) : (
         <motion.div key={activeDay} className="sched-grid" initial="hide" animate="show"
-          variants={{ show: { transition: { staggerChildren: 0.012, delayChildren: 0.12 } } }}>
+          variants={{ show: { transition: { staggerChildren: 0.02, delayChildren: 0.18 } } }}>
           {cards.map(({ anime, state, time }) => (
             <motion.button
               key={anime.mal_id}
               type="button"
               layout
               variants={{
-                hide: { opacity: 0.75, y: -40, scale: 0.94 },
-                show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 900, damping: 32, mass: 0.45 } },
+                hide: { opacity: 0.85, y: 46, scale: 0.97 },
+                show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 1000, damping: 34, mass: 0.4 } },
               }}
               whileHover={{ y: -4 }}
               whileTap={{ scale: 0.97 }}
