@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, Bot, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
+import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Wrench, Zap } from 'lucide-react';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
 import BrandLogo from './BrandLogo';
@@ -8,7 +8,7 @@ import SearchPopover from './SearchPopover';
 import RepairCenter from './repair/RepairCenter';
 // The AI panel (and its Markdown renderer) loads only the first time it is opened.
 const NovaPanel = lazy(() => import('./NovaPanel'));
-const TeamPanel = lazy(() => import('./repair/TeamPanel'));
+const OrionPanel = lazy(() => import('./orion/OrionPanel'));
 const InstallSheet = lazy(() => import('./InstallSheet'));
 import { useAuth } from '@/lib/AuthContext';
 import { currentManager } from '@/lib/siteAgents';
@@ -41,11 +41,11 @@ export default function ZordHeader() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [novaOpen, setNovaOpen] = useState(false);
   const [novaLoaded, setNovaLoaded] = useState(false);
-  // Managers get the site team behind the assistant button, with Nova one tap away.
+  // Managers get Orion behind the assistant button, with Nova one tap away.
   const [managerId, setManagerId] = useState('');
   const manager = !!managerId && managerId === user?.id;
-  const [teamOpen, setTeamOpen] = useState(false);
-  const [teamLoaded, setTeamLoaded] = useState(false);
+  const [orionOpen, setOrionOpen] = useState(false);
+  const [orionLoaded, setOrionLoaded] = useState(false);
   const [installOpen, setInstallOpen] = useState(false);
   const [installLoaded, setInstallLoaded] = useState(false);
   const [repairOpen, setRepairOpen] = useState(false);
@@ -53,7 +53,7 @@ export default function ZordHeader() {
   const [scrolled, setScrolled] = useState(false);
   const [progress, setProgress] = useState(0);
   useEffect(() => { if (novaOpen) setNovaLoaded(true); }, [novaOpen]);
-  useEffect(() => { if (teamOpen) setTeamLoaded(true); }, [teamOpen]);
+  useEffect(() => { if (orionOpen) setOrionLoaded(true); }, [orionOpen]);
   useEffect(() => { if (installOpen) setInstallLoaded(true); }, [installOpen]);
   useEffect(() => {
     const id = user?.id;
@@ -182,16 +182,16 @@ export default function ZordHeader() {
           <NotificationsBell />
 
           <button
-            aria-label={manager ? (lang === 'en' ? 'Site team' : 'فريق الموقع') : 'Nova'}
-            onClick={() => (manager ? setTeamOpen(true) : setNovaOpen(true))}
+            aria-label={manager ? 'Orion' : 'Nova'}
+            onClick={() => (manager ? setOrionOpen(true) : setNovaOpen(true))}
             className={`zord-nova-btn ${manager ? 'is-team' : ''}`}
-            title={manager ? (lang === 'en' ? 'Site team' : 'فريق الموقع') : 'Nova'}
+            title={manager ? t('orion.tagline') : 'Nova'}
           >
-            {manager ? <Bot size={19} className="text-primary" aria-hidden="true" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            {manager ? <Wrench size={18} className="text-primary" aria-hidden="true" /> : <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
               <circle cx="12" cy="12" r="11" fill="rgba(123,63,200,0.25)" />
               <path d="M12 3l1.8 5.4h5.7l-4.6 3.3 1.8 5.5L12 14l-4.7 3.2 1.8-5.5L4.5 8.4h5.7z" fill="#9B5DE5" stroke="#C084FC" strokeWidth="0.5" />
             </svg>}
-            <span className="hidden lg:inline">{manager ? (lang === 'en' ? 'Team' : 'الفريق') : 'Nova'}</span>
+            <span className="hidden lg:inline">{manager ? 'Orion' : 'Nova'}</span>
           </button>
 
           <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
@@ -205,9 +205,9 @@ export default function ZordHeader() {
       <SearchPopover open={searchOpen} onClose={() => setSearchOpen(false)} />
       <SystemDrawer open={drawerOpen} onClose={() => setDrawerOpen(false)} />
       <RepairCenter open={repairOpen} onClose={() => setRepairOpen(false)} initialIssue={repairIssue} />
-      {teamLoaded && manager && (
+      {orionLoaded && manager && (
         <Suspense fallback={null}>
-          <TeamPanel open={teamOpen} onClose={() => setTeamOpen(false)} onNova={() => { setTeamOpen(false); setNovaOpen(true); }} />
+          <OrionPanel open={orionOpen} onClose={() => setOrionOpen(false)} />
         </Suspense>
       )}
       {installLoaded && <Suspense fallback={null}><InstallSheet open={installOpen} onClose={() => setInstallOpen(false)} /></Suspense>}
