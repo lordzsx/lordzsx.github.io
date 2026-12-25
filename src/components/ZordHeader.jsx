@@ -116,11 +116,11 @@ export default function ZordHeader() {
 
   return (
     <>
-      {/* direction: ltr forces: ZORD left, actions right regardless of global RTL */}
+      {/* The bar follows the page direction: Arabic puts the mark on the right. */}
       <header
         className={`zord-header fixed top-0 left-0 right-0 z-50 flex items-center ${scrolled ? 'is-scrolled' : ''}`}
         style={{
-          direction: 'ltr',
+          direction: dir,
           paddingTop: 'var(--safe-top)',
           paddingLeft: 'calc(var(--safe-left) + 10px)',
           paddingRight: 'calc(var(--safe-right) + 10px)',

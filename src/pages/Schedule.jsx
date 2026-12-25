@@ -5,13 +5,9 @@ import {
   Calendar, RefreshCw, WifiOff, Play,
 } from 'lucide-react';
 import PageHead from '@/components/PageHead';
-import PosterCard from '@/components/media/PosterCard';
-import { RowCardSkeleton, countLabel } from '@/components/media/Volume';
-import { genreNames } from '@/lib/cardFacts';
+import { RowCardSkeleton } from '@/components/media/Volume';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
-import { prefetchDetail } from '@/lib/prefetch';
-import { openQuickActions } from '@/lib/quickActions';
 import { detailPathFor } from '@/lib/workId';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -86,35 +82,6 @@ function fullDate(date, isEn) {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
     }).format(date);
   } catch { return date.toDateString(); }
-}
-
-function ScheduleRow({ anime, index, state, isEn, onOpen }) {
-  const lang = isEn ? 'en' : 'ar';
-  const workId = anime.mal_id;
-  return (
-    <PosterCard
-      image={getBestImage(anime.images)}
-      title={getDisplayTitle(anime)}
-      type={typeLabelAr(anime, lang)}
-      score={anime.score}
-      live={state?.kind === 'live'}
-      row={{
-        facts: [
-          anime.episodes ? countLabel(anime.episodes, 'episode', lang) : '',
-          anime.studios?.[0]?.name,
-        ],
-        note: genreNames(anime, lang, 3).join(isEn ? ', ' : '، '),
-      }}
-      index={index}
-      onPointerDown={() => workId && prefetchDetail('anime', workId, anime)}
-      onLongPress={() => openQuickActions(anime, 'anime')}
-      selectItem={anime}
-      selectSection="anime"
-      libraryId={workId}
-      librarySection="anime"
-      onClick={onOpen}
-    />
-  );
 }
 
 export default function Schedule() {
@@ -246,6 +213,7 @@ export default function Schedule() {
   }, [decorated]);
   const nextSlot = slots.find((slot) => slot.state.kind === 'soon');
   const nextUp = nextSlot?.entries?.[0];
+  const cards = useMemo(() => [...decorated].sort((a, b) => a.minutes - b.minutes), [decorated]);
 
   const updatedLabel = updatedAt ? relativeMs(Date.now() - updatedAt, isEn) : '—';
   const dayLabel = DAYS[activeIndex] ? t(DAYS[activeIndex].labelKey) : '';
@@ -342,34 +310,31 @@ export default function Schedule() {
           <p className="text-sm font-bold text-muted-foreground">{t('schedule.noAiringToday')}</p>
         </div>
       ) : (
-        <motion.div key={activeDay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="airtimes">
-          {slots.map((slot, slotIndex) => (
-            <motion.section
-              key={slot.minutes}
-              className="airtime"
-              data-state={slot === nextSlot ? 'next' : slot.state.kind}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.26, delay: Math.min(slotIndex, 7) * 0.045, ease: [0.22, 0.61, 0.36, 1] }}
+        <motion.div key={activeDay} className="sched-grid" initial="hide" animate="show"
+          variants={{ show: { transition: { staggerChildren: 0.035, delayChildren: 0.04 } } }}>
+          {cards.map(({ anime, state, time }) => (
+            <motion.button
+              key={anime.mal_id}
+              type="button"
+              layout
+              variants={{
+                hide: { opacity: 0, scale: 0.9, y: 20 },
+                show: { opacity: 1, scale: 1, y: 0, transition: { type: 'spring', stiffness: 260, damping: 26 } },
+              }}
+              whileHover={{ y: -4 }}
+              whileTap={{ scale: 0.97 }}
+              onClick={() => navigate(detailPathFor('anime', anime.mal_id))}
+              className="sched-card"
+              data-state={state.kind}
             >
-              <h2 className="airtime-head">
-                <span className="airtime-clock">{slot.time || t('schedule.noTime')}</span>
-                {slot.state.kind === 'live' ? <span className="airtime-when">{t('schedule.now')}</span> : null}
-                {slot === nextSlot ? <span className="airtime-when">{isEn ? `in ${relativeMs(slot.state.inMs, true)}` : `بعد ${relativeMs(slot.state.inMs, false)}`}</span> : null}
-              </h2>
-              <div className="work-rows">
-                {slot.entries.map(({ anime, state }, i) => (
-                  <ScheduleRow
-                    key={anime.mal_id}
-                    anime={anime}
-                    index={i}
-                    state={state}
-                    isEn={isEn}
-                    onOpen={() => navigate(detailPathFor('anime', anime.mal_id))}
-                  />
-                ))}
-              </div>
-            </motion.section>
+              <span className="sched-card-art">
+                <img src={getBestImage(anime.images)} alt="" loading="lazy" decoding="async" />
+                <span className="sched-card-time">{time || t('schedule.noTime')}</span>
+                {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
+              </span>
+              <span className="sched-card-title">{getDisplayTitle(anime)}</span>
+              <span className="sched-card-meta">{typeLabelAr(anime, isEn ? 'en' : 'ar')}</span>
+            </motion.button>
           ))}
         </motion.div>
       )}
