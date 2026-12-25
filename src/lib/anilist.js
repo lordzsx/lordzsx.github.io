@@ -522,7 +522,7 @@ export async function anilistCharactersPage({ malId = null, anilistId = null, ty
   const q = `query($page:Int,$perPage:Int){ Media(${mediaArg}, type:${mediaType}){ id
     characters(page:$page, perPage:$perPage, sort:[ROLE, FAVOURITES_DESC]){
       pageInfo{ hasNextPage currentPage total }
-      edges{ role node{ id idMal name{ full native alternative } image{ large medium } favourites age gender bloodType }
+      edges{ role node{ id name{ full native alternative } image{ large medium } favourites age gender bloodType }
         voiceActors(language:JAPANESE){ name{ full } image{ medium } } }
     } } }`;
   const d = await gql(q, { page, perPage });
@@ -580,7 +580,7 @@ export async function anilistCharactersDirectory({ page = 1, perPage = 30, searc
 
 /** AniList character page in Jikan's /characters/{id}/full shape. */
 export async function anilistCharacter(alId){
-  const q = `{ Character(id:${Number(alId)}){ id idMal name{ full native alternative } image{ large } description(asHtml:false) favourites age gender bloodType dateOfBirth{ year month day }
+  const q = `{ Character(id:${Number(alId)}){ id name{ full native alternative } image{ large } description(asHtml:false) favourites age gender bloodType dateOfBirth{ year month day }
     media(sort:POPULARITY_DESC, perPage:20){ edges{ characterRole voiceActors(language:JAPANESE){ id name{ full } image{ medium } } node{ ${MEDIA_FIELDS} } } } } }`;
   const d = await gql(q);
   const c = d?.Character;
@@ -591,7 +591,7 @@ export async function anilistCharacter(alId){
   const va = edges.flatMap(e => e.voiceActors || [])[0];
   const birthday = c.dateOfBirth ? [c.dateOfBirth.month, c.dateOfBirth.day].filter(Boolean).join('/') : '';
   return {
-    mal_id: c.idMal || `al-${c.id}`,
+    mal_id: `al-${c.id}`,
     name: c.name?.full || '', name_kanji: c.name?.native || '', nicknames: (c.name?.alternative || []).filter(Boolean),
     images: { jpg: { image_url: c.image?.large }, webp: { image_url: c.image?.large } },
     about: stripHtml((c.description || '').replace(/~!([\s\S]*?)!~/g, '')),
