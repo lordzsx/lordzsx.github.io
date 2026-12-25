@@ -39,8 +39,154 @@
   <body style="background:#000000;margin:0">
     <div id="root"></div>
     <noscript>
-      <div style="position:fixed;inset:0;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-family:Cairo,system-ui,sans-serif;padding:24px;text-align:center">
-        يحتاج My Zord إلى JavaScript للتشغيل. / My Zord needs JavaScript to run.
+      <div class="zord-nojs" dir="rtl" lang="ar">
+        <style>
+          .zord-nojs{--accent:#e11d48;--line:#232327;--card:#0b0b0e;background:#050506;color:#e7e7ea;font-family:Cairo,"Segoe UI",system-ui,-apple-system,sans-serif;line-height:1.9;min-height:100dvh;padding:26px 18px 56px;-webkit-text-size-adjust:100%}
+          .zord-nojs *{box-sizing:border-box}
+          .zord-nojs a{color:#ff6b86;text-decoration:none}
+          .zord-nojs a:hover{text-decoration:underline}
+          .zord-nojs .wrap{max-width:860px;margin:0 auto}
+          .zord-nojs .brand{display:flex;align-items:center;gap:14px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+          .zord-nojs .brand img{width:64px;height:64px;border-radius:16px;object-fit:cover;border:1px solid #2a2a2f;flex:none}
+          .zord-nojs h1{font-size:1.6rem;margin:0;color:#fff;font-weight:900;letter-spacing:-.01em}
+          .zord-nojs .tag{margin:3px 0 0;color:#b5b5bd;font-size:.9rem}
+          .zord-nojs .lead{margin:18px 0;padding:14px 16px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+          .zord-nojs .note{border-color:#3a2330;background:#150a0f}
+          .zord-nojs h2{font-size:1.12rem;margin:30px 0 10px;color:#fff;font-weight:800;border-inline-start:3px solid var(--accent);padding-inline-start:10px}
+          .zord-nojs p{margin:8px 0;color:#c9c9d1}
+          .zord-nojs ul{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+          .zord-nojs li{padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+          .zord-nojs li strong{color:#fff;font-weight:800}
+          .zord-nojs li em{color:#a9a9b3;font-style:normal;font-size:.92em}
+          .zord-nojs li .u{display:block;font-size:.78rem;color:#8f8f99;word-break:break-all;direction:ltr;text-align:right;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;margin-top:2px}
+          .zord-nojs .cols{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+          .zord-nojs .cols li{padding:12px 14px}
+          .zord-nojs footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:#8f8f99;font-size:.85rem}
+          .zord-nojs footer a{color:#c9c9d1}
+        </style>
+        <div class="wrap">
+          <header class="brand">
+            <img src="https://lordzsx.github.io/my-zord-logo-160.jpg" alt="شعار My Zord" width="64" height="64" />
+            <div>
+              <h1>My Zord — مكتبتك العربية للأنمي والمانجا</h1>
+              <p class="tag">مانجا ومانهوا ومانها وأنمي، مع ترجمة ذكية ومتابعة كاملة في مكان واحد.</p>
+            </div>
+          </header>
+
+          <p class="lead note">
+            <strong>JavaScript معطّل في متصفحك.</strong> تعمل واجهة My Zord التفاعلية — المشغّل والقارئ والترجمة والمزامنة —
+            عبر JavaScript، لذا لا تستطيع الصفحة تشغيل التطبيق الآن. لكن هذه الصفحة تعرض وصف الموقع وأقسامه وروابطه
+            المباشرة لتتمكن محركات البحث والمساعدات الذكية من فهمه. للاستخدام الكامل فعّل JavaScript، أو ثبّت تطبيق
+            My Zord على جهازك.
+          </p>
+
+          <p class="lead">
+            <strong>My Zord</strong> أرشيف شخصي عربي للأنمي والمانجا والمانهوا والمانها. ينظّم مكتبتك وحالة كل عمل
+            (أشاهد الآن، مكتمل، مشاهدة/قراءة لاحقة، معلّق، متروك)، ويحفظ تقدّم المشاهدة والقراءة والتقييمات والملاحظات
+            والمفضلة. كما يمكّنك من اكتشاف آلاف الأعمال، ومتابعة جدول البث والمواسم، ومعرفة أحدث الحلقات والفصول،
+            وقراءة الأخبار المترجمة، والتواصل عبر مجتمع Zord. بيانات الأعمال تُجلب من خدمات خارجية (مثل AniList وJikan
+            وMangaDex)، والحقوق تبقى لأصحابها.
+          </p>
+
+          <nav aria-label="أقسام الموقع">
+            <h2>التصفّح والاكتشاف</h2>
+            <ul>
+              <li><strong>الرئيسية</strong> <em>— قائمة الأنمي، عمل مميّز، الرائج الآن، إصدارات جديدة، ويُعرض الآن.</em><a class="u" href="https://lordzsx.github.io/">https://lordzsx.github.io/</a></li>
+              <li><strong>استكشاف</strong> <em>— بحث وفلترة آلاف الأعمال (أنمي ومانجا ومانهوا ومانها) مع فلاتر الحالة والتصنيف والترتيب واقتراحات جاهزة.</em><a class="u" href="https://lordzsx.github.io/discover">https://lordzsx.github.io/discover</a></li>
+              <li><strong>الأحدث</strong> <em>— تبويبات الحلقات والفصول، الأعمال الجديدة، ما أتابعه، ومفضلاتي، لكلٍّ من الأنمي والمانجا.</em><a class="u" href="https://lordzsx.github.io/latest">https://lordzsx.github.io/latest</a></li>
+              <li><strong>جدول البث</strong> <em>— جدول أسبوعي لحلقات الأنمي بتوقيت السعودية.</em><a class="u" href="https://lordzsx.github.io/schedule">https://lordzsx.github.io/schedule</a></li>
+              <li><strong>المواسم</strong> <em>— أنمي كل موسم، مع اختيار الموسم والسنة.</em><a class="u" href="https://lordzsx.github.io/seasons">https://lordzsx.github.io/seasons</a></li>
+              <li><strong>Chrono Drop</strong> <em>— أحدث الإصدارات مرتّبة بالتاريخ: اليوم، أمس، هذا الأسبوع، هذا الشهر، وقادم.</em><a class="u" href="https://lordzsx.github.io/chrono">https://lordzsx.github.io/chrono</a></li>
+              <li><strong>قائمة الأنمي</strong> <em>— كل الأنمي في مكتبتك وقائمة تصفّحها.</em><a class="u" href="https://lordzsx.github.io/anime">https://lordzsx.github.io/anime</a></li>
+              <li><strong>قائمة المانجا</strong> <em>— المانجا والمانهوا والمانها.</em><a class="u" href="https://lordzsx.github.io/manga">https://lordzsx.github.io/manga</a></li>
+              <li><strong>الأفلام</strong> <em>— أفلام الأنمي مع الفرز والفلترة والبحث.</em><a class="u" href="https://lordzsx.github.io/movies">https://lordzsx.github.io/movies</a></li>
+              <li><strong>الشخصيات</strong> <em>— دليل الشخصيات مع البحث والفرز، وصفحة تفاصيل لكل شخصية.</em><a class="u" href="https://lordzsx.github.io/characters">https://lordzsx.github.io/characters</a></li>
+              <li><strong>البحث</strong> <em>— بحث موحّد في الأنمي والمانجا والشخصيات مع الأكثر بحثاً والتصنيفات.</em><a class="u" href="https://lordzsx.github.io/search">https://lordzsx.github.io/search</a></li>
+            </ul>
+
+            <h2>مكتبتك والمتابعة</h2>
+            <ul>
+              <li><strong>المكتبة</strong> <em>— أعمالك المحفوظة بحالاتها وتصفيتها وتحديدها المتعدّد.</em><a class="u" href="https://lordzsx.github.io/library">https://lordzsx.github.io/library</a></li>
+              <li><strong>المفضلة</strong> <em>— الأعمال التي وسمتها كمفضّلة.</em><a class="u" href="https://lordzsx.github.io/favorites">https://lordzsx.github.io/favorites</a></li>
+              <li><strong>سجل المتابعة</strong> <em>— آخر ما شاهدت أو قرأت مع نسبة التقدّم والعودة من حيث توقفت.</em><a class="u" href="https://lordzsx.github.io/history">https://lordzsx.github.io/history</a></li>
+              <li><strong>الإحصائيات</strong> <em>— رسوم وإحصاءات عن مكتبتك وتقدّمك.</em><a class="u" href="https://lordzsx.github.io/dashboard">https://lordzsx.github.io/dashboard</a></li>
+              <li><strong>سجل النشاط</strong> <em>— سجل التغييرات والإجراءات في حسابك.</em><a class="u" href="https://lordzsx.github.io/activity">https://lordzsx.github.io/activity</a></li>
+            </ul>
+
+            <h2>المشاهدة والقراءة</h2>
+            <ul>
+              <li><strong>صفحة العمل</strong> <em>— تفاصيل أي عمل: الملخص، الحلقات والفصول، الشخصيات، الأعمال ذات الصلة، والتقييم.</em><a class="u" href="https://lordzsx.github.io/discover">https://lordzsx.github.io/discover/&lt;type&gt;/&lt;id&gt;</a></li>
+              <li><strong>مشاهدة حلقة</strong> <em>— مشغّل فيديو متقدّم (جودة وHLS، سرعة، صورة داخل صورة، ترجمة خارجية، إيماءات، تخطّي المقدمة والنهاية).</em><a class="u" href="https://lordzsx.github.io/latest">https://lordzsx.github.io/watch/&lt;id&gt;/&lt;episode&gt;</a></li>
+              <li><strong>قراءة فصل</strong> <em>— قارئ مانجا متقدّم (يمين/يسار، صفحتان، وضع الويبتون، تكبير، سطوع، ترجمة فقاعات بالذكاء الاصطناعي، تمرير تلقائي).</em><a class="u" href="https://lordzsx.github.io/latest">https://lordzsx.github.io/read/&lt;id&gt;/&lt;chapter&gt;</a></li>
+            </ul>
+
+            <h2>الأخبار والمجتمع</h2>
+            <ul>
+              <li><strong>الأخبار</strong> <em>— أخبار الأنمي والمانجا والأفلام والألعاب مترجمة وملخّصة بالعربية، وتُحدَّث كل ثلاث ساعات، مع رابط العمل والمصدر.</em><a class="u" href="https://lordzsx.github.io/news">https://lordzsx.github.io/news</a></li>
+              <li><strong>المجتمع (Zord)</strong> <em>— منشورات، ريلز، قصص، محادثات ومجموعات، ملاحظات صوتية، مكالمات، نقاشات، وملفات شخصية — عبر Zord Chat.</em><a class="u" href="https://lordzsx.github.io/social">https://lordzsx.github.io/social</a></li>
+              <li><strong>Zord Chat</strong> <em>— تطبيق المجتمع المستقل بنفس التجربة والتصميم.</em><a class="u" href="https://zord-chat.github.io/">https://zord-chat.github.io/</a></li>
+            </ul>
+
+            <h2>الحساب والإعدادات والأدوات</h2>
+            <ul>
+              <li><strong>الملف الشخصي</strong> <em>— بيانات حسابك وتفضيلاتك.</em><a class="u" href="https://lordzsx.github.io/profile">https://lordzsx.github.io/profile</a></li>
+              <li><strong>الإعدادات</strong> <em>— المظهر، التصفّح والمحتوى، اللغة، المشغّل والقارئ، الاختصارات، الأمان والخصوصية، البيانات والنسخ الاحتياطي، والحساب.</em><a class="u" href="https://lordzsx.github.io/settings">https://lordzsx.github.io/settings</a></li>
+              <li><strong>الإشعارات</strong> <em>— ضبط تنبيهات الحلقات والفصول الجديدة وأخبار أعمالك.</em><a class="u" href="https://lordzsx.github.io/notifications">https://lordzsx.github.io/notifications</a></li>
+              <li><strong>فريق الترجمة</strong> <em>— أداة ترجمة بالذكاء الاصطناعي: نص أو صورة صفحة أو ملف ترجمة، عبر مراحل ترجمة ومراجعة وإعادة صياغة مع تقييم ومصطلحات.</em><a class="u" href="https://lordzsx.github.io/translate">https://lordzsx.github.io/translate</a></li>
+              <li><strong>الحساب</strong> <em>— تسجيل الدخول، إنشاء حساب، استعادة كلمة المرور، وإعادة تعيينها.</em><a class="u" href="https://lordzsx.github.io/login">https://lordzsx.github.io/login</a></li>
+            </ul>
+
+            <h2>المعلومات والمساعدة والقانوني</h2>
+            <ul>
+              <li><strong>عن My Zord والمساعدة</strong> <em>— نظرة عامة، الأسئلة الشائعة، الشروط، الخصوصية، المصادر والحقوق، والتواصل.</em><a class="u" href="https://lordzsx.github.io/about">https://lordzsx.github.io/about</a></li>
+              <li><strong>شروط الاستخدام</strong><a class="u" href="https://lordzsx.github.io/about#terms">https://lordzsx.github.io/about#terms</a></li>
+              <li><strong>سياسة الخصوصية</strong><a class="u" href="https://lordzsx.github.io/about#privacy">https://lordzsx.github.io/about#privacy</a></li>
+              <li><strong>الأسئلة الشائعة</strong><a class="u" href="https://lordzsx.github.io/about#help">https://lordzsx.github.io/about#help</a></li>
+              <li><strong>المصادر والحقوق</strong><a class="u" href="https://lordzsx.github.io/about#sources">https://lordzsx.github.io/about#sources</a></li>
+              <li><strong>تواصل معنا</strong> <em>— البريد: myzord.team@gmail.com</em><a class="u" href="https://lordzsx.github.io/about#contact">https://lordzsx.github.io/about#contact</a></li>
+            </ul>
+          </nav>
+
+          <main>
+            <h2>أبرز الميزات</h2>
+            <ul class="cols">
+              <li><strong>مكتبة منظّمة</strong><br />حالات (أشاهد، مكتمل، لاحقاً، معلّق، متروك)، تقييمات، ملاحظات، مفضلة، تحديد متعدد، ومزامنة بين الأجهزة.</li>
+              <li><strong>اكتشاف وبحث ذكي</strong><br />بحث يتحمّل الأخطاء الإملائية والمسافات وعلامات الترقيم، وفلاتر موسّعة، واقتراحات جاهزة للمواسم والتصنيفات.</li>
+              <li><strong>مشغّل متقدّم</strong><br />HLS، سرعة 0.5–2×، صورة داخل صورة، مسرح، تخطّي المقدمة/النهاية، تشغيل التالي تلقائياً، وترجمة خارجية .srt/.vtt/.ass.</li>
+              <li><strong>قارئ مانجا متقدّم</strong><br />يمين/يسار، صفحتان، ويبتون، تكبير، سطوع ودفء، خلفيات AMOLED/رمادي/فاتح، تمرير تلقائي، وحفظ الموضع.</li>
+              <li><strong>ترجمة ذكية</strong><br />ترجمة فقاعات الصفحات عبر رؤية حاسوبية، وقارئ نصوص على الجهاز (OCR)، وترجمة إطارات المشاهدة والترجمات، مع مسرد للمصطلحات.</li>
+              <li><strong>مصادر تلقائية</strong><br />اختيار مصدر المشاهدة/القراءة تلقائياً وعرض الوسائط داخل واجهة التطبيق، مع بدائل عند تعذّر المصدر.</li>
+              <li><strong>أخبار عربية</strong><br />ملخّصات مترجمة من مصادر موثوقة، محدّثة كل ثلاث ساعات، مع ربط الخبر بالعمل ورابط المصدر الأصلي.</li>
+              <li><strong>إشعارات</strong><br />تنبيهات الحلقات والفصول الجديدة، وأخبار أعمال مكتبتك، وتذكيرات البث، وملخّص أسبوعي (Web Push).</li>
+              <li><strong>عربي/إنجليزي وRTL</strong><br />واجهة بلغتين مع اتجاه صحيح للعربية، وتخصيص المظهر، ووضع اقتصادي للأجهزة الضعيفة.</li>
+              <li><strong>يعمل كتطبيق</strong><br />PWA يعمل دون اتصال، وتطبيق أندرويد (APK)، وخطوات تثبيت لآيفون والكمبيوتر.</li>
+              <li><strong>خصوصية وأمان</strong><br />حماية بـ PIN، فصل بيانات الحساب، تصفية المحتوى، تصدير/استيراد نسخة احتياطية، وحذف الحساب.</li>
+              <li><strong>مجتمع متكامل</strong><br />منشورات وريلز وقصص ومحادثات ومجموعات ومكالمات ونقاشات لكل عمل، مع إخفاء الحرق.</li>
+            </ul>
+
+            <h2>مصادر البيانات والخدمات</h2>
+            <p>
+              تُجلب بيانات الأعمال والحلقات والفصول من خدمات خارجية مستقلة، وقد يتغيّر توافرها أو دقّتها. من أبرزها
+              <a href="https://anilist.co">AniList</a> و<a href="https://jikan.moe">Jikan (MyAnimeList)</a> و
+              <a href="https://mangadex.org">MangaDex</a>، إضافةً إلى Kitsu ومصادر مشاهدة/قراءة مرتبطة بالأعمال.
+              الحساب والمزامنة عبر Supabase، والإشعارات عبر Firebase، وبعض الترجمات عبر خدمات ترجمة سحابية.
+              لا يستضيف My Zord ملفات الأعمال ولا يملك حقوقها؛ الحقوق لأصحابها ومصادرها.
+            </p>
+
+            <h2>تطبيقات وروابط خارجية</h2>
+            <ul>
+              <li><strong>مستودع المشروع على GitHub</strong><a class="u" href="https://github.com/lordzsx/lordzsx.github.io">https://github.com/lordzsx/lordzsx.github.io</a></li>
+              <li><strong>تطبيق أندرويد (APK)</strong><a class="u" href="https://lordzsx.github.io/my-zord.apk">https://lordzsx.github.io/my-zord.apk</a></li>
+              <li><strong>Zord Browser</strong> — متصفّح مستقل.<a class="u" href="https://zord-browser.github.io/app/">https://zord-browser.github.io/app/</a></li>
+              <li><strong>ملف llms.txt</strong> — وصف المشروع للمساعدات الذكية.<a class="u" href="https://lordzsx.github.io/llms.txt">https://lordzsx.github.io/llms.txt</a></li>
+            </ul>
+          </main>
+
+          <footer>
+            <p>My Zord — أرشيف عربي للأنمي والمانجا والمانهوا والمانها. الإصدار 2.45.0.</p>
+            <p>هذه الصفحة نصّية بديلة تظهر عند تعطيل JavaScript؛ لا تؤثّر على تصميم التطبيق عند تفعيله.</p>
+          </footer>
+        </div>
       </div>
     </noscript>
   </body>
