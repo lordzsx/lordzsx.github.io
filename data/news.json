@@ -1,7 +1,23 @@
 {
-  "last_updated": "2026-12-25T01:06:17+03:00",
-  "last_checked": "2026-12-25T01:06:17+03:00",
+  "last_updated": "2026-12-25T05:40:26+03:00",
+  "last_checked": "2026-12-25T05:40:26+03:00",
   "articles": [
+    {
+      "headline": "أنمي جديد معلن عنه: Korette Proseka?",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Korette Proseka?. الموعد المتوقع: 2027.",
+      "headline_en": "New anime announced: Korette Proseka?",
+      "summary_en": "A new anime, Korette Proseka?, has been added to the upcoming slate. Expected: 2027.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221491",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221491-BP9ZAsJJPCCJ.png",
+      "published_at": "2026-12-25T05:40:17+03:00",
+      "work": {
+        "malId": "65843",
+        "type": "anime",
+        "title": "Korette Proseka?"
+      }
+    },
     {
       "headline": "الإعلان عن جزء جديد: The Great Ruler 3",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة The Great Ruler 2nd Season بعنوان The Great Ruler 3. الموعد المتوقع: 2026/12. الاستوديو: Motion Magic.",
@@ -16,6 +32,33 @@
         "malId": "65517",
         "type": "anime",
         "title": "The Great Ruler 3"
+      }
+    },
+    {
+      "headline": "إطلاق العرض الدعائي الثالث لأنمي Mera x Death مع استعراض أغاني الشارة",
+      "summary": "أصدر الموقع الرسمي لأنمي Mera x Death العرض الدعائي الثالث الذي يستعرض أغنية النهاية الجديدة للمغني Kvi Baba، مع الكشف عن موعد العرض المقرر في الخامس من يناير 2027.",
+      "headline_en": "Mera x Death Anime Releases Third Trailer Previewing Theme Songs",
+      "summary_en": "The official website for the Mera x Death anime released its third trailer previewing the ending theme song by Kvi Baba, ahead of its scheduled premiere on January 5, 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/mera-death-the-strange-love-between-me-and-the-reaper-anime-trailer-3-theme-songs",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/9c374d32c9/mera-death-trailer-3.png",
+      "published_at": "2026-12-25T01:01:00+00:00"
+    },
+    {
+      "headline": "انضمام المكونة أصواتياً Kana Ichinose إلى طاقم أنمي Otaku Vampire's Love Bite",
+      "summary": "أعلن الموقع الرسمي لأنمي Otaku Vampire's Love Bite عن انضمام مؤدية الأصوات الشهيرة Kana Ichinose لتلعب دور الشخصية الرئيسية هينا أروكادو في العمل المنتظر.",
+      "headline_en": "Kana Ichinose Joins Cast of Otaku Vampire's Love Bite Anime",
+      "summary_en": "The official website for the Otaku Vampire's Love Bite anime announced that voice actress Kana Ichinose will star as main protagonist Hina Arukado.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/otaku-vampires-love-bite-anime-kana-ichinose-hina-alucard-cast",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/305bd38a7b/otaku-vampire-love-bite-header.jpg",
+      "published_at": "2026-12-25T00:55:00+00:00",
+      "work": {
+        "malId": "65318",
+        "type": "anime",
+        "title": "Otaku Vampire’s Love Bite"
       }
     },
     {
@@ -67,6 +110,22 @@
       }
     },
     {
+      "headline": "الكشف عن طاقم عمل وموعد عرض أنمي The Demons Are Planning Something Good",
+      "summary": "كشف طاقم أنمي الكوميديا القادم عن انضمام أسماء جديدة لطاقم الأداء الصوتي مثل هيロイوكي يوشينو وشويشيرو أوميدا، مع تحديد موعد العرض الرسمي في شهر أبريل القادم.",
+      "headline_en": "The Demons Are Planning Something Good Anime Unveils Cast and April Debut",
+      "summary_en": "The upcoming comedy anime revealed new cast additions including Hiroyuki Yoshino and Shūichirō Umeda, alongside an official premiere scheduled for this coming April.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/the-demons-are-planning-something-good-anime-teaser-unveils-more-cast-and-staff-april-debut/.245201",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx188889-uvUhltk5pcuX.jpg",
+      "published_at": "2026-12-24T09:53:12+00:00",
+      "work": {
+        "malId": "61301",
+        "type": "anime",
+        "title": "Ma no Monotachi wa Kuwadateru"
+      }
+    },
+    {
       "headline": "الكشف عن موعد العرض وطاقم العمل لأنمي Ma no Mono-tachi wa Kuwadateru",
       "summary": "أعلن الموقع الرسمي لأنمي الكوميديا الخيالية القادم عن موعد عرضه في أبريل 2027، مع الكشف عن انضمام ثلاثة أعضاء جدد إلى طاقم التمثيل الصوتي وطاقم العمل. يستند الأنمي إلى مانغا الكوميديا والإيتشي للكاتبين تاكوجي كاتو وغاشيغاشي، وقد تم إصدار عرض تشويقي جديد يستعرض أجواء العمل.",
       "headline_en": "Revealing the show date and cast of the anime Ma no Mono-tachi wa Kuwadateru",
@@ -91,6 +150,22 @@
         "malId": "61301",
         "type": "anime",
         "title": "Ma no Monotachi wa Kuwadateru"
+      }
+    },
+    {
+      "headline": "الإعلان عن ممثلي أصوات إضافيين لأنمي Otherworldly Munchkin",
+      "summary": "كشف الموقع الرسمي لأنمي Otherworldly Munchkin عن انضمام مؤديي الأصوات روريكو أوكي وماكوتو فوروكاوا لتأدية دور حارسة إلفية وكاهن بشري ضمن طاقم العمل.",
+      "headline_en": "Additional Voice Cast Announced for Otherworldly Munchkin Anime",
+      "summary_en": "The official website for the Otherworldly Munchkin anime revealed that Ruriko Aoki and Makoto Furukawa have joined the cast as an elf ranger and human cleric.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/otherworldly-munchkin-anime-casts-ruriko-aoki-makoto-furukawa/.245186",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx183960-Hgd9AMxsOyPa.jpg",
+      "published_at": "2026-12-24T09:11:14+00:00",
+      "work": {
+        "malId": "60253",
+        "type": "anime",
+        "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
       }
     },
     {
@@ -161,6 +236,22 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/platinum-games-suspends-project-g.g-development/.245156",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gPI/cms/news.10/245156/platinum.jpg",
       "published_at": "2026-12-24T01:00:00+00:00"
+    },
+    {
+      "headline": "تحديد موعد عرض الموسم الثاني من أنمي Latair the Earth في مارس 2027",
+      "summary": "أعلن الموقع الرسمي لهيئة الإذاعة اليابانية NHK عن موعد عرض الموسم الثاني القصير المكون من خمس حلقات لأنمي Latair the Earth في مارس 2027.",
+      "headline_en": "Latair the Earth Short Anime Season 2 Slated for March 2027",
+      "summary_en": "The official NHK anime website announced that the five-episode second season of the Latair the Earth short anime will premiere in March 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/24/latair-the-earth-short-anime-season-2-march-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/8693b0836a/latair-the-earth-header.jpg",
+      "published_at": "2026-12-24T00:50:00+00:00",
+      "work": {
+        "malId": "62268",
+        "type": "anime",
+        "title": "Chikyuu no Latair"
+      }
     },
     {
       "headline": "استوديو MAPPA يستعرض أبرز إنتاجاته لعام 2026 في فيديو خاص",
