@@ -22,6 +22,7 @@ import { createRemoteJWKSet, jwtVerify } from "npm:jose@5.9.6";
 import { ROSTER, isAgent, isManager, isSafeRepoPath, clean, runnerClaimsOk, finishPatch, checkAction, profileChange, maskEmail, rankOf, teamSkills, addSkills, checkAttachments } from "./policy.js";
 import { URL_, SRK, REPO, UUID, db, rows, insert, patch, secret, saveSecret } from "./core.ts";
 import { allSkills, deleteConnector, drawPicture, fileParts, importSkill, lastCheck, publishPicture, saveCheck, saveConnector, saveSkill, signedFiles, testConnector, useConnector } from "./workspace.ts";
+import { bridge } from "./bridge.ts";
 
 const ORIGIN = "https://lordzsx.github.io";
 const CORS = {
@@ -677,6 +678,10 @@ Deno.serve(async (req) => {
     if (body.action === "kick" || body.action === "watch") {
       if (!sameSecret(req.headers.get("x-cron-secret") || "", await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
       return json(body.action === "kick" ? await wakeRunner() : await dispatch(WATCH));
+    }
+    if (body.action === "bridge") {
+      if (!sameSecret(req.headers.get("x-cron-secret") || "", await secret("cron_secret"))) return json({ error: "forbidden" }, 403);
+      return json(await bridge(String(body.job_id || "")));
     }
     if (["claim", "ai_key", "stage", "finish", "checks"].includes(body.action)) {
       const run = await runner(req);
