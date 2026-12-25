@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, Clapperboard, ChevronLeft, Minus, Plug, Plus, UserCheck } from 'lucide-react';
+import { ArrowRight, BookOpen, ChevronLeft, Minus, Plug, Plus, UserCheck } from 'lucide-react';
 import { useSearchParams } from 'react-router-dom';
 import { useLang } from '@/lib/i18n';
 import { TEAM } from '@/lib/siteAgents';
@@ -8,13 +8,11 @@ import TeamFormation from './TeamFormation';
 import TeamInspection from './TeamInspection';
 import TeamSkills from './TeamSkills';
 import TeamConnectors from './TeamConnectors';
-import SocialCrew from './SocialCrew';
 import { Empty, Failed, Loading, counted, plate, quiet, useText } from './ui';
 
 const VIEWS = {
   skills: { ar: 'مهارات الفريق', en: 'Team skills', hintAr: 'اكتب مهارة أو حمّلها، ويختار الفريق المناسب لكل طلب', hintEn: 'Write or download skills. The team picks what fits', Icon: BookOpen, View: TeamSkills },
   connectors: { ar: 'الموصلات والصور', en: 'Connectors and pictures', hintAr: 'خدمات خارجية يستعين بها الفريق', hintEn: 'Outside services the team can use', Icon: Plug, View: TeamConnectors },
-  crew: { ar: 'حسابات التواصل', en: 'Social accounts', hintAr: 'حسابات ذكاء اصطناعي تنشر مقاطع وتفتح نقاشات', hintEn: 'AI accounts that post clips and open discussions', Icon: Clapperboard, View: SocialCrew },
 };
 
 function Stepper({ label, value, min, max, busy, onChange }) {

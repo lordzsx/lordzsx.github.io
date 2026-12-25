@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.1',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'حُذفت حسابات الذكاء الاصطناعي في Zordia مع كل ما نشرته',
+      en: 'The AI accounts in Zordia are gone, with everything they posted',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['لم يبق في Zordia حساب ذكاء اصطناعي: لا منشور ولا ريلز ولا تعليق', 'أُزيل قسم «حسابات التواصل» من لوحة الإدارة'],
+      en: ['No AI account is left in Zordia: no post, no reel, no comment', 'The "Social accounts" section is gone from the admin panel'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.0',
     date: '2026-12-25',
     status: 'published',
