@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bell, Film, Flame, Heart, History, Info, Languages, LogOut, MessagesSquare, Newspaper,
-  Settings as SettingsIcon, Shield, Smartphone, Sparkles, Users, Wrench, X,
+  Bell, Film, Flame, Heart, History, Info, LogOut, MessagesSquare, Newspaper,
+  Settings as SettingsIcon, Shield, Smartphone, Users, X,
 } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import AccountSheet from '@/components/accounts/AccountSheet';
@@ -28,11 +28,8 @@ const PLACES = [
 ];
 const ROWS = [
   { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings' },
-  { path: '/translate', icon: Languages, labelKey: 'team.title' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop' },
   { event: 'zord-open-install', icon: Smartphone, labelKey: 'drawer.nav.install' },
-  { event: 'zord-open-update', icon: Sparkles, labelKey: 'drawer.nav.update' },
-  { event: 'zord-open-repair', icon: Wrench, labelKey: 'drawer.nav.repair' },
   { path: '/about', icon: Info, labelKey: 'drawer.nav.about' },
 ];
 

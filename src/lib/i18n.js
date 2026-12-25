@@ -83,8 +83,11 @@ if (typeof window !== 'undefined') {
 // gating) — same thing as getLang(), just the original export name.
 export const appLang = getLang;
 
-export function dirFor(lang) {
-  return lang === 'en' ? 'ltr' : 'rtl';
+// The page keeps one layout in both languages: switching the language changes
+// the words, never where a button sits. Text that must follow its own script
+// still sets dir="auto" where it is rendered.
+export function dirFor() {
+  return 'rtl';
 }
 
 export function applyLang(lang = getLang()) {
