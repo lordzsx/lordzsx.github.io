@@ -379,6 +379,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const clickTimerRef = useRef(null);
   const lastBumpRef = useRef(0);
   const hlsRef = useRef(null);
+  const busyRetriedRef = useRef(false);
   const audioCtxRef = useRef(null);
   const gainRef = useRef(null);
   const boostedRef = useRef(false);
@@ -684,7 +685,20 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       loadHls().then((Hls) => {
         if (cancelled) return;
         if (Hls.isSupported()) {
-          hls = new Hls({ enableWorker: true, lowLatencyMode: false });
+          busyRetriedRef.current = false;
+          hls = new Hls({
+            enableWorker: true,
+            lowLatencyMode: false,
+            // These CDNs answer bursts with 429. A shorter buffer asks for fewer
+            // fragments at once, and the retries below ride out a short block.
+            maxBufferLength: 24,
+            maxMaxBufferLength: 48,
+            manifestLoadingMaxRetry: 4,
+            levelLoadingMaxRetry: 4,
+            fragLoadingMaxRetry: 8,
+            fragLoadingRetryDelay: 800,
+            fragLoadingMaxRetryTimeout: 12000,
+          });
           hlsRef.current = hls;
           hls.loadSource(media.url);
           hls.attachMedia(el);
@@ -707,7 +721,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
           });
           hls.on(Hls.Events.ERROR, (_e, data) => {
             if (data?.fatal) {
-              fail(t('smartSource.cannotPlayLinkInApp'), [
+              // One patient retry before giving up: a 429 is usually a short block.
+              if (data?.response?.code === 429 && !busyRetriedRef.current) {
+                busyRetriedRef.current = true;
+                setTimeout(() => { try { hls?.startLoad(); } catch { /* torn down */ } }, 2500);
+                return;
+              }
+              fail(data?.response?.code === 429 ? t('smartSource.serverBusy') : t('smartSource.cannotPlayLinkInApp'), [
                 `hls=${data?.type || 'fatal'}/${data?.details || 'error'}`,
                 data?.response?.code ? `http=${data.response.code}` : '',
                 data?.url ? `segment=${data.url}` : '',

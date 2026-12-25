@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  Calendar, RefreshCw, WifiOff,
+  Calendar, RefreshCw, WifiOff, Play,
 } from 'lucide-react';
 import PageHead from '@/components/PageHead';
 import PosterCard from '@/components/media/PosterCard';
@@ -245,6 +245,7 @@ export default function Schedule() {
     return [...byTime.values()];
   }, [decorated]);
   const nextSlot = slots.find((slot) => slot.state.kind === 'soon');
+  const nextUp = nextSlot?.entries?.[0];
 
   const updatedLabel = updatedAt ? relativeMs(Date.now() - updatedAt, isEn) : '—';
   const dayLabel = DAYS[activeIndex] ? t(DAYS[activeIndex].labelKey) : '';
@@ -287,6 +288,7 @@ export default function Schedule() {
                   layoutId="schedule-day-pill"
                   transition={{ type: 'spring', stiffness: 460, damping: 34 }}
                   className="pointer-events-none absolute inset-0 rounded-xl bg-primary"
+                  style={{ boxShadow: '0 6px 20px hsl(var(--primary) / 0.45)' }}
                 />
               )}
               <span className="relative z-10 text-[11.5px] font-black">{t(day.shortKey)}</span>
@@ -296,6 +298,30 @@ export default function Schedule() {
           );
         })}
       </div>
+
+      <AnimatePresence>
+        {nextUp && (
+          <motion.button
+            type="button"
+            layout
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            onClick={() => navigate(detailPathFor('anime', nextUp.anime.mal_id))}
+            className="sched-next"
+          >
+            <span className="sched-next-thumb">
+              <img src={getBestImage(nextUp.anime.images)} alt="" loading="lazy" />
+            </span>
+            <span className="min-w-0 flex-1 text-start">
+              <span className="sched-next-kicker">{isEn ? 'Next up' : 'التالي'}</span>
+              <span className="sched-next-title">{getDisplayTitle(nextUp.anime)}</span>
+              <span className="sched-next-meta">{nextSlot.time} · {isEn ? `in ${relativeMs(nextSlot.state.inMs, true)}` : `بعد ${relativeMs(nextSlot.state.inMs, false)}`}</span>
+            </span>
+            <span className="sched-next-go" aria-hidden="true"><Play size={14} className="rtl:-scale-x-100" /></span>
+          </motion.button>
+        )}
+      </AnimatePresence>
 
       {/* Content */}
       {loading && items.length === 0 ? (
@@ -317,8 +343,15 @@ export default function Schedule() {
         </div>
       ) : (
         <motion.div key={activeDay} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.18 }} className="airtimes">
-          {slots.map((slot) => (
-            <section key={slot.minutes} className="airtime" data-state={slot === nextSlot ? 'next' : slot.state.kind}>
+          {slots.map((slot, slotIndex) => (
+            <motion.section
+              key={slot.minutes}
+              className="airtime"
+              data-state={slot === nextSlot ? 'next' : slot.state.kind}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.26, delay: Math.min(slotIndex, 7) * 0.045, ease: [0.22, 0.61, 0.36, 1] }}
+            >
               <h2 className="airtime-head">
                 <span className="airtime-clock">{slot.time || t('schedule.noTime')}</span>
                 {slot.state.kind === 'live' ? <span className="airtime-when">{t('schedule.now')}</span> : null}
@@ -336,7 +369,7 @@ export default function Schedule() {
                   />
                 ))}
               </div>
-            </section>
+            </motion.section>
           ))}
         </motion.div>
       )}

@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { APP, STANDALONE, at, net } from '@/lib/social/base';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Bell, Clapperboard, MessageCircle, Newspaper, Search, Settings } from 'lucide-react';
+import { Bell, Clapperboard, MessageCircle, Newspaper, Search, Settings, User } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import PageHead from '@/components/PageHead';
 import { useAuth } from '@/lib/AuthContext';
@@ -40,7 +40,7 @@ export default function Social({ settings }) {
   if (known && view === 'chat' && arg) return <ChatScreen id={arg} />;
   if (known && view === 'reels') return <Reels first={arg} author={new URLSearchParams(search).get('by')} />;
   const body = known && (view === 'feed' ? <Feed /> : view === 'people' ? <People /> : view === 'alerts' ? <Alerts /> : view === 'settings' ? <SettingsView extra={settings} />
-    : view === 'u' ? <Profile key={arg} handle={arg} /> : view === 'post' ? <PostPage key={arg} id={arg} /> : view === 'tag' && arg ? <TagPage key={arg} tag={arg} /> : view === 'talk' && arg ? <TalkPage key={arg} id={arg} /> : <div className="mx-auto max-w-[620px]"><Stories /><RingOffer /><Chats />{!STANDALONE && <a href={APP.href} className="mx-auto mt-6 grid min-h-11 w-fit place-items-center px-4 text-[13.5px] font-bold text-primary">{L(`افتح التطبيق المستقل ${APP.name}`, `Open the full app, ${APP.name}`)}</a>}</div>);
+    : view === 'u' ? <Profile key={arg} handle={arg} /> : view === 'post' ? <PostPage key={arg} id={arg} /> : view === 'tag' && arg ? <TagPage key={arg} tag={arg} /> : view === 'talk' && arg ? <TalkPage key={arg} id={arg} /> : <div className="mx-auto max-w-[620px]">{!STANDALONE && <Hub me={me} />}<Stories /><RingOffer /><Chats />{!STANDALONE && <a href={APP.href} className="mx-auto mt-6 grid min-h-11 w-fit place-items-center px-4 text-[13.5px] font-bold text-primary">{L(`افتح التطبيق المستقل ${APP.name}`, `Open the full app, ${APP.name}`)}</a>}</div>);
   return (
     <div dir={L.dir} className="mx-auto min-h-dvh max-w-[1100px] px-4 pb-10 pt-4 font-cairo text-foreground md:px-6" style={STANDALONE ? { paddingTop: 'calc(var(--safe-top) + 16px)' } : undefined}>
       {!known ? <>
@@ -51,6 +51,41 @@ export default function Social({ settings }) {
         {body}
       </>}
     </div>
+  );
+}
+
+/** The My Zord doorway into social: who you are, then one tile per section.
+ *  Zord Chat keeps its own home, so only this app shows the hub. */
+function Hub({ me }) {
+  const L = useText();
+  const badge = useBadge();
+  const tiles = [
+    { to: at('/feed'), Icon: Newspaper, label: L('المنشورات', 'Posts') },
+    { to: at('/reels'), Icon: Clapperboard, label: L('ريلز', 'Reels') },
+    { to: at('/people'), Icon: Search, label: L('أصدقاء', 'Friends') },
+    { to: at('/alerts'), Icon: Bell, label: L('التنبيهات', 'Alerts'), n: badge.alerts },
+    { to: at('/settings'), Icon: Settings, label: L('الإعدادات', 'Settings') },
+    { to: at(`/u/${me.handle}`), Icon: User, label: L('حسابي', 'Profile') },
+  ];
+  return (
+    <section aria-label={L('روابط التواصل', 'Social shortcuts')} className="mb-4 rounded-3xl border border-ink/[0.09] bg-ink/[0.04] p-3">
+      <div className="flex items-center gap-3 px-1 pb-3">
+        <Avatar person={me} size={54} />
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-black">{me.name || me.handle}</p>
+          <p className="truncate text-[12px] font-bold text-muted-foreground" dir="ltr">@{me.handle}</p>
+        </div>
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {tiles.map(({ to, Icon, label, n }) => (
+          <Link key={to} to={to} className="relative flex flex-col items-center gap-1.5 rounded-2xl bg-ink/[0.05] py-3 text-[11.5px] font-bold text-foreground transition active:scale-[0.97]">
+            <Icon size={18} className="text-primary" />
+            <span>{label}</span>
+            <Dot n={n} />
+          </Link>
+        ))}
+      </div>
+    </section>
   );
 }
 
