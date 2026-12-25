@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.4',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'بطاقات الجدول تنتظر أسفل أماكنها، ثم تُسحب إلى أعلى بقوة',
+      en: 'Schedule cards wait below their places, then are pulled up hard',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['عند فتح الجدول يبقى الفراغ أعلى الشبكة، والبطاقات أسفل، ثم تصعد كل بطاقة إلى مكانها بسرعة واحدة بعد الأخرى كأن حبلاً يسحبها'],
+      en: ['When the schedule opens, the top of the board stays empty and the cards sit below it, then each one is yanked up into place, one after another, like a rope pulling them'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.3',
     date: '2026-12-25',
     status: 'published',
