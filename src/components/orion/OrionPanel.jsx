@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, History, SquarePen, ExternalLink, Loader2, ChevronRight, ScanSearch, Bug, Sparkles } from 'lucide-react';
+import { X, Send, History, SquarePen, ExternalLink, Loader2, ChevronRight, ScanSearch, Bug, Sparkles, Copy, Check, RotateCcw, GitPullRequest } from 'lucide-react';
 import OrionMark from './OrionMark';
 import { enterToSend } from '@/lib/enterToSend';
 import { callOrion } from '@/lib/orion';
@@ -22,6 +22,20 @@ const timeOf = (at, lang) => {
 const lastIssue = () => { try { return Number(localStorage.getItem(LAST)) || 0; } catch { return 0; } };
 const remember = (issue) => { try { issue ? localStorage.setItem(LAST, String(issue)) : localStorage.removeItem(LAST); } catch { /* full */ } };
 
+const PULL = /https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/pull\/(\d+)/g;
+
+/** Pull requests the agent mentioned, newest first, one card each. */
+function pullsOf(messages) {
+  const found = new Map();
+  for (const m of messages || []) {
+    for (const url of String(m.text || '').match(PULL) || []) {
+      const n = url.match(/\/pull\/(\d+)$/)?.[1];
+      if (n && !found.has(n)) found.set(n, url);
+    }
+  }
+  return [...found].map(([n, url]) => ({ n, url })).sort((a, b) => Number(b.n) - Number(a.n));
+}
+
 function suggestions(t) {
   return [
     { text: t('orion.suggestion.check'), Icon: ScanSearch },
@@ -41,6 +55,8 @@ export default function OrionPanel({ open, onClose }) {
   const [askedAt, setAskedAt] = useState(0);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState('');
+  const [lastFailed, setLastFailed] = useState('');
   const endRef = useRef(null);
   const taRef = useRef(null);
 
@@ -72,19 +88,38 @@ export default function OrionPanel({ open, onClose }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [thread, busy]);
 
-  // One poll while an answer is on its way: the run takes minutes, not seconds.
+  // The run takes minutes, not seconds. While a reply is expected the thread is
+  // polled often; otherwise slowly, so a request reopened later still updates.
   useEffect(() => {
-    if (!open || !issue || !askedAt) return undefined;
-    const timer = setInterval(async () => {
+    if (!open || !issue) return undefined;
+    const tick = async () => {
       try {
         const r = await callOrion('thread', { issue });
         setThread(r);
-        const answered = (r.messages || []).some((m) => !m.mine && new Date(m.at).getTime() >= askedAt);
-        if (answered) { setAskedAt(0); loadThreads(); }
+        if (askedAt && (r.messages || []).some((m) => !m.mine && new Date(m.at).getTime() >= askedAt)) {
+          setAskedAt(0);
+          loadThreads();
+        }
       } catch { /* keep waiting; the next tick retries */ }
-    }, POLL);
+    };
+    const timer = setInterval(tick, askedAt ? POLL : POLL * 3);
     return () => clearInterval(timer);
   }, [open, issue, askedAt, loadThreads]);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, onClose]);
+
+  const copy = async (m) => {
+    try {
+      await navigator.clipboard.writeText(m.text || '');
+      setCopied(m.id);
+      setTimeout(() => setCopied(''), 1600);
+    } catch { /* clipboard blocked by the browser */ }
+  };
 
   const send = async (value) => {
     const words = (value ?? input).trim();
@@ -104,6 +139,7 @@ export default function OrionPanel({ open, onClose }) {
       loadThreads();
     } catch (e) {
       setError(e.message);
+      setLastFailed(words);
       setInput(words);
     }
     setBusy(false);
@@ -116,6 +152,7 @@ export default function OrionPanel({ open, onClose }) {
 
   const messages = thread?.messages || [];
   const waiting = !!askedAt;
+  const pulls = pullsOf(messages);
 
   return (
     <AnimatePresence>
@@ -137,7 +174,12 @@ export default function OrionPanel({ open, onClose }) {
                   <OrionMark size={22} className="relative" />
                 </div>
                 <div>
-                  <p className="text-base font-black text-white">Orion</p>
+                  <div className="flex items-center gap-2">
+                    <p className="text-base font-black text-white">Orion</p>
+                    <span className={`rounded-full px-2 py-0.5 text-[9.5px] font-black ${waiting ? 'bg-amber-400/20 text-amber-200' : thread ? 'bg-emerald-400/15 text-emerald-300' : 'bg-white/10 text-white/50'}`}>
+                      {waiting ? t('orion.statusWaiting') : thread ? t('orion.statusDone') : t('orion.statusNew')}
+                    </span>
+                  </div>
                   <p className="text-[11px] text-violet-300/80">{t('orion.tagline')}</p>
                 </div>
               </div>
@@ -230,7 +272,14 @@ export default function OrionPanel({ open, onClose }) {
                             }}
                           >{m.text}</ReactMarkdown>
                         )}
-                        <div className="mt-1.5 text-[9.5px] text-white/35">{timeOf(m.at, lang)}</div>
+                        <div className="mt-1.5 flex items-center gap-2 text-[9.5px] text-white/35">
+                          <span>{timeOf(m.at, lang)}</span>
+                          {!m.mine && (
+                            <button type="button" onClick={() => copy(m)} className="flex items-center gap-1 rounded-md px-1 py-0.5 font-bold text-white/40 hover:bg-white/10 hover:text-white/75">
+                              {copied === m.id ? <><Check size={10} />{t('orion.copied')}</> : <><Copy size={10} />{t('orion.copy')}</>}
+                            </button>
+                          )}
+                        </div>
                       </div>
                     </div>
                   ))}
@@ -245,13 +294,34 @@ export default function OrionPanel({ open, onClose }) {
                   <div ref={endRef} />
                 </div>
 
+                {pulls.length > 0 && (
+                  <div className="mx-4 mb-1 space-y-1.5">
+                    {pulls.map((p) => (
+                      <a key={p.n} href={p.url} target="_blank" rel="noopener noreferrer"
+                        className="flex items-center gap-2 rounded-xl border border-emerald-400/25 bg-emerald-400/10 px-3 py-2 text-[11px] font-bold text-emerald-100 hover:bg-emerald-400/15">
+                        <GitPullRequest size={13} />
+                        <span className="flex-1">{t('orion.prTitle')} #{p.n}</span>
+                        <ExternalLink size={11} className="opacity-60" />
+                      </a>
+                    ))}
+                  </div>
+                )}
+
                 {thread?.url && (
                   <a href={thread.url} target="_blank" rel="noopener noreferrer" className="mx-4 mb-1 flex items-center justify-center gap-1.5 rounded-xl border border-white/10 py-2 text-[11px] font-bold text-white/60 hover:bg-white/5">
                     <ExternalLink size={12} /> {t('orion.openOnGithub')} #{issue}
                   </a>
                 )}
 
-                {error && <p className="mx-4 mb-1 rounded-xl bg-red-500/15 px-3 py-2 text-[11px] font-bold text-red-200">{error}</p>}
+                {error && (
+                  <div className="mx-4 mb-1 flex items-center gap-2 rounded-xl bg-red-500/15 px-3 py-2 text-[11px] font-bold text-red-200">
+                    <span className="flex-1">{error}</span>
+                    {lastFailed && (
+                      <button type="button" onClick={() => { setError(''); send(lastFailed); }}
+                        className="flex shrink-0 items-center gap-1 rounded-lg bg-red-500/25 px-2 py-1"><RotateCcw size={11} />{t('orion.retry')}</button>
+                    )}
+                  </div>
+                )}
 
                 <div className="flex items-end gap-2 p-3" style={{ borderTop: '1px solid rgba(139,92,246,0.18)', paddingBottom: 'calc(env(safe-area-inset-bottom) + 12px)' }}>
                   <textarea ref={taRef} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
