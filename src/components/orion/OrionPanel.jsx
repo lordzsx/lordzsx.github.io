@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Send, Wrench, History, SquarePen, ExternalLink, Loader2, ChevronRight } from 'lucide-react';
+import { X, Send, History, SquarePen, ExternalLink, Loader2, ChevronRight, ScanSearch, Bug, Sparkles } from 'lucide-react';
+import OrionMark from './OrionMark';
 import { enterToSend } from '@/lib/enterToSend';
 import { callOrion } from '@/lib/orion';
 import { useLang } from '@/lib/i18n';
@@ -22,7 +23,11 @@ const lastIssue = () => { try { return Number(localStorage.getItem(LAST)) || 0; 
 const remember = (issue) => { try { issue ? localStorage.setItem(LAST, String(issue)) : localStorage.removeItem(LAST); } catch { /* full */ } };
 
 function suggestions(t) {
-  return [t('orion.suggestion.check'), t('orion.suggestion.fix'), t('orion.suggestion.feature')];
+  return [
+    { text: t('orion.suggestion.check'), Icon: ScanSearch },
+    { text: t('orion.suggestion.fix'), Icon: Bug },
+    { text: t('orion.suggestion.feature'), Icon: Sparkles },
+  ];
 }
 
 export default function OrionPanel({ open, onClose }) {
@@ -126,8 +131,10 @@ export default function OrionPanel({ open, onClose }) {
 
             <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(139,92,246,0.18)' }}>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: 'radial-gradient(circle,#8b5cf6 0%,#3b1d70 100%)', boxShadow: '0 0 18px rgba(139,92,246,0.55)' }}>
-                  <Wrench size={19} className="text-white" />
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: 'radial-gradient(circle,#6d28d9 0%,#2a1152 100%)', boxShadow: '0 0 20px rgba(139,92,246,0.5)' }}>
+                  <motion.span aria-hidden="true" className="absolute inset-0 rounded-2xl border border-violet-300/30"
+                    animate={{ rotate: 360 }} transition={{ duration: 18, repeat: Infinity, ease: 'linear' }} />
+                  <OrionMark size={22} className="relative" />
                 </div>
                 <div>
                   <p className="text-base font-black text-white">Orion</p>
@@ -143,9 +150,14 @@ export default function OrionPanel({ open, onClose }) {
             </div>
 
             {waiting && (
-              <div className="flex items-center gap-2 px-4 py-2 text-[11px] font-bold text-violet-200/90" style={{ background: 'rgba(139,92,246,0.12)' }}>
-                <Loader2 size={13} className="animate-spin" />
-                <span>{t('orion.working')}</span>
+              <div className="relative overflow-hidden px-4 py-2" style={{ background: 'rgba(139,92,246,0.12)' }}>
+                <div className="flex items-center gap-2 text-[11px] font-bold text-violet-100">
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>{t('orion.working')}</span>
+                </div>
+                <motion.span aria-hidden="true" className="absolute inset-x-0 bottom-0 h-[2px]"
+                  style={{ background: 'linear-gradient(90deg,transparent,#c4b5fd,transparent)' }}
+                  animate={{ x: ['-100%', '100%'] }} transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }} />
               </div>
             )}
 
@@ -156,6 +168,7 @@ export default function OrionPanel({ open, onClose }) {
                 {threads.map((th) => (
                   <button key={th.issue} onClick={() => openThread(th.issue)}
                     className={`mb-1.5 flex w-full items-center gap-2 rounded-2xl border px-3 py-2.5 text-start ${th.issue === issue ? 'border-violet-500/50 bg-violet-500/10' : 'border-white/8 bg-white/[0.03]'}`}>
+                    <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${th.state === 'closed' ? 'bg-white/25' : 'bg-emerald-400'}`} />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-xs font-bold text-white" dir="auto">{th.title || `#${th.issue}`}</p>
                       <p className="text-[10px] text-white/40">#{th.issue} · {timeOf(th.at, lang)}{th.state === 'closed' ? ` · ${t('orion.closed')}` : ''}</p>
@@ -171,14 +184,26 @@ export default function OrionPanel({ open, onClose }) {
                 <div className="flex-1 space-y-3 overflow-y-auto p-4">
                   {!thread && !loading && (
                     <div className="pt-6 text-center">
-                      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-3xl" style={{ background: 'radial-gradient(circle,#8b5cf6 0%,#3b1d70 100%)', boxShadow: '0 0 28px rgba(139,92,246,0.5)' }}>
-                        <Wrench size={28} className="text-white" />
+                      <div className="relative mx-auto h-20 w-20">
+                        <motion.span aria-hidden="true" className="absolute inset-0 rounded-full border border-violet-400/25"
+                          animate={{ rotate: 360 }} transition={{ duration: 22, repeat: Infinity, ease: 'linear' }} />
+                        <motion.span aria-hidden="true" className="absolute inset-2 rounded-full border border-violet-300/20"
+                          animate={{ rotate: -360 }} transition={{ duration: 30, repeat: Infinity, ease: 'linear' }} />
+                        <div className="absolute inset-0 flex items-center justify-center">
+                          <div className="flex h-14 w-14 items-center justify-center rounded-2xl" style={{ background: 'radial-gradient(circle,#7c3aed 0%,#2a1152 100%)', boxShadow: '0 0 30px rgba(139,92,246,0.55)' }}>
+                            <OrionMark size={30} />
+                          </div>
+                        </div>
                       </div>
-                      <p className="mt-3 text-base font-black text-white">{t('orion.emptyTitle')}</p>
-                      <p className="mx-auto mt-1 max-w-[280px] text-xs leading-6 text-white/50">{t('orion.emptySub')}</p>
+                      <p className="mt-4 text-base font-black text-white">{t('orion.emptyTitle')}</p>
+                      <p className="mx-auto mt-1 max-w-[290px] text-xs leading-6 text-white/50">{t('orion.emptySub')}</p>
                       <div className="mt-5 space-y-2">
-                        {suggestions(t).map((s) => (
-                          <button key={s} onClick={() => send(s)} className="w-full rounded-2xl border border-violet-500/25 bg-violet-500/10 px-3 py-3 text-start text-xs font-bold leading-5 text-violet-50 active:scale-[0.99]">{s}</button>
+                        {suggestions(t).map(({ text, Icon }) => (
+                          <button key={text} onClick={() => send(text)}
+                            className="flex w-full items-center gap-3 rounded-2xl border border-violet-500/20 bg-violet-500/[0.08] px-3.5 py-3 text-start transition active:scale-[0.99] hover:border-violet-400/40 hover:bg-violet-500/15">
+                            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-violet-500/20 text-violet-200"><Icon size={15} /></span>
+                            <span className="text-xs font-bold leading-5 text-violet-50">{text}</span>
+                          </button>
                         ))}
                       </div>
                     </div>
