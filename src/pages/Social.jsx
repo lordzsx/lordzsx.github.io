@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { APP, STANDALONE, at, net } from '@/lib/social/base';
+import { STANDALONE, at, net } from '@/lib/social/base';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Bell, Clapperboard, MessageCircle, Newspaper, Search, Settings, User } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
@@ -40,7 +40,7 @@ export default function Social({ settings }) {
   if (known && view === 'chat' && arg) return <ChatScreen id={arg} />;
   if (known && view === 'reels') return <Reels first={arg} author={new URLSearchParams(search).get('by')} />;
   const body = known && (view === 'feed' ? <Feed /> : view === 'people' ? <People /> : view === 'alerts' ? <Alerts /> : view === 'settings' ? <SettingsView extra={settings} />
-    : view === 'u' ? <Profile key={arg} handle={arg} /> : view === 'post' ? <PostPage key={arg} id={arg} /> : view === 'tag' && arg ? <TagPage key={arg} tag={arg} /> : view === 'talk' && arg ? <TalkPage key={arg} id={arg} /> : <div className="mx-auto max-w-[620px]">{!STANDALONE && <Hub me={me} />}<Stories /><RingOffer /><Chats />{!STANDALONE && <a href={APP.href} className="mx-auto mt-6 grid min-h-11 w-fit place-items-center px-4 text-[13.5px] font-bold text-primary">{L(`افتح التطبيق المستقل ${APP.name}`, `Open the full app, ${APP.name}`)}</a>}</div>);
+    : view === 'u' ? <Profile key={arg} handle={arg} /> : view === 'post' ? <PostPage key={arg} id={arg} /> : view === 'tag' && arg ? <TagPage key={arg} tag={arg} /> : view === 'talk' && arg ? <TalkPage key={arg} id={arg} /> : <div className="mx-auto max-w-[620px]">{!STANDALONE && <Hub me={me} />}<Stories /><RingOffer /><Chats /></div>);
   return (
     <div dir={L.dir} className="mx-auto min-h-dvh max-w-[1100px] px-4 pb-10 pt-4 font-cairo text-foreground md:px-6" style={STANDALONE ? { paddingTop: 'calc(var(--safe-top) + 16px)' } : undefined}>
       {!known ? <>

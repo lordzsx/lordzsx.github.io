@@ -9,7 +9,7 @@ export const APP = { name: brand.name, href: brand.url };
 /** My Zord's address, seen from Zord Chat. */
 export const MY_ZORD = STANDALONE ? brand.home : '';
 /** What the network is called where the member is reading. */
-export const net = (L) => (STANDALONE ? APP.name : L('التواصل', 'Social'));
+export const net = (L) => (STANDALONE ? APP.name : 'Zordia');
 const BASE = STANDALONE ? '' : '/social';
 /** An address inside the social pages, wherever they are running. */
 export const at = (path = '') => (BASE + path) || '/';
