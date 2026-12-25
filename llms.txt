@@ -109,7 +109,7 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 - تُجمع من مصادر رسمية وموثوقة وتُحدَّث آلياً كل 3 ساعات عبر GitHub Action (`fetch-news.yml`).
 - كل خبر مرتبط بالعمل داخل التطبيق وبرابط المصدر الأصلي، مع تصنيفات وصور.
 
-### المجتمع (Zord / Zord Chat)
+### المجتمع (Zord / Zord)
 - منشورات وتغذية ومتابعة، وتبويب «الأكثر تفاعلاً»، ووسوم (Tags).
 - ريلز وقصص (Stories)، ومحادثات فردية وجماعية، وملاحظات صوتية، وتفاعل على الرسائل وتعديلها والسحب للرد.
 - مكالمات صوتية/مرئية تظهر كاتصال هاتف، مع مشاركة شاشة من الكمبيوتر ونافذة عائمة وتفاعلات.
@@ -161,8 +161,8 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 
 - [مستودع GitHub](https://github.com/lordzsx/lordzsx.github.io) — الشيفرة المصدرية.
 - [تطبيق أندرويد (APK)](https://lordzsx.github.io/my-zord.apk) — حزمة التثبيت (Trusted Web Activity).
-- [Zord Chat](https://zord-chat.github.io/) — تطبيق المجتمع المستقل.
-- [Zord Browser](https://zord-browser.github.io/app/) — متصفّح مستقل.
+- [Zord](https://zord-chat.github.io/) — تطبيق المجتمع المستقل.
+- [Zord Web](https://zord-browser.github.io/app/) — متصفّح مستقل.
 - [ملف llms.txt](https://lordzsx.github.io/llms.txt) — هذا الملف.
 
 ## ملاحظات للمساعدات الذكية (Notes for AI)
