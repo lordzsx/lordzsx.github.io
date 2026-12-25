@@ -1,7 +1,71 @@
 {
-  "last_updated": "2026-12-25T05:40:26+03:00",
-  "last_checked": "2026-12-25T05:40:26+03:00",
+  "last_updated": "2026-12-25T13:50:15+03:00",
+  "last_checked": "2026-12-25T13:50:15+03:00",
   "articles": [
+    {
+      "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي The Cat and the Dragon",
+      "summary": "أصدر طاقم العمل رسماً بصرياً جديداً للموسم الثاني من أنمي الخيال والمغامرات The Cat and the Dragon. يظهر في الصورة تجمع للقطط والكائنات التنينية على إحدى الأسطح قبيل عودة السلسلة في الثاني من يناير 2027.",
+      "headline_en": "The Cat and the Dragon Season 2 Anime Releases New Key Visual",
+      "summary_en": "A brand-new key visual was released for The Cat and the Dragon Season 2 anime, depicting a rooftop gathering before the fantasy series returns on January 2, 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/the-cat-and-the-dragon-season-2-anime-key-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/51582d9753/the-cat-and-the-dragon-season-2.jpg",
+      "published_at": "2026-12-25T10:10:00+00:00",
+      "work": {
+        "malId": "61048",
+        "type": "anime",
+        "title": "The Cat and the Dragon"
+      }
+    },
+    {
+      "headline": "استعراض شارة النهاية في العرض الدعائي الجديد لأنمي فقدان رخصة المغامر",
+      "summary": "أطلق الموقع الرسمي لأنمي I Lost My Adventurer's License عرضاً دعائياً رئيسياً جديداً يستعرض أغنية النهاية التي تحمل عنوان Okuru من أداء فرقة MONO NO AWARE. ويترقب المتابعون صدور هذا العمل ضمن باقة الأعمال القادمة.",
+      "headline_en": "I Lost My Adventurer's License Anime Previews Ending Theme in New Trailer",
+      "summary_en": "The official website for the upcoming anime unveiled a new main trailer featuring the ending theme song Okuru by MONO NO AWARE.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/i-lost-my-adventurers-license-but-its-fine-because-i-have-an-adorable-daughter-now-anime-ending-theme-song-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/760c5575a6/i-lost-my-adventurers-license-but-its-fine-because-i-have-an-adorable-daughter-now.jpg",
+      "published_at": "2026-12-25T09:40:00+00:00",
+      "work": {
+        "malId": "63256",
+        "type": "anime",
+        "title": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"
+      }
+    },
+    {
+      "headline": "الكشف عن موعد عرض أنمي BLESS مع توفير دبلجة إنجليزية بنفس اليوم",
+      "summary": "أعلن فريق العمل أن أنمي BLESS من إنتاج استوديو A-1 Pictures سيتم بثه باللغتين اليابانية والإنجليزية في نفس اليوم ابتداءً من الثامن من يناير. كما يستعرض العرض الأحدث أغنية البداية الخاصة بالعمل.",
+      "headline_en": "A-1 Pictures' BLESS Anime Gets Same-Day English Dub on Crunchyroll for January 8",
+      "summary_en": "Crunchyroll will stream BLESS in Japanese and English on January 8, with the latest trailer previewing the opening song for the A-1 Pictures anime.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/a-1-pictures-bless-anime-gets-same-day-english-dub-on-crunchyroll-january-8/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx208766-FIvJRb63ztBJ.jpg",
+      "published_at": "2026-12-25T09:30:36+00:00",
+      "work": {
+        "malId": "63640",
+        "type": "anime",
+        "title": "Bless"
+      }
+    },
+    {
+      "headline": "أنمي Suikoden يعود في موسمه الثاني بعرض دعائي جديد في يناير 2027",
+      "summary": "تم الكشف عن عرض دعائي جديد لأنمي Suikoden يؤكد عودته بنصفه الثاني في الخامس من يناير 2027. يستعرض الفيديو الموسيقي أطيافاً من الأغاني الجديدة التي تقدمها فرقة FictionJunction وكوجي ناكامورا.",
+      "headline_en": "Suikoden Anime Reveals New Trailer and Returns with Cour 2 on January 5, 2027",
+      "summary_en": "Suikoden: The Anime returns on January 5, 2027, with a fourth trailer previewing new songs by FictionJunction and Koji Nakamura.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/suikoden-anime-part-2-trailer-january-2027/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx187316-jucYCojVTjSY.jpg",
+      "published_at": "2026-12-25T05:58:17+00:00",
+      "work": {
+        "malId": "61140",
+        "type": "anime",
+        "title": "Suikoden"
+      }
+    },
     {
       "headline": "أنمي جديد معلن عنه: Korette Proseka?",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: Korette Proseka?. الموعد المتوقع: 2027.",
@@ -16,6 +80,22 @@
         "malId": "65843",
         "type": "anime",
         "title": "Korette Proseka?"
+      }
+    },
+    {
+      "headline": "انتهاء مانغا Ninja to Koroshiya no Futarigurashi بعد مسيرة استمرت ست سنوات",
+      "summary": "أعلن عدد شهر فبراير 2027 من مجلة Comic Dengeki Daioh g عن نشر الفصل الستين والأخير من مانغا Ninja to Koroshiya no Futarigurashi للكاتب Hundred Burger. وبهذا تختتم السلسلة الكوميدية رحلتها التي استمرت لأكثر من ست سنوات منذ انطلاقها.",
+      "headline_en": "Ninja to Koroshiya no Futarigurashi Manga Concludes Serialization After Six Years",
+      "summary_en": "The February 2027 issue of Comic Dengeki Daioh g magazine published the final chapter of Hundred Burger's Ninja to Koroshiya no Futarigurashi manga, marking the end of its over six-year serialization.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75093239?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798176798-b896c37aee31770a6cb2c8c4fe302592.jpeg",
+      "published_at": "2026-12-25T05:34:23+00:00",
+      "work": {
+        "malId": "147719",
+        "type": "manga",
+        "title": "A Ninja and an Assassin Under One Roof"
       }
     },
     {
@@ -110,6 +190,22 @@
       }
     },
     {
+      "headline": "الإعلان عن انضمام ممثلين صوتيين جدد لأنمي Isekai Munchkin المقرر عرضه قريباً",
+      "summary": "كشف الموقع الرسمي لأنمي Isekai Munchkin المقتبس من مانغا يو شيميزو وماكوتو أوجيري عن انضمام طاقم تمثيل صوتي إضافي. ومن المقرر أن يبدأ عرض الأنمي المرتقب في الثامن من يناير 2027 على قناة Tokyo MX والمنصات المختلفة.",
+      "headline_en": "Additional Cast Announced for Isekai Munchkin Anime Premiering in January 2027",
+      "summary_en": "The official website for the Isekai Munchkin anime adaptation announced an additional pair of cast members, with the series scheduled to premiere on January 8, 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75089974?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798108940-545839e0d9b8249cc18ecf22cb39e436.jpeg",
+      "published_at": "2026-12-24T10:43:58+00:00",
+      "work": {
+        "malId": "60253",
+        "type": "anime",
+        "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
+      }
+    },
+    {
       "headline": "الكشف عن طاقم عمل وموعد عرض أنمي The Demons Are Planning Something Good",
       "summary": "كشف طاقم أنمي الكوميديا القادم عن انضمام أسماء جديدة لطاقم الأداء الصوتي مثل هيロイوكي يوشينو وشويشيرو أوميدا، مع تحديد موعد العرض الرسمي في شهر أبريل القادم.",
       "headline_en": "The Demons Are Planning Something Good Anime Unveils Cast and April Debut",
@@ -166,6 +262,22 @@
         "malId": "60253",
         "type": "anime",
         "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
+      }
+    },
+    {
+      "headline": "الإعلان عن تفاصيل جديدة وموعد ع عرض الموسم الثاني من أنمي Lord of Mysteries",
+      "summary": "يستعد أنمي Lord of Mysteries بموسمه الثاني لإطلاق عرضه العالمي في السادس عشر من يناير 2027. وقد تم الكشف عن مقطع دعائي ورسم بصري جديدين، إلى جانب تأكيد توفر دبلجة إنجليزية متزامنة مع العرض.",
+      "headline_en": "Lord of Mysteries Season 2 New Trailer and January 16 Premiere Announced",
+      "summary_en": "Lord of Mysteries Season 2 premieres worldwide on January 16, 2027, with an English dub launching the same day along with a new trailer and visual.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/lord-of-mysteries-season-2-new-trailer-key-visual-january-16-premiere/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137667-xQxzQRAerw53.jpg",
+      "published_at": "2026-12-24T08:07:59+00:00",
+      "work": {
+        "malId": "49818",
+        "type": "anime",
+        "title": "Lord of Mysteries"
       }
     },
     {
