@@ -147,13 +147,16 @@ export default function NovaPanel({ open, onClose }) {
             initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 60, opacity: 0 }}
             transition={{ type: 'spring', damping: 28, stiffness: 300 }}
             className="flex w-full max-w-lg flex-col overflow-hidden rounded-t-3xl sm:rounded-3xl"
-            style={{ height: 'min(88dvh, 760px)', background: 'linear-gradient(180deg,#120a1f 0%,#07050c 40%)', border: '1px solid rgba(139,92,246,0.35)' }}>
+            style={{ height: 'min(88dvh, 760px)', background: 'linear-gradient(180deg,#120a1f 0%,#07050c 40%)', border: '1px solid rgba(139,92,246,0.35)', boxShadow: '0 30px 80px -20px rgba(139,92,246,0.45)' }}>
 
             {/* header */}
             <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: '1px solid rgba(139,92,246,0.2)' }}>
               <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: 'radial-gradient(circle,#8b5cf6 0%,#4c1d95 100%)', boxShadow: '0 0 18px rgba(139,92,246,0.6)' }}>
-                  <Sparkles size={20} className="text-white" fill="white" />
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-2xl" style={{ background: 'radial-gradient(circle,#8b5cf6 0%,#4c1d95 100%)', boxShadow: '0 0 18px rgba(139,92,246,0.6)' }}>
+                  <motion.span aria-hidden="true" className="absolute -inset-1 rounded-2xl border border-violet-300/35"
+                    animate={{ rotate: 360 }} transition={{ duration: 16, repeat: Infinity, ease: 'linear' }} />
+                  <Sparkles size={20} className="relative text-white" fill="white" />
+                  <span aria-hidden="true" className="absolute -bottom-0.5 -end-0.5 h-2.5 w-2.5 rounded-full bg-emerald-400 ring-2 ring-[#0b0714]" />
                 </div>
                 <div>
                   <p className="text-base font-black text-white">Nova</p>
@@ -240,7 +243,7 @@ export default function NovaPanel({ open, onClose }) {
                       <p className="mt-1 text-xs text-white/55">{t('nova.greetingSub')}</p>
                       <div className="mt-5 grid grid-cols-2 gap-2">
                         {suggestions(t).map(({ text, Icon }) => (
-                          <button key={text} onClick={() => send(text)} className="flex flex-col items-start gap-2 rounded-2xl border border-violet-500/25 bg-violet-500/10 p-3 text-right active:scale-[0.97]">
+                          <button key={text} onClick={() => send(text)} className="flex flex-col items-start gap-2 rounded-2xl border border-violet-500/25 bg-violet-500/10 p-3 text-right transition hover:-translate-y-0.5 hover:border-violet-400/50 hover:bg-violet-500/20 active:scale-[0.97]">
                             <Icon size={16} className="text-violet-300" />
                             <span className="text-xs font-bold leading-5 text-violet-50">{text}</span>
                           </button>
@@ -249,7 +252,12 @@ export default function NovaPanel({ open, onClose }) {
                     </div>
                   )}
                   {messages.map((m, i) => (
-                    <div key={i} className={`flex ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
+                    <div key={i} className={`flex items-end gap-1.5 ${m.role === 'user' ? 'justify-start' : 'justify-end'}`}>
+                      {m.role !== 'user' && (
+                        <span aria-hidden="true" className="mb-1 grid h-6 w-6 shrink-0 place-items-center rounded-lg bg-violet-500/25 text-violet-200">
+                          <Sparkles size={12} />
+                        </span>
+                      )}
                       <div className={`selectable max-w-[85%] ${m.role === 'user' ? 'whitespace-pre-wrap' : ''} rounded-2xl px-3.5 py-2.5 text-sm leading-7 ${m.role === 'user' ? 'rounded-tr-md bg-white/10 text-white' : 'rounded-tl-md text-white'}`}
                         style={m.role === 'user' ? undefined : { background: 'linear-gradient(135deg,rgba(139,92,246,0.28),rgba(109,40,217,0.18))', border: '1px solid rgba(139,92,246,0.3)' }} dir="auto">
                         {m.role === 'user' ? m.text : (
@@ -294,7 +302,7 @@ export default function NovaPanel({ open, onClose }) {
                   {messages.length > 0 && <button aria-label={t('nova.clearChatAria')} onClick={clear} className="rounded-xl p-2.5 text-white/50 hover:text-red-400"><Trash2 size={18} /></button>}
                   <textarea ref={taRef} rows={1} value={input} onChange={(e) => setInput(e.target.value)}
                     onKeyDown={enterToSend(() => send())} enterKeyHint="send"
-                    placeholder={t('nova.inputPlaceholder')} className="flex-1 resize-none rounded-2xl border border-violet-500/25 bg-black/40 px-4 py-3 text-sm text-white outline-none focus:border-violet-500" dir="auto" />
+                    placeholder={t('nova.inputPlaceholder')} className="flex-1 resize-none rounded-2xl border border-violet-500/25 bg-black/40 px-4 py-3 text-sm text-white outline-none transition focus:border-violet-400 focus:shadow-[0_0_0_3px_rgba(139,92,246,0.18)]" dir="auto" />
                   <button aria-label={t('nova.sendAria')} onClick={() => send()} disabled={busy || !input.trim()} className="rounded-2xl p-3 text-white disabled:opacity-40" style={{ background: 'linear-gradient(135deg,#8b5cf6,#6d28d9)' }}>
                     <Send size={18} className="-scale-x-100" />
                   </button>
