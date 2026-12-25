@@ -12,7 +12,7 @@ export const ZORD_APPS = [
       en: 'Chats, calls, stories and reels with your friends, on the same My Zord account.',
     },
     version: '1.1.15',
-    size: 1326993,
+    size: 1326997,
     updated: '2026-12-25',
     android: '7.0+',
     site: 'https://zord-chat.github.io/',
