@@ -17,7 +17,8 @@ export const ORION_ERROR = {
 };
 
 export async function callOrion(action, body = {}) {
-  const { data, error } = await supabase.functions.invoke('orion', { body: { ...body, action } });
+  // The deployed function is named with a capital O; Supabase keeps the case.
+  const { data, error } = await supabase.functions.invoke('Orion', { body: { ...body, action } });
   if (!error) return data;
   let code = '';
   try { code = (await error.context?.json())?.error || ''; } catch { /* no JSON body */ }
