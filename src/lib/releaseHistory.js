@@ -11,6 +11,51 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.0',
+    date: '2026-12-25',
+    status: 'published',
+    summary: {
+      ar: 'صفحات الشخصيات تعمل، والجدول صار لوحة تتحرك، والتواصل صار Zordia',
+      en: 'Character pages work, the schedule is a board that moves, and Social is now Zordia',
+    },
+    features: {
+      ar: [
+        'الجدول لوحة بطاقات: كل ملصق يُسحب إلى مكانه بحركة سريعة، والوقت على الصورة، وشارة «مباشر» لما يُعرض الآن',
+        'بطاقة «التالي» أعلى الجدول بصورة العمل ووقته وعدّاده',
+        'Zordia: بوابة في My Zord بصورتك وستة أزرار (منشورات، ريلز، أصدقاء، تنبيهات، إعدادات، حسابي)',
+        'أوريون: شعاره الجديد، وحالة الطلب، وبطاقة التعديل، ونسخ الردّ، وإعادة الإرسال، ووضع «محادثة سريعة» يرد في ثوانٍ',
+        'نوفا: شعاره يدور، ونقطة اتصال، وشرارة بجانب كل ردّ، وبطاقات ترتفع عند اللمس',
+      ],
+      en: [
+        'The schedule is a card board: each poster is pulled into its cell in one quick move, the time sits on the artwork, and what is on now carries a live badge',
+        'A next-up card above the board with the work, its time and a countdown',
+        'Zordia: a My Zord doorway with your picture and six tiles (posts, reels, friends, alerts, settings, profile)',
+        'Orion: a new mark, request state, a pull-request card, copy, retry, and a quick-chat mode that answers in seconds',
+        'Nova: an orbiting mark, an online dot, a spark beside each answer, and cards that lift on touch',
+      ],
+    },
+    improvements: {
+      ar: [
+        'الشريط العلوي يتبع لغة الصفحة، وأزرار الصفحات الرئيسية في وسط الشريط على الشاشات الكبيرة',
+        'التواصل صار اسمه Zordia، وأُزيل رابط التطبيق المستقل من داخله',
+      ],
+      en: [
+        'The top bar follows the page language, and the main page buttons sit centred on wide screens',
+        'Social is named Zordia, and the link out to the standalone app is gone from inside it',
+      ],
+    },
+    fixes: {
+      ar: [
+        'صفحة كل شخصية كانت لا تفتح: كان الطلب يسأل AniList عن حقل غير موجود (idMal) فيرفض الطلب كله',
+        'المشغّل كان يستسلم عند 429: صار ينتظر ويعيد المحاولة، ويقول «السيرفر مزدحم» بوضوح',
+      ],
+      en: [
+        'Every character page failed to open: the query asked AniList for a field that does not exist (idMal) and the whole request was rejected',
+        'The player gave up on 429: it now waits and retries, and says the server is busy in plain words',
+      ],
+    },
+  },
+  {
     version: '2.45.0',
     date: '2026-12-24',
     status: 'published',
