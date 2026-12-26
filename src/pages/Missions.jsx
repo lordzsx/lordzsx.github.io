@@ -42,6 +42,7 @@ const neonButton = { background: 'linear-gradient(135deg, rgb(var(--neon-rgb)), 
 
 function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
   const { lang } = useLang();
+  const [askDelete, setAskDelete] = useState(false);
   const { from, to } = missionRange(mission);
   const left = remainingEpisodes(mission);
   const minutes = minutesLeft(mission, mission.minutesPerEpisode);
@@ -66,9 +67,25 @@ function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
             )}
           </p>
         </div>
-        <button type="button" onClick={onRemove} className="rounded-lg p-2 text-muted-foreground hover:text-red-400" aria-label={t('missions.delete')}>
-          <Trash2 size={15} />
-        </button>
+        {askDelete ? (
+          <div className="flex shrink-0 items-center gap-1">
+            <button type="button" onClick={onRemove} className="rounded-lg bg-red-500/15 px-2 py-1 text-[11px] font-bold text-red-400">
+              {t('missions.deleteYes')}
+            </button>
+            <button type="button" onClick={() => setAskDelete(false)} className="rounded-lg px-2 py-1 text-[11px] text-muted-foreground">
+              {t('missions.deleteNo')}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => setAskDelete(true)}
+            className="rounded-lg p-2 text-muted-foreground transition-colors hover:text-red-400"
+            aria-label={t('missions.delete')}
+          >
+            <Trash2 size={15} />
+          </button>
+        )}
       </div>
 
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.06]">
@@ -115,12 +132,14 @@ export default function Missions() {
   const [error, setError] = useState('');
   const [syncNote, setSyncNote] = useState(null);
   const [pushNote, setPushNote] = useState('');
+  const [busy, setBusy] = useState('');
   const [draft, setDraft] = useState({
     title: '',
     from: '1',
     to: '12',
     minutesPerEpisode: String(DEFAULT_EPISODE_MINUTES),
     minutesPerDay: String(DEFAULT_DAILY_MINUTES),
+    unit: 'episode',
   });
 
   const libraryItems = useMemo(() => [
@@ -130,11 +149,18 @@ export default function Missions() {
   const works = useMemo(() => libraryItems.filter((item) => item.section !== 'manga').slice(0, 60), [libraryItems]);
 
   const remind = useMemo(() => dueReminders(missions, lang), [missions, lang]);
+  const ordered = useMemo(() => [...missions].sort((a, b) => {
+    const aDone = remainingEpisodes(a) === 0 ? 1 : 0;
+    const bDone = remainingEpisodes(b) === 0 ? 1 : 0;
+    if (aDone !== bDone) return aDone - bDone;
+    return minutesLeft(a, a.minutesPerEpisode) - minutesLeft(b, b.minutesPerEpisode);
+  }), [missions]);
   const totals = useMemo(() => summary(missions), [missions]);
 
   // The library is the source: every work being watched or read becomes one
   // mission, and the watch history is what moves it forward.
   const syncLibrary = useCallback(async () => {
+    setBusy('sync');
     let history = [];
     try {
       history = (await getWatchHistory()) || [];
@@ -150,6 +176,7 @@ export default function Missions() {
     saveMissions(next.missions);
     setMissions(next.missions);
     setSyncNote(next);
+    setBusy('');
     return next;
   }, [libraryItems]);
 
@@ -163,6 +190,7 @@ export default function Missions() {
       setPushNote(t('missions.nothingNew'));
       return;
     }
+    setBusy('push');
     try {
       await requestPushPermission();
       for (const reminder of list.slice(0, 5)) {
@@ -176,6 +204,8 @@ export default function Missions() {
       setPushNote(t('missions.pushSent', { n: Math.min(list.length, 5) }));
     } catch (e) {
       setPushNote(e?.message || t('missions.pushBlocked'));
+    } finally {
+      setBusy('');
     }
   }
 
@@ -188,6 +218,7 @@ export default function Missions() {
         to: draft.to,
         minutesPerEpisode: draft.minutesPerEpisode,
         minutesPerDay: draft.minutesPerDay,
+        unit: draft.unit,
       });
       setMissions(addMission(mission));
       setDraft({ ...draft, title: '', from: '1', to: '12' });
@@ -244,6 +275,17 @@ export default function Missions() {
               <input className={field} type="number" min="1" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
             </label>
             <label className="block">
+              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.unit')}</span>
+              <select
+                className={field}
+                value={draft.unit}
+                onChange={(e) => setDraft({ ...draft, unit: e.target.value })}
+              >
+                <option value="episode">{t('missions.unitAnime')}</option>
+                <option value="chapter">{t('missions.unitManga')}</option>
+              </select>
+            </label>
+            <label className="block">
               <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.minutesPerEpisode')}</span>
               <input className={field} type="number" min="1" value={draft.minutesPerEpisode} onChange={(e) => setDraft({ ...draft, minutesPerEpisode: e.target.value })} />
             </label>
@@ -270,11 +312,21 @@ export default function Missions() {
             <BellRing size={15} /> {t('missions.reminders')}
           </h2>
           <div className="flex items-center gap-2">
-            <button type="button" onClick={syncLibrary} className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11.5px] text-muted-foreground">
-              <RefreshCw size={12} /> {t('missions.sync')}
+            <button
+              type="button"
+              onClick={syncLibrary}
+              disabled={busy === 'sync'}
+              className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11.5px] text-muted-foreground disabled:opacity-50"
+            >
+              <RefreshCw size={12} className={busy === 'sync' ? 'animate-spin' : ''} /> {t('missions.sync')}
             </button>
-            <button type="button" onClick={sendReminders} className="rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-bold text-primary-foreground">
-              {t('missions.push')}
+            <button
+              type="button"
+              onClick={sendReminders}
+              disabled={busy === 'push'}
+              className="rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {busy === 'push' ? t('missions.pushing') : t('missions.push')}
             </button>
           </div>
         </div>
@@ -285,7 +337,7 @@ export default function Missions() {
           <ul className="mt-2 space-y-1.5">
             {remind.slice(0, 4).map((reminder) => (
               <li key={reminder.key} className="flex items-center justify-between gap-2 text-[12.5px]">
-                <span className="truncate text-foreground/90">{reminder.body}</span>
+                <span className="truncate text-foreground/90" title={reminder.body}>{reminder.body}</span>
                 <Link to={reminder.url} className="shrink-0 text-[11.5px] text-primary">
                   {t('missions.open')}
                 </Link>
@@ -293,7 +345,7 @@ export default function Missions() {
             ))}
           </ul>
         )}
-        {syncNote && (
+        {syncNote && (syncNote.added > 0 || syncNote.updated > 0 || syncNote.skipped > 0) && (
           <p className="mt-2 text-[11px] text-muted-foreground">
             {t('missions.synced', { added: syncNote.added, updated: syncNote.updated })}
             {syncNote.skipped ? ` ${t('missions.skipped', { n: syncNote.skipped })}` : ''}
@@ -303,11 +355,17 @@ export default function Missions() {
       </div>
 
       {missions.length > 0 && (
-        <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-1 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3 text-[12px] text-muted-foreground">
-          <span className="flex items-center gap-1.5 font-bold text-foreground"><Rocket size={14} /> {t('missions.summaryLeft', { n: totals.missions })}</span>
-          <span>{t('missions.summaryEpisodes', { done: totals.watched, total: totals.episodes })}</span>
-          <span>{formatDuration(totals.minutes, lang)}</span>
-          <span>{formatDay(totals.date, lang)}</span>
+        <div className="mb-4 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-muted-foreground">
+            <span className="flex items-center gap-1.5 font-bold text-foreground"><Rocket size={14} /> {t('missions.summaryLeft', { n: totals.missions })}</span>
+            <span>{t('missions.summaryEpisodes', { done: totals.watched, total: totals.episodes })}</span>
+            <span>{formatDuration(totals.minutes, lang)}</span>
+            <span>{formatDay(totals.date, lang)}</span>
+            <span className="ms-auto font-bold text-primary">{totals.percent}%</span>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+            <div className="h-full rounded-full" style={{ width: `${totals.percent}%`, ...neonButton }} />
+          </div>
         </div>
       )}
 
@@ -315,7 +373,7 @@ export default function Missions() {
         <EmptyState icon={Rocket} title={t('missions.empty')} subtitle={t('missions.emptyHint')} />
       ) : (
         <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
-          {missions.map((mission) => (
+          {ordered.map((mission) => (
             <MissionCard
               key={mission.id}
               mission={mission}

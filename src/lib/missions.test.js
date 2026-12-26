@@ -144,3 +144,13 @@ test('a corrupted store is treated as empty', () => {
   storage.setItem('zord_missions_v1', '{"a":1}');
   assert.deepEqual(loadMissions(storage), []);
 });
+
+test('the total date follows each mission own pace', () => {
+  const fast = createMission({ title: 'سريع', from: 1, to: 10, minutesPerEpisode: 24, minutesPerDay: 120 });
+  const slow = createMission({ title: 'بطيء', from: 1, to: 10, minutesPerEpisode: 24, minutesPerDay: 30 });
+  const totals = summary([fast, slow], new Date('2026-12-26T12:00:00Z'));
+  // 240/120 = 2 days, 240/30 = 8 days, so ten days in all
+  assert.equal(totals.days, 10);
+  assert.equal(totals.minutes, 480);
+  assert.equal(totals.episodes, 20);
+});

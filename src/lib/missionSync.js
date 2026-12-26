@@ -95,6 +95,11 @@ export function planAutoMissions({
     missions.filter((m) => m?.auto && m.sourceKey).map((m) => [String(m.sourceKey), m]),
   );
 
+  // An empty library usually means the cache has not arrived yet, so missions
+  // are kept rather than wiped; they are dropped once the library shows up
+  // without that work.
+  const prune = items.length > 0;
+
   const auto = [];
   let added = 0;
   let updated = 0;
@@ -134,7 +139,12 @@ export function planAutoMissions({
     updated += 1;
   }
 
-  return { missions: [...auto, ...manual], added, updated, skipped };
+  const kept = prune ? auto : [
+    ...auto,
+    ...missions.filter((m) => m?.auto && m.sourceKey && !auto.some((row) => row.sourceKey === m.sourceKey)),
+  ];
+
+  return { missions: [...kept, ...manual], added, updated, skipped };
 }
 
 export function loadDismissed(storage) {

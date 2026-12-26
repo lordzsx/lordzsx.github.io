@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { createMission, remainingEpisodes, watchedIn } from './missions.js';
+import { createMission, loadMissions, remainingEpisodes, saveMissions, watchedIn } from './missions.js';
 import {
   AUTO_STATUSES,
   dismissAuto,
@@ -129,8 +129,13 @@ test('a mission that was deleted on purpose does not come back', () => {
 test('an automatic mission leaves when its work leaves the library, a manual one stays', () => {
   const auto = missionFromItem(work(), 3);
   const manual = createMission({ title: 'مهمة يدوية', from: 1, to: 4 });
-  const out = planAutoMissions({ items: [], missions: [auto, manual] });
-  assert.deepEqual(out.missions.map((m) => m.title), ['مهمة يدوية']);
+  const out = planAutoMissions({
+    items: [work({ malId: '77', title: 'عمل آخر' })],
+    missions: [auto, manual],
+  });
+  assert.equal(out.missions.some((m) => m.sourceKey === '21'), false, 'the old work went');
+  assert.equal(out.missions.some((m) => m.title === 'مهمة يدوية'), true, 'the manual one stayed');
+  assert.equal(out.missions.some((m) => m.sourceKey === '77'), true, 'the new work arrived');
 });
 
 test('the pace the person set on an automatic mission is kept', () => {
@@ -156,4 +161,52 @@ test('a broken dismissed list is treated as empty', () => {
   const storage = memoryStorage();
   storage.setItem('zord_missions_dismissed_v1', 'oops');
   assert.deepEqual(loadDismissed(storage), []);
+});
+
+test('a mission that survives a save and load is still automatic', () => {
+  const storage = memoryStorage();
+  const first = planAutoMissions({ items: [work({ episodes: 12 })], history: [] });
+  saveMissions(first.missions, storage);
+  const reloaded = loadMissions(storage);
+  assert.equal(reloaded[0].auto, true);
+  assert.equal(reloaded[0].sourceKey, '21');
+  assert.equal(reloaded[0].kind, 'anime');
+});
+
+test('opening the page twice never duplicates a mission', () => {
+  const storage = memoryStorage();
+  const items = [work({ episodes: 12 })];
+  const history = [{ malId: '21', episodeNumber: 2 }];
+
+  saveMissions(planAutoMissions({ items, history, missions: loadMissions(storage) }).missions, storage);
+  saveMissions(planAutoMissions({ items, history, missions: loadMissions(storage) }).missions, storage);
+  saveMissions(planAutoMissions({ items, history, missions: loadMissions(storage) }).missions, storage);
+
+  const saved = loadMissions(storage);
+  assert.equal(saved.length, 1);
+  assert.equal(watchedIn(saved[0]), 2);
+});
+
+test('an empty library keeps the missions instead of wiping them', () => {
+  const auto = missionFromItem(work({ episodes: 12 }), 3);
+  const out = planAutoMissions({ items: [], missions: [auto] });
+  assert.equal(out.missions.length, 1);
+  assert.equal(out.missions[0].sourceKey, '21');
+});
+
+test('a manga row becomes a chapter mission', () => {
+  const out = planAutoMissions({
+    items: [{ id: 'm1', title: 'بيرسرك', chapters: 40, status: 'يقرأ حالياً', section: 'manga' }],
+  });
+  assert.equal(out.added, 1);
+  assert.equal(out.missions[0].unit, 'chapter');
+  assert.equal(out.missions[0].kind, 'manga');
+  assert.equal(out.missions[0].to, 40);
+});
+
+test('a manga row that is only planned in the wrong status stays out', () => {
+  const out = planAutoMissions({
+    items: [{ id: 'm2', title: 'شيء', chapters: 10, status: 'مكتمل', section: 'manga' }],
+  });
+  assert.equal(out.added, 0);
 });
