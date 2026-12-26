@@ -380,6 +380,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const lastBumpRef = useRef(0);
   const hlsRef = useRef(null);
   const busyRetriedRef = useRef(false);
+  const freshRetriedRef = useRef(false);
   const audioCtxRef = useRef(null);
   const gainRef = useRef(null);
   const boostedRef = useRef(false);
@@ -686,6 +687,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
         if (cancelled) return;
         if (Hls.isSupported()) {
           busyRetriedRef.current = false;
+          freshRetriedRef.current = false;
           hls = new Hls({
             enableWorker: true,
             lowLatencyMode: false,
@@ -725,6 +727,15 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               if (data?.response?.code === 429 && !busyRetriedRef.current) {
                 busyRetriedRef.current = true;
                 setTimeout(() => { try { hls?.startLoad(); } catch { /* torn down */ } }, 2500);
+                return;
+              }
+              // The token in the link is what the CDN meters, so a patient retry
+              // of the same link stays refused once it is spent. Ask for a fresh
+              // resolve (new token) before showing the viewer a dead player.
+              if (data?.response?.code === 429 && !freshRetriedRef.current && typeof onRetryRef.current === 'function') {
+                freshRetriedRef.current = true;
+                const resumeAt = ref.current?.currentTime || 0;
+                setTimeout(() => { if (!cancelled) onRetryRef.current?.(resumeAt); }, 1200);
                 return;
               }
               fail(data?.response?.code === 429 ? t('smartSource.serverBusy') : t('smartSource.cannotPlayLinkInApp'), [
