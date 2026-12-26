@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Zap } from 'lucide-react';
+import { Home as HomeIcon, BookOpen, CalendarDays, Layers, Rocket, Zap } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 
 // Keep one order on every device: the primary bar should look and behave the
@@ -10,6 +10,7 @@ const NAV = [
   { path: '/latest',   key: 'nav.latest',   icon: Zap },
   { path: '/library',  key: 'nav.library',  icon: BookOpen },
   { path: '/',         key: 'nav.home',     icon: HomeIcon },
+  { path: '/missions', key: 'nav.missions', icon: Rocket },
   { path: '/schedule', key: 'nav.schedule', icon: CalendarDays },
   { path: '/seasons',  key: 'nav.seasons',  icon: Layers },
 ];

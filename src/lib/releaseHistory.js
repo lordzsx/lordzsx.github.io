@@ -11,6 +11,34 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.47.0',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'صفحة مهمات: شاهد من حلقة إلى حلقة، ونحسب الوقت وموعد الإنهاء',
+      en: 'A missions page: watch from one episode to another, with the time and the finish date worked out',
+    },
+    features: {
+      ar: [
+        'أنشئ مهمة: العمل، من حلقة، إلى حلقة، ونحسب عدد الحلقات',
+        'الوقت المتوقع من دقائق الحلقة × الحلقات الباقية',
+        'موعد الإنهاء على وتيرتك اليومية',
+        'زر «شاهدت» يقدّم الحلقة، وشريط تقدّم لكل مهمة',
+      ],
+      en: [
+        'Create a mission: work, from episode, to episode, with the count worked out',
+        'Estimated time from minutes per episode times the episodes left',
+        'A finish date at your own daily pace',
+        'A “watched” button that advances the episode, and a progress bar per mission',
+      ],
+    },
+    improvements: {
+      ar: ['المهمات تُحفظ على جهازك وتظهر في الشريط السفلي وفي القائمة'],
+      en: ['Missions are saved on your device and appear in the bottom bar and the menu'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.9',
     date: '2026-12-26',
     status: 'published',

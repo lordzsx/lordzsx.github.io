@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router-dom';
-import { Library, Compass, CalendarDays, Layers, Zap } from 'lucide-react';
+import { Library, Compass, CalendarDays, Layers, Rocket, Zap } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { useLang } from '@/lib/i18n';
 
 const navItems = [
   { path: '/seasons', key: 'nav.seasons', icon: Layers },
+  { path: '/missions', key: 'nav.missions', icon: Rocket },
   { path: '/schedule', key: 'nav.schedule', icon: CalendarDays },
   { path: '/discover', key: 'nav.discover', icon: Compass },
   { path: '/library', key: 'nav.library', icon: Library },

@@ -52,7 +52,7 @@ import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 // Every other page is code-split and downloaded ahead of the tap; see
 // lib/routePages.js.
 const {
-  Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
+  Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule, Missions,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam,
@@ -236,6 +236,7 @@ const AuthenticatedApp = () => {
           <Route path="/discover/:type/:id" element={<AnimeDetail />} />
           <Route path="/read/:id/:chapter" element={<AnimeDetail immersive="read" />} />
           <Route path="/watch/:id/:episode" element={<AnimeDetail immersive="watch" />} />
+          <Route path="/missions" element={<Missions />} />
           <Route path="/schedule" element={<Schedule />} />
           <Route path="/activity" element={<ActivityLog />} />
           <Route path="/seasons" element={<Seasons />} />

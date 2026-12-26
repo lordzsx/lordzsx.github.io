@@ -10,6 +10,7 @@ const MATCHERS = [
   [/^\/discover\/section\//, 'DiscoverSectionPage'],
   [/^\/discover\/[^/]+\/(al|md)\//, 'ExternalWorkDetail'],
   [/^\/(discover|read|watch)\/[^/]+\/[^/]+$/, 'AnimeDetail'],
+  [/^\/missions$/, 'Missions'],
   [/^\/schedule$/, 'Schedule'],
   [/^\/activity$/, 'ActivityLog'],
   [/^\/seasons$/, 'Seasons'],

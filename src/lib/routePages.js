@@ -11,6 +11,7 @@ export const pages = {
   AnimeDetail: lazyPage(() => import('../pages/AnimeDetail.jsx')),
   ExternalWorkDetail: lazyPage(() => import('../pages/ExternalWorkDetail.jsx')),
   Favorites: lazyPage(() => import('../pages/Favorites')),
+  Missions: lazyPage(() => import('../pages/Missions')),
   Schedule: lazyPage(() => import('../pages/Schedule')),
   ActivityLog: lazyPage(() => import('../pages/ActivityLog')),
   Seasons: lazyPage(() => import('../pages/Seasons')),
