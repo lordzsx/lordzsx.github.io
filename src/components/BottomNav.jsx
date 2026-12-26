@@ -17,7 +17,7 @@ export default function BottomNav() {
   const { t } = useLang();
 
   return (
-    <nav className="lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border/30" style={{ background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(30px)' }}>
+    <nav className="bottom-nav lg:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border/30" style={{ background: 'hsl(var(--background) / 0.92)', backdropFilter: 'blur(30px)' }}>
       <div className="flex items-center h-16 px-1 overflow-x-auto scrollbar-hide">
         {navItems.map((item) => {
           const isActive = location.pathname === item.path;

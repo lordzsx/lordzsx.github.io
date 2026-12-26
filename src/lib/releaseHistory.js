@@ -11,6 +11,47 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.48.2',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'صفحة المهمات تُقرأ بوضوح على الجوال، وآخر بطاقة لم تعد مخفية خلف الشريط',
+      en: 'The missions page reads clearly on a phone, and the last card is no longer hidden by the bar',
+    },
+    features: {
+      ar: [
+        'خط أكبر في صفحة المهمات: لا تحتاج تكبيراً لقراءتها',
+        'أزرار أكبر يسهل ضغطها بالإصبع',
+        'الملخص يضع النسبة في سطرها على الشاشة الضيقة',
+      ],
+      en: [
+        'Larger type on the missions page: readable without zooming',
+        'Bigger buttons that are easier to tap',
+        'The summary gives the percentage its own line on a narrow screen',
+      ],
+    },
+    improvements: {
+      ar: [
+        'الشريط السفلي يحترم حافة الشاشة في الآيفون، فلا تختفي كتابته',
+        'أي حقل كتابة لا يقل عن 16px، فلا يقفز المتصفح ولا يكبّر الصفحة عند الكتابة',
+        'سطور التنبيهات الطويلة تُكمل في سطر جديد بدل أن تُقطع',
+      ],
+      en: [
+        'The bottom bar respects the home-indicator inset on iPhone, so its labels stay visible',
+        'No text field is under 16px, so the browser stops zooming the page when you type',
+        'Long reminder lines wrap instead of being cut',
+      ],
+    },
+    fixes: {
+      ar: [
+        'آخر بطاقة في صفحة المهمات كانت تختفي خلف الشريط السفلي؛ الآن لها مساحة',
+      ],
+      en: [
+        'The last mission card used to disappear behind the bottom bar; it has room now',
+      ],
+    },
+  },
+  {
     version: '2.48.1',
     date: '2026-12-26',
     status: 'published',

@@ -713,3 +713,14 @@ video::cue {
 /* A setting opened from the settings search */
 @keyframes zord-setting-found { from { background: rgb(var(--neon-rgb) / .22); } to { background: transparent; } }
 .setting-found { animation: zord-setting-found 1.6s ease-out; }
+
+/* The app runs without zoom, so a field must not be smaller than 16px or iOS
+   zooms the whole page when it takes focus. */
+input, textarea, select { font-size: max(16px, 1em); }
+@media (min-width: 1024px) {
+  input, textarea, select { font-size: inherit; }
+}
+
+/* The bottom bar is fixed; on phones with a home indicator it needs its inset
+   so the labels are not sitting under it. */
+.bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
