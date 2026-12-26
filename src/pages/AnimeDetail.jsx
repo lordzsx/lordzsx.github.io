@@ -260,7 +260,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }, [cinema, immersive, isMovie, id, navigate]);
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
-  const [comixUrl, setComixUrl]             = useState('');     // Comix page for chapters with no in-app source
+  const [comixInfo, setComixInfo]           = useState(null);   // newest Comix chapter: number, page, status, date
   const [seasonNumber, setSeasonNumber]     = useState(null);   // anime season number (for finale labels)
   const [marks, setMarksState]              = useState(() => getMarks(type, id));
   const [franchiseAsk, setFranchiseAsk]     = useState(null);   // status just chosen → popup
@@ -496,7 +496,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     latestChapterNumber({ malId: id, titles, year, anilistCount: bundle?.chapters || item.chapters || 0 })
       .then(n => { if (on) setLatestCh(n); }).catch(() => {});
     latestChapterSource({ titles, year })
-      .then(src => { if (on && src?.url) setComixUrl(src.url); }).catch(() => {});
+      .then(src => { if (on && src?.url) setComixInfo(src); }).catch(() => {});
     return () => { on = false; };
   }, [isAnime, id, item?.title, bundle?.chapters]);  
 
@@ -900,6 +900,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }, [sourceGroups, openSourceChapter, chLang]);
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
+  const comixUrl = comixInfo?.url || '';
+
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
@@ -1865,6 +1867,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 cover={image}
                 emptyText={t('animeDetail.chapters.noChapterFound')}
                 missingCount={missingChapterCount}
+                comix={comixInfo}
                 onContinue={openContinue}
                 onIntent={(ch) => prefetchChapterSource(ch)}
                 onOpen={(ch, idx) => {

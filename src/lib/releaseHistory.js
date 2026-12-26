@@ -11,6 +11,36 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.52.0',
+    date: '2026-12-26',
+    summary: {
+      ar: 'كل ما طلبته: معلومات Comix في القارئ، تحديث بضغطة، تنبيهات، وبحث Comix',
+      en: 'Everything asked for: Comix details in the reader, one-tap refresh, alerts and Comix search',
+    },
+    features: {
+      ar: [
+        'سطر في القارئ: آخر فصل على Comix، حالته، وقت نزوله، وكم بقي لك، وزر «آخر فصل»',
+        'زر «حدّث أرقام الفصول الآن» في المكتبة يفحص كل أعمالك مرة واحدة',
+        'تنبيه في الجرس عندما ينزل فصل جديد لعمل في مكتبتك',
+        'قائمة «بلا فصل جديد 90 يوماً» لتعرف الأعمال التي توقّفت',
+        'قسم «من Comix» في البحث: أغلفة وأرقام فصول وإضافة للمكتبة بضغطة',
+        'مصدر خامس للفصول: عدد فصول MAL الرسمي عبر Jikan',
+      ],
+      en: [
+        'A reader strip: latest Comix chapter, its status, when it landed, how many are left, and a latest-chapter button',
+        'An “update chapter numbers now” button in the library that checks every work once',
+        'A bell alert when a new chapter appears for a work in your library',
+        'A “no new chapter in 90 days” list so quiet works are visible',
+        'A “From Comix” section in search: covers, chapter numbers, one-tap add to library',
+        'A fifth chapter source: MAL’s own count through Jikan',
+      ],
+    },
+    improvements: {
+      ar: ['العمل المضاف من Comix يفتح صفحته على Comix بضغطة من مكتبتك'],
+      en: ['A work added from Comix opens its Comix page with one tap from your library'],
+    },
+  },
+  {
     version: '2.51.0',
     date: '2026-12-26',
     summary: {

@@ -52,6 +52,7 @@ export default function SelectableItemCard({
   const detailPath = menuWorkId ? detailPathFor(section, menuWorkId) : null;
   const openInNewTab = () => { if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer'); };
   const handleClick = (e) => {
+    if (!detailPath && item.comixUrl && !selecting) { window.open(item.comixUrl, '_blank', 'noopener,noreferrer'); return; }
     if (e?.shiftKey) pick.rangeTo();
     else if (selecting) pick.toggle();
     else if ((e?.metaKey || e?.ctrlKey) && detailPath) { e.preventDefault(); openInNewTab(); }

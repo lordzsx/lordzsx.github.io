@@ -161,6 +161,37 @@ function writeCache(key, value, ttl) {
  * Find a work on Comix and return its newest chapter.
  * @returns {Promise<{latest:number,title:string,url:string,status:string,type:string,year:number,score:number,cover:string,description:string,ago:string}|null>}
  */
+/** One Comix search, reused by the search page so a query costs a single read. */
+export async function searchComix(query, { fresh = false, limit = 12 } = {}) {
+  const q = String(query || '').trim();
+  if (q.length < 2) return [];
+  const key = `s:${norm(q)}`;
+  if (!fresh) {
+    const cached = readCache(key);
+    if (cached !== null) return cached;
+  }
+  try {
+    const rows = parseComixRows(await fetchComix(`/browse?q=${encodeURIComponent(q)}`, { fresh }));
+    const value = rows
+      .filter((row) => row.title && row.href)
+      .slice(0, limit)
+      .map((row) => ({
+        title: row.title,
+        href: row.href,
+        cover: row.cover,
+        chapter: row.chapter,
+        status: row.status,
+        type: row.type,
+        year: row.year,
+        ago: row.ago,
+      }));
+    writeCache(key, value, SEARCH_TTL);
+    return value;
+  } catch {
+    return [];
+  }
+}
+
 export async function latestComixChapter({ titles = [], year = null, fresh = false } = {}) {
   const wanted = [...new Set(titles.map((x) => String(x || '').trim()).filter(Boolean))];
   if (!wanted.length) return null;
@@ -198,6 +229,7 @@ export async function latestComixChapter({ titles = [], year = null, fresh = fal
       cover: best.cover,
       description: best.description,
       ago: best.ago,
+      updatedAt: parseComixAgo(best.ago),
     };
     writeCache(key, value, SEARCH_TTL);
     return value;

@@ -6,6 +6,13 @@ import { labelText } from '@/lib/releaseLabels';
 import { getCustomLabelMap, setCustomLabel, removeCustomLabel, mergeLabelMaps, LABELS_EVENT } from '@/lib/customLabels';
 import LabelEditor from './LabelEditor';
 
+const COMIX_STATUS_KEYS = {
+  RELEASING: 'comix.status.releasing',
+  FINISHED: 'comix.status.finished',
+  HIATUS: 'comix.status.hiatus',
+  DISCONTINUED: 'comix.status.hiatus',
+};
+
 const TONE = {
   prologue: 'bg-red-500/15 text-red-300 border-red-500/30',
   finale: 'bg-amber-400/15 text-amber-300 border-amber-400/30',
@@ -29,7 +36,7 @@ export default function ChapterPanel({
   marks = new Set(),
   labels = new Map(),
   onOpen,
-  onContinue,
+  onContinue = null,
   onToggleMark,
   onBulkUpTo,
   onClearMarks,
@@ -41,6 +48,7 @@ export default function ChapterPanel({
   cover = '',
   emptyText = '',
   missingCount = 0,
+  comix = null,
 }) {
   const { t, lang, dir } = useLang();
   const [q, setQ] = useState('');
@@ -117,6 +125,13 @@ export default function ChapterPanel({
   }, [workKey]);
 
   const contNum = continueChapter?.chapter ?? continueChapter?.number;
+  const lastRead = useMemo(
+    () => Math.max(0, ...[...marks].map((n) => Number(n)).filter((n) => Number.isFinite(n))),
+    [marks],
+  );
+  const comixNumber = Number(comix?.number) || 0;
+  const leftToRead = comixNumber ? Math.max(0, comixNumber - lastRead) : null;
+  const comixStatus = comix?.status && COMIX_STATUS_KEYS[comix.status] ? t(COMIX_STATUS_KEYS[comix.status]) : '';
   const bulkValue = Math.max(0, Math.min(maxCh, parseInt(bulkNum, 10) || 0));
 
   const openChapter = (ch, index) => onOpen?.(ch, index);
@@ -188,6 +203,33 @@ export default function ChapterPanel({
           </button>
         </div>
       </div>
+
+      {comixNumber > 0 && (
+        <div className="rounded-xl border border-amber-400/25 bg-amber-400/[0.06] px-3 py-2 flex items-center gap-2 flex-wrap">
+          <span className="text-[10.5px] font-black text-amber-200">
+            {t('animeDetail.chapters.latestOnComix', { n: comixNumber })}
+          </span>
+          {comixStatus && (
+            <span className="rounded-full bg-white/10 border border-white/10 px-1.5 py-0.5 text-[9px] font-bold text-white/70">{comixStatus}</span>
+          )}
+          {comix?.updatedAt ? (
+            <span className="text-[9.5px] text-white/45">{formatRelativeTime(comix.updatedAt, lang)}</span>
+          ) : null}
+          {leftToRead > 0 && (
+            <span className="text-[9.5px] font-bold text-emerald-300">{t('animeDetail.chapters.leftToRead', { n: leftToRead })}</span>
+          )}
+          {comix?.url && (
+            <a
+              href={comix.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ms-auto inline-flex items-center gap-1 rounded-lg border border-amber-400/30 bg-amber-400/10 px-2 py-1 text-[9.5px] font-black text-amber-200 hover:text-amber-100"
+            >
+              {t('animeDetail.chapters.lastChapterButton')} <ExternalLink size={10} />
+            </a>
+          )}
+        </div>
+      )}
 
       {missingCount > 0 && (
         <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[10.5px] leading-relaxed text-amber-200/80">
