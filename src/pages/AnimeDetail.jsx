@@ -24,8 +24,7 @@ import { addItem, updateItem, deleteItem, toggleFavorite, getSection, addNotific
 import { getWorkNotifState, isComingSoon, isAiringNow } from '../lib/workState';
 import { getBestImage } from '../lib/imageUtils';
 import { shareWork, prepareShareCard } from '../lib/shareCard';
-import { shareWorkWith } from '../lib/social/share';
-import WorkTalk from '../components/WorkTalk';
+import { shareWorkWith } from '../lib/share';
 import { useLang } from '../lib/i18n';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { isBootPath } from '../lib/bootPath';
@@ -84,7 +83,7 @@ import { useFranchise, FranchiseSection, FranchiseAddDialog } from '../component
 import { movieRuntime } from '@/lib/movieMeta';
 import { episodeCountLabel } from '@/lib/episodeCount';
 import { getWorkBundle, getWorkStaff, airedEpisodes, episodeTitles, episodeSources } from '../lib/anilistWork';
-import { buildFullChapterList, nearestReadableIndex, resolveContinueChapter } from '../lib/chapterAvailability';
+import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvailability';
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
@@ -898,24 +897,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
-    let index = idx;
-    let chapter = readingList[index];
+    const chapter = readingList[idx];
     if (!chapter) return;
-    // A listed chapter with no pages and no official page is a dead end, so
-    // open the closest chapter that can actually be read and say so.
-    if (chapter.gap && !chapter.pages && !chapter.externalUrl && !chapter.officialUrl && !forceMdx) {
-      const near = nearestReadableIndex(readingList, index);
-      if (near != null && near !== index) {
-        toast({
-          title: t('animeDetail.reader.movedToNearest', {
-            from: chapter.chapter ?? chapter.num,
-            to: readingList[near].chapter ?? readingList[near].num,
-          }),
-        });
-        index = near;
-        chapter = readingList[near];
-      }
-    }
     setStartRatio(scrollRatio || 0);
     const routeChapterNumber = chapter.chapter ?? chapter.num;
     if (routeChapterNumber != null && routeChapterNumber !== '') {
@@ -940,8 +923,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     }
     const officialChapterUrl = chapter.externalUrl || chapter.officialUrl || null;
     if (officialChapterUrl) {
-      setCurrentChapterIdx(index);
-      setReaderActive(index);
+      setCurrentChapterIdx(idx);
+      setReaderActive(idx);
       setReaderLang(chapter.lang || chLang);
       setReaderExternal(officialChapterUrl);
       setReaderOpen(true);
@@ -952,8 +935,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     }
     // No readable MangaDex pages: use the source catalogue for this number.
     if (chapter.gap || !chapter.pages) {
-      setCurrentChapterIdx(index);
-      setReaderActive(index);
+      setCurrentChapterIdx(idx);
+      setReaderActive(idx);
       if (openSourceFallback(chapter)) return;
       setReaderLang(chapter.lang || chLang);
       setReaderExternal(null);
@@ -963,8 +946,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       setReaderError(t('animeDetail.reader.unavailable'));
       return;
     }
-    setCurrentChapterIdx(index);
-    setReaderActive(index);
+    setCurrentChapterIdx(idx);
+    setReaderActive(idx);
     setReaderLang(chapter.lang || chLang);
     setReaderExternal(null);
     setStartPage(page);
@@ -973,13 +956,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     setReaderError(null);
     setReaderPages([]);
     readerFinishedRef.current = false;
-    readerChainRef.current = index;
+    readerChainRef.current = idx;
     const req = ++readerReqRef.current;
     readerRevokeRef.current?.();
     readerRevokeRef.current = null;
     const saver = getPref('dataSaver', false) === true;
     // Quietly get the NEXT chapter ready while this one is read ("يقرأ حالياً" only).
-    const next = readingList[index + 1];
+    const next = readingList[idx + 1];
     if (next && next.pages && !next.externalUrl) {
       prefetchChapter(id, next.num, next.id, getDisplayTitle(item || {}));
       prefetchChapterPages(next.id, saver).then((urls) => warmChapterPages(urls, 2));
@@ -999,12 +982,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       if (req !== readerReqRef.current) return;
       if (!pages.length) {
         if (openSourceFallback(chapter)) return;
-        const near = nearestReadableIndex(readingList, index);
-        if (near != null && near !== index) {
-          toast({ title: t('animeDetail.reader.movedToNearest', { from: chapter.num, to: readingList[near].num }) });
-          openChapter(near);
-          return;
-        }
         throw new Error(t('animeDetail.reader.unavailable'));
       }
       setStartPage(toPage(pages.length));
@@ -1572,8 +1549,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       </div>
 
       <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
-
-        {item && <WorkTalk className="mb-3" work={{ type: cinema ? 'movie' : type, id, title: getDisplayTitle(item), cover: bundle?.coverImage?.extraLarge || getBestImage(item.images) }} />}
 
         {/* ── Tabs ── */}
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">

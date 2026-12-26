@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { shareWorkWith } from '@/lib/social/share';
+import { shareWorkWith } from '@/lib/share';
 import {
   Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
   BarChart3, PlayCircle, Star, Tag, CalendarDays, Hash,
@@ -21,7 +21,6 @@ import {
   toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
 } from '../lib/storage';
 import { isBlocked, isAdultWork } from '../lib/contentFilter';
-import WorkTalk from '../components/WorkTalk';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
@@ -671,7 +670,6 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       </div>
 
       <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
-        <WorkTalk className="mb-3" work={{ type, id, source, title: workTitle(bundle), cover: bundle.coverImage?.extraLarge || bundle.coverImage?.large }} />
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;
