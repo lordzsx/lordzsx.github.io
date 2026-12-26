@@ -11,6 +11,21 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.8',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'بطاقة زورديا في صفحة التحميل تفتح النسخة الجديدة',
+      en: 'The Zordia card in the download sheet opens the new build',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['رابط زورديا صار يفتح النسخة الجديدة المبنية من الصفر'],
+      en: ['The Zordia link now opens the new build, written from scratch'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.46.7',
     date: '2026-12-25',
     status: 'published',
