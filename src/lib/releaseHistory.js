@@ -11,6 +11,53 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.48.1',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'إصلاح تكرار المهمات، وتنقية شكل صفحة المهمات',
+      en: 'Duplicate missions fixed, and the missions page tidied up',
+    },
+    features: {
+      ar: [
+        'اختيار النوع عند إنشاء مهمة: أنمي (حلقات) أو مانجا (فصول)',
+        'شريط تقدّم عام في سطر الملخص، والنسبة بجانبه',
+        'المهمات غير المنتهية أولاً، والأقرب إنهاءً في الأعلى',
+      ],
+      en: [
+        'Pick the kind when creating a mission: anime (episodes) or manga (chapters)',
+        'An overall progress bar in the summary row, with its percentage',
+        'Unfinished missions first, the soonest to finish on top',
+      ],
+    },
+    improvements: {
+      ar: [
+        'زر الحذف يسأل أولاً: «احذف» أو «لا»',
+        'زر «حدّث من المكتبة» يدور أثناء العمل، وزر الإشعارات يقول «يُرسل…»',
+        'موعد الإنهاء الكلي يحسب سرعة كل مهمة على حدة',
+        'لا تظهر رسالة «من المكتبة» إلا عند وجود جديد فعلاً',
+      ],
+      en: [
+        'Delete asks first: “Delete” or “Keep”',
+        'The sync button spins while it works, and the reminder button says “Sending…”',
+        'The total finish date respects each mission own pace',
+        'The library note only appears when something actually changed',
+      ],
+    },
+    fixes: {
+      ar: [
+        'كل مرة تفتح الصفحة كانت تضيف نسخة جديدة من المهمة نفسها؛ الآن المهمة تبقى واحدة',
+        'المهمة التلقائية كانت تفقد ارتباطها بالعمل، فلا تتحدّث مع سجل المشاهدة',
+        'فتح الصفحة ومكتبتك لم تُحمَّل بعد كان يمكن أن يمسح مهماتك؛ الآن لا يمسح',
+      ],
+      en: [
+        'Every visit used to add another copy of the same mission; now it stays one',
+        'An automatic mission lost its link to the work, so the watch history stopped moving it',
+        'Opening the page before the library loaded could wipe missions; it no longer does',
+      ],
+    },
+  },
+  {
     version: '2.48.0',
     date: '2026-12-26',
     status: 'published',

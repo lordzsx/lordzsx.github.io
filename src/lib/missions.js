@@ -124,6 +124,11 @@ export function createMission(input = {}) {
     minutesPerDay: Math.max(1, int(input.minutesPerDay, DEFAULT_DAILY_MINUTES)),
     unit: input.unit === 'chapter' ? 'chapter' : 'episode',
     watched: Array.isArray(input.watched) ? input.watched.map((n) => int(n, 0)).filter(Boolean) : [],
+    // A mission built from the library keeps its link to that work, otherwise
+    // every load turns it into a loose mission and the sync adds a copy.
+    auto: input.auto === true,
+    sourceKey: input.sourceKey ? String(input.sourceKey) : '',
+    kind: input.kind === 'manga' ? 'manga' : input.kind === 'anime' ? 'anime' : '',
     createdAt: input.createdAt || new Date().toISOString(),
   };
 }
@@ -155,15 +160,20 @@ export function summary(missions = [], now = new Date()) {
     watched += watchedIn(mission);
     minutes += minutesLeft(mission, mission.minutesPerEpisode);
   }
-  const days = daysNeeded(minutes, DEFAULT_DAILY_MINUTES);
+  // Every mission finishes at its own pace, so the days add up one by one.
+  const days = missions.reduce(
+    (total, mission) => total + minutesLeft(mission, mission.minutesPerEpisode) / (mission.minutesPerDay || DEFAULT_DAILY_MINUTES),
+    0,
+  );
+  const rounded = Math.ceil(days);
   return {
     missions: missions.length,
     episodes,
     watched,
     percent: episodes ? Math.round((watched / episodes) * 100) : 0,
     minutes,
-    days,
-    date: finishDate(now, minutes, DEFAULT_DAILY_MINUTES),
+    days: rounded,
+    date: new Date(now.getTime() + rounded * 86400000),
   };
 }
 
