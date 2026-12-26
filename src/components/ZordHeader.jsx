@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
+import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Rocket, Search, Zap } from 'lucide-react';
 import OrionMark from './orion/OrionMark';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
@@ -19,6 +19,7 @@ const DESKTOP_NAV = [
   { path: '/latest', key: 'nav.latest', Icon: Zap },
   { path: '/library', key: 'nav.library', Icon: BookOpen },
   { path: '/', key: 'nav.home', Icon: HomeIcon },
+  { path: '/missions', key: 'nav.missions', icon: Rocket, Icon: Rocket },
   { path: '/schedule', key: 'nav.schedule', Icon: CalendarDays },
   { path: '/seasons', key: 'nav.seasons', Icon: Layers },
 ];
