@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-26T19:33:56+03:00",
-  "last_checked": "2026-12-26T19:33:56+03:00",
+  "last_updated": "2026-12-27T00:00:21+03:00",
+  "last_checked": "2026-12-27T00:00:21+03:00",
   "articles": [
     {
       "headline": "الإعلان عن جزء جديد: Black Clover Final Season",
@@ -40,6 +40,17 @@
       }
     },
     {
+      "headline": "وفاة مانغاكا الرعب الشهير هيديشي هينو عن عمر يناهز 80 عاماً",
+      "summary": "توفي مانغاكا الرعب الياباني البارز هيديشي هينو، مبتكر أعمال شهيرة مثل Panorama of Hell وZouroku no Kibyou، عن عمر يناهز 80 عاماً. أعلنت ابنته وفاته مشيرة إلى إقامة جنازة عائلية خاصة، وذلك بعد معاناته مع مرض سرطان البنكرياس.",
+      "headline_en": "Famed Horror Manga Creator Hideshi Hino Passes Away at Age 80",
+      "summary_en": "Prominent Japanese horror manga creator Hideshi Hino, known for masterpieces like Panorama of Hell and Zouroku no Kibyou, has passed away at the age of 80. His daughter announced his death following a private family funeral, noting he had been battling pancreatic cancer.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75097842?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798304562-9475ae29e763695c8e43f84fb3862267.jpeg",
+      "published_at": "2026-12-26T16:52:00+00:00"
+    },
+    {
       "headline": "الإعلان رسمياً عن إنتاج الموسم الأخير لأنمي بلاك كلوفر",
       "summary": "أُعلن رسمياً بعد انتهاء عرض الحلقة الثانية عشرة من الموسم الثاني لأنمي Black Clover عن دخول العمل مرحلة إنتاج موسمه الأخير. وقد تم الكشف عن تصميم بصري تشويقي جديد ومعلومات حول طاقم المؤديين الجدد للشخصيات المرتقبة في هذا الموسم الختامي.",
       "headline_en": "Black Clover Final Season Anime Production Announced",
@@ -56,6 +67,22 @@
       }
     },
     {
+      "headline": "ملصق تعاوني يجمع بطلتي You and I Are Polar Opposites وThe Ramparts of Ice",
+      "summary": "كُشف عن ملصق تعاوني خاص يجمع بين بطلتي عملي You and I Are Polar Opposites وThe Ramparts of Ice للمانغاكا كوتشا أغاساوا. يأتي هذا التعاون احتفالاً بختام الحلقات وعام حافل بالنجاحات لكلا الاقتباسين.",
+      "headline_en": "Collab Visual Unites Heroines of You and I Are Polar Opposites and The Ramparts of Ice",
+      "summary_en": "A special collaborative visual featuring the heroines of Kocha Agasawa's You and I Are Polar Opposites and The Ramparts of Ice has been released. The visual celebrates the broadcast finales and a landmark year of anime adaptations for both manga titles.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/you-and-i-are-polar-opposites-and-the-ramparts-of-ice-release-collab-visual-celebrating-series-finales",
+      "image_url": "https://a.storyblok.com/f/178900/1280x905/2a76a6cc71/you-and-i-are-polar-opposites-collab.png",
+      "published_at": "2026-12-26T14:54:00+00:00",
+      "work": {
+        "malId": "60371",
+        "type": "anime",
+        "title": "You and I Are Polar Opposites"
+      }
+    },
+    {
       "headline": "الإعلان عن إنتاج موسم ثانٍ لأنمي A Tale of the Secret Saint",
       "summary": "اختتم أنمي A Tale of the Secret Saint عروض موسمه الأول عند الحلقة الثالثة عشرة مع الإعلان الرسمي عن حصوله على موسم ثانٍ قيد الإنتاج. كما أُعلن عن إقامة حدث خاص لطاقم العمل في الحادي عشر من يوليو للاحتفال بالعمل.",
       "headline_en": "A Tale of the Secret Saint Season 2 Anime Announced",
@@ -69,6 +96,22 @@
         "malId": "61153",
         "type": "anime",
         "title": "A Tale of the Secret Saint"
+      }
+    },
+    {
+      "headline": "ملصق تعاوني يجمع بطلي أنمي From Far Away وRed River",
+      "summary": "أُطلق ملصق تعاوني يجمع بين شخصيتي إيزاك من From Far Away وكايل من Red River احتفاءً بالأنميين المقتبسين من أعمال شوجو الكلاسيكية. ويأتي هذا التعاون تزامناً مع توجه أنمي From Far Away نحو نصفه الثاني.",
+      "headline_en": "From Far Away and Red River Collab in New Special Visual",
+      "summary_en": "A special collaboration visual featuring Izark from From Far Away and Kail from Red River has been revealed. The image celebrates the anime adaptations of both classic 90s shoujo manga as From Far Away heads toward its second cour.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/from-far-away-and-red-river-anime-collaboration-visual",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/1415f14e63/from-far-away-ending-hero.png",
+      "published_at": "2026-12-26T13:51:00+00:00",
+      "work": {
+        "malId": "63753",
+        "type": "anime",
+        "title": "From Far Away"
       }
     },
     {
@@ -102,6 +145,33 @@
         "type": "anime",
         "title": "Kidou Senshi Gundam RG XARX-ZERO"
       }
+    },
+    {
+      "headline": "أنمي The Vermilion Mask يحتفي بنهاية نصفه الأول ويعود في أبريل 2027",
+      "summary": "اختتم أنمي The Vermilion Mask عرض نصفه الأول مع الحلقة الثانية عشرة، حيث كشف مؤلف العمل نابانا نابا عن رسمة احتفالية خاصة بشخصية بيرو دي أريست. ومن المقرر أن يبدأ عرض النصف الثاني من السلسلة في أبريل 2027.",
+      "headline_en": "The Vermilion Mask Anime Celebrates First Cour Finale Ahead of April Return",
+      "summary_en": "The Vermilion Mask anime concluded its first cour with episode 12, prompting manga artist Nabana Naba to share a commemorative illustration of Peru d'Arrest. The series is scheduled to return with its second cour in April 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/the-vermilion-mask-anime-first-cour-finale-illustration",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/7a1eb1310d/vermillion-mask-ep12.jpeg",
+      "published_at": "2026-12-26T12:46:00+00:00",
+      "work": {
+        "malId": "61999",
+        "type": "anime",
+        "title": "The Vermilion Mask"
+      }
+    },
+    {
+      "headline": "أنمي MURCIÉLAGO يكشف عن عرض تعريفي لشخصية هيناكو توزاكورا",
+      "summary": "نشر القائمون على أنمي الجريمة والإثارة MURCIÉLAGO مقطعاً ترويجياً جديداً يسلّط الضوء على شخصية هيناكو توزاكورا، التي تؤدي صوتها مينوري سوزوكي. يبدأ بث الأنمي التلفزيوني المقتبس من مانغا يوشيموراكانا رسمياً في 9 يناير 2027.",
+      "headline_en": "MURCIÉLAGO Anime Highlights Hinako Tozakura in New Character Trailer",
+      "summary_en": "The MURCIÉLAGO anime has released a character trailer highlighting Hinako Tozakura, voiced by Minori Suzuki. The TV anime adaptation based on Yoshimurakana's manga is scheduled to premiere in Japan on January 9, 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/murcielago-anime-hinako-tozakura-character-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/fddcf56228/murcielago_header5.jpg",
+      "published_at": "2026-12-26T12:41:00+00:00"
     },
     {
       "headline": "استعراض حلقة نهاية الموسم الثاني من أنمي Blue Box والأحداث القادمة",
