@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { Tv, BookOpen, Search, X, Loader2 } from 'lucide-react';
 import { getSection, toggleFavorite, updateItemsBatch, useLibraryVersion } from '../lib/storage';
 import SelectableItemCard from '../components/SelectableItemCard';
+import ChapterMaintenanceCard from '../components/work/ChapterMaintenanceCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { startSelection, stopSelection, useMultiSelect, useSelectAllSource } from '../lib/multiSelect';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
@@ -382,6 +383,8 @@ export default function Library() {
             );
           })}
         </div>
+
+        {section === 'manga' && <ChapterMaintenanceCard />}
 
         {/* Search + Advanced Filter button */}
         <div className="flex gap-2 mb-2">

@@ -11,6 +11,7 @@ import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { getPref, setPref } from '@/lib/prefs';
 import { GENRES, genreLabel } from '@/lib/genres';
 import WorkPoster from '@/components/media/WorkPoster';
+import ComixSearchPanel from '@/components/search/ComixSearchPanel';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import { reportError } from '@/lib/errorMonitor';
 
@@ -337,6 +338,7 @@ export default function Search() {
                   <p className="text-[11px] font-bold text-white/45">{t('searchPage.resultsFor', { q: urlQuery })}</p>
                   <p className="shrink-0 text-[10px] font-black tabular-nums text-white/30">{list.length}</p>
                 </div>
+                <ComixSearchPanel query={urlQuery} enabled={type !== 'anime'} />
                 <div className="work-rows">
                   {list.map(({ item, section }, index) => (
                     <WorkPoster key={`${section}:${item.workId || item.mal_id || item.title}:${index}`} item={item} section={section} index={index % 24} layout="row" />

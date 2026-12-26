@@ -14,12 +14,14 @@
  * app-open companion check so users never wait for the periodic window.
  */
 
-import { getSection, updateItemsBatch } from './storage';
+import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
 import { nextAutoLibraryStatus } from './smartStatus';
 import { checkNewEpisodes } from './episodeChecker';
-import { isMalWorkId, parseWorkId, aniListWorkId } from './workId';
+import { isMalWorkId, parseWorkId, aniListWorkId, detailPathFor } from './workId';
 import { getMangaDexMangaMany } from './mangadex';
 import { latestComixChapter, selectComixCandidates } from './comix.js';
+import { releaseMessage } from './releaseAlerts';
+import { getLang } from './i18n';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
@@ -92,12 +94,91 @@ async function fetchAniListBatchByAlId(aniListIds, type) {
 
 const COMIX_SEEN_KEY = 'zord_comix_lib_seen';
 
-function readComixSeen() {
+const readComixSeen = () => {
   try { return JSON.parse(localStorage.getItem(COMIX_SEEN_KEY) || '{}') || {}; } catch { return {}; }
+};
+
+const writeComixSeen = (map) => {
+  try { localStorage.setItem(COMIX_SEEN_KEY, JSON.stringify(map)); } catch { /* full */ }
+};
+
+/** Per-work Comix bookkeeping, kept on the device: when it was checked, when its last chapter landed. */
+export function readComixLibraryInfo() {
+  const seen = readComixSeen();
+  const out = new Map();
+  for (const [id, value] of Object.entries(seen)) {
+    if (value && typeof value === 'object') out.set(id, { checkedAt: Number(value.at) || 0, releasedAt: Number(value.releasedAt) || null });
+    else out.set(id, { checkedAt: Number(value) || 0, releasedAt: null });
+  }
+  return out;
 }
 
-function writeComixSeen(map) {
-  try { localStorage.setItem(COMIX_SEEN_KEY, JSON.stringify(map)); } catch { /* full */ }
+/** A work whose last chapter is older than this is worth showing as "quiet". */
+export const QUIET_DAYS = 90;
+
+function notifyNewChapter(item, number) {
+  try {
+    const key = item.malId ? `mal_${item.malId}` : item.id;
+    if (!isNotifEnabled(key, 'manga')) return;
+    addNotification({
+      malId: String(item.malId || item.id),
+      title: item.title,
+      type: 'manga',
+      number,
+      imageUrl: item.imageUrl,
+      message: releaseMessage('manga', number, getLang()),
+      path: item.malId ? detailPathFor('manga', item.malId) : null,
+    });
+  } catch {
+    // A missing bell entry must never stop the count update.
+  }
+}
+
+/**
+ * Ask Comix about every work in the manga library once, whatever its age.
+ * The manual "update now" button runs this; the app-open refresh only takes a
+ * few works at a time.
+ */
+/**
+ * @param {{ onProgress?: (p: { done: number, total: number, raised: number }) => void }} [options]
+ */
+export async function refreshAllChapterCounts({ onProgress } = {}) {
+  const items = getSection('manga');
+  const seen = readComixSeen();
+  const updates = new Map();
+  const queue = [...items];
+  let done = 0;
+  let raised = 0;
+
+  const worker = async () => {
+    while (queue.length) {
+      const item = queue.shift();
+      let info = null;
+      try {
+        info = await latestComixChapter({
+          titles: [item.title, item.originalTitle].filter(Boolean),
+          year: item.year || null,
+          fresh: true,
+        });
+      } catch {
+        info = null;
+      }
+      const latest = Number(info?.latest) || 0;
+      seen[item.id] = { at: Date.now(), releasedAt: Number(info?.updatedAt) || null };
+      if (latest > (Number(item.chapters) || 0)) {
+        updates.set(item.id, { chapters: latest });
+        raised++;
+        notifyNewChapter(item, latest);
+      }
+      done++;
+      onProgress?.({ done, total: items.length, raised });
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(4, queue.length) }, worker));
+  writeComixSeen(seen);
+  if (updates.size) updateItemsBatch('manga', updates);
+  return { total: items.length, raised };
 }
 
 /**
@@ -107,7 +188,10 @@ function writeComixSeen(map) {
  */
 async function refreshComixChapterCounts(now = Date.now()) {
   const seen = readComixSeen();
-  const items = getSection('manga').map((item) => ({ ...item, chaptersCheckedAt: seen[item.id] || 0 }));
+  const items = getSection('manga').map((item) => ({
+    ...item,
+    chaptersCheckedAt: Number(seen[item.id]?.at ?? seen[item.id]) || 0,
+  }));
   const candidates = selectComixCandidates(items, now, COMIX_PER_RUN);
   if (!candidates.length) return;
 
@@ -117,16 +201,19 @@ async function refreshComixChapterCounts(now = Date.now()) {
         titles: [item.title, item.originalTitle].filter(Boolean),
         year: item.year || null,
       });
-      return { item, latest: Number(info?.latest) || 0 };
+      return { item, latest: Number(info?.latest) || 0, releasedAt: Number(info?.updatedAt) || null };
     } catch {
-      return { item, latest: 0 };
+      return { item, latest: 0, releasedAt: null };
     }
   }));
 
   const pending = new Map();
-  for (const { item, latest } of findings) {
-    seen[item.id] = now;
-    if (latest > (Number(item.chapters) || 0)) pending.set(item.id, { chapters: latest });
+  for (const { item, latest, releasedAt } of findings) {
+    seen[item.id] = { at: now, releasedAt: releasedAt || seen[item.id]?.releasedAt || null };
+    if (latest > (Number(item.chapters) || 0)) {
+      pending.set(item.id, { chapters: latest });
+      notifyNewChapter(item, latest);
+    }
   }
   writeComixSeen(seen);
   if (pending.size) updateItemsBatch('manga', pending);
