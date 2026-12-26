@@ -257,10 +257,6 @@ const auth = {
   setToken() { /* sessions are managed by Supabase */ },
   async logout(redirectUrl) {
     const { data } = await supabase.auth.getSession();
-    // This device must stop getting this account's notifications; needs the session.
-    let push = false;
-    try { push = !!localStorage.getItem('zord_social_push'); } catch { /* blocked */ }
-    if (push) await Promise.race([import('@/lib/social/push').then((m) => m.disablePush()).catch(() => {}), new Promise((r) => { setTimeout(r, 2500); })]);
     clearLocalUserData(data.session?.user?.id);
     await supabase.auth.signOut();
     if (redirectUrl !== undefined) window.location.href = '/login';
@@ -312,9 +308,6 @@ const functions = {
       const { data } = await supabase.auth.getSession();
       const token = data.session?.access_token;
       if (!token) throw authError('Authentication required');
-      // The database clears a social account by itself, but its files only while it still exists.
-      const social = await import('@/lib/social/api');
-      if (await social.loadMe(data.session.user.id).catch(() => null)) await social.leave(data.session.user.id);
       const res = await fetch(`${SUPABASE_URL}/functions/v1/delete-account`, {
         method: 'POST',
         headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

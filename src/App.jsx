@@ -33,7 +33,6 @@ import DesktopShortcuts from './components/DesktopShortcuts';
 import DesktopContextMenu from './components/DesktopContextMenu';
 import DesktopInputEnhancements from './components/DesktopInputEnhancements';
 import DesktopTools from './components/DesktopTools';
-import SocialGate from './components/social/SocialGate';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
@@ -56,7 +55,7 @@ const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
-  NotificationSettings, Social, Admin, About, TranslateTeam,
+  NotificationSettings, Admin, About, TranslateTeam,
 } = pages;
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
@@ -258,7 +257,6 @@ const AuthenticatedApp = () => {
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/translate" element={<TranslateTeam />} />
-          <Route path="/social/*" element={<Social />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
@@ -342,9 +340,10 @@ function App() {
 
   // ── FCM: listen for foreground messages ──────────
   useEffect(() => {
-    // Permission is asked for from a button the user presses (see
-    // notificationService), never on arrival: a prompt nobody asked for is
-    // what makes people block notifications for good.
+    // Request notification permission silently
+    if ('Notification' in window && Notification.permission === 'default') {
+      Notification.requestPermission().catch(() => {});
+    }
     // Foreground message handler
     // Firebase messaging loads in the background, off the startup path.
     let unsubscribe;
@@ -532,7 +531,6 @@ function App() {
             <MultiSelectBar />
             <SelectionGestures />
             <FranchiseAskHost />
-            <SocialGate />
           </div>
         </PageTurnRouter>
 

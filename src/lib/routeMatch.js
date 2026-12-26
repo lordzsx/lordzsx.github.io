@@ -46,5 +46,5 @@ export const IDLE_ORDER = [
   'Discover', 'Search', 'News', 'AccountHub', 'NotificationSettings', 'History',
   'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
-  'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam', 'Social',
+  'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam',
 ];

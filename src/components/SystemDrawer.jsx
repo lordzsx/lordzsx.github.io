@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Bell, Film, Flame, Heart, History, Info, LogOut, MessagesSquare, Newspaper,
-  Settings as SettingsIcon, Shield, Smartphone, Users, X,
+  Bell, Film, Flame, Heart, History, Info, Languages, LogOut, Newspaper,
+  Settings as SettingsIcon, Shield, Smartphone, Sparkles, Users, Wrench, X,
 } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import AccountSheet from '@/components/accounts/AccountSheet';
@@ -13,7 +13,6 @@ import { isSiteManager } from '@/lib/adminAccess';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { countWaiting } from '@/lib/siteAgents';
-import { useBadge } from '@/lib/social/live';
 
 // Latest, Library, Home, Schedule and Seasons live in the bottom bar and the
 // desktop header, so they are not repeated here. Everyone gets the same menu in
@@ -28,8 +27,11 @@ const PLACES = [
 ];
 const ROWS = [
   { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings' },
+  { path: '/translate', icon: Languages, labelKey: 'team.title' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop' },
   { event: 'zord-open-install', icon: Smartphone, labelKey: 'drawer.nav.install' },
+  { event: 'zord-open-update', icon: Sparkles, labelKey: 'drawer.nav.update' },
+  { event: 'zord-open-repair', icon: Wrench, labelKey: 'drawer.nav.repair' },
   { path: '/about', icon: Info, labelKey: 'drawer.nav.about' },
 ];
 
@@ -42,9 +44,6 @@ export default function SystemDrawer({ open, onClose }) {
   // Checked again each time the menu opens, so the admin entry is never stale.
   const { me, sections } = useAdminAccess(open);
   const manager = isSiteManager(me);
-  const social = useBadge();
-  const unread = social.chats + social.alerts;
-  const onSocial = isActivePath(pathname, '/social');
   const [waiting, setWaiting] = useState(0);
   const [accountsOpen, setAccountsOpen] = useState(false);
   const touch = useRef(null);
@@ -112,12 +111,6 @@ export default function SystemDrawer({ open, onClose }) {
               </div>
 
               <nav aria-label={t('drawer.menu')} className="mt-4">
-                <Link to="/social" onClick={onClose} aria-current={onSocial ? 'page' : undefined}
-                  className={`mb-2 flex min-h-[64px] items-center gap-3.5 rounded-2xl px-4 ${onSocial ? 'bg-white text-black' : 'bg-white/[0.06] text-white/90 active:bg-white/[0.12]'}`}>
-                  <MessagesSquare size={23} strokeWidth={1.9} className="shrink-0" />
-                  <span className="min-w-0 flex-1"><span className="block text-[14px] font-black">{t('drawer.nav.social')}</span><span className={`block truncate text-[12px] ${onSocial ? 'text-black/65' : 'text-white/60'}`}>{t('drawer.nav.social.note')}</span></span>
-                  {unread > 0 && <span className="grid h-6 min-w-6 place-items-center rounded-full bg-primary px-1.5 text-[12px] font-black text-primary-foreground">{unread > 99 ? '99+' : unread}</span>}
-                </Link>
                 <ul className="grid grid-cols-3 gap-2">
                   {PLACES.map(({ path, icon: Icon, labelKey }) => {
                     const active = isActivePath(pathname, path);
