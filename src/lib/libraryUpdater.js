@@ -19,6 +19,7 @@ import { nextAutoLibraryStatus } from './smartStatus';
 import { checkNewEpisodes } from './episodeChecker';
 import { isMalWorkId, parseWorkId, aniListWorkId } from './workId';
 import { getMangaDexMangaMany } from './mangadex';
+import { latestComixChapter, selectComixCandidates } from './comix.js';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
@@ -46,6 +47,11 @@ const HIATUS_STATUS = 'معلّق';
 const PROTECTED_STATUSES = new Set(['مكتمل', 'متروك']); // Completed / Dropped
 
 const BATCH_SIZE = 50;
+
+// AniList often trails Comix by a chapter or two on ongoing manhwa/manhua.
+// Each run asks Comix about a few works (never the whole library), and a work
+// is asked again only after a few hours, so the extra reads stay small.
+const COMIX_PER_RUN = 6;
 
 /** One AniList request for up to 50 works; returns Map(idMal -> media). */
 async function fetchAniListBatch(idMals, type) {
@@ -82,6 +88,48 @@ async function fetchAniListBatchByAlId(aniListIds, type) {
   const out = new Map();
   for (const m of j.data?.Page?.media || []) if (m?.id) out.set(aniListWorkId(m.id), m);
   return out;
+}
+
+const COMIX_SEEN_KEY = 'zord_comix_lib_seen';
+
+function readComixSeen() {
+  try { return JSON.parse(localStorage.getItem(COMIX_SEEN_KEY) || '{}') || {}; } catch { return {}; }
+}
+
+function writeComixSeen(map) {
+  try { localStorage.setItem(COMIX_SEEN_KEY, JSON.stringify(map)); } catch { /* full */ }
+}
+
+/**
+ * Ask Comix for the newest chapter of a few manga and write back any higher
+ * number. Pacing lives on the device: the server record only ever receives
+ * the chapter count, never the bookkeeping around it.
+ */
+async function refreshComixChapterCounts(now = Date.now()) {
+  const seen = readComixSeen();
+  const items = getSection('manga').map((item) => ({ ...item, chaptersCheckedAt: seen[item.id] || 0 }));
+  const candidates = selectComixCandidates(items, now, COMIX_PER_RUN);
+  if (!candidates.length) return;
+
+  const findings = await Promise.all(candidates.map(async (item) => {
+    try {
+      const info = await latestComixChapter({
+        titles: [item.title, item.originalTitle].filter(Boolean),
+        year: item.year || null,
+      });
+      return { item, latest: Number(info?.latest) || 0 };
+    } catch {
+      return { item, latest: 0 };
+    }
+  }));
+
+  const pending = new Map();
+  for (const { item, latest } of findings) {
+    seen[item.id] = now;
+    if (latest > (Number(item.chapters) || 0)) pending.set(item.id, { chapters: latest });
+  }
+  writeComixSeen(seen);
+  if (pending.size) updateItemsBatch('manga', pending);
 }
 
 let ranThisLaunch = false;
@@ -208,5 +256,11 @@ export async function updateLibraryOnce() {
       }
     }
     updateItemsBatch(section, pending);
+  }
+
+  try {
+    await refreshComixChapterCounts(now);
+  } catch {
+    // The library keeps its current numbers when Comix cannot be reached.
   }
 }

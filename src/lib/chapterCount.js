@@ -2,17 +2,24 @@
 // the highest of AniList's count, MangaUpdates' latest chapter (via our "mu"
 // relay), MangaDex's official last chapter, and Comix's newest chapter.
 // Comix is usually ahead of MAL for ongoing manhwa/manhua, so it is the final
-// source when the older APIs disagree. Cached on the device for 30 minutes.
+// source when the older APIs disagree. Cached on the device for 10 minutes.
 import { latestComixChapter } from './comix.js';
 
 const env = import.meta.env || {};
 const URL = env.VITE_SUPABASE_URL;
 const ANON = env.VITE_SUPABASE_ANON_KEY;
-const TTL = 30 * 60 * 1000;
+const TTL = 10 * 60 * 1000;
 
 /** What a page should print: the stored count, or the fresher number when it is higher. */
 export function displayChapterTotal(stored = 0, live = 0) {
   return Math.max(Number(stored) || 0, Number(live) || 0);
+}
+
+/** The Comix page for a work, so a chapter with no in-app source can still open. */
+export async function latestChapterSource({ titles = [], year = null, fresh = false } = {}) {
+  const info = await latestComixChapter({ titles, year, fresh }).catch(() => null);
+  if (!info?.url) return null;
+  return { number: Number(info.latest) || 0, url: info.url, title: info.title || '', status: info.status || null };
 }
 
 export async function latestChapterNumber({

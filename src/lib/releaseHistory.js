@@ -11,6 +11,34 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.51.0',
+    date: '2026-12-26',
+    summary: {
+      ar: 'أرقام الفصول أسرع وأدقّ، وتتحدّث داخل مكتبتك، وكل فصل يقودك إلى Comix',
+      en: 'Chapter numbers are faster and fresher, update inside your library, and every chapter leads to Comix',
+    },
+    features: {
+      ar: [
+        'زر «افتح على Comix» على كل فصل لا يوجد له مصدر داخل التطبيق',
+        'أرقام الفصول في مكتبتك تتحدّث وحدها في الخلفية عند فتح التطبيق',
+      ],
+      en: [
+        'An “Open on Comix” button on every chapter with no in-app source',
+        'Chapter numbers in your library update by themselves in the background when the app opens',
+      ],
+    },
+    improvements: {
+      ar: [
+        'مدة الحفظ صارت 10 دقائق بدل 30، فالرقم يواكب النشر أسرع',
+        'Comix يُسأل عن 6 أعمال في كل فتح، والواحد يُعاد سؤاله بعد ساعات، فلا حمل زائد',
+      ],
+      en: [
+        'The cache now lives 10 minutes instead of 30, so the number keeps up faster',
+        'Comix is asked about 6 works per app open, and a work again only after hours, so the reads stay light',
+      ],
+    },
+  },
+  {
     version: '2.50.1',
     date: '2026-12-26',
     status: 'published',

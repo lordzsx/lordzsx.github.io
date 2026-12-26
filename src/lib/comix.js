@@ -14,7 +14,7 @@
 const BASE = 'https://comix.st';
 const READER = 'https://r.jina.ai/';
 const CACHE_PREFIX = 'zord_comix_';
-const SEARCH_TTL = 30 * 60 * 1000;
+const SEARCH_TTL = 10 * 60 * 1000;
 const LATEST_TTL = 5 * 60 * 1000;
 const FETCH_TIMEOUT = 15000;
 
@@ -205,6 +205,24 @@ export async function latestComixChapter({ titles = [], year = null, fresh = fal
     // Do not cache a network failure; the next visit should retry.
     return null;
   }
+}
+
+const seenAt = (value) => {
+  const num = Number(value);
+  if (Number.isFinite(num) && num > 0) return num;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+};
+
+/** Which library works to ask Comix about: never checked, or checked hours ago. */
+export function selectComixCandidates(items = [], now = Date.now(), limit = 6, recheckMs = 6 * 60 * 60 * 1000) {
+  return items
+    .filter((item) => item?.title)
+    .map((item) => ({ item, seen: seenAt(item.chaptersCheckedAt) }))
+    .filter(({ seen }) => now - seen >= recheckMs)
+    .sort((a, b) => a.seen - b.seen)
+    .slice(0, limit)
+    .map(({ item }) => item);
 }
 
 const KIND_BY_TYPE = { MANHWA: 'manhwa', MANHUA: 'manhua', MANGA: 'manga' };

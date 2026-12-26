@@ -87,7 +87,7 @@ import { buildFullChapterList, resolveContinueChapter } from '../lib/chapterAvai
 import { buildEpisodeAvailability } from '../lib/episodeAvailability';
 import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { getWorkCharacters } from '../lib/characters';
-import { latestChapterNumber } from '../lib/chapterCount';
+import { latestChapterNumber, latestChapterSource } from '../lib/chapterCount';
 import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import { getMarks, hydrateMarks, toggleMark, setMark, markUpTo, clearMarks, MARKS_EVENT } from '../lib/readMarks';
 import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
@@ -260,6 +260,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }, [cinema, immersive, isMovie, id, navigate]);
   const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
+  const [comixUrl, setComixUrl]             = useState('');     // Comix page for chapters with no in-app source
   const [seasonNumber, setSeasonNumber]     = useState(null);   // anime season number (for finale labels)
   const [marks, setMarksState]              = useState(() => getMarks(type, id));
   const [franchiseAsk, setFranchiseAsk]     = useState(null);   // status just chosen → popup
@@ -491,8 +492,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     if (isAnime || !item?.title || notReleased(item.status)) return;
     let on = true;
     const year = item.published?.from ? new Date(item.published.from).getFullYear() : null;
-    latestChapterNumber({ malId: id, titles: [item.title_english, item.title, ...(item.title_synonyms || [])], year, anilistCount: bundle?.chapters || item.chapters || 0 })
+    const titles = [item.title_english, item.title, ...(item.title_synonyms || [])].filter(Boolean);
+    latestChapterNumber({ malId: id, titles, year, anilistCount: bundle?.chapters || item.chapters || 0 })
       .then(n => { if (on) setLatestCh(n); }).catch(() => {});
+    latestChapterSource({ titles, year })
+      .then(src => { if (on && src?.url) setComixUrl(src.url); }).catch(() => {});
     return () => { on = false; };
   }, [isAnime, id, item?.title, bundle?.chapters]);  
 
@@ -938,6 +942,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       if (openSourceFallback(chapter)) return;
+      if (comixUrl) { window.open(comixUrl, '_blank', 'noopener,noreferrer'); return; }
       setReaderLang(chapter.lang || chLang);
       setReaderExternal(null);
       setReaderOpen(true);
@@ -994,7 +999,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive]);
+  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive, comixUrl]);
 
   useEffect(() => {
     if (isAnime || deepChapter === null || deepChapterOpened.current || !readingList.length || sourceLoading || !sourcesReady) return;
@@ -1962,7 +1967,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           activeChapterIndex={(readerActive ?? currentChapterIdx) + 1}
           chapterNumber={currentChapter?.chapter ?? ''}
           lastChapterNumber={readingList[readingList.length - 1]?.chapter ?? ''}
-          chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? t('animeDetail.chapters.specialLabel'), title: c.title, external: !!(c.externalUrl || !c.pages) }))}
+          chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? t('animeDetail.chapters.specialLabel'), title: c.title, external: !!(c.externalUrl || !c.pages), comixUrl: (c.gap || !c.pages) && !c.externalUrl ? comixUrl : '' }))}
           onSelectChapter={(i) => openChapter(i)}
           chapterLangCode={readerLang}
           onChapterChange={(i) => {
