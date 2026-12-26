@@ -11,156 +11,28 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
-    version: '2.48.2',
+    version: '2.49.0',
     date: '2026-12-26',
     status: 'published',
     summary: {
-      ar: 'صفحة المهمات تُقرأ بوضوح على الجوال، وآخر بطاقة لم تعد مخفية خلف الشريط',
-      en: 'The missions page reads clearly on a phone, and the last card is no longer hidden by the bar',
+      ar: 'أُزيلت صفحة المهمات، وعاد التطبيق كما كان قبلها',
+      en: 'The missions page is gone, and the app is back to how it was before it',
     },
-    features: {
-      ar: [
-        'خط أكبر في صفحة المهمات: لا تحتاج تكبيراً لقراءتها',
-        'أزرار أكبر يسهل ضغطها بالإصبع',
-        'الملخص يضع النسبة في سطرها على الشاشة الضيقة',
-      ],
-      en: [
-        'Larger type on the missions page: readable without zooming',
-        'Bigger buttons that are easier to tap',
-        'The summary gives the percentage its own line on a narrow screen',
-      ],
-    },
+    features: { ar: [], en: [] },
     improvements: {
       ar: [
-        'الشريط السفلي يحترم حافة الشاشة في الآيفون، فلا تختفي كتابته',
-        'أي حقل كتابة لا يقل عن 16px، فلا يقفز المتصفح ولا يكبّر الصفحة عند الكتابة',
-        'سطور التنبيهات الطويلة تُكمل في سطر جديد بدل أن تُقطع',
+        'أي حقل كتابة لا يقل عن 16px، فلا يكبّر المتصفح الصفحة عند الكتابة',
+        'الشريط السفلي يحترم حافة شاشة الآيفون، فلا تختفي كتابته',
       ],
       en: [
-        'The bottom bar respects the home-indicator inset on iPhone, so its labels stay visible',
         'No text field is under 16px, so the browser stops zooming the page when you type',
-        'Long reminder lines wrap instead of being cut',
+        'The bottom bar keeps the iPhone home-indicator inset clear',
       ],
     },
     fixes: {
-      ar: [
-        'آخر بطاقة في صفحة المهمات كانت تختفي خلف الشريط السفلي؛ الآن لها مساحة',
-      ],
-      en: [
-        'The last mission card used to disappear behind the bottom bar; it has room now',
-      ],
+      ar: ['لا يوجد رابط أو زر يشير إلى صفحة المهمات بعد الآن'],
+      en: ['No link or button points at the missions page any more'],
     },
-  },
-  {
-    version: '2.48.1',
-    date: '2026-12-26',
-    status: 'published',
-    summary: {
-      ar: 'إصلاح تكرار المهمات، وتنقية شكل صفحة المهمات',
-      en: 'Duplicate missions fixed, and the missions page tidied up',
-    },
-    features: {
-      ar: [
-        'اختيار النوع عند إنشاء مهمة: أنمي (حلقات) أو مانجا (فصول)',
-        'شريط تقدّم عام في سطر الملخص، والنسبة بجانبه',
-        'المهمات غير المنتهية أولاً، والأقرب إنهاءً في الأعلى',
-      ],
-      en: [
-        'Pick the kind when creating a mission: anime (episodes) or manga (chapters)',
-        'An overall progress bar in the summary row, with its percentage',
-        'Unfinished missions first, the soonest to finish on top',
-      ],
-    },
-    improvements: {
-      ar: [
-        'زر الحذف يسأل أولاً: «احذف» أو «لا»',
-        'زر «حدّث من المكتبة» يدور أثناء العمل، وزر الإشعارات يقول «يُرسل…»',
-        'موعد الإنهاء الكلي يحسب سرعة كل مهمة على حدة',
-        'لا تظهر رسالة «من المكتبة» إلا عند وجود جديد فعلاً',
-      ],
-      en: [
-        'Delete asks first: “Delete” or “Keep”',
-        'The sync button spins while it works, and the reminder button says “Sending…”',
-        'The total finish date respects each mission own pace',
-        'The library note only appears when something actually changed',
-      ],
-    },
-    fixes: {
-      ar: [
-        'كل مرة تفتح الصفحة كانت تضيف نسخة جديدة من المهمة نفسها؛ الآن المهمة تبقى واحدة',
-        'المهمة التلقائية كانت تفقد ارتباطها بالعمل، فلا تتحدّث مع سجل المشاهدة',
-        'فتح الصفحة ومكتبتك لم تُحمَّل بعد كان يمكن أن يمسح مهماتك؛ الآن لا يمسح',
-      ],
-      en: [
-        'Every visit used to add another copy of the same mission; now it stays one',
-        'An automatic mission lost its link to the work, so the watch history stopped moving it',
-        'Opening the page before the library loaded could wipe missions; it no longer does',
-      ],
-    },
-  },
-  {
-    version: '2.48.0',
-    date: '2026-12-26',
-    status: 'published',
-    summary: {
-      ar: 'المهمات تُبنى من مكتبتك تلقائياً، وتنبّهك بالحلقة أو الفصل التالي',
-      en: 'Missions build themselves from your library and remind you of the next episode or chapter',
-    },
-    features: {
-      ar: [
-        'كل عمل «يشاهد حالياً» أو «مشاهدة لاحقاً» يصير مهمة تلقائياً',
-        'كل مانجا «يقرأ حالياً» أو «قراءة لاحقاً» تصير مهمة فصول',
-        'التقدّم يأتي من سجل المشاهدة، فالحلقات التي شاهدتها محسوبة',
-        'تنبيه واضح: «شاهد حلقة 7 من …» أو «اقرأ فصل 12 من …»',
-        'زر يرسل التنبيهات إلى جهازك، ولا يكرّر التنبيه نفسه',
-      ],
-      en: [
-        'Every work you are watching or planning becomes a mission on its own',
-        'Every manga you are reading or planning becomes a chapter mission',
-        'Progress comes from the watch history, so episodes you finished are counted',
-        'A plain reminder: “watch episode 7 of …” or “read chapter 12 of …”',
-        'A button that sends the reminders to this device, without repeating one',
-      ],
-    },
-    improvements: {
-      ar: [
-        'حذف مهمة تلقائية يعني أنها لا تعود، وتحديثها زرّ «حدّث من المكتبة»',
-        'العدّ بصيغة عربية صحيحة: حلقة واحدة، حلقتان، 5 حلقات، 93 حلقة',
-      ],
-      en: [
-        'Deleting an automatic mission keeps it away, and “Sync library” brings the list up to date',
-        'Counts read correctly in Arabic: one episode, two episodes, five, ninety-three',
-      ],
-    },
-    fixes: { ar: [], en: [] },
-  },
-  {
-    version: '2.47.0',
-    date: '2026-12-26',
-    status: 'published',
-    summary: {
-      ar: 'صفحة مهمات: شاهد من حلقة إلى حلقة، ونحسب الوقت وموعد الإنهاء',
-      en: 'A missions page: watch from one episode to another, with the time and the finish date worked out',
-    },
-    features: {
-      ar: [
-        'أنشئ مهمة: العمل، من حلقة، إلى حلقة، ونحسب عدد الحلقات',
-        'الوقت المتوقع من دقائق الحلقة × الحلقات الباقية',
-        'موعد الإنهاء على وتيرتك اليومية',
-        'زر «شاهدت» يقدّم الحلقة، وشريط تقدّم لكل مهمة',
-      ],
-      en: [
-        'Create a mission: work, from episode, to episode, with the count worked out',
-        'Estimated time from minutes per episode times the episodes left',
-        'A finish date at your own daily pace',
-        'A “watched” button that advances the episode, and a progress bar per mission',
-      ],
-    },
-    improvements: {
-      ar: ['المهمات تُحفظ على جهازك وتظهر في الشريط السفلي وفي القائمة'],
-      en: ['Missions are saved on your device and appear in the bottom bar and the menu'],
-    },
-    fixes: { ar: [], en: [] },
   },
   {
     version: '2.46.9',
