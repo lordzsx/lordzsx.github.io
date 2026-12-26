@@ -60,3 +60,13 @@ Owner: `lordzsx`. Arabic-first anime/manga site, English second.
 - The old site-team panel (`src/components/repair/TeamPanel.jsx`) is no longer
   opened from the header but its files are still here.
 - Public repository: issue text written through Orion is visible to anyone.
+
+## Comix metadata (src/lib/comix.js)
+
+comix.st renders its catalog in the browser, so a plain fetch returns an empty
+shell. Pages are read through `https://r.jina.ai/` with no `x-respond-with`
+header: the rendered markdown is what gets parsed. Card shapes vary — a search
+with a single result has no cover line above the title — so cards are located by
+their `### [Title](url)` line and the cover is attached only when present.
+`latestChapterNumber` (chapterCount.js) takes the highest of AniList,
+MangaUpdates, MangaDex and Comix; the device cache is 30 minutes.
