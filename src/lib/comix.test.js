@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { parseComixRows, parseComixAgo } from './comix.js';
+import { parseComixRows, parseComixAgo, selectComixCandidates } from './comix.js';
 
 const card = (title, slug, meta, { ago = '15m ago', description = 'A description.' } = {}) => `
 [![Image 1](https://comix.st/images/covers/a.jpg)](https://comix.st/title/${slug})
@@ -72,4 +72,18 @@ test('turns Comix relative times into timestamps', () => {
   assert.equal(parseComixAgo('3d ago', now), now - 3 * 86_400_000);
   assert.equal(parseComixAgo('just now', now), now);
   assert.equal(parseComixAgo('', now), null);
+});
+
+test('picks the works Comix should be asked about, oldest first', () => {
+  const now = Date.UTC(2026, 0, 1, 12, 0, 0);
+  const day = 24 * 60 * 60 * 1000;
+  const items = [
+    { id: 'fresh', title: 'Checked a minute ago', chaptersCheckedAt: new Date(now - 60_000).toISOString() },
+    { id: 'never', title: 'Never checked' },
+    { id: 'old', title: 'Checked yesterday', chaptersCheckedAt: new Date(now - day).toISOString() },
+    { id: 'older', title: 'Checked two days ago', chaptersCheckedAt: new Date(now - 2 * day).toISOString() },
+    { id: 'nameless' },
+  ];
+  assert.deepEqual(selectComixCandidates(items, now, 2).map((i) => i.id), ['never', 'older']);
+  assert.deepEqual(selectComixCandidates(items, now, 10).map((i) => i.id), ['never', 'older', 'old']);
 });

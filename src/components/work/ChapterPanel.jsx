@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown, Tag } from 'lucide-react';
+import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown, Tag, ExternalLink } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
 import { labelText } from '@/lib/releaseLabels';
@@ -339,6 +339,18 @@ export default function ChapterPanel({
                   </span>
                 </span>
               </button>
+              {availability === 'unavailable' && ch?.comixUrl && (
+                <a
+                  href={ch.comixUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t('animeDetail.chapters.openOnComix')}
+                  title={t('animeDetail.chapters.openOnComix')}
+                  className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 border border-amber-400/25 bg-amber-400/10 text-amber-300/90 hover:text-amber-200 transition-colors"
+                >
+                  <ExternalLink size={11} />
+                </a>
+              )}
               {num != null && (
                 <button
                   type="button"
