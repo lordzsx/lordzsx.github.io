@@ -2,23 +2,58 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { parseComixRows, parseComixAgo } from './comix.js';
 
-const row = (title, chapter, ago = '15m ago') => `
-<div class="lrow"><a class="lrow__poster" href="/title/abc-${title.toLowerCase().replace(/\s+/g, '-')}"><img src="/images/covers/a.jpg"></a>
-<div class="lrow__body"><a class="lrow__title-link" href="/title/abc-${title.toLowerCase().replace(/\s+/g, '-')}"><h3 class="lrow__title">${title}</h3></a>
-<div class="lrow__meta mono"><span class="lrow__type">MANHWA</span><span class="lrow__year">2023</span>
-<span class="lrow__status lrow__status--releasing">RELEASING</span><span class="lrow__ch">CH.${chapter}</span>
-<span class="lrow__rating">8.3</span></div><p class="lrow__desc">A description.</p>
-<div class="lrow__foot mono">${ago}</div></div></div>`;
+const card = (title, slug, meta, { ago = '15m ago', description = 'A description.' } = {}) => `
+[![Image 1](https://comix.st/images/covers/a.jpg)](https://comix.st/title/${slug})
 
-test('parses the public Comix browse cards', () => {
-  const rows = parseComixRows(`<html>${row('Magic Emperor', 951)}${row('Peerless Madam Healer', 38, '2h ago')}</html>`);
+### [${title}](https://comix.st/title/${slug})
+${meta}
+
+${description}
+
+${ago}
+`;
+
+test('reads the cards the reader returns for /browse', () => {
+  const md = `Title: Comix - Read Comics online for free\n\nMarkdown Content:${card('Magic Emperor', 'abc-magic-emperor', '#1116 MANHWA 2023 RELEASING CH.951 22,579 8.3')}${card('Peerless Madam Healer', 'def-healer', 'OTHER 2018 FINISHED CH.38 15 7.0', { ago: '2h ago' })}`;
+  const rows = parseComixRows(md);
+
   assert.equal(rows.length, 2);
-  assert.equal(rows[0].title, 'Magic Emperor');
-  assert.equal(rows[0].chapter, 951);
-  assert.equal(rows[0].status, 'RELEASING');
-  assert.equal(rows[0].type, 'MANHWA');
-  assert.equal(rows[0].cover, 'https://comix.li/images/covers/a.jpg');
+  assert.deepEqual(
+    { ...rows[0], description: undefined },
+    {
+      title: 'Magic Emperor',
+      href: 'https://comix.st/title/abc-magic-emperor',
+      cover: 'https://comix.st/images/covers/a.jpg',
+      comixId: 1116,
+      type: 'MANHWA',
+      status: 'RELEASING',
+      chapter: 951,
+      year: 2023,
+      score: 8.3,
+      description: undefined,
+      ago: '15m ago',
+    },
+  );
+  assert.equal(rows[0].description, 'A description.');
   assert.equal(rows[1].chapter, 38);
+  assert.equal(rows[1].status, 'FINISHED');
+  assert.equal(rows[1].ago, '2h ago');
+});
+
+test('reads a card whose meta line follows a blank line, as the search page has', () => {
+  const [row] = parseComixRows(card('Solo Leveling', 'emqg8-solo-leveling', '\n#392 MANHWA 2024 RELEASING CH.200 33,321 8.9', { ago: '3d ago' }));
+  assert.equal(row.chapter, 200);
+  assert.equal(row.status, 'RELEASING');
+  assert.equal(row.comixId, 392);
+  assert.equal(row.ago, '3d ago');
+});
+
+test('reads a card without an id, a year or a rating', () => {
+  const [row] = parseComixRows(card('Nameless', 'xyz-nameless', 'MANGA FINISHED CH.7'));
+  assert.equal(row.comixId, null);
+  assert.equal(row.year, null);
+  assert.equal(row.chapter, 7);
+  assert.equal(row.type, 'MANGA');
 });
 
 test('turns Comix relative times into timestamps', () => {
