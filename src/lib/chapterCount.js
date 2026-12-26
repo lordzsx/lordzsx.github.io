@@ -3,11 +3,17 @@
 // relay), MangaDex's official last chapter, and Comix's newest chapter.
 // Comix is usually ahead of MAL for ongoing manhwa/manhua, so it is the final
 // source when the older APIs disagree. Cached on the device for 30 minutes.
-import { latestComixChapter } from './comix';
+import { latestComixChapter } from './comix.js';
 
-const URL = import.meta.env.VITE_SUPABASE_URL;
-const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
+const env = import.meta.env || {};
+const URL = env.VITE_SUPABASE_URL;
+const ANON = env.VITE_SUPABASE_ANON_KEY;
 const TTL = 30 * 60 * 1000;
+
+/** What a page should print: the stored count, or the fresher number when it is higher. */
+export function displayChapterTotal(stored = 0, live = 0) {
+  return Math.max(Number(stored) || 0, Number(live) || 0);
+}
 
 export async function latestChapterNumber({
   malId,

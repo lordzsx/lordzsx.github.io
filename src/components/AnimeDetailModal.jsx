@@ -1,10 +1,11 @@
 import { sheetTransition } from '@/lib/motion';
 import { askFranchise } from '@/lib/franchiseSync';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, Star, Calendar, Tv, BookOpen, Heart, Clock, CheckCircle, Eye } from 'lucide-react';
 import { addItem, toggleFavorite, getSection, useLibraryVersion } from '../lib/storage';
 import { getDisplayTitle } from '../lib/titleSystem';
+import { latestChapterNumber, displayChapterTotal } from '../lib/chapterCount';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 
 const ANIME_ACTIONS = [
@@ -27,7 +28,25 @@ export default function AnimeDetailModal({ item, onClose }) {
   useLibraryVersion();
   const [added, setAdded] = useState(null);
   const [favDone, setFavDone] = useState(false);
+  const [liveChapters, setLiveChapters] = useState(0);
   useBodyScrollLock(!!item);
+  const isMangaItem = item?.itemType !== 'anime';
+
+  // The stored count is a snapshot taken when the work was added; Comix usually
+  // has newer chapters, so the modal asks for the freshest number it can find.
+  useEffect(() => {
+    if (!item || !isMangaItem) return undefined;
+    let on = true;
+    latestChapterNumber({
+      malId: item.mal_id || item.malId || null,
+      titles: [item.title, item.title_english, item.title_japanese, item.name].filter(Boolean),
+      year: item.year || item.startDate?.year || null,
+      anilistCount: item.chapters || 0,
+    })
+      .then((n) => { if (on) setLiveChapters(Number(n) || 0); })
+      .catch(() => {});
+    return () => { on = false; };
+  }, [item?.mal_id, item?.malId, item?.chapters, isMangaItem]);
 
   if (!item) return null;
 
@@ -146,10 +165,14 @@ export default function AnimeDetailModal({ item, onClose }) {
                   <p className="text-[10px] text-muted-foreground">حلقة</p>
                 </div>
               )}
-              {!isAnime && item.chapters && (
+              {!isAnime && (item.chapters || liveChapters) && (
                 <div className="rounded-xl bg-muted/20 p-3 text-center">
-                  <p className="text-base font-bold text-foreground">{item.chapters}</p>
-                  <p className="text-[10px] text-muted-foreground">فصل</p>
+                  <p className="text-base font-bold text-foreground">
+                    {displayChapterTotal(item.chapters, liveChapters) || item.chapters}
+                  </p>
+                  <p className="text-[10px] text-muted-foreground">
+                    فصل{Number(liveChapters) > Number(item.chapters || 0) ? ' · محدّث' : ''}
+                  </p>
                 </div>
               )}
               {!isAnime && item.volumes && (

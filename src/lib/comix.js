@@ -32,6 +32,7 @@ const TYPES = ['MANHWA', 'MANHUA', 'MANGA', 'OTHER'];
 const STATUSES = ['RELEASING', 'FINISHED', 'COMPLETED', 'HIATUS', 'CANCELLED', 'ONGOING', 'UPCOMING'];
 const AGO_LINE = /^(just now|\d+\s*(?:m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|week|weeks|mo|month|months|y|year|years)\s+ago)$/i;
 const CARD_HEAD = /\[!\[[^\]]*\]\(([^)\s]+)[^)]*\)\]\(([^)\s]+)\)/;
+const CARD_COVER = /\[!\[[^\]]*\]\(([^)\s]+)[^)]*\)\]/;
 
 function absolute(href = '') {
   try { return new URL(href, BASE).href; } catch { return ''; }
@@ -70,37 +71,43 @@ function parseMetaLine(meta = '') {
 export function parseComixRows(text = '') {
   const lines = String(text).replace(/\r\n/g, '\n').split('\n');
   const rows = [];
+  const titleLine = /^\s*###\s*\[([^\]]+)\]\(([^)\s]+)\)/;
 
   for (let i = 0; i < lines.length; i += 1) {
-    const head = lines[i].match(CARD_HEAD);
-    if (!head) continue;
+    const title = lines[i].match(titleLine);
+    if (!title) continue;
 
-    let j = i + 1;
-    while (j < lines.length && !/^\s*###\s*\[/.test(lines[j])) j += 1;
-    const titleLine = lines[j] ? lines[j].match(/^\s*###\s*\[([^\]]+)\]\(([^)\s]+)\)/) : null;
-    if (!titleLine) continue;
+    let cover = '';
+    for (let back = i - 1; back >= 0 && back >= i - 3; back -= 1) {
+      const line = lines[back].trim();
+      if (!line) continue;
+      const image = line.match(CARD_COVER);
+      if (image) cover = absolute(image[1]);
+      break;
+    }
 
-    let metaAt = j + 1;
+    let metaAt = i + 1;
     while (metaAt < lines.length && !lines[metaAt].trim()) metaAt += 1;
+
     const description = [];
     let ago = '';
     for (let k = metaAt + 1; k < lines.length; k += 1) {
       const line = lines[k].trim();
       if (!line) continue;
-      if (CARD_HEAD.test(line) || /^#{2,3}\s/.test(line)) break;
+      if (titleLine.test(line) || CARD_HEAD.test(line) || /^#{2,3}\s/.test(line)) break;
       if (AGO_LINE.test(line)) { ago = line; break; }
       if (description.join(' ').length < 600) description.push(line);
     }
 
     rows.push({
-      title: titleLine[1].trim(),
-      href: absolute(titleLine[2] || head[2]),
-      cover: absolute(head[1]),
+      title: title[1].trim(),
+      href: absolute(title[2]),
+      cover,
       ...parseMetaLine((lines[metaAt] || '').trim()),
       description: description.join(' ').slice(0, 600),
       ago,
     });
-    i = j;
+    i = metaAt;
   }
 
   return rows;
