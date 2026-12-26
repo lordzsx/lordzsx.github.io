@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.46.9',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'المشغّل يطلب رابطاً جديداً إذا رفض الخادم الطلبات',
+      en: 'The player asks for a fresh link when the server refuses requests',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: [
+        'إن ردّ خادم الفيديو بالخطأ 429، يطلب المشغّل الحلقة برابط جديد بدل أن يتوقف',
+        'يكمل من نفس الثانية التي كنت عندها',
+      ],
+      en: [
+        'When the video server answers 429, the player fetches a fresh link instead of stopping',
+        'Playback resumes at the same second you were on',
+      ],
+    },
+    fixes: {
+      ar: ['توقف الحلقة عند 429 صار يُعالَج تلقائياً'],
+      en: ['An episode stopping on 429 is now handled automatically'],
+    },
+  },
+  {
     version: '2.46.8',
     date: '2026-12-26',
     status: 'published',
