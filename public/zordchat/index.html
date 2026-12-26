@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>زورديا — العودة إلى المحادثات</title>
+<!-- Supabase returns sign-in and password links to this address because it is the one
+     the project trusts. It must not load My Zord: just hand the code to Zordia. -->
+<style>
+  html,body{height:100%;margin:0;background:#0B0A0C;color:#e9e6f2;font-family:"Readex Pro",Cairo,system-ui,sans-serif}
+  main{display:grid;place-items:center;gap:14px;height:100%;padding:24px;text-align:center}
+  .o{width:56px;height:56px;border:2.5px solid #ff2b56;border-radius:50%;box-shadow:0 0 26px -6px #ff2b56;margin:0 auto 14px}
+  p{margin:0;color:#a397b1;font-size:14px;line-height:1.8}
+  a{color:#ff5f7f}
+  .en{direction:ltr;font-size:12.5px;color:#7f738e}
+</style>
+<main>
+  <div>
+    <div class="o" aria-hidden="true"></div>
+    <p>عائد إلى زورديا…</p>
+    <p class="en">Returning to Zordia…</p>
+    <p id="slow" hidden>تعذّر الانتقال وحدك؟ <a id="go" href="#">اضغط هنا للمتابعة</a>.</p>
+    <p class="en" id="slowEn" hidden>If nothing happens, <a id="goEn" href="#">continue here</a>.</p>
+  </div>
+</main>
+<script>
+  (function () {
+    var base = 'https://rawcdn.githack.com/Zord-Chat/zord-chat.github.io/main/cdn/';
+    var rest = location.pathname.replace(/^\/zordchat\/?/, '');
+    var to = base + rest + location.search + location.hash;
+    var a = document.getElementById('go'), b = document.getElementById('goEn');
+    a.href = to; b.href = to;
+    setTimeout(function () {
+      document.getElementById('slow').hidden = false;
+      document.getElementById('slowEn').hidden = false;
+    }, 1200);
+    location.replace(to);
+  })();
+</script>
+</html>
