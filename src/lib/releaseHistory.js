@@ -11,6 +11,25 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.50.1',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'كل الفصول تظهر في القارئ، ورقم الفصول يتحدّث في بطاقة العمل',
+      en: 'Every chapter shows in the reader, and the work card gets the fresh chapter number',
+    },
+    fixes: {
+      ar: [
+        'عمل بنتيجة بحث واحدة (مثل Overgeared) كان يُقرأ فارغاً، فيظهر فصلان فقط بدل المئات',
+        'بطاقة العمل كانت تعرض الرقم المخزَّن وقت الإضافة (Magic Emperor 951) بدل الأحدث من Comix (953)',
+      ],
+      en: [
+        'A lone search result (Overgeared) was read as empty, so only two chapters appeared instead of hundreds',
+        'The work card showed the number stored when it was added (Magic Emperor 951) instead of the newest from Comix (953)',
+      ],
+    },
+  },
+  {
     version: '2.50.0',
     date: '2026-12-26',
     status: 'published',

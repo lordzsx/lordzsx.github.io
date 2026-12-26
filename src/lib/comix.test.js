@@ -48,6 +48,15 @@ test('reads a card whose meta line follows a blank line, as the search page has'
   assert.equal(row.ago, '3d ago');
 });
 
+test('reads a lone result whose card has no cover line', () => {
+  const md = `Markdown Content:\n### [Overgeared](https://comix.st/title/eqr1e-overgeared)\n#1 MANHWA 2020 RELEASING CH.353 35,463 8.9\n\nGrid finds an item.\n\n1w ago`;
+  const [row] = parseComixRows(md);
+  assert.equal(row.title, 'Overgeared');
+  assert.equal(row.cover, '');
+  assert.equal(row.chapter, 353);
+  assert.equal(row.ago, '1w ago');
+});
+
 test('reads a card without an id, a year or a rating', () => {
   const [row] = parseComixRows(card('Nameless', 'xyz-nameless', 'MANGA FINISHED CH.7'));
   assert.equal(row.comixId, null);
