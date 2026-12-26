@@ -1,7 +1,45 @@
 {
-  "last_updated": "2026-12-26T06:09:53+03:00",
-  "last_checked": "2026-12-26T06:09:53+03:00",
+  "last_updated": "2026-12-26T13:24:02+03:00",
+  "last_checked": "2026-12-26T13:24:02+03:00",
   "articles": [
+    {
+      "headline": "استعراض حلقة نهاية الموسم الثاني من أنمي Blue Box والأحداث القادمة",
+      "summary": "تم الكشف عن العرض التشويقي والصور الترويجية للحلقة 37 التي تمثل نهاية الموسم الثاني من أنمي Blue Box المقرر عرضها في 27 ديسمبر، حيث تركز الأحداث على مناسبة يوم الفالنتين بين تايكي وتشيناتسو.",
+      "headline_en": "Blue Box Season 2 Finale Preview Teases Valentine's Day Arc",
+      "summary_en": "The preview and promotional images for Episode 37, marking the end of Blue Box Season 2 on December 27, have been released, teasing Valentine's Day events for Taiki and Chinatsu.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/blue-box-season-2-finale-episode-37-preview/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170942-KKcLfQzV57nG.jpg",
+      "published_at": "2026-12-26T08:33:15+00:00",
+      "work": {
+        "malId": "57181",
+        "type": "anime",
+        "title": "Blue Box"
+      }
+    },
+    {
+      "headline": "الكشف عن قائمة الترشيحات لاستطلاع المانغا المرغوبة كأنمي في AnimeJapan 2027",
+      "summary": "أعلن حدث AnimeJapan عن انطلاق تصويت النسخة العاشرة من استطلاع المانغا الأكثر طلبًا لتحويلها إلى أنمي، مستعرضًا 48 عملًا مرشحًا من بينها Centuria وWITCHRIV، على أن يستمر التصويت حتى 30 يناير.",
+      "headline_en": "AnimeJapan 2027 Reveals 48 Nominees for Manga You Want Animated Poll",
+      "summary_en": "AnimeJapan announced the 10th edition of its poll for manga fans want to see animated, featuring 48 nominees including Centuria and WITCHRIV, with voting open through January 30.",
+      "category": "مانغا",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/animejapan-2027-manga-poll-how-to-vote-and-all-48-nominees/",
+      "image_url": "https://static.animecorner.me/2026/12/1798271784-a2d4993168f27378ab38ef8856f44834-1024x576.png",
+      "published_at": "2026-12-26T08:00:39+00:00"
+    },
+    {
+      "headline": "العرض التشويقي للفيلم الثلاثين من المحقق كونان يستعرض صوت الراحلة واكانا يامازاكي",
+      "summary": "تضمن العرض التشويقي للفيلم الثلاثين من سلسلة المحقق كونان تسجيلًا بصوت مؤدية الصوت الراحلة واكانا يامازاكي بشخصية ران موري، حيث من المقرر عرض الفيلم في دور السينما اليابانية في 16 أبريل 2027.",
+      "headline_en": "Detective Conan 30th Movie Teaser Features Voice of Late Ran Voice Actress",
+      "summary_en": "The teaser trailer for Detective Conan's 30th movie features the voice of late voice actress Wakana Yamazaki as Ran Mori. The film is set to open in Japan on April 16, 2027.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/detective-conan-30th-movie-futari-no-sherlock-teaser-april-2027/",
+      "image_url": "https://static.animecorner.me/2026/12/1798238790-334dcaf6e23e997aba3e75485b3cf2b5.png",
+      "published_at": "2026-12-26T07:32:31+00:00"
+    },
     {
       "headline": "الإعلان عن جزء جديد: Hotaru no Yomeiri 2nd Season",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Firefly Wedding بعنوان Hotaru no Yomeiri 2nd Season. الموعد المتوقع: 2027. الاستوديو: david production.",
@@ -117,6 +155,22 @@
         "malId": "42249",
         "type": "anime",
         "title": "Tokyo Revengers"
+      }
+    },
+    {
+      "headline": "دار Seven Seas تحصل على حقوق ترخيص مانغا جديدة و17 عنواناً آخر",
+      "summary": "أعلنت دار النشر Seven Seas عن حصولها على حقوق ترخيص مانغا A Big Rabbit Has Taken a Liking to Me?! بالإضافة إلى 17 عنوانًا جديدًا، ومن المقرر شحن المجلد الأول في نوفمبر 2027.",
+      "headline_en": "Seven Seas Licenses A Big Rabbit Has Taken a Liking to Me?! and 17 More Manga Titles",
+      "summary_en": "Publisher Seven Seas announced the licensing of A Big Rabbit Has Taken a Liking to Me?! alongside 17 other titles, with the first volume scheduled to ship in November 2027.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/seven-seas-licenses-a-big-rabbit-has-taken-a-liking-to-me-manga-17-more-titles/.244636",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx204749-ZS2XtHM7lMr1.jpg",
+      "published_at": "2026-12-25T21:55:34+00:00",
+      "work": {
+        "malId": "189644",
+        "type": "manga",
+        "title": "A Big Rabbit Has Taken a Liking to Me?!"
       }
     },
     {
@@ -236,6 +290,22 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/sometimes-even-reality-is-a-lie-anime-teaser-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/7916eec534/sometimes_even_reality_is_a_lie_header2.jpg",
       "published_at": "2026-12-25T15:06:00+00:00"
+    },
+    {
+      "headline": "أنمي Demon Slayer يحتفل بأعياد الميلاد برسمة جديدة من استوديو ufotable",
+      "summary": "كشف الحساب الرسمي لأنمي Demon Slayer: Kimetsu no Yaiba عن ملصق احتفالي خاص بالكريسماس يضم رسماً جديداً من إنتاج استوديو ufotable بمناسبة موسم الأعياد.",
+      "headline_en": "Demon Slayer Celebrates Christmas 2026 With New Visual by ufotable",
+      "summary_en": "The official account for Demon Slayer: Kimetsu no Yaiba released a special Christmas poster featuring brand-new artwork by studio ufotable to celebrate the holiday season.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/demon-slayer-celebrates-christmas-2026-with-new-illustration-by-ufotable/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
+      "published_at": "2026-12-25T14:24:42+00:00",
+      "work": {
+        "malId": "38000",
+        "type": "anime",
+        "title": "Demon Slayer: Kimetsu no Yaiba"
+      }
     },
     {
       "headline": "تحديد منصات عرض الجزء الثاني من الموسم الثالث لأنمي One-Punch Man",
