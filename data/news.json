@@ -1,7 +1,140 @@
 {
-  "last_updated": "2026-12-25T20:55:21+03:00",
-  "last_checked": "2026-12-25T20:55:21+03:00",
+  "last_updated": "2026-12-26T06:09:53+03:00",
+  "last_checked": "2026-12-26T06:09:53+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Hotaru no Yomeiri 2nd Season",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Firefly Wedding بعنوان Hotaru no Yomeiri 2nd Season. الموعد المتوقع: 2027. الاستوديو: david production.",
+      "headline_en": "New season announced: Hotaru no Yomeiri 2nd Season",
+      "summary_en": "A new installment in the Firefly Wedding series, Hotaru no Yomeiri 2nd Season, was officially announced. Expected: 2027. Studio: david production.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221606",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221606-xl8u6aowvC0d.jpg",
+      "published_at": "2026-12-26T02:04:13+03:00",
+      "trailer": {
+        "id": "9VWwlGPIj2U",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/9VWwlGPIj2U/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65927",
+        "type": "anime",
+        "title": "Hotaru no Yomeiri 2nd Season"
+      }
+    },
+    {
+      "headline": "إطلاق فيديو موسيقي تعاوني للموسم الثاني من أنمي My Dress-Up Darling",
+      "summary": "أطلقت القناة الرسمية للمشروع الموسيقي Spira Spica فيديو موسيقي خاص يجمعه بالموسم الثاني من أنمي My Dress-Up Darling. يستعرض الفيديو أغنية البداية Ao to Kirameki كهدية للمتابعين بمناسبة أعياد الميلاد.",
+      "headline_en": "My Dress-Up Darling Season 2 Releases Collaborative Music Video for Opening Theme",
+      "summary_en": "The official YouTube channel for music project Spira Spica released a special collaboration music video featuring 'Ao to Kirameki', the opening theme for the second season of My Dress-Up Darling.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/my-dress-up-darling-season-2-anime-opening-song-collab-music-video-spira-spica",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/0fb7756df1/spira-spica-my-dress-up-darling-collab-mv.jpg",
+      "published_at": "2026-12-26T02:04:00+00:00",
+      "work": {
+        "malId": "48736",
+        "type": "anime",
+        "title": "My Dress-Up Darling"
+      }
+    },
+    {
+      "headline": "مؤدية الأصوات هينا آوكي تطلق الفيديو الموسيقي لأغنيتها الجديدة Arena A5",
+      "summary": "طرحت مؤدية الأصوات هينا آوكي، الشهيرة بدور رانا كانامي في أنمي BanG Dream! It's MyGO!!!!!، الفيديو الموسيقي لأغنيتها الجديدة Arena A5 عبر قناتها الرسمية. وتعتبر الأغنية مساراً جديداً ضمن قرصها المنفرد الثالث.",
+      "headline_en": "Voice Actress Hina Aoki Releases New Music Video for Arena A5",
+      "summary_en": "Voice actress Hina Aoki, known for her role as Rana Kaname in BanG Dream! It's MyGO!!!!!, released the official music video for her new song 'Arena A5' from her third single CD.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/voice-actor-hina-aoki-new-music-video-arena-a5",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/1e9824f1a4/hina-aoki-arena-a5-mv.jpg",
+      "published_at": "2026-12-26T01:16:00+00:00",
+      "work": {
+        "malId": "54959",
+        "type": "anime",
+        "title": "BanG Dream! It's MyGO!!!!!"
+      }
+    },
+    {
+      "headline": "أنمي Are You a Jirai Girl, Chihara-san? يطلق الفيديو الموسيقي السادس Sayonara Princess",
+      "summary": "أعلن الحساب الرسمي لأنمي الكوميديا الرومانسية القادم Are You a Jirai Girl, Chihara-san? عن الطرح الرقمي لأغنية Sayonara Princess. وتعتبر هذه الأغنية الإصدار السادس ضمن المشروع الموسيقي الخاص بالشخصية الرئيسية ماي تشيهارا.",
+      "headline_en": "Are You a Jirai Girl, Chihara-san? Anime Releases 6th Music Video Sayonara Princess",
+      "summary_en": "The official account for the upcoming romantic comedy anime Are You a Jirai Girl, Chihara-san? announced the digital release of 'Sayonara Princess', marking the sixth music video entry for character Mai Chihara.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/are-you-a-jirai-girl-chihara-san-anime-music-project-6th-music-video-sayonara-princess",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/822d83cbd8/mai-chihara-sayonara-princess-mv.jpg",
+      "published_at": "2026-12-26T00:34:00+00:00",
+      "work": {
+        "malId": "63174",
+        "type": "anime",
+        "title": "Are You a Jirai Girl, Chihara-san?"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن موسم ثانٍ لأنمي Ghost Meets Gal! لعام 2027",
+      "summary": "كشف الحساب الرسمي لسلسلة Cardfight!! Vanguard عن إنتاج موسم ثانٍ من الأنمي القصير Ghost Meets Gal! المقتبس من المانغا الفرعية للكاتب كويرو دي إكس. ومن المقرر عرض الموسم الجديد في عام 2027.",
+      "headline_en": "Ghost Meets Gal! Anime Gets Second Season Announced for 2027",
+      "summary_en": "The official account for the Cardfight!! Vanguard franchise revealed that the mini anime adaptation of the spin-off manga Ghost Meets Gal! will return for a second season in 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/26/ghost-meets-gal-season-2-anime-announced-for-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/45dc9b216c/ghost-meets-gal-season-2.jpg",
+      "published_at": "2026-12-26T00:30:00+00:00",
+      "work": {
+        "malId": "64718",
+        "type": "anime",
+        "title": "Ghost Meets Gal!"
+      }
+    },
+    {
+      "headline": "استعراض تفاصيل مسرح أنمي Kagurabachi في حدث Jump Festa 2027",
+      "summary": "كشف القائمون على أنمي Kagurabachi عن ملخص أحداث الفقرة الخاصة بالعمل في حدث Jump Festa 2027. تضمنت الفقرة عروضاً حية واستعراض تعليقات طاقم التمثيل الصوتي إلى جانب حضور خاص للممثل جونيتشي سوابي.",
+      "headline_en": "Kagurabachi Anime Reveals Jump Festa 2027 Stage Highlights and Cast Comments",
+      "summary_en": "The team behind the Kagurabachi anime released a stage report from Jump Festa 2027, featuring live performances, voice cast comments, and a surprise appearance by Junichi Suwabe.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/kagurabachi-anime-jump-festa-2027-stage-highlights-cast-comments-world-tour-finale/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211496-zBucCHCPFFgy.png",
+      "published_at": "2026-12-25T23:12:07+00:00",
+      "work": {
+        "malId": "64058",
+        "type": "anime",
+        "title": "Kagurabachi"
+      }
+    },
+    {
+      "headline": "أنمي Tokyo Revengers يختتم موسمه الرابع بعد 63 حلقة",
+      "summary": "أتم أنمي Tokyo Revengers عرض موسمه الرابع والأخير، ليصل إجمالي حلقات المسلسل إلى 63 حلقة أُذيعت عبر أربعة مواسم منذ انطلاقته الأولى في أبريل 2021. تناولت القصة رحلة تاكيميتشي للعودة عبر الزمن وإنقاذ أصدقائه.",
+      "headline_en": "Tokyo Revengers Anime Concludes Season 4 Reaching 63 Episodes Over Five Years",
+      "summary_en": "The TV anime Tokyo Revengers has finished airing its fourth season, reaching a total of 63 episodes across four seasons since its premiere in April 2021.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/tokyo-revengers-season-4-ends-with-three-stories-about-hanma-sanzu-and-kakucho/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120120-cWDmnmeEntSe.jpg",
+      "published_at": "2026-12-25T21:58:52+00:00",
+      "work": {
+        "malId": "42249",
+        "type": "anime",
+        "title": "Tokyo Revengers"
+      }
+    },
+    {
+      "headline": "تأكيد رسم العرض التشويقي لأنمي Chainsaw Man يدوياً بالكامل",
+      "summary": "أوضح مشرف التحريك الرئيسي ومصمم الشخصيات كازوتاكا سوجياما أن العرض التشويقي الجديد لأرك الاغتيالات من أنمي Chainsaw Man تم رسمه يدوياً بنسبة 100%. وأكد عدم استخدام أي رسوم حاسوبية في مشاهد البطل داخل العرض.",
+      "headline_en": "Chainsaw Man Assassins Arc Teaser Was Completely Hand-Drawn Without CG",
+      "summary_en": "Chief animation director and character designer Kazutaka Sugiyama confirmed that no CG animation was used for the hero's shots in the new Chainsaw Man Assassins Arc teaser trailer.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/chainsaw-man-assassins-arc-trailer-hand-drawn-kazutaka-sugiyama/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx127230-DdP4vAdssLoz.png",
+      "published_at": "2026-12-25T21:29:08+00:00",
+      "work": {
+        "malId": "44511",
+        "type": "anime",
+        "title": "Chainsaw Man"
+      }
+    },
     {
       "headline": "الكشف عن العنوان الرسمي وعرض ترويجي للموسم الرابع من أنمي A Certain Scientific Railgun",
       "summary": "كشف الموقع الرسمي عن العنوان الرسمي للموسم الرابع من أنمي A Certain Scientific Railgun ليحمل اسم A Certain Scientific Railgun F، مع نشر فيديو ترويجي خاص يستعرض تفاصيل جديدة حول الأحداث القادمة.",
@@ -16,6 +149,54 @@
         "malId": "6213",
         "type": "anime",
         "title": "A Certain Scientific Railgun"
+      }
+    },
+    {
+      "headline": "الكشف عن عنوان وعرض ترويجي للموسم الرابع لأنمي A Certain Scientific Railgun",
+      "summary": "تم الكشف رسمياً عن العنوان الجديد وعرض ترويجي للموسم الرابع من سلسلة أنمي A Certain Scientific Railgun الشهيرة. يستعرض العرض تفاصيل جديدة للموسم المنتظر من العمل المقتبس من عالم الكاتب كازوما كاماشي.",
+      "headline_en": "Revealing the title and promo for the fourth season of the anime A Certain Scientific Railgun",
+      "summary_en": "The new title and a promo for the fourth season of the popular A Certain Scientific Railgun anime series have been officially revealed. The show reviews new details of the awaited season of the work adapted from the world of writer Kazuma Kamashi.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/daily-briefs/2026-12-25/a-certain-scientific-railgun-season-4-new-teaser-announces-title/.245230",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6213-QtrlDQnexApL.jpg",
+      "published_at": "2026-12-25T16:22:03+00:00",
+      "work": {
+        "malId": "6213",
+        "type": "anime",
+        "title": "A Certain Scientific Railgun"
+      }
+    },
+    {
+      "headline": "الكشف عن شارة النهاية في العرض الجديد لأنمي فقدان رخصة المغامر",
+      "summary": "أصدر القائمون على أنمي فقدان رخصة المغامر عرضاً دعائياً جديداً يستعرض أغنية شارة النهاية للعمل. ومن المقرر أن يبدأ عرض المسلسل رسمياً في السابع من شهر يناير القادم.",
+      "headline_en": "Revealing the ending badge in the new trailer for the anime Losing the Adventurer's License",
+      "summary_en": "The organizers of the Losing Adventurer's License anime released a new trailer showcasing the ending theme song for the work. The series is scheduled to officially begin showing on January 7th.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/i-lost-my-adventurer-license-anime-new-video-unveils-mono-no-aware-ending-song/.245229",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205430-IHRAUif90fki.png",
+      "published_at": "2026-12-25T16:03:48+00:00",
+      "work": {
+        "malId": "63256",
+        "type": "anime",
+        "title": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"
+      }
+    },
+    {
+      "headline": "الإعلان الرسمي عن إنتاج موسم ثانٍ لأنمي زفاف اليراع لعام 2027",
+      "summary": "مع انتهاء عرض الحلقة الأخيرة من الموسم الأول، أُعلن رسمياً عن إنتاج موسم ثانٍ لأنمي زفاف اليراع والمقرر عرضه في عام 2027. يشهد الموسم الجديد عودة المخرج تاكاهيرو كامي لتولى قيادة العمل مرة أخرى.",
+      "headline_en": "The official announcement of the production of a second season of the Firefly Wedding anime in 2027",
+      "summary_en": "With the end of the final episode of the first season, it was officially announced that the production of a second season of the Firefly Wedding anime is scheduled to be shown in 2027. The new season sees director Takahiro Kamei returning to take the helm once again.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/firefly-wedding-season-2-anime-announced-for-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/ed1d04b784/firefly_wedding_episode12_header.jpg",
+      "published_at": "2026-12-25T15:53:00+00:00",
+      "work": {
+        "malId": "63293",
+        "type": "anime",
+        "title": "Firefly Wedding"
       }
     },
     {
@@ -55,6 +236,38 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/sometimes-even-reality-is-a-lie-anime-teaser-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/7916eec534/sometimes_even_reality_is_a_lie_header2.jpg",
       "published_at": "2026-12-25T15:06:00+00:00"
+    },
+    {
+      "headline": "تحديد منصات عرض الجزء الثاني من الموسم الثالث لأنمي One-Punch Man",
+      "summary": "أُعلن عن بدء بث الجزء الثاني من الموسم الثالث لأنمي One-Punch Man اعتباراً من 9 يناير عبر منصة Hulu في الولايات المتحدة. كما تتولى منصات Netflix وDisney+ وCrunchyroll تغطية العرض في بقية المناطق العالمية.",
+      "headline_en": "One-Punch Man Season 3 Part 2 Streaming Platforms Confirmed for January 9",
+      "summary_en": "One-Punch Man Season 3 Part 2 will begin streaming on January 9 on Hulu in the US, while Netflix, Disney+, and Crunchyroll will handle distribution in other global regions.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/one-punch-man-season-3-part-2-hulu-netflix-disney-plus-crunchyroll/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21087-B5DHjqZ3kW4b.jpg",
+      "published_at": "2026-12-25T12:45:56+00:00",
+      "work": {
+        "malId": "30276",
+        "type": "anime",
+        "title": "One-Punch Man"
+      }
+    },
+    {
+      "headline": "انتهاء قصة الرواية الخفيفة Shibou Yuugi de Meshi wo Kuu بالمجلد الحادي عشر",
+      "summary": "وصلت رواية يووشي أوكاي الخفيفة Shibou Yuugi de Meshi wo Kuu إلى نهايتها مع صدور المجلد الحادي عشر. وقد حققت سلسلة التشويق والإثارة هذه نجاحاً واسعاً منذ بدء نشرها تحت علامة إم إف بونكو جاي.",
+      "headline_en": "The story of the Shibou Yuugi de Meshi wo Kuu light novel ends with volume eleven",
+      "summary_en": "Yuoshi Ukai's light novel Shibou Yuugi de Meshi wo Kuu has come to an end with the release of the eleventh volume. This suspense and thriller series has achieved great success since its inception under the MF Bunko Guy label.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75093902?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798200032-b441dfd26b5fa2f929f423cb2c796102.jpeg",
+      "published_at": "2026-12-25T12:12:17+00:00",
+      "work": {
+        "malId": "176818",
+        "type": "manga",
+        "title": "Playing Death Games to Put Food on the Table"
+      }
     },
     {
       "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي I Got a Cheat Skill in Another World",
@@ -132,6 +345,33 @@
       }
     },
     {
+      "headline": "استعراض أغنية الشارة في العرض الدعائي لأنمي Booty Royale",
+      "summary": "نشر الموقع الرسمي لأنمي Booty Royale عرضاً دعائياً جديداً يستعرض الشارة الموسيقية للعمل. يستند هذا الأنمي التلفزيوني إلى مانغا للمانغاكا روي تاكاتو.",
+      "headline_en": "Review of the theme song in the Booty Royale anime trailer",
+      "summary_en": "The official website for the Booty Royale anime published a new trailer showcasing the musical theme for the work. This TV anime is based on a manga by mangaka Rui Takato.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/booty-royale-never-go-down-without-a-fight-anime-video-previews-theme-song/.245218",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx219621-1Knelst55abX.jpg",
+      "published_at": "2026-12-25T06:50:11+00:00",
+      "work": {
+        "malId": "65326",
+        "type": "anime",
+        "title": "Booty Royale: Never Go Down Without a Fight!"
+      }
+    },
+    {
+      "headline": "اليابان تخطط لإطلاق منظمة جديدة لمكافحة القرصنة ودعم الأنمي والمانغا",
+      "summary": "تسعى الحكومة اليابانية لتأسيس منظمة دعم جديدة تهدف إلى محاربة القرصنة الإلكترونية وتنسيق التمويل. وتأتي هذه الخطوة لمساعدة صناعات الأنمي والمانغا والألعاب على التوسع والانتشار في الأسواق العالمية بشكل أفضل.",
+      "headline_en": "Japan Plans New Organization to Combat Piracy and Support Global Expansion of Anime and Manga",
+      "summary_en": "Japan is planning to establish a new support organization aimed at fighting digital piracy, coordinating funding, and helping anime, manga, and gaming industries expand internationally.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/japan-plans-content-industry-support-organization-anime-manga-games-piracy/",
+      "image_url": "https://static.animecorner.me/2026/12/1798179279-012fe553bb50815dcdf4b43151eb532e-1024x576.png",
+      "published_at": "2026-12-25T06:31:26+00:00"
+    },
+    {
       "headline": "أنمي Suikoden يعود في موسمه الثاني بعرض دعائي جديد في يناير 2027",
       "summary": "تم الكشف عن عرض دعائي جديد لأنمي Suikoden يؤكد عودته بنصفه الثاني في الخامس من يناير 2027. يستعرض الفيديو الموسيقي أطيافاً من الأغاني الجديدة التي تقدمها فرقة FictionJunction وكوجي ناكامورا.",
       "headline_en": "Suikoden Anime Reveals New Trailer and Returns with Cour 2 on January 5, 2027",
@@ -177,6 +417,44 @@
         "malId": "147719",
         "type": "manga",
         "title": "A Ninja and an Assassin Under One Roof"
+      }
+    },
+    {
+      "headline": "دار Seven Seas Entertainment تكشف عن تراخيص مانغا جديدة",
+      "summary": "اختتمت دار النشر Seven Seas Entertainment حدث الترخيص السنوي الخاص بها والذي شهد الإعلان عن الحصول على حقوق نشر مجموعة جديدة من أعمال المانغا والروايات الخفيفة الموجهة للجمهور الغربي.",
+      "headline_en": "Seven Seas Entertainment Reveals Major New Manga and Light Novel Licenses",
+      "summary_en": "Seven Seas Entertainment wrapped up its annual licensing event, announcing a wide lineup of new manga acquisitions and light novel titles for international release.",
+      "category": "مانغا",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/25/seven-seas-entertainment-12-days-of-licenses-titles",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/9a33f309d1/seven-seas-logo.jpg",
+      "published_at": "2026-12-25T03:54:00+00:00"
+    },
+    {
+      "headline": "إطلاق العرض التشويقي الأول لأنمي Promise Me the Spotlight من استوديو Team TillDawn",
+      "summary": "كشف استوديو Team TillDawn عن العرض الدعائي الأول لأنمي Promise Me the Spotlight مع الإعلان عن طاقم العمل الصوتي. يضم طاقم الأداء الصوتي للمسلسل نخبة من الممثلين مثل هارونا ميكاوا وتايهي كيمورا.",
+      "headline_en": "Launching the first teaser for the anime Promise Me the Spotlight from Team TillDawn Studio",
+      "summary_en": "Team TillDawn Studio revealed the first trailer for the anime Promise Me the Spotlight with the announcement of the voice cast. The series' voice cast includes elite actors such as Haruna Maekawa and Taihei Kimura.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/promise-me-the-spotlight-anime-streams-1st-promo-video/.245196",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gY6/cms/news.10/243469/spotkv.jpg",
+      "published_at": "2026-12-25T03:00:00+00:00"
+    },
+    {
+      "headline": "انضمام الممثلة كانا إيتشينوسي إلى طاقم أنمي Otaku Vampire's Love Bite",
+      "summary": "أُعلن رسمياً عن انضمام مؤدية الأصوات المرموقة كانا إيتشينوسي إلى طاقم أنمي Otaku Vampire's Love Bite. ستؤدي إيتشينوسي دور الشخصية الرئيسية هينا أروكادو في هذا العمل المنتظر.",
+      "headline_en": "Actress Kana Ichinose has joined the cast of the Otaku Vampire's Love Bite anime",
+      "summary_en": "It has been officially announced that prestigious voice actress Kana Ichinose has joined the cast of the Otaku Vampire's Love Bite anime. Ichinose will play the main character, Hina Arukado, in this highly anticipated work.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/otaku-vampire-love-bite-anime-casts-kana-ichinose/.245210",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx219477-hQWk62tfViUG.jpg",
+      "published_at": "2026-12-25T01:07:47+00:00",
+      "work": {
+        "malId": "65318",
+        "type": "anime",
+        "title": "Otaku Vampire’s Love Bite"
       }
     },
     {
