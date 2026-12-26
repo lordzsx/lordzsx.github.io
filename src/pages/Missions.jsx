@@ -37,7 +37,7 @@ import {
   actionVerb, countLabel, dueReminders, markNotified, pendingReminders,
 } from '@/lib/missionReminders';
 
-const field = 'w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2 text-sm text-foreground outline-none focus:border-primary/40';
+const field = 'w-full rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2.5 text-sm text-foreground outline-none focus:border-primary/40';
 const neonButton = { background: 'linear-gradient(135deg, rgb(var(--neon-rgb)), #22d3ee)' };
 
 function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
@@ -55,13 +55,13 @@ function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
     <div className="rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h3 className="truncate text-[15px] font-bold text-foreground">{mission.title}</h3>
-          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[11.5px] text-muted-foreground">
+          <h3 className="truncate text-[16.5px] font-bold text-foreground">{mission.title}</h3>
+          <p className="mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-muted-foreground">
             <span>{t('missions.range', { from, to })}</span>
             <span>·</span>
             <span>{countLabel(missionSpan(mission), mission.unit, lang)}</span>
             {mission.auto && (
-              <span className="rounded-full border border-primary/30 px-2 py-[1px] text-[10px] text-primary">
+              <span className="rounded-full border border-primary/30 px-2 py-[1px] text-[11.5px] text-primary">
                 {t('missions.auto')}
               </span>
             )}
@@ -69,10 +69,10 @@ function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
         </div>
         {askDelete ? (
           <div className="flex shrink-0 items-center gap-1">
-            <button type="button" onClick={onRemove} className="rounded-lg bg-red-500/15 px-2 py-1 text-[11px] font-bold text-red-400">
+            <button type="button" onClick={onRemove} className="rounded-lg bg-red-500/15 px-2 py-1 text-[12px] font-bold text-red-400">
               {t('missions.deleteYes')}
             </button>
-            <button type="button" onClick={() => setAskDelete(false)} className="rounded-lg px-2 py-1 text-[11px] text-muted-foreground">
+            <button type="button" onClick={() => setAskDelete(false)} className="rounded-lg px-2 py-1 text-[12px] text-muted-foreground">
               {t('missions.deleteNo')}
             </button>
           </div>
@@ -91,17 +91,17 @@ function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
       <div className="mt-3 h-2 overflow-hidden rounded-full bg-white/[0.06]">
         <div className="h-full rounded-full transition-all" style={{ width: `${percent}%`, ...neonButton }} />
       </div>
-      <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+      <div className="mt-1.5 flex items-center justify-between text-[12px] text-muted-foreground">
         <span>{t('missions.watchedOf', { done: watchedIn(mission), total: missionSpan(mission) })}</span>
         <span>{percent}%</span>
       </div>
 
       {done ? (
-        <p className="mt-3 flex items-center gap-1.5 text-[12.5px] font-bold text-emerald-400">
+        <p className="mt-3 flex items-center gap-1.5 text-[13.5px] font-bold text-emerald-400">
           <Trophy size={14} /> {t('missions.finished')}
         </p>
       ) : (
-        <div className="mt-3 space-y-1 text-[12.5px] text-foreground/90">
+        <div className="mt-3 space-y-1 text-[13.5px] text-foreground/90">
           <p>{countLabel(left, mission.unit, lang)} · {t('missions.balance', { time: formatDuration(minutes, lang) })}</p>
           <p className="text-muted-foreground">
             {t('missions.eta', { days, date: formatDay(finishDate(new Date(), minutes, mission.minutesPerDay), lang) })}
@@ -111,12 +111,12 @@ function MissionCard({ mission, onWatch, onUndo, onRemove, t }) {
 
       <div className="mt-3 flex items-center gap-2">
         {!done && (
-          <button type="button" onClick={onWatch} className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-[12px] font-bold text-primary-foreground" style={neonButton}>
+          <button type="button" onClick={onWatch} className="flex items-center gap-1.5 rounded-xl px-3.5 py-3 text-[13px] font-bold text-primary-foreground" style={neonButton}>
             <Check size={14} /> {actionVerb(mission.unit, lang)} {next}
           </button>
         )}
         {watchedIn(mission) > 0 && (
-          <button type="button" onClick={onUndo} className="rounded-xl border border-white/[0.08] px-3 py-2 text-[12px] text-muted-foreground">
+          <button type="button" onClick={onUndo} className="rounded-xl border border-white/[0.08] px-3.5 py-3 text-[13px] text-muted-foreground">
             {t('missions.undo')}
           </button>
         )}
@@ -235,12 +235,12 @@ export default function Missions() {
   }
 
   return (
-    <div className="p-4 lg:p-6">
+    <div className="min-h-screen px-4 pb-28 pt-4 lg:px-6 lg:pb-10 lg:pt-6">
       <PageHead
         title={t('missions.title')}
         note={t('missions.note')}
         side={(
-          <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12.5px] font-bold text-primary-foreground" style={neonButton}>
+          <button type="button" onClick={() => setOpen((v) => !v)} className="flex items-center gap-1.5 rounded-xl px-3.5 py-2.5 text-[13.5px] font-bold text-primary-foreground" style={neonButton}>
             <Plus size={15} /> {t('missions.new')}
           </button>
         )}
@@ -252,7 +252,7 @@ export default function Missions() {
         <form onSubmit={submit} className="mb-4 rounded-2xl border border-white/[0.06] bg-white/[0.025] p-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block sm:col-span-2">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.work')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.work')}</span>
               <input
                 className={field}
                 value={draft.title}
@@ -267,15 +267,15 @@ export default function Missions() {
               </datalist>
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.from')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.from')}</span>
               <input className={field} type="number" min="1" value={draft.from} onChange={(e) => setDraft({ ...draft, from: e.target.value })} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.to')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.to')}</span>
               <input className={field} type="number" min="1" value={draft.to} onChange={(e) => setDraft({ ...draft, to: e.target.value })} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.unit')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.unit')}</span>
               <select
                 className={field}
                 value={draft.unit}
@@ -286,20 +286,20 @@ export default function Missions() {
               </select>
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.minutesPerEpisode')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.minutesPerEpisode')}</span>
               <input className={field} type="number" min="1" value={draft.minutesPerEpisode} onChange={(e) => setDraft({ ...draft, minutesPerEpisode: e.target.value })} />
             </label>
             <label className="block">
-              <span className="mb-1 block text-[11.5px] text-muted-foreground">{t('missions.minutesPerDay')}</span>
+              <span className="mb-1 block text-[12.5px] text-muted-foreground">{t('missions.minutesPerDay')}</span>
               <input className={field} type="number" min="1" value={draft.minutesPerDay} onChange={(e) => setDraft({ ...draft, minutesPerDay: e.target.value })} />
             </label>
           </div>
-          {error && <p className="mt-2 text-[12px] text-red-400">{error}</p>}
+          {error && <p className="mt-2 text-[13px] text-red-400">{error}</p>}
           <div className="mt-3 flex items-center gap-2">
-            <button type="submit" className="rounded-xl bg-primary px-4 py-2 text-[12.5px] font-bold text-primary-foreground">
+            <button type="submit" className="rounded-xl bg-primary px-4 py-2.5 text-[13.5px] font-bold text-primary-foreground">
               {t('missions.create')}
             </button>
-            <button type="button" onClick={() => setOpen(false)} className="text-[12px] text-muted-foreground">
+            <button type="button" onClick={() => setOpen(false)} className="text-[13px] text-muted-foreground">
               {t('missions.cancel')}
             </button>
           </div>
@@ -308,15 +308,15 @@ export default function Missions() {
 
       <div className="mb-4 rounded-2xl border border-primary/20 bg-primary/[0.04] p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="flex items-center gap-1.5 text-[13.5px] font-bold text-foreground">
+          <h2 className="flex items-center gap-1.5 text-[15px] font-bold text-foreground">
             <BellRing size={15} /> {t('missions.reminders')}
           </h2>
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             <button
               type="button"
               onClick={syncLibrary}
               disabled={busy === 'sync'}
-              className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-1.5 text-[11.5px] text-muted-foreground disabled:opacity-50"
+              className="flex items-center gap-1.5 rounded-lg border border-white/[0.08] px-2.5 py-2.5 text-[12.5px] text-muted-foreground disabled:opacity-50"
             >
               <RefreshCw size={12} className={busy === 'sync' ? 'animate-spin' : ''} /> {t('missions.sync')}
             </button>
@@ -324,7 +324,7 @@ export default function Missions() {
               type="button"
               onClick={sendReminders}
               disabled={busy === 'push'}
-              className="rounded-lg bg-primary px-2.5 py-1.5 text-[11.5px] font-bold text-primary-foreground disabled:opacity-50"
+              className="rounded-lg bg-primary px-2.5 py-2.5 text-[12.5px] font-bold text-primary-foreground disabled:opacity-50"
             >
               {busy === 'push' ? t('missions.pushing') : t('missions.push')}
             </button>
@@ -332,13 +332,13 @@ export default function Missions() {
         </div>
 
         {remind.length === 0 ? (
-          <p className="mt-2 text-[12px] text-muted-foreground">{t('missions.remindersEmpty')}</p>
+          <p className="mt-2 text-[13px] text-muted-foreground">{t('missions.remindersEmpty')}</p>
         ) : (
           <ul className="mt-2 space-y-1.5">
             {remind.slice(0, 4).map((reminder) => (
-              <li key={reminder.key} className="flex items-center justify-between gap-2 text-[12.5px]">
-                <span className="truncate text-foreground/90" title={reminder.body}>{reminder.body}</span>
-                <Link to={reminder.url} className="shrink-0 text-[11.5px] text-primary">
+              <li key={reminder.key} className="flex items-center justify-between gap-2 text-[13.5px]">
+                <span className="min-w-0 flex-1 break-words leading-snug text-foreground/90">{reminder.body}</span>
+                <Link to={reminder.url} className="shrink-0 px-2 py-1 text-[13px] text-primary">
                   {t('missions.open')}
                 </Link>
               </li>
@@ -346,22 +346,22 @@ export default function Missions() {
           </ul>
         )}
         {syncNote && (syncNote.added > 0 || syncNote.updated > 0 || syncNote.skipped > 0) && (
-          <p className="mt-2 text-[11px] text-muted-foreground">
+          <p className="mt-2 text-[12px] text-muted-foreground">
             {t('missions.synced', { added: syncNote.added, updated: syncNote.updated })}
             {syncNote.skipped ? ` ${t('missions.skipped', { n: syncNote.skipped })}` : ''}
           </p>
         )}
-        {pushNote && <p className="mt-1 text-[11px] text-primary">{pushNote}</p>}
+        {pushNote && <p className="mt-1 text-[12px] text-primary">{pushNote}</p>}
       </div>
 
       {missions.length > 0 && (
         <div className="mb-4 rounded-2xl border border-white/[0.06] bg-white/[0.025] px-4 py-3">
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px] text-muted-foreground">
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[13px] text-muted-foreground">
             <span className="flex items-center gap-1.5 font-bold text-foreground"><Rocket size={14} /> {t('missions.summaryLeft', { n: totals.missions })}</span>
             <span>{t('missions.summaryEpisodes', { done: totals.watched, total: totals.episodes })}</span>
             <span>{formatDuration(totals.minutes, lang)}</span>
             <span>{formatDay(totals.date, lang)}</span>
-            <span className="ms-auto font-bold text-primary">{totals.percent}%</span>
+            <span className="w-full font-bold text-primary sm:ms-auto sm:w-auto">{totals.percent}%</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
             <div className="h-full rounded-full" style={{ width: `${totals.percent}%`, ...neonButton }} />
@@ -386,7 +386,7 @@ export default function Missions() {
         </div>
       )}
 
-      <div className="mt-6 flex items-center justify-center gap-4 text-[11px] text-muted-foreground">
+      <div className="mt-6 flex items-center justify-center gap-4 text-[12px] text-muted-foreground">
         <span className="flex items-center gap-1"><Tv size={12} /> {t('missions.legendWatch')}</span>
         <span className="flex items-center gap-1"><BookOpen size={12} /> {t('missions.legendRead')}</span>
       </div>
