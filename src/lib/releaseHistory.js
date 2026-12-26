@@ -11,6 +11,42 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.48.0',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'المهمات تُبنى من مكتبتك تلقائياً، وتنبّهك بالحلقة أو الفصل التالي',
+      en: 'Missions build themselves from your library and remind you of the next episode or chapter',
+    },
+    features: {
+      ar: [
+        'كل عمل «يشاهد حالياً» أو «مشاهدة لاحقاً» يصير مهمة تلقائياً',
+        'كل مانجا «يقرأ حالياً» أو «قراءة لاحقاً» تصير مهمة فصول',
+        'التقدّم يأتي من سجل المشاهدة، فالحلقات التي شاهدتها محسوبة',
+        'تنبيه واضح: «شاهد حلقة 7 من …» أو «اقرأ فصل 12 من …»',
+        'زر يرسل التنبيهات إلى جهازك، ولا يكرّر التنبيه نفسه',
+      ],
+      en: [
+        'Every work you are watching or planning becomes a mission on its own',
+        'Every manga you are reading or planning becomes a chapter mission',
+        'Progress comes from the watch history, so episodes you finished are counted',
+        'A plain reminder: “watch episode 7 of …” or “read chapter 12 of …”',
+        'A button that sends the reminders to this device, without repeating one',
+      ],
+    },
+    improvements: {
+      ar: [
+        'حذف مهمة تلقائية يعني أنها لا تعود، وتحديثها زرّ «حدّث من المكتبة»',
+        'العدّ بصيغة عربية صحيحة: حلقة واحدة، حلقتان، 5 حلقات، 93 حلقة',
+      ],
+      en: [
+        'Deleting an automatic mission keeps it away, and “Sync library” brings the list up to date',
+        'Counts read correctly in Arabic: one episode, two episodes, five, ninety-three',
+      ],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.47.0',
     date: '2026-12-26',
     status: 'published',

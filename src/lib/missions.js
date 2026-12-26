@@ -122,6 +122,7 @@ export function createMission(input = {}) {
     to,
     minutesPerEpisode: Math.max(1, int(input.minutesPerEpisode, DEFAULT_EPISODE_MINUTES)),
     minutesPerDay: Math.max(1, int(input.minutesPerDay, DEFAULT_DAILY_MINUTES)),
+    unit: input.unit === 'chapter' ? 'chapter' : 'episode',
     watched: Array.isArray(input.watched) ? input.watched.map((n) => int(n, 0)).filter(Boolean) : [],
     createdAt: input.createdAt || new Date().toISOString(),
   };
