@@ -1,7 +1,108 @@
 {
-  "last_updated": "2026-12-26T13:24:02+03:00",
-  "last_checked": "2026-12-26T13:24:02+03:00",
+  "last_updated": "2026-12-26T19:33:56+03:00",
+  "last_checked": "2026-12-26T19:33:56+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Black Clover Final Season",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Black Clover Season 2 بعنوان Black Clover Final Season.",
+      "headline_en": "New season announced: Black Clover Final Season",
+      "summary_en": "A new installment in the Black Clover Season 2 series, Black Clover Final Season, was officially announced.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221654",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221654-VxeOWEgOcIkU.jpg",
+      "published_at": "2026-12-26T19:30:46+03:00",
+      "trailer": {
+        "id": "eyI4mP7OVIA",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/eyI4mP7OVIA/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65959",
+        "type": "anime",
+        "title": "Black Clover Final Season"
+      }
+    },
+    {
+      "headline": "الإعلان عن جزء جديد: Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة A Tale of the Secret Saint بعنوان Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season.",
+      "headline_en": "New season announced: Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season",
+      "summary_en": "A new installment in the A Tale of the Secret Saint series, Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season, was officially announced.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221653",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221653-mre5iN55sdt0.png",
+      "published_at": "2026-12-26T19:30:46+03:00",
+      "work": {
+        "malId": "65958",
+        "type": "anime",
+        "title": "Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season"
+      }
+    },
+    {
+      "headline": "الإعلان رسمياً عن إنتاج الموسم الأخير لأنمي بلاك كلوفر",
+      "summary": "أُعلن رسمياً بعد انتهاء عرض الحلقة الثانية عشرة من الموسم الثاني لأنمي Black Clover عن دخول العمل مرحلة إنتاج موسمه الأخير. وقد تم الكشف عن تصميم بصري تشويقي جديد ومعلومات حول طاقم المؤديين الجدد للشخصيات المرتقبة في هذا الموسم الختامي.",
+      "headline_en": "Black Clover Final Season Anime Production Announced",
+      "summary_en": "Following the broadcast of the final episode of the second season, it was officially announced that the Black Clover anime is getting a final season. A new teaser visual and additional cast details were revealed for the upcoming conclusion.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75097560?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798299623-01c2e1c350cf95e256b541faf032c124.jpeg",
+      "published_at": "2026-12-26T15:41:27+00:00",
+      "work": {
+        "malId": "34572",
+        "type": "anime",
+        "title": "Black Clover"
+      }
+    },
+    {
+      "headline": "الإعلان عن إنتاج موسم ثانٍ لأنمي A Tale of the Secret Saint",
+      "summary": "اختتم أنمي A Tale of the Secret Saint عروض موسمه الأول عند الحلقة الثالثة عشرة مع الإعلان الرسمي عن حصوله على موسم ثانٍ قيد الإنتاج. كما أُعلن عن إقامة حدث خاص لطاقم العمل في الحادي عشر من يوليو للاحتفال بالعمل.",
+      "headline_en": "A Tale of the Secret Saint Season 2 Anime Announced",
+      "summary_en": "The television anime adaptation of A Tale of the Secret Saint concluded its first season with the 13th episode and confirmed that a second season is officially in production, alongside a special cast event planned for July.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75097229?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798293665-10a0fd1ea1f92a9b596cd88a1edf0b68.jpeg",
+      "published_at": "2026-12-26T14:01:32+00:00",
+      "work": {
+        "malId": "61153",
+        "type": "anime",
+        "title": "A Tale of the Secret Saint"
+      }
+    },
+    {
+      "headline": "الحصول على اقتباس أنمي لمانغا الكوميديا الفضائية Chou Kaguya Meshi!",
+      "summary": "أعلن رسمياً عن تحويل مانغا التتمة والفرعية Chou Kaguya Meshi! إلى مشروع أنمي جديد يعيد فريق عمل الفيلم الأصلي للعمل عليه. تدور أحداث القصة في قالب كوميدي ساخر بعد مرور عشر سنوات على أحداث الفيلم الشهير.",
+      "headline_en": "Cosmic Princess Kaguya Spin-Off Anime Adaptation Announced",
+      "summary_en": "The spin-off manga Chou Kaguya Meshi! is receiving an anime adaptation with the original film's production team returning. The gourmet comedy is set a decade after the events of the movie.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75097208?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798292548-bc0536d6e9b990b534c8d2ead33640ea.jpeg",
+      "published_at": "2026-12-26T13:43:03+00:00",
+      "work": {
+        "malId": "62896",
+        "type": "anime",
+        "title": "Cosmic Princess Kaguya!"
+      }
+    },
+    {
+      "headline": "تفاصيل جديدة وعرض دعائي ثانٍ لأنمي Gundam RG XARX-ZERO",
+      "summary": "كشف حدث خاص عن العرض الدعائي الثاني لطاقم الأداء الصوتي الجديد لأنمي الروبوتات المرتقب Kidou Senshi Gundam RG XARX-ZERO. ومن المقرر أن يبدأ عرض العمل رسمياً على شاشات التلفزيون اليابانية في شهر أبريل من عام 2027.",
+      "headline_en": "Mobile Suit Gundam RG XARX-ZERO Anime Shares New Trailer and Cast",
+      "summary_en": "A special livestream event revealed a second promotional video and additional voice cast members for the upcoming mecha anime Mobile Suit Gundam RG XARX-ZERO, scheduled to premiere in April 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75097102?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798289286-9720fe9978d04ed8c1afc2dc520c076b.jpeg",
+      "published_at": "2026-12-26T12:50:18+00:00",
+      "work": {
+        "malId": "64667",
+        "type": "anime",
+        "title": "Kidou Senshi Gundam RG XARX-ZERO"
+      }
+    },
     {
       "headline": "استعراض حلقة نهاية الموسم الثاني من أنمي Blue Box والأحداث القادمة",
       "summary": "تم الكشف عن العرض التشويقي والصور الترويجية للحلقة 37 التي تمثل نهاية الموسم الثاني من أنمي Blue Box المقرر عرضها في 27 ديسمبر، حيث تركز الأحداث على مناسبة يوم الفالنتين بين تايكي وتشيناتسو.",
