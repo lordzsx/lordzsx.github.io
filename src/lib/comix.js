@@ -1,21 +1,22 @@
 /**
- * comix.js — public Comix (comix.li) metadata reader.
+ * comix.js — public Comix (comix.st) metadata reader.
  *
- * Comix blocks direct browser requests, so the server-rendered browse pages
- * are read through Jina Reader (the same reader fallback used by smartSource).
- * Nothing is written to Comix and only public title/chapter metadata is read.
+ * Comix renders its catalog in the browser and blocks cross-site reads, so the
+ * pages are read through Jina Reader, which runs the page and returns markdown.
+ * Only public title/chapter metadata is read: nothing is written to Comix and no
+ * chapter image is touched.
  *
  * Used for:
  *  - the newest chapter number of a work (Comix is usually ahead of MAL);
  *  - a "latest manga updates" feed so manhwa/manhua releases appear on Latest
- *    even when MangaDex has no Arabic/English upload for them.
+ *    even when MangaDex has no Arabic/English upload for them;
  */
-const BASE = 'https://comix.li';
+const BASE = 'https://comix.st';
 const READER = 'https://r.jina.ai/';
 const CACHE_PREFIX = 'zord_comix_';
-const SEARCH_TTL = 6 * 60 * 60 * 1000;
+const SEARCH_TTL = 30 * 60 * 1000;
 const LATEST_TTL = 5 * 60 * 1000;
-const FETCH_TIMEOUT = 12000;
+const FETCH_TIMEOUT = 15000;
 
 const norm = (s = '') => String(s)
   .toLowerCase()
@@ -27,51 +28,82 @@ const norm = (s = '') => String(s)
 
 const isLatin = (s = '') => /[A-Za-z]/.test(s) && !/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/.test(s);
 
-function decodeEntities(s = '') {
-  return String(s)
-    .replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
-    .replace(/&quot;/g, '"').replace(/&#0?39;/g, "'").replace(/&nbsp;/g, ' ');
+const TYPES = ['MANHWA', 'MANHUA', 'MANGA', 'OTHER'];
+const STATUSES = ['RELEASING', 'FINISHED', 'COMPLETED', 'HIATUS', 'CANCELLED', 'ONGOING', 'UPCOMING'];
+const AGO_LINE = /^(just now|\d+\s*(?:m|min|mins|minute|minutes|h|hr|hrs|hour|hours|d|day|days|w|week|weeks|mo|month|months|y|year|years)\s+ago)$/i;
+const CARD_HEAD = /\[!\[[^\]]*\]\(([^)\s]+)[^)]*\)\]\(([^)\s]+)\)/;
+
+function absolute(href = '') {
+  try { return new URL(href, BASE).href; } catch { return ''; }
 }
 
-function textOf(html = '') {
-  return decodeEntities(String(html).replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').trim();
+/** "#1116 MANHWA 2023 RELEASING CH.107 22,579 7.2" → the fields we keep. */
+function parseMetaLine(meta = '') {
+  const idMatch = meta.match(/#(\d+)/);
+  const type = TYPES.find((t) => new RegExp(`\\b${t}\\b`).test(meta)) || null;
+  const status = STATUSES.find((t) => new RegExp(`\\b${t}\\b`).test(meta)) || null;
+  const chapterMatch = meta.match(/\bCH\.\s*(\d+(?:\.\d+)?)/i);
+  const yearMatch = meta.match(/\b(19|20)\d{2}\b/);
+  const numbers = meta.replace(/#\d+/g, ' ').match(/\d[\d,]*(?:\.\d+)?/g) || [];
+  return {
+    comixId: idMatch ? Number(idMatch[1]) : null,
+    type,
+    status,
+    chapter: chapterMatch ? Number(chapterMatch[1]) : null,
+    year: yearMatch ? Number(yearMatch[0]) : null,
+    score: numbers.length ? Number(numbers[numbers.length - 1].replace(/,/g, '')) || null : null,
+  };
 }
 
-function firstMatch(html, re) {
-  const m = String(html).match(re);
-  return m ? m[1] : '';
-}
+/**
+ * Parse a browse page as the reader returns it. Each card looks like:
+ *
+ *   [![Image 1](https://comix.st/images/covers/…@280.jpg)](https://comix.st/title/<slug>)
+ *
+ *   ### [Post-Possession Damage Control](https://comix.st/title/<slug>)
+ *   #1116 MANHWA 2023 RELEASING CH.107 22,579 7.2
+ *
+ *   Seven years ago, Kanna was thrown into…
+ *
+ *   57m ago
+ */
+export function parseComixRows(text = '') {
+  const lines = String(text).replace(/\r\n/g, '\n').split('\n');
+  const rows = [];
 
-/** Parse the `.lrow` cards Comix renders on /browse. */
-export function parseComixRows(html = '') {
-  return String(html)
-    .split('<div class="lrow">')
-    .slice(1)
-    .map((chunk) => {
-      const title = textOf(firstMatch(chunk, /<h3[^>]*class="lrow__title"[^>]*>([\s\S]*?)<\/h3>/i));
-      if (!title) return null;
-      const href = firstMatch(chunk, /<a[^>]+class="lrow__title-link"[^>]+href="([^"]+)"/i)
-        || firstMatch(chunk, /<a[^>]+href="([^"]+)"[^>]*class="lrow__poster"/i);
-      const cover = firstMatch(chunk, /<img[^>]+src="([^"]+)"/i);
-      const chapterText = textOf(firstMatch(chunk, /<span[^>]*class="lrow__ch"[^>]*>([\s\S]*?)<\/span>/i));
-      const chapterMatch = chapterText.match(/(\d+(?:\.\d+)?)/);
-      const agoText = textOf(firstMatch(chunk, /<div[^>]*class="lrow__foot[^"]*"[^>]*>([\s\S]*?)<\/div>/i));
-      const scoreText = textOf(firstMatch(chunk, /<span[^>]*class="lrow__rating"[^>]*>([\s\S]*?)<\/span>/i));
-      const scoreMatch = scoreText.match(/(\d+(?:\.\d+)?)\s*$/);
-      return {
-        title,
-        href: href ? new URL(href, BASE).href : '',
-        cover: cover ? new URL(decodeEntities(cover), BASE).href : '',
-        chapter: chapterMatch ? Number(chapterMatch[1]) : null,
-        status: textOf(firstMatch(chunk, /<span[^>]*class="lrow__status[^"]*"[^>]*>([\s\S]*?)<\/span>/i)).toUpperCase() || null,
-        type: textOf(firstMatch(chunk, /<span[^>]*class="lrow__type"[^>]*>([\s\S]*?)<\/span>/i)).toUpperCase() || null,
-        year: Number(textOf(firstMatch(chunk, /<span[^>]*class="lrow__year"[^>]*>([\s\S]*?)<\/span>/i))) || null,
-        score: scoreMatch ? Number(scoreMatch[1]) : null,
-        ago: agoText || '',
-        description: textOf(firstMatch(chunk, /<p[^>]*class="lrow__desc"[^>]*>([\s\S]*?)<\/p>/i)) || '',
-      };
-    })
-    .filter(Boolean);
+  for (let i = 0; i < lines.length; i += 1) {
+    const head = lines[i].match(CARD_HEAD);
+    if (!head) continue;
+
+    let j = i + 1;
+    while (j < lines.length && !/^\s*###\s*\[/.test(lines[j])) j += 1;
+    const titleLine = lines[j] ? lines[j].match(/^\s*###\s*\[([^\]]+)\]\(([^)\s]+)\)/) : null;
+    if (!titleLine) continue;
+
+    let metaAt = j + 1;
+    while (metaAt < lines.length && !lines[metaAt].trim()) metaAt += 1;
+    const description = [];
+    let ago = '';
+    for (let k = metaAt + 1; k < lines.length; k += 1) {
+      const line = lines[k].trim();
+      if (!line) continue;
+      if (CARD_HEAD.test(line) || /^#{2,3}\s/.test(line)) break;
+      if (AGO_LINE.test(line)) { ago = line; break; }
+      if (description.join(' ').length < 600) description.push(line);
+    }
+
+    rows.push({
+      title: titleLine[1].trim(),
+      href: absolute(titleLine[2] || head[2]),
+      cover: absolute(head[1]),
+      ...parseMetaLine((lines[metaAt] || '').trim()),
+      description: description.join(' ').slice(0, 600),
+      ago,
+    });
+    i = j;
+  }
+
+  return rows;
 }
 
 /** "15m ago" / "2h ago" / "3d ago" → timestamp; null when unreadable. */
@@ -92,16 +124,13 @@ export function parseComixAgo(text, now = Date.now()) {
   return now - n * ms;
 }
 
-async function fetchComixHtml(path, { fresh = false } = {}) {
+async function fetchComix(path, { fresh = false } = {}) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
   try {
     const r = await fetch(`${READER}${BASE}${path}`, {
       signal: ctrl.signal,
       cache: fresh ? 'reload' : 'default',
-      headers: {
-        'x-respond-with': 'html',
-      },
     });
     if (!r.ok) throw new Error(`comix ${r.status}`);
     return await r.text();
@@ -123,7 +152,7 @@ function writeCache(key, value, ttl) {
 
 /**
  * Find a work on Comix and return its newest chapter.
- * @returns {Promise<{latest:number,title:string,url:string,status:string}|null>}
+ * @returns {Promise<{latest:number,title:string,url:string,status:string,type:string,year:number,score:number,cover:string,description:string,ago:string}|null>}
  */
 export async function latestComixChapter({ titles = [], year = null, fresh = false } = {}) {
   const wanted = [...new Set(titles.map((x) => String(x || '').trim()).filter(Boolean))];
@@ -135,14 +164,14 @@ export async function latestComixChapter({ titles = [], year = null, fresh = fal
     if (cached !== null) return cached;
   }
   try {
-    const rows = parseComixRows(await fetchComixHtml(`/browse?q=${encodeURIComponent(query)}`, { fresh }));
+    const rows = parseComixRows(await fetchComix(`/browse?q=${encodeURIComponent(query)}`, { fresh }));
     const wantedKeys = new Set(wanted.map(norm));
     let best = null;
     let bestScore = 0;
     for (const row of rows) {
-      const keyName = norm(row.title);
-      let score = wantedKeys.has(keyName) ? 100 : 0;
-      if (!score && [...wantedKeys].some((w) => w.length > 6 && (keyName.includes(w) || w.includes(keyName)))) score = 45;
+      const name = norm(row.title);
+      let score = wantedKeys.has(name) ? 100 : 0;
+      if (!score && [...wantedKeys].some((w) => w.length > 6 && (name.includes(w) || w.includes(name)))) score = 45;
       if (year && row.year && Number(row.year) === Number(year)) score += 12;
       if (row.chapter) score += 2;
       if (score > bestScore) { bestScore = score; best = row; }
@@ -151,7 +180,18 @@ export async function latestComixChapter({ titles = [], year = null, fresh = fal
       writeCache(key, null, SEARCH_TTL);
       return null;
     }
-    const value = { latest: best.chapter, title: best.title, url: best.href, status: best.status };
+    const value = {
+      latest: best.chapter,
+      title: best.title,
+      url: best.href,
+      status: best.status,
+      type: best.type,
+      year: best.year,
+      score: best.score,
+      cover: best.cover,
+      description: best.description,
+      ago: best.ago,
+    };
     writeCache(key, value, SEARCH_TTL);
     return value;
   } catch {
@@ -169,14 +209,14 @@ export async function recentComixUpdates(limit = 24) {
   const cached = readCache(key);
   if (cached) return cached.slice(0, limit);
   try {
-    const rows = parseComixRows(await fetchComixHtml('/browse', {}));
+    const rows = parseComixRows(await fetchComix('/browse', {}));
     const now = Date.now();
     const items = rows
       .filter((row) => row.title && row.chapter)
       .map((row) => {
         const kind = KIND_BY_TYPE[row.type] || 'manga';
         return {
-          id: `comix:${row.href.split('/').pop() || norm(row.title)}`,
+          id: `comix:${(row.href.match(/\/title\/([^/?#]+)/) || [])[1] || norm(row.title)}`,
           workId: null,
           mal_id: null,
           comixUrl: row.href,

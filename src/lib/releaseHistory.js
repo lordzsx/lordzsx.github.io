@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.50.0',
+    date: '2026-12-26',
+    status: 'published',
+    summary: {
+      ar: 'أعداد الفصول تُقرأ من Comix من جديد، وتتحدّث كل نصف ساعة',
+      en: 'Chapter numbers come from Comix again, refreshed every half hour',
+    },
+    features: {
+      ar: ['عدد الفصول واسم العمل والحالة تُقرأ من صفحة Comix العلنية للعمل'],
+      en: ['Chapter number, title and status are read from the public Comix page of the work'],
+    },
+    improvements: {
+      ar: [
+        'القراءة تُخزَّن نصف ساعة بدل ست ساعات، فالعدد يواكب النشر أولاً بأول',
+        'صف «آخر تحديثات المانجا» في صفحة الأحدث يعمل من جديد',
+      ],
+      en: [
+        'The cached answer lives 30 minutes instead of six hours, so the number keeps up with releases',
+        'The manga updates row on the Latest page works again',
+      ],
+    },
+    fixes: {
+      ar: ['كانت قراءة Comix تعيد لا شيء دائماً بعدما صار الموقع يعرض صفحته بالمتصفح، فأعداد الفصول لا تتحدّث'],
+      en: ['The Comix reader always came back empty once the site started rendering in the browser, so chapter numbers never updated'],
+    },
+  },
+  {
     version: '2.49.0',
     date: '2026-12-26',
     status: 'published',
