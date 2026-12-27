@@ -11,6 +11,7 @@ import { resolveWorkStatus } from '../lib/workStatus';
 import { useContinueIndex } from '../lib/continueIndex';
 import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
+import { comixInfoFor } from '../lib/libraryUpdater';
 import { normalizeWorkType, typeLabelAr } from '../lib/workKind';
 
 export default function SelectableItemCard({
@@ -90,7 +91,7 @@ export default function SelectableItemCard({
       style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
       <Volume
-        image={item.imageUrl}
+        image={item.imageUrl || comixInfoFor(item.id)?.cover || ''}
         title={item.title}
         tone={statusColor}
         tab={selecting ? null : statusLabel}

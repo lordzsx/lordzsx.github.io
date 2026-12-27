@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.53.0',
+    date: '2026-12-26',
+    summary: {
+      ar: 'المعلومات تتحدّث وأنت في الصفحة، وأغلفة Comix تكمّل مكتبتك',
+      en: 'Details refresh while you are on the page, and Comix covers fill your library',
+    },
+    features: {
+      ar: [
+        'سطر Comix في القارئ يتحدّث كل دقيقتين وعند العودة إلى التطبيق',
+        'غلاف من Comix للعمل الذي لا غلاف له في مكتبتك',
+        'حالة العمل ونوعه من Comix محفوظة على جهازك بجانب الرقم',
+      ],
+      en: [
+        'The Comix strip refreshes every two minutes and when you return to the app',
+        'A Comix cover for any library work that has none',
+        'The work’s status and type from Comix are kept on your device beside the number',
+      ],
+    },
+    improvements: {
+      ar: ['الغلاف والحالة يُقبلان فقط عند تطابق الاسم تماماً، فلا يُلصق غلاف عمل بآخر'],
+      en: ['Cover and status are accepted only on an exact title match, so one work never wears another’s cover'],
+    },
+  },
+  {
     version: '2.52.0',
     date: '2026-12-26',
     summary: {
