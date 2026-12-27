@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.57.0',
+    date: '2026-12-27',
+    summary: {
+      ar: 'صفحة العمل لا تموت إذا تعذّر الوصول إلى المصدر',
+      en: 'A work page no longer dies when the source cannot be reached',
+    },
+    features: {
+      ar: [
+        'محاولة ثانية عبر وسيط المشروع عندما يكون AniList محجوباً على شبكتك',
+        'فتح النسخة المحفوظة من العمل قبل إظهار رسالة الفشل',
+        'مهلة 12 ثانية لكل طلب، فلا تنتظر الصفحة إلى ما لا نهاية',
+      ],
+      en: [
+        'A second attempt through the project’s own proxy when AniList is blocked on your network',
+        'The stored copy of the work opens before any failure message',
+        'A 12-second timeout per request, so the page never waits forever',
+      ],
+    },
+    improvements: {
+      ar: ['إعادة المحاولة تفرّق بين عطل مؤقت وردّ حقيقي (عمل غير موجود) فلا تكرّر بلا فائدة'],
+      en: ['Retries tell a temporary fault from a real answer (a missing work), so no useless repeats'],
+    },
+  },
+  {
     version: '2.55.0',
     date: '2026-12-26',
     summary: {
