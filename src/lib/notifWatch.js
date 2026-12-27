@@ -32,10 +32,11 @@ export async function syncWatchList() {
     const reg = await navigator.serviceWorker.ready;
     const items = buildWatchList();
     reg.active?.postMessage({ type: 'zord-watch-list', items, lang: getLang() });
-    if ('periodicSync' in reg && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-      const tags = await reg.periodicSync.getTags().catch(() => []);
+    const periodic = /** @type {any} */ (reg).periodicSync;
+    if (periodic && typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+      const tags = await periodic.getTags().catch(() => []);
       if (!tags.includes(TAG)) {
-        await reg.periodicSync.register(TAG, { minInterval: 6 * 60 * 60 * 1000 }).catch(() => {});
+        await periodic.register(TAG, { minInterval: 6 * 60 * 60 * 1000 }).catch(() => {});
       }
     }
     return true;
@@ -49,7 +50,8 @@ export async function stopWatchList() {
   try {
     const reg = await navigator.serviceWorker.ready;
     reg.active?.postMessage({ type: 'zord-watch-list', items: [], lang: getLang() });
-    if ('periodicSync' in reg) await reg.periodicSync.unregister(TAG).catch(() => {});
+    const periodic = /** @type {any} */ (reg).periodicSync;
+    if (periodic) await periodic.unregister(TAG).catch(() => {});
   } catch {
     // Nothing to stop.
   }

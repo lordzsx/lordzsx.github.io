@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Clock, Loader2, Moon, RefreshCw } from 'lucide-react';
+import { BellRing, Clock, Loader2, Moon, RefreshCw } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { getSection } from '@/lib/storage';
+import { buildWatchList } from '@/lib/notifWatch';
 import { refreshAllChapterCounts, refreshNextChapterCounts, readComixLibraryInfo, QUIET_DAYS } from '@/lib/libraryUpdater';
+import { disableInstantPush, enableInstantPush, isInstantPushOn, pushSupported } from '@/lib/webPush';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -19,6 +21,9 @@ export default function ChapterMaintenanceCard() {
   const [quiet, setQuiet] = useState(null);
   const [watch, setWatch] = useState(false);
   const [watchTicks, setWatchTicks] = useState(0);
+  const [instant, setInstant] = useState(false);
+  const [instantBusy, setInstantBusy] = useState(false);
+  const [instantNote, setInstantNote] = useState('');
   const busyRef = useRef(false);
 
   // A minute at a time, three works a turn, while this page is on screen. The
@@ -45,6 +50,35 @@ export default function ChapterMaintenanceCard() {
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [watch]);
+
+  useEffect(() => {
+    let on = true;
+    isInstantPushOn().then((value) => { if (on) setInstant(value); }).catch(() => {});
+    return () => { on = false; };
+  }, []);
+
+  const toggleInstant = useCallback(async () => {
+    setInstantBusy(true);
+    setInstantNote('');
+    try {
+      if (instant) {
+        await disableInstantPush();
+        setInstant(false);
+      } else {
+        await enableInstantPush(buildWatchList(), lang);
+        setInstant(true);
+      }
+    } catch (error) {
+      const code = error?.message || '';
+      setInstantNote(
+        code === 'denied' ? t('library.chapters.instantDenied')
+          : code === 'not-configured' ? t('library.chapters.instantNotReady')
+            : t('library.chapters.instantFailed'),
+      );
+    } finally {
+      setInstantBusy(false);
+    }
+  }, [instant, lang, t]);
 
   const run = useCallback(async () => {
     setRunning(true);
@@ -89,6 +123,21 @@ export default function ChapterMaintenanceCard() {
             ? t('library.chapters.refreshing', { done: progress.done, total: progress.total })
             : t('library.chapters.refreshNow')}
         </button>
+        {pushSupported() && (
+          <button
+            type="button"
+            onClick={toggleInstant}
+            disabled={instantBusy}
+            className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[10.5px] font-bold disabled:opacity-60 ${
+              instant
+                ? 'border-primary/40 bg-primary/15 text-primary'
+                : 'border-white/10 bg-white/[0.04] text-white/70'
+            }`}
+          >
+            {instantBusy ? <Loader2 size={12} className="animate-spin" /> : <BellRing size={12} />}
+            {instant ? t('library.chapters.instantOn') : t('library.chapters.instantOff')}
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setWatch((v) => !v)}
@@ -110,6 +159,10 @@ export default function ChapterMaintenanceCard() {
           {t('library.chapters.quietButton', { days: QUIET_DAYS })}
         </button>
       </div>
+
+      {instantNote && (
+        <p className="mt-2 text-[10.5px] font-bold text-amber-300">{instantNote}</p>
+      )}
 
       {result && (
         <p className={`mt-2 text-[10.5px] font-bold ${result.failed ? 'text-red-300' : 'text-emerald-300'}`}>
