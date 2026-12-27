@@ -541,8 +541,21 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // with a spinner or an error once the reader is already browsing it.
   useEffect(() => {
     if (isAnime || !item?.title || notReleased(item.status)) return undefined;
-    const refresh = () => {
-      if (document.visibilityState !== 'visible') return;
+    // One Comix read a minute for the work on screen — cheap enough to call the
+    // newest chapter current. The chapter list and the slower sources move far
+    // less often, so they keep a five-minute beat instead of being hammered.
+    let ticks = 0;
+    const readComix = () => latestChapterSource({
+      titles: [item.title_english, item.title, ...(item.title_synonyms || [])].filter(Boolean),
+      year: item.published?.from ? new Date(item.published.from).getFullYear() : null,
+      fresh: true,
+    }).then((src) => {
+      if (!src) return;
+      setComixInfo(src);
+      setLatestCh((prev) => Math.max(prev || 0, Number(src.number) || 0));
+    }).catch(() => {});
+
+    const slowSources = () => {
       loadChapters(item, { silent: true });
       latestChapterNumber({
         malId: id,
@@ -551,13 +564,15 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         anilistCount: bundle?.chapters || item.chapters || 0,
         fresh: true,
       }).then(n => setLatestCh(prev => Math.max(prev || 0, n || 0))).catch(() => {});
-      latestChapterSource({
-        titles: [item.title_english, item.title, ...(item.title_synonyms || [])].filter(Boolean),
-        year: item.published?.from ? new Date(item.published.from).getFullYear() : null,
-        fresh: true,
-      }).then(src => { if (src?.url) setComixInfo(src); }).catch(() => {});
     };
-    const timer = setInterval(refresh, 2 * 60 * 1000);
+
+    const refresh = () => {
+      if (document.visibilityState !== 'visible') return;
+      ticks += 1;
+      readComix();
+      if (ticks % 5 === 1) slowSources();
+    };
+    const timer = setInterval(refresh, 60 * 1000);
     document.addEventListener('visibilitychange', refresh);
     window.addEventListener('focus', refresh);
     return () => {

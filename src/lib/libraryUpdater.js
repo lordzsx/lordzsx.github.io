@@ -180,11 +180,32 @@ function notifyNewChapter(item, number) {
  * The manual "update now" button runs this; the app-open refresh only takes a
  * few works at a time.
  */
+/** @param {{ onProgress?: (p: { done: number, total: number, raised: number }) => void }} [options] */
+export async function refreshAllChapterCounts({ onProgress } = {}) {
+  return runComixChecks(getSection('manga'), { onProgress });
+}
+
 /**
+ * The next few works that have waited longest, for a per-minute loop: a large
+ * library is covered in turns instead of bursting every title at once.
+ * @param {number} [limit]
  * @param {{ onProgress?: (p: { done: number, total: number, raised: number }) => void }} [options]
  */
-export async function refreshAllChapterCounts({ onProgress } = {}) {
-  const items = getSection('manga');
+export async function refreshNextChapterCounts(limit = 3, { onProgress } = {}) {
+  const seen = readComixSeen();
+  const items = getSection('manga')
+    .map((item) => ({ item, at: Number(seen[item.id]?.at ?? seen[item.id]) || 0 }))
+    .sort((a, b) => a.at - b.at)
+    .slice(0, Math.max(1, limit))
+    .map((entry) => entry.item);
+  return runComixChecks(items, { onProgress });
+}
+
+/**
+ * @param {Array<object>} [items]
+ * @param {{ onProgress?: (p: { done: number, total: number, raised: number }) => void }} [options]
+ */
+async function runComixChecks(items = [], { onProgress } = {}) {
   const seen = readComixSeen();
   const updates = new Map();
   const queue = [...items];
