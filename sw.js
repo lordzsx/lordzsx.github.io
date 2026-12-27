@@ -97,3 +97,115 @@ self.addEventListener('fetch', (event) => {
     }))
   );
 });
+
+/* ─── Device notifications with the app closed ───────────────────────────────
+ * Two doors, and the difference matters:
+ *  - `push`: a server sends it, the phone wakes instantly. Nothing sends yet.
+ *  - `periodicsync`: Chrome wakes this worker on its own schedule (an installed
+ *    PWA, hours apart) and the worker asks Comix whether a watched work moved.
+ * Both end in `showNotification`, which is a real notification on the device.
+ */
+const WATCH_CACHE = 'zord-watch-v9';
+const WATCH_PATH = '/__zord_watch.json';
+const WATCH_ICON = '/icon-192-v3.png';
+
+async function readWatchList() {
+  try {
+    const cache = await caches.open(WATCH_CACHE);
+    const res = await cache.match(WATCH_PATH);
+    const data = res ? await res.json() : null;
+    return { lang: data?.lang === 'en' ? 'en' : 'ar', items: Array.isArray(data?.items) ? data.items : [] };
+  } catch {
+    return { lang: 'ar', items: [] };
+  }
+}
+
+async function writeWatchList(watch) {
+  const cache = await caches.open(WATCH_CACHE);
+  await cache.put(WATCH_PATH, new Response(JSON.stringify(watch), {
+    headers: { 'Content-Type': 'application/json' },
+  }));
+}
+
+/** Newest chapter Comix lists for one title, or 0 when the page cannot be read. */
+async function comixLatestChapter(title) {
+  if (!title) return 0;
+  const url = `https://r.jina.ai/https://comix.st/browse?q=${encodeURIComponent(title)}`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 15000);
+  try {
+    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: 'text/plain' } });
+    if (!res.ok) return 0;
+    const lines = (await res.text()).split('\n');
+    const head = lines.findIndex((line) => /^\s*###\s*\[/.test(line));
+    if (head < 0) return 0;
+    for (let i = head + 1; i < Math.min(head + 6, lines.length); i += 1) {
+      const m = lines[i].match(/\bCH\.\s*(\d+(?:\.\d+)?)/i);
+      if (m) return Number(m[1]) || 0;
+    }
+    return 0;
+  } catch {
+    return 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/**
+ * Check a slice of the watched works and notify the rises. The slice rotates so
+ * a long library is covered over several wake-ups, and the stored number moves
+ * with the alert so the same chapter never rings twice.
+ */
+async function checkWatchedWorks() {
+  const { lang, items } = await readWatchList();
+  if (!items.length) return;
+  const slice = items.slice(0, 8);
+  const rest = items.slice(8);
+  const checked = [];
+  for (const item of slice) {
+    const latest = await comixLatestChapter(item.title);
+    const known = Number(item.chapters) || 0;
+    if (latest > known) {
+      const arabic = lang !== 'en';
+      await self.registration.showNotification('My Zord', {
+        body: `${item.title} — ${arabic ? 'فصل' : 'chapter'} ${latest}`,
+        tag: `zord_chapter_${item.title}_${latest}`,
+        icon: WATCH_ICON,
+        badge: WATCH_ICON,
+        vibrate: [200, 100, 200],
+        data: { url: item.url || '/' },
+      });
+      checked.push({ ...item, chapters: latest });
+    } else {
+      checked.push(item);
+    }
+  }
+  await writeWatchList({ lang, items: [...rest, ...checked] });
+}
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text?.() || '' }; }
+  event.waitUntil(self.registration.showNotification(payload.title || 'My Zord', {
+    body: payload.body || '',
+    icon: WATCH_ICON,
+    badge: WATCH_ICON,
+    image: payload.image || undefined,
+    tag: payload.tag || undefined,
+    data: payload.data || { url: '/' },
+  }));
+});
+
+self.addEventListener('periodicsync', (event) => {
+  if (event.tag === 'zord-chapters') event.waitUntil(checkWatchedWorks());
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  if (data.type === 'zord-watch-list' && Array.isArray(data.items)) {
+    event.waitUntil(writeWatchList({
+      lang: data.lang === 'en' ? 'en' : 'ar',
+      items: data.items.slice(0, 40),
+    }));
+  }
+});
