@@ -107,10 +107,51 @@ export function readComixLibraryInfo() {
   const seen = readComixSeen();
   const out = new Map();
   for (const [id, value] of Object.entries(seen)) {
-    if (value && typeof value === 'object') out.set(id, { checkedAt: Number(value.at) || 0, releasedAt: Number(value.releasedAt) || null });
-    else out.set(id, { checkedAt: Number(value) || 0, releasedAt: null });
+    if (value && typeof value === 'object') {
+      out.set(id, {
+        checkedAt: Number(value.at) || 0,
+        releasedAt: Number(value.releasedAt) || null,
+        cover: value.cover || null,
+        status: value.status || null,
+        type: value.type || null,
+        url: value.url || null,
+        title: value.title || null,
+      });
+    } else {
+      out.set(id, { checkedAt: Number(value) || 0, releasedAt: null, cover: null, status: null, type: null, url: null, title: null });
+    }
   }
   return out;
+}
+
+/**
+ * The Comix details worth keeping for a library work. A fuzzy match may give a
+ * usable chapter number, but only an exact title match may supply a cover or a
+ * status: a wrong cover is worse than none.
+ */
+const comixMeta = (info, exact) => {
+  const base = { releasedAt: Number(info?.updatedAt) || null, url: info?.url || null };
+  if (!exact) return base;
+  return {
+    ...base,
+    cover: info.cover || null,
+    status: info.status || null,
+    type: info.type || null,
+    title: info.title || null,
+  };
+};
+
+let infoCache = null;
+let infoCacheAt = 0;
+
+/** One library card's Comix details, without re-parsing device storage per card. */
+export function comixInfoFor(id) {
+  const now = Date.now();
+  if (!infoCache || now - infoCacheAt > 5000) {
+    infoCache = readComixLibraryInfo();
+    infoCacheAt = now;
+  }
+  return infoCache.get(id) || null;
 }
 
 /** A work whose last chapter is older than this is worth showing as "quiet". */
@@ -164,7 +205,7 @@ export async function refreshAllChapterCounts({ onProgress } = {}) {
         info = null;
       }
       const latest = Number(info?.latest) || 0;
-      seen[item.id] = { at: Date.now(), releasedAt: Number(info?.updatedAt) || null };
+      seen[item.id] = { at: Date.now(), ...comixMeta(info, Number(info?.score) >= 100) };
       if (latest > (Number(item.chapters) || 0)) {
         updates.set(item.id, { chapters: latest });
         raised++;
@@ -201,15 +242,16 @@ async function refreshComixChapterCounts(now = Date.now()) {
         titles: [item.title, item.originalTitle].filter(Boolean),
         year: item.year || null,
       });
-      return { item, latest: Number(info?.latest) || 0, releasedAt: Number(info?.updatedAt) || null };
+      return { item, latest: Number(info?.latest) || 0, meta: comixMeta(info, Number(info?.score) >= 100) };
     } catch {
-      return { item, latest: 0, releasedAt: null };
+      return { item, latest: 0, meta: { releasedAt: null, url: null } };
     }
   }));
 
   const pending = new Map();
-  for (const { item, latest, releasedAt } of findings) {
-    seen[item.id] = { at: now, releasedAt: releasedAt || seen[item.id]?.releasedAt || null };
+  for (const { item, latest, meta } of findings) {
+    const prev = seen[item.id] && typeof seen[item.id] === 'object' ? seen[item.id] : {};
+    seen[item.id] = { ...prev, ...meta, at: now, releasedAt: meta.releasedAt || prev.releasedAt || null };
     if (latest > (Number(item.chapters) || 0)) {
       pending.set(item.id, { chapters: latest });
       notifyNewChapter(item, latest);

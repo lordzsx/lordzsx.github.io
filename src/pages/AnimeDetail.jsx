@@ -551,6 +551,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         anilistCount: bundle?.chapters || item.chapters || 0,
         fresh: true,
       }).then(n => setLatestCh(prev => Math.max(prev || 0, n || 0))).catch(() => {});
+      latestChapterSource({
+        titles: [item.title_english, item.title, ...(item.title_synonyms || [])].filter(Boolean),
+        year: item.published?.from ? new Date(item.published.from).getFullYear() : null,
+        fresh: true,
+      }).then(src => { if (src?.url) setComixInfo(src); }).catch(() => {});
     };
     const timer = setInterval(refresh, 2 * 60 * 1000);
     document.addEventListener('visibilitychange', refresh);
