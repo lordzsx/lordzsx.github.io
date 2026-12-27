@@ -11,6 +11,30 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.55.0',
+    date: '2026-12-26',
+    summary: {
+      ar: 'فحص كل دقيقة: للعمل الذي أمامك، ولمكتبتك بالدور',
+      en: 'A check every minute: for the work on screen, and for your library in turns',
+    },
+    features: {
+      ar: [
+        'القارئ يسأل Comix عن العمل المفتوح كل 60 ثانية',
+        'زر «راقب كل دقيقة» في المكتبة: 3 أعمال كل دقيقة بالتناوب حتى تدور على كل مكتبتك',
+        'قائمة الفصول والمصادر الأبطأ تبقى كل 5 دقائق، لأنها لا تتغيّر بالدقيقة',
+      ],
+      en: [
+        'The reader asks Comix about the open work every 60 seconds',
+        'A “watch every minute” button in the library: three works a minute, rotating through the whole library',
+        'The chapter list and the slower sources stay on a five-minute beat, since they do not change by the minute',
+      ],
+    },
+    improvements: {
+      ar: ['الفحص يتوقّف عندما يكون التطبيق في الخلفية، فلا طلبات بلا فائدة'],
+      en: ['Checks stop while the app is in the background, so nothing is spent for nothing'],
+    },
+  },
+  {
     version: '2.54.0',
     date: '2026-12-26',
     summary: {

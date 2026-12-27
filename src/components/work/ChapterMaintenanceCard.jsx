@@ -1,8 +1,8 @@
-import { useCallback, useState } from 'react';
-import { Loader2, Moon, RefreshCw } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Clock, Loader2, Moon, RefreshCw } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { getSection } from '@/lib/storage';
-import { refreshAllChapterCounts, readComixLibraryInfo, QUIET_DAYS } from '@/lib/libraryUpdater';
+import { refreshAllChapterCounts, refreshNextChapterCounts, readComixLibraryInfo, QUIET_DAYS } from '@/lib/libraryUpdater';
 
 const DAY = 24 * 60 * 60 * 1000;
 
@@ -17,6 +17,34 @@ export default function ChapterMaintenanceCard() {
   const [progress, setProgress] = useState(null);
   const [result, setResult] = useState(null);
   const [quiet, setQuiet] = useState(null);
+  const [watch, setWatch] = useState(false);
+  const [watchTicks, setWatchTicks] = useState(0);
+  const busyRef = useRef(false);
+
+  // A minute at a time, three works a turn, while this page is on screen. The
+  // whole library comes round without ever bursting it.
+  useEffect(() => {
+    if (!watch) return undefined;
+    const beat = async () => {
+      if (document.visibilityState !== 'visible' || busyRef.current) return;
+      busyRef.current = true;
+      try {
+        await refreshNextChapterCounts(3);
+        setWatchTicks((n) => n + 1);
+      } catch {
+        // A failed turn must not stop the loop.
+      } finally {
+        busyRef.current = false;
+      }
+    };
+    const timer = setInterval(beat, 60 * 1000);
+    const onVisible = () => { if (document.visibilityState === 'visible') beat(); };
+    document.addEventListener('visibilitychange', onVisible);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', onVisible);
+    };
+  }, [watch]);
 
   const run = useCallback(async () => {
     setRunning(true);
@@ -49,7 +77,7 @@ export default function ChapterMaintenanceCard() {
 
   return (
     <div className="mb-4 rounded-2xl border border-white/[0.07] bg-white/[0.03] p-3">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={run}
@@ -60,6 +88,18 @@ export default function ChapterMaintenanceCard() {
           {running && progress
             ? t('library.chapters.refreshing', { done: progress.done, total: progress.total })
             : t('library.chapters.refreshNow')}
+        </button>
+        <button
+          type="button"
+          onClick={() => setWatch((v) => !v)}
+          className={`flex h-9 items-center gap-1.5 rounded-xl border px-3 text-[10.5px] font-bold ${
+            watch
+              ? 'border-emerald-400/40 bg-emerald-400/10 text-emerald-300'
+              : 'border-white/10 bg-white/[0.04] text-white/70'
+          }`}
+        >
+          <Clock size={12} />
+          {watch ? t('library.chapters.watchOn', { n: watchTicks }) : t('library.chapters.watchOff')}
         </button>
         <button
           type="button"
