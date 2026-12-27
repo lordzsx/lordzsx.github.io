@@ -1,7 +1,44 @@
 {
-  "last_updated": "2026-12-27T18:29:05+03:00",
-  "last_checked": "2026-12-27T18:29:05+03:00",
+  "last_updated": "2026-12-27T23:50:20+03:00",
+  "last_checked": "2026-12-27T23:50:20+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: Ao no Hako Season 3",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Blue Box Season 2 بعنوان Ao no Hako Season 3.",
+      "headline_en": "New season announced: Ao no Hako Season 3",
+      "summary_en": "A new installment in the Blue Box Season 2 series, Ao no Hako Season 3, was officially announced.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221678",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221678-E2yk4agloJud.jpg",
+      "published_at": "2026-12-27T23:47:42+03:00",
+      "trailer": {
+        "id": "Q3SMtJcp0RA",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/Q3SMtJcp0RA/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65973",
+        "type": "anime",
+        "title": "Ao no Hako Season 3"
+      }
+    },
+    {
+      "headline": "الكشف عن استعراض الحلقة الأولى للموسم الثاني من أنمي Sakamoto Days",
+      "summary": "كشف الموقع الرسمي لأنمي Sakamoto Days عن لقطات استعراضية للحلقة الأولى من الموسم الثاني المقرر انطلاقه في 18 يناير، حيث يخوض ساكاموتو وشين مهمة تخفٍ جديدة داخل أكاديمية JCC. كما شارك الحساب ملصقاً ترويجياً بمناسبة أعياد الميلاد بالإضافة إلى حلقة دراما صوتية خاصة.",
+      "headline_en": "Sakamoto Days Season 2 Reveals Episode 1 Preview and Christmas Visual",
+      "summary_en": "The official team for the Sakamoto Days anime has revealed preview scenes for the first episode of Season 2, scheduled to premiere on January 18, featuring Sakamoto and Shin on an undercover mission at the JCC. A special Christmas promotional visual and a new audio drama were also released.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/sakamoto-days-season-2-episode-1-preview/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx177709-e5Qx6RlsBgD5.png",
+      "published_at": "2026-12-27T18:16:18+00:00",
+      "work": {
+        "malId": "58939",
+        "type": "anime",
+        "title": "SAKAMOTO DAYS"
+      }
+    },
     {
       "headline": "أنمي Spirit Circle يكشف عن إضافات لطاقم التمثيل وأغنية النهاية",
       "summary": "بدأ عرض الحلقات السبع الأولى من أنمي الخيال Spirit Circle على منصة كرانشي رول. وتزامن مع العرض الكشف عن خمسة أعضاء جدد في طاقم الأداء الصوتي وإطلاق النسخة بدون حقوق لأغنية النهاية.",
