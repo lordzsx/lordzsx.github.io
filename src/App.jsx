@@ -12,6 +12,7 @@ import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback, useSyncExternalStore } from 'react';
+import { syncWatchList } from './lib/notifWatch';
 import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
@@ -273,7 +274,13 @@ const AuthenticatedApp = () => {
 
 
 function App() {
-  useEffect(() => { initEcoMode(); initAutoComplete(); }, []);
+  useEffect(() => {
+    initEcoMode();
+    initAutoComplete();
+    // Hand the library to the worker so chapter alerts can reach the phone
+    // even when this tab is closed.
+    syncWatchList();
+  }, []);
   useEffect(() => {
     const stop = installIntentPreload();
     // Right after the first screen has painted, not when the browser is idle:

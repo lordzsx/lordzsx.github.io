@@ -11,6 +11,32 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.54.0',
+    date: '2026-12-26',
+    summary: {
+      ar: 'ثلاث لغات ترجمة، أفضل جودة تلقائياً، وإشعار حقيقي يصل للجهاز',
+      en: 'Three subtitle languages, best quality by default, and a real notification on the device',
+    },
+    features: {
+      ar: [
+        'الترجمة: عربي وإنجليزي وفرنسي — اللغة الناقصة تُترجم عند اختيارها فقط',
+        'المشغّل يبدأ بأعلى جودة في البث ثم ينزل وحده لو تعثّر النت',
+        'إشعار حقيقي على الجهاز: العامل الخفي يفحص أعمالك في الخلفية وينبّهك حتى والتطبيق مغلق',
+        'دعم إشعارات push الجاهزة: أي مُرسِل يرسل، الإشعار يظهر على الجهاز',
+      ],
+      en: [
+        'Subtitles: Arabic, English and French — a missing language is translated only when you pick it',
+        'The player starts at the stream’s top quality, then steps down by itself if the network struggles',
+        'A real device notification: the service worker checks your works in the background, with the app closed',
+        'Push-ready: whatever a sender pushes shows up on the device',
+      ],
+    },
+    improvements: {
+      ar: ['الفحص الخلفي يمرّ على 8 أعمال في كل مرة بالتدوير، فلا يتكرّر تنبيه الفصل نفسه'],
+      en: ['The background check takes eight works per wake-up, rotating, so one chapter never rings twice'],
+    },
+  },
+  {
     version: '2.53.0',
     date: '2026-12-26',
     summary: {
