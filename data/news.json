@@ -1,7 +1,87 @@
 {
-  "last_updated": "2026-12-27T03:57:55+03:00",
-  "last_checked": "2026-12-27T10:29:42+03:00",
+  "last_updated": "2026-12-27T18:29:05+03:00",
+  "last_checked": "2026-12-27T18:29:05+03:00",
   "articles": [
+    {
+      "headline": "أنمي Spirit Circle يكشف عن إضافات لطاقم التمثيل وأغنية النهاية",
+      "summary": "بدأ عرض الحلقات السبع الأولى من أنمي الخيال Spirit Circle على منصة كرانشي رول. وتزامن مع العرض الكشف عن خمسة أعضاء جدد في طاقم الأداء الصوتي وإطلاق النسخة بدون حقوق لأغنية النهاية.",
+      "headline_en": "Spirit Circle Anime Shares New Cast Additions and Creditless Ending Video",
+      "summary_en": "The supernatural anime Spirit Circle has released its first seven episodes on Crunchyroll, accompanied by five new voice cast announcements and a creditless version of its ending theme video.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/27/spirit-circle-anime-new-cast-additions-creditless-ending-video",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/d808dbe73e/spirit-circle-hero.png",
+      "published_at": "2026-12-27T14:47:00+00:00",
+      "work": {
+        "malId": "65323",
+        "type": "anime",
+        "title": "Spirit Circle"
+      }
+    },
+    {
+      "headline": "الإعلان عن العرض الدعائي الرئيسي لأنمي Charisma قبل عرضه",
+      "summary": "أصدر طاقم عمل أنمي Charisma العرض الترويجي الرئيسي للعمل، استعداداً لبدء عرضه المرتقب بعد أسبوع ونيف. يتولى إخراج هذا العمل المختلط جوجي فوروتا في استوديو بيرو.",
+      "headline_en": "Charisma Anime Shares Main Trailer Ahead of January Premiere",
+      "summary_en": "The main trailer for the media mix anime adaptation Charisma has been released ahead of its upcoming premiere, featuring all seven main characters and directed by Joji Furuta at Pierrot.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/27/charisma-anime-main-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/00c408d4de/charisma-anime-main-trailer.png",
+      "published_at": "2026-12-27T14:16:00+00:00",
+      "work": {
+        "malId": "60078",
+        "type": "anime",
+        "title": "Charisma Picnic"
+      }
+    },
+    {
+      "headline": "مؤلف Hataraku Maou-sama! يطلق سلسلة روايات خفيفة جديدة",
+      "summary": "أعلنت دار نشر كادوكاوا عن بدء نشر رواية خفيفة جديدة للمؤلف ساتوشي واغاهارا، مؤلف العمل الشهير The Devil Is a Part-Timer!، مع رسوم توضيحية من ماشيرو كتا. ستصدر المجلد الأول تحت علامة دينجي بونكو قريباً.",
+      "headline_en": "Hataraku Maou-sama Author Begins New Light Novel",
+      "summary_en": "Publisher Kadokawa announced that Satoshi Wagahara, author of The Devil Is a Part-Timer!, will launch a new light novel series illustrated by Mashiro Kta under the Dengeki Bunko imprint.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75101568?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798379627-4b8df78a79171ea3e0ed91f321cf22ac.jpeg",
+      "published_at": "2026-12-27T13:56:29+00:00",
+      "work": {
+        "malId": "36719",
+        "type": "manga",
+        "title": "The Devil is a Part-Timer!"
+      }
+    },
+    {
+      "headline": "الإعلان عن موعد عرض أنمي Millennium Family وفريق العمل",
+      "summary": "كُشف عن أول عرض ترويجي ومزيد من طاقم العمل لأنمي Millennium Family المقرر عرضه في أبريل 2027. يشارك في بطولة الأنمي مجموعة من نجوم الأداء الصوتي مثل ريكويا ياسُدا وكاتسويوكي كونيشي وآخرين.",
+      "headline_en": "Millennium Family Anime's 1st Promo Video Unveils More Staff and April 2027 Debut",
+      "summary_en": "The first promotional video and additional staff have been revealed for the Millennium Family anime, slated for an April 2027 premiere featuring voice actors Rikuya Yasuda, Katsuyuki Konishi, and Lynn.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-27/millennium-family-anime-1st-promo-video-unveils-more-staff-april-2027-debut/.245250",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx214483-NV4TuIJBSFjv.jpg",
+      "published_at": "2026-12-27T09:01:37+00:00",
+      "work": {
+        "malId": "64695",
+        "type": "anime",
+        "title": "Odoru Sennen Kazoku"
+      }
+    },
+    {
+      "headline": "الإعلان عن موسم ثالث لأنمي Blue Box وانضمام شخصيات جديدة",
+      "summary": "عقب عرض الحلقة الأخيرة من الموسم الثاني، أعلن رسمياً عن إنتاج موسم ثالث لأنمي الرومانسية والرياضة Blue Box. كما جرى التأكيد على انضمام مؤديي الأصوات يوسوكي كوباياشي وكونومي كوهارا إلى طاقم التمثيل.",
+      "headline_en": "Blue Box Anime Gets 3rd Season and Confirms New Cast Members",
+      "summary_en": "Following the conclusion of its second season, the Blue Box anime has officially announced a third season in production, along with the addition of voice actors Yusuke Kobayashi and Konomi Kohara to the cast.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-27/blue-box-anime-gets-3rd-season-confirms-2-new-cast-members/.245260",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170942-KKcLfQzV57nG.jpg",
+      "published_at": "2026-12-27T08:50:02+00:00",
+      "work": {
+        "malId": "57181",
+        "type": "anime",
+        "title": "Blue Box"
+      }
+    },
     {
       "headline": "الإعلان عن جزء جديد: Black Clover Final Season",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Black Clover Season 2 بعنوان Black Clover Final Season.",
