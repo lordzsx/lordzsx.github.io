@@ -215,15 +215,28 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     const request = isMangaDex
       ? getMangaDexManga(id).then(mangaDexBundle)
       : getWorkBundleByAniListId(type, id);
-    request.then((b) => {
+    // A source that cannot be reached right now should not hide a work the
+    // device has already seen: fall back to the stored copy before giving up.
+    const stale = () => (isMangaDex
+      ? Promise.resolve(null)
+      : getWorkBundleByAniListId(type, id, { allowStale: true }).catch(() => null));
+
+    request.then(async (b) => {
       if (!on) return;
-      if (!b) { setError(true); setLoading(false); return; }
-      if (isBlocked({ ...b, title: workTitle(b), genres: b.genres })) {
+      const work = b || await stale();
+      if (!on) return;
+      if (!work) { setError(true); setLoading(false); return; }
+      if (isBlocked({ ...work, title: workTitle(work), genres: work.genres })) {
         setError('hidden'); setLoading(false); return;
       }
-      setBundle(b);
+      setBundle(work);
       setLoading(false);
-    }).catch(() => { if (on) { setError(true); setLoading(false); } });
+    }).catch(async () => {
+      const work = await stale();
+      if (!on) return;
+      if (work) { setBundle(work); setLoading(false); return; }
+      setError(true); setLoading(false);
+    });
     return () => { on = false; };
   }, [type, id, isMangaDex, retry]);
 

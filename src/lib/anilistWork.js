@@ -19,20 +19,79 @@ const URL = 'https://graphql.anilist.co';
 const TTL = 10 * 60 * 1000;          // 10 min — counts stay fresh for airing works
 const mem = new Map();
 
-async function gql(query, variables, signal) {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const r = await fetch(URL, {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-      body: JSON.stringify({ query, variables }),
-    });
-    if (r.status === 429) { await new Promise(res => setTimeout(res, 1500 * (attempt + 1))); continue; }
+const TIMEOUT_MS = 12000;
+const TRIES = 3;
+
+/** A failure worth another try: no answer, a busy answer, or a 5xx. */
+class Retryable extends Error {
+  constructor(message) { super(message); this.retryable = true; }
+}
+
+const PROXY_URL = (() => {
+  const env = /** @type {any} */ (import.meta).env || {};
+  return env.VITE_SUPABASE_URL ? `${env.VITE_SUPABASE_URL}/functions/v1/al-proxy` : '';
+})();
+
+/**
+ * One request, straight to AniList or through our own `al-proxy` function.
+ *
+ * The proxy exists for networks where AniList itself is unreachable: a carrier
+ * that drops the CORS preflight, a DNS block, a hot spot that filters game and
+ * anime hosts. It forwards the same query, nothing else.
+ */
+async function requestOnce(query, variables, viaProxy, outerSignal) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
+  const relay = () => ctrl.abort();
+  outerSignal?.addEventListener('abort', relay, { once: true });
+  if (viaProxy && !PROXY_URL) throw new Retryable('no proxy configured');
+  const target = viaProxy ? PROXY_URL : URL;
+  const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
+  if (viaProxy) {
+    const env = /** @type {any} */ (import.meta).env || {};
+    if (env.VITE_SUPABASE_ANON_KEY) {
+      headers.apikey = env.VITE_SUPABASE_ANON_KEY;
+      headers.Authorization = `Bearer ${env.VITE_SUPABASE_ANON_KEY}`;
+    }
+  }
+  const init = {
+    method: 'POST',
+    signal: ctrl.signal,
+    headers,
+    body: JSON.stringify({ query, variables }),
+  };
+  try {
+    const r = await fetch(target, init);
+    if (r.status === 429 || r.status >= 500) throw new Retryable(`AniList ${r.status}`);
     if (!r.ok) throw new Error(`AniList ${r.status}`);
     const j = await r.json();
-    if (j.errors && !j.data) throw new Error(j.errors[0]?.message || 'AniList');
+    if (j.errors && !j.data) throw new Retryable(j.errors[0]?.message || 'AniList');
     return j.data;
+  } catch (error) {
+    if (error instanceof Retryable) throw error;
+    // No answer at all — timeout, blocked request, dropped connection.
+    throw new Retryable(error?.name === 'AbortError' ? 'AniList timeout' : (error?.message || 'AniList unreachable'));
+  } finally {
+    clearTimeout(timer);
+    outerSignal?.removeEventListener('abort', relay);
   }
-  throw new Error('AniList busy');
+}
+
+async function gql(query, variables, signal) {
+  let last;
+  for (let attempt = 0; attempt < TRIES; attempt++) {
+    for (const viaProxy of [false, true]) {
+      try {
+        return await requestOnce(query, variables, viaProxy, signal);
+      } catch (error) {
+        last = error;
+        // A real answer — a missing work, a bad query — is not worth repeating.
+        if (!error?.retryable) throw error;
+      }
+    }
+    if (attempt < TRIES - 1) await new Promise((res) => setTimeout(res, 800 * (attempt + 1)));
+  }
+  throw last || new Error('AniList busy');
 }
 
 function readCache(key, allowStale = false) {
