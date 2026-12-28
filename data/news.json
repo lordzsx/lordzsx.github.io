@@ -1,7 +1,18 @@
 {
-  "last_updated": "2026-12-27T23:50:20+03:00",
-  "last_checked": "2026-12-27T23:50:20+03:00",
+  "last_updated": "2026-12-28T04:24:07+03:00",
+  "last_checked": "2026-12-28T04:24:07+03:00",
   "articles": [
+    {
+      "headline": "ثنائي مؤديات الأصوات UNiTiUM يطلقان الفيديو الموسيقي لأغنية ترسيمهم IOLITE",
+      "summary": "أعلنت وكالة MusicRay'n عن ترسيم ثنائي مؤديات الأصوات الجديد UNiTiUM المكون من تسوباكي ماكينو وسارا مياناغا. ورافق الإعلان إطلاق الفيديو الموسيقي لأغنيتهم الأولى بعنوان IOLITE إلى جانب إصدار ثلاث أغانٍ جديدة.",
+      "headline_en": "Voice Actor Unit UNiTiUM Releases Debut Song Music Video IOLITE",
+      "summary_en": "Voice actor agency MusicRay'n announced the debut of UNiTiUM, a new duo featuring Tsubaki Makino and Sara Miyanaga. The debut comes with the release of the music video for their first song IOLITE alongside three new tracks.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/28/unitium-new-voice-actor-unit-debut-song-iolite-music-video",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/5cb63d6b7c/unitium-header.jpg",
+      "published_at": "2026-12-28T00:55:00+00:00"
+    },
     {
       "headline": "الإعلان عن جزء جديد: Ao no Hako Season 3",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة Blue Box Season 2 بعنوان Ao no Hako Season 3.",
@@ -37,6 +48,49 @@
         "malId": "58939",
         "type": "anime",
         "title": "SAKAMOTO DAYS"
+      }
+    },
+    {
+      "headline": "مؤدية الأصوات أكاري كيتو تشارك في رسم الرسوم المفتاحية لشخصيتها في أنمي Bride of the Barrier Master",
+      "summary": "شاركت مؤدية الأصوات الشهيرة أكاري كيتو في رسم الرسوم المفتاحية لشخصية هانا إيتشيسي التي تؤدي صوتها بنفسها في أنمي Bride of the Barrier Master، في تجربة هي الأولى من نوعها في مسيرتها المهنية.",
+      "headline_en": "Voice Actress Akari Kito Draws Key Animation for Her Character in Bride of the Barrier Master",
+      "summary_en": "Voice actress Akari Kito, who voices Hana Ichise in the Bride of the Barrier Master anime, personally drew key animation frames for her character, marking a first in her voice acting career.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/akari-kito-second-key-animation-bride-of-the-barrier-master/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197619-MS9mvIPyFC0j.png",
+      "published_at": "2026-12-27T17:58:02+00:00",
+      "work": {
+        "malId": "62311",
+        "type": "anime",
+        "title": "Bride of the Barrier Master"
+      }
+    },
+    {
+      "headline": "الإعلان عن تطوير لعبة أجهزة منزلية لأنمي Even the Student Council Has Its Holes!",
+      "summary": "أعلنت شركة Entergram عن إنتاج لعبة جديدة مخصصة للمنصات المنزلية مستوحاة من أنمي Even the Student Council Has Its Holes!. وجاء هذا الإعلان مباشرة عقب عرض الحلقة الأخيرة من المسلسل.",
+      "headline_en": "Console Game Announced for Even the Student Council Has Its Holes!",
+      "summary_en": "Company Entergram announced a new console game based on the anime Even the Student Council Has Its Holes!. The announcement was made immediately after the broadcast of the anime's final episode.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/even-the-student-council-has-its-holes-console-game/",
+      "image_url": "https://static.animecorner.me/2026/12/1798392362-9a467c70cee3e92d2a4624e6b7fa66db-1024x576.png",
+      "published_at": "2026-12-27T17:50:38+00:00"
+    },
+    {
+      "headline": "سلسلة الروايات الخفيفة Nigashita Sakana wa Ookikatta تنتهي مع مجلدها الثامن",
+      "summary": "أعلن المؤلف مايو مومويو أن سلسلة الروايات الخفيفة Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken ستنتهي رسمياً عند المجلد الثامن. ومن المقرر طرح المجلد الأخير في الأسواق في يناير القادم.",
+      "headline_en": "Light Novel Series Nigashita Sakana wa Ookikatta Concludes With 8th Volume",
+      "summary_en": "Author Mayo Momoyo announced that the light novel series Nigashita Sakana wa Ookikatta ga Tsuriageta Sakana ga Ookisugita Ken will officially conclude with its eighth volume, scheduled to be released in January.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75102017?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798388376-800a389ecf22d23f346a2165ed218af1.jpeg",
+      "published_at": "2026-12-27T16:20:35+00:00",
+      "work": {
+        "malId": "154155",
+        "type": "manga",
+        "title": "Always a Catch!"
       }
     },
     {
@@ -300,6 +354,22 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/26/murcielago-anime-hinako-tozakura-character-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1280x720/fddcf56228/murcielago_header5.jpg",
       "published_at": "2026-12-26T12:41:00+00:00"
+    },
+    {
+      "headline": "حدث Gundam-Con 2027 يبث منصاته الرئيسية عالمياً مع ترجمة فورية باللغة الإنجليزية",
+      "summary": "أعلن منظمو حدث Gundam-Con 2027 عن بث ثلاث منصات رئيسية للجمهور العالمي مباشرة، مدعومة بترجمة فورية باللغة الإنجليزية. وسينطلق البث في شهر يناير متضمناً استعراضات خاصة لمشاريع متعددة من السلسلة.",
+      "headline_en": "Gundam-Con 2027 to Worldwide Stream Main Stages With Live English Interpretation",
+      "summary_en": "Gundam-Con 2027 announced it will globally stream three main stage presentations live with English interpretation starting January, featuring updates on upcoming projects from the franchise.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/gundam-con-2027-english-livestream-schedule/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx80-pdYJ12vSTmad.jpg",
+      "published_at": "2026-12-26T12:18:27+00:00",
+      "work": {
+        "malId": "80",
+        "type": "anime",
+        "title": "Mobile Suit Gundam"
+      }
     },
     {
       "headline": "استعراض حلقة نهاية الموسم الثاني من أنمي Blue Box والأحداث القادمة",
