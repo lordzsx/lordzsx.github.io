@@ -41,13 +41,28 @@ self.addEventListener('fetch', (event) => {
     // navigation instant without hiding a fresh answer for long.
     if (!API_HOSTS.has(url.hostname)) return;
     event.respondWith((async () => {
-      const cache = await caches.open(API);
-      const hit = await cache.match(req);
+      let cache = null;
+      let hit = null;
+      try {
+        cache = await caches.open(API);
+        hit = await cache.match(req);
+      } catch { /* CacheStorage unavailable — fall back to network */ }
       const network = fetch(req).then((res) => {
-        if (res && res.ok) cache.put(req, res.clone()).catch(() => undefined);
+        if (res && res.type === 'error') {
+          return hit || new Response('API Error', { status: 502 });
+        }
+        if (res && res.ok && cache) {
+          try {
+            cache.put(req, res.clone()).catch(() => undefined);
+          } catch { /* ignore clone failure */ }
+        }
         return res;
-      }).catch(() => hit || Response.error());
-      return hit || network;
+      }).catch(() => hit || new Response('API Error', { status: 500 }));
+      if (hit) {
+        event.waitUntil(network.catch(() => undefined));
+        return hit;
+      }
+      return network;
     })());
     return;
   }
@@ -61,23 +76,34 @@ self.addEventListener('fetch', (event) => {
   // version.json).
   if (url.pathname.endsWith('.apk')) return; // a download, never the app shell
   if (req.mode === 'navigate') {
-    const live = fetch(req).then((res) => {
+    const cached = async () => {
+      try {
+        return (await caches.match('/')) || (await caches.match('/index.html'));
+      } catch {
+        return undefined;
+      }
+    };
+    const live = fetch(req).then(async (res) => {
+      if (res && res.type === 'error') {
+        return (await cached()) || new Response('Service Worker Error', { status: 502 });
+      }
       // GitHub Pages answers deep links with 404.html but the body is the
       // same app shell, so cache it by content type, not by status.
       const ct = res?.headers?.get('content-type') || '';
       if (res && /text\/html/i.test(ct)) {
-        const copy = res.clone();
-        caches.open(SHELL).then((c) => c.put('/', copy)).catch(() => undefined);
+        try {
+          const copy = res.clone();
+          caches.open(SHELL).then((c) => c.put('/', copy)).catch(() => undefined);
+        } catch { /* ignore clone failure */ }
       }
       return res;
     });
     // Keep the worker alive for a late answer, so the next open is fresh.
     event.waitUntil(live.catch(() => undefined));
-    const cached = async () => (await caches.match('/')) || (await caches.match('/index.html'));
     const slow = new Promise((resolve) => { setTimeout(resolve, SHELL_WAIT); })
       .then(cached).then((hit) => hit || live);
     event.respondWith(Promise.race([live, slow])
-      .catch(async () => (await cached()) || Response.error()));
+      .catch(async () => (await cached()) || new Response('Service Worker Error', { status: 500 })));
     return;
   }
 
@@ -87,15 +113,27 @@ self.addEventListener('fetch', (event) => {
     || url.pathname === '/manifest.json';
   if (!cacheable) return;
 
-  event.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
+  event.respondWith((async () => {
+    try {
+      const hit = await caches.match(req);
+      if (hit) return hit;
+    } catch { /* CacheStorage unavailable — fall back to network */ }
+    try {
+      const res = await fetch(req);
+      if (res && res.type === 'error') {
+        return new Response('Asset unavailable', { status: 502 });
+      }
       if (res && res.ok && res.type === 'basic') {
-        const copy = res.clone();
-        caches.open(SHELL).then((c) => c.put(req, copy)).catch(() => undefined);
+        try {
+          const copy = res.clone();
+          caches.open(SHELL).then((c) => c.put(req, copy)).catch(() => undefined);
+        } catch { /* ignore clone failure */ }
       }
       return res;
-    }))
-  );
+    } catch {
+      return new Response('Asset unavailable', { status: 503 });
+    }
+  })());
 });
 
 /* ─── Device notifications with the app closed ───────────────────────────────
