@@ -1,7 +1,71 @@
 {
-  "last_updated": "2026-12-28T11:25:23+03:00",
-  "last_checked": "2026-12-28T11:25:23+03:00",
+  "last_updated": "2026-12-28T23:11:17+03:00",
+  "last_checked": "2026-12-28T23:11:17+03:00",
   "articles": [
+    {
+      "headline": "المؤلفة ميهونا فوجيي تطلق مانغا جديدة بعنوان Pappara Legal!",
+      "summary": "أعلنت مانغاكا غالس ميهونا فوجيي عبر حسابها على منصة إكس عن بدء تسلسل مانغا جديدة تحمل عنوان Pappara Legal! في عدد مارس 2027 من مجلة كوكوهانا. تدمج القصة الجديدة بين الدراما القانونية وعناصر الكوميديا الرومانسية وسط ترقب واسع من المتابعين.",
+      "headline_en": "Author Mihuna Fujii releases a new manga titled Pappara Legal!",
+      "summary_en": "Gals mangaka Mihona Fujii announced through her X platform account the start of serialization of a new manga titled Pappara Legal! In the March 2027 issue of Cocohana magazine. The new story combines legal drama with elements of romantic comedy, amid wide anticipation from fans.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75106068?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798480381-585d385f3142c7259097e719d5c9f89c.jpeg",
+      "published_at": "2026-12-28T17:54:21+00:00",
+      "work": {
+        "malId": "89",
+        "type": "manga",
+        "title": "GALS!"
+      }
+    },
+    {
+      "headline": "الكشف عن الطاقم الرئيسي وعرض ترويجي لأنمي RuriDragon وتحديد موعد عرضه",
+      "summary": "فتح الموقع الرسمي لأنمي RuriDragon المنتظر من استوديو كيوتو أنديميشن أبوابه كاشفاً عن العرض الترويجي الأول وطاقم العمل الرئيسي. من المقرر أن يبدأ عرض العمل الذي يقتبس مانغا الكوميديا الخارقة للطبيعة للمؤلف ماساوكي شيندو في خريف عام 2027.",
+      "headline_en": "Revealing the main cast and promo for the RuriDragon anime, and determining its release date",
+      "summary_en": "The official website for the upcoming RuriDragon anime from Kyoto Endowment Studio has opened its doors, revealing the first trailer and the main cast. An adaptation of the supernatural comedy manga by author Masauki Shindo, it is scheduled to premiere in the fall of 2027.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/ruridragon-tv-anime-reveals-main-cast-staff-fall-debut-in-teaser-video/.245296",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204738-1XTZMgqStFXc.jpg",
+      "published_at": "2026-12-28T17:31:44+00:00",
+      "work": {
+        "malId": "63188",
+        "type": "anime",
+        "title": "Ruri Dragon"
+      }
+    },
+    {
+      "headline": "تأجيل عرض الحلقات القادمة من أنمي Psyren حتى نهاية شهر مارس",
+      "summary": "أعلن الحساب الرسمي لأنمي Psyren عن تأجيل عرض الحلقات من الحادية عشرة إلى الثالثة عشرة لتعرض معاً يوم الثامن والعشرين من مارس 2027. ستقوم الحلقات بتغطية أرك إنقاذ كاجيتورا مع الكشف عن انضمام أربعة مؤدي أصوات جدد لطاقم العمل.",
+      "headline_en": "The showing of the next episodes of the Psyren anime has been postponed until the end of March",
+      "summary_en": "The official account for the Psyren anime announced that the showing of episodes eleven to thirteen has been postponed to be shown together on March 28, 2027. The episodes will cover the Kagetora rescue arc, with the reveal of four new voice actors joining the cast.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/psyren-tv-anime-delays-episodes-11-13-to-march-28/.245302",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204011-j45RZoqYbdZK.jpg",
+      "published_at": "2026-12-28T17:13:56+00:00",
+      "work": {
+        "malId": "63098",
+        "type": "anime",
+        "title": "PSYREN"
+      }
+    },
+    {
+      "headline": "الإعلان عن مشروع أنمي جديد ضمن عالم Gridman تحت عنوان Next Gridman Project",
+      "summary": "أعلن حدث خاص لسلسلة غريدمان عن مشروع أنمي جديد كلياً يحمل عنوان Next Gridman Project قيد الإنتاج في استوديو تي ريف. تم الكشف عن المخرج أوكاموتو إلى جانب عرض أول ترويجي ومفهوم بصري للمشروع المرتقب.",
+      "headline_en": "Announcing a new anime project within the Gridman universe under the title Next Gridman Project",
+      "summary_en": "A special event for the Gridman series announced an all-new anime project titled Next Gridman Project that is in production at T-Reef Studio. Director Okamoto was revealed alongside a first trailer and visual concept for the highly anticipated project.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/gridman-universe-announces-next-gridman-project-anime/.245299",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx142684-Ce7iZaaqO35y.png",
+      "published_at": "2026-12-28T16:05:58+00:00",
+      "work": {
+        "malId": "50587",
+        "type": "anime",
+        "title": "Gridman Universe"
+      }
+    },
     {
       "headline": "مانغا Under دخلت في فترة توقف لمدة ثلاثة أشهر",
       "summary": "أعلنت مانغا Under Ninja عن توقفها مؤقتاً لمدة ثلاثة أشهر للتحضير للآس الأخير من القصة. ومن المقرر أن تعود السلسلة للنشر في التاسع والعشرين من شهر مارس القادم.",
