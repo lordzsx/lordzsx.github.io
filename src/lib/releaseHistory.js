@@ -11,6 +11,19 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.0',
+    date: '2026-12-28',
+    summary: {
+      ar: 'حدود سوداء واضحة حول الترجمة في المشغّل لتظهر بقوة فوق أي مشهد',
+      en: 'Clear black outline around player subtitles so they stand out on any scene',
+    },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['إطار أسود حاد حول النص مع ظل خفيف في الترجمة الظاهرة على الشاشة وفي ترجمة الملفات الخارجية'],
+      en: ['Crisp black ring and soft drop shadow on both overlay subtitles and native video tracks'],
+    },
+  },
+  {
     version: '2.57.0',
     date: '2026-12-27',
     summary: {

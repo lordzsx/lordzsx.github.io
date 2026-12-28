@@ -675,8 +675,8 @@ html.logo-tinted .zord-logo-img { filter: url(#zord-logo-tint); }
 
 
 /* Player subtitle styling (native WebVTT cues).
-   Pure white, no outline/stroke; the background plate is the only optional
-   readability aid. */
+   White text with a black outline; the background plate is optional. Keep the
+   shadow in sync with SUB_OUTLINE_SHADOW in src/lib/subtitleOutline.js. */
 [data-sub-size="sm"] video::cue { font-size: 16px; }
 [data-sub-size="md"] video::cue { font-size: 22px; }
 [data-sub-size="lg"] video::cue { font-size: 30px; }
@@ -687,11 +687,11 @@ video::cue {
   font-family: Cairo, 'Noto Sans Arabic', 'Noto Naskh Arabic', sans-serif;
   font-weight: 800;
   line-height: 1.28;
-  text-shadow: none;
+  text-shadow: 2px 0 0 #000, -2px 0 0 #000, 0 2px 0 #000, 0 -2px 0 #000, 1.73px 1px 0 #000, -1.73px 1px 0 #000, 1.73px -1px 0 #000, -1.73px -1px 0 #000, 1px 1.73px 0 #000, -1px 1.73px 0 #000, 1px -1.73px 0 #000, -1px -1.73px 0 #000, 0 2px 6px rgba(0,0,0,0.85);
 }
 [data-sub-style="outline"] video::cue,
 [data-sub-style="box"] video::cue,
-[data-sub-style="clean"] video::cue { font-weight: 700; text-shadow: none; }
+[data-sub-style="clean"] video::cue { font-weight: 700; }
 
 /* ── Main menu ─────────────────────────────────────────────────────────────── */
 .menu-panel { box-shadow: -1px 0 0 rgb(255 255 255 / .1), -30px 0 60px rgb(0 0 0 / .6); }

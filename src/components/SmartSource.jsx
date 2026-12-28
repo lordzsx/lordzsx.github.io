@@ -33,6 +33,7 @@ import {
 import Sheet, { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
 import { translateFrameLines, translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
+import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
 import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
 import { recordEpisodePack } from '../lib/episodePackStore';
 import { grabFrame, readFrameText } from '../lib/frameOcr';
@@ -1515,9 +1516,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     maxWidth: 'min(94%, 1000px)',
     padding: subStyle === 'broadcast' ? '0.16em 0.62em' : subStyle === 'box' ? '0.14em 0.55em' : subStyle === 'outline' ? '0 0.1em' : '0.03em 0.22em',
     borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 9 : 2,
-    // Pure white, no outline/stroke/shadow: the subtitle must never look
-    // like it has a black border, whatever style the reader selected.
-    textShadow: 'none',
+    // Black outline keeps subtitles readable over bright scenes.
+    textShadow: SUB_OUTLINE_SHADOW,
     WebkitTextStroke: '0',
     whiteSpace: 'pre-line',
     textWrap: 'balance',

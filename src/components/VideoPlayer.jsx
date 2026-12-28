@@ -29,6 +29,7 @@ import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { readSubtitle } from '../lib/subtitleText';
+import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import ErrorDetails from './diagnostics/ErrorDetails';
@@ -862,7 +863,7 @@ export default function VideoPlayer({
       fontWeight: 800,
       lineHeight: 1.32,
       letterSpacing: 0,
-      textShadow: 'none',
+      textShadow: SUB_OUTLINE_SHADOW,
       WebkitTextStroke: '0',
       padding: subStyle === 'broadcast' ? '1px 8px' : subStyle === 'box' ? '1px 7px' : background === 'transparent' ? '0 2px' : '1px 7px',
       borderRadius: subStyle === 'broadcast' || subStyle === 'box' ? 8 : background === 'transparent' ? 0 : 5,
@@ -874,7 +875,7 @@ export default function VideoPlayer({
     const ink = subColor;
     const plate = subStyle === 'broadcast' ? Math.max(subBg, 0.46) : subStyle === 'box' ? Math.max(subBg, 0.72) : subBg;
     const background = plate > 0 ? `rgba(0,0,0,${plate})` : 'transparent';
-    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:none}`;
+    return `.zord-vp video::cue{font-size:${subPx}px;color:${ink};background:${background};font-family:${SUB_FONT_STACKS[subFont]};font-weight:800;line-height:1.32;text-shadow:${SUB_OUTLINE_SHADOW}}`;
   }, [subBg, subStyle, subPx, subFont, subColor]);
 
   useEffect(() => {
