@@ -17,10 +17,19 @@ function usePref(key, initial) {
 
 export function LanguageSettings() {
   const { lang, setLang, t } = useLang();
+  const ap = useAppearance();
+  const [chapterLang, setChapterLang] = usePref('chLang', chapterLangPref);
   return (
     <Group>
       <Row id="settings.language.label" label={t('settings.language.label')} sub={t('settings.language.sub')} stack>
         <Choice label={t('settings.language.label')} options={LANGS.map((l) => ({ id: l.id, label: l.nativeLabel }))} value={lang} onChange={setLang} />
+      </Row>
+      <Row id="settings.language.titleLang" label={t('settings.content.titleLang')} sub={t('settings.content.titleLangSub')} stack>
+        <Choice label={t('settings.content.titleLang')} options={TITLE_LANGS.map((o) => ({ id: o.id, label: t(o.labelKey) }))} value={ap.titleLang} onChange={(v) => setAppearance({ titleLang: v })} />
+      </Row>
+      <Row id="settings.language.chapterLang" label={t('settings.player.chapterLang')} sub={t('settings.player.chapterLangSub')} stack>
+        <Choice label={t('settings.player.chapterLang')} value={chapterLang} onChange={setChapterLang}
+          options={CHAPTER_LANGS.map((l) => ({ id: l.id, label: l.id === 'auto' ? t('settings.player.auto') : l.label }))} />
       </Row>
     </Group>
   );

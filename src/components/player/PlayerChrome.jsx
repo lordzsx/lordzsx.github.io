@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, SkipBack, SkipForward } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, } from 'lucide-react';
 
 export const PLAYER_ACCENT = 'hsl(var(--primary))';
 export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
@@ -60,14 +60,10 @@ export function CenterTransport({ show, busy = false, playing, compact = false, 
       {show && (
         <motion.div dir="ltr" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={HUD_EASE}
           className={`pointer-events-none absolute inset-x-0 z-[21] flex items-center justify-center ${raised ? 'bottom-[26%] top-0' : 'inset-y-0'} ${compact ? 'gap-2.5' : 'gap-4'} [&>*]:pointer-events-auto`}>
-          {onPrev && <motion.button type="button" {...press} onClick={onPrev} aria-label={labels.prev} className={side}><SkipBack size={20} fill="currentColor" /></motion.button>}
-          <motion.button type="button" {...press} onClick={onBack} aria-label={labels.back} className={side}><JumpIcon size={compact ? 24 : 26} /></motion.button>
           <motion.button type="button" {...press} onClick={onToggle} aria-label={playing ? labels.pause : labels.play}
             className={`${ROUND} ${compact ? 'h-14 w-14' : 'h-[72px] w-[72px]'} bg-primary text-primary-foreground shadow-[0_8px_30px_rgba(0,0,0,.45)] transition-opacity ${busy ? '!pointer-events-none opacity-0' : ''}`}>
             <PlayPauseIcon playing={playing} size={compact ? 26 : 32} />
           </motion.button>
-          <motion.button type="button" {...press} onClick={onForward} aria-label={labels.forward} className={side}><JumpIcon forward size={compact ? 24 : 26} /></motion.button>
-          {onNext && <motion.button type="button" {...press} onClick={onNext} aria-label={labels.next} className={side}><SkipForward size={20} fill="currentColor" /></motion.button>}
         </motion.div>
       )}
     </AnimatePresence>
@@ -176,16 +172,18 @@ export function SeekRipple({ fx, preview = null }) {
 
 /** Volume or brightness while it changes. */
 export function LevelMeter({ hud, icon: Icon }) {
+  const pct = hud ? Math.max(0, Math.min(100, Math.round(hud.value * 100))) : 0;
+  const side = hud?.kind === 'volume' ? 'right-[max(20px,env(safe-area-inset-right))]' : 'left-[max(20px,env(safe-area-inset-left))]';
   return (
     <AnimatePresence>
       {hud && (
-        <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={HUD_EASE} dir="ltr"
-          className="pointer-events-none absolute inset-x-0 top-16 z-30 mx-auto flex w-52 items-center gap-2.5 rounded-full bg-black/75 px-3.5 py-2.5 text-white">
-          <Icon size={17} className="flex-shrink-0" />
-          <span className="h-1 flex-1 overflow-hidden rounded-full bg-white/25">
-            <span className="block h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(100, Math.round(hud.value * 100)))}%` }} />
+        <motion.div key={hud.kind} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={HUD_EASE} dir="ltr"
+          className={`pointer-events-none absolute inset-y-0 ${side} z-30 my-auto flex h-[min(60%,220px)] w-11 flex-col items-center gap-2 rounded-full bg-black/75 py-3 text-white`}>
+          <span className="text-[11px] font-bold tabular-nums">{pct}%</span>
+          <span className="relative w-1.5 flex-1 overflow-hidden rounded-full bg-white/25">
+            <span className="absolute inset-x-0 bottom-0 rounded-full bg-primary" style={{ height: `${pct}%` }} />
           </span>
-          <span className="w-9 text-end text-[12px] font-bold tabular-nums">{hud.label ?? Math.round(hud.value * 100)}%</span>
+          <Icon size={17} className="flex-shrink-0" />
         </motion.div>
       )}
     </AnimatePresence>

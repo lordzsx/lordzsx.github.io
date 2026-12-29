@@ -1,10 +1,14 @@
 import { useSyncExternalStore } from 'react';
+import { currentAccountId } from './accountScope';
 import { CONTINUE_EVENT, getContinue } from './continueStore';
 
 // One parsed copy for a whole page of cards; every card would otherwise parse
 // the saved list again.
 let index = null;
+let owner = null;
 const read = () => {
+  const uid = currentAccountId();
+  if (uid !== owner) { owner = uid; index = null; }
   if (!index) index = new Map(getContinue().map((entry) => [entry.key, entry]));
   return index;
 };

@@ -472,7 +472,9 @@ async function searchAnyTitle(source, candidates, signal = null) {
 // hold back every other source: each source gets this long to contribute a
 // group, after which it's treated as unavailable for this pass — the other
 // sources' groups (already in or on the way in via onGroup) are unaffected.
-const SOURCE_BUDGET_MS = 9000;
+// Results stream in through onGroup, so a slow source (direct, then proxies)
+// can be given time without holding back the fast ones.
+const SOURCE_BUDGET_MS = 30000;
 
 export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup, signal = null } = {}) {
   const ordered = orderSourcesByScore(sources, { preferLang: 'ar' });
@@ -507,6 +509,18 @@ export async function findSourceChapters({ sources = [], title, titles = [], kin
   return groups
     .filter(Boolean)
     .sort((a, b) => (a.source.priority || 99) - (b.source.priority || 99));
+}
+
+function firstResult(promises) {
+  const list = promises.filter(Boolean);
+  return new Promise((resolve) => {
+    let pending = list.length;
+    if (!pending) resolve(null);
+    list.forEach((promise) => promise.then((value) => {
+      pending -= 1;
+      if (value || !pending) resolve(value || null);
+    }));
+  });
 }
 
 /**
@@ -633,12 +647,10 @@ export async function resolveAutoSource({ sources = [], title, titles = [], kind
     ]);
     if (result) return result;
   }
-  const fallbackResult = fallback.length ? await searchBatch(fallback) : null;
-  if (fallbackResult) return fallbackResult;
-  if (preferredPromise) {
-    const late = await preferredPromise.catch(() => null);
-    if (late) return late;
-  }
+  // Whichever batch finds a playable result first wins, so a finished
+  // preferred source is never left waiting on slow fallback sources.
+  const late = await firstResult([preferredPromise, fallback.length ? searchBatch(fallback) : null]);
+  if (late) return late;
 
   // Last line of defence: never leave the viewer on a dead error screen when
   // the source's own search page is known. The exact episode link is used when

@@ -64,6 +64,7 @@ export default function ContinueRow() {
     const refresh = () => { if (alive) setItems(getContinue()); };
     window.addEventListener(CONTINUE_EVENT, refresh);
     window.addEventListener('storage', refresh);
+    refresh();
     hydrateContinueFromCloud().then(refresh).catch(refresh);
     return () => {
       alive = false;

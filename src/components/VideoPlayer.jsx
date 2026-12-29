@@ -16,7 +16,7 @@ import { loadHls } from '../lib/loadHls';
 import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import {
+import { SkipBack,
   ArrowLeft, Settings, Monitor, Play,
   Volume2, VolumeX, Maximize, Minimize,
   X, Sparkles, PictureInPicture2,
@@ -29,6 +29,8 @@ import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { readSubtitle } from '../lib/subtitleText';
+import { useWakeLock } from '../hooks/useWakeLock';
+import { scoped } from '../lib/accountScope';
 import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
@@ -36,7 +38,7 @@ import ErrorDetails from './diagnostics/ErrorDetails';
 import {
   PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CenterPlay, CountdownRing, LevelMeter, PlayPauseIcon, PlayerLoader,
   SeekBar, SeekRipple,
-  CenterTransport, JumpIcon, ZordMark,
+  CenterTransport, ZordMark,
 } from './player/PlayerChrome';
 import { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { reportError } from '../lib/errorMonitor';
@@ -396,14 +398,16 @@ export default function VideoPlayer({
     setHlsSubs([]);
     setAudioTracks([]);
     setSubs([]);
-    setSubDelay(0);
+    let savedDelay = 0;
+    try { savedDelay = Number(localStorage.getItem(scoped(`zord_subdelay_${malId}`))) || 0; } catch { /* ignore */ }
+    setSubDelay(savedDelay);
     setResumePrompt(null);
     if (revokeRef.current) { revokeRef.current(); revokeRef.current = null; }
 
     if (local?.url) {
       for (const s of local.subs || []) {
         if (s.text) addSubText(s.text, s.name || s.label || 'sub', s.lang);
-        else if (s.url) fetch(s.url).then(readSubtitle).then(t => addSubText(t, s.name || s.label || 'sub.vtt', s.lang)).catch(() => {});
+        else if (s.url) fetch(s.url).then(readSubtitle).then(t => addSubText(t, s.name || s.label || 'sub.vtt', s.lang)).catch(() => showSubToast('تعذّر تحميل الترجمة', 'Subtitle failed to load'));
       }
       setVideoUrl({ url: local.url, sourceLabel: t('videoPlayer.localFile') });
       setLoadingVideo(false);
@@ -421,7 +425,7 @@ export default function VideoPlayer({
     // 2) A direct link the user attached to this episode
     const savedSubs = loadSubsCfg(malId, ep);
     setSubDraft({ ar: savedSubs.find(t => t.lang === 'ar')?.url || '', en: savedSubs.find(t => t.lang === 'en')?.url || '' });
-    savedSubs.forEach(t => fetch(t.url).then(readSubtitle).then(txt => addSubText(txt, t.url.split('/').pop() || `${t.lang}.vtt`, t.lang)).catch(() => {}));
+    savedSubs.forEach(t => fetch(t.url).then(readSubtitle).then(txt => addSubText(txt, t.url.split('/').pop() || `${t.lang}.vtt`, t.lang)).catch(() => showSubToast('تعذّر تحميل الترجمة', 'Subtitle failed to load')));
     const savedDirect = pref(directKey(malId, ep), '');
     setDirectUrl(savedDirect);
     if (cached || savedDirect) {
@@ -846,6 +850,13 @@ export default function VideoPlayer({
     if (added) applySub(added.id);
   };
 
+  useWakeLock(playing);
+  // Takes an updater so the keyboard handler never works from a stale value.
+  const changeSubDelay = (update) => setSubDelay((prev) => {
+    const next = update(prev);
+    try { localStorage.setItem(scoped(`zord_subdelay_${malId}`), String(next)); } catch { /* full */ }
+    return next;
+  });
   const cuesNow = currentSub ? activeCues(currentSub.cues, currentTime, subDelay) : [];
   const subPx = SUB_SIZES[subSize] || 22;
   const subtitleLook = useMemo(() => {
@@ -1030,8 +1041,8 @@ export default function VideoPlayer({
         case 'toggleSubs': e.preventDefault(); toggleSubs(); break;
         case 'subSizeUp': e.preventDefault(); cycleSubSize(1); break;
         case 'subSizeDown': e.preventDefault(); cycleSubSize(-1); break;
-        case 'subDelayDown': e.preventDefault(); setSubDelay(d => d - 100); break;
-        case 'subDelayUp': e.preventDefault(); setSubDelay(d => d + 100); break;
+        case 'subDelayDown': e.preventDefault(); changeSubDelay(d => d - 100); break;
+        case 'subDelayUp': e.preventDefault(); changeSubDelay(d => d + 100); break;
         case 'volumeUp': {
           e.preventDefault();
           const v = Math.min(1, (videoRef.current?.volume ?? 1) + 0.05);
@@ -1138,12 +1149,12 @@ export default function VideoPlayer({
       setSeekFx({ side: dx < 0 ? 'left' : 'right', total: seconds, at: Date.now() });
       return;
     }
-    const delta = dy / (g.h * 0.8);
+    const delta = dy / (g.h * 0.6);
     g.changed = true;
     if (g.side === 'left') {
-      const b = Math.max(0.3, Math.min(1.5, g.startBright + delta));
+      const b = Math.max(0.2, Math.min(1, g.startBright + delta));
       setBrightness(b);
-      setGestureHud({ kind: 'brightness', value: (b - 0.3) / 1.2 });
+      setGestureHud({ kind: 'brightness', value: b });
     } else {
       const v = Math.max(0, Math.min(1, g.startVol + delta));
       setVol(v);
@@ -1490,7 +1501,7 @@ export default function VideoPlayer({
         {/* Custom subtitles */}
         {cuesNow.length > 0 && (
           <div className="absolute inset-x-0 z-[6] flex flex-col items-center gap-1 px-4 pointer-events-none"
-            style={{ bottom: `${subOffset + (hudVisible && immersive ? 12 : 0)}%` }}>
+            style={{ bottom: `${subOffset}%` }}>
             {cuesNow.map((c, i) => (
               <span key={`${c.start}-${i}`} dir="auto" className="whitespace-pre-line text-center leading-snug rounded-md px-2 py-0.5 max-w-[92%]"
                 style={{
@@ -1559,7 +1570,7 @@ export default function VideoPlayer({
           onToggle={() => { togglePlay(); touchUi(); }} onBack={() => { seekWithFx(-10); touchUi(); }} onForward={() => { seekWithFx(10); touchUi(); }}
           onNext={!local && canNext ? () => { changeEpisode(nextEp); touchUi(); } : null} />
         {!loadingVideo && !failure && (
-          <ZordMark small={pictureBox.w < 640} quiet={!hudVisible} className={`absolute left-[max(14px,env(safe-area-inset-left))] z-[16] transition-[top] duration-300 ${hudVisible ? 'top-[calc(env(safe-area-inset-top)+58px)]' : 'top-[max(14px,env(safe-area-inset-top))]'}`} />
+          <ZordMark small={pictureBox.w < 640} quiet className="absolute left-[max(14px,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+58px)] z-[16]" />
         )}
 
         {/* Big centre play when paused */}
@@ -1607,8 +1618,6 @@ export default function VideoPlayer({
             <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="h-11 w-11 flex-shrink-0 !bg-primary !text-primary-foreground">
               <PlayPauseIcon playing={playing} size={22} />
             </IconBtn>
-            <IconBtn onTouch={touchUi} onClick={() => seekWithFx(-10)} label={t('videoPlayer.seekBack10')} className="h-10 w-10 flex-shrink-0 !text-primary"><JumpIcon /></IconBtn>
-            <IconBtn onTouch={touchUi} onClick={() => seekWithFx(10)} label={t('videoPlayer.seekFwd10')} className="h-10 w-10 flex-shrink-0 !text-primary"><JumpIcon forward /></IconBtn>
           </>)}
 
           <div className="hidden items-center gap-1.5 min-w-0 sm:flex">
@@ -1626,11 +1635,15 @@ export default function VideoPlayer({
 
           <div className="flex-1" />
 
+          {!local && canPrev && (
+            <IconBtn onTouch={touchUi} onClick={() => changeEpisode(prevEp)} label={t('videoPlayer.previous')} className="h-10 w-10 flex-shrink-0"><SkipBack size={20} className="text-white/85" /></IconBtn>
+          )}
+
           {!local && canNext && (
             <button onClick={(e) => { e.stopPropagation(); changeEpisode(nextEp); touchUi(); }}
               onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
               title={t('videoPlayer.middleClickMini')}
-              className="hidden h-9 items-center gap-1 rounded-lg px-1.5 text-primary hover:bg-white/10 active:scale-95 sm:flex sm:px-2">
+              className="flex h-10 items-center gap-1 rounded-lg px-1.5 text-primary hover:bg-white/10 active:scale-95 sm:px-2">
               <SkipForward size={19} />
               <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.next')}</span>
             </button>
@@ -1989,9 +2002,9 @@ export default function VideoPlayer({
                   <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.subtitleSync', { sign: subDelay > 0 ? '+' : '', ms: subDelay })}</p>
                   <div className="flex items-center gap-1.5" dir="ltr">
                     {[-500, -100, 100, 500].map(d => (
-                      <button key={d} onClick={() => setSubDelay(x => x + d)} className="flex-1 h-8 rounded-lg bg-white/10 text-white/80 text-[11px] font-bold">{d > 0 ? '+' : ''}{d}</button>
+                      <button key={d} onClick={() => changeSubDelay(x => x + d)} className="flex-1 h-10 rounded-lg bg-white/10 text-white/80 text-[12px] font-bold">{d > 0 ? '+' : ''}{d}</button>
                     ))}
-                    <button onClick={() => setSubDelay(0)} className="px-2 h-8 rounded-lg bg-white/10 text-white/60 text-[11px] font-bold">0</button>
+                    <button onClick={() => changeSubDelay(() => 0)} className="px-3 h-10 rounded-lg bg-white/10 text-white/60 text-[11px] font-bold">0</button>
                   </div>
                   <p className="text-white/35 text-[10px] mt-1">{t('videoPlayer.syncHint')}</p>
                 </div>

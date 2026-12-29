@@ -1,3 +1,4 @@
+import { scopedMigrate } from '@/lib/accountScope';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -17,7 +18,7 @@ const RECENT_KEY = 'zord_recent_searches';
 
 function readRecent() {
   try {
-    const value = JSON.parse(localStorage.getItem(RECENT_KEY) || '[]');
+    const value = JSON.parse(localStorage.getItem(scopedMigrate(RECENT_KEY)) || '[]');
     return Array.isArray(value) ? value.filter((item) => typeof item === 'string').slice(0, 5) : [];
   } catch { return []; }
 }
@@ -27,7 +28,7 @@ function rememberSearch(query) {
   if (!value) return;
   try {
     const next = [value, ...readRecent().filter((item) => item !== value)].slice(0, 5);
-    localStorage.setItem(RECENT_KEY, JSON.stringify(next));
+    localStorage.setItem(scopedMigrate(RECENT_KEY), JSON.stringify(next));
   } catch { /* storage full */ }
 }
 
@@ -220,7 +221,7 @@ export default function SearchPopover({ open, onClose }) {
                         <p className="flex items-center gap-1.5 text-[9.5px] font-black uppercase tracking-[0.12em] text-white/35">
                           <Clock3 size={11} /> {lang === 'en' ? 'Recent' : 'بحث سابق'}
                         </p>
-                        <button type="button" onClick={() => { try { localStorage.removeItem(RECENT_KEY); } catch { /* ignore */ } setRecent([]); }}
+                        <button type="button" onClick={() => { try { localStorage.removeItem(scopedMigrate(RECENT_KEY)); } catch { /* ignore */ } setRecent([]); }}
                           className="text-[9.5px] font-bold text-white/30 hover:text-white/60">
                           {lang === 'en' ? 'Clear' : 'مسح'}
                         </button>

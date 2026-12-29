@@ -1,3 +1,4 @@
+import { scopedMigrate } from '@/lib/accountScope';
 import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
@@ -1034,7 +1035,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     let savedPage = 0;
     let savedRatio = 0;
     try {
-      const r = JSON.parse(localStorage.getItem('zord_reader_resume') || 'null');
+      const r = JSON.parse(localStorage.getItem(scopedMigrate('zord_reader_resume')) || 'null');
       if (r && String(r.id) === String(id) && String(r.num) === String(chapter.num)) {
         savedPage = r.page || 0;
         savedRatio = r.ratio || 0;
@@ -1103,7 +1104,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     readerRevokeRef.current = null;
     if (!readerFinishedRef.current) purgeWork('manga', id);
     setReaderOpen(false); setReaderPages([]); setReaderError(null);
-    try { localStorage.removeItem('zord_reader_resume'); } catch { /* ignore */ }
+    try { localStorage.removeItem(scopedMigrate('zord_reader_resume')); } catch { /* ignore */ }
     if (immersive) navigate(detailPath, { replace: true });
   }, [id, immersive, detailPath, navigate]);
 
@@ -1113,7 +1114,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   useEffect(() => {
     if (resumedRef.current || readerOpen || !readingList.length || type !== 'manga') return;
     try {
-      const r = JSON.parse(localStorage.getItem('zord_reader_resume') || 'null');
+      const r = JSON.parse(localStorage.getItem(scopedMigrate('zord_reader_resume')) || 'null');
       if (!r || String(r.id) !== String(id) || Date.now() - r.t > 30 * 60 * 1000) return;
       const i = readingList.findIndex(c => String(c.num) === String(r.num));
       resumedRef.current = true;
@@ -2001,7 +2002,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             setCurrentChapterIdx(i);
             if (prev?.chapter != null) setMark('manga', id, prev.chapter, true);
             if (next) {
-              try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
+              try { localStorage.setItem(scopedMigrate('zord_reader_resume'), JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
               saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
                 unit: 'chapter', number: next.chapter, chapterId: next.id, lang: next.lang, page: 0, pages: 1, chaptersTotal: readingList.length || undefined });
             }
@@ -2019,7 +2020,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             readerPosRef.current = { page: pg, total, ratio };
             if (!currentChapter) return;
             if ((readerActive ?? currentChapterIdx) !== currentChapterIdx) return;
-            try { localStorage.setItem('zord_reader_resume', JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, ratio, t: Date.now() })); } catch { /* full */ }
+            try { localStorage.setItem(scopedMigrate('zord_reader_resume'), JSON.stringify({ id: String(id), num: currentChapter.num, page: pg, ratio, t: Date.now() })); } catch { /* full */ }
             saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),
               unit: 'chapter', number: currentChapter.chapter, chapterId: currentChapter.id, lang: currentChapter.lang, page: pg, ratio, pages: total, chaptersTotal: readingList.length || undefined });
           }}

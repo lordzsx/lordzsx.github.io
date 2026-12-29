@@ -3,7 +3,7 @@
 // sees the same works, in the same order, on every device.
 import { base44 } from '../api/base44Client';
 import { isBlockedStorageItem } from './contentFilter';
-import { getCurrentUserId } from './userStore';
+import { currentAccountId } from './accountScope';
 
 const LEGACY_KEY = 'zord_continue';
 const PREF_KEY = 'continue_v1';
@@ -46,7 +46,7 @@ function mergeLists(...lists) {
 }
 
 export function getContinue() {
-  return mergeLists(readList(keyFor(getCurrentUserId())));
+  return mergeLists(readList(keyFor(currentAccountId())));
 }
 
 function writeCloud(uid, list) {
@@ -57,10 +57,10 @@ function writeCloud(uid, list) {
     // The account may have been switched (instant account-switch feature)
     // while this write was debouncing — never let one account's list land
     // in another account's cloud row.
-    if (getCurrentUserId() !== uid) return;
+    if (currentAccountId() !== uid) return;
     try {
       const existing = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
-      if (getCurrentUserId() !== uid) return;
+      if (currentAccountId() !== uid) return;
       const value = JSON.stringify(list.slice(0, MAX));
       if (existing.length > 0) await base44.entities.UserPreferences.update(existing[0].id, { value });
       else await base44.entities.UserPreferences.create({ key: PREF_KEY, value });
@@ -70,7 +70,7 @@ function writeCloud(uid, list) {
 }
 
 export async function hydrateContinueFromCloud() {
-  const uid = getCurrentUserId();
+  const uid = currentAccountId();
   if (!uid) return getContinue();
   const local = getContinue();
   const legacy = readList(LEGACY_KEY);
@@ -78,8 +78,11 @@ export async function hydrateContinueFromCloud() {
     const prefs = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
     const raw = prefs?.[0]?.value;
     const cloud = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : [];
+    // The account may have changed while the request was in flight.
+    if (currentAccountId() !== uid) return getContinue();
     const merged = mergeLists(local, legacy, Array.isArray(cloud) ? cloud : []);
     writeList(keyFor(uid), merged);
+    try { localStorage.removeItem(LEGACY_KEY); } catch { /* ignore */ }
     hydratedFor = uid;
     window.dispatchEvent(new Event(EVENT));
     if (JSON.stringify(merged) !== JSON.stringify(cloud)) writeCloud(uid, merged);
@@ -102,7 +105,7 @@ export function ensureContinue(entry) {
 
 export function saveContinue(entry) {
   if (!entry?.type || !entry?.malId || isBlockedStorageItem(entry)) return;
-  const uid = getCurrentUserId();
+  const uid = currentAccountId();
   const key = `${entry.type}:${entry.malId}`;
   const list = mergeLists(getContinue().filter(e => e.key !== key), [{ ...entry, key, at: Date.now() }]);
   writeList(keyFor(uid), list);
@@ -111,7 +114,7 @@ export function saveContinue(entry) {
 }
 
 export function removeContinue(key) {
-  const uid = getCurrentUserId();
+  const uid = currentAccountId();
   const list = getContinue().filter(e => e.key !== key);
   writeList(keyFor(uid), list);
   if (!uid || hydratedFor === uid) writeCloud(uid, list);

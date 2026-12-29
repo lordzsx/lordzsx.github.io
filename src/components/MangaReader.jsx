@@ -13,6 +13,7 @@
  * auto-scroll, fullscreen, chapter list with search, end-of-chapter card.
  * MangaDex + translation-team credit stays visible at the end of each chapter.
  */
+import { useWakeLock } from '../hooks/useWakeLock';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue } from 'framer-motion';
@@ -330,6 +331,7 @@ export default function MangaReader({
   const [bg, setBgState] = useState(() => pref('zord_manga_bg', '#000000'));
   const [scrollSpeed, setScrollSpeedState] = useState(() => Number(pref('zord_reader_autospeed', '80')));
   const [page, setPage] = useState(0);
+  useWakeLock(true);
   const [atEnd, setAtEnd] = useState(false);       // paged: showing the end-of-chapter card
   const [ui, setUi] = useState(true);
   const [panel, setPanel] = useState(null);        // null | 'settings' | 'chapters' | 'help'

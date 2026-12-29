@@ -124,6 +124,7 @@ export const AuthProvider = ({ children }) => {
         setUser(null);
         setIsAuthenticated(false);
         setCurrentUserEmail(null);
+        initUserStore(null, null);
         setAuthError({ type: 'auth_required', message: 'Authentication required' });
       }
     } finally {
