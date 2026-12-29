@@ -29,6 +29,7 @@ import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { readSubtitle } from '../lib/subtitleText';
+import { parseSkipTimes, hasBonusScene } from '../lib/skipSegments';
 import { useWakeLock } from '../hooks/useWakeLock';
 import { scoped } from '../lib/accountScope';
 import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
@@ -1321,9 +1322,23 @@ export default function VideoPlayer({
     return 0;
   })();
 
-  // Skip buttons: intro during the first 3 minutes, outro during the last 2.5
-  const showSkipIntro = skipIntroOn && duration > 300 && currentTime > 3 && currentTime < 180;
-  const showSkipOutro = skipOutroOn && duration > 300 && currentTime > duration - 150 && currentTime < duration - 3;
+  // Real AniSkip ranges when known; otherwise the first 3 / last 2.5 minutes.
+  const [segments, setSegments] = useState({ op: null, ed: null });
+  useEffect(() => {
+    setSegments({ op: null, ed: null });
+    if (local || !Number(malId)) return undefined;
+    const ctl = new AbortController();
+    fetch(`https://api.aniskip.com/v2/skip-times/${Number(malId)}/${episode}?types[]=op&types[]=ed&episodeLength=0`, { signal: ctl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => setSegments(parseSkipTimes(data)))
+      .catch(() => {});
+    return () => ctl.abort();
+  }, [local, malId, episode]);
+  const { op, ed } = segments;
+  const inRange = (r) => currentTime >= r.start && currentTime < r.end - 1;
+  const showSkipIntro = skipIntroOn && (op ? inRange(op) : duration > 300 && currentTime > 3 && currentTime < 180);
+  const showSkipOutro = skipOutroOn && (ed ? inRange(ed) : duration > 300 && currentTime > duration - 150 && currentTime < duration - 3);
+  const bonus = hasBonusScene(ed, duration);
 
   const epTitle = episodeList[Math.floor(episode) - 1]?.title || '';
   const qualityLabel = quality === 'auto'
@@ -1580,13 +1595,15 @@ export default function VideoPlayer({
         {(showSkipIntro || showSkipOutro) && !failure && autoNextCountdown === null && (
           <button onClick={(e) => {
             e.stopPropagation();
-            if (showSkipOutro) { const v = videoRef.current; if (v) v.currentTime = Math.max(0, v.duration - 0.5); }
+            const v = videoRef.current;
+            if (showSkipOutro) { if (v) v.currentTime = bonus ? ed.end : Math.max(0, v.duration - 0.5); }
+            else if (op && v) v.currentTime = op.end;
             else seek(skipAmount);
             touchUi();
           }}
             className="absolute right-4 z-20 flex items-center gap-2 h-11 px-4 rounded-xl bg-white text-black text-[13px] font-black shadow-xl transition-transform duration-300 animate-in fade-in slide-in-from-right-6 hover:scale-[1.03] active:scale-95 motion-reduce:animate-none"
             style={{ bottom: immersive ? '94px' : '16%' }} dir={dir}>
-            <SkipForward size={15} /> {showSkipOutro ? t('videoPlayer.skipEnding') : t('videoPlayer.skipOpening')}
+            <SkipForward size={15} /> {showSkipOutro ? (bonus ? (lang === 'en' ? 'Jump to bonus scene' : 'إلى المشهد الإضافي') : t('videoPlayer.skipEnding')) : t('videoPlayer.skipOpening')}
           </button>
         )}
 
@@ -1793,7 +1810,7 @@ export default function VideoPlayer({
             <button type="button" aria-label={t('videoPlayer.close')} className="absolute inset-0" onClick={() => setPanel(null)} />
             <motion.div initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-[#121214] shadow-2xl">
+              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
               <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
                 <div className="min-w-0">
                   <p className="text-sm font-black text-white">{t('videoPlayer.episodesList')}</p>
@@ -1836,7 +1853,7 @@ export default function VideoPlayer({
         {panel === 'settings' && (
           <motion.div initial={{ opacity: 0, x: 48 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 48 }}
             transition={PANEL_SPRING}
-            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-[#121214] px-4 py-4 sm:p-5`} dir={dir}
+            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-black px-4 py-4 sm:p-5`} dir={dir}
             onClick={e => e.stopPropagation()}>
             <div className="mb-4 flex items-center justify-between gap-3">
               <div className="flex min-w-0 items-center gap-2.5">

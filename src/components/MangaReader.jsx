@@ -249,7 +249,7 @@ const Slider = ({ label, icon, value, onChange, ...range }) => (
 );
 
 // Surface of the top bar and the dock
-const surface = 'bg-[#121214]/95 text-white backdrop-blur-md';
+const surface = 'bg-black/95 text-white backdrop-blur-md';
 
 function ToolBtn({ icon: Icon, label, onClick, active, caption = '' }) {
   return (

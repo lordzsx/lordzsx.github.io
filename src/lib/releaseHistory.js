@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.7',
+    date: '2026-12-29',
+    summary: { ar: 'تخطي أدق ولوحات سوداء', en: 'More accurate skipping and black panels' },
+    features: { ar: ['تنبيه المشهد بعد النهاية عند توفر التوقيت'], en: ['Jump to a bonus scene when timing data exists'] },
+    improvements: { ar: ['لوحات المشغّل والقارئ بلون أسود'], en: ['Black player and reader panels'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.58.6',
     date: '2026-12-29',
     summary: { ar: 'تنقل أسرع بين الحلقات', en: 'Quicker episode navigation' },
