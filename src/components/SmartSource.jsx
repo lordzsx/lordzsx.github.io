@@ -1872,7 +1872,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                     ['play', lang === 'ar' ? 'التشغيل' : 'Playback'],
                     ['subs', lang === 'ar' ? 'الترجمة' : 'Subtitles'],
                     ['display', lang === 'ar' ? 'العرض' : 'Display'],
-                    ['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts'],
+                    ...(isTouch() ? [] : [['shortcuts', lang === 'ar' ? 'الاختصارات' : 'Shortcuts']]),
                   ].map(([id, label]) => (
                     <button key={id} type="button" onClick={() => setSettingsTab(id)}
                       aria-pressed={settingsTab === id}
@@ -1915,7 +1915,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                           </SettingsChip>
                         ))}
                       </SettingsSection>
-                      <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت (0% – 200%)' : 'Volume (0% – 200%)'}>
+                      <SettingsSection icon={Volume2} label={lang === 'ar' ? 'الصوت' : 'Volume'}>
                         <div className="w-full">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(volume * 100)}%</span>
@@ -1935,9 +1935,6 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                           label={lang === 'ar' ? 'تشغيل الحلقة التالية تلقائيًا' : 'Auto-play next episode'} />
                       </div>
                       <div className="flex flex-wrap gap-1.5">
-                        <SettingsChip onClick={() => setPanel('episodes')}>
-                          <List size={12} className="me-1 inline" /> {t('videoPlayer.episodesList')}
-                        </SettingsChip>
                         <SettingsChip onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
                           <Lock size={12} className="me-1 inline" /> {t('videoPlayer.lockScreen')}
                         </SettingsChip>
@@ -2067,7 +2064,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                           </SettingsChip>
                         ))}
                       </SettingsSection>
-                      <SettingsSection icon={Sun} label={lang === 'ar' ? 'الإضاءة (10% – 200%)' : 'Brightness (10% – 200%)'}>
+                      <SettingsSection icon={Sun} label={lang === 'ar' ? 'السطوع' : 'Brightness'}>
                         <div className="w-full">
                           <div className="flex items-center justify-between gap-2">
                             <span className="text-[12px] font-bold tabular-nums text-white/75" dir="ltr">{Math.round(brightness * 100)}%</span>
@@ -2080,12 +2077,14 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                             className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                         </div>
                       </SettingsSection>
+                      {!isTouch() && (
                       <div className="border-b border-white/[0.08] pb-3 last:border-0">
                         <SettingsToggle checked={theater} onChange={setTheater}
                           label={lang === 'ar' ? 'وضع السينما' : 'Theater mode'} />
                         <SettingsToggle checked={ambient} onChange={setAmbient}
                           label={lang === 'ar' ? 'الإضاءة المحيطية' : 'Ambient mode'} />
                       </div>
+                      )}
                     </div>
                   )}
 
@@ -2377,6 +2376,8 @@ function sourcePlayerMedia(media, source) {
   }
   return { kind: 'external', url: pageUrl, pageUrl };
 }
+
+const isTouch = () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 
 export default function SmartSource({ open, source, sources = [], auto = false, target, chapterUrl = '', chapters: initialChapters = [], kind = 'manga', title = '', titles = [], preferLang = 'ar', malId = '', imageUrl = '', episodeDuration = 0, episodeTotal = 0, episodeAired = 0, episodeTitlesMap = {}, episodeLabelsMap = {}, episodeAvailability = null, posterUrl = '', officialLinks = [], onEpisodeNavigate = null, onClose, onComplete, onLangChange, embedded = false }) {
   const { t } = useLang();

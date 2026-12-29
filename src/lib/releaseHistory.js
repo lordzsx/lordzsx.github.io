@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.62.0',
+    date: '2026-12-29',
+    summary: { ar: 'إعدادات أبسط للمشغّل والقارئ', en: 'Simpler player and reader settings' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['إزالة خيارات مكررة أو خاصة بالحاسوب'], en: ['Removed duplicate and desktop-only options on phones'] },
+    fixes: { ar: ['تصحيح نطاق الصوت والسطوع'], en: ['Volume and brightness labels no longer say 200%'] },
+  },
+  {
     version: '2.61.0',
     date: '2026-12-29',
     summary: { ar: 'الصوت على اليمين وشريط صفحات جانبي', en: 'Volume on the right, page slider on the left' },

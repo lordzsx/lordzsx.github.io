@@ -36,7 +36,7 @@ import Sheet, { fromScreenEdge, useBox } from './player/Sheet';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, Check,
-  List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ArrowUp, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
+  List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
 } from 'lucide-react';
 
 const ACCENT = PLAYER_ACCENT;
@@ -1040,7 +1040,6 @@ export default function MangaReader({
   const toolList = [
     chapters?.length ? { icon: List, label: t('mangaReader.chaptersList'), caption: t('mangaReader.chapters'), onClick: toggleChapters, active: panel === 'chapters' } : null,
     pages.length ? { icon: auto ? Pause : Play, label: t('mangaReader.autoScroll'), caption: t('mangaReader.autoShort'), onClick: () => setAuto(v => !v), active: auto } : null,
-    pages.length ? { icon: ArrowUp, label: t('mangaReader.backToTop'), caption: t('mangaReader.topShort'), onClick: toTop } : null,
     pages.length ? { icon: PictureInPicture2, label: t('miniScreen.openReader'), caption: t('mangaReader.miniShort'), onClick: openMini } : null,
     { icon: isFull ? Minimize2 : Maximize2, label: t('mangaReader.fullscreen'), caption: t('mangaReader.fullShort'), onClick: toggleFull },
   ].filter(Boolean);
