@@ -1804,7 +1804,7 @@ export default function VideoPlayer({
                   <X size={15} />
                 </button>
               </div>
-              <div className="grid max-h-[calc(80vh-72px)] grid-cols-5 gap-1.5 overflow-y-auto p-3 sm:grid-cols-8 md:grid-cols-10">
+              <div className="grid max-h-[calc(80vh-132px)] grid-cols-5 gap-1.5 overflow-y-auto p-3 sm:grid-cols-8 md:grid-cols-10">
                 {Array.from({ length: Math.max(1, epCount) }, (_, i) => i + 1).map((n) => {
                   const active = Number(n) === Number(episode);
                   const title = episodeList[n - 1]?.title || '';
@@ -1818,6 +1818,14 @@ export default function VideoPlayer({
                   );
                 })}
               </div>
+              {!local && (
+                <div className="flex gap-2 border-t border-white/10 p-3">
+                  {[[prevEp, lang === 'en' ? 'Previous episode' : 'الحلقة السابقة'], [nextEp, lang === 'en' ? 'Next episode' : 'الحلقة التالية']].map(([n, label]) => (
+                    <button key={label} type="button" disabled={n == null} onClick={() => { changeEpisode(n); setPanel(null); }}
+                      className="h-10 flex-1 rounded-lg border border-white/10 bg-white/[0.05] text-[11.5px] font-black text-white disabled:opacity-30">{label}</button>
+                  ))}
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

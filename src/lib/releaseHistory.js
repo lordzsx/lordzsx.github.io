@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.6',
+    date: '2026-12-29',
+    summary: { ar: 'تنقل أسرع بين الحلقات', en: 'Quicker episode navigation' },
+    features: { ar: ['السابقة والتالية داخل قائمة الحلقات'], en: ['Previous and next buttons in the episode list'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.58.5',
     date: '2026-12-29',
     summary: { ar: 'لا تحديث أثناء الاستخدام وتجميع المواسم', en: 'No refresh on return, better season grouping' },
