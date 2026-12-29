@@ -109,7 +109,7 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
   align-items: center;
   gap: 4px;
   height: 20px;
-  max-width: 72%;
+  max-width: 92%;
   background: rgb(8 8 10 / .82);
   color: #fff;
   font-size: 10px;
@@ -119,7 +119,7 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 }
 .vol-tab { inset-inline-start: 0; padding-inline: 10px 12px; }
 .vol-corner { inset-inline-end: 0; padding-inline: 12px 8px; }
-.vol-tab > span, .vol-corner > span { overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
+.vol-tab > span, .vol-corner > span { unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
 [dir="rtl"] .vol-tab, [dir="ltr"] .vol-corner { clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%); }
 [dir="ltr"] .vol-tab, [dir="rtl"] .vol-corner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
 .vol[data-tone] .vol-tab { background: var(--obi); }

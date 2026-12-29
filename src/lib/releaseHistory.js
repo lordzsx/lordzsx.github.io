@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.4',
+    date: '2026-12-29',
+    summary: { ar: 'ترتيب المواسم وثبات خلفية AMOLED', en: 'Season order and a steady AMOLED background' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['الموسم الأول يظهر أولاً', 'الخلفية محفوظة على الجهاز', 'نصوص البطاقات بالإنجليزية'],
+      en: ['Season 1 appears first', 'The background is kept on this device', 'English card labels read correctly'],
+    },
+  },
+  {
     version: '2.58.3',
     date: '2026-12-29',
     summary: { ar: 'أسود AMOLED وترتيب المواسم', en: 'AMOLED black and season order' },

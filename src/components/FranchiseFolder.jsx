@@ -1,3 +1,4 @@
+import { partOrder } from '@/lib/partOrder';
 import { sheetTransition } from '@/lib/motion';
 import { memo, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
@@ -77,28 +78,6 @@ function releaseMs(p) {
   const d = new Date(p?.releaseDate || p?.airedFrom || p?.publishedFrom || 0).getTime();
   return isNaN(d) ? 0 : d;
 }
-function seasonNum(t) {
-  const m = String(t || '').match(/(?:season|part|cour|موسم|جزء)\s*(\d+)/i);
-  return m ? parseInt(m[1], 10) : 0;
-}
-// Official release date, then season/part number, then AniList's timeline,
-// then the order the user added the work.
-function partOrder(a, b) {
-  // Release order first; a part with no date yet (announced) goes last.
-  const ra = releaseMs(a), rb = releaseMs(b);
-  if (ra && rb && ra !== rb) return ra - rb;
-  if (Boolean(ra) !== Boolean(rb)) return ra ? -1 : 1;
-  const sa = seasonNum(a.title), sb = seasonNum(b.title);
-  if (sa !== sb) return sa - sb;
-  const ta = Number(a.timelineIndex);
-  const tb = Number(b.timelineIndex);
-  if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
-  if (Number.isFinite(ta) && !Number.isFinite(tb)) return -1;
-  if (!Number.isFinite(ta) && Number.isFinite(tb)) return 1;
-  if (ra !== rb) return ra - rb;
-  return ts(a) - ts(b);
-}
-
 /**
  * One library cell: a folder holding every part of a franchise.
  * The newest part is the folder cover; tapping opens the full parts list
@@ -178,7 +157,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
             title={cover.title}
             tone={accentColor}
             tab={pick.selecting ? null : (lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || seriesStatusLabel(seriesStatus, t)}
-            main={<span className="inline-flex items-center gap-1"><Layers size={11} /> {t('franchiseFolder.partsCountPlain', { n: partsCount })}</span>}
+            main={<span className="inline-flex items-center gap-1"><Layers size={11} /> <bdi>{t('franchiseFolder.partsCountPlain', { n: partsCount })}</bdi></span>}
           >
             {pick.selecting ? (
               <span className="vol-check" data-on={pick.state !== 'none' ? '' : undefined}>

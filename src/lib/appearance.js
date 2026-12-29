@@ -7,6 +7,7 @@ import { getPref, setPref, PREFS_EVENT } from './prefs';
 import { accentFromHex, logoTintMatrix, normalizeHex, rgbToHex } from './color';
 
 const KEY = 'appearance';
+const DEVICE_BG = 'zord_boot_bg';
 const EVENT = 'zord_appearance';
 
 // label is the Arabic fallback (used wherever no t() is available, e.g. the
@@ -86,7 +87,9 @@ export function getAppearance() {
   if (!saved.background) {
     try { const t = localStorage.getItem('zord_theme'); if (t === 'dim') saved.background = 'dim'; } catch { /* ignore */ }
   }
-  return { ...DEFAULTS, ...saved };
+  const merged = { ...DEFAULTS, ...saved };
+  try { merged.background = localStorage.getItem(DEVICE_BG) || merged.background; } catch { /* ignore */ }
+  return merged;
 }
 
 /** The accent as chosen: the preset's colour or the free one. */
@@ -150,6 +153,7 @@ export function applyAppearance(a = getAppearance()) {
 
 export function setAppearance(patch) {
   const next = { ...getAppearance(), ...patch };
+  try { if (patch.background) localStorage.setItem(DEVICE_BG, patch.background); } catch { /* ignore */ }
   setPref(KEY, next);
   try { localStorage.setItem('zord_theme', next.background === 'dim' ? 'dim' : 'dark'); } catch { /* ignore */ }
   applyAppearance(next);
@@ -167,6 +171,7 @@ export function setCustomAccent(value) {
 }
 
 export function resetAppearance() {
+  try { localStorage.removeItem(DEVICE_BG); } catch { /* ignore */ }
   setPref(KEY, { ...DEFAULTS });
   try { localStorage.setItem('zord_theme', 'dark'); } catch { /* ignore */ }
   applyAppearance({ ...DEFAULTS });
