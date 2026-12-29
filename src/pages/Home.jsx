@@ -1,3 +1,4 @@
+import NewForYou from '@/components/NewForYou';
 import { useState, useEffect } from 'react';
 import { Play } from 'lucide-react';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
@@ -63,6 +64,7 @@ export default function Home() {
       <FeaturedShelf items={heroItems} />
 
       <div className="page-x relative z-10 pt-4">
+        <NewForYou />
         <ContinueRow />
         <div className="mt-1">
           <DiscoverSection mode="trending" title={t('home.section.trendingNow')}   type="anime" />

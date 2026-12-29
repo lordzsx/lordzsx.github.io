@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.64.0',
+    date: '2026-12-29',
+    summary: { ar: 'صف «جديد لك»', en: 'A “New for you” row' },
+    features: { ar: ['الجديد في الأعمال التي تتابعها على الصفحة الرئيسية'], en: ['New releases for titles in progress, on the home page'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.63.0',
     date: '2026-12-29',
     summary: { ar: 'مؤقّت النوم وأدوات جديدة للقارئ', en: 'Sleep timer and new reader tools' },
