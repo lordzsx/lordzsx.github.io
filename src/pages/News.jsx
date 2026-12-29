@@ -304,7 +304,12 @@ export default function News() {
   const articles = useMemo(() => {
     const all = visibleArticles.slice().sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
     const needle = q.trim().toLowerCase();
+    const seen = new Set();
     return all.filter((a) => {
+      // The same story published twice shows once (newest first).
+      const id = String(a.headline || '').replace(/[^\p{L}\p{N}]+/gu, '').toLowerCase();
+      if (id && seen.has(id)) return false;
+      seen.add(id);
       if (cat !== 'الكل' && a.category !== cat) return false;
       if (!needle) return true;
       return `${a.headline} ${a.summary} ${a.headline_en || ''} ${a.summary_en || ''} ${a.source_name}`.toLowerCase().includes(needle);

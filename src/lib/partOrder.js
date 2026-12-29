@@ -43,3 +43,6 @@ export function mergeSeasonGroups(groups) {
   }
   return merged;
 }
+
+// Separate series that source relations wrongly link into one franchise.
+export const seriesFamily = (title) => (/kaguya|かぐや/i.test(String(title || '')) ? '|kaguya' : '');

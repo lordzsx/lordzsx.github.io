@@ -76,9 +76,17 @@ export default function ForceUpdate() {
       } catch { /* offline — try later */ }
     };
     const first = setTimeout(check, 1000);
+    // Also after a long absence; a quick app switch never reloads.
+    let hiddenAt = 0;
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+      else if (hiddenAt && Date.now() - hiddenAt > 10 * 60 * 1000) check();
+    };
+    document.addEventListener('visibilitychange', onVisibility);
     return () => {
       mounted = false;
       clearTimeout(first);
+      document.removeEventListener('visibilitychange', onVisibility);
     };
   }, []);
 

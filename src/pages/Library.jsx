@@ -1,4 +1,4 @@
-import { mergeSeasonGroups } from '@/lib/partOrder';
+import { mergeSeasonGroups, seriesFamily } from '@/lib/partOrder';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
@@ -98,7 +98,7 @@ const typeRank = (t) => TYPE_RANK[(t || '').trim()] ?? 50;
 function groupByFranchise(items) {
   const groups = {};
   items.forEach(item => {
-    const key = item.franchiseId ? `fr|${item.franchiseId}` : `${item.section || 'anime'}|${normalizeTitle(item.title)}`;
+    const key = item.franchiseId ? `fr|${item.franchiseId}${seriesFamily(item.title)}` : `${item.section || 'anime'}|${normalizeTitle(item.title)}`;
     if (!groups[key]) groups[key] = [];
     groups[key].push(item);
   });

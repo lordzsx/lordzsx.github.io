@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.10',
+    date: '2026-12-29',
+    summary: { ar: 'تحديث تلقائي وفصل السلاسل', en: 'Automatic updates and separate series' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['تطبيق التحديث تلقائياً بعد غياب طويل'], en: ['Updates apply by themselves after a long absence'] },
+    fixes: {
+      ar: ['فصل كاغويا عن أوشي نو كو', 'إخفاء الأخبار المكررة'],
+      en: ['Kaguya-sama no longer sits in the Oshi no Ko card', 'Repeated news stories are shown once'],
+    },
+  },
+  {
     version: '2.58.9',
     date: '2026-12-29',
     summary: { ar: 'دخول سلس للبطاقات', en: 'Cards glide in' },

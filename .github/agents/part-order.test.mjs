@@ -17,3 +17,8 @@ test('a season without a franchise id joins its series', async () => {
   const out = mergeSeasonGroups([[{ title: 'Black Clover Final Season' }], [{ title: 'Black Clover 2nd Season' }], [{ title: 'Black Summoner' }]]);
   assert.deepEqual(out.map((g) => g.length), [2, 1]);
 });
+
+test('Kaguya-sama never shares a series card with Oshi no Ko', async () => {
+  const { seriesFamily } = await import('../../src/lib/partOrder.js');
+  assert.notEqual(seriesFamily('Kaguya-sama: Love is War'), seriesFamily('[Oshi no Ko]'));
+});

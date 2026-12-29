@@ -1,3 +1,4 @@
+import { seriesFamily } from '@/lib/partOrder';
 import { useState, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
@@ -47,7 +48,7 @@ function groupByFranchise(items) {
   const groups = {};
   const order = [];
   items.forEach(item => {
-    const key = item.franchiseId ? `fr|${item.franchiseId}` : normalizeTitle(item.title || '');
+    const key = item.franchiseId ? `fr|${item.franchiseId}${seriesFamily(item.title)}` : normalizeTitle(item.title || '');
     if (!groups[key]) { groups[key] = []; order.push(key); }
     groups[key].push(item);
   });
