@@ -1,3 +1,5 @@
+import { scoped } from '@/lib/accountScope';
+import { Bookmark } from 'lucide-react';
 /**
  * MangaReader — full-screen chapter reader. One bar on top (close, work and
  * chapter, translation, settings) and one dock at the bottom (previous chapter,
@@ -325,6 +327,21 @@ export default function MangaReader({
   const [mode, setModeState] = useState(initialMode);                                  // 'rtl' | 'ltr' | 'vertical'
   const [spread, setSpreadState] = useState(() => pref('zord_reader_spread', 'single')); // 'single' | 'double'
   const [fit, setFitState] = useState(() => pref('zord_reader_fit', 'width'));          // 'width' | 'height' | 'original'
+  const [night, setNightState] = useState(() => pref('zord_reader_night', 'false') === 'true');
+  const setNight = (v) => { setNightState(v); setPref('zord_reader_night', String(v)); };
+  const [oneHand, setOneHandState] = useState(() => pref('zord_reader_onehand', 'false') === 'true');
+  const setOneHand = (v) => { setOneHandState(v); setPref('zord_reader_onehand', String(v)); };
+  // Saved pages, per account, work and chapter.
+  const markKey = scoped(`zord_bm_${workTitle || ''}_${currentChapter ?? ''}`);
+  const [marksVersion, setMarksVersion] = useState(0);
+  const marks = useMemo(() => {
+    try { return JSON.parse(localStorage.getItem(markKey) || '[]'); } catch { return []; }
+  }, [markKey, marksVersion]);
+  const toggleMark = () => {
+    const next = marks.includes(page) ? marks.filter((n) => n !== page) : [...marks, page];
+    try { localStorage.setItem(markKey, JSON.stringify(next)); } catch { /* storage full */ }
+    setMarksVersion((v) => v + 1);
+  };
   const [gap, setGapState] = useState(() => Number(pref('zord_reader_gap', '0')));
   const [bright, setBrightState] = useState(() => Number(pref('zord_reader_brightness', '1')));
   const [warmth, setWarmthState] = useState(() => Number(pref('zord_reader_warmth', '0')));
@@ -873,6 +890,7 @@ export default function MangaReader({
     if (!t || wasPan || Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10 || Date.now() - t.t > 400) return;
     const r = e.currentTarget.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
+    if (oneHand && zoom.s <= 1 && (e.clientY - r.top) / r.height > 0.65) { registerTap(next); return; }
     // Double tap anywhere toggles every HUD control. A single tap keeps the
     // page-turn zones, but is delayed until the double-tap window expires.
     if (zoom.s > 1 || (x > 0.3 && x < 0.7)) { registerTap(); return; }
@@ -889,6 +907,9 @@ export default function MangaReader({
     const t = stripTap.current;
     stripTap.current = null;
     if (!t || Math.abs(e.clientX - t.x) > 10 || Math.abs(e.clientY - t.y) > 10 || Date.now() - t.t > 400) return;
+    const el = e.currentTarget;
+    const box_ = el.getBoundingClientRect();
+    if (oneHand && (e.clientY - box_.top) / box_.height > 0.65) { registerTap(() => el.scrollBy({ top: box_.height * 0.8, behavior: 'smooth' })); return; }
     registerTap();
   };
   const onWheel = (e) => {
@@ -1051,7 +1072,7 @@ export default function MangaReader({
   const stop = (e) => e.stopPropagation();
 
   // A chapter switcher pill and a tool rail on the right, in My Zord black and red.
-  const railTools = [{ icon: X, label: t('mangaReader.close'), onClick: onClose }, ...toolList.map(({ caption: _caption, ...tool }) => tool),
+  const railTools = [{ icon: X, label: t('mangaReader.close'), onClick: onClose }, pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Bookmark page' : 'حفظ الصفحة', onClick: toggleMark, active: marks.includes(page) } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
     canTranslate ? { icon: Languages, label: showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation'), onClick: toggleTrView, active: showTr } : null,
     { icon: Settings, label: t('mangaReader.settings'), onClick: () => setPanel('settings'), active: panel === 'settings' },
   ].filter(Boolean);
@@ -1123,6 +1144,11 @@ export default function MangaReader({
         <div className="relative h-full w-1.5 rounded-full bg-white/20">
           <div className="absolute inset-x-0 top-0 rounded-full bg-primary" style={{ height: `${scrubPct}%` }} />
           <div className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-primary" style={{ top: `calc(${scrubPct}% - 8px)` }} />
+          {marks.map((n) => (
+            <button key={n} type="button" aria-label={`${lang === 'en' ? 'Saved page' : 'صفحة محفوظة'} ${n + 1}`}
+              onPointerDown={stop} onClick={(e) => { e.stopPropagation(); jumpTo(n); }}
+              className="absolute left-3 h-4 w-4 -translate-y-1/2 rounded-sm bg-amber-400" style={{ top: `${(n / (pages.length - 1)) * 100}%` }} />
+          ))}
         </div>
         {scrubPage !== null && (
           <div className="pointer-events-none absolute left-full top-1/2 ml-3 -translate-y-1/2">
@@ -1193,6 +1219,8 @@ export default function MangaReader({
             </Field>
             <Switch label={t('mangaReader.continuousScroll')} hint={t('mangaReader.continuousScrollDesc')} checked={continuous} onChange={setContinuous} />
             <Switch label={t('mangaReader.skipIntroOutroAuto')} checked={skipNon} onChange={setSkipNon} />
+            <Switch label={lang === 'en' ? 'Night filter' : 'فلتر ليلي'} checked={night} onChange={setNight} />
+            <Switch label={lang === 'en' ? 'One-hand mode (tap the bottom to move on)' : 'وضع اليد الواحدة'} checked={oneHand} onChange={setOneHand} />
           </>
         )}
         {setTab === 'look' && (
@@ -1251,6 +1279,7 @@ export default function MangaReader({
 
   const tools = (
     <>
+      {night && <div className="pointer-events-none absolute inset-0 z-[15] mix-blend-multiply" style={{ background: '#ffd2a1' }} />}
       <AnimatePresence>{showTools && topBar}</AnimatePresence>
       <AnimatePresence>{showTools && !loading && !atEnd && notes}</AnimatePresence>
       <AnimatePresence>{showTools && dock}</AnimatePresence>

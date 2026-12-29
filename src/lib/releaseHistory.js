@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.63.0',
+    date: '2026-12-29',
+    summary: { ar: 'مؤقّت النوم وأدوات جديدة للقارئ', en: 'Sleep timer and new reader tools' },
+    features: { ar: ['مؤقّت نوم', 'حفظ الصفحات', 'فلتر ليلي', 'وضع اليد الواحدة'], en: ['Sleep timer', 'Page bookmarks', 'Night filter', 'One-hand mode'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.62.0',
     date: '2026-12-29',
     summary: { ar: 'إعدادات أبسط للمشغّل والقارئ', en: 'Simpler player and reader settings' },

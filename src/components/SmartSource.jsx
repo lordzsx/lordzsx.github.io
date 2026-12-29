@@ -360,6 +360,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const [theater, setTheater] = useState(() => getPref('theater', false) === true);
   const [autoScreenTranslate, setAutoScreenTranslate] = useState(() => getPref('autoScreenTranslate', false) === true);
   const [autoSkip, setAutoSkip] = useState(() => getPref('autoskip', true) !== false);
+  // Sleep timer: minutes, 'episode' (stop when this one ends) or 0 for off.
+  const [sleep, setSleep] = useState(0);
   const [autoNext, setAutoNext] = useState(() => getPref('autoplay', true) !== false);
   const osdTimer = useRef(null);
   const holdTimer = useRef(null);
@@ -535,11 +537,17 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   // 10-second next-episode prompt. Auto advances only when the viewer has the
   // existing Auto setting on; otherwise Play now / Cancel are explicit.
   useEffect(() => {
-    if (!endCard?.next || !autoNext || !onNextEpisode) return undefined;
+    if (!endCard?.next || !autoNext || sleep === 'episode' || !onNextEpisode) return undefined;
     if (endCountdown <= 0) { onNextEpisode(); setEndCard(null); return undefined; }
     const timer = setTimeout(() => setEndCountdown((n) => n - 1), 1000);
     return () => clearTimeout(timer);
-  }, [endCard, endCountdown, autoNext, onNextEpisode]);
+  }, [endCard, endCountdown, autoNext, onNextEpisode, sleep]);
+
+  useEffect(() => {
+    if (typeof sleep !== 'number' || !sleep) return undefined;
+    const timer = setTimeout(() => { ref.current?.pause(); setSleep(0); }, sleep * 60 * 1000);
+    return () => clearTimeout(timer);
+  }, [sleep]);
 
   useEffect(() => {
     const el = ref.current;
@@ -1933,6 +1941,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                           label={lang === 'ar' ? 'تخطي الافتتاحية والنهاية تلقائيًا' : 'Auto-skip intro & outro'} />
                         <SettingsToggle checked={autoNext} onChange={setAutoNext}
                           label={lang === 'ar' ? 'تشغيل الحلقة التالية تلقائيًا' : 'Auto-play next episode'} />
+                        <p className="mb-1.5 mt-2 text-[12px] font-bold text-white/75">{lang === 'ar' ? 'مؤقّت النوم' : 'Sleep timer'}</p>
+                        <div className="flex flex-wrap gap-1.5">
+                          {[[0, lang === 'ar' ? 'إيقاف' : 'Off'], ['episode', lang === 'ar' ? 'بعد هذه الحلقة' : 'After this episode'], [15, '15 min'], [30, '30 min'], [60, '60 min']].map(([value, label]) => (
+                            <button key={label} type="button" onClick={() => setSleep(value)}
+                              className={`h-9 rounded-full px-3 text-[12px] font-bold ${sleep === value ? 'bg-primary text-primary-foreground' : 'bg-white/10 text-white'}`}>{label}</button>
+                          ))}
+                        </div>
                       </div>
                       <div className="flex flex-wrap gap-1.5">
                         <SettingsChip onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
