@@ -261,9 +261,10 @@ async function chaptersFor(source, work, kind, target, onStatus, signal = null) 
       const perPage = source.chaptersPerPage || 20;
       const firstGuess = wantAll ? 2 : Math.max(2, Math.ceil((latest - wanted) / perPage) + 1);
       const lastPage = wantAll
-        ? Math.min(source.maxWorkPages || 12, 12)
+        ? Math.min(source.maxWorkPages || 12, FULL_LIST_PAGES)
         : Math.min(source.maxWorkPages || 200, firstGuess + 6);
-      for (let page = Math.max(2, firstGuess - (wantAll ? 0 : 2)); page <= lastPage; page += 1) {
+      const stopAt = Date.now() + FULL_LIST_MS;
+      for (let page = Math.max(2, firstGuess - (wantAll ? 0 : 2)); page <= lastPage && Date.now() < stopAt; page += 1) {
         onStatus?.(`جاري تحميل الفصول (صفحة ${page})…`);
         const pageUrl = new URL(work.url);
         pageUrl.searchParams.set(source.workPageParam, String(page));
@@ -311,8 +312,9 @@ async function chaptersFor(source, work, kind, target, onStatus, signal = null) 
   const latest = knownNumbers.length ? Math.max(...knownNumbers) : 0;
   const perPage = Math.max(knownNumbers.length, 20);
   const neededPages = wantAll ? 12 : Math.ceil((latest - wanted + 1) / perPage) + 1;
-  const maxPages = Math.min(source.maxWorkPages || 12, Math.max(4, neededPages));
-  for (let i = 0; i < maxPages && next && (wantAll || !chapters.some((c) => c.number === wanted)); i += 1) {
+  const maxPages = Math.min(source.maxWorkPages || 12, wantAll ? FULL_LIST_PAGES : Math.max(4, neededPages));
+  const stopAt = Date.now() + FULL_LIST_MS;
+  for (let i = 0; i < maxPages && next && Date.now() < stopAt && (wantAll || !chapters.some((c) => c.number === wanted)); i += 1) {
     onStatus?.('أكمل قراءة قائمة الفصول…');
     pageUrl = next;
     html = await smartPage(pageUrl, withSignal(source.workPageOpts, signal));
@@ -475,6 +477,8 @@ async function searchAnyTitle(source, candidates, signal = null) {
 // Results stream in through onGroup, so a slow source (direct, then proxies)
 // can be given time without holding back the fast ones.
 const SOURCE_BUDGET_MS = 30000;
+const FULL_LIST_PAGES = 60;
+const FULL_LIST_MS = 18000;
 
 export async function findSourceChapters({ sources = [], title, titles = [], kind = 'manga', onStatus, onGroup, signal = null } = {}) {
   const ordered = orderSourcesByScore(sources, { preferLang: 'ar' });

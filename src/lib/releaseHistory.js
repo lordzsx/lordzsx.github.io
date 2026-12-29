@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.11',
+    date: '2026-12-29',
+    summary: { ar: 'فصول أكثر للأعمال الطويلة', en: 'More chapters for long series' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['قوائم الفصول الطويلة لم تعد تتوقف مبكراً'], en: ['Long chapter lists no longer stop early'] },
+  },
+  {
     version: '2.58.10',
     date: '2026-12-29',
     summary: { ar: 'تحديث تلقائي وفصل السلاسل', en: 'Automatic updates and separate series' },
