@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.61.0',
+    date: '2026-12-29',
+    summary: { ar: 'الصوت على اليمين وشريط صفحات جانبي', en: 'Volume on the right, page slider on the left' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['شريط صفحات عمودي على اليسار'], en: ['Vertical page slider on the left of the reader'] },
+    fixes: { ar: ['مؤشر الصوت على اليمين', 'الصوت والسطوع بحد أقصى 100%'], en: ['Volume level shows on the right', 'Volume and brightness stop at 100%, the original level'] },
+  },
+  {
     version: '2.60.0',
     date: '2026-12-29',
     summary: { ar: 'مظهر جديد للمشغّل', en: 'A new player look' },

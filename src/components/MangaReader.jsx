@@ -730,23 +730,21 @@ export default function MangaReader({
   // Pages follow the manga's direction; a webtoon strip follows the interface.
   const barRtl = paged ? rtl : dir === 'rtl';
   const scrubTrackRef = useRef(null);
-  const scrubPageFromClientX = useCallback((clientX) => {
+  const scrubPageFromClientY = useCallback((clientY) => {
     const el = scrubTrackRef.current;
     if (!el || pages.length < 2) return 0;
     const r = el.getBoundingClientRect();
-    let f = (clientX - r.left) / r.width;
-    f = Math.max(0, Math.min(1, f));
-    if (barRtl) f = 1 - f;
+    const f = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
     return Math.round(f * (pages.length - 1));
-  }, [pages.length, barRtl]);
+  }, [pages.length]);
   const onScrubDown = (e) => {
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
-    setScrubPage(scrubPageFromClientX(e.clientX));
+    setScrubPage(scrubPageFromClientY(e.clientY));
   };
   const onScrubMove = (e) => {
     if (scrubPage === null) return;
-    setScrubPage(scrubPageFromClientX(e.clientX));
+    setScrubPage(scrubPageFromClientY(e.clientY));
   };
   const onScrubUp = () => {
     if (scrubPage === null) return;
@@ -1099,10 +1097,6 @@ export default function MangaReader({
     </motion.div>
   );
 
-  const chapterBtn = (Icon, label, go) => (
-    <motion.button type="button" whileTap={{ scale: 0.86 }} onClick={(e) => { e.stopPropagation(); go?.(); }} disabled={!go} aria-label={label} title={label}
-      className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full bg-primary/15 text-primary transition-colors hover:bg-primary/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:bg-white/[0.05] disabled:text-white/25"><Icon size={20} strokeWidth={2.4} /></motion.button>
-  );
   const zoomStep = (Icon, label, f) => (
     <button type="button" onClick={(e) => { e.stopPropagation(); zoomBy(f); }} aria-label={label} title={label}
       className="grid h-11 w-9 place-items-center rounded-xl text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"><Icon size={17} /></button>
@@ -1119,41 +1113,25 @@ export default function MangaReader({
 
   // Previous chapter, the page bar, next chapter. Press or drag the bar to jump;
   // a preview of the page rides above the finger.
-  const dock = (
-    <motion.div initial={{ y: '140%' }} animate={{ y: 0 }} exit={{ y: '140%' }} transition={HUD_EASE} dir={dir} onClick={stop}
-      className={`absolute z-30 ${surface} ${wide
-        ? 'inset-x-0 mx-auto w-[min(760px,calc(100%-24px))] rounded-2xl border border-white/[0.08] px-2'
-        : 'inset-x-2 rounded-2xl border border-white/[0.08] px-2.5 pb-1.5'}`}
-      style={wide ? { bottom: `calc(var(--safe-bottom, 0px) + ${box.h < 480 ? 8 : 16}px)` } : { bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}>
-      <div className="flex h-14 items-center gap-2.5">
-        {chapterBtn(PrevIcon, t('mangaReader.prevChapter'), onPrevChapter)}
-        {pages.length > 0 ? (
-          <>
-            <div ref={scrubTrackRef} role="slider" tabIndex={0} aria-label={t('mangaReader.pageBar')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={scrubDisplay + 1}
-              className="group/bar relative flex h-11 min-w-0 flex-1 cursor-pointer touch-none items-center rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-              onPointerDown={onScrubDown} onPointerMove={onScrubMove} onPointerUp={onScrubUp} onPointerCancel={() => setScrubPage(null)}>
-              <div className={`relative w-full overflow-hidden rounded-full bg-white/20 transition-[height] duration-150 ${scrubPage !== null ? 'h-2' : 'h-1 group-hover/bar:h-1.5'}`}>
-                <div className={`absolute inset-y-0 bg-primary ${scrubPage === null ? 'transition-[width] duration-300 ease-out' : ''} ${barRtl ? 'right-0' : 'left-0'}`} style={{ width: `${scrubPct}%` }} />
-              </div>
-              <div className={`absolute h-4 w-4 rounded-full bg-primary shadow-[0_1px_6px_rgba(0,0,0,.6)] ${scrubPage === null ? 'transition-[left,right] duration-300 ease-out' : 'scale-125'}`}
-                style={{ [barRtl ? 'right' : 'left']: `clamp(0px, calc(${scrubPct}% - 8px), calc(100% - 16px))` }} />
-              <AnimatePresence>
-                {scrubPage !== null && (
-                  <motion.div initial={{ opacity: 0, y: 10, scale: 0.92 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 10, scale: 0.92 }} transition={HUD_EASE}
-                    className="pointer-events-none absolute bottom-full mb-3" style={{ [barRtl ? 'right' : 'left']: `clamp(0px, calc(${scrubPct}% - 44px), calc(100% - 88px))` }}>
-                    <ScrubPreview src={pages[scrubPage]} label={`${scrubPage + 1} / ${pages.length}`} />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-            <span className="min-w-[46px] flex-shrink-0 text-center text-[13px] font-black tabular-nums" dir="ltr">
-              {scrubPage !== null ? scrubPage + 1 : pageLabel}<span className="font-bold text-white/55"> / {pages.length}</span>
-            </span>
-            {wide && box.w >= 560 && <span className="flex-shrink-0 border-s border-white/10 ps-1">{zoomRow}</span>}
-          </>
-        ) : <span className="flex-1" />}
-        {chapterBtn(NextIcon, t('mangaReader.nextChapter'), onNextChapter)}
+  // Vertical page slider on the left edge: first page at the top.
+  const dock = pages.length > 1 && (
+    <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={HUD_EASE} onClick={stop} dir="ltr"
+      className={`absolute left-2 top-1/2 z-30 flex h-[min(62%,460px)] w-11 -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-white/10 py-2 ${surface}`}>
+      <span className="text-[12px] font-black tabular-nums">{scrubDisplay + 1}</span>
+      <div ref={scrubTrackRef} role="slider" tabIndex={0} aria-orientation="vertical" aria-label={t('mangaReader.pageBar')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={scrubDisplay + 1}
+        className="relative flex w-full flex-1 cursor-pointer touch-none justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        onPointerDown={onScrubDown} onPointerMove={onScrubMove} onPointerUp={onScrubUp} onPointerCancel={() => setScrubPage(null)}>
+        <div className="relative h-full w-1.5 rounded-full bg-white/20">
+          <div className="absolute inset-x-0 top-0 rounded-full bg-primary" style={{ height: `${scrubPct}%` }} />
+          <div className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-primary" style={{ top: `calc(${scrubPct}% - 8px)` }} />
+        </div>
+        {scrubPage !== null && (
+          <div className="pointer-events-none absolute left-full top-1/2 ml-3 -translate-y-1/2">
+            <ScrubPreview src={pages[scrubPage]} label={`${scrubPage + 1} / ${pages.length}`} />
+          </div>
+        )}
       </div>
+      <span className="text-[12px] font-bold tabular-nums text-white/55">{pages.length}</span>
     </motion.div>
   );
 
@@ -1277,9 +1255,6 @@ export default function MangaReader({
       <AnimatePresence>{showTools && topBar}</AnimatePresence>
       <AnimatePresence>{showTools && !loading && !atEnd && notes}</AnimatePresence>
       <AnimatePresence>{showTools && dock}</AnimatePresence>
-      {!showTools && pages.length > 1 && (
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-[3px]"><div className={`h-full bg-primary transition-[width] duration-300 ${barRtl ? 'ml-auto' : ''}`} style={{ width: `${scrubPct}%` }} /></div>
-      )}
       {chapterPanel}
       {settingsPanel}
       {trSheetModal}

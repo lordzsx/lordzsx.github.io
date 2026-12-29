@@ -283,7 +283,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const [now, setNow] = useState(initialTime || 0);
   const [total, setTotal] = useState(0);
   const [buffered, setBuffered] = useState(0);
-  const [volume, setVolume] = useState(() => Math.max(0, Math.min(2, Number(getPref('volume', 1)) || 1)));
+  const [volume, setVolume] = useState(() => Math.max(0, Math.min(1, Number(getPref('volume', 1)) || 1)));
   const [muted, setMuted] = useState(false);
   const [speed, setSpeed] = useState(() => Math.max(0.25, Math.min(4, Number(getPref('speed', 1)) || 1)));
   const [hud, setHud] = useState(true);
@@ -306,7 +306,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const captionIdxRef = useRef(-1);
   const [locked, setLocked] = useState(false);
   const [unlockOpen, setUnlockOpen] = useState(false);
-  const [brightness, setBrightness] = useState(() => Math.max(0.1, Math.min(2, Number(getPref('brightness', 1)) || 1)));
+  const [brightness, setBrightness] = useState(() => Math.max(0.1, Math.min(1, Number(getPref('brightness', 1)) || 1)));
   const [buffering, setBuffering] = useState(false);
   const [assSigns, setAssSigns] = useState([]);
   const [signTranslations, setSignTranslations] = useState(() => new Map());
@@ -459,12 +459,12 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     },
     speed: (value) => setSpeed(Math.max(0.25, Math.min(4, Number(value) || 1))),
     volume: (value) => {
-      const next = Math.max(0, Math.min(2, Number(value) || 0));
+      const next = Math.max(0, Math.min(1, Number(value) || 0));
       setVolume(next);
       applyVolumeRef.current?.(next);
     },
     brightness: (value) => {
-      const next = Math.max(0.1, Math.min(2, Number(value) || 1));
+      const next = Math.max(0.1, Math.min(1, Number(value) || 1));
       setBrightness(next);
       applyBrightnessRef.current?.(next);
     },
@@ -1073,7 +1073,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const setElementVolume = useCallback((value) => {
     const el = ref.current;
     if (!el) return;
-    const v = Math.max(0, Math.min(2, Number(value) || 0));
+    const v = Math.max(0, Math.min(1, Number(value) || 0));
     const gain = v > 1 || boostedRef.current ? ensureAudioBoost() : null;
     if (gain) {
       boostedRef.current = true;
@@ -1102,8 +1102,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   }, []);
 
   const applyBrightnessLevel = useCallback((value) => {
-    // 10%–200%: below 100% dims the picture, above it genuinely brightens it.
-    const next = Math.max(0.1, Math.min(2, Number(value) || 1));
+    // 100% is the original picture; lower values dim it.
+    const next = Math.max(0.1, Math.min(1, Number(value) || 1));
     setBrightness(next);
     if (ref.current) ref.current.style.filter = `brightness(${next})`;
   }, []);
@@ -1354,13 +1354,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     const ratio = (g.y - e.clientY) / Math.max(120, g.rect.height * 0.55);
     // The right edge controls volume; the left edge controls brightness.
     if (g.side === 'right') {
-      const value = Math.max(0, Math.min(2, g.startVolume + ratio * 2));
+      const value = Math.max(0, Math.min(1, g.startVolume + ratio));
       applyVolume(value);
-      setGestureHud({ side: 'right', value: value / 2, label: Math.round(value * 100), icon: 'volume' });
+      setGestureHud({ kind: 'volume', value, label: Math.round(value * 100), icon: 'volume' });
     } else {
-      const value = Math.max(0.1, Math.min(2, g.startBrightness + ratio * 1.9));
+      const value = Math.max(0.1, Math.min(1, g.startBrightness + ratio * 0.9));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'left', value: (value - 0.1) / 1.9, label: Math.round(value * 100), icon: 'brightness' });
+      setGestureHud({ kind: 'brightness', value, label: Math.round(value * 100), icon: 'brightness' });
     }
   };
 
@@ -1414,13 +1414,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     const rect = e.currentTarget.getBoundingClientRect();
     const side = e.clientX - rect.left < rect.width / 2 ? 'left' : 'right';
     if (side === 'right') {
-      const value = Math.max(0, Math.min(2, volume - Math.sign(e.deltaY) * 0.1));
+      const value = Math.max(0, Math.min(1, volume - Math.sign(e.deltaY) * 0.1));
       applyVolume(value);
-      setGestureHud({ side: 'right', value: value / 2, label: Math.round(value * 100), icon: 'volume' });
+      setGestureHud({ kind: 'volume', value, label: Math.round(value * 100), icon: 'volume' });
     } else {
-      const value = Math.max(0.1, Math.min(2, brightness - Math.sign(e.deltaY) * 0.08));
+      const value = Math.max(0.1, Math.min(1, brightness - Math.sign(e.deltaY) * 0.08));
       applyBrightnessLevel(value);
-      setGestureHud({ side: 'left', value: (value - 0.1) / 1.9, label: Math.round(value * 100), icon: 'brightness' });
+      setGestureHud({ kind: 'brightness', value, label: Math.round(value * 100), icon: 'brightness' });
     }
     clearTimeout(gestureHudTimer.current);
     gestureHudTimer.current = setTimeout(() => setGestureHud(null), 900);
@@ -1923,7 +1923,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                               {lang === 'ar' ? 'الصوت الطبيعي' : 'Natural 100%'}
                             </button>
                           </div>
-                          <input type="range" min={0} max={2} step={0.01} value={volume}
+                          <input type="range" min={0} max={1} step={0.01} value={volume}
                             onChange={(e) => applyVolume(Number(e.target.value))}
                             className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                         </div>
@@ -2075,7 +2075,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                               {lang === 'ar' ? 'الإضاءة الطبيعية' : 'Natural 100%'}
                             </button>
                           </div>
-                          <input type="range" min={0.1} max={2} step={0.01} value={brightness}
+                          <input type="range" min={0.1} max={1} step={0.01} value={brightness}
                             onChange={(e) => applyBrightnessLevel(Number(e.target.value))}
                             className="mt-1.5 h-1.5 w-full accent-primary" dir="ltr" />
                         </div>
