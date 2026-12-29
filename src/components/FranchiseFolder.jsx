@@ -224,7 +224,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black text-white line-clamp-1">{seriesName}</p>
                   <p className="text-[10px] font-bold mt-0.5" style={{ color: accentColor }}>
-                    {t('franchiseFolder.partsCountPlain', { n: partsCount })}{seriesStatus ? ` · ${seriesStatusLabel(seriesStatus, t)}` : ''}
+                    <bdi>{t('franchiseFolder.partsCountPlain', { n: partsCount })}{seriesStatus ? ` · ${seriesStatusLabel(seriesStatus, t)}` : ''}</bdi>
                   </p>
                 </div>
                 <button onClick={() => setOpen(false)} className="p-2 rounded-xl border border-border/30 text-muted-foreground active:scale-95">

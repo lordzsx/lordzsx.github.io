@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.2',
+    date: '2026-12-29',
+    summary: { ar: 'إصلاحات للقارئ والخلفية', en: 'Reader and background fixes' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['القارئ ينتظر المصادر قبل إظهار الخطأ', 'إعادة حفظ الإعدادات التي لم تصل إلى الحساب', 'ترتيب عنوان السلسلة'],
+      en: ['The reader waits for sources before showing an error', 'Settings that did not reach the account are retried', 'Series header text order'],
+    },
+  },
+  {
     version: '2.58.1',
     date: '2026-12-29',
     summary: { ar: 'تعديلات على المشغّل وحفظ تقدّم كل حساب', en: 'Player changes and per-account progress' },

@@ -238,7 +238,8 @@ export async function setPreference(key, value) {
     } else {
       await base44.entities.UserPreferences.create({ key, value: String(value) });
     }
-  } catch {}
+    return true;
+  } catch { return false; }
 }
 
 // ─── Clear account cache on logout/switch ────────────────────────────────────

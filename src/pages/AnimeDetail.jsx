@@ -923,6 +923,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // ── Open a chapter ──────────────────────────────────────────────────────────
   const comixUrl = comixInfo?.url || '';
 
+  const waitingChapter = useRef(null);
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
@@ -962,6 +963,18 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     }
     // No readable MangaDex pages: use the source catalogue for this number.
     if (chapter.gap || !chapter.pages) {
+      // Sources are still answering: wait for them instead of giving up.
+      if (!sourcesReady && !sourceMatch) {
+        waitingChapter.current = idx;
+        setCurrentChapterIdx(idx);
+        setReaderActive(idx);
+        setReaderExternal(null);
+        setReaderPages([]);
+        setReaderError(null);
+        setReaderLoading(true);
+        setReaderOpen(true);
+        return;
+      }
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       if (openSourceFallback(chapter)) return;
@@ -1022,7 +1035,19 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive, comixUrl]);
+  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive, comixUrl, sourcesReady]);
+
+  useEffect(() => {
+    const idx = waitingChapter.current;
+    if (idx === null) return;
+    if (!readerOpen) { waitingChapter.current = null; return; }
+    const chapter = readingList[idx];
+    const arrived = chapter && sourceForChapter(sourceGroups, chapter.num ?? chapter.chapter, chLang, false);
+    if (!sourcesReady && !arrived) return;
+    waitingChapter.current = null;
+    setReaderLoading(false);
+    openChapter(idx);
+  }, [sourcesReady, sourceGroups, readerOpen, readingList, chLang, openChapter]);
 
   useEffect(() => {
     if (isAnime || deepChapter === null || deepChapterOpened.current || !readingList.length || sourceLoading || !sourcesReady) return;

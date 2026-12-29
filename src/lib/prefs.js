@@ -74,7 +74,17 @@ export const LEGACY_KEYS = {
 // Choices made on this device whose upload has not finished. The background
 // sync must not put the older account value back over them.
 const localWrites = new Map(); // key -> { at, pending }
+// Survives closing the app, so an upload that never finished is retried
+// instead of being overwritten by the older account value.
+const dirtyKey = (key) => scopedMigrate(`zord_dirty_${key}`);
+const isDirty = (key) => { try { return localStorage.getItem(dirtyKey(key)) != null; } catch { return false; } };
 function trackWrite(key, upload) {
+  const flag = dirtyKey(key);
+  const stamp = `${Date.now()}-${Math.random()}`;
+  try { localStorage.setItem(flag, stamp); } catch { /* ignore */ }
+  Promise.resolve(upload).then((ok) => {
+    if (ok !== false && localStorage.getItem(flag) === stamp) localStorage.removeItem(flag);
+  }).catch(() => {});
   const entry = { at: Date.now(), pending: true };
   localWrites.set(key, entry);
   Promise.resolve(upload).catch(() => {}).finally(() => { entry.pending = false; entry.at = Date.now(); });
@@ -172,7 +182,9 @@ export async function hydratePrefsFromAccount(keys = Object.keys(LEGACY_KEYS)) {
       const cloud = await cloudFor(key);
       // The account was switched, or the setting changed here, meanwhile.
       if (getCurrentUserId() !== account || changedSince(key, startedAt)) return;
-      if (cloud != null) {
+      if (isDirty(key)) {
+        trackWrite(key, setPreference(`${CLOUD_PREFIX}.${key}`, JSON.stringify(getPref(key, undefined))));
+      } else if (cloud != null) {
         const value = parse(cloud);
         if (JSON.stringify(getPref(key, undefined)) === JSON.stringify(value)) return;
         try { localStorage.setItem(localKey(key), JSON.stringify(value)); } catch { /* ignore */ }
