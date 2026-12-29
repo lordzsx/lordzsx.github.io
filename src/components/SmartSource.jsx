@@ -1810,12 +1810,12 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                             {scanState === 'scanning' ? <Loader2 size={20} className="animate-spin" /> : <Languages size={20} />}
                           </ControlButton>
                         )}
-                        {hasPrev && !touchLayout && (
+                        {hasPrev && (
                           <ControlButton tone="main" label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}>
                             <SkipBack size={20} fill="currentColor" />
                           </ControlButton>
                         )}
-                        {hasNext && !touchLayout && (
+                        {hasNext && (
                           <ControlButton tone="main" label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}>
                             <SkipForward size={20} fill="currentColor" />
                           </ControlButton>

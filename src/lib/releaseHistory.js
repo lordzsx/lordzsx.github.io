@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.59.0',
+    date: '2026-12-29',
+    summary: { ar: 'قارئ جديد وأزرار الحلقات', en: 'New reader layout and episode buttons' },
+    features: { ar: ['شريط أدوات جانبي ومبدّل فصول في القارئ'], en: ['Side tool rail and chapter switcher in the reader'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['ظهور زري الحلقة السابقة والتالية على الهاتف'], en: ['Previous and next episode buttons now show on phones'] },
+  },
+  {
     version: '2.58.12',
     date: '2026-12-29',
     summary: { ar: 'تشغيل أكثر ثباتاً', en: 'Steadier playback' },

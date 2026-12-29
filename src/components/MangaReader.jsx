@@ -1053,23 +1053,27 @@ export default function MangaReader({
   const NextIcon = dir === 'rtl' ? ChevronLeft : ChevronRight;
   const stop = (e) => e.stopPropagation();
 
+  // A chapter switcher pill and a tool rail on the right, in My Zord black and red.
+  const railTools = [{ icon: X, label: t('mangaReader.close'), onClick: onClose }, ...toolList.map(({ caption: _caption, ...tool }) => tool),
+    canTranslate ? { icon: Languages, label: showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation'), onClick: toggleTrView, active: showTr } : null,
+    { icon: Settings, label: t('mangaReader.settings'), onClick: () => setPanel('settings'), active: panel === 'settings' },
+  ].filter(Boolean);
+  const pillArrow = (Icon, label, go) => (
+    <button type="button" onClick={(e) => { e.stopPropagation(); go?.(); }} disabled={!go} aria-label={label}
+      className="grid h-11 w-10 place-items-center text-primary disabled:text-white/25"><Icon size={20} /></button>
+  );
   const topBar = (
-    <motion.div initial={{ y: '-140%' }} animate={{ y: 0 }} exit={{ y: '-140%' }} transition={HUD_EASE} dir={dir} onClick={stop}
-      className={`absolute inset-x-2 z-30 rounded-2xl border border-white/[0.08] px-1 ${surface}`}
-      style={{ top: 'calc(var(--safe-top, 0px) + 8px)' }}>
-      <div className={`flex items-center gap-1 ${box.h < 480 ? 'h-12' : 'h-14'}`}>
-        <ToolBtn icon={X} label={t('mangaReader.close')} onClick={onClose} />
-        <button type="button" onClick={() => { if (chapters?.length) toggleChapters(); }} disabled={!chapters?.length}
-          className="flex h-11 min-w-0 flex-1 flex-col justify-center rounded-xl px-2 text-start transition-colors enabled:hover:bg-white/[0.06] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-          <span className="truncate text-[14px] font-black leading-tight">
-            {t('mangaReader.chapterNumber', { n: pillNumber || currentChapter || '' })}
-            {lastChapterNumber ? <span className="font-bold text-white/55"> / {lastChapterNumber}</span> : null}
-          </span>
-          {(workTitle || chapterTitle) && <span className="truncate text-[12px] font-bold leading-tight text-white/60"><bdi>{workTitle || chapterTitle}</bdi></span>}
+    <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={HUD_EASE} onClick={stop}
+      className="pointer-events-none absolute bottom-20 right-2 z-30 flex flex-col items-end gap-2" style={{ top: 'calc(var(--safe-top, 0px) + 8px)' }}>
+      <div dir="ltr" className={`pointer-events-auto flex items-center rounded-xl border border-white/10 ${surface}`}>
+        {pillArrow(ChevronLeft, t('mangaReader.prevChapter'), onPrevChapter)}
+        <button type="button" onClick={() => { if (chapters?.length) toggleChapters(); }} className="h-11 px-1 text-[13px] font-black tabular-nums">
+          Ch.{pillNumber || currentChapter || ''}{lastChapterNumber ? <span className="text-white/50"> / {lastChapterNumber}</span> : null}
         </button>
-        {wide && toolList.map(({ caption, ...tool }) => <ToolBtn key={caption} {...tool} />)}
-        {canTranslate && <ToolBtn icon={Languages} label={showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation')} onClick={toggleTrView} active={showTr} />}
-        <ToolBtn icon={Settings} label={t('mangaReader.settings')} onClick={() => setPanel('settings')} active={panel === 'settings'} />
+        {pillArrow(ChevronRight, t('mangaReader.nextChapter'), onNextChapter)}
+      </div>
+      <div className={`pointer-events-auto flex min-h-0 flex-col gap-0.5 overflow-y-auto rounded-xl border border-white/10 p-0.5 ${surface}`}>
+        {railTools.map((tool) => <div key={tool.label} className="flex-shrink-0"><ToolBtn {...tool} /></div>)}
       </div>
     </motion.div>
   );
@@ -1150,7 +1154,6 @@ export default function MangaReader({
         ) : <span className="flex-1" />}
         {chapterBtn(NextIcon, t('mangaReader.nextChapter'), onNextChapter)}
       </div>
-      {!wide && <div className="flex gap-1 border-t border-white/[0.07] pt-1">{toolList.map((tool) => <ToolBtn key={tool.caption} {...tool} />)}</div>}
     </motion.div>
   );
 
