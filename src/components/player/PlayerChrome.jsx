@@ -17,7 +17,7 @@ export const PANEL_SPRING = { type: 'spring', stiffness: 360, damping: 36 };
 export function ControlButton({ label, active = false, tone = '', className = '', children, ...props }) {
   return (
     <button type="button" aria-label={label} title={label} {...props}
-      className={`flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-white/15 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? 'bg-white/15 text-primary' : tone === 'main' ? 'text-primary' : 'text-white'} ${className}`}>
+      className={`flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-white/15 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? 'bg-white/15 text-primary' : tone === 'main' ? 'bg-primary text-primary-foreground hover:!bg-primary/85' : 'text-white'} ${className}`}>
       {children}
     </button>
   );

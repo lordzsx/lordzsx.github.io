@@ -1758,7 +1758,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               <AnimatePresence>
                 {fullscreen && hud && !locked && (
                   <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={HUD_EASE}
-                    className="pointer-events-none absolute inset-x-0 top-0 z-[20] bg-gradient-to-b from-black/80 to-transparent pb-10 pl-[max(18px,env(safe-area-inset-left))] pr-[max(120px,env(safe-area-inset-right))] pt-[max(14px,env(safe-area-inset-top))] text-left">
+                    className="pointer-events-none absolute left-[max(10px,env(safe-area-inset-left))] top-[max(8px,env(safe-area-inset-top))] z-[20] max-w-[75%] rounded-2xl border border-white/10 border-l-4 border-l-primary bg-black/80 px-4 py-2 text-left backdrop-blur-xl">
                     <p className="truncate text-[15px] font-black text-white sm:text-lg" dir="auto">{headerTitle}</p>
                   </motion.div>
                 )}
@@ -1773,10 +1773,10 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                     transition={HUD_EASE}
                     className="pointer-events-none absolute inset-0 z-[20]"
                   >
-                    <div className="absolute inset-x-0 bottom-0 h-44 bg-gradient-to-t from-black/90 via-black/50 to-transparent" />
+                    
                     <motion.div
                       initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: 16 }} transition={HUD_EASE}
-                      className="pointer-events-auto absolute inset-x-0 bottom-0 pb-[max(6px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] sm:pb-3"
+                      className="pointer-events-auto absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-[max(10px,env(safe-area-inset-left))] right-[max(10px,env(safe-area-inset-right))] rounded-3xl border border-white/10 border-t-primary/60 bg-black/85 px-3 pb-1.5 pt-1 shadow-[0_12px_40px_rgba(0,0,0,.7)] backdrop-blur-xl"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <SeekBar now={now} total={total} buffered={buffered} format={formatClock} label={t('videoPlayer.progress')}

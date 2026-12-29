@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.60.0',
+    date: '2026-12-29',
+    summary: { ar: 'مظهر جديد للمشغّل', en: 'A new player look' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['لوحة تحكم عائمة وعنوان في إطار'], en: ['Floating control panel, framed title and red episode buttons'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.59.0',
     date: '2026-12-29',
     summary: { ar: 'قارئ جديد وأزرار الحلقات', en: 'New reader layout and episode buttons' },
