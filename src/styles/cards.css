@@ -365,3 +365,20 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
   .work-hero-info { grid-column: 2; padding-top: 0; }
   .work-hero-actions { grid-column: 2; max-width: 520px; margin-top: 8px; }
 }
+
+/* Cards glide in one after another; only the first twelve, so long lists do not wait. */
+@keyframes vol-in { from { opacity: 0; transform: translateY(10px); } }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .grid > :has(.vol):nth-child(-n+12) { animation: vol-in .22s cubic-bezier(.22,1,.36,1) backwards; }
+  .grid > :has(.vol):nth-child(2) { animation-delay: 30ms; }
+  .grid > :has(.vol):nth-child(3) { animation-delay: 60ms; }
+  .grid > :has(.vol):nth-child(4) { animation-delay: 90ms; }
+  .grid > :has(.vol):nth-child(5) { animation-delay: 120ms; }
+  .grid > :has(.vol):nth-child(6) { animation-delay: 150ms; }
+  .grid > :has(.vol):nth-child(7) { animation-delay: 180ms; }
+  .grid > :has(.vol):nth-child(8) { animation-delay: 210ms; }
+  .grid > :has(.vol):nth-child(9) { animation-delay: 240ms; }
+  .grid > :has(.vol):nth-child(10) { animation-delay: 270ms; }
+  .grid > :has(.vol):nth-child(11) { animation-delay: 300ms; }
+  .grid > :has(.vol):nth-child(12) { animation-delay: 330ms; }
+}

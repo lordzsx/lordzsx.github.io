@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.9',
+    date: '2026-12-29',
+    summary: { ar: 'دخول سلس للبطاقات', en: 'Cards glide in' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['ظهور متتابع لبطاقات الأعمال'], en: ['Cards appear one after another in grids'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.58.8',
     date: '2026-12-29',
     summary: { ar: 'أشرطة تحكم جديدة', en: 'New control bars' },
