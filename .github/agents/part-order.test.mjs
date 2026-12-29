@@ -11,3 +11,9 @@ test('season 1 stays first when only the sequel has a date', () => {
 test('ordinal and final season titles', () => {
   assert.deepEqual(titles([{ title: 'X Final Season' }, { title: 'X 2nd Season' }, { title: 'X' }]), ['X', 'X 2nd Season', 'X Final Season']);
 });
+
+test('a season without a franchise id joins its series', async () => {
+  const { mergeSeasonGroups } = await import('../../src/lib/partOrder.js');
+  const out = mergeSeasonGroups([[{ title: 'Black Clover Final Season' }], [{ title: 'Black Clover 2nd Season' }], [{ title: 'Black Summoner' }]]);
+  assert.deepEqual(out.map((g) => g.length), [2, 1]);
+});

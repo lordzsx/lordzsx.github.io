@@ -4,7 +4,6 @@ import { useLang } from '@/lib/i18n';
 
 /* global __APP_BUILD__ */
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
-const CHECK_EVERY = 12 * 1000;
 const APPLY_AFTER = 3000;
 // Never in the middle of an episode, a chapter, a call or a half-written text.
 const isImmersivePath = () => /^\/(read|watch)\//.test(window.location.pathname)
@@ -77,15 +76,9 @@ export default function ForceUpdate() {
       } catch { /* offline — try later */ }
     };
     const first = setTimeout(check, 1000);
-    const timer = setInterval(check, CHECK_EVERY);
-    const onVis = () => { if (document.visibilityState === 'visible') check(); };
-    document.addEventListener('visibilitychange', onVis);
-    window.addEventListener('focus', onVis);
     return () => {
       mounted = false;
-      clearTimeout(first); clearInterval(timer);
-      document.removeEventListener('visibilitychange', onVis);
-      window.removeEventListener('focus', onVis);
+      clearTimeout(first);
     };
   }, []);
 

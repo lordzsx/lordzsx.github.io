@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.5',
+    date: '2026-12-29',
+    summary: { ar: 'لا تحديث أثناء الاستخدام وتجميع المواسم', en: 'No refresh on return, better season grouping' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['العودة إلى التطبيق لا تعيد تحميله للتحديث', 'تجميع مواسم العمل نفسه', 'أرقام الفصول بالفاصلة'],
+      en: ['Returning to the app no longer reloads it to update', 'Seasons of one title are grouped', 'Chapter numbers written with a comma are found'],
+    },
+  },
+  {
     version: '2.58.4',
     date: '2026-12-29',
     summary: { ar: 'ترتيب المواسم وثبات خلفية AMOLED', en: 'Season order and a steady AMOLED background' },

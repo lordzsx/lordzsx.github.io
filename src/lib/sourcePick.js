@@ -39,7 +39,7 @@ export function sourceChapterMap(groups = [], prefer = 'ar', strict = false) {
 }
 
 export function sourceForChapter(groups = [], number, prefer = 'ar', strict = false) {
-  return sourceChapterMap(groups, prefer, strict).get(Number(number)) || null;
+  return sourceChapterMap(groups, prefer, strict).get(Number(String(number).replace(',', '.'))) || null;
 }
 
 export function sourceNamesFor(groups = [], number, prefer = 'ar') {

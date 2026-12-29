@@ -22,3 +22,24 @@ export function partOrder(a, b) {
     || known(Number(a.timelineIndex) || 0, Number(b.timelineIndex) || 0)
     || known(Number(a.malId) || 0, Number(b.malId) || 0);
 }
+
+/** A title without its season marker, to spot seasons of one series. */
+export function baseTitle(title) {
+  return String(title || '').toLowerCase()
+    .replace(/\s*[:-]?\s*(\d+(st|nd|rd|th)\s+season|(season|part|cour)\s*\d+|(the\s+)?final\s+season)\s*$/i, '')
+    .trim();
+}
+
+/** Joins groups that hold seasons of the same title in the same section. */
+export function mergeSeasonGroups(groups) {
+  const byTitle = new Map();
+  const merged = [];
+  for (const group of groups) {
+    const keys = group.map((p) => `${p.section || ''}|${baseTitle(p.title)}`);
+    const target = keys.map((k) => byTitle.get(k)).find(Boolean) || [];
+    if (!target.length) merged.push(target);
+    target.push(...group);
+    keys.forEach((k) => byTitle.set(k, target));
+  }
+  return merged;
+}
