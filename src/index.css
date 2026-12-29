@@ -149,6 +149,37 @@
     --border: 0 0% 12%;
   }
   html.amoled, html.amoled body, html.amoled #root { background-color: #000000 !important; }
+  html.amoled [class~="bg-[#050506]"],
+  html.amoled [class~="bg-[#07080a]"],
+  html.amoled [class~="bg-[#08090b]"],
+  html.amoled [class~="bg-[#09080f]"],
+  html.amoled [class~="bg-[#0b0b0b]"],
+  html.amoled [class~="bg-[#0c0b0d]"],
+  html.amoled [class~="bg-[#0d0b0d]"],
+  html.amoled [class~="bg-[#0d0e11]"],
+  html.amoled [class~="bg-[#101010]"],
+  html.amoled [class~="bg-[#111018]"],
+  html.amoled [class~="bg-[#111114]"],
+  html.amoled [class~="bg-[#111317]"],
+  html.amoled [class~="bg-[#121113]"],
+  html.amoled [class~="bg-[#121212]"],
+  html.amoled [class~="bg-[#121214]"],
+  html.amoled [class~="bg-[#131013]"],
+  html.amoled [class~="bg-[#13161b]"],
+  html.amoled [class~="bg-[#141414]"],
+  html.amoled [class~="bg-[#151518]"],
+  html.amoled [class~="bg-[#15171d]"],
+  html.amoled [class~="bg-[#161616]"],
+  html.amoled [class~="bg-[#1a1a1a]"],
+  html.amoled [class~="bg-[#1b1a1d]"],
+  html.amoled [class~="bg-[#1c1519]"],
+  html.amoled [class~="bg-[#1c1c1c]"],
+  html.amoled [class~="bg-[#1c1c1f]"],
+  html.amoled [class~="bg-[#1d1d1d]"],
+  html.amoled [style*="rgb(10, 10, 10)"]:not(button),
+  html.amoled [style*="rgb(11, 11, 11)"]:not(button),
+  html.amoled [style*="rgb(30, 30, 30)"]:not(button),
+  html.amoled [style*="rgba(10, 10, 10"] { background-color: #000000 !important; }
   /* "Midnight" background: deep navy */
   html.midnight {
     --background: 225 45% 6%;

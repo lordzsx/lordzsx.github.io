@@ -81,18 +81,20 @@ function seasonNum(t) {
   const m = String(t || '').match(/(?:season|part|cour|موسم|جزء)\s*(\d+)/i);
   return m ? parseInt(m[1], 10) : 0;
 }
-// Story order first (AniList's prequel/sequel timeline), then official release
-// date, then season/part number, then the order the user added the work.
+// Official release date, then season/part number, then AniList's timeline,
+// then the order the user added the work.
 function partOrder(a, b) {
+  // Release order first; a part with no date yet (announced) goes last.
+  const ra = releaseMs(a), rb = releaseMs(b);
+  if (ra && rb && ra !== rb) return ra - rb;
+  if (Boolean(ra) !== Boolean(rb)) return ra ? -1 : 1;
+  const sa = seasonNum(a.title), sb = seasonNum(b.title);
+  if (sa !== sb) return sa - sb;
   const ta = Number(a.timelineIndex);
   const tb = Number(b.timelineIndex);
   if (Number.isFinite(ta) && Number.isFinite(tb) && ta !== tb) return ta - tb;
   if (Number.isFinite(ta) && !Number.isFinite(tb)) return -1;
   if (!Number.isFinite(ta) && Number.isFinite(tb)) return 1;
-  const ra = releaseMs(a), rb = releaseMs(b);
-  if (ra && rb && ra !== rb) return ra - rb;
-  const sa = seasonNum(a.title), sb = seasonNum(b.title);
-  if (sa !== sb) return sa - sb;
   if (ra !== rb) return ra - rb;
   return ts(a) - ts(b);
 }
@@ -105,6 +107,7 @@ function partOrder(a, b) {
 function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites }) {
   const { t, lang, dir } = useLang();
   const [open, setOpen] = useState(false);
+  const textDir = lang === 'en' ? 'ltr' : 'rtl';
   useBodyScrollLock(open);
   // The folder stands for all its parts: one tap selects the whole series.
   const pick = useSelectable(group.map((item) => ({ item, section: item.section || section })));
@@ -232,11 +235,11 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
                 </button>
               </div>
 
-              <div className="px-3 pt-3">
+              <div dir={textDir} className="px-3 pt-3">
                 {sections.map(sec => (
                   <div key={sec.bucket} className="mb-3">
                     <p className="text-[10px] font-black mb-1.5" style={{ color: accentColor }}>{sec.label}</p>
-                    <div dir={dir} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
+                    <div dir={textDir} className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2">
                       {sec.items.map((item, i) => (
                         <SelectableItemCard
                           key={item.id}

@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.3',
+    date: '2026-12-29',
+    summary: { ar: 'أسود AMOLED وترتيب المواسم', en: 'AMOLED black and season order' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['أسطح سوداء أكثر في وضع AMOLED', 'ترتيب المواسم حسب تاريخ الإصدار واتجاه اللغة', 'تحديث أرقام الفصول تلقائياً'],
+      en: ['More true-black surfaces in AMOLED mode', 'Seasons ordered by release date, in your language direction', 'Chapter numbers update automatically'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.58.2',
     date: '2026-12-29',
     summary: { ar: 'إصلاحات للقارئ والخلفية', en: 'Reader and background fixes' },
