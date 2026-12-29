@@ -1626,7 +1626,7 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`pt-2 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black/95 via-black/50 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
+      <div className={`pt-2 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-2 bottom-2 z-30 rounded-2xl border border-white/[0.08] bg-black/80 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
         <SeekBar now={currentTime} total={duration} buffered={bufferedPct} format={fmt} label={t('videoPlayer.progress')}
           onStart={touchUi} onSeek={(value) => { const v = videoRef.current; if (!v?.duration) return; v.currentTime = value; setCurrentTime(value); touchUi(); }} />
 

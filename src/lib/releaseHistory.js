@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.8',
+    date: '2026-12-29',
+    summary: { ar: 'أشرطة تحكم جديدة', en: 'New control bars' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أشرطة عائمة بحواف دائرية في القارئ والمشغّل'], en: ['Floating rounded control bars in the reader and player'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.58.7',
     date: '2026-12-29',
     summary: { ar: 'تخطي أدق ولوحات سوداء', en: 'More accurate skipping and black panels' },

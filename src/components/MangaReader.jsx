@@ -1054,9 +1054,9 @@ export default function MangaReader({
   const stop = (e) => e.stopPropagation();
 
   const topBar = (
-    <motion.div initial={{ y: '-100%' }} animate={{ y: 0 }} exit={{ y: '-100%' }} transition={HUD_EASE} dir={dir} onClick={stop}
-      className={`absolute inset-x-0 top-0 z-30 border-b border-white/[0.08] ${surface}`}
-      style={{ paddingTop: 'var(--safe-top, 0px)', paddingLeft: 'max(8px, env(safe-area-inset-left))', paddingRight: 'max(8px, env(safe-area-inset-right))' }}>
+    <motion.div initial={{ y: '-140%' }} animate={{ y: 0 }} exit={{ y: '-140%' }} transition={HUD_EASE} dir={dir} onClick={stop}
+      className={`absolute inset-x-2 z-30 rounded-2xl border border-white/[0.08] px-1 ${surface}`}
+      style={{ top: 'calc(var(--safe-top, 0px) + 8px)' }}>
       <div className={`flex items-center gap-1 ${box.h < 480 ? 'h-12' : 'h-14'}`}>
         <ToolBtn icon={X} label={t('mangaReader.close')} onClick={onClose} />
         <button type="button" onClick={() => { if (chapters?.length) toggleChapters(); }} disabled={!chapters?.length}
@@ -1116,11 +1116,11 @@ export default function MangaReader({
   // Previous chapter, the page bar, next chapter. Press or drag the bar to jump;
   // a preview of the page rides above the finger.
   const dock = (
-    <motion.div initial={{ y: '110%' }} animate={{ y: 0 }} exit={{ y: '110%' }} transition={HUD_EASE} dir={dir} onClick={stop}
+    <motion.div initial={{ y: '140%' }} animate={{ y: 0 }} exit={{ y: '140%' }} transition={HUD_EASE} dir={dir} onClick={stop}
       className={`absolute z-30 ${surface} ${wide
         ? 'inset-x-0 mx-auto w-[min(760px,calc(100%-24px))] rounded-2xl border border-white/[0.08] px-2'
-        : 'inset-x-0 bottom-0 border-t border-white/[0.08] px-2.5'}`}
-      style={wide ? { bottom: `calc(var(--safe-bottom, 0px) + ${box.h < 480 ? 8 : 16}px)` } : { paddingBottom: 'max(6px, var(--safe-bottom, 0px))' }}>
+        : 'inset-x-2 rounded-2xl border border-white/[0.08] px-2.5 pb-1.5'}`}
+      style={wide ? { bottom: `calc(var(--safe-bottom, 0px) + ${box.h < 480 ? 8 : 16}px)` } : { bottom: 'calc(var(--safe-bottom, 0px) + 8px)' }}>
       <div className="flex h-14 items-center gap-2.5">
         {chapterBtn(PrevIcon, t('mangaReader.prevChapter'), onPrevChapter)}
         {pages.length > 0 ? (
