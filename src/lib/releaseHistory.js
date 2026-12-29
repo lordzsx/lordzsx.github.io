@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.12',
+    date: '2026-12-29',
+    summary: { ar: 'تشغيل أكثر ثباتاً', en: 'Steadier playback' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['المشغّل لا يتوقف بعد عدة انقطاعات قصيرة'], en: ['The player no longer gives up after several short interruptions'] },
+  },
+  {
     version: '2.58.11',
     date: '2026-12-29',
     summary: { ar: 'فصول أكثر للأعمال الطويلة', en: 'More chapters for long series' },

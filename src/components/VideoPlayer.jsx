@@ -498,6 +498,8 @@ export default function VideoPlayer({
       // Recover transient network/media failures before asking the viewer to
       // reload the page. Only a failure that survives both recoveries is final.
       let recovered = 0;
+      // Video is flowing again: later hiccups get their own recovery attempts.
+      hls.on(Hls.Events.FRAG_BUFFERED, () => { recovered = 0; });
       hls.on(Hls.Events.ERROR, (_, data) => {
         if (!data.fatal) return;
         if (recovered < 2 && data.type === Hls.ErrorTypes.NETWORK_ERROR) {
