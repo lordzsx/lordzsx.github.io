@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.58.1',
+    date: '2026-12-29',
+    summary: { ar: 'تعديلات على المشغّل وحفظ تقدّم كل حساب', en: 'Player changes and per-account progress' },
+    features: { ar: ['خيارات لغة العناوين والفصول في إعدادات اللغة'], en: ['Title and chapter language options in Language settings'] },
+    improvements: {
+      ar: ['زر التشغيل فقط في وسط المشغّل، ومؤشرا الصوت والسطوع على الجانبين', 'حفظ مزامنة الترجمة لكل عمل'],
+      en: ['Play button only in the centre, with volume and brightness bars at the sides', 'Subtitle sync is remembered per work'],
+    },
+    fixes: {
+      ar: ['فصل صفوف المتابعة بين الحسابات', 'منح المصادر البطيئة وقتاً أطول'],
+      en: ['Continue rows are kept separate per account', 'Slow sources get more time to answer'],
+    },
+  },
+  {
     version: '2.58.0',
     date: '2026-12-28',
     summary: {
