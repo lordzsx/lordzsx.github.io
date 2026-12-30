@@ -4,7 +4,7 @@ import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
-import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
+import { getContinue, removeContinue, saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { typeLabelAr, normalizeWorkType } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
@@ -2015,6 +2015,13 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           currentChapter={currentChapterIdx + 1}
           activeChapterIndex={(readerActive ?? currentChapterIdx) + 1}
           chapterNumber={currentChapter?.chapter ?? ''}
+          onMarkUnread={() => {
+            const num = currentChapter?.chapter;
+            setMark('manga', id, num, false);
+            getContinue().filter((e) => e.type === 'manga' && String(e.malId) === String(id) && String(e.number) === String(num))
+              .forEach((e) => removeContinue(e.key));
+            closeReader();
+          }}
           lastChapterNumber={readingList[readingList.length - 1]?.chapter ?? ''}
           chapters={readingList.map((c, i) => ({ key: i, number: c.chapter ?? t('animeDetail.chapters.specialLabel'), title: c.title, external: !!(c.externalUrl || !c.pages), comixUrl: (c.gap || !c.pages) && !c.externalUrl ? comixUrl : '' }))}
           onSelectChapter={(i) => openChapter(i)}

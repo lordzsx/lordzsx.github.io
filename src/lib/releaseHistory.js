@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.65.0',
+    date: '2026-12-29',
+    summary: { ar: 'أزرار جديدة في القارئ وأسود AMOLED افتراضياً', en: 'New reader buttons and AMOLED by default' },
+    features: { ar: ['الرئيسية وصفحة العمل من القارئ', 'تعليم الفصل كغير مقروء'], en: ['Home and title details from the reader', 'Mark a chapter as unread'] },
+    improvements: { ar: ['قائمة أبسط', 'خلفية AMOLED افتراضية'], en: ['A simpler menu', 'AMOLED is the default background'] },
+    fixes: { ar: ['التنبيه لا يتداخل مع الأزرار'], en: ['Reader notices no longer sit under the buttons'] },
+  },
+  {
     version: '2.64.0',
     date: '2026-12-29',
     summary: { ar: 'صف «جديد لك»', en: 'A “New for you” row' },

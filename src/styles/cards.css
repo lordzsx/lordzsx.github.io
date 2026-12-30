@@ -382,3 +382,10 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
   .grid > :has(.vol):nth-child(11) { animation-delay: 300ms; }
   .grid > :has(.vol):nth-child(12) { animation-delay: 330ms; }
 }
+
+/* Main-page sections rise in gently. Transform and opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) main section { animation: vol-in .28s cubic-bezier(.22,1,.36,1) backwards; }
+  html:not(.reduce-motion) main section:nth-of-type(2) { animation-delay: 60ms; }
+  html:not(.reduce-motion) main section:nth-of-type(n+3) { animation-delay: 110ms; }
+}

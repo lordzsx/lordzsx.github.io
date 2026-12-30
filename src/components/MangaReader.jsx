@@ -1,3 +1,5 @@
+import { House, Info, EyeOff } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { scoped } from '@/lib/accountScope';
 import { Bookmark } from 'lucide-react';
 /**
@@ -272,6 +274,7 @@ const TURN = {
 };
 
 export default function MangaReader({
+  onMarkUnread,
   pages: rawPages = [],
   loading = false,
   error = null,
@@ -302,6 +305,7 @@ export default function MangaReader({
   nextLabel,                 // e.g. "الفصل 12"
   loadNextChapter,           // async () => ({ number, pages, lang, listIndex }) | null
 }) {
+  const navigate = useNavigate();
   const { t, dir, lang } = useLang();
   const [skipNon, setSkipNonState] = useState(() => pref('zord_reader_skipnon', 'true') === 'true');
   const [cropOn, setCropState] = useState(() => pref('zord_reader_crop', 'true') === 'true');
@@ -1072,7 +1076,9 @@ export default function MangaReader({
   const stop = (e) => e.stopPropagation();
 
   // A chapter switcher pill and a tool rail on the right, in My Zord black and red.
-  const railTools = [{ icon: X, label: t('mangaReader.close'), onClick: onClose }, pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Bookmark page' : 'حفظ الصفحة', onClick: toggleMark, active: marks.includes(page) } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
+  const railTools = [{ icon: House, label: lang === 'en' ? 'Home' : 'الرئيسية', onClick: () => { onClose?.(); window.setTimeout(() => navigate('/'), 0); } },
+    { icon: Info, label: lang === 'en' ? 'Title details' : 'صفحة العمل', onClick: onClose },
+    onMarkUnread ? { icon: EyeOff, label: lang === 'en' ? 'Mark as unread and close' : 'تعليم كغير مقروء', onClick: onMarkUnread } : null, pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Bookmark page' : 'حفظ الصفحة', onClick: toggleMark, active: marks.includes(page) } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
     canTranslate ? { icon: Languages, label: showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation'), onClick: toggleTrView, active: showTr } : null,
     { icon: Settings, label: t('mangaReader.settings'), onClick: () => setPanel('settings'), active: panel === 'settings' },
   ].filter(Boolean);
@@ -1099,7 +1105,7 @@ export default function MangaReader({
   // Short notes under the bar: another language, skipped promo pages.
   const notes = ((mismatchNote && langNoteOn) || (trimCount > 0 && trimNoticeOn)) && (
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={HUD_EASE} dir={dir}
-      className="pointer-events-none absolute inset-x-3 z-20 mx-auto flex max-w-md flex-col gap-1.5" style={{ top: `calc(var(--safe-top, 0px) + ${box.h < 480 ? 56 : 64}px)` }}>
+      className="pointer-events-none absolute left-16 right-16 z-20 mx-auto flex max-w-md flex-col gap-1.5" style={{ top: `calc(var(--safe-top, 0px) + ${box.h < 480 ? 56 : 64}px)` }}>
       {mismatchNote && langNoteOn && (
         <div className={`pointer-events-auto flex items-center gap-2 rounded-xl ps-3 text-[12px] font-bold text-white/85 ${surface}`}>
           <Languages size={14} className="flex-shrink-0 text-primary" />

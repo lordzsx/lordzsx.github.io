@@ -27,7 +27,7 @@
     </script>
     <script>
       // Paint the chosen background before the app loads.
-      try { if (localStorage.getItem('zord_boot_bg') === 'amoled') document.documentElement.classList.add('amoled'); } catch (e) {}
+      try { if ((localStorage.getItem('zord_boot_bg') || 'amoled') === 'amoled') document.documentElement.classList.add('amoled'); } catch (e) {}
     </script>
     <title>My Zord</title>
     <meta name="description" content="My Zord — تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />

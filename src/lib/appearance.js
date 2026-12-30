@@ -53,7 +53,7 @@ export const DEFAULTS = {
   accent: 'red',        // a preset id, or 'custom' for customAccent
   customAccent: '',     // '#rrggbb' exactly as picked
   recentAccents: [],
-  background: 'dark',
+  background: 'amoled',
   cardSize: 'medium',
   fontSize: 'md',
   radius: 'normal',
@@ -88,7 +88,7 @@ export function getAppearance() {
     try { const t = localStorage.getItem('zord_theme'); if (t === 'dim') saved.background = 'dim'; } catch { /* ignore */ }
   }
   const merged = { ...DEFAULTS, ...saved };
-  try { merged.background = localStorage.getItem(DEVICE_BG) || merged.background; } catch { /* ignore */ }
+  try { merged.background = localStorage.getItem(DEVICE_BG) || 'amoled'; } catch { /* ignore */ }
   return merged;
 }
 
