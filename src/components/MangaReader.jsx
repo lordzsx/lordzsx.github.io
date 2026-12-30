@@ -1,4 +1,4 @@
-import { House, Info, EyeOff } from 'lucide-react';
+import { House } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { scoped } from '@/lib/accountScope';
 import { Bookmark } from 'lucide-react';
@@ -335,17 +335,19 @@ export default function MangaReader({
   const setNight = (v) => { setNightState(v); setPref('zord_reader_night', String(v)); };
   const [oneHand, setOneHandState] = useState(() => pref('zord_reader_onehand', 'false') === 'true');
   const setOneHand = (v) => { setOneHandState(v); setPref('zord_reader_onehand', String(v)); };
-  // Saved pages, per account, work and chapter.
-  const markKey = scoped(`zord_bm_${workTitle || ''}_${currentChapter ?? ''}`);
+  // Saved scenes: page, how far down that page, and a name. No limit.
+  const markKey = scoped(`zord_scenes_${workTitle || ''}_${currentChapter ?? ''}`);
   const [marksVersion, setMarksVersion] = useState(0);
   const marks = useMemo(() => {
     try { return JSON.parse(localStorage.getItem(markKey) || '[]'); } catch { return []; }
   }, [markKey, marksVersion]);
-  const toggleMark = () => {
-    const next = marks.includes(page) ? marks.filter((n) => n !== page) : [...marks, page];
+  const writeMarks = (next) => {
     try { localStorage.setItem(markKey, JSON.stringify(next)); } catch { /* storage full */ }
     setMarksVersion((v) => v + 1);
   };
+  const [scenesOpen, setScenesOpen] = useState(false);
+  const [sceneName, setSceneName] = useState('');
+  const [flow, setFlow] = useState(0);
   const [gap, setGapState] = useState(() => Number(pref('zord_reader_gap', '0')));
   const [bright, setBrightState] = useState(() => Number(pref('zord_reader_brightness', '1')));
   const [warmth, setWarmthState] = useState(() => Number(pref('zord_reader_warmth', '0')));
@@ -737,6 +739,36 @@ export default function MangaReader({
     }
   }, [paged, atEnd, spreadIdx, goSpread, onPrevChapter, rtl]);
 
+  const saveScene = () => {
+    const el = scrollRef.current;
+    const node = pageRefs.current[page];
+    let offset = 0;
+    if (!paged && el && node) offset = Math.max(0, (el.getBoundingClientRect().top - node.getBoundingClientRect().top) / (node.offsetHeight || 1));
+    writeMarks([...marks, { id: Date.now(), page, offset, name: sceneName.trim() || `${lang === 'en' ? 'Scene' : 'مشهد'} ${marks.length + 1}` }]);
+    setSceneName('');
+  };
+  const openScene = (scene) => {
+    setScenesOpen(false);
+    jumpTo(scene.page);
+    if (!paged && scene.offset) requestAnimationFrame(() => {
+      const node = pageRefs.current[scene.page];
+      if (node) scrollRef.current?.scrollBy(0, node.offsetHeight * scene.offset);
+    });
+  };
+  // A webtoon strip slides continuously, like a video timeline.
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (paged || !el) return undefined;
+    let frame = 0;
+    const read = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => setFlow(el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight)));
+    };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    return () => { el.removeEventListener('scroll', read); cancelAnimationFrame(frame); };
+  }, [paged, pages]);
+
   const jumpTo = (p) => {
     if (paged) { const i = spreads.findIndex(s => s.includes(p)); setTurn((p >= page) === rtl ? -1 : 1); goSpread(i < 0 ? 0 : i); }
     else { setPage(p); pageRefs.current[p]?.scrollIntoView({ block: 'start' }); }
@@ -756,8 +788,10 @@ export default function MangaReader({
     if (!el || pages.length < 2) return 0;
     const r = el.getBoundingClientRect();
     const f = Math.max(0, Math.min(1, (clientY - r.top) / r.height));
+    const strip = scrollRef.current;
+    if (!paged && strip) { strip.scrollTop = f * (strip.scrollHeight - strip.clientHeight); setFlow(f); }
     return Math.round(f * (pages.length - 1));
-  }, [pages.length]);
+  }, [pages.length, paged]);
   const onScrubDown = (e) => {
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
@@ -1077,8 +1111,7 @@ export default function MangaReader({
 
   // A chapter switcher pill and a tool rail on the right, in My Zord black and red.
   const railTools = [{ icon: House, label: lang === 'en' ? 'Home' : 'الرئيسية', onClick: () => { onClose?.(); window.setTimeout(() => navigate('/'), 0); } },
-    { icon: Info, label: lang === 'en' ? 'Title details' : 'صفحة العمل', onClick: onClose },
-    onMarkUnread ? { icon: EyeOff, label: lang === 'en' ? 'Mark as unread and close' : 'تعليم كغير مقروء', onClick: onMarkUnread } : null, pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Bookmark page' : 'حفظ الصفحة', onClick: toggleMark, active: marks.includes(page) } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
+    { icon: BookOpen, label: lang === 'en' ? 'Title details' : 'صفحة العمل', onClick: onClose },pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Saved scenes' : 'المشاهد المحفوظة', onClick: () => setScenesOpen(true), active: scenesOpen } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
     canTranslate ? { icon: Languages, label: showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation'), onClick: toggleTrView, active: showTr } : null,
     { icon: Settings, label: t('mangaReader.settings'), onClick: () => setPanel('settings'), active: panel === 'settings' },
   ].filter(Boolean);
@@ -1142,18 +1175,18 @@ export default function MangaReader({
   // Vertical page slider on the left edge: first page at the top.
   const dock = pages.length > 1 && (
     <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={HUD_EASE} onClick={stop} dir="ltr"
-      className={`absolute left-2 top-1/2 z-30 flex h-[min(62%,460px)] w-11 -translate-y-1/2 flex-col items-center gap-2 rounded-2xl border border-white/10 py-2 ${surface}`}>
+      className={`absolute bottom-2 left-2 top-2 z-30 flex w-11 flex-col items-center gap-2 rounded-2xl border border-white/10 py-2 ${surface}`}>
       <span className="text-[12px] font-black tabular-nums">{scrubDisplay + 1}</span>
       <div ref={scrubTrackRef} role="slider" tabIndex={0} aria-orientation="vertical" aria-label={t('mangaReader.pageBar')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={scrubDisplay + 1}
         className="relative flex w-full flex-1 cursor-pointer touch-none justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onPointerDown={onScrubDown} onPointerMove={onScrubMove} onPointerUp={onScrubUp} onPointerCancel={() => setScrubPage(null)}>
         <div className="relative h-full w-1.5 rounded-full bg-white/20">
-          <div className="absolute inset-x-0 top-0 rounded-full bg-primary" style={{ height: `${scrubPct}%` }} />
-          <div className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-primary" style={{ top: `calc(${scrubPct}% - 8px)` }} />
-          {marks.map((n) => (
-            <button key={n} type="button" aria-label={`${lang === 'en' ? 'Saved page' : 'صفحة محفوظة'} ${n + 1}`}
-              onPointerDown={stop} onClick={(e) => { e.stopPropagation(); jumpTo(n); }}
-              className="absolute left-3 h-4 w-4 -translate-y-1/2 rounded-sm bg-amber-400" style={{ top: `${(n / (pages.length - 1)) * 100}%` }} />
+          <div className="absolute inset-x-0 top-0 rounded-full bg-primary" style={{ height: `${paged ? scrubPct : flow * 100}%` }} />
+          <div className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-primary" style={{ top: `calc(${paged ? scrubPct : flow * 100}% - 8px)` }} />
+          {marks.map((scene) => (
+            <button key={scene.id} type="button" aria-label={scene.name}
+              onPointerDown={stop} onClick={(e) => { e.stopPropagation(); openScene(scene); }}
+              className="absolute left-3 h-3 w-3 -translate-y-1/2 rounded-full bg-amber-400" style={{ top: `${((scene.page + Math.min(1, scene.offset)) / pages.length) * 100}%` }} />
           ))}
         </div>
         {scrubPage !== null && (
@@ -1287,6 +1320,23 @@ export default function MangaReader({
     <>
       {night && <div className="pointer-events-none absolute inset-0 z-[15] mix-blend-multiply" style={{ background: '#ffd2a1' }} />}
       <AnimatePresence>{showTools && topBar}</AnimatePresence>
+      {scenesOpen && (
+        <div onClick={(e) => { e.stopPropagation(); setScenesOpen(false); }} className="absolute inset-0 z-40 flex items-end bg-black/60">
+          <div onClick={stop} className="max-h-[70%] w-full overflow-y-auto rounded-t-3xl border-t border-white/10 bg-black p-4">
+            <div className="flex gap-2">
+              <input value={sceneName} onChange={(e) => setSceneName(e.target.value)} onKeyDown={(e) => { e.stopPropagation(); if (e.key === 'Enter') saveScene(); }}
+                placeholder={lang === 'en' ? 'Name this scene' : 'سمِّ هذا المشهد'} className="h-11 min-w-0 flex-1 rounded-xl border border-white/15 bg-transparent px-3 text-white" />
+              <button type="button" onClick={saveScene} className="h-11 rounded-xl bg-primary px-4 font-black text-primary-foreground">{lang === 'en' ? 'Save' : 'حفظ'}</button>
+            </div>
+            {marks.map((scene) => (
+              <div key={scene.id} className="mt-2 flex items-center gap-2 rounded-xl border border-white/10 p-2">
+                <button type="button" onClick={() => openScene(scene)} className="min-w-0 flex-1 truncate text-start text-[14px] font-bold text-white"><bdi>{scene.name}</bdi> <span className="text-white/40">· {scene.page + 1}</span></button>
+                <button type="button" aria-label={lang === 'en' ? 'Delete' : 'حذف'} onClick={() => writeMarks(marks.filter((m) => m.id !== scene.id))} className="grid h-9 w-9 place-items-center text-white/50"><X size={16} /></button>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       <AnimatePresence>{showTools && !loading && !atEnd && notes}</AnimatePresence>
       <AnimatePresence>{showTools && dock}</AnimatePresence>
       {chapterPanel}

@@ -410,8 +410,8 @@ export default function ChapterPanel({
                   onClick={() => onToggleMark?.(ch)}
                   aria-label={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
                   title={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
-                  className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
-                    read ? 'bg-emerald-500 text-black opacity-100' : 'border border-white/15 text-transparent opacity-40 group-hover:opacity-100'
+                  className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
+                    read ? 'bg-emerald-500 text-black opacity-100' : 'border-2 border-white/30 text-white/30'
                   }`}
                 >
                   <Check size={12} strokeWidth={3} />

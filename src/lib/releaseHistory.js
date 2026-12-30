@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.67.0',
+    date: '2026-12-30',
+    summary: { ar: 'مشاهد محفوظة وشريط تمرير أسلس', en: 'Saved scenes and a smoother slider' },
+    features: { ar: ['حفظ مشاهد بأسماء'], en: ['Save and name as many scenes as you like'] },
+    improvements: { ar: ['شريط بطول الشاشة', 'علامة القراءة واضحة', 'قائمة أقصر'], en: ['Full-height continuous slider', 'A clearer read tick on chapters', 'Shorter menu'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.66.0',
     date: '2026-12-30',
     summary: { ar: 'أخبار مرتبة حسب اليوم', en: 'News grouped by day' },
