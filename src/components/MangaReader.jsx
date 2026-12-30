@@ -830,7 +830,7 @@ export default function MangaReader({
   };
   const onScrubUp = () => {
     if (scrubPage === null) return;
-    jumpTo(scrubPage);
+    if (paged) jumpTo(scrubPage);
     setScrubPage(null);
   };
 
@@ -1012,7 +1012,8 @@ export default function MangaReader({
   // every page of every appended chapter stayed mounted as a real image for
   // as long as the reader kept scrolling, which only grows more expensive the
   // longer a continuous-reading session runs.
-  const rowFar = (r, idx) => (r.group === 0 ? Math.abs(r.idx - page) : Math.abs(idx - viewRow)) > 6;
+  const rowFar = (r, idx) => (r.group === 0 ? Math.abs(r.idx - page) : Math.abs(idx - viewRow)) > 14;
+  const heights = useRef(new Map());
 
   // ── Smart translation ─────────────────────────────────────────────────────
   // Each page is translated once (server + device + shared cache) and redrawn
@@ -1438,10 +1439,11 @@ export default function MangaReader({
               data-idx={r.group === 0 ? r.idx : undefined}
               ref={el => {
                 rowRefs.current[idx] = el;
+                if (el && !rowFar(r, idx) && el.offsetHeight > 120) heights.current.set(r.src, el.offsetHeight);
                 if (r.group === 0) pageRefs.current[r.idx] = el;
               }}
               className="w-full"
-              style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? '60vh' : undefined }}>
+              style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? (heights.current.get(r.src) || '60vh') : undefined }}>
               {r.group > 0 && r.idx === 0 && showBreaks && (
                 <div className="my-6 flex flex-col items-center gap-2 border-y-4 border-primary bg-black py-14 text-white" dir={dir}>
                   <span className="rounded-full bg-primary px-6 py-2 text-[16px] font-black text-primary-foreground">
@@ -1459,7 +1461,7 @@ export default function MangaReader({
                     )}
                   </div>
                 )
-                : <div className={`w-full h-[60vh] flex items-center justify-center text-xs ${light ? 'text-black/20' : 'text-white/20'}`}>{r.idx + 1}</div>}
+                : <div style={{ height: heights.current.get(r.src) || '60vh' }} className={`flex w-full items-center justify-center ${light ? 'bg-neutral-100' : 'bg-neutral-900'}`}><span className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>}
             </div>
           ))}
         </div>

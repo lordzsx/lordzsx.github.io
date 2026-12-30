@@ -26,6 +26,7 @@ import { APP_VERSION as CURRENT_VERSION } from './lib/releaseNotes';
 const UpdatePopup = lazy(() => import('./components/UpdatePopup'));
 const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_version') !== CURRENT_VERSION; } catch { return false; } };
 import ForceUpdate from './components/ForceUpdate';
+import ChapterRefresher from './components/ChapterRefresher';
 import QuickActionsHost from './components/QuickActionsHost';
 import GlobalErrorToast from './components/diagnostics/GlobalErrorToast';
 import OfflineBar from './components/OfflineBar';
@@ -560,6 +561,7 @@ function App() {
         )}
 
         <ForceUpdate />
+        <ChapterRefresher />
         <GlobalErrorToast />
         <OfflineBar />
         <Toaster />

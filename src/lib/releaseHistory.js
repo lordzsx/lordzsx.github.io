@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.71.0',
+    date: '2026-12-30',
+    summary: { ar: 'تمرير سريع أثبت', en: 'Steadier fast scrolling' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['تحديث أرقام الفصول في كل التطبيق'], en: ['Chapter numbers update anywhere in the app'] },
+    fixes: { ar: ['شاشة سوداء وقفز عند التمرير السريع'], en: ['Black pages and jumping when scrolling fast'] },
+  },
+  {
     version: '2.70.0',
     date: '2026-12-30',
     summary: { ar: 'إصلاح القراءة المتصلة', en: 'Continuous reading fixes' },

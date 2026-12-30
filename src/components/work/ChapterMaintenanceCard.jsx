@@ -2,35 +2,14 @@ import { useCallback, useEffect, useState } from 'react';
 import { BellRing, Loader2 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { buildWatchList } from '@/lib/notifWatch';
-import { refreshNextChapterCounts } from '@/lib/libraryUpdater';
 import { disableInstantPush, enableInstantPush, isInstantPushOn, pushSupported } from '@/lib/webPush';
 
-/**
- * Chapter numbers refresh on their own while the manga library is on screen;
- * the updater saves each result. Only the push opt-in is visible.
- */
+/** The instant-push opt-in. Chapter numbers refresh app-wide on their own. */
 export default function ChapterMaintenanceCard() {
   const { t, lang } = useLang();
   const [instant, setInstant] = useState(false);
   const [instantBusy, setInstantBusy] = useState(false);
   const [instantNote, setInstantNote] = useState('');
-
-  useEffect(() => {
-    let busy = false;
-    const beat = async () => {
-      if (document.visibilityState !== 'visible' || busy) return;
-      busy = true;
-      try { await refreshNextChapterCounts(3); } catch { /* next turn retries */ }
-      busy = false;
-    };
-    beat();
-    const timer = setInterval(beat, 60 * 1000);
-    document.addEventListener('visibilitychange', beat);
-    return () => {
-      clearInterval(timer);
-      document.removeEventListener('visibilitychange', beat);
-    };
-  }, []);
 
   useEffect(() => {
     let on = true;
