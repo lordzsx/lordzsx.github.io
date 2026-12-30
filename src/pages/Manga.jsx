@@ -8,7 +8,10 @@ import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { presentGenreIds } from '../lib/genres';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
-import { libraryMatches } from '../lib/libraryFilter';
+import { matchesFilter } from '../lib/filterMatch';
+import { narrows } from '../lib/filterSpec';
+import { presentTypes } from '../lib/filterOptions';
+import { useFilterable } from '../hooks/useFilterable';
 import { useSelectAllSource } from '../lib/multiSelect';
 import { Search } from 'lucide-react';
 import { useLang } from '../lib/i18n';
@@ -69,15 +72,14 @@ export default function Manga() {
 
   const allItems = useMemo(() => getSection('manga'), [refresh, libVersion]);
   const favorites = useMemo(() => getFavorites(), [refresh, libVersion]);
-  const availableGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
+  const { rows, pending } = useFilterable(allItems, 'manga', filterOpen || narrows(filters));
+  const availableGenres = useMemo(() => presentGenreIds(rows.map((r) => r.work)), [rows]);
+  const filterOptions = useMemo(() => ({ type: presentTypes(rows.map((r) => r.work)) }), [rows]);
 
-  const filtered = useMemo(() => {
-    let items = allItems;
-    if (activeTab !== 'الكل') items = items.filter(i => i.status === activeTab);
-    if (search.trim()) items = items.filter(i => matchesAnyName(i, search));
-    items = items.filter(i => libraryMatches(i, filters));
-    return items;
-  }, [allItems, activeTab, search, filters, refresh]);
+  const candidates = useMemo(() => rows.filter(({ item }) => (activeTab === 'الكل' || item.status === activeTab)
+    && (!search.trim() || matchesAnyName(item, search))), [rows, activeTab, search]);
+  const filtered = useMemo(() => candidates.filter((r) => matchesFilter(r.work, filters)).map((r) => r.item), [candidates, filters]);
+  const countFor = (draft) => candidates.reduce((n, r) => n + (matchesFilter(r.work, draft) ? 1 : 0), 0);
 
   const grouped = useMemo(() => groupByFranchise(filtered), [filtered]);
 
@@ -103,7 +105,7 @@ export default function Manga() {
         </span>
       </div>
 
-      <FilterChips value={filters} onChange={setFilters} />
+      <FilterChips value={filters} onChange={setFilters} kind="manga" options={filterOptions} />
 
       {/* Status tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 scrollbar-none">
@@ -160,7 +162,9 @@ export default function Manga() {
         </div>
       )}
 
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} facets={['year', 'score', 'genres']} allowExclude resultCount={filtered.length} availableGenres={availableGenres} />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filters} onChange={setFilters} kind="manga"
+        facets={['type', 'status', 'year', 'season', 'length', 'score', 'genres']} options={filterOptions}
+        countFor={countFor} availableGenres={availableGenres} note={pending ? t('filter.factsLoading', { n: pending }) : ''} />
     </div>
   );
 }

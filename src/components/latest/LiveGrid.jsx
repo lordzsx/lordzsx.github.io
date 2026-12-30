@@ -8,6 +8,10 @@ import AutoRetry from '@/components/AutoRetry';
 import { formatRelativeTime } from '@/lib/relativeTime';
 import { sortLatest } from '@/lib/latestFilters';
 import { useOnline } from '@/lib/online';
+import { useFilterable } from '@/hooks/useFilterable';
+
+// Pages a filter may read by itself without finding anything new.
+const AUTO_PAGES = 10;
 
 const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
@@ -82,6 +86,7 @@ export default function LiveGrid({
   emptyHint,
   emptyAction,
   clientFilter,
+  section = 'anime',
   sort = 'newest',
   refreshOnLibrary = false,
 }) {
@@ -123,6 +128,7 @@ export default function LiveGrid({
   const fetchRef = useRef(fetchFn);
   fetchRef.current = fetchFn;
   const loaderRef = useRef(null);
+  const autoPages = useRef(0);
   const itemsRef = useRef(items);
   itemsRef.current = items;
 
@@ -222,7 +228,9 @@ export default function LiveGrid({
     const el = loaderRef.current;
     if (!el) return;
     const obs = new IntersectionObserver((entries) => {
-      if (entries[0].isIntersecting) loadMore();
+      if (!entries[0].isIntersecting || autoPages.current >= AUTO_PAGES) return;
+      autoPages.current += 1;
+      loadMore();
     }, { rootMargin: '500px' });
     obs.observe(el);
     return () => obs.disconnect();
@@ -251,10 +259,14 @@ export default function LiveGrid({
     wasOnline.current = online;
   }, [online, loadFirst]);
 
+  // Release feeds leave out most of what the filter asks about; the facts
+  // cache completes each work before it is tested.
+  const { rows } = useFilterable(items, section, !!clientFilter);
   const shown = useMemo(
-    () => sortLatest(clientFilter ? items.filter(clientFilter) : items, sort),
-    [items, clientFilter, sort],
+    () => sortLatest(clientFilter ? rows.filter((r) => clientFilter(r.work)).map((r) => r.item) : items, sort),
+    [items, rows, clientFilter, sort],
   );
+  useEffect(() => { autoPages.current = 0; }, [clientFilter, shown.length]);
 
   // Nothing to show yet
   if (items.length === 0) {

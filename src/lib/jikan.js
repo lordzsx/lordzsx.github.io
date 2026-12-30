@@ -111,6 +111,14 @@ const abortError = () => {
   try { return new DOMException('Aborted', 'AbortError'); } catch { const e = new Error('Aborted'); e.name = 'AbortError'; return e; }
 };
 
+/**
+ * MyAnimeList's popularity is a rank (1 = most popular), so `popularity` +
+ * `desc` starts from the least known works. Callers mean "most popular first",
+ * which is the number of members, descending.
+ */
+const wirePath = (path) => (/[?&]order_by=popularity(&|$)/.test(path) && /[?&]sort=desc(&|$)/.test(path)
+  ? path.replace('order_by=popularity', 'order_by=members') : path);
+
 /** Jikan only: retries transient failures; 429 gives up at once. */
 async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs = ATTEMPT_TIMEOUT } = {}) {
   let lastErr;
@@ -120,7 +128,7 @@ async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs 
     let retryAfterMs = 0;
     let stop = false;
     try {
-      const res = await fetch(`${JIKAN_BASE}${path}`, { signal: link.signal });
+      const res = await fetch(`${JIKAN_BASE}${wirePath(path)}`, { signal: link.signal });
       if (res.ok) return await res.json();
       if (res.status === 429) {
         lastErr = new Error('Jikan HTTP 429');

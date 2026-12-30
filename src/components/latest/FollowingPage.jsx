@@ -115,6 +115,7 @@ export default function FollowingPage({ source = 'following', mediaType, filter,
   return (
     <LiveGrid
       key={`${source}-${mediaType}`}
+      section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
       fetchFn={fetchFn}

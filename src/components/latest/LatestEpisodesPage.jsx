@@ -91,6 +91,7 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
   return (
     <LiveGrid
       key={`eps-${mediaType}`}
+      section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
       cacheKey={`latest:eps:${mediaType}:v9`}

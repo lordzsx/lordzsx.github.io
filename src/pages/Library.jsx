@@ -9,8 +9,11 @@ import ChapterMaintenanceCard from '../components/work/ChapterMaintenanceCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { startSelection, stopSelection, useMultiSelect, useSelectAllSource } from '../lib/multiSelect';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
-import { libraryMatches } from '../lib/libraryFilter';
+import { matchesFilter, typeKey } from '../lib/filterMatch';
+import { normalizeFilter, narrows } from '../lib/filterSpec';
+import { presentTypes, statusOptions } from '../lib/filterOptions';
 import { presentGenreIds } from '../lib/genres';
+import { useFilterable } from '../hooks/useFilterable';
 import { getFavorites } from '../lib/storage';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { nextAutoLibraryStatus } from '../lib/smartStatus';
@@ -78,6 +81,8 @@ const SORTS = [
   { key: 'rating', labelKey: 'library.sort.rating' },
   { key: 'popularity', labelKey: 'library.sort.popularity' },
 ];
+
+const LIB_SORTS = SORTS.map(({ key, labelKey, label }) => ({ value: key, labelKey, label }));
 
 // Automatic type grouping: works are ordered by how they are shown (TV, movie,
 // OVA, ONA, specials, manga) so each block stays together.
@@ -183,24 +188,22 @@ export default function Library() {
     const s = getPref('libSort', null);
     return (s && ['type', 'recent', 'oldest', 'az', 'za', 'rating', 'popularity'].includes(s)) ? s : 'type';
   });
-  const [typeFilter, setTypeFilter] = useState(Array.isArray(savedLib.typeFilter) ? savedLib.typeFilter : []);
-  const [genreFilter, setGenreFilter] = useState(Array.isArray(savedLib.genreFilter) ? savedLib.genreFilter.filter(Number.isInteger) : []);
-  const [excludeFilter, setExcludeFilter] = useState([]);
-  const [minScore, setMinScore] = useState('');
-  const [yearFilter, setYearFilter] = useState('');
-  const [seasonFilter, setSeasonFilter] = useState('');
+  // Everything but the sort, which is a lasting preference of its own.
+  const [filter, setFilter] = useState(() => normalizeFilter({
+    types: (savedLib.typeFilter || []).map(typeKey), genres: savedLib.genreFilter, ...savedLib.filter, sort: '',
+  }));
   const [advOpen, setAdvOpen] = useState(false);
   const [visibleCount, setVisibleCount] = useState(LIB_PAGE_SIZE);
   const loadMoreRef = useRef(null);
 
   useEffect(() => { setPref('libSort', sortBy); }, [sortBy]);
-  useEffect(() => { savePageState('library', { section, activeStatus, search, typeFilter, genreFilter }); }, [section, activeStatus, search, typeFilter, genreFilter]);
+  useEffect(() => { savePageState('library', { section, activeStatus, search, filter }); }, [section, activeStatus, search, filter]);
 
   // Every new view starts from the first batch, so a filter never mounts
   // thousands of cards at once.
   useEffect(() => {
     setVisibleCount(LIB_PAGE_SIZE);
-  }, [section, activeStatus, search, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, seasonFilter, sortBy]);
+  }, [section, activeStatus, search, filter, sortBy]);
 
   // Smart sticky header + floating selection FAB
   const lastScrollY = useRef(0);
@@ -267,12 +270,15 @@ export default function Library() {
   const baseItems = section === 'anime' ? animeItems : mangaItems;
   // The Favorites tab must show favourites that were never added to the
   // library. Other tabs keep the library-only list (and its semantics).
-  const allItems = activeTab === 'المفضلة'
-    ? [...baseItems, ...favoriteOnly[section]]
-    : baseItems;
+  const allItems = useMemo(
+    () => (activeTab === 'المفضلة' ? [...baseItems, ...favoriteOnly[section]] : baseItems),
+    [activeTab, baseItems, favoriteOnly, section],
+  );
+  const { rows, pending } = useFilterable(allItems, section, advOpen || narrows(filter));
 
-  // Only the genres/tags that exist in the current section (anime and manga are separate)
-  const libGenres = useMemo(() => presentGenreIds(allItems), [allItems]);
+  // Only the kinds and genres that exist in the current section.
+  const libGenres = useMemo(() => presentGenreIds(rows.map((r) => r.work)), [rows]);
+  const libTypes = useMemo(() => presentTypes(rows.map((r) => r.work)), [rows]);
 
   const statusCounts = useMemo(() => {
     const counts = {};
@@ -291,24 +297,19 @@ export default function Library() {
     return counts;
   }, [animeItems, mangaItems, favoriteKeys, favorites, section]);
 
-  const availableTypes = useMemo(
-    () => Array.from(new Set(allItems.map(i => i.type).filter(Boolean))),
-    [allItems],
-  );
-
   const firstSectionChange = useRef(true);
   useEffect(() => {
     if (firstSectionChange.current) { firstSectionChange.current = false; return; }
-    setActiveStatus('الكل'); setTypeFilter([]); setGenreFilter([]); setExcludeFilter([]); setMinScore(''); setYearFilter(''); setSeasonFilter('');
+    setActiveStatus('الكل'); setFilter(EMPTY_FILTER);
   }, [section]);
 
-  const filtered = useMemo(() => allItems.filter(item => {
-    const matchStatus = statusMatch(activeTab, item, favoriteKeys);
-    const matchSearch = !search || titleMatches(search, item) || (apiResults.length > 0 && apiResults.includes(Number(item.malId)));
-    const matchType = typeFilter.length === 0 || typeFilter.includes(item.type);
-    const matchExtra = libraryMatches(item, { genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter });
-    return matchStatus && matchSearch && matchType && matchExtra;
-  }), [allItems, activeTab, favoriteKeys, search, apiResults, typeFilter, genreFilter, excludeFilter, minScore, yearFilter, seasonFilter]);
+  // The tab and the search come first, so the sheet can count any draft filter
+  // against exactly what this page would show.
+  const candidates = useMemo(() => rows.filter(({ item }) => statusMatch(activeTab, item, favoriteKeys)
+    && (!search || titleMatches(search, item) || apiResults.includes(Number(item.malId)))),
+  [rows, activeTab, favoriteKeys, search, apiResults]);
+  const filtered = useMemo(() => candidates.filter((r) => matchesFilter(r.work, filter)).map((r) => r.item), [candidates, filter]);
+  const countFor = (draft) => candidates.reduce((n, r) => n + (matchesFilter(r.work, draft) ? 1 : 0), 0);
 
   const sortedFiltered = useMemo(() => {
     const a = [...filtered];
@@ -342,8 +343,9 @@ export default function Library() {
     return () => observer.disconnect();
   }, [visibleCount, grouped.length]);
 
-  const lf = { ...EMPTY_FILTER, sort: sortBy, types: typeFilter, genres: genreFilter, exclude: excludeFilter, minScore, year: yearFilter, season: seasonFilter };
-  const setLf = (v) => { setSortBy(v.sort || 'type'); setTypeFilter(v.types); setGenreFilter(v.genres); setExcludeFilter(v.exclude); setMinScore(v.minScore); setYearFilter(v.year); setSeasonFilter(v.season || ''); };
+  const lf = { ...filter, sort: sortBy };
+  const setLf = (v) => { setSortBy(v.sort || 'type'); setFilter({ ...v, sort: '' }); };
+  const filterOptions = { sort: LIB_SORTS, type: libTypes, status: statusOptions(section) };
 
   useSelectAllSource(sortedFiltered, section);
 
@@ -407,10 +409,10 @@ export default function Library() {
               </button>
             )}
           </div>
-          <FilterTrigger value={lf} onOpen={() => setAdvOpen(true)} defaultSort="type" className="h-auto" />
+          <FilterTrigger value={lf} onOpen={() => setAdvOpen(true)} defaultSort="type" />
         </div>
 
-        <FilterChips value={lf} onChange={setLf} defaultSort="type" options={{ sort: SORTS.map(x => ({ value: x.key, label: x.labelKey ? t(x.labelKey) : x.label })), type: availableTypes.map(ty => ({ value: ty, label: ty })) }} />
+        <FilterChips value={lf} onChange={setLf} defaultSort="type" kind={section} options={filterOptions} />
 
         {/* Sticky status bar with live counts */}
         <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
@@ -443,6 +445,7 @@ export default function Library() {
         <div className="flex items-center gap-2 mb-3">
           <span className="text-xs text-muted-foreground">
             {t('library.resultCount', { n: filtered.length })}
+            {!!pending && narrows(filter) && <span className="text-primary"> · {t('filter.factsLoading', { n: pending })}</span>}
             {searching && <span className="text-primary mr-1">· {t('library.searching')}</span>}
           </span>
           {filtered.length > 0 && (
@@ -467,12 +470,14 @@ export default function Library() {
                 : <BookOpen size={22} className="text-muted-foreground/40" />}
             </div>
             <div>
-              <p className="text-sm font-bold text-foreground">{search ? t('library.noResults') : t('library.emptyHere')}</p>
+              <p className="text-sm font-bold text-foreground">{search || narrows(filter) ? t('library.noResults') : t('library.emptyHere')}</p>
               <p className="text-[11px] text-muted-foreground/60 mt-1">
-                {search ? t('library.tryAnotherName') : t('library.emptyHint')}
+                {narrows(filter) ? t('filter.loosen') : search ? t('library.tryAnotherName') : t('library.emptyHint')}
               </p>
             </div>
-            {!search && (
+            {narrows(filter) ? (
+              <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="h-11 rounded-xl border border-primary/30 px-5 text-[12.5px] font-bold text-primary active:scale-[.97]">{t('filter.clearAll')}</button>
+            ) : !search && (
               <button
                 onClick={() => navigate('/discover')}
                 className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
@@ -529,13 +534,11 @@ export default function Library() {
       </div>
 
       <UnifiedFilter
-        open={advOpen} onClose={() => setAdvOpen(false)} value={lf} onChange={setLf} defaultSort="type"
-        facets={['sort', 'type', 'year', 'season', 'score', 'genres']} multiType allowExclude
-        options={{ sort: SORTS.map(x => ({ value: x.key, label: x.label })), type: availableTypes.map(t => ({ value: t, label: t })) }}
-        resultCount={filtered.length}
-        availableGenres={libGenres}
+        open={advOpen} onClose={() => setAdvOpen(false)} value={lf} onChange={setLf} defaultSort="type" kind={section}
+        facets={['sort', 'type', 'status', 'year', 'season', 'length', 'score', 'genres']}
+        options={filterOptions} countFor={countFor} availableGenres={libGenres}
+        note={pending ? t('filter.factsLoading', { n: pending }) : ''}
       />
-
     </div>
   );
 }

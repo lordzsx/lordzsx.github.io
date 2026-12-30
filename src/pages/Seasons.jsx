@@ -14,7 +14,15 @@ import WorkPoster from '@/components/media/WorkPoster';
 import { ListError } from '@/components/media/ListStates';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
+import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
+import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '@/components/UnifiedFilter';
+import { matchesFilter } from '@/lib/filterMatch';
+import { narrows, normalizeFilter } from '@/lib/filterSpec';
+import { presentTypes, statusOptions } from '@/lib/filterOptions';
+import { presentGenreIds } from '@/lib/genres';
+import { loadPageState, savePageState } from '@/lib/pageState';
+import { useFilterable } from '@/hooks/useFilterable';
 import AutoRetry from '@/components/AutoRetry';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 
@@ -78,6 +86,8 @@ export default function Seasons() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [searchAllLoading, setSearchAllLoading] = useState(false);
+  // The season whose remaining pages could not be read; retried only on request.
+  const [searchAllFailed, setSearchAllFailed] = useState('');
   const [error, setError] = useState(null);
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -164,6 +174,7 @@ export default function Seasons() {
     if (searchAllLoading || !hasMore) return;
     const vk = vkOf(view);
     setSearchAllLoading(true);
+    setSearchAllFailed('');
     const collected = [...items];
     const seen = new Set(collected.map(i => i.mal_id));
     let p = page;
@@ -184,7 +195,8 @@ export default function Seasons() {
       }
       seasonsState.views[vk] = { items: collected, page: p, hasMore: more };
     } catch {
-      /* keep what we already loaded */
+      // Keep what we already loaded.
+      if (keyRef.current === vk) setSearchAllFailed(vk);
     } finally {
       setSearchAllLoading(false);
     }
@@ -218,30 +230,49 @@ export default function Seasons() {
      
   }, []);
 
+
+  const [sortBy, setSortBy] = useState(() => { const v = sessionStorage.getItem('zord_seasons_sort'); return !v || v === 'members' ? 'popularity' : v; });
+  const [filter, setFilter] = useState(() => normalizeFilter(loadPageState('seasons')?.filter));
+  const [filterOpen, setFilterOpen] = useState(false);
+  useEffect(() => { savePageState('seasons', { filter }); }, [filter]);
+  const filtering = narrows(filter);
+  const { rows, pending } = useFilterable(items, 'anime', filterOpen || filtering);
+  const candidates = useMemo(() => {
+    const allowed = new Set(filterItems(items));
+    return rows.filter(({ item }) => allowed.has(item) && (!searchQuery.trim() || titleMatches(searchQuery, item)));
+  }, [items, rows, searchQuery]);
+  const works = useMemo(() => candidates.map((r) => r.work), [candidates]);
+  const filterOptions = useMemo(() => ({ type: presentTypes(works), status: statusOptions('anime') }), [works]);
+  const availableGenres = useMemo(() => presentGenreIds(works), [works]);
+  const hasRatings = items.some((it) => it.rating);
+  const displayed = useMemo(() => {
+    const arr = candidates.filter((r) => matchesFilter(r.work, filter)).map((r) => r.item);
+    if (sortBy === 'score') arr.sort((a, b) => (b.score || 0) - (a.score || 0));
+    else if (sortBy === 'title') arr.sort((a, b) => String(getDisplayTitle(a)).localeCompare(String(getDisplayTitle(b))));
+    // `members` for both: the two catalogues return a season in different orders.
+    else arr.sort((a, b) => (b.members || 0) - (a.members || 0));
+    return arr;
+  }, [candidates, filter, sortBy]);
+
+  // A filter speaks for the whole season, so the rest of it is read first.
+  useEffect(() => {
+    if ((filterOpen || filtering) && hasMore && !loading && !loadingMore && !searchAllLoading && searchAllFailed !== vkOf(view)) loadAllForSearch();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filterOpen, filtering, hasMore, loading, loadingMore, view, searchAllLoading, searchAllFailed]);
+
   // Infinite scroll (all cards of the selected season stay reachable)
   useEffect(() => {
     const el = loaderRef.current;
     // While the search box has text, auto-loading would spin under a single
     // result forever — the explicit «ابحث في كل الموسم» button takes over.
-    if (!el || searchQuery.trim()) return;
+    if (!el || searchQuery.trim() || filtering || searchAllLoading) return;
     const obs = new IntersectionObserver(entries => {
       if (entries[0].isIntersecting) loadMore();
     }, { rootMargin: '500px' });
     obs.observe(el);
     return () => obs.disconnect();
      
-  }, [hasMore, loadingMore, loading, page, view, searchQuery]);
-
-  const [sortBy, setSortBy] = useState(() => sessionStorage.getItem('zord_seasons_sort') || 'popularity');
-  const displayed = useMemo(() => {
-    const list = filterItems(searchQuery.trim() ? items.filter(it => titleMatches(searchQuery, it)) : items);
-    if (sortBy === 'popularity') return list; // the API already returns popularity order
-    const arr = [...list];
-    if (sortBy === 'score') arr.sort((a, b) => (b.score || 0) - (a.score || 0));
-    else if (sortBy === 'title') arr.sort((a, b) => String(getDisplayTitle(a)).localeCompare(String(getDisplayTitle(b))));
-    else if (sortBy === 'members') arr.sort((a, b) => (b.members || 0) - (a.members || 0));
-    return arr;
-  }, [items, searchQuery, sortBy]);
+  }, [hasMore, loadingMore, loading, page, view, searchQuery, filtering, searchAllLoading]);
 
   const refresh = () => {
     setSearchQuery('');
@@ -393,7 +424,6 @@ export default function Seasons() {
           >
             <option value="popularity">{t('seasons.sort.popularity')}</option>
             <option value="score">{t('seasons.sort.score')}</option>
-            <option value="members">{t('seasons.sort.members')}</option>
             <option value="title">{t('seasons.sort.title')}</option>
           </select>
           <button
@@ -407,6 +437,14 @@ export default function Seasons() {
       </div>
 
       <div className="page-x py-4">
+        <div className="mb-3 flex flex-wrap items-center gap-2">
+          <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
+          <FilterChips value={filter} onChange={setFilter} options={filterOptions} className="" />
+          {searchAllLoading && <span className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground" role="status"><Loader2 size={13} className="animate-spin text-primary" />{t('seasons.readingWhole')}</span>}
+          {!searchAllLoading && filtering && hasMore && searchAllFailed === vkOf(view) && (
+            <button type="button" onClick={loadAllForSearch} role="status" className="min-h-9 rounded-lg border border-border/50 px-3 text-[11.5px] font-bold text-foreground/80">{t('seasons.wholeFailed')}</button>
+          )}
+        </div>
         <div className="flex items-center justify-between mb-2.5">
           <h3 className="text-sm font-black text-foreground">
             {label} {SEASON_EMOJI[view.season]}
@@ -447,7 +485,7 @@ export default function Seasons() {
         ) : displayed.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 gap-2 text-center">
             <p className="text-sm text-muted-foreground">
-              {searchQuery ? t('seasons.noSearchResults') : t('seasons.noWorksThisSeason')}
+              {searchAllLoading ? t('seasons.readingWhole') : filtering ? t('filter.showNone') : searchQuery ? t('seasons.noSearchResults') : t('seasons.noWorksThisSeason')}
             </p>
             {searchQuery && hasMore && (
               <button
@@ -460,7 +498,8 @@ export default function Seasons() {
                 {t('seasons.searchWholeSeason')}
               </button>
             )}
-            {!searchQuery && (
+            {filtering && !searchAllLoading && <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="h-11 rounded-xl border border-primary/30 px-5 text-[12.5px] font-bold text-primary active:scale-[.97]">{t('filter.clearAll')}</button>}
+            {!searchQuery && !filtering && (
               <button
                 onClick={() => openView(getCurrentSeasonInfo())}
                 className="mt-1 px-4 py-2 rounded-xl text-[11px] font-black active:scale-95"
@@ -478,7 +517,7 @@ export default function Seasons() {
                   key={`${item.mal_id}-${i}`}
                   item={item}
                   index={i}
-                  onClick={() => navigate(`/discover/anime/${item.mal_id}`)}
+                  onClick={() => navigate(detailPathFor('anime', item.mal_id))}
                 />
               ))}
             </div>
@@ -514,6 +553,11 @@ export default function Seasons() {
           </>
         )}
       </div>
+
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filter} onChange={setFilter}
+        facets={['type', 'status', 'length', ...(hasRatings ? ['rating'] : []), 'score', 'genres']} options={filterOptions} availableGenres={availableGenres}
+        countFor={(draft) => works.reduce((n, work) => n + (matchesFilter(work, draft) ? 1 : 0), 0)}
+        note={searchAllLoading ? t('seasons.readingWhole') : pending ? t('filter.factsLoading', { n: pending }) : ''} />
     </div>
   );
 }

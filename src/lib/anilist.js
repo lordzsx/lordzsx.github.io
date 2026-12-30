@@ -7,20 +7,22 @@
  * without any page-level code changes.
  *
  * Covered paths:
- *   /anime?...            /manga?...           (list browsing, Latest, Discover w/o genres)
+ *   /anime?...            /manga?...           (list browsing, Latest)
  *   /seasons/{year}/{season}  /seasons/upcoming (Seasons)
  *   /schedules?filter={day}                    (Schedule)
  *   /anime/{id}/full       /manga/{id}/full      (detail hero)
  *
- * NOT covered (degrade to error/cache): genre-filtered Discover, characters/
- * relations/recommendations sub-endpoints — these need Jikan-specific ids.
+ * A filter AniList cannot express exactly returns null instead of a wider list.
  */
 
 import { aniListWorkId } from './workId';
+import { genreById, idsFromAniList } from './genres.js';
+import { aniListArgs } from './catalogPlan.js';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 
-const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
+// `status` alone reports a work on hiatus as still running; version 2 does not.
+const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status(version: 2) episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres tags{ name rank } studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
 
 const FORMAT_MAP = { TV:'TV', TV_SHORT:'TV Short', MOVIE:'Movie', OVA:'OVA', ONA:'ONA', SPECIAL:'Special', MUSIC:'Music', NOVEL:'Novel', MANGA:'Manga', ONE_SHOT:'One-shot' };
 const STATUS_MAP = { RELEASING:'Currently Airing', FINISHED:'Finished Airing', NOT_YET_RELEASED:'Not yet aired', CANCELLED:'Cancelled', HIATUS:'On hiatus' };
@@ -49,6 +51,10 @@ function stripHtml(s){
 function pad(n){ return n == null ? '01' : String(n).padStart(2, '0'); }
 function iso(d){ if (!d || !d.year) return null; return `${d.year}-${pad(d.month)}-${pad(d.day)}`; }
 function cap(s){ return s ? s.charAt(0) + s.slice(1).toLowerCase() : null; }
+
+// AniList keeps these two as tags, where the content filter could not see them.
+const BANNED_TAGS = { "Boys' Love": { mal_id: 28, name: 'Boys Love' }, Yuri: { mal_id: 26, name: 'Girls Love' } };
+const romanceBans = (tags) => (tags || []).filter((tag) => BANNED_TAGS[tag?.name] && tag.rank >= 70).map((tag) => BANNED_TAGS[tag.name]);
 
 function normalizeMedia(m){
   if (!m) return null;
@@ -99,8 +105,14 @@ function normalizeMedia(m){
     nextAiringEpisode: m.nextAiringEpisode || null,
     rating: null,
     season: cap(m.season), year: m.seasonYear || m.startDate?.year || null,
-    genres: (m.genres || []).map(g => ({ mal_id: AL_GENRE_TO_MAL[g] || 0, name: g })),
-    explicit_genres: [], themes: [], demographics: [],
+    genres: (m.genres || []).map(g => ({ mal_id: idsFromAniList([g])[0] || 0, name: g })),
+    // Our ids for its genres and tags. Kept apart from `tags`, which the
+    // content filter reads for banned works.
+    filterIds: idsFromAniList(m.genres, m.tags),
+    // Without a day and month the date above is a guess, never a season.
+    startMonth: m.startDate?.month || null,
+    trending: m.trending || 0,
+    explicit_genres: romanceBans(m.tags), themes: [], demographics: [],
     studios: (m.studios?.nodes || []).map(s => ({ mal_id: s.id, name: s.name })),
     broadcast: null,
   };
@@ -150,20 +162,23 @@ const isTransient = (err) =>
   err?.name === 'TypeError' || err?.name === 'AbortError' ||
   /failed to fetch|networkerror|load failed/i.test(String(err?.message || ''));
 
-async function gql(query, variables = null){
+async function gql(query, variables = null, { signal = null, timeoutMs = 9000, retries = MAX_RETRIES } = {}){
   return scheduleQuery(async () => {
     for (let attempt = 0; ; attempt++) {
       // Never let a stalled AniList response hang a feed forever.
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+      const cancel = () => ctrl.abort();
+      signal?.addEventListener('abort', cancel, { once: true });
       try {
+        if (signal?.aborted) throw Object.assign(new Error('Aborted'), { name: 'AbortError' });
         const res = await fetch(ANILIST_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
           body: JSON.stringify(variables ? { query, variables } : { query }),
           signal: ctrl.signal,
         });
-        if ((res.status === 429 || res.status >= 500) && attempt < MAX_RETRIES) {
+        if ((res.status === 429 || res.status >= 500) && attempt < retries) {
           const retryAfter = Number(res.headers.get('retry-after')) || 0;
           await sleep(retryAfter ? Math.min(retryAfter * 1000, 5000) : 900 * (attempt + 1));
           continue;
@@ -173,7 +188,8 @@ async function gql(query, variables = null){
         if (json.errors) throw new Error(json.errors[0]?.message || 'AniList error');
         return json.data;
       } catch (err) {
-        const limit = err?.name === 'AbortError' ? 1 : MAX_RETRIES;
+        if (signal?.aborted) throw err;
+        const limit = err?.name === 'AbortError' ? Math.min(1, retries) : retries;
         if ((isTransient(err) || /HTTP 5\d\d/.test(String(err?.message))) && attempt < limit) {
           await sleep(900 * (attempt + 1));
           continue;
@@ -181,6 +197,7 @@ async function gql(query, variables = null){
         throw err;
       } finally {
         clearTimeout(timer);
+        signal?.removeEventListener('abort', cancel);
       }
     }
   });
@@ -192,73 +209,78 @@ function pageInfo(p){
 }
 
 
-// MAL genre/theme id → AniList genre or tag (so Discover filters keep working on the fallback)
-const MAL_TO_AL = {
-  1:['g','Action'],2:['g','Adventure'],4:['g','Comedy'],8:['g','Drama'],10:['g','Fantasy'],14:['g','Horror'],
-  7:['g','Mystery'],22:['g','Romance'],24:['g','Sci-Fi'],36:['g','Slice of Life'],30:['g','Sports'],
-  37:['g','Supernatural'],41:['g','Thriller'],9:['g','Ecchi'],18:['g','Mecha'],19:['g','Music'],
-  40:['g','Psychological'],66:['g','Mahou Shoujo'],
-  27:['t','Shounen'],42:['t','Seinen'],25:['t','Shoujo'],43:['t','Josei'],15:['t','Kids'],
-  62:['t','Isekai'],72:['t','Reincarnation'],23:['t','School'],17:['t','Martial Arts'],38:['t','Military'],
-  13:['t','Historical'],6:['t','Mythology'],21:['t','Samurai'],29:['t','Space'],32:['t','Vampire'],
-  31:['t','Super Power'],76:['t','Survival'],78:['t','Time Manipulation'],79:['t','Video Games'],
-  11:['t','Strategy Game'],58:['t','Gore'],39:['t','Detective'],68:['t','Organized Crime'],
-  55:['t','Delinquents'],60:['t','Idol'],20:['t','Parody'],63:['t','Iyashikei'],48:['t','Workplace'],
-  50:['t','Adult Cast'],67:['t','Medicine'],3:['t','Motorcycles'],77:['t','Team Sports'],54:['t','Boxing'],
-  82:['t','Urban Fantasy'],83:['t','Villainess'],35:['t','Male Harem'],73:['t','Female Harem'],
-  64:['t','Love Triangle'],53:['t','Child Care'],71:['t','Pets'],69:['t','Otaku Culture'],47:['t','Food'],
-  57:['t','Satire'],46:['t','Award Winning'],5:['t','Avant Garde'],59:['t','Gambling'],
-};
-const AL_GENRE_TO_MAL = Object.fromEntries(Object.entries(MAL_TO_AL).filter(([,v])=>v[0]==='g').map(([k,v])=>[v[1],Number(k)]));
-
 // ─── /anime or /manga list ──────────────────────────────────────────────────
-const SORT_MAP = { start_date:'START_DATE_DESC', start_date_desc:'START_DATE_DESC', mal_id:'ID_DESC', id:'ID_DESC', score:'SCORE_DESC', popularity:'POPULARITY_DESC', members:'POPULARITY_DESC', favorites:'FAVOURITES_DESC', title:'TITLE_ROMAJI_DESC' };
-const SORT_ASC = { start_date:'START_DATE', mal_id:'ID', score:'SCORE', popularity:'POPULARITY', members:'POPULARITY', title:'TITLE_ROMAJI' };
+const JIKAN_ORDER = { start_date: 'added', score: 'rating', popularity: 'popularity', members: 'popularity', favorites: 'favorites', title: 'title' };
 
+/** A Jikan list request answered by AniList, or null when it cannot be answered exactly. */
 async function listPath(base, params){
-  const isAnime = base === '/anime';
-  const type = isAnime ? 'ANIME' : 'MANGA';
+  const type = base === '/anime' ? 'anime' : 'manga';
   const page = parseInt(params.get('page') || '1');
   const perPage = Math.min(parseInt(params.get('limit') || '24'), 50);
-  const args = [`type: ${type}`, 'isAdult: false'];
-  if (params.get('genres')) {
-    const ids = params.get('genres').split(',').map(Number);
-    const g = [], t = [];
-    for (const id of ids) { const m = MAL_TO_AL[id]; if (!m) return null; (m[0] === 'g' ? g : t).push(m[1]); }
-    if (g.length) args.push(`genre_in: ${JSON.stringify(g)}`);
-    for (const tag of t) args.push(`tag_in: ${JSON.stringify([tag])}`);
-    if (t.length > 1) return null; // GraphQL can't repeat tag_in; let Jikan handle multi-tag
-  }
-  const sd = params.get('start_date');
-  if (params.get('released') === '1') {
-    const d = new Date(); const ymd = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();
-    args.push(`startDate_lesser: ${ymd + 1}`); // released on or before today
-  }
-  if (sd && /^\d{4}/.test(sd)) { const y = parseInt(sd); args.push(`startDate_greater: ${y}0000`, `startDate_lesser: ${y}1232`); }
-  const searchTerm = params.get('q');
-  if (searchTerm) args.push(`search: "${String(searchTerm).replace(/["\\\n]/g, ' ')}"`);
-  const st = params.get('status');
-  if (st === 'airing' || st === 'publishing') args.push('status: RELEASING');
-  else if (st === 'complete') args.push('status: FINISHED');
-  else if (st === 'upcoming') args.push('status: NOT_YET_RELEASED');
-  else if (st === 'hiatus') args.push('status: HIATUS');
-  const tf = params.get('type');
-  const fmt = { tv:'TV', movie:'MOVIE', ova:'OVA', ona:'ONA', special:'SPECIAL', oneshot:'ONE_SHOT' }[tf];
-  if (fmt) args.push(`format: ${fmt}`);
-  if (!isAnime && !fmt && !['manga', 'manhwa', 'manhua'].includes(tf)) args.push('format_not: NOVEL');
-  if (!isAnime && tf === 'manga') args.push('format: MANGA', 'countryOfOrigin: "JP"');
-  if (!isAnime && tf === 'manhwa') args.push('format: MANGA', 'countryOfOrigin: "KR"');
-  if (!isAnime && tf === 'manhua') args.push('format: MANGA', 'countryOfOrigin: "CN"');
-  const ob = params.get('order_by') || 'popularity';
+  if (params.get('rating')) return null; // AniList has no age rating
+  const ids = (key) => String(params.get(key) || '').split(',').map(Number).filter(Boolean);
+  const kind = params.get('type') || '';
+  if (kind && !['tv', 'movie', 'ova', 'ona', 'special', 'manga', 'manhwa', 'manhua', 'oneshot'].includes(kind)) return null;
+  const order = JIKAN_ORDER[params.get('order_by')] || 'popularity';
   const asc = params.get('sort') === 'asc';
-  if (ob === 'start_date' && !sd) args.push('startDate_greater: 10000000'); // works with a known start date only
-  const sortEnum = (asc ? SORT_ASC[ob] : SORT_MAP[ob]) || 'POPULARITY_DESC';
-  args.push(`sort: ${sortEnum}`);
-  const q = `{ Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args.join(', ')}){ ${MEDIA_FIELDS} } } }`;
+  const sort = order === 'added' ? (asc ? 'added_asc' : 'added_desc') : order === 'title' ? (asc ? 'az' : 'za') : order;
+  const status = params.get('status') || '';
+  const genres = ids('genres');
+  if (genres.some((id) => !genreById(id)?.al)) return null;
+  const lists = aniListArgs(type, {
+    sort, status: status === 'discontinued' ? 'cancelled' : status, types: kind ? [kind] : [],
+    minScore: params.get('min_score') || '', genres, exclude: ids('genres_exclude'),
+  }, { q: params.get('q') || '' });
+  if (lists.length > 1) return null; // several lists to merge: catalog.js does that
+  let args = lists[0];
+  if (params.get('order_by') === 'mal_id') args = args.replace(/sort: \[[^\]]*\]/, `sort: [ID${asc ? '' : '_DESC'}]`);
+  const from = String(params.get('start_date') || '').replace(/-/g, '');
+  if (/^\d{8}$/.test(from)) args = `${args.replace(/, startDate_greater: \d+/, '')}, startDate_greater: ${Number(from) - 1}`;
+  const [list] = await aniListPages([args], [page], perPage);
+  return { data: list.items.filter((it) => isMalId(it.mal_id)), pagination: pageInfo(list.info) };
+}
+
+const isMalId = (id) => /^\d+$/.test(String(id ?? ''));
+
+/**
+ * Several AniList lists in one request. Works MyAnimeList never listed keep
+ * their al:<id> address (see workId.js) instead of being dropped.
+ */
+export async function aniListPages(lists, pages, perPage, options) {
+  const query = `{ ${lists.map((args, i) => `l${i}: Page(page: ${pages[i]}, perPage: ${perPage}){ pageInfo{ hasNextPage currentPage lastPage total perPage } media(${args}){ ${MEDIA_FIELDS} trending } }`).join(' ')} }`;
+  const d = await gql(query, null, options);
+  return lists.map((_, i) => ({
+    info: d[`l${i}`]?.pageInfo,
+    hasNext: !!d[`l${i}`]?.pageInfo?.hasNextPage,
+    items: (d[`l${i}`]?.media || []).map((m) => {
+      const item = normalizeMedia(m);
+      if (item && !item.mal_id) { item.mal_id = aniListWorkId(m.id); item.malId = item.mal_id; }
+      if (item) item.workId = isMalId(item.mal_id) ? `mal:${item.mal_id}` : item.mal_id;
+      return item;
+    }).filter(Boolean),
+  }));
+}
+
+/** What the filter asks about, for up to 50 saved works: Map(id → facts). */
+export async function aniListFacts(section, ids, byAniListId = false) {
+  const q = `{ Page(page: 1, perPage: 50){ media(type: ${section === 'manga' ? 'MANGA' : 'ANIME'}, ${byAniListId ? 'id_in' : 'idMal_in'}: [${ids.join(', ')}]){ id idMal type format countryOfOrigin status(version: 2) episodes chapters averageScore season seasonYear startDate{ year month } genres tags{ name rank } } } }`;
   const d = await gql(q);
-  // Works without a MAL id cannot be opened or saved — drop them instead of
-  // routing them to the wrong entry.
-  return { data: (d.Page.media || []).map(normalizeMedia).filter(it => it && it.mal_id), pagination: pageInfo(d.Page.pageInfo) };
+  const out = new Map();
+  for (const m of d?.Page?.media || []) {
+    const it = normalizeMedia({ ...m, title: {} });
+    const { year, month } = m.startDate || {};
+    out.set(byAniListId ? m.id : m.idMal, {
+      ids: it.filterIds,
+      type: it.type,
+      status: it.status,
+      score: it.score,
+      season: String(m.season || '').toLowerCase(),
+      year: m.seasonYear || year || null,
+      start: year ? `${year}${month ? `-${String(month).padStart(2, '0')}` : ''}` : '',
+      length: m.episodes || m.chapters || null,
+    });
+  }
+  return out;
 }
 
 // ─── /seasons ────────────────────────────────────────────────────────────────
@@ -310,7 +332,7 @@ async function schedulesPath(params){
   const d = await gql(q);
   const seen = new Map();
   for (const s of (d.Page.airingSchedules || [])) {
-    if (!s.media || s.media.status !== 'RELEASING' || s.media.isAdult) continue;
+    if (!s.media || !['RELEASING', 'HIATUS'].includes(s.media.status) || s.media.isAdult) continue;
     if (seen.has(s.media.id)) continue;
     const item = normalizeMedia(s.media);
     if (!item || !item.mal_id) continue;
@@ -365,7 +387,7 @@ const RECENT_CACHE_TTL = 3 * 60 * 1000; // 3 min — keeps «الأحدث» near
 const RECENT_PAGE_CAP = 8;              // safety cap (~400 episodes)
 // Only the fields a release card needs — a much lighter response than the
 // full media field set, so the first page comes back fast.
-const RECENT_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium } format type status episodes averageScore popularity startDate{ year } season seasonYear genres`;
+const RECENT_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium } format type status(version: 2) episodes averageScore popularity startDate{ year } season seasonYear genres tags{ name rank }`;
 
 async function fetchRecentWindow(page, since, nowSec) {
   const q = `{ Page(page:${page}, perPage:50){ pageInfo{ hasNextPage } airingSchedules(airingAt_greater:${since}, airingAt_lesser:${nowSec}, sort:TIME_DESC){ episode airingAt media{ ${RECENT_FIELDS} } } } }`;

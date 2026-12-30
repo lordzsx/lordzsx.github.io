@@ -3,6 +3,7 @@ import PosterCard from '@/components/media/PosterCard';
 import { getBestImage } from '@/lib/imageUtils';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { openQuickActions } from '@/lib/quickActions';
+import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 import { movieRuntime } from '@/lib/movieMeta';
 
@@ -25,7 +26,7 @@ export default function MovieCard({ item, index = 0, onClick }) {
       bottomRight={movieRuntime(item.duration, lang) || null}
       meta={[movieYear(item), studio].filter(Boolean).join('، ') || t('movies.metaFallback')}
       type="Movie"
-      onClick={onClick || (() => navigate(`/movies/${id}`))}
+      onClick={onClick || (() => navigate(/^\d+$/.test(String(id)) ? `/movies/${id}` : detailPathFor('anime', id)))}
       onLongPress={() => openQuickActions(item, 'anime')}
       selectItem={item}
       selectSection="anime"

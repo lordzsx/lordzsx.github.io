@@ -1,53 +1,39 @@
 /**
- * Serializable Discover state. Keeping filters in the URL makes a result set
- * shareable and lets Back/refresh restore exactly what the user saw.
+ * Discover's address is its whole state: what is searched, in which section
+ * and under which filter. A link, a refresh or Back gives the same list.
  */
-export const DISCOVER_DEFAULTS = {
-  type: 'anime',
-  q: '',
-  sort: 'popularity',
-  status: '',
-  format: '',
-  year: '',
-  season: '',
-  rating: '',
-  minScore: '',
-  genres: [],
-  exclude: [],
-};
+import { EMPTY_FILTER, filterFromParams, filterToParams } from './filterSpec.js';
 
-const list = (value) => String(value || '')
-  .split(',')
-  .map((v) => Number(v))
-  .filter((n) => Number.isInteger(n) && n > 0);
+export const DISCOVER_DEFAULTS = { type: 'anime', q: '', filter: EMPTY_FILTER };
 
-export function discoverStateToParams(state = {}) {
+/** `sort` is left empty for the usual order: closest names, or most popular. */
+export function discoverStateToParams({ type = 'anime', q = '', filter = EMPTY_FILTER } = {}) {
   const params = new URLSearchParams();
-  const s = { ...DISCOVER_DEFAULTS, ...state };
-  if (s.type && s.type !== DISCOVER_DEFAULTS.type) params.set('type', s.type);
-  if (s.q) params.set('q', s.q);
-  if (s.sort && s.sort !== DISCOVER_DEFAULTS.sort) params.set('sort', s.sort);
-  for (const key of ['status', 'format', 'year', 'season', 'rating', 'minScore']) {
-    if (s[key]) params.set(key, s[key]);
-  }
-  if (s.genres?.length) params.set('genres', s.genres.join(','));
-  if (s.exclude?.length) params.set('exclude', s.exclude.join(','));
-  return params;
+  if (type === 'manga') params.set('type', 'manga');
+  if (q) params.set('q', q);
+  const usual = q ? 'relevance' : 'popularity';
+  return filterToParams({ ...filter, sort: filter.sort === usual ? '' : filter.sort }, { into: params });
 }
 
 export function discoverStateFromParams(search = '') {
   const params = new URLSearchParams(search);
+  const type = params.get('type') === 'manga' ? 'manga' : 'anime';
+  const q = params.get('q') || '';
+  const filter = filterFromParams(search);
+  if (filter.sort === 'newest') filter.sort = 'added_desc'; // older links
+  if (filter.sort === (q ? 'relevance' : 'popularity') || (!q && filter.sort === 'relevance')) filter.sort = '';
+  return { type, q, filter: forSection(filter, type) };
+}
+
+const KINDS = { anime: ['tv', 'movie', 'ova', 'ona', 'special'], manga: ['manga', 'manhwa', 'manhua', 'oneshot'] };
+
+/** Drops what the section does not have: kinds of the other one, seasons and age ratings of manga. */
+export function forSection(filter, type) {
+  const manga = type === 'manga';
   return {
-    type: params.get('type') === 'manga' ? 'manga' : DISCOVER_DEFAULTS.type,
-    q: params.get('q') || '',
-    sort: params.get('sort') || DISCOVER_DEFAULTS.sort,
-    status: params.get('status') || '',
-    format: /novel/.test(params.get('format') || '') ? '' : params.get('format') || '',
-    year: params.get('year') || '',
-    season: params.get('season') || '',
-    rating: params.get('rating') || '',
-    minScore: params.get('minScore') || '',
-    genres: list(params.get('genres')),
-    exclude: list(params.get('exclude')),
+    ...filter,
+    types: filter.types.filter((kind) => KINDS[type].includes(kind)),
+    season: manga ? '' : filter.season,
+    rating: manga ? '' : filter.rating,
   };
 }

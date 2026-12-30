@@ -15,6 +15,12 @@ import { loadPageState, savePageState } from '@/lib/pageState';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { typeLabelAr } from '@/lib/workKind';
+import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '@/components/UnifiedFilter';
+import { matchesFilter } from '@/lib/filterMatch';
+import { narrows, normalizeFilter } from '@/lib/filterSpec';
+import { presentTypes } from '@/lib/filterOptions';
+import { presentGenreIds } from '@/lib/genres';
+import { useFilterable } from '@/hooks/useFilterable';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import {
   readScheduleCache, writeScheduleCache, fetchScheduleDay,
@@ -94,6 +100,8 @@ export default function Schedule() {
   const todayKey = getTodayKey(now);
   const [savedSched] = useState(() => loadPageState('schedule') || {});
   const [activeDay, setActiveDay] = useState(DAY_KEYS.includes(savedSched.activeDay) ? savedSched.activeDay : todayKey);
+  const [filter, setFilter] = useState(() => normalizeFilter(savedSched.filter));
+  const [filterOpen, setFilterOpen] = useState(false);
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -107,7 +115,7 @@ export default function Schedule() {
   const isToday = activeDay === todayKey;
   const activeDate = weekDates[activeIndex];
 
-  useEffect(() => { savePageState('schedule', { activeDay }); }, [activeDay]);
+  useEffect(() => { savePageState('schedule', { activeDay, filter }); }, [activeDay, filter]);
   useEffect(() => () => { abortRef.current?.abort(); }, []);
 
   // If the clock crosses midnight while today's tab is open, follow the day.
@@ -189,7 +197,14 @@ export default function Schedule() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [activeDay, loadDay]);
 
-  const decorated = useMemo(() => items.map(anime => {
+  const { rows, pending } = useFilterable(items, 'anime', filterOpen || narrows(filter));
+  const wanted = useMemo(() => rows.filter((r) => matchesFilter(r.work, filter)).map((r) => r.item), [rows, filter]);
+  const works = useMemo(() => rows.map((r) => r.work), [rows]);
+  const filterOptions = useMemo(() => ({ type: presentTypes(works) }), [works]);
+  const availableGenres = useMemo(() => presentGenreIds(works), [works]);
+  const hasRatings = items.some((it) => it.rating);
+
+  const decorated = useMemo(() => wanted.map(anime => {
     const state = airingState(anime, activeDate, now.getTime());
     return {
       anime,
@@ -197,7 +212,7 @@ export default function Schedule() {
       time: ksaTime(anime, isEn),
       minutes: parseBroadcast(anime)?.minutes ?? Number.MAX_SAFE_INTEGER,
     };
-  }), [items, activeDate, now, isEn]);
+  }), [wanted, activeDate, now, isEn]);
 
   // The day is read as a timeline: everything that airs at the same minute
   // shares one heading; works without a known time close the day.
@@ -267,6 +282,11 @@ export default function Schedule() {
         })}
       </div>
 
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
+        <FilterChips value={filter} onChange={setFilter} options={filterOptions} className="" />
+      </div>
+
       <AnimatePresence>
         {nextUp && (
           <motion.button
@@ -307,7 +327,8 @@ export default function Schedule() {
       ) : slots.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 text-center">
           <Calendar size={40} className="mb-3 text-muted-foreground/20" />
-          <p className="text-sm font-bold text-muted-foreground">{t('schedule.noAiringToday')}</p>
+          <p className="text-sm font-bold text-muted-foreground">{items.length ? t('filter.showNone') : t('schedule.noAiringToday')}</p>
+          {items.length > 0 && <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="mt-4 h-11 rounded-xl border border-primary/30 px-5 text-[12.5px] font-bold text-primary active:scale-[.97]">{t('filter.clearAll')}</button>}
         </div>
       ) : (
         <motion.div key={activeDay} className="sched-grid" initial="hide" animate="show"
@@ -344,6 +365,11 @@ export default function Schedule() {
           <RefreshCw size={11} className="mr-1 inline animate-spin" /> {isEn ? 'Updating…' : 'جارٍ التحديث…'}
         </div>
       )}
+
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filter} onChange={setFilter}
+        facets={['type', 'year', ...(hasRatings ? ['rating'] : []), 'score', 'genres']} options={filterOptions} availableGenres={availableGenres}
+        countFor={(draft) => works.reduce((n, work) => n + (matchesFilter(work, draft) ? 1 : 0), 0)}
+        note={pending ? t('filter.factsLoading', { n: pending }) : ''} />
     </div>
   );
 }

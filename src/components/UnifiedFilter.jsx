@@ -1,212 +1,345 @@
 import { sheetTransition } from '@/lib/motion';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { SlidersHorizontal, Search, X, Wand2 } from 'lucide-react';
-import { GENRES, GENRE_GROUPS, genreById, genreLabel, genreGroupLabel } from '@/lib/genres';
+import { SlidersHorizontal, Search, X, Check, Minus, Star, RotateCcw } from 'lucide-react';
+import { GENRES, GENRE_GROUPS, genreById, genreLabel, isExtraTag, searchGenres } from '@/lib/genres';
+import { EMPTY_FILTER, activeCount, normalizeFilter } from '@/lib/filterSpec';
+import { CATALOG_SORTS, RATINGS, SCORES, SEASONS, lengthOptions, statusOptions, typeOptions } from '@/lib/filterOptions';
+import { genreLock } from '@/lib/catalogPlan';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /**
- * The ONE filter used everywhere in My Zord (Discover, Library, Anime, Manga, Favorites…).
- * Same sheet, same look; each page only chooses which facets it exposes.
+ * The one filter of the app. Every page opens this same sheet and only chooses
+ * which facets it offers. Choices stay a draft until "show" is pressed; closing
+ * the sheet any other way leaves the page as it was.
  *
- * value = { sort, types:[], status, year, season, rating, minScore, genres:[ids], exclude:[ids] }
+ * The value it reads and returns is described in lib/filterSpec.js.
  */
-export const EMPTY_FILTER = { sort: '', types: [], status: '', year: '', season: '', rating: '', minScore: '', genres: [], exclude: [] };
+export { EMPTY_FILTER, activeCount };
 
-// Static (value, labelKey) pairs -- labelKey is looked up with t() at render
-// time so these follow the chosen language; value is the stored filter key.
-export const SEASONS = [
-  { value: 'winter', labelKey: 'filter.season.winter' }, { value: 'spring', labelKey: 'filter.season.spring' },
-  { value: 'summer', labelKey: 'filter.season.summer' }, { value: 'fall', labelKey: 'filter.season.fall' },
-];
-export const RATINGS = [{ value: 'g', labelKey: 'filter.rating.g' }, { value: 'pg13', label: '13+' }, { value: 'r17', label: '17+' }];
-export const SCORES = [{ value: '6', label: '6+' }, { value: '7', label: '7+' }, { value: '8', label: '8+' }, { value: '9', label: '9+' }];
-export const DEFAULT_SORTS = [
-  { value: 'added_desc', labelKey: 'filter.sort.added_desc' }, { value: 'added_asc', labelKey: 'filter.sort.added_asc' },
-  { value: 'az', label: 'A-Z' }, { value: 'za', label: 'Z-A' },
-  { value: 'rating', labelKey: 'filter.sort.rating' }, { value: 'popularity', labelKey: 'filter.sort.popularity' },
-];
 const YEAR_NOW = new Date().getFullYear();
-const YEARS = Array.from({ length: YEAR_NOW - 1959 }, (_, i) => String(YEAR_NOW - i));
+const YEARS = Array.from({ length: YEAR_NOW + 1 - 1959 }, (_, i) => String(YEAR_NOW + 1 - i));
+const DECADES = [2020, 2010, 2000, 1990, 1980];
 
-export const activeCount = (v, defaultSort = '') =>
-  (v.sort && v.sort !== defaultSort ? 1 : 0) + v.types.length + (v.status ? 1 : 0) + (v.year ? 1 : 0) + (v.season ? 1 : 0)
-  + (v.rating ? 1 : 0) + (v.minScore ? 1 : 0) + v.genres.length + v.exclude.length;
+const useLabel = () => {
+  const { t } = useLang();
+  return (option) => (option?.labelKey ? t(option.labelKey) : option?.label);
+};
 
-const pill = (on, tone = 'neon') => `px-3 py-1.5 rounded-full text-xs font-medium border transition-all ${
-  on ? (tone === 'bad' ? 'bg-destructive/15 text-destructive border-destructive/30' : 'bg-neon/15 text-neon border-neon/30') : 'bg-muted/20 text-muted-foreground border-border/30'}`;
-
-function Group({ title, children }) {
-  return <div><p className="text-sm font-bold text-foreground mb-3">{title}</p>{children}</div>;
+/** Every active choice as { key, label, tone, off } where off() is the value without it. */
+function describe(value, { options, defaultSort, kind, t, lang, labelOf }) {
+  const v = normalizeFilter(value, defaultSort);
+  const find = (list, key) => labelOf((list || []).find((o) => o.value === key)) || key;
+  const out = [];
+  const add = (key, label, patch, tone = '') => out.push({ key, label, tone, off: () => ({ ...v, ...patch }) });
+  if (v.sort && v.sort !== defaultSort) add('sort', t('filter.sortLabel', { label: find(options.sort || CATALOG_SORTS, v.sort) }), { sort: defaultSort });
+  v.types.forEach((x) => add(`type-${x}`, find(options.type || typeOptions(kind), x), { types: v.types.filter((y) => y !== x) }));
+  if (v.status) add('status', find(options.status || statusOptions(kind), v.status), { status: '' });
+  if (v.year) add('year', v.yearTo ? t('filter.yearRange', { from: v.year, to: v.yearTo }) : v.year, { year: '', yearTo: '' });
+  if (v.season) add('season', find(SEASONS, v.season), { season: '' });
+  if (v.length) add('length', find(lengthOptions(kind), v.length), { length: '' });
+  if (v.rating) add('rating', t('filter.ratingLabel', { label: find(RATINGS, v.rating) }), { rating: '' });
+  if (v.minScore) add('score', t('filter.scoreLabel', { n: v.minScore }), { minScore: '' });
+  v.genres.forEach((id) => add(`g-${id}`, genreLabel(genreById(id), lang), { genres: v.genres.filter((x) => x !== id) }));
+  v.exclude.forEach((id) => add(`x-${id}`, t('filter.withoutGenre', { genre: genreLabel(genreById(id), lang) }), { exclude: v.exclude.filter((x) => x !== id) }, 'off'));
+  if (v.hideMine) add('mine', t('filter.hideMine'), { hideMine: false });
+  return out;
 }
 
-export function FilterTrigger({ value, onOpen, defaultSort = '', summary = '', className = '' }) {
+export function FilterTrigger({ value, onOpen, defaultSort = '', className = '' }) {
   const { t } = useLang();
   const n = activeCount(value, defaultSort);
   return (
-    <button onClick={onOpen} aria-label={t('filter.aria')}
-      className={`flex items-center gap-2 h-10 px-3 rounded-xl border text-xs font-bold flex-shrink-0 transition-all active:scale-95 ${n ? 'border-neon/40 bg-neon/10 text-neon' : 'border-border/40 bg-muted/20 text-muted-foreground'} ${className}`}>
-      <SlidersHorizontal size={14} />
-      {summary ? <span className="max-w-[140px] truncate">{summary}</span> : <span>{t('filter.trigger')}</span>}
-      {n > 0 && <span className="min-w-[18px] h-[18px] px-1 rounded-full bg-neon text-primary-foreground text-[10px] flex items-center justify-center font-black">{n}</span>}
+    <button type="button" onClick={onOpen} aria-label={n ? t('filter.ariaCount', { n }) : t('filter.aria')} data-testid="filter-trigger"
+      className={`flex h-11 flex-shrink-0 items-center justify-center gap-2 rounded-xl border px-3.5 text-[12.5px] font-bold transition active:scale-[.97] ${
+        n ? 'border-primary/45 bg-primary/10 text-primary' : 'border-border/50 bg-muted/20 text-foreground/80'} ${className}`}>
+      <SlidersHorizontal size={15} aria-hidden="true" />
+      <span>{t('filter.trigger')}</span>
+      {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-black tabular-nums text-primary-foreground">{n}</span>}
     </button>
   );
 }
 
-export function FilterChips({ value, onChange, options = {}, defaultSort = '' }) {
-  const { t, lang } = useLang();
-  const set = (patch) => onChange({ ...value, ...patch });
-  const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
-  const all = [];
-  if (value.sort && value.sort !== defaultSort) all.push([t('filter.sortLabel', { label: labelOf((options.sort || DEFAULT_SORTS).find(s => s.value === value.sort)) || value.sort }), () => set({ sort: defaultSort })]);
-  value.types.forEach(ty => all.push([labelOf((options.type || []).find(o => o.value === ty)) || ty, () => set({ types: value.types.filter(x => x !== ty) })]));
-  if (value.status) all.push([labelOf((options.status || []).find(o => o.value === value.status)) || value.status, () => set({ status: '' })]);
-  if (value.year) all.push([t('filter.yearLabel', { year: value.year }), () => set({ year: '' })]);
-  if (value.season) all.push([labelOf(SEASONS.find(s => s.value === value.season)), () => set({ season: '' })]);
-  if (value.rating) all.push([labelOf(RATINGS.find(r => r.value === value.rating)), () => set({ rating: '' })]);
-  if (value.minScore) all.push([`★ ${value.minScore}+`, () => set({ minScore: '' })]);
-  value.genres.forEach(id => {
-    if (!genreById(id)) return;
-    all.push([genreLabel(genreById(id), lang), () => set({ genres: value.genres.filter(x => x !== id) })]);
-  });
-  value.exclude.forEach(id => {
-    if (!genreById(id)) return;
-    all.push([t('filter.withoutGenre', { genre: genreLabel(genreById(id), lang) }), () => set({ exclude: value.exclude.filter(x => x !== id) })]);
-  });
-  if (!all.length) return null;
+function Chips({ list, onPick, onClear, className = '' }) {
+  const { t } = useLang();
+  if (!list.length) return null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5 mb-3" data-testid="filter-chips">
-      {all.map(([label, off], i) => (
-        <span key={i} className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-neon/10 text-neon text-[11px] font-medium border border-neon/20">
-          {label}<button onClick={off} aria-label={t('filter.remove')} className="text-neon/60 hover:text-neon leading-none"><X size={11} /></button>
-        </span>
+    <div className={`flex flex-wrap items-center gap-1.5 ${className}`} data-testid="filter-chips">
+      {list.map(({ key, label, tone, off }) => (
+        <button key={key} type="button" onClick={() => onPick(off())} aria-label={t('filter.removeOne', { label })}
+          className={`flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[11.5px] font-bold transition active:scale-[.97] ${
+            tone === 'off' ? 'border-destructive/35 bg-destructive/10 text-destructive' : 'border-primary/30 bg-primary/10 text-primary'}`}>
+          <span dir="auto">{label}</span><X size={12} aria-hidden="true" />
+        </button>
       ))}
-      <button onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className="text-[11px] font-bold text-muted-foreground px-2">{t('filter.clearAll')}</button>
+      {onClear && <button type="button" onClick={onClear} className="h-8 px-2 text-[11.5px] font-bold text-muted-foreground hover:text-foreground">{t('filter.clearAll')}</button>}
     </div>
   );
 }
 
+export function FilterChips({ value, onChange, options = {}, defaultSort = '', kind = 'anime', className = 'mb-3' }) {
+  const { t, lang } = useLang();
+  const labelOf = useLabel();
+  const list = describe(value, { options, defaultSort, kind, t, lang, labelOf });
+  return <Chips list={list} onPick={onChange} onClear={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className={className} />;
+}
+
+function Group({ title, hint = '', children }) {
+  return (
+    <section role="group" aria-label={title}>
+      <h3 className="mb-2.5 text-[13px] font-black text-foreground">{title}</h3>
+      {children}
+      {hint && <p className="mt-2 text-[11.5px] leading-relaxed text-muted-foreground">{hint}</p>}
+    </section>
+  );
+}
+
+function Pill({ on, disabled = false, onClick, children, ...rest }) {
+  return (
+    <button type="button" aria-pressed={on} disabled={disabled} onClick={onClick} {...rest}
+      className={`min-h-10 rounded-xl border px-3.5 text-[12.5px] font-bold transition active:scale-[.97] disabled:opacity-35 ${
+        on ? 'border-primary bg-primary text-primary-foreground' : 'border-border/50 bg-muted/20 text-foreground/75 hover:border-border'}`}>
+      {children}
+    </button>
+  );
+}
+
+function YearSelect({ label, value, empty, onChange, years, disabled = false }) {
+  return (
+    <label className="min-w-0 flex-1">
+      <span className="mb-1 block text-[11.5px] font-bold text-muted-foreground">{label}</span>
+      <select value={value} disabled={disabled} onChange={(e) => onChange(e.target.value)}
+        className="h-11 w-full rounded-xl border border-border/50 bg-muted/30 px-3 text-sm font-bold tabular-nums text-foreground outline-none focus-visible:border-primary disabled:opacity-40">
+        <option value="">{empty}</option>
+        {years.map((y) => <option key={y} value={y}>{y}</option>)}
+      </select>
+    </label>
+  );
+}
+
+/** Tap once to require a genre, twice to leave it out, three times to forget it. */
+// "Full Color" describes printed pages; no anime carries it.
+const MANGA_ONLY = new Set([1065]);
+
+function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
+  const { t, lang } = useLang();
+  const [query, setQuery] = useState('');
+  const [group, setGroup] = useState('genre');
+  const offered = useMemo(() => GENRES.filter((g) => (availableGenres ? availableGenres.has(g.id) : kind === 'manga' || !MANGA_ONLY.has(g.id))
+    || draft.genres.includes(g.id) || draft.exclude.includes(g.id)), [availableGenres, kind, draft.genres, draft.exclude]);
+  const groups = GENRE_GROUPS.filter((g) => offered.some((x) => x.group === g.key));
+  const current = groups.some((g) => g.key === group) ? group : groups[0]?.key;
+  const list = query.trim() ? searchGenres(query, offered) : offered.filter((g) => g.group === current);
+  const lock = catalog ? genreLock(draft) : { extra: false, mal: false, reason: '' };
+  const chosen = (g) => draft.genres.includes(g.id) || draft.exclude.includes(g.id);
+  const locked = (g) => !chosen(g) && ((lock.extra && isExtraTag(g.id)) || (lock.mal && !g.al));
+
+  const cycle = (id) => {
+    if (draft.genres.includes(id)) set({ genres: draft.genres.filter((x) => x !== id), exclude: [...draft.exclude, id] });
+    else if (draft.exclude.includes(id)) set({ exclude: draft.exclude.filter((x) => x !== id) });
+    else set({ genres: [...draft.genres, id] });
+  };
+
+  return (
+    <Group title={t('filter.group.genres')}>
+      <p className="-mt-1 mb-3 text-[11.5px] leading-relaxed text-muted-foreground">{t('filter.genreHint')}</p>
+      <div className="mb-3 flex h-11 items-center gap-2 rounded-xl border border-border/50 bg-muted/20 px-3 focus-within:border-primary">
+        <Search size={15} className="text-muted-foreground" aria-hidden="true" />
+        <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('filter.genreSearch')} aria-label={t('filter.genreSearch')}
+          enterKeyHint="done" dir="auto"
+          onKeyDown={(e) => { if (e.key === 'Enter' && query.trim() && list[0] && !locked(list[0])) { e.preventDefault(); if (!chosen(list[0])) cycle(list[0].id); setQuery(''); } }}
+          className="min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground" />
+        {query && <button type="button" onClick={() => setQuery('')} aria-label={t('filter.remove')} className="p-1 text-muted-foreground"><X size={14} /></button>}
+      </div>
+      {!query.trim() && groups.length > 1 && (
+        <div className="mb-3 flex gap-1 overflow-x-auto rounded-xl bg-muted/25 p-1 scrollbar-hide" role="tablist">
+          {groups.map((g) => {
+            const n = offered.filter((x) => x.group === g.key && chosen(x)).length;
+            return (
+              <button key={g.key} type="button" role="tab" aria-selected={current === g.key} onClick={() => setGroup(g.key)}
+                className={`flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[12px] font-bold transition-colors ${
+                  current === g.key ? 'bg-background text-foreground' : 'text-muted-foreground'}`}>
+                {t(`genreGroup.${g.key}`)}{n > 0 && <span className="text-[11px] font-black text-primary">{n}</span>}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {list.map((g) => {
+          const on = draft.genres.includes(g.id); const off = draft.exclude.includes(g.id);
+          const name = genreLabel(g, lang);
+          return (
+            <button key={g.id} type="button" data-genre={g.id} disabled={locked(g)} onClick={() => cycle(g.id)}
+              aria-label={on ? t('filter.genreOn', { genre: name }) : off ? t('filter.withoutGenre', { genre: name }) : name} aria-pressed={on || off}
+              className={`flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold transition active:scale-[.97] disabled:opacity-35 ${
+                on ? 'border-primary bg-primary text-primary-foreground' : off ? 'border-destructive/50 bg-destructive/15 text-destructive'
+                  : 'border-border/50 bg-muted/20 text-foreground/75 hover:border-border'}`}>
+              {on && <Check size={13} strokeWidth={3} aria-hidden="true" />}{off && <Minus size={13} strokeWidth={3} aria-hidden="true" />}
+              <span className={off ? 'line-through' : ''}>{name}</span>
+            </button>
+          );
+        })}
+        {!list.length && <p className="text-xs text-muted-foreground">{t('filter.noResults')}</p>}
+      </div>
+      {lock.reason && list.some(locked) && <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">{t(`filter.lock.${lock.reason}`)}</p>}
+    </Group>
+  );
+}
+
+/**
+ * facets: any of sort, type, status, year, season, length, rating, score, genres, mine.
+ * countFor(value) gives the exact number of works for lists held on the device;
+ * catalogue pages leave it out and set `catalog`.
+ */
 export default function UnifiedFilter({
-  open, onClose, value, onChange, defaultSort = '',
-  facets = ['sort', 'type', 'status', 'year', 'season', 'rating', 'score', 'genres'],
-  options = {}, multiType = false, allowExclude = false, presets = null, resultCount = null,
-  availableGenres = null,
+  open, onClose, value, onChange, defaultSort = '', kind = 'anime',
+  facets = ['sort', 'type', 'status', 'year', 'season', 'length', 'rating', 'score', 'genres'],
+  options = {}, presets = null, countFor = null, availableGenres = null, catalog = false, note = '',
 }) {
   const { t, lang, dir } = useLang();
+  const labelOf = useLabel();
+  const panel = useRef(null);
+  const [draft, setDraft] = useState(() => normalizeFilter(value, defaultSort));
   useBodyScrollLock(open);
-  const [gq, setGq] = useState('');
-  const [gGroup, setGGroup] = useState('all');
-  const has = (f) => facets.includes(f);
-  const set = (patch) => onChange({ ...value, ...patch });
-  const sorts = options.sort || DEFAULT_SORTS;
-  const labelOf = (opt) => (opt?.labelKey ? t(opt.labelKey) : opt?.label);
 
-  const genreList = useMemo(() => {
-    const q = gq.trim().toLowerCase();
-    return GENRES
-      .filter((g) => !availableGenres || availableGenres.has(g.id) || value.genres.includes(g.id) || value.exclude.includes(g.id))
-      .filter((g) => (gGroup === 'all' || g.group === gGroup) && (!q || g.ar.includes(q) || g.en.toLowerCase().includes(q.toLowerCase())));
-  }, [gq, gGroup, availableGenres, value.genres, value.exclude]);
+  useEffect(() => {
+    if (!open) return undefined;
+    setDraft(normalizeFilter(value, defaultSort));
+    const back = document.activeElement;
+    const focus = setTimeout(() => panel.current?.focus({ preventScroll: true }), 40);
+    const onKey = (e) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => { clearTimeout(focus); window.removeEventListener('keydown', onKey); back?.focus?.({ preventScroll: true }); };
+    // The draft starts from the page's value each time the sheet opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
-  const toggleType = (v) => set({ types: multiType ? (value.types.includes(v) ? value.types.filter(x => x !== v) : [...value.types, v]) : (value.types[0] === v ? [] : [v]) });
-  const tapGenre = (id) => {
-    if (value.exclude.includes(id)) return set({ exclude: value.exclude.filter(x => x !== id) });
-    set({ genres: value.genres.includes(id) ? value.genres.filter(x => x !== id) : [...value.genres, id] });
-  };
-  const banGenre = (id) => set({ genres: value.genres.filter(x => x !== id), exclude: value.exclude.includes(id) ? value.exclude.filter(x => x !== id) : [...value.exclude, id] });
+  const has = (facet) => facets.includes(facet);
+  const set = (patch) => setDraft((d) => normalizeFilter({ ...d, ...patch }, defaultSort));
+  const flip = (key, x) => set({ [key]: draft[key] === x ? '' : x });
+  const chosen = describe(draft, { options, defaultSort, kind, t, lang, labelOf });
+  const count = open && countFor ? countFor(draft) : null;
+  const typeList = options.type || typeOptions(kind);
+  // The age rating and the detailed tags come from different catalogues.
+  const picked = [...draft.genres, ...draft.exclude];
+  const ratingLocked = catalog && !draft.rating && (picked.some(isExtraTag) || draft.sort === 'trending' || (kind === 'anime' && ['hiatus', 'cancelled'].includes(draft.status)));
+  const apply = () => { onChange(draft); onClose(); };
 
   return createPortal(
     <AnimatePresence>
       {open && (
         <>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/60 z-[200]" onClick={onClose} />
-          <motion.div initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetTransition}
-            className="zord-sheet fixed bottom-0 left-0 right-0 z-[210] bg-card border-t border-border/40 rounded-t-3xl h-[92vh] flex flex-col overscroll-contain" dir={dir} role="dialog" aria-label={t('filter.aria')} data-testid="unified-filter">
-            <div className="flex items-center justify-between px-5 py-4 border-b border-border/20 flex-shrink-0">
-              <button onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className="text-xs text-muted-foreground">{t('filter.reset')}</button>
-              <div className="w-10 h-1 rounded-full bg-border" />
-              <button onClick={onClose} className="text-xs font-bold text-primary-foreground bg-neon px-4 py-1.5 rounded-xl" data-testid="filter-apply">
-                {resultCount != null ? t('filter.showResults', { n: resultCount }) : t('filter.apply')}
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 z-[200] bg-black/65" onClick={onClose} />
+          <motion.div ref={panel} tabIndex={-1} initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={sheetTransition}
+            className="zord-sheet zord-sheet-wide fixed bottom-0 left-0 right-0 z-[210] flex h-[92dvh] flex-col overflow-hidden rounded-t-3xl border-t border-border/40 bg-card outline-none"
+            dir={dir} role="dialog" aria-modal="true" aria-label={t('filter.aria')} data-testid="unified-filter">
+            <header className="flex flex-shrink-0 items-center gap-3 border-b border-border/30 px-5 py-3">
+              <h2 className="flex-1 text-base font-black text-foreground">{t('filter.title')}</h2>
+              <button type="button" onClick={onClose} aria-label={t('filter.close')} className="grid h-11 w-11 place-items-center rounded-xl text-muted-foreground hover:bg-muted/30">
+                <X size={18} />
               </button>
-            </div>
-            <div className="overflow-y-auto overscroll-contain flex-1 p-5 space-y-6 pb-16">
-              {presets && (
-                <div>
-                  <p className="text-base font-black text-foreground flex items-center gap-2 mb-3"><Wand2 size={17} className="text-neon" /> {t('filter.readyPresets')}</p>
-                  <div className="grid grid-cols-2 gap-2">
-                    {presets.map(p => (
-                      <button key={p.label} onClick={() => onChange({ ...EMPTY_FILTER, sort: defaultSort, ...p.apply })}
-                        className="rounded-2xl border border-border/40 bg-muted/20 px-3 py-3 text-right text-xs font-black text-foreground active:scale-[0.98]">{p.label}</button>
-                    ))}
-                  </div>
+            </header>
+
+            <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5">
+              {chosen.length > 0 && <Chips list={chosen} onPick={setDraft} className="mb-5" />}
+              {presets?.length > 0 && !chosen.length && (
+                <div className="-mx-5 mb-6 flex gap-2 overflow-x-auto px-5 scrollbar-hide" role="group" aria-label={t('filter.readyPresets')}>
+                  {presets.map((p) => (
+                    <button key={p.label} type="button" onClick={() => setDraft(normalizeFilter({ ...EMPTY_FILTER, sort: defaultSort, ...p.apply }, defaultSort))}
+                      className="h-10 flex-shrink-0 rounded-xl border border-primary/25 bg-primary/[.06] px-3.5 text-[12.5px] font-bold text-primary active:scale-[.97]">{p.label}</button>
+                  ))}
                 </div>
               )}
-              {has('sort') && (
-                <Group title={t('filter.group.sort')}>
-                  <div className="flex flex-wrap gap-2">{sorts.map(s => <button key={s.value} onClick={() => set({ sort: s.value })} className={pill(value.sort === s.value)}>{labelOf(s)}</button>)}</div>
-                </Group>
-              )}
-              {has('type') && options.type?.length > 0 && (
-                <Group title={t('filter.group.type')}>
-                  <div className="flex flex-wrap gap-2">{options.type.map(ty => <button key={ty.value} onClick={() => toggleType(ty.value)} className={pill(value.types.includes(ty.value))}>{labelOf(ty)}</button>)}</div>
-                </Group>
-              )}
-              {has('status') && options.status?.length > 0 && (
-                <Group title={t('filter.group.status')}>
-                  <div className="flex flex-wrap gap-2">{options.status.map(s => <button key={s.value} onClick={() => set({ status: value.status === s.value ? '' : s.value })} className={pill(value.status === s.value)}>{labelOf(s)}</button>)}</div>
-                </Group>
-              )}
-              {has('year') && (
-                <Group title={t('filter.group.year')}>
-                  <select value={value.year} onChange={e => set({ year: e.target.value })} className="bg-muted/30 border border-border/40 text-foreground text-sm rounded-xl px-4 py-2.5 outline-none w-44">
-                    <option value="">{t('filter.allYears')}</option>{YEARS.map(y => <option key={y} value={y}>{y}</option>)}
-                  </select>
-                </Group>
-              )}
-              {has('season') && (
-                <Group title={t('filter.group.season')}>
-                  <div className="flex flex-wrap gap-2">{SEASONS.map(s => <button key={s.value} onClick={() => set({ season: value.season === s.value ? '' : s.value })} className={pill(value.season === s.value)}>{labelOf(s)}</button>)}</div>
-                </Group>
-              )}
-              {has('rating') && (
-                <Group title={t('filter.group.age')}>
-                  <div className="flex flex-wrap gap-2">{RATINGS.map(r => <button key={r.value} onClick={() => set({ rating: value.rating === r.value ? '' : r.value })} className={pill(value.rating === r.value)}>{labelOf(r)}</button>)}</div>
-                </Group>
-              )}
-              {has('score') && (
-                <Group title={t('filter.group.minScore')}>
-                  <div className="flex flex-wrap gap-2">{SCORES.map(r => <button key={r.value} onClick={() => set({ minScore: value.minScore === r.value ? '' : r.value })} className={pill(value.minScore === r.value)}>★ {r.label}</button>)}</div>
-                </Group>
-              )}
-              {has('genres') && (
-                <Group title={t('filter.group.genres', { n: availableGenres ? availableGenres.size : GENRES.length })}>
-                  <div className="flex items-center gap-2 h-10 px-3 rounded-xl bg-muted/20 border border-border/30 mb-3">
-                    <Search size={14} className="text-muted-foreground" />
-                    <input value={gq} onChange={e => setGq(e.target.value)} placeholder={t('filter.genreSearch')} className="flex-1 bg-transparent outline-none text-sm text-foreground" />
-                  </div>
-                  <div className="flex gap-2 mb-3 overflow-x-auto scrollbar-hide">
-                    {[{ key: 'all', label: t('filter.genreAll') }, ...GENRE_GROUPS.filter(g => !availableGenres || GENRES.some(x => x.group === g.key && availableGenres.has(x.id)))].map(g => <button key={g.key} onClick={() => setGGroup(g.key)} className={`${pill(gGroup === g.key)} flex-shrink-0`}>{g.key === 'all' ? g.label : genreGroupLabel(g.key, lang)}</button>)}
-                  </div>
-                  {allowExclude && <p className="text-[10px] text-muted-foreground mb-2">{t('filter.excludeHint')}</p>}
-                  <div className="flex flex-wrap gap-2">
-                    {genreList.map(g => {
-                      const on = value.genres.includes(g.id), off = value.exclude.includes(g.id);
-                      return allowExclude ? (
-                        <div key={g.id} className={`flex items-center rounded-full border overflow-hidden ${on ? 'border-neon/40' : off ? 'border-destructive/40' : 'border-border/30'}`}>
-                          <button onClick={() => tapGenre(g.id)} data-genre={g.id} className={`px-2.5 py-1.5 text-xs font-medium ${on ? 'bg-neon/20 text-neon' : 'bg-muted/10 text-muted-foreground'}`}>{genreLabel(g, lang)}</button>
-                          <button onClick={() => banGenre(g.id)} aria-label={t('filter.hide')} className={`px-2 py-1.5 text-xs border-r border-border/30 ${off ? 'bg-destructive/20 text-destructive' : 'bg-muted/10 text-muted-foreground'}`}>✕</button>
-                        </div>
-                      ) : (
-                        <button key={g.id} data-genre={g.id} onClick={() => tapGenre(g.id)} className={pill(on)}>{genreLabel(g, lang)}</button>
-                      );
-                    })}
-                    {!genreList.length && <p className="text-xs text-muted-foreground">{t('filter.noResults')}</p>}
-                  </div>
-                </Group>
-              )}
+
+              <div className="grid gap-7 md:grid-cols-2 md:gap-9">
+                <div className="space-y-7">
+                  {has('sort') && (
+                    <Group title={t('filter.group.sort')}>
+                      <div className="flex flex-wrap gap-2">
+                        {(options.sort || CATALOG_SORTS).map((s) => <Pill key={s.value} on={draft.sort === s.value} disabled={s.value === 'trending' && !!draft.rating} onClick={() => set({ sort: s.value })}>{labelOf(s)}</Pill>)}
+                      </div>
+                    </Group>
+                  )}
+                  {has('type') && typeList.length > 1 && (
+                    <Group title={t('filter.group.type')}>
+                      <div className="flex flex-wrap gap-2">
+                        {typeList.map((x) => <Pill key={x.value} on={draft.types.includes(x.value)} onClick={() => set({ types: draft.types.includes(x.value) ? draft.types.filter((y) => y !== x.value) : [...draft.types, x.value] })}>{labelOf(x)}</Pill>)}
+                      </div>
+                    </Group>
+                  )}
+                  {has('status') && (
+                    <Group title={t('filter.group.status')}>
+                      <div className="flex flex-wrap gap-2">
+                        {(options.status || statusOptions(kind)).map((s) => <Pill key={s.value} on={draft.status === s.value} disabled={catalog && kind === 'anime' && !!draft.rating && ['hiatus', 'cancelled'].includes(s.value)} onClick={() => flip('status', s.value)}>{labelOf(s)}</Pill>)}
+                      </div>
+                    </Group>
+                  )}
+                  {has('year') && (
+                    <Group title={t('filter.group.year')}>
+                      <div className="flex gap-3">
+                        <YearSelect label={t('filter.yearFrom')} value={draft.year} empty={t('filter.allYears')} years={YEARS} onChange={(y) => set({ year: y, yearTo: y ? draft.yearTo : '' })} />
+                        <YearSelect label={t('filter.yearTo')} value={draft.yearTo} empty={t('filter.sameYear')} disabled={!draft.year}
+                          years={YEARS.filter((y) => Number(y) > Number(draft.year))} onChange={(y) => set({ yearTo: y })} />
+                      </div>
+                      <div className="mt-2.5 flex flex-wrap gap-2">
+                        {DECADES.map((d) => {
+                          const to = String(d + 9 > YEAR_NOW ? YEAR_NOW : d + 9);
+                          const on = draft.year === String(d) && draft.yearTo === to;
+                          return <Pill key={d} on={on} onClick={() => set(on ? { year: '', yearTo: '' } : { year: String(d), yearTo: to })}>{t('filter.decade', { d })}</Pill>;
+                        })}
+                      </div>
+                    </Group>
+                  )}
+                  {has('season') && kind === 'anime' && (
+                    <Group title={t('filter.group.season')}>
+                      <div className="grid grid-cols-4 gap-2">{SEASONS.map((s) => <Pill key={s.value} on={draft.season === s.value} onClick={() => flip('season', s.value)}>{labelOf(s)}</Pill>)}</div>
+                    </Group>
+                  )}
+                  {has('score') && (
+                    <Group title={t('filter.group.minScore')}>
+                      <div className="grid grid-cols-5 gap-2">
+                        {SCORES.map((s) => <Pill key={s.value} on={draft.minScore === s.value} onClick={() => flip('minScore', s.value)}><span className="flex items-center justify-center gap-1 tabular-nums"><Star size={11} fill="currentColor" aria-hidden="true" /><span dir="ltr">{s.label}</span></span></Pill>)}
+                      </div>
+                    </Group>
+                  )}
+                  {has('length') && (
+                    <Group title={t(`filter.group.length.${kind}`)} hint={draft.length ? t('filter.lengthHint') : ''}>
+                      <div className="flex flex-wrap gap-2">{lengthOptions(kind).map((l) => <Pill key={l.value} on={draft.length === l.value} onClick={() => flip('length', l.value)}>{labelOf(l)}</Pill>)}</div>
+                    </Group>
+                  )}
+                  {has('rating') && kind === 'anime' && (
+                    <Group title={t('filter.group.age')} hint={ratingLocked ? t('filter.lock.age') : ''}>
+                      <div className="flex flex-wrap gap-2">{RATINGS.map((r) => <Pill key={r.value} on={draft.rating === r.value} disabled={ratingLocked} onClick={() => flip('rating', r.value)}>{labelOf(r)}</Pill>)}</div>
+                    </Group>
+                  )}
+                  {has('mine') && (
+                    <button type="button" role="switch" aria-checked={draft.hideMine} onClick={() => set({ hideMine: !draft.hideMine })}
+                      className="flex min-h-11 w-full items-center gap-3 rounded-xl border border-border/50 bg-muted/20 px-3.5 text-[12.5px] font-bold text-foreground/85">
+                      <span className="flex-1 text-start">{t('filter.hideMine')}</span>
+                      <span className={`flex h-6 w-10 items-center rounded-full p-0.5 transition-colors ${draft.hideMine ? 'justify-end bg-primary' : 'justify-start bg-muted'}`}>
+                        <span className={`h-5 w-5 rounded-full ${draft.hideMine ? 'bg-primary-foreground' : 'bg-foreground/60'}`} />
+                      </span>
+                    </button>
+                  )}
+                </div>
+                {has('genres') && <div><GenrePicker draft={draft} set={set} availableGenres={availableGenres} catalog={catalog} kind={kind} /></div>}
+              </div>
             </div>
+
+            <footer className="flex flex-shrink-0 flex-wrap items-center gap-3 border-t border-border/30 px-5 pt-3" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + .75rem)' }}>
+              {note && <p className="w-full text-[11.5px] text-muted-foreground" role="status">{note}</p>}
+              <button type="button" onClick={() => setDraft(normalizeFilter({ ...EMPTY_FILTER, sort: defaultSort }))} disabled={!chosen.length}
+                className="flex h-12 items-center gap-2 rounded-xl border border-border/50 px-4 text-[13px] font-bold text-foreground/80 disabled:opacity-35">
+                <RotateCcw size={14} aria-hidden="true" /> {t('filter.reset')}
+              </button>
+              <button type="button" onClick={apply} data-testid="filter-apply"
+                className="h-12 flex-1 rounded-xl bg-primary text-[13.5px] font-black text-primary-foreground transition active:scale-[.98]">
+                {count == null ? t('filter.apply') : count ? t('filter.showResults', { n: count }) : t('filter.showNone')}
+              </button>
+            </footer>
           </motion.div>
         </>
       )}

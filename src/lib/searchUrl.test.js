@@ -1,20 +1,33 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { discoverStateFromParams, discoverStateToParams } from './searchUrl.js';
+import { EMPTY_FILTER, normalizeFilter } from './filterSpec.js';
 
-test('round-trips shareable Discover filters', () => {
-  const params = discoverStateToParams({
-    type: 'manga', q: 'solo leveling', sort: 'score', status: 'publishing',
-    format: 'manhwa', year: '2024', season: 'winter', rating: 'safe',
-    minScore: '8', genres: [1, 2], exclude: [12],
+test('a Discover link brings back exactly the same filter', () => {
+  const filter = normalizeFilter({
+    sort: 'rating', types: ['manhwa', 'manga'], status: 'airing', year: '2018', yearTo: '2024',
+    minScore: '8', length: 'long', genres: [1, 1001], exclude: [9], hideMine: true,
   });
-  const state = discoverStateFromParams(`?${params}`);
-  assert.equal(state.type, 'manga');
-  assert.equal(state.q, 'solo leveling');
-  assert.deepEqual(state.genres, [1, 2]);
-  assert.deepEqual(state.exclude, [12]);
+  const params = discoverStateToParams({ type: 'manga', q: 'solo leveling', filter });
+  assert.deepEqual(discoverStateFromParams(`?${params}`), { type: 'manga', q: 'solo leveling', filter });
 });
 
-test('defaults are omitted from the address bar', () => {
-  assert.equal(discoverStateToParams({ type: 'anime', sort: 'popularity' }).toString(), '');
+test('the usual order and empty choices stay out of the address bar', () => {
+  assert.equal(discoverStateToParams({ filter: { ...EMPTY_FILTER, sort: 'popularity' } }).toString(), '');
+  assert.equal(discoverStateToParams({ q: 'naruto', filter: { ...EMPTY_FILTER, sort: 'relevance' } }).toString(), 'q=naruto');
+  assert.match(discoverStateToParams({ q: 'naruto', filter: { ...EMPTY_FILTER, sort: 'popularity' } }).toString(), /sort=popularity/);
+});
+
+test('older links still work', () => {
+  const old = discoverStateFromParams('?type=manga&status=publishing&genreId=62&format=manhwa');
+  assert.equal(old.filter.status, 'airing');
+  assert.deepEqual(old.filter.genres, [62]);
+  assert.deepEqual(old.filter.types, ['manhwa']);
+});
+
+test('a section never receives the other one\'s choices', () => {
+  const manga = discoverStateFromParams('?type=manga&season=winter&rating=pg13&format=tv,manga');
+  assert.equal(manga.filter.season, '');
+  assert.equal(manga.filter.rating, '');
+  assert.deepEqual(manga.filter.types, ['manga']);
 });

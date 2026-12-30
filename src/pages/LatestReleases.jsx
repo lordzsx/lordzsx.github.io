@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '@/components/UnifiedFilter';
 import { motion } from 'framer-motion';
 import { Play, Sparkles, Users, Heart, Tv, BookOpen, Clock3, ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowDownAZ } from 'lucide-react';
@@ -10,7 +10,8 @@ import NewWorksPage from '@/components/latest/NewWorksPage';
 import FollowingPage from '@/components/latest/FollowingPage';
 import PageHead from '@/components/PageHead';
 import { useLang } from '@/lib/i18n';
-import { mangaTypeFilters } from '@/lib/workKind';
+import { statusOptions, typeOptions } from '@/lib/filterOptions';
+import { narrows, normalizeFilter } from '@/lib/filterSpec';
 
 // Four main pages, each with its own anime / manga section.
 const TABS = [
@@ -27,19 +28,6 @@ const DESCRIPTIONS = {
   favorites: { anime: 'latest.desc.favorites.anime', manga: 'latest.desc.favorites.manga' },
 };
 
-const ANIME_TYPE_OPTS = [{ value: 'tv', label: 'TV' }, { value: 'movie', label: 'Movie' }, { value: 'ova', label: 'OVA' }, { value: 'ona', label: 'ONA' }, { value: 'special', label: 'Special' }];
-const ANIME_STATUS_OPTS = [
-  { value: 'airing', labelKey: 'discover.status.airing' },
-  { value: 'complete', labelKey: 'discover.status.complete.anime' },
-  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
-];
-const MANGA_STATUS_OPTS = [
-  { value: 'airing', labelKey: 'discover.status.publishing' },
-  { value: 'complete', labelKey: 'discover.status.complete.manga' },
-  { value: 'hiatus', labelKey: 'discover.status.hiatus' },
-  { value: 'upcoming', labelKey: 'discover.status.upcoming' },
-];
-const RATING_OPTS = [{ value: 'g', labelKey: 'filter.rating.g' }, { value: 'pg13', label: '13+' }, { value: 'r17', label: '17+' }];
 const FRESHNESS = [
   { key: 'all', labelKey: 'latest.fresh.all' },
   { key: 'today', labelKey: 'latest.fresh.today' },
@@ -52,8 +40,7 @@ const SORTS = [
 ];
 
 export default function LatestReleases() {
-  const { t, lang, dir } = useLang();
-  const mangaTypeOpts = mangaTypeFilters(lang);
+  const { t, dir } = useLang();
   const [saved] = useState(() => loadLatestState() || {});
   const pickTab = () => (LATEST_TABS.includes(saved.tab) ? saved.tab : 'episodes');
   const pickType = (key) => (['anime', 'manga'].includes(saved[key]) ? saved[key] : 'anime');
@@ -76,10 +63,11 @@ export default function LatestReleases() {
   const [type, setType] = { episodes: [epsType, setEpsType], new: [newType, setNewType], following: [followType, setFollowType], favorites: [favType, setFavType] }[tab];
   const [filterOpen, setFilterOpen] = useState(false);
   const fkey = `${tab}:${type}`;
-  const fv = filters[fkey] || EMPTY_FILTER;
+  // These feeds carry no age rating, so an older saved one is dropped.
+  const fv = useMemo(() => normalizeFilter({ ...(filters[fkey] || EMPTY_FILTER), rating: '', sort: '' }), [filters, fkey]);
   const setFv = (v) => setFilters((f) => ({ ...f, [fkey]: v }));
-  const statusOpts = type === 'anime' ? ANIME_STATUS_OPTS : MANGA_STATUS_OPTS;
-  const filterOptions = { type: type === 'anime' ? ANIME_TYPE_OPTS : mangaTypeOpts, status: statusOpts, rating: RATING_OPTS };
+  const filterOptions = { type: typeOptions(type), status: statusOptions(type) };
+  const active = narrows(fv) ? fv : null;
 
   const changeTab = (key) => {
     if (key === tab) return;
@@ -147,7 +135,7 @@ export default function LatestReleases() {
           </div>
 
           <div className="flex items-center gap-2">
-            <FilterTrigger value={fv} onOpen={() => setFilterOpen(true)} className="h-9" />
+            <FilterTrigger value={fv} onOpen={() => setFilterOpen(true)} />
           </div>
         </div>
       </div>
@@ -191,16 +179,15 @@ export default function LatestReleases() {
         </div>
 
       <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-8">
-        <FilterChips value={fv} onChange={setFv} options={filterOptions} />
-        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={fv} freshness={freshness} sort={sort} />}
-        {tab === 'new' && <NewWorksPage mediaType={newType} filter={fv} freshness={freshness} sort={sort} />}
-        {tab === 'following' && <FollowingPage mediaType={followType} filter={fv} freshness={freshness} sort={sort} />}
-        {tab === 'favorites' && <FollowingPage source="favorites" mediaType={favType} filter={fv} freshness={freshness} sort={sort} />}
+        <FilterChips value={fv} onChange={setFv} kind={type} options={filterOptions} />
+        {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={active} freshness={freshness} sort={sort} />}
+        {tab === 'new' && <NewWorksPage mediaType={newType} filter={active} freshness={freshness} sort={sort} />}
+        {tab === 'following' && <FollowingPage mediaType={followType} filter={active} freshness={freshness} sort={sort} />}
+        {tab === 'favorites' && <FollowingPage source="favorites" mediaType={favType} filter={active} freshness={freshness} sort={sort} />}
       </div>
 
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv}
-        facets={['type', 'status', 'year', 'season', 'rating', 'score', 'genres']}
-        multiType allowExclude options={filterOptions} />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv} kind={type}
+        facets={['type', 'status', 'year', 'season', 'length', 'score', 'genres']} options={filterOptions} />
     </div>
   );
 }

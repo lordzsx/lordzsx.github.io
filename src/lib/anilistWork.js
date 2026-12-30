@@ -113,7 +113,7 @@ function writeCache(key, data) {
 }
 
 const WORK_FIELDS = `
-  id idMal type format status episodes chapters volumes countryOfOrigin isAdult
+  id idMal type format status(version: 2) episodes chapters volumes countryOfOrigin isAdult
   title{ romaji english native } synonyms description(asHtml:false) genres
   startDate{ year } coverImage{ extraLarge large color } bannerImage
   averageScore meanScore popularity favourites
@@ -121,7 +121,7 @@ const WORK_FIELDS = `
   trailer{ id site thumbnail }
   streamingEpisodes{ title thumbnail url site }
   stats{ scoreDistribution{ score amount } statusDistribution{ status amount } }
-  relations{ edges{ relationType node{ id idMal type format status title{ romaji english } coverImage{ large } startDate{ year } episodes chapters isAdult } } }
+  relations{ edges{ relationType node{ id idMal type format status(version: 2) title{ romaji english } coverImage{ large } startDate{ year } episodes chapters isAdult } } }
 `;
 const WORK_Q = `query($id:Int,$type:MediaType){ Media(idMal:$id, type:$type){ ${WORK_FIELDS} } }`;
 // Same bundle, keyed by AniList's own id instead of a MAL id -- for a work
@@ -294,7 +294,7 @@ export function episodeSources(bundle) {
 
 const FRANCHISE_REL = new Set(['PREQUEL', 'SEQUEL', 'PARENT', 'SIDE_STORY', 'ADAPTATION', 'SOURCE', 'SPIN_OFF', 'ALTERNATIVE', 'SUMMARY', 'COMPILATION', 'CONTAINS']);
 const REL_Q = `query($ids:[Int]){ Page(perPage:50){ media(id_in:$ids){
-  id idMal type format status isAdult genres title{ romaji english } coverImage{ large extraLarge } startDate{ year }
+  id idMal type format status(version: 2) isAdult genres title{ romaji english } coverImage{ large extraLarge } startDate{ year }
   relations{ edges{ relationType node{ id } } }
 } } }`;
 
@@ -425,7 +425,7 @@ export function cachedCover(type, malId) {
 
 // ── Search across every official name ────────────────────────────────────
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, format_not:NOVEL, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
-  id idMal type format status isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
+  id idMal type format status(version: 2) isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
 } } }`;
 
 function mapSearchMedia(m) {

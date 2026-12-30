@@ -11,6 +11,18 @@ import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
+import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '../components/UnifiedFilter';
+import { matchesFilter } from '../lib/filterMatch';
+import { forSection } from '../lib/searchUrl';
+import { narrows } from '../lib/filterSpec';
+import { presentTypes } from '../lib/filterOptions';
+import { presentGenreIds } from '../lib/genres';
+import { favoriteWorks } from '../lib/favoriteWorks';
+import { useFilterable } from '../hooks/useFilterable';
+
+const sectionOf = (item) => (item.type === 'manga' ? 'manga' : 'anime');
+const FACETS = ['type', 'status', 'year', 'season', 'length', 'score', 'genres'];
+const SHARED = ['type', 'status', 'year', 'score', 'genres']; // what anime and manga both have
 
 export default function Favorites() {
   const { t } = useLang();
@@ -26,10 +38,29 @@ export default function Favorites() {
   const items = useMemo(() => getSection('favorites'), [libVersion]);
   const [typeFilter, setTypeFilter] = useState('all');
 
-  const filtered = useMemo(
-    () => items.filter(item => typeFilter === 'all' || item.type === typeFilter),
-    [items, typeFilter],
-  );
+  const [filter, setFilter] = useState(EMPTY_FILTER);
+  const [filterOpen, setFilterOpen] = useState(false);
+  const kind = typeFilter === 'manga' ? 'manga' : 'anime';
+
+  // A favourite saves only its name and cover; its library row and the facts
+  // cache know the rest.
+  const works = useMemo(() => {
+    const known = new Map(['anime', 'manga'].flatMap((s) => favoriteWorks(s).map((w) => [`${s}:${w.malId}`, w])));
+    return items.map((item) => {
+      const malId = String(item.originalId || '').replace(/^mal_/, '');
+      return { ...item, ...known.get(`${sectionOf(item)}:${malId}`), malId, card: item, section: sectionOf(item) };
+    });
+  }, [items]);
+  const { rows, pending } = useFilterable(works, (work) => work.section, filterOpen || narrows(filter));
+  const candidates = useMemo(() => rows.filter(({ work }) => typeFilter === 'all' || work.section === typeFilter), [rows, typeFilter]);
+  const filtered = useMemo(() => candidates.filter((r) => matchesFilter(r.work, filter)).map((r) => r.item.card), [candidates, filter]);
+  const countFor = (draft) => candidates.reduce((n, r) => n + (matchesFilter(r.work, draft) ? 1 : 0), 0);
+  const availableGenres = useMemo(() => presentGenreIds(candidates.map((r) => r.work)), [candidates]);
+  const options = useMemo(() => ({ type: presentTypes(candidates.map((r) => r.work)) }), [candidates]);
+  const changeTab = (tab) => {
+    setTypeFilter(tab);
+    setFilter((f) => (tab === 'all' ? { ...f, season: '', length: '' } : { ...forSection(f, tab), length: '' }));
+  };
 
   const tabsWithCount = TYPE_TABS.map(t => ({
     ...t,
@@ -45,12 +76,19 @@ export default function Favorites() {
 
       {items.length > 0 && (
         <div className="mb-3">
-          <StatusTabs tabs={tabsWithCount} active={typeFilter} onChange={setTypeFilter} />
+          <StatusTabs tabs={tabsWithCount} active={typeFilter} onChange={changeTab} />
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
+            <FilterChips value={filter} onChange={setFilter} kind={kind} options={options} className="" />
+          </div>
+          {!!pending && narrows(filter) && <p className="mt-2 text-[11.5px] text-muted-foreground" role="status">{t('filter.factsLoading', { n: pending })}</p>}
         </div>
       )}
 
       {filtered.length === 0 ? (
-        <EmptyState icon={Heart} title={t('favorites.empty.title')} subtitle={t('favorites.empty.subtitle')} />
+        narrows(filter)
+          ? <EmptyState icon={Heart} title={t('filter.showNone')} subtitle={t('filter.loosen')} />
+          : <EmptyState icon={Heart} title={t('favorites.empty.title')} subtitle={t('favorites.empty.subtitle')} />
       ) : (
         <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
           {filtered.map((item, i) => (
@@ -58,6 +96,10 @@ export default function Favorites() {
           ))}
         </div>
       )}
+
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filter} onChange={setFilter} kind={kind}
+        facets={typeFilter === 'all' ? SHARED : FACETS} options={options} countFor={countFor} availableGenres={availableGenres}
+        note={pending ? t('filter.factsLoading', { n: pending }) : ''} />
     </div>
   );
 }

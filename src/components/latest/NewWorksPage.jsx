@@ -80,6 +80,7 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
     <LiveGrid
       key={`new-${mediaType}`}
       cacheKey={`latest:new5:${mediaType}`}
+      section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
       fetchFn={fetchFn}

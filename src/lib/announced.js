@@ -1,9 +1,9 @@
 // Newly announced works (sequels, adaptations, new manga/manhwa) straight from AniList,
 // shaped like Jikan items so the same cards render them.
-import { GENRES } from './genres';
+import { idsFromAniList } from './genres';
 
 const Q = `query($t:MediaType,$p:Int){ Page(page:$p, perPage:18){ pageInfo{ hasNextPage } media(type:$t, status:NOT_YET_RELEASED, format_not:NOVEL, sort:ID_DESC, isAdult:false){
-  idMal id format countryOfOrigin genres averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } } } }`;
+  idMal id format countryOfOrigin genres tags{ name rank } season seasonYear averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } } } }`;
 
 const FORMAT = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MANGA: 'Manga', ONE_SHOT: 'One-shot' };
 
@@ -21,10 +21,12 @@ export async function announcedWorks(type, page = 1) {
     if (type === 'manga') t = m.countryOfOrigin === 'KR' ? 'Manhwa' : (m.countryOfOrigin === 'CN' || m.countryOfOrigin === 'TW') ? 'Manhua' : t;
     return {
       mal_id: m.idMal, title: m.title.romaji, title_english: m.title.english, type: t,
-      status: 'Not yet aired', year: sd.year || null, score: m.averageScore ? m.averageScore / 10 : null,
+      status: 'Not yet aired', year: m.seasonYear || sd.year || null, score: m.averageScore ? m.averageScore / 10 : null,
       images: { jpg: { large_image_url: m.coverImage?.extraLarge || m.coverImage?.large, image_url: m.coverImage?.large } },
       aired: { from }, published: { from },
-      genres: (m.genres || []).map(n => GENRES.find(g => g.en === n)).filter(Boolean).map(g => ({ mal_id: g.id, name: g.en })),
+      genres: (m.genres || []).map((name) => ({ mal_id: idsFromAniList([name])[0] || 0, name })),
+      filterIds: idsFromAniList(m.genres, m.tags),
+      season: String(m.season || '').toLowerCase(), startMonth: sd.month || null,
       _announced: true,
     };
   });

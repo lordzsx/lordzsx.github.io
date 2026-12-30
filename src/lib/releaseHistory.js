@@ -11,6 +11,33 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.82.0',
+    date: '2026-12-30',
+    summary: { ar: 'فلترة جديدة بالكامل في كل أقسام الموقع', en: 'Filtering rebuilt across the whole site' },
+    features: {
+      ar: [
+        'نافذة فلترة جديدة: اختيارات جاهزة، ومدى سنوات، وبحث داخل التصنيفات، واستبعاد أي تصنيف',
+        'أكثر من 60 وسماً تفصيلياً جديداً مثل كرة القدم والتنانين وحلقة الزمن',
+        'فلترة في صفحة البحث، وفلتر لطول العمل، وخيار لإخفاء ما في مكتبتك',
+        'رابط الصفحة يحفظ الفلترة فيمكنك مشاركتها أو الرجوع إليها',
+      ],
+      en: [
+        'A new filter window: ready-made picks, a range of years, search inside genres, and excluding any genre',
+        'More than 60 new detailed tags, such as football, dragons and time loop',
+        'Filters on the search page, a length filter, and an option to hide what is in your library',
+        'The page link keeps the filter, so you can share it or come back to it',
+      ],
+    },
+    improvements: {
+      ar: ['فلترة الموسم تشمل كل أعماله وليس ما ظهر منها فقط', 'المكتبة والمفضلة تُفلتران حسب بيانات العمل الكاملة'],
+      en: ['Filtering a season covers all of its works, not only the ones shown', 'Library and favourites filter by the full details of each work'],
+    },
+    fixes: {
+      ar: ['الأعمال المتوقفة مؤقتاً كانت تظهر كأنها مستمرة', 'لا يظهر في النتائج عمل لا يطابق كل ما اخترته'],
+      en: ['Works on hiatus were shown as ongoing', 'Results no longer include works that miss any of your choices'],
+    },
+  },
+  {
     version: '2.81.0',
     date: '2026-12-30',
     summary: { ar: 'قوائم متابعة نظيفة', en: 'Clean continue lists' },

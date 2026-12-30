@@ -11,7 +11,10 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { ListError } from '@/components/media/ListStates';
 import { useLang } from '@/lib/i18n';
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 50;
+// AniList cannot filter characters by gender, so pages are read until enough
+// match; after this many without a match the reader decides whether to go on.
+const AUTO_PAGES = 8;
 const DEFAULT_SORT = 'FAVOURITES_DESC';
 
 const SORTS = [
@@ -190,6 +193,7 @@ export default function CharactersDirectory() {
   const requestRef = useRef(0);
   const loadingMoreRef = useRef(false);
   const loaderRef = useRef(null);
+  const autoPages = useRef(0);
 
   const updateParams = useCallback((patch) => {
     const next = new URLSearchParams(params);
@@ -286,7 +290,9 @@ export default function CharactersDirectory() {
     const node = loaderRef.current;
     if (!node || loading || loadingMore || !hasMore) return undefined;
     const observer = new IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) loadMore();
+      if (!entries.some((entry) => entry.isIntersecting) || autoPages.current >= AUTO_PAGES) return;
+      autoPages.current += 1;
+      loadMore();
     }, { rootMargin: '500px' });
     observer.observe(node);
     return () => observer.disconnect();
@@ -304,6 +310,8 @@ export default function CharactersDirectory() {
       ? items.filter((entry) => String(entry.gender || '').toLowerCase() === gender.toLowerCase())
       : items
   ), [items, gender]);
+  useEffect(() => { autoPages.current = 0; }, [visible.length, gender]);
+  const stillLooking = !!gender && hasMore && !moreError;
 
   const activeFilters = (sort !== DEFAULT_SORT ? 1 : 0) + (gender ? 1 : 0);
   // AniList caps PageInfo.total at 5000; show "5k+" instead of a false exact count.
@@ -389,12 +397,12 @@ export default function CharactersDirectory() {
           <ListError message={t('charactersDirectory.loadFailed')} onRetry={() => fetchPage(1, true)} retryId="characters-directory" />
         </div>
       ) : visible.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
+        stillLooking && loadingMore ? <SkeletonGrid /> : <div className="flex flex-col items-center justify-center py-20 text-center">
           <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-muted/30">
             <Users size={22} className="text-muted-foreground" />
           </div>
-          <p className="text-sm font-bold text-foreground">{t('charactersDirectory.noResults')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t('charactersDirectory.tryAnother')}</p>
+          <p className="text-sm font-bold text-foreground">{stillLooking ? t('filter.keepLooking') : t('charactersDirectory.noResults')}</p>
+          {!stillLooking && <p className="mt-1 text-xs text-muted-foreground">{t('charactersDirectory.tryAnother')}</p>}
           <button type="button" onClick={clearAll}
             className="mt-4 rounded-full border border-neon/30 px-4 py-1.5 text-xs font-bold text-neon">
             {t('charactersDirectory.reset')}
@@ -407,7 +415,7 @@ export default function CharactersDirectory() {
               {q ? t('charactersDirectory.resultsFor', { q }) : t('charactersDirectory.allCharacters')}
             </p>
             <p className="flex-shrink-0 text-[11px] text-muted-foreground/70">
-              {t('charactersDirectory.shownOf', { shown: visible.length, total: total > 0 ? totalLabel : '…' })}
+              {gender ? t(hasMore ? 'filter.countSoFar' : 'filter.countAll', { n: visible.length }) : t('charactersDirectory.shownOf', { shown: visible.length, total: total > 0 ? totalLabel : '…' })}
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
@@ -420,6 +428,10 @@ export default function CharactersDirectory() {
 
       <div ref={loaderRef} className="mt-3 flex min-h-[52px] items-center justify-center">
         {loadingMore && <Loader2 size={19} className="animate-spin text-neon" />}
+        {stillLooking && !loading && !loadingMore && (
+          <button type="button" onClick={() => { autoPages.current = 0; loadMore(); }}
+            className="h-11 rounded-xl border border-border/50 px-5 text-[12.5px] font-bold text-foreground/80">{t('filter.keepLookingBtn')}</button>
+        )}
         {moreError && !loadingMore && (
           <ListError message={t('charactersDirectory.loadFailed')} onRetry={loadMore} retryId="characters-directory:more" />
         )}
