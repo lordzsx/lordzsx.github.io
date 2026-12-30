@@ -5,7 +5,7 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ChevronLeft, ChevronRight, Pause, Play, RotateCcw, RotateCw, } from 'lucide-react';
+import { ArrowLeft, Camera, ChevronLeft, ChevronRight, List, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward } from 'lucide-react';
 
 export const PLAYER_ACCENT = 'hsl(var(--primary))';
 export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
@@ -13,23 +13,77 @@ export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
 export const HUD_EASE = { duration: 0.24, ease: [0.22, 1, 0.36, 1] };
 export const PANEL_SPRING = { type: 'spring', stiffness: 360, damping: 36 };
 
-/** `tone="main"` paints playback controls in the colour the user picked. */
-export function ControlButton({ label, active = false, tone = '', className = '', children, ...props }) {
+/** A bare icon: playback in the viewer's colour, the rest white, no plate behind it. */
+export function BarButton({ label, accent = false, active = false, className = '', children, ...props }) {
   return (
     <button type="button" aria-label={label} title={label} {...props}
-      className={`flex h-10 min-w-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full px-2 text-[12px] font-bold transition-[color,background-color,transform] duration-150 hover:bg-white/15 active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${active ? 'bg-white/15 text-primary' : tone === 'main' ? 'bg-primary text-primary-foreground hover:!bg-primary/85' : 'text-white'} ${className}`}>
+      className={`grid h-11 w-11 flex-shrink-0 place-items-center rounded-full transition-[color,background-color,opacity,transform] duration-150 active:scale-90 disabled:pointer-events-none disabled:opacity-30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary [@media(hover:hover)]:hover:bg-white/10 ${accent || active ? 'text-primary' : 'text-white'} ${className}`}>
       {children}
     </button>
   );
 }
 
-export function JumpIcon({ forward = false, seconds = 10, size = 24 }) {
-  const Icon = forward ? RotateCw : RotateCcw;
+/** Back in the viewer's colour, the work and its episode, then settings. */
+export function PlayerTopBar({ title, subtitle = '', labels, onBack = null, onSettings, settingsOpen = false }) {
   return (
-    <span className="relative grid place-items-center">
-      <Icon size={size} strokeWidth={1.9} />
-      <span className="absolute font-black leading-none tabular-nums" style={{ fontSize: size * 0.33 }}>{seconds}</span>
-    </span>
+    <div dir="ltr" className="flex items-center gap-1.5 sm:gap-3">
+      {onBack && <BarButton accent label={labels.back} onClick={onBack}><ArrowLeft size={27} strokeWidth={2.2} /></BarButton>}
+      <div className={`min-w-0 flex-1 text-left ${onBack ? '' : 'ps-3'}`}>
+        <p className="truncate text-[15px] font-bold leading-tight text-white sm:text-[17px]"><bdi>{title}</bdi></p>
+        {subtitle && <p className="mt-0.5 truncate text-[12px] leading-tight text-white/70 sm:text-[13px]"><bdi>{subtitle}</bdi></p>}
+      </div>
+      <BarButton label={labels.settings} active={settingsOpen} aria-pressed={settingsOpen} onClick={onSettings}>
+        <Settings size={24} strokeWidth={1.9} className={`transition-transform duration-300 ${settingsOpen ? 'rotate-90' : ''}`} />
+      </BarButton>
+    </div>
+  );
+}
+
+/**
+ * One row when there is room: play, previous, next, time, timeline, picture,
+ * episodes, full screen. A narrow player lifts the timeline onto its own row.
+ */
+export function PlayerBar({
+  wide, playing, now, total, buffered, marks = [], format, labels, onToggle, onSeek, onSeekStart,
+  onPrev = null, onNext = null, onNextAux = undefined, onShot, shotBusy = false, onEpisodes = null, episodesOpen = false, fullscreen, onFullscreen, disabled = false,
+}) {
+  const seek = <SeekBar now={now} total={total} buffered={buffered} marks={marks} format={format} label={labels.progress} onSeek={onSeek} onStart={onSeekStart} />;
+  const clock = 'flex-shrink-0 text-[13px] font-semibold tabular-nums text-white';
+  return (
+    <div dir="ltr">
+      {!wide && (
+        <div className="flex items-center gap-3 px-2">
+          <span className={clock}>{format(now)}</span>
+          <div className="min-w-0 flex-1">{seek}</div>
+          <span className={clock}>{format(total)}</span>
+        </div>
+      )}
+      <div className={`flex items-center ${wide ? 'gap-1 lg:gap-2.5' : 'gap-1'}`}>
+        <BarButton accent label={playing ? labels.pause : labels.play} onClick={onToggle}><PlayPauseIcon playing={playing} size={30} /></BarButton>
+        <BarButton accent label={labels.prev} disabled={!onPrev} onClick={onPrev || undefined}><SkipBack size={25} fill="currentColor" strokeWidth={2} /></BarButton>
+        <BarButton accent label={labels.next} disabled={!onNext} onClick={onNext || undefined} onAuxClick={onNextAux}><SkipForward size={25} fill="currentColor" strokeWidth={2} /></BarButton>
+        {wide ? (
+          <>
+            <span className={`${clock} mx-2 lg:text-[15px]`}>{format(now)} / {format(total)}</span>
+            <div className="mx-2 min-w-0 flex-1">{seek}</div>
+          </>
+        ) : <span className="flex-1" />}
+        <BarButton label={labels.shot} disabled={disabled || shotBusy} onClick={onShot}><Camera size={24} strokeWidth={1.9} className={shotBusy ? 'animate-pulse' : ''} /></BarButton>
+        {onEpisodes && <BarButton label={labels.episodes} active={episodesOpen} aria-pressed={episodesOpen} onClick={onEpisodes}><List size={25} strokeWidth={1.9} /></BarButton>}
+        <BarButton label={labels.fullscreen} onClick={onFullscreen}>
+          {fullscreen ? <Minimize size={24} strokeWidth={2} /> : <Maximize size={24} strokeWidth={2} />}
+        </BarButton>
+      </div>
+    </div>
+  );
+}
+
+/** A blink of light that says the picture was taken; it is never in the picture. */
+export function ShotFlash({ shot }) {
+  if (!shot) return null;
+  return (
+    <motion.span key={shot} aria-hidden="true" initial={{ opacity: 0.7 }} animate={{ opacity: 0 }} transition={{ duration: 0.45, ease: 'easeOut' }}
+      className="pointer-events-none absolute inset-0 z-[14] bg-white" />
   );
 }
 
@@ -47,27 +101,6 @@ export function ZordMark({ className = '', small = false, quiet = false }) {
         <span className={`font-black uppercase leading-none tracking-[0.18em] text-white ${small ? 'text-[9px]' : 'text-[11px]'}`}>Zord</span>
       </span>
     </span>
-  );
-}
-
-const ROUND = 'grid flex-shrink-0 place-items-center rounded-full focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60';
-
-/** Touch layout: the playback buttons sit in the middle of the picture, under the thumbs. */
-export function CenterTransport({ show, busy = false, playing, compact = false, raised = false, labels, onToggle, onBack, onForward, onPrev = null, onNext = null }) {
-  const side = `${ROUND} ${compact ? 'h-11 w-11' : 'h-12 w-12'} bg-black/50 text-primary`;
-  const press = { whileTap: { scale: 0.86 }, transition: { type: 'spring', stiffness: 520, damping: 26 } };
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.div dir="ltr" initial={{ opacity: 0, scale: 0.92 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.96 }} transition={HUD_EASE}
-          className={`pointer-events-none absolute inset-x-0 z-[21] flex items-center justify-center ${raised ? 'bottom-[26%] top-0' : 'inset-y-0'} ${compact ? 'gap-2.5' : 'gap-4'} [&>*]:pointer-events-auto`}>
-          <motion.button type="button" {...press} onClick={onToggle} aria-label={playing ? labels.pause : labels.play}
-            className={`${ROUND} ${compact ? 'h-14 w-14' : 'h-[72px] w-[72px]'} bg-primary text-primary-foreground shadow-[0_8px_30px_rgba(0,0,0,.45)] transition-opacity ${busy ? '!pointer-events-none opacity-0' : ''}`}>
-            <PlayPauseIcon playing={playing} size={compact ? 26 : 32} />
-          </motion.button>
-        </motion.div>
-      )}
-    </AnimatePresence>
   );
 }
 
@@ -90,21 +123,6 @@ export function PlayPauseIcon({ playing, size = 28 }) {
   );
 }
 
-export function CenterPlay({ show, onClick, label }) {
-  return (
-    <AnimatePresence>
-      {show && (
-        <motion.button type="button" onClick={onClick} aria-label={label}
-          initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 1.25 }}
-          transition={{ type: 'spring', stiffness: 420, damping: 28 }} whileTap={{ scale: 0.9 }}
-          className="absolute inset-0 z-[12] m-auto grid h-[72px] w-[72px] place-items-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_40px_rgba(0,0,0,.5)] focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60 sm:h-20 sm:w-20">
-          <Play size={32} fill="currentColor" strokeWidth={0} className="translate-x-[2px]" />
-        </motion.button>
-      )}
-    </AnimatePresence>
-  );
-}
-
 /**
  * Timeline. A real range input lies on top, so dragging, arrow keys and
  * screen readers work; the hover bubble shows where a click would land.
@@ -123,7 +141,7 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
   return (
     <div ref={ref} dir="ltr" className="group/seek relative flex h-7 items-center" onPointerMove={track} onPointerDown={track}
       onPointerUp={(e) => { if (e.pointerType === 'touch') setHover(null); }} onPointerLeave={() => setHover(null)} onPointerCancel={() => setHover(null)}>
-      <div className="relative h-1 w-full transition-[height] duration-150 group-hover/seek:h-1.5 group-active/seek:h-2">
+      <div className="relative h-1.5 w-full transition-[height] duration-150 group-active/seek:h-2">
         <div className="absolute inset-0 overflow-hidden rounded-full bg-white/25">
           <div className="absolute inset-y-0 left-0 bg-white/30 transition-[width] duration-300" style={{ width: `${Math.max(pct, buffered)}%` }} />
           {hover != null && <div className="absolute inset-y-0 left-0 bg-white/25" style={{ width: `${hover * 100}%` }} />}
@@ -132,7 +150,7 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
             <span key={at} className="absolute inset-y-0 w-[3px] -translate-x-1/2 bg-black/80" style={{ left: `${(at / total) * 100}%` }} />
           ))}
         </div>
-        <div className="absolute top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_1px_6px_rgba(0,0,0,.6)] transition-transform duration-150 group-active/seek:scale-125 [@media(hover:hover)]:scale-0 [@media(hover:hover)]:group-hover/seek:scale-100 [@media(hover:hover)]:group-focus-within/seek:scale-100"
+        <div className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary shadow-[0_1px_6px_rgba(0,0,0,.6)] transition-transform duration-150 group-hover/seek:scale-110 group-active/seek:scale-125"
           style={{ left: `${pct}%` }} />
       </div>
       {hover != null && total > 0 && (
@@ -201,7 +219,7 @@ function Ring({ size = 60 }) {
 }
 
 /** `text` while an episode opens; a bare ring while it only catches up. */
-export function PlayerLoader({ text = '', poster = '', dir, light = false }) {
+export function PlayerLoader({ text = '', note = '', poster = '', dir, light = false }) {
   // A short pause to refill should not flash a spinner.
   const [visible, setVisible] = useState(!!text);
   useEffect(() => {
@@ -215,6 +233,7 @@ export function PlayerLoader({ text = '', poster = '', dir, light = false }) {
       {text && poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl" />}
       <span className="relative"><Ring /></span>
       {text && <p className={`relative text-[13px] font-bold ${light ? 'text-black/70' : 'text-white/85'}`}>{text}</p>}
+      {note && <p className="relative max-w-[80%] rounded-full bg-black/70 px-4 py-2 text-center text-[13px] font-bold text-white">{note}</p>}
     </div>
   );
 }

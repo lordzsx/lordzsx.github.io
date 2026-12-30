@@ -7,7 +7,7 @@ import { sheetTransition } from '@/lib/motion';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 
 /** Bottom sheet on a phone, centred panel with room to spare. */
-export default function BottomSheet({ open, onClose, title, children, tall = false }) {
+export default function BottomSheet({ open, onClose, title, children, tall = false, layer = 'z-[82]' }) {
   const { lang, dir } = useLang();
   const box = useRef(null);
   const close = useRef(onClose); close.current = onClose;
@@ -23,7 +23,7 @@ export default function BottomSheet({ open, onClose, title, children, tall = fal
   return createPortal(
     <AnimatePresence>
       {open && (
-        <div data-zord-overlay dir={dir} className="fixed inset-0 z-[82] flex items-end">
+        <div data-zord-overlay dir={dir} className={`fixed inset-0 ${layer} flex items-end`}>
           <motion.div className="absolute inset-0 bg-black/70" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose} />
           <motion.section ref={box} tabIndex={-1} role="dialog" aria-modal="true" aria-label={title} transition={sheetTransition}
             initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}

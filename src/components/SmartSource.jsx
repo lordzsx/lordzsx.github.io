@@ -11,10 +11,9 @@ import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
 import { useLang } from '../lib/i18n';
 import {
-  Captions, CheckCircle2, ChevronLeft, ChevronRight, Film, Gauge, Languages, Link2,
-  List, Loader2, Lock, Maximize, Maximize2, Minimize, PictureInPicture2,
-  RectangleHorizontal, RotateCcw, Search, Settings, SkipBack, SkipForward, SlidersHorizontal, Sparkles,
-  Sun, TriangleAlert, Unlock, Volume2, VolumeX, X, BookOpen, ExternalLink,
+  ArrowLeft, ArrowRight, Camera, Captions, CheckCircle2, ChevronLeft, Film, Gauge, Languages, Link2, Loader2, Lock, Maximize2, PictureInPicture2,
+  RectangleHorizontal, RotateCcw, Search, Settings, SkipForward, SlidersHorizontal, Sparkles,
+  Sun, TriangleAlert, Unlock, Volume2, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
@@ -27,8 +26,8 @@ import EpisodeList from './work/EpisodeList';
 import SpatialSignOverlay from './player/SpatialSignOverlay';
 import InPlaceSigns from './player/InPlaceSigns';
 import {
-  PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, CenterPlay, CenterTransport, ControlButton, CountdownRing, LevelMeter,
-  PlayPauseIcon, PlayerLoader, SeekBar, SeekRipple, JumpIcon, ZordMark,
+  PLAYER_ACCENT, accentAlpha, HUD_EASE, PANEL_SPRING, BarButton, CountdownRing, LevelMeter,
+  PlayerBar, PlayerLoader, PlayerTopBar, SeekRipple, ShotFlash, ZordMark,
 } from './player/PlayerChrome';
 import Sheet, { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
@@ -37,6 +36,9 @@ import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
 import { buildSubtitlePack, packStatusText, packAvailability, detectHardcodedSubtitle } from '../lib/subtitlePack';
 import { recordEpisodePack } from '../lib/episodePackStore';
 import { grabFrame, readFrameText } from '../lib/frameOcr';
+import { frameName, saveFrame } from '../lib/frameShot';
+import { useOnline } from '../lib/online';
+import PlaybackHelp from './player/PlaybackHelp';
 import { boxPrint, toGray } from '../lib/textRegions';
 import AutoRetry from './AutoRetry';
 import ErrorDetails from './diagnostics/ErrorDetails';
@@ -59,7 +61,7 @@ const SUB_FONTS = {
   system: "system-ui, -apple-system, 'Segoe UI', sans-serif",
 };
 
-function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false, forceLtr = false, headerInset = false, embedded = false, theater = false, onEscape = null }) {
+function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini, locked = false, overlay = false, chromeHidden = false, forceLtr = false, bare = false, embedded = false, theater = false, onEscape = null }) {
   const { t, dir } = useLang();
   const rootRef = useRef(null);
   const closeRef = useRef(onClose);
@@ -69,6 +71,7 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
   const escapeRef = useRef(onEscape);
   escapeRef.current = onEscape;
   const [titleOpen, setTitleOpen] = useState(false);
+  const BackIcon = !forceLtr && dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   useEffect(() => {
     const collapse = () => setTitleOpen(false);
@@ -123,21 +126,15 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
           ? 'fixed inset-0 z-[175] flex h-dvh w-screen flex-col overflow-hidden bg-black outline-none'
           : 'relative flex h-full min-h-0 w-full flex-col overflow-hidden rounded-3xl border border-white/10 bg-black outline-none')
         : `fixed inset-0 z-[175] flex flex-col bg-black outline-none ${overlay ? 'overflow-hidden' : ''}`} dir={forceLtr ? 'ltr' : dir}>
-      <div
+      {!bare && <div
         className={overlay
-          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/80 to-transparent pb-8 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${chromeHidden ? 'pointer-events-none -translate-y-3 opacity-0' : 'opacity-100'} ${headerInset ? 'pr-[390px]' : ''}`
-          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 ${headerInset ? 'pr-[390px]' : ''}`}
+          ? `absolute inset-x-0 top-0 z-50 flex items-center gap-2 px-3 py-2.5 bg-gradient-to-b from-black/80 to-transparent pb-8 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${chromeHidden ? 'pointer-events-none -translate-y-3 opacity-0' : 'opacity-100'} `
+          : `flex items-center gap-2 px-3 py-2.5 bg-[#0d0d0f]/95 border-b border-white/[0.07] flex-shrink-0 `}
         style={{ paddingTop: 'calc(var(--safe-top) + 8px)' }}>
         {!embedded && (onBack ? (
-          <button onClick={onBack} aria-label={t('smartSource.back')} className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-white transition-colors active:scale-95 hover:bg-white/15">
-            {(forceLtr ? false : dir === 'rtl') ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
-          </button>
+          <BarButton accent label={t('smartSource.back')} onClick={onBack}><BackIcon size={26} strokeWidth={2.2} /></BarButton>
         ) : (
-          <button onClick={onClose} aria-label={t('smartSource.close')}
-            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-white transition-colors hover:bg-white/20 active:scale-95">
-            <X size={17} />
-            <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
-          </button>
+          <BarButton accent label={t('smartSource.close')} onClick={onClose}><BackIcon size={26} strokeWidth={2.2} /></BarButton>
         ))}
         <div className="min-w-0 flex-1">
           <button type="button" onClick={() => setTitleOpen((open) => !open)} className="block max-w-full text-start" aria-expanded={titleOpen}>
@@ -153,13 +150,9 @@ function StageShell({ children, title, subtitle, onClose, onBack, extra, onMini,
         ) : null}
         {!embedded && extra}
         {!embedded && !locked && onBack && onClose && (
-          <button onClick={onClose} aria-label={t('smartSource.close')}
-            className="flex h-10 flex-shrink-0 items-center justify-center gap-1.5 rounded-full bg-white/10 px-3 text-white transition-colors hover:bg-white/20 active:scale-95">
-            <X size={17} />
-            <span className="hidden text-[10px] font-black sm:inline">{dir === 'rtl' ? 'خروج' : 'Exit'}</span>
-          </button>
+          <BarButton accent label={t('smartSource.close')} onClick={onClose}><X size={23} strokeWidth={2.2} /></BarButton>
         )}
-      </div>
+      </div>}
       {children}
     </div>
   );
@@ -246,7 +239,7 @@ function PlayerPanel({ open, beside, wide, dir, onClose, closeLabel, title, hint
   );
 }
 
-function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null }) {
+function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null, officialLinks = [] }) {
   const { t, dir, lang } = useLang();
   const ref = useRef(null);
   const official = episodeMeta?.titles?.[episodeNumber];
@@ -320,6 +313,10 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const [holdSpeed, setHoldSpeed] = useState(false);
   const [skipTimes, setSkipTimes] = useState({ op: null, ed: null, source: null });
   const [osd, setOsd] = useState(null);
+  const [shot, setShot] = useState(0);
+  const [slow, setSlow] = useState(false);
+  const online = useOnline();
+  const [shotBusy, setShotBusy] = useState(false);
   const [subtitlePref, setSubtitlePref] = useState(() => {
     const saved = getPref('subLang', 'ar');
     return ['ar', 'en', 'ja', 'none'].includes(saved) ? saved : 'ar';
@@ -399,6 +396,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const onServerFailedRef = useRef(onServerFailed);
   const onRetryRef = useRef(onRetry);
   const failedOnceRef = useRef(false);
+  // The second being watched, kept through an error, a new link or a reload.
+  const lastAtRef = useRef({ key: '', time: 0, duration: 0 });
   const autoRecoverRef = useRef(0);
   onCompleteRef.current = onComplete;
   onProgressRef.current = onProgress;
@@ -560,13 +559,22 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     let hls;
     let cancelled = false;
     failedOnceRef.current = false;
+    const placeKey = `${workKey}:${episodeNumber}`;
+    if (lastAtRef.current.key !== placeKey) lastAtRef.current = { key: placeKey, time: 0, duration: 0 };
+    const place = lastAtRef.current;
+    const startAt = place.time || initialTime || 0;
+    // This episode's own saver: by the time of the cleanup the prop may already
+    // belong to the next episode.
+    const savePlace = onProgressRef.current;
+    const keepPlace = () => { if (!completed && place.time > 0 && place.duration > 0) savePlace?.(place.time, place.duration); };
+    const onHidden = () => { if (document.visibilityState === 'hidden') keepPlace(); };
     setError('');
     setErrorDetails('');
     setLoading(true);
     setPaused(false);
     setLevels([]);
     setQuality(-1);
-    setNow(initialTime || 0);
+    setNow(startAt);
     setTotal(0);
     setBuffered(0);
     setHud(true);
@@ -584,9 +592,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       autoRecoverRef.current += 1;
       Promise.resolve(onServerFailedRef.current?.())
         .then((switched) => {
-          if (!switched && !cancelled) onRetryRef.current?.(el.currentTime);
+          if (!switched && !cancelled) onRetryRef.current?.(el.currentTime || startAt);
         })
-        .catch(() => { if (!cancelled) onRetryRef.current?.(el.currentTime); });
+        .catch(() => { if (!cancelled) onRetryRef.current?.(el.currentTime || startAt); });
     };
     const mediaDebug = () => [
       `kind=${media.kind}`,
@@ -596,6 +604,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     ].filter(Boolean).join(' · ');
     const fail = (message, details = '') => {
       if (cancelled) return;
+      keepPlace();
       setLoading(false);
       setError(message);
       setErrorDetails(details || mediaDebug());
@@ -629,15 +638,16 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     // viewer was at instead of restarting the episode from zero.
     const onLoadedMeta = () => {
       markReady();
-      if (seeked || !initialTime) return;
+      if (seeked || !startAt) return;
       seeked = true;
-      try { el.currentTime = Math.min(initialTime, Math.max(0, (el.duration || initialTime) - 1)); } catch { /* ignore */ }
+      try { el.currentTime = Math.min(startAt, Math.max(0, (el.duration || startAt) - 1)); } catch { /* ignore */ }
     };
     let lastProgress = 0;
     let lastProgressAt = Date.now();
     const onTime = () => {
       const d = el.duration;
       if (!d || !Number.isFinite(d)) return;
+      if (el.currentTime > 0) { place.time = el.currentTime; place.duration = d; }
       // One real frame per episode becomes its cover; later visits reuse it.
       if (!captured && el.currentTime >= Math.min(5, d * 0.12)) {
         captured = true;
@@ -665,6 +675,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       }
     }, 5000);
     const onEnded = () => {
+      place.time = 0;
       finish();
       if (!cancelled) { setEndCard({ next: Boolean(hasNext) }); setEndCountdown(10); }
     };
@@ -679,7 +690,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       ].filter(Boolean).join(' · '));
     };
     const onPlay = () => { setPaused(false); markReady(); window.dispatchEvent(new Event('zord-player-title-collapse')); };
-    const onPause = () => { setPaused(true); window.dispatchEvent(new Event('zord-player-title-collapse')); };
+    const onPause = () => { setPaused(true); keepPlace(); window.dispatchEvent(new Event('zord-player-title-collapse')); };
     const onCanPlay = () => markReady();
     el.addEventListener('loadedmetadata', onLoadedMeta);
     el.addEventListener('canplay', onCanPlay);
@@ -688,6 +699,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     el.addEventListener('error', onVideoError);
     el.addEventListener('play', onPlay);
     el.addEventListener('pause', onPause);
+    document.addEventListener('visibilitychange', onHidden);
+    window.addEventListener('pagehide', keepPlace);
 
     if (isHls) {
       // Prefer hls.js even when the browser advertises native HLS: Chromium
@@ -778,6 +791,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     }, 15000);
 
     return () => {
+      keepPlace();
+      document.removeEventListener('visibilitychange', onHidden);
+      window.removeEventListener('pagehide', keepPlace);
       cancelled = true;
       clearTimeout(watchdog);
       clearInterval(stallWatch);
@@ -983,6 +999,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
 
   useEffect(() => {
     if (!hud || loading || error || panel) return undefined;
+    // Nothing has played yet: the bar holds the only play button.
+    if (paused && !ref.current?.currentTime) return undefined;
     const timer = setTimeout(() => setHud(false), paused ? 2000 : 2400);
     return () => clearTimeout(timer);
   }, [hud, paused, loading, error, hudTick, panel]);
@@ -1104,10 +1122,10 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   }, [bumpHud, setElementVolume]);
   applyVolumeRef.current = applyVolume;
 
-  const flashOsd = useCallback((text, icon = 'play') => {
+  const flashOsd = useCallback((text, icon = 'play', ms = 1200) => {
     setOsd({ text, icon });
     clearTimeout(osdTimer.current);
-    osdTimer.current = setTimeout(() => setOsd(null), 1200);
+    osdTimer.current = setTimeout(() => setOsd(null), ms);
   }, []);
 
   const applyBrightnessLevel = useCallback((value) => {
@@ -1485,6 +1503,36 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
           ? (lang === 'ar' ? 'تعذرت ترجمة الشاشة' : 'Screen translation failed')
           : (lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen');
 
+  // Say so when the wait is long, instead of an endless ring.
+  const waiting = !error && (loading || buffering);
+  useEffect(() => {
+    if (!waiting) { setSlow(false); return undefined; }
+    const timer = setTimeout(() => setSlow(true), 7000);
+    return () => clearTimeout(timer);
+  }, [waiting]);
+  const waitNote = !online ? t('videoPlayer.waitOffline') : slow ? t('videoPlayer.waitSlow') : '';
+
+  const takeShot = async () => {
+    if (shotBusy) return;
+    bumpHud(true);
+    setShotBusy(true);
+    const result = await saveFrame(ref.current, frameName(showTitle || title, episodeNumber, ref.current?.currentTime));
+    setShotBusy(false);
+    if (result === 'saved') {
+      setShot((n) => n + 1);
+      flashOsd(t('videoPlayer.shotSaved'), 'camera', 1800);
+    } else if (result !== 'cancelled') {
+      flashOsd(t(result === 'blocked' ? 'videoPlayer.shotBlocked' : 'videoPlayer.shotNotReady'), 'camera', 3600);
+    }
+  };
+
+  // Back leaves the big picture first, then the episode.
+  const leave = () => {
+    if (document.fullscreenElement) { toggleFullscreen(); return; }
+    if (embedded && theater) { toggleTheater(); return; }
+    onClose?.();
+  };
+
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
   const chromeHidden = !loading && !error && !hud && !panel;
@@ -1511,8 +1559,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   // the panel is a sheet or a side drawer over the screen.
   const sideBySide = embedded && !fullscreen && !coarse && (panelBeside.current || box.w >= 900);
   panelBeside.current = sideBySide && !!panel;
-  // Touch keeps its playback buttons in the middle of the picture.
-  const touchLayout = coarse || box.w < 640;
+  const wide = box.w >= 640;
   const compact = box.h < 340 || box.w < 360;
   const subtitlePx = Math.round((SUB_SIZE_PX[subSize] || 23) * Math.max(0.72, Math.min(1.35, 0.5 + box.w / 1800)));
   const subtitleStyle = {
@@ -1536,32 +1583,16 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   };
   const subtitleBottom = chromeHidden
     ? `max(${Math.round(box.h * 0.055)}px, calc(env(safe-area-inset-bottom) + 14px))`
-    : `calc(env(safe-area-inset-bottom) + ${touchLayout ? 82 : 100}px)`;
+    : `calc(env(safe-area-inset-bottom) + ${wide ? 78 : 106}px)`;
   const closePanel = () => { setPanel(null); bumpHud(true); };
   const workTitle = String(title || '').split(' • ')[0] || title;
-  const headerTitle = episodeNumber != null
-    ? `${t('videoPlayer.episodeNumber', { n: episodeNumber })} • ${workTitle}`
-    : workTitle;
-  const episodeSubtitle = episodeNumber != null
-    ? (episodeLabel || t('smartSource.playerInAppSubtitle'))
-    : t('smartSource.playerInAppSubtitle');
+  const episodeName = episodeNumber != null ? t('videoPlayer.episodeNumber', { n: episodeNumber }) : '';
+  const episodeSubtitle = [official?.title, episodeName].filter(Boolean).join(' - ') || episodeLabel || '';
 
   return (
-    <StageShell title={headerTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
-      theater={theater} locked={locked}
-      onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}
-      headerInset={sideBySide && !!panel}
-      extra={(
-        <div className="flex flex-shrink-0 items-center gap-1">
-          {canPip && (
-            <button type="button" onClick={togglePip} aria-label={t('videoPlayer.pip')} title={t('videoPlayer.pip')}
-              className={`flex h-9 w-9 items-center justify-center rounded-full text-white transition-colors hover:bg-white/15 active:scale-95 ${pip ? 'bg-white/15' : ''}`}>
-              <PictureInPicture2 size={19} />
-            </button>
-          )}
-        </div>
-      )} locked
-      overlay chromeHidden={chromeHidden || locked}>
+    <StageShell title={workTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
+      theater={theater} locked={locked} overlay bare={!error}
+      onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}>
       <MotionConfig reducedMotion="user">
       <div className={`relative flex min-h-0 flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${sideBySide && panel ? 'pr-[390px]' : ''}`}>
         {serverError && (
@@ -1573,13 +1604,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
         {error ? (
           <div className="text-center px-6">
             <TriangleAlert size={26} className="mx-auto mb-2 text-amber-400" />
-            <p className="text-sm text-white/80">{error}</p>
+            <p className="text-sm font-bold text-white" dir="auto">{online ? error : t('videoPlayer.waitOffline')}</p>
             <ErrorDetails details={errorDetails || error} context={{ source: 'SmartVideo', workId: workKey, malId, episode: episodeNumber }} compact className="mt-2" />
-            <p className="text-[10px] text-white/35 mt-3">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
+            <p className="mt-3 text-[12px] text-white/60" dir="auto">{t('smartSource.tryRetryOrAnotherEpisode')}</p>
             <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
               <button type="button" onClick={() => {
                 setError(''); setLoading(true);
-                if (onRetry) onRetry(ref.current?.currentTime || 0); else setReloadKey((k) => k + 1);
+                if (onRetry) onRetry(lastAtRef.current.time || initialTime || 0); else setReloadKey((k) => k + 1);
               }}
                 className="h-9 px-4 rounded-xl text-primary-foreground text-xs font-black" style={{ background: ACCENT }}>
                 {t('smartSource.retry')}
@@ -1597,6 +1628,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </button>
               )}
             </div>
+            <PlaybackHelp id={malId} title={workTitle} number={episodeNumber} links={officialLinks} />
           </div>
         ) : (
           <>
@@ -1630,7 +1662,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 poster={media?.poster || media?.imageUrl || undefined}
                 className={`absolute inset-0 h-full w-full bg-transparent ${aspect === 'fill' ? 'object-cover' : aspect === 'zoom' ? 'scale-[1.08] object-cover' : 'object-contain'}`}
                 style={{ filter: `brightness(${brightness})` }}
-                onTimeUpdate={(e) => setNow(e.currentTarget.currentTime)}
+                onTimeUpdate={(e) => { setNow(e.currentTarget.currentTime); if (!e.currentTarget.seeking && !e.currentTarget.paused) setBuffering(false); }}
                 onDurationChange={(e) => setTotal(Number(e.currentTarget.duration) || 0)}
                 onLoadedMetadata={(e) => {
                   const el = e.currentTarget;
@@ -1653,7 +1685,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 }}
                 onPlaying={() => setBuffering(false)}
                 onWaiting={() => setBuffering(true)}
-                onStalled={() => setBuffering(true)}
+                onStalled={(e) => { if (e.currentTarget.readyState < 3) setBuffering(true); }}
                 onSeeking={() => setBuffering(true)}
                 onSeeked={() => setBuffering(false)}
                 onCanPlay={() => setBuffering(false)}
@@ -1698,7 +1730,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 />
               )}
               {scanState !== 'idle' && scanState !== 'ready' && ((scanState === 'scanning' && (paused || !autoScreenTranslate)) || !chromeHidden) && (
-                <div className={`pointer-events-none absolute inset-x-0 z-30 flex px-4 ${compact ? 'bottom-[78px] justify-start' : 'top-16 justify-center'}`}>
+                <div className={`pointer-events-none absolute inset-x-0 z-30 flex px-4 ${compact ? 'bottom-[108px] justify-start' : 'top-16 justify-center'}`}>
                   <span className="rounded-full border border-white/15 bg-black/70 px-3 py-1.5 text-[10px] font-bold text-white/80 backdrop-blur-md">
                     {scanLabel}
                   </span>
@@ -1726,8 +1758,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </div>
               )}
               {osd && (
-                <div className="pointer-events-none absolute right-4 top-16 z-40 flex items-center gap-2 rounded-full bg-black/75 px-3.5 py-2 text-[12px] font-bold text-white duration-200 animate-in fade-in slide-in-from-top-2">
-                  {osd.icon === 'captions' ? <Captions size={13} style={{ color: ACCENT }} /> : osd.icon === 'volume' ? <Volume2 size={13} style={{ color: ACCENT }} /> : osd.icon === 'display' ? <RectangleHorizontal size={13} style={{ color: ACCENT }} /> : <SkipForward size={13} style={{ color: ACCENT }} />}
+                <div dir="auto" className="pointer-events-none absolute right-4 top-[calc(env(safe-area-inset-top)+68px)] z-40 flex max-w-[calc(100%-32px)] items-center gap-2 rounded-full bg-black/75 px-3.5 py-2 text-[12px] font-bold text-white duration-200 animate-in fade-in slide-in-from-top-2">
+                  {osd.icon === 'captions' ? <Captions size={13} style={{ color: ACCENT }} /> : osd.icon === 'camera' ? <Camera size={14} style={{ color: ACCENT }} /> : osd.icon === 'volume' ? <Volume2 size={13} style={{ color: ACCENT }} /> : osd.icon === 'display' ? <RectangleHorizontal size={13} style={{ color: ACCENT }} /> : <SkipForward size={13} style={{ color: ACCENT }} />}
                   {osd.text}
                 </div>
               )}
@@ -1754,112 +1786,39 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </button>
               )}
 
-              <CenterPlay show={!touchLayout && !loading && paused && !buffering && !locked && hud && !panel && !endCard} onClick={togglePlay} label={t('smartSource.tapToPlay')} />
-
-              <CenterTransport show={touchLayout && hud && !loading && !locked && !panel && !endCard} busy={buffering} playing={!paused} compact={compact} raised={box.h < 340}
-                labels={{ prev: t('videoPlayer.previous'), back: t('videoPlayer.seekBack10'), play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), forward: t('videoPlayer.seekFwd10'), next: t('videoPlayer.next') }}
-                onToggle={togglePlay} onBack={() => { seekBy(-10); bumpHud(true); }} onForward={() => { seekBy(10); bumpHud(true); }}
-                onPrev={hasPrev ? () => onPrevEpisode?.() : null} onNext={hasNext ? () => onNextEpisode?.() : null} />
+              <ShotFlash shot={shot} />
 
               {!loading && !endCard && (
-                <ZordMark small={box.w < 640} quiet={chromeHidden} className={`absolute left-[max(14px,env(safe-area-inset-left))] z-[16] transition-[top] duration-300 ${chromeHidden || embedded && !fullscreen ? 'top-[max(14px,env(safe-area-inset-top))]' : 'top-[calc(env(safe-area-inset-top)+60px)]'}`} />
+                <ZordMark small={box.w < 640} quiet={chromeHidden} className={`absolute left-[max(14px,env(safe-area-inset-left))] z-[16] transition-[top] duration-300 ${chromeHidden ? 'top-[max(14px,env(safe-area-inset-top))]' : 'top-[calc(env(safe-area-inset-top)+68px)]'}`} />
               )}
 
               <AnimatePresence>
-                {fullscreen && hud && !locked && (
-                  <motion.div initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }} transition={HUD_EASE}
-                    className="pointer-events-none absolute left-[max(10px,env(safe-area-inset-left))] top-[max(8px,env(safe-area-inset-top))] z-[20] max-w-[75%] rounded-2xl border border-white/10 border-l-4 border-l-primary bg-black/80 px-4 py-2 text-left backdrop-blur-xl">
-                    <p className="truncate text-[15px] font-black text-white sm:text-lg" dir="auto">{headerTitle}</p>
+                {(hud || loading) && !locked && (
+                  <motion.div key="top" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={HUD_EASE}
+                    className="pointer-events-none absolute inset-x-0 top-0 z-[20] bg-gradient-to-b from-black via-black/70 to-transparent pb-8 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] [&_button]:pointer-events-auto">
+                    <PlayerTopBar title={workTitle} subtitle={episodeSubtitle} onBack={onClose || fullscreen ? leave : null}
+                      labels={{ back: t('smartSource.back'), settings: t('videoPlayer.playerSettings') }} settingsOpen={panel === 'settings'}
+                      onSettings={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }} />
+                  </motion.div>
+                )}
+                {hud && !loading && !locked && (
+                  <motion.div key="bottom" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={HUD_EASE}
+                    className="absolute inset-x-0 bottom-0 z-[20] bg-gradient-to-t from-black via-black/80 to-transparent pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-5"
+                    onClick={(e) => e.stopPropagation()}>
+                    <PlayerBar wide={wide} playing={!paused} now={now} total={total} buffered={buffered} format={formatClock}
+                      marks={skipTimes.source ? [skipTimes.op && opStart, skipTimes.op && opEnd, skipTimes.ed && edStart].filter(Boolean) : []}
+                      labels={{ play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), prev: t('videoPlayer.previous'), next: t('videoPlayer.next'), progress: t('videoPlayer.progress'), shot: t('videoPlayer.screenshot'), episodes: t('videoPlayer.episodesList'), fullscreen: t('videoPlayer.fullscreen') }}
+                      onToggle={togglePlay} onSeek={seekTo} onSeekStart={() => bumpHud(true)}
+                      onPrev={hasPrev && onPrevEpisode ? () => onPrevEpisode() : null} onNext={hasNext && onNextEpisode ? () => onNextEpisode() : null}
+                      onShot={takeShot} shotBusy={shotBusy}
+                      onEpisodes={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }} episodesOpen={panel === 'episodes'}
+                      fullscreen={fullscreen} onFullscreen={toggleFullscreen} />
                   </motion.div>
                 )}
               </AnimatePresence>
-
-              <AnimatePresence>
-                {hud && !loading && !locked && (
-                  <motion.div
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={HUD_EASE}
-                    className="pointer-events-none absolute inset-0 z-[20]"
-                  >
-                    
-                    <motion.div
-                      initial={{ y: 16 }} animate={{ y: 0 }} exit={{ y: 16 }} transition={HUD_EASE}
-                      className="pointer-events-auto absolute bottom-[max(8px,env(safe-area-inset-bottom))] left-[max(10px,env(safe-area-inset-left))] right-[max(10px,env(safe-area-inset-right))] rounded-3xl border border-white/10 border-t-primary/60 bg-black/85 px-3 pb-1.5 pt-1 shadow-[0_12px_40px_rgba(0,0,0,.7)] backdrop-blur-xl"
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      <SeekBar now={now} total={total} buffered={buffered} format={formatClock} label={t('videoPlayer.progress')}
-                        marks={skipTimes.source ? [skipTimes.op && opStart, skipTimes.op && opEnd, skipTimes.ed && edStart].filter(Boolean) : []}
-                        onSeek={seekTo} onStart={() => bumpHud(true)} />
-
-                      <div className="flex items-center gap-0.5 sm:gap-1">
-                        {!touchLayout && (<>
-                        <ControlButton label={paused ? t('videoPlayer.play') : t('videoPlayer.pause')} onClick={togglePlay} className="!h-11 !min-w-11 !bg-primary !text-primary-foreground">
-                          <PlayPauseIcon playing={!paused} size={22} />
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.seekBack10')} tone="main" onClick={() => seekBy(-10)}><JumpIcon /></ControlButton>
-                        <ControlButton label={t('videoPlayer.seekFwd10')} tone="main" onClick={() => seekBy(10)}><JumpIcon forward /></ControlButton>
-                        <div className="group/vol flex items-center">
-                          <ControlButton label={t('videoPlayer.volume')} onClick={toggleMute}>
-                            {muted || volume === 0 ? <VolumeX size={20} /> : <Volume2 size={20} />}
-                          </ControlButton>
-                          <input type="range" min={0} max={1} step={0.02} value={muted ? 0 : Math.min(1, volume)} aria-label={t('videoPlayer.volumeLevel')}
-                            onChange={(e) => { const v = Number(e.target.value); if (ref.current) ref.current.muted = v === 0; setMuted(v === 0); applyVolume(v); bumpHud(true); }}
-                            className="h-1 w-0 cursor-pointer opacity-0 accent-primary transition-[width,opacity,margin] duration-200 group-focus-within/vol:mx-1 group-focus-within/vol:w-20 group-focus-within/vol:opacity-100 group-hover/vol:mx-1 group-hover/vol:w-20 group-hover/vol:opacity-100" />
-                        </div>
-                        </>)}
-                        <span className="ms-1 flex-shrink-0 text-[13px] font-bold tabular-nums text-white" dir="ltr">
-                          {formatClock(now)} <span className="text-white/60">/ {formatClock(total)}</span>
-                        </span>
-
-                        <div className="flex-1" />
-
-                        {signsEnabled && (
-                          <ControlButton label={scanLabel} onClick={scanFrame} className="hidden min-[430px]:flex">
-                            {scanState === 'scanning' ? <Loader2 size={20} className="animate-spin" /> : <Languages size={20} />}
-                          </ControlButton>
-                        )}
-                        {hasPrev && (
-                          <ControlButton tone="main" label={t('videoPlayer.previous') || (lang === 'ar' ? 'الحلقة السابقة' : 'Previous episode')} onClick={() => { onPrevEpisode?.(); flashOsd('PREV', 'skip'); }}>
-                            <SkipBack size={20} fill="currentColor" />
-                          </ControlButton>
-                        )}
-                        {hasNext && (
-                          <ControlButton tone="main" label={t('videoPlayer.next') || (lang === 'ar' ? 'الحلقة التالية' : 'Next episode')} onClick={() => { onNextEpisode?.(); flashOsd('NEXT', 'skip'); }}>
-                            <SkipForward size={20} fill="currentColor" />
-                          </ControlButton>
-                        )}
-                        <ControlButton label={t('videoPlayer.episodesList')} active={panel === 'episodes'}
-                          onClick={() => { setPanel(p => (p === 'episodes' ? null : 'episodes')); bumpHud(true); }}>
-                          <List size={21} />
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.quality')} className="hidden sm:flex"
-                          onClick={() => { setSettingsTab('play'); setPanel('settings'); bumpHud(true); }}>
-                          {quality === -1 ? t('smartSource.qualityAuto') : (levels.find((level) => level.id === quality)?.label || t('videoPlayer.quality'))}
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.playerSettings')} active={panel === 'settings'}
-                          onClick={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }}>
-                          <Settings size={20} className={`transition-transform duration-300 ${panel === 'settings' ? 'rotate-90' : ''}`} />
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.lockScreen')} className="hidden md:flex"
-                          onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
-                          <Lock size={19} />
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.theaterMode')} active={theater} onClick={toggleTheater} className="hidden sm:flex">
-                          <RectangleHorizontal size={21} />
-                        </ControlButton>
-                        <ControlButton label={t('videoPlayer.fullscreen')} onClick={toggleFullscreen}>
-                          {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
-                        </ControlButton>
-                      </div>
-                    </motion.div>
-                  </motion.div>
-                )}
-                </AnimatePresence>
               {!locked && !endCard && (skipTarget || hasPostCredits) && (
                 <div className="absolute right-[max(12px,env(safe-area-inset-right))] z-30 flex items-center gap-2 transition-[bottom] duration-300 sm:right-5"
-                  style={{ bottom: `calc(env(safe-area-inset-bottom) + ${chromeHidden ? 20 : touchLayout ? 80 : 104}px)` }}>
+                  style={{ bottom: `calc(env(safe-area-inset-bottom) + ${chromeHidden ? 20 : wide ? 78 : 106}px)` }}>
                   {hasPostCredits && (
                     <button type="button" onClick={() => seekTo(postCreditsAt)}
                       className={`${compact ? 'h-9' : 'h-11'} rounded-xl bg-black/75 px-4 text-[13px] font-bold text-white transition-colors hover:bg-black`}>
@@ -1951,11 +1910,26 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                           ))}
                         </div>
                       </div>
-                      <div className="flex flex-wrap gap-1.5">
+                      <SettingsSection icon={Settings} label={lang === 'ar' ? 'أدوات' : 'Tools'}>
+                        {signsEnabled && (
+                          <SettingsChip onClick={() => { closePanel(); scanFrame(); }}>
+                            <Languages size={14} className="me-1.5 inline" />{lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen'}
+                          </SettingsChip>
+                        )}
+                        {canPip && (
+                          <SettingsChip active={pip} onClick={() => { closePanel(); togglePip(); }}>
+                            <PictureInPicture2 size={14} className="me-1.5 inline" />{t('videoPlayer.pip')}
+                          </SettingsChip>
+                        )}
+                        {!coarse && (
+                          <SettingsChip active={theater} onClick={toggleTheater}>
+                            <RectangleHorizontal size={14} className="me-1.5 inline" />{t('videoPlayer.theaterMode')}
+                          </SettingsChip>
+                        )}
                         <SettingsChip onClick={() => { setLocked(true); setUnlockOpen(false); setPanel(null); setHud(false); }}>
-                          <Lock size={12} className="me-1 inline" /> {t('videoPlayer.lockScreen')}
+                          <Lock size={14} className="me-1.5 inline" />{t('videoPlayer.lockScreen')}
                         </SettingsChip>
-                      </div>
+                      </SettingsSection>
                     </div>
                   )}
 
@@ -2210,8 +2184,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </div>
               )}
 
-              {loading && <PlayerLoader text={t('smartSource.startingPlayer')} poster={media?.poster || media?.imageUrl || ''} dir={dir} />}
-              {buffering && !loading && !error && <PlayerLoader />}
+              {loading && <PlayerLoader text={t('smartSource.startingPlayer')} note={waitNote} poster={media?.poster || media?.imageUrl || ''} dir={dir} />}
+              {buffering && !loading && !error && <PlayerLoader note={waitNote} dir={dir} />}
             </div>
           </>
         )}
@@ -2464,6 +2438,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     const sameTarget = prev.target === target;
     const langOnlyChange = sameTarget && prev.preferLang !== preferLang;
     if (!langOnlyChange) resumeRef.current = savedResume;
+    if (!sameTarget) lastTimeRef.current = savedResume.time;
     prevKeyRef.current = { target, preferLang };
   }, [target, preferLang, savedResume]);
 
@@ -3070,7 +3045,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     return <SmartVideo media={shownMedia} title={mediaTitle} showTitle={title} onBack={back} onClose={onClose} embedded={embedded}
       workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}
       episodeLabel={chapters[chapterIndex]?.label || chapters[chapterIndex]?.title || ''}
-      episodeMeta={episodeMeta} onSelectEpisode={goEpisode}
+      episodeMeta={episodeMeta} onSelectEpisode={goEpisode} officialLinks={officialLinks}
       servers={shownMedia.servers || []}
       onPickServer={pickServer}
       serverBusyKey={serverBusyKey}
@@ -3138,6 +3113,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
                 </a>
               ) : null}
             </div>
+            {!isManga && <PlaybackHelp id={malId} title={title} number={target} links={officialLinks} />}
           </div>
         )}
 

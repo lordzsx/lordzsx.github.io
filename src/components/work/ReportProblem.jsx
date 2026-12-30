@@ -17,7 +17,7 @@ const RESULT = {
 const FIELD = 'w-full rounded-xl border border-white/[0.14] bg-white/[0.05] px-3.5 text-[16px] text-foreground outline-none placeholder:text-muted-foreground focus:border-primary';
 
 /** The quiet "report a problem" button of a work page, with its sheet. */
-export default function ReportProblem({ type, id, source = '', title, number = null, film = false, preset = '', className = '' }) {
+export default function ReportProblem({ type, id, source = '', title, number = null, film = false, preset = '', className = '', sheetLayer = undefined }) {
   const { lang } = useLang();
   const L = (pair) => pair[lang === 'en' ? 1 : 0];
   const { pathname } = useLocation();
@@ -55,7 +55,7 @@ export default function ReportProblem({ type, id, source = '', title, number = n
       <button type="button" onClick={start} className={`inline-flex min-h-11 items-center gap-2 rounded-xl px-2 text-[12.5px] font-bold text-white/65 transition-colors hover:text-white active:scale-[.97] ${className}`}>
         <Flag size={15} aria-hidden="true" /> {label}
       </button>
-      <BottomSheet open={open} onClose={() => setOpen(false)} title={label}>
+      <BottomSheet layer={sheetLayer} open={open} onClose={() => setOpen(false)} title={label}>
         <form className="space-y-3 overflow-y-auto px-5 pb-5" onSubmit={(e) => { e.preventDefault(); send(); }}>
           <p className="truncate text-[13px] text-muted-foreground"><bdi>{title}</bdi></p>
           {!preset && <div role="radiogroup" aria-label={L(['نوع المشكلة', 'What is wrong'])} className="space-y-1">

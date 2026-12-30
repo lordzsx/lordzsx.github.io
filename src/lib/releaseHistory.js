@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.87.0',
+    date: '2026-12-30',
+    summary: { ar: 'مشغل حلقات جديد بلونك', en: 'A new episode player in your colour' },
+    features: {
+      ar: ['زر يحفظ اللقطة نفسها في جهازك، بدون أزرار أو كتابة فوقها', 'زرا الحلقة السابقة والتالية بجانب زر التشغيل', 'عند توقف الحلقة: زر إبلاغ عن المشكلة ورابط المنصة الرسمية إن وُجد'],
+      en: ['A button that saves the scene itself to your device, with no controls or text on it', 'Previous and next episode beside the play button', 'When an episode stops: a report button and a link to the official platform where there is one'],
+    },
+    improvements: {
+      ar: ['شريط واحد هادئ بلونك، والأدوات الأقل استخداماً داخل الإعدادات', 'المشغل يحفظ مكانك عند الإيقاف أو الخروج أو توقف الحلقة'],
+      en: ['One calm bar in your colour, with lesser-used tools inside settings', 'The player keeps your place when you pause, leave or the episode stops'],
+    },
+    fixes: { ar: ['زر إعادة المحاولة يرجعك إلى نفس الثانية بدل بداية الحلقة'], en: ['Retry returns to the same second instead of the start of the episode'] },
+  },
+  {
     version: '2.86.0',
     date: '2026-12-30',
     summary: { ar: 'فلترة أسهل للجميع', en: 'Filters anyone can use' },

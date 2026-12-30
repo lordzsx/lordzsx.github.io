@@ -16,13 +16,12 @@ import { loadHls } from '../lib/loadHls';
 import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { SkipBack,
-  ArrowLeft, Settings, Monitor, Play,
-  Volume2, VolumeX, Maximize, Minimize,
+import { Settings, Monitor, Play,
+  Volume2, VolumeX,
   X, Sparkles, PictureInPicture2,
   SkipForward, FastForward, Sun, Subtitles,
-  FolderOpen, CloudOff, Repeat, Bell, ExternalLink, Languages, Camera, Link2,
-  Keyboard, Gauge, Clapperboard, Youtube, ListVideo,
+  FolderOpen, CloudOff, Bell, ExternalLink, Languages, Camera, Link2,
+  Keyboard, Gauge, Clapperboard, Youtube, RectangleHorizontal,
 } from 'lucide-react';
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
@@ -37,15 +36,15 @@ import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import {
-  PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CenterPlay, CountdownRing, LevelMeter, PlayPauseIcon, PlayerLoader,
-  SeekBar, SeekRipple,
-  CenterTransport, ZordMark,
+  PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CountdownRing, LevelMeter, PlayerBar, PlayerLoader, PlayerTopBar,
+  SeekRipple, ShotFlash, ZordMark,
 } from './player/PlayerChrome';
 import { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
 import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
 import { openMiniPlayer } from '../lib/miniScreen';
+import { frameName, saveFrame } from '../lib/frameShot';
 import { getPref, setPref as setPrefLogical, getScopedPref, setScopedPref } from '@/lib/prefs';
 import {
   SHORTCUT_ACTIONS, getShortcuts, subscribeShortcuts, getGesturePrefs,
@@ -245,6 +244,8 @@ export default function VideoPlayer({
   const [subToast, setSubToast]       = useState(null);     // { text, sub }
   const [contextMenu, setContextMenu] = useState(null);     // { x, y }
   const [holdSpeed, setHoldSpeed]     = useState(false);
+  const [shot, setShot]               = useState(0);
+  const [shotBusy, setShotBusy]       = useState(false);
   const [shortcuts, setShortcuts]     = useState(getShortcuts);
   const [gesturePrefs, setGesturePrefs] = useState(getGesturePrefs);
 
@@ -660,7 +661,7 @@ export default function VideoPlayer({
     else touchUi();
     return () => clearTimeout(hideUiTimer.current);
   }, [playing, touchUi]);
-  const hudVisible = showUi || !!panel;
+  const hudVisible = showUi || !!panel || !!failure;
 
   useLivePlayerPrefs({
     subSize: (value) => setSubSize(SUB_SIZE_ALIASES[value] || value),
@@ -1299,23 +1300,15 @@ export default function VideoPlayer({
     setContextMenu(null);
   };
 
-  const captureScreenshot = () => {
-    const v = videoRef.current;
-    if (!v || !v.videoWidth) { showSubToast('لقطة الشاشة غير متاحة الآن', 'Video not ready'); setContextMenu(null); return; }
-    try {
-      const canvas = document.createElement('canvas');
-      canvas.width = v.videoWidth;
-      canvas.height = v.videoHeight;
-      canvas.getContext('2d').drawImage(v, 0, 0, canvas.width, canvas.height);
-      const a = document.createElement('a');
-      a.download = `zord-${malId || 'local'}-ep${episode}-${Math.floor(currentTime)}.png`;
-      a.href = canvas.toDataURL('image/png');
-      a.click();
-      showSubToast('تم حفظ لقطة الشاشة', 'Screenshot saved');
-    } catch {
-      showSubToast('المصدر يمنع لقطة الشاشة', 'Cross-origin stream');
-    }
+  const captureScreenshot = async () => {
     setContextMenu(null);
+    if (shotBusy) return;
+    const v = videoRef.current;
+    setShotBusy(true);
+    const result = await saveFrame(v, frameName(animeTitle, local ? null : episode, v?.currentTime));
+    setShotBusy(false);
+    if (result === 'saved') setShot((n) => n + 1);
+    if (result !== 'cancelled') showSubToast(t(result === 'saved' ? 'videoPlayer.shotSaved' : result === 'blocked' ? 'videoPlayer.shotBlocked' : 'videoPlayer.shotNotReady'));
   };
 
   const bufferedPct = (() => {
@@ -1363,13 +1356,6 @@ export default function VideoPlayer({
     touchUi();
   }, [touchUi]);
 
-  const openNova = () => {
-    try { if (document.fullscreenElement) document.exitFullscreen(); } catch { /* ignore */ }
-    setTheater(false);
-    videoRef.current?.pause();
-    window.dispatchEvent(new Event('zord_open_nova'));
-  };
-
   // Middle-click on next/previous opens the current stream in the global
   // floating mini-player, so browsing the work does not stop playback.
   const openInMini = (ep = episode) => {
@@ -1397,26 +1383,15 @@ export default function VideoPlayer({
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`absolute inset-x-0 top-0 z-30 flex items-center gap-2 sm:gap-3 pb-3 pt-[max(12px,env(safe-area-inset-top))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] bg-gradient-to-b from-black/80 to-transparent transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
-        {onBack && (
-          <IconBtn onTouch={touchUi} onClick={() => { if (fullscreen) toggleFull(); setTheater(false); onBack(); }} label={t('videoPlayer.back')} className="h-10 w-10 flex-shrink-0">
-            <ArrowLeft size={23} />
-          </IconBtn>
-        )}
-        <div className="min-w-0 flex-1">
-          <p className="text-left text-white text-[13.5px] sm:text-[15px] font-black leading-tight truncate" dir="auto">{animeTitle}</p>
-          <p className="mt-0.5 text-left text-white/55 text-[10.5px] sm:text-[11.5px] truncate" dir="auto">
-            {local ? t('videoPlayer.localFile') : `${t('videoPlayer.episodeNumber', { n: episode })}${epTitle ? ` — ${epTitle}` : ''}`}
-          </p>
-        </div>
-        {pipSupported && (
-          <IconBtn onTouch={touchUi} onClick={togglePip} label={t('videoPlayer.pip')} active={pip} className="w-9 h-9 flex-shrink-0 hidden sm:flex">
-            <PictureInPicture2 size={19} />
-          </IconBtn>
-        )}
-        <IconBtn onTouch={touchUi} onClick={castVideo} label={t('videoPlayer.castToTv')} className="w-9 h-9 flex-shrink-0 hidden md:flex">
-          <Monitor size={19} />
-        </IconBtn>
+      <div className={`absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/70 to-transparent pb-8 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] transition-[opacity,transform,margin] duration-300 ease-out motion-reduce:transition-none ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${hudVisible ? 'pointer-events-none opacity-100 [&_button]:pointer-events-auto' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
+        <PlayerTopBar title={animeTitle}
+          subtitle={local ? t('videoPlayer.localFile') : [epTitle, t('videoPlayer.episodeNumber', { n: episode })].filter(Boolean).join(' - ')}
+          labels={{ back: t('videoPlayer.back'), settings: t('videoPlayer.playerSettings') }}
+          onBack={onBack || fullscreen || theater ? () => {
+            // Back leaves the big picture first, then the player.
+            if (fullscreen) toggleFull(); else if (theater) setTheater(false); else onBack?.();
+          } : null}
+          settingsOpen={panel === 'settings'} onSettings={() => { setPanel(p => (p === 'settings' ? null : 'settings')); touchUi(); }} />
       </div>
 
       {/* ── Picture ── */}
@@ -1439,12 +1414,11 @@ export default function VideoPlayer({
                 aria-label={lang === 'en' ? 'Play episode' : 'تشغيل الحلقة'}
                 className="absolute inset-0 z-20 cursor-pointer" />
             )}
-            <span className={`relative rounded-full flex items-center justify-center ${failure.kind === 'none' ? 'w-20 h-20 bg-white/[0.035] border border-white/10' : 'w-16 h-16'}`}
-              style={failure.kind === 'none' ? undefined : { background: accentAlpha(0.15) }}>
-              {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} />
-                : failure.kind === 'error' ? <CloudOff size={28} style={{ color: ACCENT }} />
-                  : <Play size={40} className="text-white/40" />}
-            </span>
+            {failure.kind !== 'none' && (
+              <span className="relative flex h-16 w-16 items-center justify-center rounded-full" style={{ background: accentAlpha(0.15) }}>
+                {failure.kind === 'permission' ? <FolderOpen size={28} style={{ color: ACCENT }} /> : <CloudOff size={28} style={{ color: ACCENT }} />}
+              </span>
+            )}
             {failure.kind === 'permission' ? (
               <div className="relative flex flex-col items-center gap-3">
                 <p className="text-white/85 text-sm font-bold">{failure.message}</p>
@@ -1582,16 +1556,10 @@ export default function VideoPlayer({
           </button>
         )}
 
-        <CenterTransport show={touchLayout && hudVisible && !panel && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} playing={playing} compact={pictureBox.h < 340 || pictureBox.w < 360} raised={pictureBox.h < 340}
-          labels={{ prev: t('videoPlayer.previous'), back: t('videoPlayer.seekBack10'), play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), forward: t('videoPlayer.seekFwd10'), next: t('videoPlayer.next') }}
-          onToggle={() => { togglePlay(); touchUi(); }} onBack={() => { seekWithFx(-10); touchUi(); }} onForward={() => { seekWithFx(10); touchUi(); }}
-          onNext={!local && canNext ? () => { changeEpisode(nextEp); touchUi(); } : null} />
+        <ShotFlash shot={shot} />
         {!loadingVideo && !failure && (
-          <ZordMark small={pictureBox.w < 640} quiet className="absolute left-[max(14px,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+58px)] z-[16]" />
+          <ZordMark small={pictureBox.w < 640} quiet className="absolute left-[max(14px,env(safe-area-inset-left))] top-[calc(env(safe-area-inset-top)+68px)] z-[16]" />
         )}
-
-        {/* Big centre play when paused */}
-        <CenterPlay show={!touchLayout && !playing && !loadingVideo && !failure && !resumePrompt && autoNextCountdown === null} onClick={(e) => { e.stopPropagation(); togglePlay(); }} label={t('videoPlayer.play')} />
 
         {/* Skip intro / outro */}
         {(showSkipIntro || showSkipOutro) && !failure && autoNextCountdown === null && (
@@ -1628,76 +1596,18 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`pt-2 pb-[max(12px,env(safe-area-inset-bottom))] pl-[max(12px,env(safe-area-inset-left))] pr-[max(12px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-2 bottom-2 z-30 rounded-2xl border border-white/[0.08] bg-black/80 backdrop-blur-md transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black'}`}>
-        <SeekBar now={currentTime} total={duration} buffered={bufferedPct} format={fmt} label={t('videoPlayer.progress')}
-          onStart={touchUi} onSeek={(value) => { const v = videoRef.current; if (!v?.duration) return; v.currentTime = value; setCurrentTime(value); touchUi(); }} />
-
-        <div className="flex items-center gap-1 sm:gap-2.5">
-          {!touchLayout && (<>
-            <IconBtn onTouch={touchUi} onClick={togglePlay} label={playing ? t('videoPlayer.pause') : t('videoPlayer.play')} className="h-11 w-11 flex-shrink-0 !bg-primary !text-primary-foreground">
-              <PlayPauseIcon playing={playing} size={22} />
-            </IconBtn>
-          </>)}
-
-          <div className="hidden items-center gap-1.5 min-w-0 sm:flex">
-            <IconBtn onTouch={touchUi} onClick={toggleMute} label={t('videoPlayer.volume')} className="w-9 h-9 sm:w-10 sm:h-10 flex-shrink-0">
-              {muted || volume === 0 ? <VolumeX size={20} className="text-white/85" /> : <Volume2 size={20} className="text-white/85" />}
-            </IconBtn>
-            <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume}
-              onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
-              className="hidden sm:block w-20 md:w-24 h-1.5 cursor-pointer" style={{ accentColor: ACCENT }} />
-          </div>
-
-          <span className="flex-shrink-0 text-[12px] font-bold text-white/85 tabular-nums" dir="ltr">
-            {fmt(currentTime)} <span className="text-white/35">/</span> {fmt(duration)}
-          </span>
-
-          <div className="flex-1" />
-
-          {!local && canPrev && (
-            <IconBtn onTouch={touchUi} onClick={() => changeEpisode(prevEp)} label={t('videoPlayer.previous')} className="h-10 w-10 flex-shrink-0"><SkipBack size={20} className="text-white/85" /></IconBtn>
-          )}
-
-          {!local && canNext && (
-            <button onClick={(e) => { e.stopPropagation(); changeEpisode(nextEp); touchUi(); }}
-              onAuxClick={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
-              title={t('videoPlayer.middleClickMini')}
-              className="flex h-10 items-center gap-1 rounded-lg px-1.5 text-primary hover:bg-white/10 active:scale-95 sm:px-2">
-              <SkipForward size={19} />
-              <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.next')}</span>
-            </button>
-          )}
-          {!local && epCount > 0 && (
-            <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'episodes' ? null : 'episodes')); touchUi(); }}
-              aria-label={t('videoPlayer.episodesList')}
-              className="flex h-9 min-w-9 items-center justify-center gap-1 rounded-lg px-1.5 text-white/85 hover:bg-white/10 hover:text-white active:scale-95 sm:px-2">
-              <ListVideo size={19} />
-              <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.episodesList')}</span>
-            </button>
-          )}
-          <button onClick={(e) => { e.stopPropagation(); setPanel(p => (p === 'settings' ? null : 'settings')); touchUi(); }}
-            aria-label={t('videoPlayer.playerSettings')}
-            className={`flex h-9 min-w-9 flex-shrink-0 items-center justify-center gap-1 rounded-lg px-1.5 text-white/85 transition-colors hover:bg-white/10 hover:text-white sm:px-2 ${panel === 'settings' ? 'bg-white/10 text-white' : ''}`}>
-            <Settings size={19} />
-            <span className="hidden sm:inline text-[11px] font-bold">{t('videoPlayer.playerSettings')}</span>
-          </button>
-          <button onClick={(e) => { e.stopPropagation(); setSettingsTab('play'); setPanel('settings'); touchUi(); }}
-            className="hidden sm:flex h-9 items-center rounded-lg px-1.5 text-[10.5px] font-bold text-white/70 hover:bg-white/10 hover:text-white">
-            {qualityLabel}
-          </button>
-          <IconBtn onTouch={touchUi} onClick={toggleFull} label={t('videoPlayer.fullscreen')} className="w-9 h-9 sm:w-11 sm:h-11 flex-shrink-0">
-            {fullscreen ? <Minimize size={21} /> : <Maximize size={21} />}
-          </IconBtn>
-        </div>
-
-        {!immersive && !local && (
-          <div className="mt-1 flex items-center justify-between gap-2 text-[9.5px] text-white/35">
-            <span className="truncate">{videoUrl?.sourceLabel || t('videoPlayer.autoLabel')}</span>
-            <button onClick={() => setAutoPlay(!autoPlay)} className={`flex items-center gap-1 ${autoPlay ? 'text-white/70' : 'text-white/35'}`}>
-              <Repeat size={11} /> {t('videoPlayer.autoLabel')}
-            </button>
-          </div>
-        )}
+      <div className={`pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black via-black/80 to-transparent pt-5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black pt-2'}`}
+        onClick={(e) => e.stopPropagation()}>
+        <PlayerBar wide={pictureBox.w >= 640} playing={playing} now={currentTime} total={duration} buffered={bufferedPct} format={fmt}
+          labels={{ play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), prev: t('videoPlayer.previous'), next: t('videoPlayer.next'), progress: t('videoPlayer.progress'), shot: t('videoPlayer.screenshot'), episodes: t('videoPlayer.episodesList'), fullscreen: t('videoPlayer.fullscreen') }}
+          onToggle={() => { if (failure?.kind === 'none' && onOpenSource) onOpenSource(episode); else togglePlay(); touchUi(); }}
+          onSeekStart={touchUi} onSeek={(value) => { const v = videoRef.current; if (!v?.duration) return; v.currentTime = value; setCurrentTime(value); touchUi(); }}
+          onPrev={!local && canPrev ? () => { changeEpisode(prevEp); touchUi(); } : null}
+          onNext={!local && canNext ? () => { changeEpisode(nextEp); touchUi(); } : null}
+          onNextAux={(e) => { if (e.button === 1) { e.preventDefault(); openInMini(nextEp || episode); } }}
+          onShot={captureScreenshot} shotBusy={shotBusy} disabled={loadingVideo || !!failure}
+          onEpisodes={!local && epCount > 0 ? () => { setPanel(p => (p === 'episodes' ? null : 'episodes')); touchUi(); } : null} episodesOpen={panel === 'episodes'}
+          fullscreen={fullscreen} onFullscreen={() => { toggleFull(); touchUi(); }} />
       </div>
 
       {showTrailer && trailer?.id && (
@@ -1781,11 +1691,6 @@ export default function VideoPlayer({
             {trailer?.id && (
               <button onClick={() => { setContextMenu(null); openTrailer(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
                 <Clapperboard size={14} style={{ color: ACCENT }} /> {t('videoPlayer.watchOfficialTrailer')}
-              </button>
-            )}
-            {!local && (
-              <button onClick={() => { setContextMenu(null); openNova(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
-                <Sparkles size={14} style={{ color: ACCENT }} /> Nova
               </button>
             )}
             <button onClick={() => { setContextMenu(null); castVideo(); }} className="flex w-full items-center gap-2 rounded-xl px-2.5 py-2 text-start text-[11px] font-bold text-white/80 hover:bg-white/[0.07]">
@@ -1927,11 +1832,17 @@ export default function VideoPlayer({
                       <Clapperboard size={13} style={{ color: ACCENT }} /> {t('videoPlayer.watchOfficialTrailer')}
                     </button>
                   )}
-                  {!local && (
-                    <button type="button" onClick={openNova} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
-                      <Sparkles size={13} style={{ color: ACCENT }} /> Nova
+                  {pipSupported && (
+                    <button type="button" onClick={togglePip} aria-pressed={pip} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
+                      <PictureInPicture2 size={13} style={{ color: ACCENT }} /> {t('videoPlayer.pip')}
                     </button>
                   )}
+                  <button type="button" onClick={toggleTheater} aria-pressed={theater} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
+                    <RectangleHorizontal size={13} style={{ color: ACCENT }} /> {t('videoPlayer.theaterMode')}
+                  </button>
+                  <button type="button" onClick={castVideo} className="flex h-9 items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.05] px-3 text-[10.5px] font-bold text-white/75 hover:text-white">
+                    <Monitor size={13} style={{ color: ACCENT }} /> {t('videoPlayer.castToTv')}
+                  </button>
                 </div>
 <div className="pt-3 border-t border-white/10">
                   <p className="text-white/75 text-[12.5px] font-bold mb-2">{t('videoPlayer.keyboardShortcuts')}</p>
@@ -2040,6 +1951,14 @@ export default function VideoPlayer({
 
             {settingsTab === 'audio' && (
               <div className="space-y-2">
+                <div className="mb-3 border-b border-white/10 pb-4">
+                  <p className="mb-2 flex items-center justify-between text-[12.5px] font-bold text-white/75">
+                    {t('videoPlayer.volume')} <span className="tabular-nums" dir="ltr">{Math.round((muted ? 0 : volume) * 100)}%</span>
+                  </p>
+                  <input type="range" min="0" max="1" step="0.05" value={muted ? 0 : volume} dir="ltr"
+                    onChange={e => setVol(parseFloat(e.target.value))} aria-label={t('videoPlayer.volumeLevel')}
+                    className="h-1.5 w-full cursor-pointer" style={{ accentColor: ACCENT }} />
+                </div>
                 {audioTracks.length > 1 ? audioTracks.map(tr => (
                   <button key={tr.id} onClick={() => setAudio(tr.id)} dir="auto"
                     className={`w-full text-right px-3 h-9 rounded-lg text-xs font-bold ${tr.active ? 'text-primary-foreground' : 'bg-white/10 text-white/60'}`}
