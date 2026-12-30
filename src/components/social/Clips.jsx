@@ -12,7 +12,7 @@ import { clock, errorText, fileName, fileSize, shortNumber } from '@/lib/social/
 import { formatRelativeTime } from '@/lib/relativeTime';
 import { isBlocked } from '@/lib/contentFilter';
 import { FollowButton, ShareSheet } from './People';
-import { Comments, Composer, End, PostTools, Words, forgetPosts, useFeed, useLike } from './Posts';
+import { Comments, Composer, End, PostCard, PostTools, Words, forgetPosts, useFeed, useLike } from './Posts';
 import { Avatar, Busy, Empty, Failed, Sheet, Tabs, field, iconBtn, plain, say, solid, useFile, useText, useTry } from './ui';
 
 export const soundName = (post, L) => post.sound || L(`الصوت الأصلي من ${post.author.display_name}`, `Original sound by ${post.author.display_name}`);
@@ -87,7 +87,7 @@ function Thumb({ media, className = '' }) {
   const src = media?.type === 'youtube' ? `https://i.ytimg.com/vi/${media.id}/hqdefault.jpg` : url;
   return (
     <span className={`relative block aspect-video overflow-hidden bg-ink/[0.07] ${className}`}>
-      {src && <img src={src} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+      {src && <img src={src} alt="" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} loading="lazy" decoding="async" className="h-full w-full object-cover" />}
       {media?.dur > 0 && <span className="absolute bottom-2 end-2 rounded-md bg-black/80 px-1.5 text-[12.5px] font-bold tabular-nums text-white">{clock(media.dur)}</span>}
       {media?.type === 'youtube' && <span className="absolute bottom-2 end-2 rounded-md bg-black/80 px-1.5 text-[12.5px] font-bold text-white">YouTube</span>}
     </span>
@@ -224,9 +224,11 @@ export function Found({ query, empty }) {
   if (!rows.length) return empty;
   const reels = rows.filter((p) => p.kind === 'reel');
   const other = rows.filter((p) => p.kind === 'video');
+  const posts = rows.filter((p) => p.kind === 'post');
   return <>
     {reels.length > 0 && <ul className="mt-4 grid grid-cols-3 gap-1.5 sm:grid-cols-4 lg:grid-cols-6">{reels.map((p) => <li key={p.id}><ReelTile post={p} /></li>)}</ul>}
     {other.length > 0 && <div className="mt-5 grid gap-4 md:grid-cols-2">{other.map((p) => <VideoCard key={p.id} post={p} small />)}</div>}
+    {posts.length > 0 && <div className="mx-auto max-w-[620px]">{posts.map((p) => <PostCard key={p.id} post={p} onPatch={f.patch} onDrop={f.drop} />)}</div>}
     <End on={f.more} onReach={f.next} />
   </>;
 }
@@ -236,7 +238,7 @@ export function ReelTile({ post, by = '' }) {
   return (
     <Link to={at(`/reels/${post.id}${by}`)} aria-label={post.body?.slice(0, 60) || L('ريلز', 'Reel')} className="relative block aspect-[9/14] overflow-hidden rounded-xl bg-ink/[0.07]">
       {url && <img src={url} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
-      <span className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/75 to-transparent px-2 pb-1 pt-6 text-[12.5px] font-bold tabular-nums text-white"><span>{L(`${shortNumber(post.views)} مشاهدة`, `${shortNumber(post.views)} views`)}</span>{post.media[0]?.dur > 0 && <span>{clock(post.media[0].dur)}</span>}</span>
+      <span className="absolute inset-x-0 bottom-0 flex justify-between bg-gradient-to-t from-black/75 to-transparent px-2 pb-1 pt-6 text-[12.5px] font-bold tabular-nums text-white"><span>{post.views > 0 && L(`${shortNumber(post.views)} مشاهدة`, `${shortNumber(post.views)} views`)}</span>{post.media[0]?.dur > 0 && <span>{clock(post.media[0].dur)}</span>}</span>
     </Link>
   );
 }
