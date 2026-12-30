@@ -117,7 +117,7 @@ async function announce(rises: Rise[]) {
       await Promise.all(rows.slice(i, i + 20).map(async (row: any) => {
         const { p256dh, auth, lang } = row.push_subscriptions;
         try {
-          await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(pushPayload(row, number, lang)), { TTL: 24 * 3600, urgency: "normal", timeout: 10000 });
+          await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(pushPayload(row, number, lang)), { TTL: 24 * 3600, urgency: "high", timeout: 10000 });
           sent += 1;
         } catch (e) {
           if ([404, 410].includes((e as { statusCode?: number })?.statusCode || 0)) gone.add(row.endpoint);
