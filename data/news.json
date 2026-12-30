@@ -1,7 +1,25 @@
 {
-  "last_updated": "2026-12-30T11:06:35+03:00",
-  "last_checked": "2026-12-30T11:06:35+03:00",
+  "last_updated": "2026-12-30T18:21:58+03:00",
+  "last_checked": "2026-12-30T18:21:58+03:00",
   "articles": [
+    {
+      "headline": "الإعلان عن جزء جديد: PSYЯEN: Kagetora Dakkan-hen",
+      "summary": "أُعلن رسمياً عن جزء جديد من سلسلة PSYREN بعنوان PSYЯEN: Kagetora Dakkan-hen. الموعد المتوقع: 2027/3.",
+      "headline_en": "New season announced: PSYЯEN: Kagetora Dakkan-hen",
+      "summary_en": "A new installment in the PSYREN series, PSYЯEN: Kagetora Dakkan-hen, was officially announced. Expected: 2027/3.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221732",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221732-FHIZ7WIQZ2Su.jpg",
+      "published_at": "2026-12-30T18:15:00+03:00",
+      "work": {
+        "malId": "66010",
+        "type": "anime",
+        "title": "PSYЯEN: Kagetora Dakkan-hen"
+      },
+      "image_w": 460,
+      "image_h": 259
+    },
     {
       "headline": "أنمي جديد معلن عنه: NEXT GRIDMAN PROJECT (Provisional Title)",
       "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: NEXT GRIDMAN PROJECT (Provisional Title). الاستوديو: TriF studio.",
@@ -21,7 +39,67 @@
         "malId": "65999",
         "type": "anime",
         "title": "NEXT GRIDMAN PROJECT (Provisional Title)"
-      }
+      },
+      "image_w": 460,
+      "image_h": 259
+    },
+    {
+      "headline": "إطلاق مانغا The Assassin Hero's Astra Path عبر منصة ويبتون",
+      "summary": "أُطلقت مانغا The Assassin Hero's Astra Path للمؤلف شونجي إيتو رسمياً على منصة ويبتون بتسعة لغات مختلفة في الحادي والعشرين من شهر ديسمبر الجاري لتقديم مغامرة جديدة ومثيرة للقراء.",
+      "headline_en": "Shunji Etō's New Manga Launches on WEBTOON in 9 Languages",
+      "summary_en": "Shunji Etō's new manga, The Assassin Hero's Astra Path, launched on WEBTOON in nine different languages on December 21, offering readers a brand new adventure.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/shunji-eto-new-manga-launches-on-webtoon-in-9-languages/.245280",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245280/ansatsuyuusha.jpg",
+      "published_at": "2026-12-30T09:38:22+00:00",
+      "image_w": 1200,
+      "image_h": 630
+    },
+    {
+      "headline": "انتهاء مانغا Glico With Landmines في شهر يناير القادم",
+      "summary": "تستعد مانغا Glico With Landmines للرسام أكيرا أكاتسوكي والمقتبسة من رواية يوغو أوساكي للوصول إلى محطتها الأخيرة في الثامن من شهر يناير المقبل بعد فترة استمرار ناجحة.",
+      "headline_en": "Akira Akatsuki to End Glico With Landmines Manga on January 8",
+      "summary_en": "Akira Akatsuki's manga adaptation of Yugo Aosaki's novel, Glico With Landmines, is scheduled to end its serialization on January 8.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/akira-akatsuki-to-end-glico-with-landmines-manga-on-january-8/.245292",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245292/jiraiglico-mangavol01.jpg",
+      "published_at": "2026-12-30T09:32:38+00:00",
+      "image_w": 1055,
+      "image_h": 1500
+    },
+    {
+      "headline": "مانغا القناصة السوفيتية Dōshi Shōjo yo تدخل قوسها الأخير",
+      "summary": "دخلت مانغا Dōshi Shōjo yo التي تتناول قصة قناصة سوفيتية خلال الحرب العالمية الثانية فترتها الأخيرة بعد مسيرة استمرت منذ انطلاقتها في شهر يوليو من عام 2023.",
+      "headline_en": "Dōshi Shōjo yo, Teki o Ute Manga About Female WW2 Soviet Sniper Enters Last Arc",
+      "summary_en": "The manga adaptation focusing on a female World War II Soviet sniper, Dōshi Shōjo yo, Teki o Ute, has entered its final story arc following its launch in July 2023.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/doshi-shojo-yo-teki-o-ute-manga-about-female-ww2-soviet-sniper-enters-last-arc/.245341",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245341/doushishoujoyo.jpg",
+      "published_at": "2026-12-30T09:26:25+00:00",
+      "image_w": 1055,
+      "image_h": 1500
+    },
+    {
+      "headline": "مانغا The Fed-Up Office Lady تختتم أحداثها في المجلد الثامن",
+      "summary": "أُعلن رسمياً أن مانغا The Fed-Up Office Lady Wants to Serve the Villainess ستختتم قصتها مع إطلاق المجلد الثامن والأخير بعد صدور المجلد السابع مؤخراً.",
+      "headline_en": "The Fed-Up Office Lady Wants to Serve the Villainess Manga to End in Volume 8",
+      "summary_en": "The manga series The Fed-Up Office Lady Wants to Serve the Villainess is confirmed to conclude its run with the release of its eighth compiled volume.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/the-fed-up-office-lady-wants-to-serve-the-villainess-manga-to-end-in-volume-8/.245340",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.8/221143/the-fed-up-office-lady.jpg",
+      "published_at": "2026-12-30T09:19:41+00:00",
+      "work": {
+        "malId": "150884",
+        "type": "manga",
+        "title": "The Fed-Up Office Lady Wants to Serve the Villainess"
+      },
+      "image_w": 1497,
+      "image_h": 2138,
+      "checked": true
     },
     {
       "headline": "نهاية مانغا Lover للمؤلف كو فوميمورا",
@@ -31,13 +109,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/kou-fumimura-manga-lover-manga-ends/.245232",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx102314-zMn86XfyKDkx.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245232/9781647296582.jpg",
       "published_at": "2026-12-30T05:00:00+00:00",
-      "work": {
-        "malId": "36489",
-        "type": "anime",
-        "title": "Beachside Lover"
-      }
+      "image_w": 330,
+      "image_h": 450
     },
     {
       "headline": "يوكي كاجي وأياناتاكيتاتسو يظهران معاً في إعلان تجاري",
@@ -47,8 +122,10 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/interest/2026-12-29/voice-acting-couple-yuki-kaji-ayana-taketatsu-appear-in-wedding-ad/.245203",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIA/youtube/L9kGm6rdBDY.jpg",
-      "published_at": "2026-12-30T04:59:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/L9kGm6rdBDY.jpg",
+      "published_at": "2026-12-30T04:59:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "نهاية مانغا The Saint Teacher's Witchcraft Is Progressive! قريباً",
@@ -58,13 +135,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/piero-karasu-shimazu-the-saint-teacher-witchcraft-is-progressive-manga-ends/.245233",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx193215-4fbX710XGsr5.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.7/207477/322307001167.jpg",
       "published_at": "2026-12-30T04:00:00+00:00",
       "work": {
         "malId": "177394",
         "type": "manga",
         "title": "Seijo Sensei no Mahou wa Susunderu!"
-      }
+      },
+      "image_w": 352,
+      "image_h": 500,
+      "checked": true
     },
     {
       "headline": "عرض تنازلي خاص لأنمي BanG Dream! Ave Mujica يركز على تاكي شينا",
@@ -74,13 +154,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/bang-dream-mygo-ave-mujica-anime-unveils-countdown-video-highlighting-taki-shiina/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx169295-WxoGTeMbje4T.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798599694-f4b73bc5c3355f7811c50e222607eb6f.png",
       "published_at": "2026-12-30T03:02:31+00:00",
       "work": {
         "malId": "56653",
         "type": "anime",
         "title": "Ave Mujica - The Die is Cast -"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "نهاية المانغا الخيالية O ga Neko ni Natta للمؤلف تاكوما موريشيغي",
@@ -90,8 +173,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/takuma-morishige-o-ga-neko-ni-natta-manga-ends/.245234",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKK/cms/news.10/245234/ghdn2cdagaaatxl.jpg",
-      "published_at": "2026-12-30T03:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245234/ghdn2cdagaaatxl.jpg",
+      "published_at": "2026-12-30T03:00:00+00:00",
+      "image_w": 847,
+      "image_h": 1200
     },
     {
       "headline": "مانغا Juji Tonbo wa Sora o Tobanai تصل إلى محطتها الأخيرة",
@@ -101,8 +186,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/chihiro-orihi-mushihara-juji-tonbo-wa-sora-o-tobanai-manga-ends/.245270",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI3/cms/news.10/245270/81v9ejr-lnl.sl1500.jpg",
-      "published_at": "2026-12-30T02:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245270/81v9ejr-lnl.sl1500.jpg",
+      "published_at": "2026-12-30T02:00:00+00:00",
+      "image_w": 1056,
+      "image_h": 1500
     },
     {
       "headline": "ثنائي مانغا Before You Go Extinct يطلقان سلسلة جديدة",
@@ -112,8 +199,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/before-you-go-extinct-manga-duo-launch-new-manga/.245273",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKA/cms/news.10/245273/harcexnaeaasdus.jpg",
-      "published_at": "2026-12-30T01:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245273/harcexnaeaasdus.jpg",
+      "published_at": "2026-12-30T01:00:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "نهاية مانغا Let Me Listen to Your Heartbeat واقتراب المجلد الأخير",
@@ -123,13 +212,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/let-me-listen-to-your-heartbeat-manga-ends/.245269",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx193554-KmeJth4TeMeu.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244035/where-the-waves-lead-v1-cnf.jpg",
       "published_at": "2026-12-30T00:00:00+00:00",
       "work": {
         "malId": "186887",
         "type": "manga",
         "title": "Let Me Listen to Your Heartbeat"
-      }
+      },
+      "image_w": 1650,
+      "image_h": 2340,
+      "checked": true
     },
     {
       "headline": "المانغاكا تشيتوسي ياغامي تطلق مانغا رومانسي كوميدي جديد",
@@ -139,8 +231,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/fall-in-love-like-a-comic-chitose-yagami-launches-new-manga/.245274",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gK5/cms/news.10/245274/fall-in-love-like-a-comic.jpg",
-      "published_at": "2026-12-29T23:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245274/fall-in-love-like-a-comic.jpg",
+      "published_at": "2026-12-29T23:00:00+00:00",
+      "image_w": 664,
+      "image_h": 1000
     },
     {
       "headline": "مانغا Gundam Wing 0.5 Point Half Preventer-7 تصل لنهايتها",
@@ -150,13 +244,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/gundam-wing-0.5-point-half-preventer-7-manga-ends/.245283",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199176-iqpqogG43Tbe.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245283/preventer-7.jpg",
       "published_at": "2026-12-29T22:00:00+00:00",
       "work": {
         "malId": "187361",
         "type": "manga",
         "title": "Shin Kidou Senki Gundam Wing: 0.5 POINT HALF PREVENTER-7"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 1422,
+      "checked": true
     },
     {
       "headline": "انتهاء مانغا Toaru Anbu no Item رسمياً",
@@ -166,13 +263,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/toaru-anbu-no-item-manga-ends/.245293",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx159459-wTOSTzcrdEFI.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245293/item-mangavol01.jpg",
       "published_at": "2026-12-29T21:00:00+00:00",
       "work": {
         "malId": "156526",
         "type": "manga",
         "title": "Toaru Anbu no ITEM"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 1375,
+      "checked": true
     },
     {
       "headline": "منصة HIDIVE تعرض النسخة غير المقطوعة من أنمي MURCIELAGO",
@@ -182,13 +282,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/hidive-to-stream-uncensored-version-of-murcielago-anime-in-january/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213877-Qw4fKRit5DP3.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798577729-ed18475fc074c1237faef6b4043c3636.png",
       "published_at": "2026-12-29T20:59:12+00:00",
       "work": {
         "malId": "64555",
         "type": "anime",
         "title": "MURCIÉLAGO"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "إغلاق سيرفرات لعبة Mobile Suit Gundam Battle Operation 2 في 2027",
@@ -199,7 +302,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/29/mobile-suit-gundam-battle-operation-2-announces-end-of-service",
       "image_url": "https://a.storyblok.com/f/178900/960x540/f11a4c07bd/battle-operation-2.png",
-      "published_at": "2026-12-29T20:03:00+00:00"
+      "published_at": "2026-12-29T20:03:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "ريوما كيتادا يطلق مانغا كوميدية جديدة بعنوان Yua-san wa Kawaii",
@@ -209,13 +314,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/ryoma-kitada-launches-yua-san-wa-kawaii-manga/.245294",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx221572-eGPcEMuHRXcm.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245294/yuasan.jpg",
       "published_at": "2026-12-29T20:00:00+00:00",
-      "work": {
-        "malId": "198923",
-        "type": "manga",
-        "title": "Yua-san wa Kakko Kawaii"
-      }
+      "image_w": 1638,
+      "image_h": 2048
     },
     {
       "headline": "سوق الأنمي الياباني يتجاوز 4 تريليون ين لأول مرة في تاريخه",
@@ -226,7 +328,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/japan-anime-market-record-4-45-trillion-yen-2025/",
       "image_url": "https://static.animecorner.me/2026/12/1798564723-d40a6c9bf82ab5812a557bc91cf32a88-1024x576.png",
-      "published_at": "2026-12-29T19:53:20+00:00"
+      "published_at": "2026-12-29T19:53:20+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "المانغاكا هيديوشيكو تطلق مانغا فانتازيا جديدة بعالم آخر",
@@ -236,8 +340,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/hideyoshico-launches-new-seventh-sense-fantasy-manga/.245313",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH3/cms/news.10/245313/hahntfbbuaaucs7.jpg",
-      "published_at": "2026-12-29T19:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245313/hahntfbbuaaucs7.jpg",
+      "published_at": "2026-12-29T19:00:00+00:00",
+      "image_w": 844,
+      "image_h": 1200
     },
     {
       "headline": "سلسلة Monogatari تعود بحلقة جديدة خاصة بشخصية كارين",
@@ -247,13 +353,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/monogatari-returns-december-31-karen-ogre-anime-episode/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17074-xMhVAZsEDH66.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798568908-df3617ff7887db40d8e5d9b6783bba99-1024x576.png",
       "published_at": "2026-12-29T18:38:55+00:00",
       "work": {
         "malId": "17074",
         "type": "anime",
         "title": "Monogatari Series Second Season"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "مؤلف Mou Ippon! يطلق مانغا جديدة بعنوان Hoshikuzu Cross",
@@ -264,7 +373,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75109594?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798564587-68736e8849a51819fe19a8764a0dde41.jpeg",
-      "published_at": "2026-12-29T17:17:04+00:00"
+      "published_at": "2026-12-29T17:17:04+00:00",
+      "image_w": 1179,
+      "image_h": 1896
     },
     {
       "headline": "فيلم Chiikawa يصبح سابع أعلى فيلم أنمي تحقيقاً للإيرادات باليابان",
@@ -275,7 +386,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/chiikawa-movie-nears-20-billion-yen-at-japanese-box-office/",
       "image_url": "https://static.animecorner.me/2026/12/1798556860-e428f57d6de4df17c9a40e86c16e407d-1024x576.png",
-      "published_at": "2026-12-29T15:10:04+00:00"
+      "published_at": "2026-12-29T15:10:04+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "عرض ترويجي جديد للشطر الثاني من أنمي Nia Liston وانضمام شخصيات جديدة",
@@ -291,7 +404,58 @@
         "malId": "63382",
         "type": "anime",
         "title": "Nia Liston: The Merciless Maiden"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
+    },
+    {
+      "headline": "الكشف عن تفاصيل القطر الثاني والشارة لأنمي Nia Liston",
+      "summary": "كشف الموقع الرسمي لأنمي الكوميديا والخيال Nia Liston عن الممثلين الجدد والشارة الموسيقية بالإضافة إلى عرض دعائي جديد للقطر الثاني المقرر انطلاقه قريباً.",
+      "headline_en": "Kyouran Reijou Nia Liston Unveils Supporting Cast, Theme Songs, Third Promo for Second Cour",
+      "summary_en": "The official website for the Kyouran Reijou Nia Liston anime adaptation revealed additional supporting cast members, theme songs, and a third promotional video for the second cour.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75108513?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798537430-dc90daf92b1f4016312c92508e6b5b88.jpeg",
+      "published_at": "2026-12-29T09:44:34+00:00",
+      "trailer": {
+        "id": "gxG4vntLtbk",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/gxG4vntLtbk/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "63382",
+        "type": "anime",
+        "title": "Nia Liston: The Merciless Maiden"
+      },
+      "image_w": 1446,
+      "image_h": 2048,
+      "checked": true
+    },
+    {
+      "headline": "مانغا Under Ninja تستعد لدخول قوسها الأخير بعد استراحة",
+      "summary": "أُعلن أن مانغا Under Ninja للمؤلف كينغو هانازاوا ستدخل استراحة مؤقتة لثلاثة أشهر، على أن يعود العمل لنشر فصوله متجهاً نحو قوسه الأخير اعتباراً من مارس 2027.",
+      "headline_en": "Under Ninja Manga to Enter Final Arc in March After 3-Month Hiatus",
+      "summary_en": "Kengo Hanazawa's Under Ninja manga will take a temporary three-month break before returning in late March 2027 to officially launch its final story arc.",
+      "category": "مانغا",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/under-ninja-manga-to-enter-final-arc-in-march-after-3-month-hiatus/",
+      "image_url": "https://static.animecorner.me/2026/12/1798525675-82ed1d57686194942c7eb1f4b6490bdd-1024x576.png",
+      "published_at": "2026-12-29T06:28:21+00:00",
+      "trailer": {
+        "id": "AybX28jzoYM",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/AybX28jzoYM/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "114939",
+        "type": "manga",
+        "title": "Under Ninja"
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "فرقة fhana اليابانية تعلن عن إيقاف أنشطتها الموسيقية في 2027",
@@ -302,7 +466,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/29/fhana-japanese-band-hiatus-2027",
       "image_url": "https://a.storyblok.com/f/178900/960x540/ed788400f9/fhana-header.jpg",
-      "published_at": "2026-12-29T01:41:00+00:00"
+      "published_at": "2026-12-29T01:41:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "المؤلفة ميهونا فوجيي تطلق مانغا جديدة بعنوان Pappara Legal!",
@@ -318,7 +484,10 @@
         "malId": "89",
         "type": "manga",
         "title": "GALS!"
-      }
+      },
+      "image_w": 1320,
+      "image_h": 1658,
+      "checked": true
     },
     {
       "headline": "الكشف عن الطاقم الرئيسي وعرض ترويجي لأنمي RuriDragon وتحديد موعد عرضه",
@@ -328,13 +497,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/ruridragon-tv-anime-reveals-main-cast-staff-fall-debut-in-teaser-video/.245296",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204738-1XTZMgqStFXc.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/WMi8t4szhok.jpg",
       "published_at": "2026-12-28T17:31:44+00:00",
       "work": {
         "malId": "63188",
         "type": "anime",
         "title": "Ruri Dragon"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "تأجيل عرض الحلقات القادمة من أنمي Psyren حتى نهاية شهر مارس",
@@ -344,13 +516,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/psyren-tv-anime-delays-episodes-11-13-to-march-28/.245302",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx204011-j45RZoqYbdZK.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245302/psyren-new-cast.jpg",
       "published_at": "2026-12-28T17:13:56+00:00",
       "work": {
         "malId": "63098",
         "type": "anime",
         "title": "PSYREN"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن مشروع أنمي جديد ضمن عالم Gridman تحت عنوان Next Gridman Project",
@@ -360,13 +535,90 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-28/gridman-universe-announces-next-gridman-project-anime/.245299",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx142684-Ce7iZaaqO35y.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/_S5xozPB4t8.jpg",
       "published_at": "2026-12-28T16:05:58+00:00",
       "work": {
         "malId": "50587",
         "type": "anime",
         "title": "Gridman Universe"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
+    },
+    {
+      "headline": "تأجيل حلقات أنمي Psyren وعرض قوس الإنقاذ في مارس القادم",
+      "summary": "أعلن حساب أنمي Psyren رسمياً عن دخول العمل في فترة توقف مؤقت مع جدولة عرض الحلقات الخاصة بقوس الإنقاذ كاجيتورا لتبدأ في الثامن والعشرين من شهر مارس 2027.",
+      "headline_en": "PSYREN Anime Announces 3 Episode Broadcast on March 28, 2027",
+      "summary_en": "The PSYREN TV anime has announced a temporary hiatus, scheduling the broadcast of its next three episodes covering the Kagetora Rescue Arc for March 28, 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75105820?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798473615-0f449dd2245dc1871af78a0636c2da91.jpeg",
+      "published_at": "2026-12-28T16:03:42+00:00",
+      "trailer": {
+        "id": "fmUpSXFbSK0",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/fmUpSXFbSK0/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "63098",
+        "type": "anime",
+        "title": "PSYREN"
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
+    },
+    {
+      "headline": "فرقة fhana تعلن عن تعليق أنشطتها بعد حفلها القادم",
+      "summary": "أعلنت الفرقة الموسيقية الشهيرة fhana رسمياً عن قرارها بتعليق كافة أنشطتها الفنية عقب إقامة حفلها الختامي المرتقب في شهر أبريل من عام 2027.",
+      "headline_en": "Pop Band fhána Announces Hiatus Following April 2027 Concert",
+      "summary_en": "Popular pop band fhána has announced they will suspend all musical activities following their final live concert performance scheduled for April 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75105760?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798472640-4c61abdcf0c7487a7e3bc2a606be3a79.jpeg",
+      "published_at": "2026-12-28T15:46:31+00:00",
+      "image_w": 1080,
+      "image_h": 720
+    },
+    {
+      "headline": "الإعلان عن مشروع أنمي جديد كلياً بعنوان Next Gridman Project",
+      "summary": "شهد حدث خاص الكشف عن مشروع أنمي جديد كلياً ضمن سلسلة Gridman يحمل عنوان Next Gridman Project، مع استعراض الطاقم الرئيسي وصورة تشويقية أولية.",
+      "headline_en": "New 'Gridman' Anime Project Announced",
+      "summary_en": "A brand new anime project titled Next Gridman Project has been officially announced within the Gridman franchise, revealing key staff members and concept art.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75105563?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798468217-f71ffc5533970fba1b05d3a18c068337.jpeg",
+      "published_at": "2026-12-28T14:31:11+00:00",
+      "image_w": 1920,
+      "image_h": 1080
+    },
+    {
+      "headline": "الكشف عن طاقم وتاريخ عرض أنمي Ruri Dragon من استوديو كيوتو",
+      "summary": "أزاح استوديو كيوتو أنيميشن الستار عن العرض التشويقي وطاقم العمل الرئيسي لأنمي Ruri Dragon المنتظر، مع تحديد موعد العرض الرسمي في خريف عام 2027.",
+      "headline_en": "'Ruri Dragon' Reveals Lead Cast, Main Staff, Teaser Promo, Fall 2027 Premiere",
+      "summary_en": "Kyoto Animation has released the first teaser trailer and revealed the main staff and lead cast for the upcoming television anime adaptation of Ruri Dragon, premiering in Fall 2027.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75105070?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798453573-ac9d1d6ac75460c564e3f18cbed18d60.jpeg",
+      "published_at": "2026-12-28T10:27:09+00:00",
+      "trailer": {
+        "id": "WMi8t4szhok",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/WMi8t4szhok/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "63188",
+        "type": "anime",
+        "title": "Ruri Dragon"
+      },
+      "image_w": 848,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "مؤلف مانغا Ace of Diamond يحتفل بنهاية الأنمي برسمة خاصة",
@@ -382,7 +634,10 @@
         "malId": "18689",
         "type": "anime",
         "title": "Ace of the Diamond"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "مانغا Under دخلت في فترة توقف لمدة ثلاثة أشهر",
@@ -392,13 +647,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-27/under-ninja-manga-goes-on-3-month-hiatus-to-prepare-for-final-arc/.245275",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx103890-jUpMZluhZceu.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.3/157904/under-ninja.jpg",
       "published_at": "2026-12-28T01:29:57+00:00",
       "work": {
         "malId": "114939",
         "type": "manga",
         "title": "Under Ninja"
-      }
+      },
+      "image_w": 640,
+      "image_h": 908,
+      "checked": true
     },
     {
       "headline": "ثنائي مؤديات الأصوات UNiTiUM يطلقان الفيديو الموسيقي لأغنية ترسيمهم IOLITE",
@@ -409,7 +667,22 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/28/unitium-new-voice-actor-unit-debut-song-iolite-music-video",
       "image_url": "https://a.storyblok.com/f/178900/960x540/5cb63d6b7c/unitium-header.jpg",
-      "published_at": "2026-12-28T00:55:00+00:00"
+      "published_at": "2026-12-28T00:55:00+00:00",
+      "image_w": 960,
+      "image_h": 540
+    },
+    {
+      "headline": "وفاة مانغاكا الرعب الأسطوري هيديشي هينو عن عمر يناهز 80 عاماً",
+      "summary": "توفي المانغاكا ومخرج أفلام الرعب البارز هيديشي هينو عن عمر ناهز 80 عاماً، وذلك بعد صراع مع المرض وإعلان ابنته عن وفاته التي حدثت في الحادي والعشرين من ديسمبر.",
+      "headline_en": "Hideshi Hino, Legendary Horror Manga Author, Passes Away at 80",
+      "summary_en": "Renowned horror manga creator and film director Hideshi Hino has passed away at the age of 80, with his family confirming his death occurred on December 21.",
+      "category": "مانغا",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/27/hideshi-hino-horror-manga-author-passes-away-at-80",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/9550d8bfef/hideshi-hino.jpg",
+      "published_at": "2026-12-27T23:55:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الإعلان عن جزء جديد: Ao no Hako Season 3",
@@ -430,7 +703,9 @@
         "malId": "65973",
         "type": "anime",
         "title": "Ao no Hako Season 3"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الكشف عن استعراض الحلقة الأولى للموسم الثاني من أنمي Sakamoto Days",
@@ -440,13 +715,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/sakamoto-days-season-2-episode-1-preview/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx177709-e5Qx6RlsBgD5.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798392802-1ad733fc38a2c607e04b5c49f5987bff.png",
       "published_at": "2026-12-27T18:16:18+00:00",
       "work": {
         "malId": "58939",
         "type": "anime",
         "title": "SAKAMOTO DAYS"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "مؤدية الأصوات أكاري كيتو تشارك في رسم الرسوم المفتاحية لشخصيتها في أنمي Bride of the Barrier Master",
@@ -456,13 +734,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/akari-kito-second-key-animation-bride-of-the-barrier-master/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197619-MS9mvIPyFC0j.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798390333-2f6342e74ea3314511706bc0a23245ea.png",
       "published_at": "2026-12-27T17:58:02+00:00",
       "work": {
         "malId": "62311",
         "type": "anime",
         "title": "Bride of the Barrier Master"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن تطوير لعبة أجهزة منزلية لأنمي Even the Student Council Has Its Holes!",
@@ -473,7 +754,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/even-the-student-council-has-its-holes-console-game/",
       "image_url": "https://static.animecorner.me/2026/12/1798392362-9a467c70cee3e92d2a4624e6b7fa66db-1024x576.png",
-      "published_at": "2026-12-27T17:50:38+00:00"
+      "published_at": "2026-12-27T17:50:38+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "سلسلة الروايات الخفيفة Nigashita Sakana wa Ookikatta تنتهي مع مجلدها الثامن",
@@ -489,7 +772,10 @@
         "malId": "154155",
         "type": "manga",
         "title": "Always a Catch!"
-      }
+      },
+      "image_w": 1440,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "أنمي Spirit Circle يكشف عن إضافات لطاقم التمثيل وأغنية النهاية",
@@ -505,7 +791,10 @@
         "malId": "65323",
         "type": "anime",
         "title": "Spirit Circle"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن العرض الدعائي الرئيسي لأنمي Charisma قبل عرضه",
@@ -517,11 +806,8 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/27/charisma-anime-main-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/00c408d4de/charisma-anime-main-trailer.png",
       "published_at": "2026-12-27T14:16:00+00:00",
-      "work": {
-        "malId": "60078",
-        "type": "anime",
-        "title": "Charisma Picnic"
-      }
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "مؤلف Hataraku Maou-sama! يطلق سلسلة روايات خفيفة جديدة",
@@ -537,7 +823,58 @@
         "malId": "36719",
         "type": "manga",
         "title": "The Devil is a Part-Timer!"
-      }
+      },
+      "image_w": 705,
+      "image_h": 1000,
+      "checked": true
+    },
+    {
+      "headline": "الإعلان عن طاقم تمثيل صوتي إضافي لأنمي Spirit Circle",
+      "summary": "كشف الموقع الرسمي لأنمي Spirit Circle المقتبس من أعمال ساتوشي ميزوكامي عن انضمام طاقم ممثلين صوتيين إضافيين لدعم العمل الذي انطلق عرضه مؤخراً.",
+      "headline_en": "Additional Cast for 'Spirit Circle' Announced",
+      "summary_en": "The official website for the television anime adaptation of Satoshi Mizukami's Spirit Circle manga has announced additional cast members for the ongoing series.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75101386?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798374023-095a9971864bdd389ad50ad48d1c5327.jpeg",
+      "published_at": "2026-12-27T12:21:31+00:00",
+      "trailer": {
+        "id": "gpmQFJ8Rvh8",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/gpmQFJ8Rvh8/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65323",
+        "type": "anime",
+        "title": "Spirit Circle"
+      },
+      "image_w": 1200,
+      "image_h": 1696,
+      "checked": true
+    },
+    {
+      "headline": "عرض ترويجي وموعد إطلاق أنمي Odoru Sennen Kazoku في الربيع",
+      "summary": "كشف الموقع الرسمي لأنمي Odoru Sennen Kazoku عن مقطع ترويجي جديد وطاقم العمل الإضافي، مع تأكيد موعد العرض المرتقب في شهر أبريل من عام 2027.",
+      "headline_en": "'Odoru Sennen Kazoku' Reveals Additional Staff, First Promo, Spring 2027 Premiere",
+      "summary_en": "The official website for the Odoru Sennen Kazoku anime adaptation has revealed additional staff and its first promotional video ahead of its April 2027 premiere.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75101074?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798363450-d02370340b8f1efa53ad226a4faf3743.jpeg",
+      "published_at": "2026-12-27T09:27:32+00:00",
+      "trailer": {
+        "id": "yRc8F1zz_Tg",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/yRc8F1zz_Tg/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "64695",
+        "type": "anime",
+        "title": "Odoru Sennen Kazoku"
+      },
+      "image_w": 1602,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "الإعلان عن موعد عرض أنمي Millennium Family وفريق العمل",
@@ -547,13 +884,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-27/millennium-family-anime-1st-promo-video-unveils-more-staff-april-2027-debut/.245250",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx214483-NV4TuIJBSFjv.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245250/mill.jpeg",
       "published_at": "2026-12-27T09:01:37+00:00",
       "work": {
         "malId": "64695",
         "type": "anime",
         "title": "Odoru Sennen Kazoku"
-      }
+      },
+      "image_w": 1269,
+      "image_h": 744,
+      "checked": true
     },
     {
       "headline": "الإعلان عن موسم ثالث لأنمي Blue Box وانضمام شخصيات جديدة",
@@ -563,13 +903,40 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-27/blue-box-anime-gets-3rd-season-confirms-2-new-cast-members/.245260",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170942-KKcLfQzV57nG.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/Q3SMtJcp0RA.jpg",
       "published_at": "2026-12-27T08:50:02+00:00",
       "work": {
         "malId": "57181",
         "type": "anime",
         "title": "Blue Box"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
+    },
+    {
+      "headline": "الإعلان رسمياً عن إنتاج موسم ثالث لأنمي Ao no Hako",
+      "summary": "شهدت الحلقة الأخيرة من الموسم الثاني لأنمي Ao no Hako الإعلان رسمياً عن حصول العمل على موسم ثالث قادم، مع الكشف عن انضمام شخصيات جديدة لطاقم الأداء الصوتي.",
+      "headline_en": "'Ao no Hako' Season 3 Announced",
+      "summary_en": "Following the broadcast of the final episode of Season 2, a third season for the Blue Box anime has been officially announced alongside the addition of new voice actors.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75100974?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798360461-e49c9304d4dd3b4feaa7f78b961aa5ae.jpeg",
+      "published_at": "2026-12-27T08:36:22+00:00",
+      "trailer": {
+        "id": "uvvYMBLY-w4",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/uvvYMBLY-w4/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "57181",
+        "type": "anime",
+        "title": "Blue Box"
+      },
+      "image_w": 1448,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: Black Clover Final Season",
@@ -590,7 +957,9 @@
         "malId": "65959",
         "type": "anime",
         "title": "Black Clover Final Season"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "الإعلان عن جزء جديد: Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season",
@@ -606,7 +975,9 @@
         "malId": "65958",
         "type": "anime",
         "title": "Tensei shita Dai Seijo wa, Seijo de Aru Koto wo Hita Kakusu 2nd Season"
-      }
+      },
+      "image_w": 460,
+      "image_h": 259
     },
     {
       "headline": "وفاة مانغاكا الرعب الشهير هيديشي هينو عن عمر يناهز 80 عاماً",
@@ -617,7 +988,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-26/horror-manga-creator-hideshi-hino-dies-at-80/.245246",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG9/cms/news.10/245246/hideshi-hino.png.jpg",
-      "published_at": "2026-12-26T18:47:33+00:00"
+      "published_at": "2026-12-26T18:47:33+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "وفاة مانغاكا الرعب الشهير هيديشي هينو عن عمر يناهز 80 عاماً",
@@ -628,7 +1001,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75097842?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798304562-9475ae29e763695c8e43f84fb3862267.jpeg",
-      "published_at": "2026-12-26T16:52:00+00:00"
+      "published_at": "2026-12-26T16:52:00+00:00",
+      "image_w": 528,
+      "image_h": 770
     },
     {
       "headline": "الإعلان رسمياً عن إنتاج الموسم الأخير لأنمي بلاك كلوفر",
@@ -644,7 +1019,10 @@
         "malId": "34572",
         "type": "anime",
         "title": "Black Clover"
-      }
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "ملصق تعاوني يجمع بطلتي You and I Are Polar Opposites وThe Ramparts of Ice",
@@ -660,7 +1038,10 @@
         "malId": "60371",
         "type": "anime",
         "title": "You and I Are Polar Opposites"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 905,
+      "checked": true
     },
     {
       "headline": "الإعلان عن إنتاج موسم ثانٍ لأنمي A Tale of the Secret Saint",
@@ -676,7 +1057,10 @@
         "malId": "61153",
         "type": "anime",
         "title": "A Tale of the Secret Saint"
-      }
+      },
+      "image_w": 1200,
+      "image_h": 675,
+      "checked": true
     },
     {
       "headline": "ملصق تعاوني يجمع بطلي أنمي From Far Away وRed River",
@@ -692,7 +1076,10 @@
         "malId": "63753",
         "type": "anime",
         "title": "From Far Away"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الحصول على اقتباس أنمي لمانغا الكوميديا الفضائية Chou Kaguya Meshi!",
@@ -708,7 +1095,10 @@
         "malId": "62896",
         "type": "anime",
         "title": "Cosmic Princess Kaguya!"
-      }
+      },
+      "image_w": 1856,
+      "image_h": 1703,
+      "checked": true
     },
     {
       "headline": "تفاصيل جديدة وعرض دعائي ثانٍ لأنمي Gundam RG XARX-ZERO",
@@ -724,7 +1114,10 @@
         "malId": "64667",
         "type": "anime",
         "title": "Kidou Senshi Gundam RG XARX-ZERO"
-      }
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "أنمي The Vermilion Mask يحتفي بنهاية نصفه الأول ويعود في أبريل 2027",
@@ -740,7 +1133,10 @@
         "malId": "61999",
         "type": "anime",
         "title": "The Vermilion Mask"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "أنمي MURCIÉLAGO يكشف عن عرض تعريفي لشخصية هيناكو توزاكورا",
@@ -751,7 +1147,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/26/murcielago-anime-hinako-tozakura-character-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1280x720/fddcf56228/murcielago_header5.jpg",
-      "published_at": "2026-12-26T12:41:00+00:00"
+      "published_at": "2026-12-26T12:41:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "حدث Gundam-Con 2027 يبث منصاته الرئيسية عالمياً مع ترجمة فورية باللغة الإنجليزية",
@@ -761,13 +1159,10 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/gundam-con-2027-english-livestream-schedule/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx80-pdYJ12vSTmad.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798287431-6a9ed9352995fd3427bcd20eb7a7150b-1024x576.png",
       "published_at": "2026-12-26T12:18:27+00:00",
-      "work": {
-        "malId": "80",
-        "type": "anime",
-        "title": "Mobile Suit Gundam"
-      }
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "استعراض حلقة نهاية الموسم الثاني من أنمي Blue Box والأحداث القادمة",
@@ -777,13 +1172,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/blue-box-season-2-finale-episode-37-preview/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170942-KKcLfQzV57nG.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798273254-0c3f1409127bf5d86ae91630a1b7f05e.png",
       "published_at": "2026-12-26T08:33:15+00:00",
       "work": {
         "malId": "57181",
         "type": "anime",
         "title": "Blue Box"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الكشف عن قائمة الترشيحات لاستطلاع المانغا المرغوبة كأنمي في AnimeJapan 2027",
@@ -794,7 +1192,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/animejapan-2027-manga-poll-how-to-vote-and-all-48-nominees/",
       "image_url": "https://static.animecorner.me/2026/12/1798271784-a2d4993168f27378ab38ef8856f44834-1024x576.png",
-      "published_at": "2026-12-26T08:00:39+00:00"
+      "published_at": "2026-12-26T08:00:39+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "العرض التشويقي للفيلم الثلاثين من المحقق كونان يستعرض صوت الراحلة واكانا يامازاكي",
@@ -805,7 +1205,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/detective-conan-30th-movie-futari-no-sherlock-teaser-april-2027/",
       "image_url": "https://static.animecorner.me/2026/12/1798238790-334dcaf6e23e997aba3e75485b3cf2b5.png",
-      "published_at": "2026-12-26T07:32:31+00:00"
+      "published_at": "2026-12-26T07:32:31+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الإعلان عن جزء جديد: Hotaru no Yomeiri 2nd Season",
@@ -826,7 +1228,9 @@
         "malId": "65927",
         "type": "anime",
         "title": "Hotaru no Yomeiri 2nd Season"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "إطلاق فيديو موسيقي تعاوني للموسم الثاني من أنمي My Dress-Up Darling",
@@ -842,7 +1246,10 @@
         "malId": "48736",
         "type": "anime",
         "title": "My Dress-Up Darling"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "مؤدية الأصوات هينا آوكي تطلق الفيديو الموسيقي لأغنيتها الجديدة Arena A5",
@@ -858,7 +1265,10 @@
         "malId": "54959",
         "type": "anime",
         "title": "BanG Dream! It's MyGO!!!!!"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "أنمي Are You a Jirai Girl, Chihara-san? يطلق الفيديو الموسيقي السادس Sayonara Princess",
@@ -874,7 +1284,10 @@
         "malId": "63174",
         "type": "anime",
         "title": "Are You a Jirai Girl, Chihara-san?"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن موسم ثانٍ لأنمي Ghost Meets Gal! لعام 2027",
@@ -890,7 +1303,10 @@
         "malId": "64718",
         "type": "anime",
         "title": "Ghost Meets Gal!"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "استعراض تفاصيل مسرح أنمي Kagurabachi في حدث Jump Festa 2027",
@@ -900,13 +1316,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/kagurabachi-anime-jump-festa-2027-stage-highlights-cast-comments-world-tour-finale/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx211496-zBucCHCPFFgy.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798239914-c90165d71f543f6ef1cd6237863f3890-1024x576.png",
       "published_at": "2026-12-25T23:12:07+00:00",
       "work": {
         "malId": "64058",
         "type": "anime",
         "title": "Kagurabachi"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي Tokyo Revengers يختتم موسمه الرابع بعد 63 حلقة",
@@ -916,13 +1335,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/tokyo-revengers-season-4-ends-with-three-stories-about-hanma-sanzu-and-kakucho/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx120120-cWDmnmeEntSe.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798233195-e87257f55a258a829c3ca8e99f292b5d-1024x576.png",
       "published_at": "2026-12-25T21:58:52+00:00",
       "work": {
         "malId": "42249",
         "type": "anime",
         "title": "Tokyo Revengers"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "دار Seven Seas تحصل على حقوق ترخيص مانغا جديدة و17 عنواناً آخر",
@@ -932,13 +1354,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/seven-seas-licenses-a-big-rabbit-has-taken-a-liking-to-me-manga-17-more-titles/.244636",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx204749-ZS2XtHM7lMr1.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244636/big-rabbit-m1-coverfront-jpn.jpg",
       "published_at": "2026-12-25T21:55:34+00:00",
       "work": {
         "malId": "189644",
         "type": "manga",
         "title": "A Big Rabbit Has Taken a Liking to Me?!"
-      }
+      },
+      "image_w": 1500,
+      "image_h": 2133,
+      "checked": true
     },
     {
       "headline": "تأكيد رسم العرض التشويقي لأنمي Chainsaw Man يدوياً بالكامل",
@@ -948,13 +1373,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/chainsaw-man-assassins-arc-trailer-hand-drawn-kazutaka-sugiyama/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx127230-DdP4vAdssLoz.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798231771-889c53d1bcbcdda1784c18cc46181bd5.png",
       "published_at": "2026-12-25T21:29:08+00:00",
       "work": {
         "malId": "44511",
         "type": "anime",
         "title": "Chainsaw Man"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الكشف عن العنوان الرسمي وعرض ترويجي للموسم الرابع من أنمي A Certain Scientific Railgun",
@@ -970,7 +1398,10 @@
         "malId": "6213",
         "type": "anime",
         "title": "A Certain Scientific Railgun"
-      }
+      },
+      "image_w": 960,
+      "image_h": 539,
+      "checked": true
     },
     {
       "headline": "الكشف عن عنوان وعرض ترويجي للموسم الرابع لأنمي A Certain Scientific Railgun",
@@ -980,13 +1411,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/daily-briefs/2026-12-25/a-certain-scientific-railgun-season-4-new-teaser-announces-title/.245230",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx6213-QtrlDQnexApL.jpg",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJG/herald/204210/railf.png.jpg",
       "published_at": "2026-12-25T16:22:03+00:00",
       "work": {
         "malId": "6213",
         "type": "anime",
         "title": "A Certain Scientific Railgun"
-      }
+      },
+      "image_w": 600,
+      "image_h": 315,
+      "checked": true
     },
     {
       "headline": "الكشف عن شارة النهاية في العرض الجديد لأنمي فقدان رخصة المغامر",
@@ -996,13 +1430,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/i-lost-my-adventurer-license-anime-new-video-unveils-mono-no-aware-ending-song/.245229",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205430-IHRAUif90fki.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/5xzdGQ6bbxU.jpg",
       "published_at": "2026-12-25T16:03:48+00:00",
       "work": {
         "malId": "63256",
         "type": "anime",
         "title": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الإعلان الرسمي عن إنتاج موسم ثانٍ لأنمي زفاف اليراع لعام 2027",
@@ -1018,7 +1455,10 @@
         "malId": "63293",
         "type": "anime",
         "title": "Firefly Wedding"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "إطلاق فيديو موسيقي تعاوني لأنمي The Vermilion Mask مع أغنية الشارة",
@@ -1029,7 +1469,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/the-vermilion-mask-anime-collaboration-music-video",
       "image_url": "https://a.storyblok.com/f/178900/1460x821/8fd0f3f16d/the-_vermillion_mask_firestarter_collab_music_video_header.jpg",
-      "published_at": "2026-12-25T15:40:00+00:00"
+      "published_at": "2026-12-25T15:40:00+00:00",
+      "image_w": 1460,
+      "image_h": 821
     },
     {
       "headline": "الإعلان الرسمي عن إنتاج موسم ثانٍ لأنمي Firefly Wedding لعام 2027",
@@ -1045,7 +1487,10 @@
         "malId": "63293",
         "type": "anime",
         "title": "Firefly Wedding"
-      }
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "الكشف عن رسم بصري تشويقي لأنمي Sometimes Even Reality Is a Lie",
@@ -1056,7 +1501,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/sometimes-even-reality-is-a-lie-anime-teaser-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/7916eec534/sometimes_even_reality_is_a_lie_header2.jpg",
-      "published_at": "2026-12-25T15:06:00+00:00"
+      "published_at": "2026-12-25T15:06:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "أنمي Demon Slayer يحتفل بأعياد الميلاد برسمة جديدة من استوديو ufotable",
@@ -1066,13 +1513,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/demon-slayer-celebrates-christmas-2026-with-new-illustration-by-ufotable/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798208641-ca293a35bc85aba851d9dbd2c518133e-1024x576.png",
       "published_at": "2026-12-25T14:24:42+00:00",
       "work": {
         "malId": "38000",
         "type": "anime",
         "title": "Demon Slayer: Kimetsu no Yaiba"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "تحديد منصات عرض الجزء الثاني من الموسم الثالث لأنمي One-Punch Man",
@@ -1082,13 +1532,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/one-punch-man-season-3-part-2-hulu-netflix-disney-plus-crunchyroll/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx21087-B5DHjqZ3kW4b.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798202668-96554b3526a65afc3b7c834d5726bfb6.png",
       "published_at": "2026-12-25T12:45:56+00:00",
       "work": {
         "malId": "30276",
         "type": "anime",
         "title": "One-Punch Man"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "انتهاء قصة الرواية الخفيفة Shibou Yuugi de Meshi wo Kuu بالمجلد الحادي عشر",
@@ -1104,7 +1557,10 @@
         "malId": "176818",
         "type": "manga",
         "title": "Playing Death Games to Put Food on the Table"
-      }
+      },
+      "image_w": 1057,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي I Got a Cheat Skill in Another World",
@@ -1120,7 +1576,10 @@
         "malId": "56906",
         "type": "anime",
         "title": "I Got a Cheat Skill in Another World and Became Unrivaled in The Real World, Too (Special) - The Legendary Dragon—Awakens"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "إطلاق العرض الدعائي الجديد لأنمي Promise Me the Spotlight من استوديو Team TillDawn",
@@ -1131,7 +1590,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/promise-me-the-spotlight-anime-trailer",
       "image_url": "https://a.storyblok.com/f/178900/960x540/43c5aff5bb/promise-me-the-spotlight.jpg",
-      "published_at": "2026-12-25T10:50:00+00:00"
+      "published_at": "2026-12-25T10:50:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الكشف عن رسم بصري جديد للموسم الثاني من أنمي The Cat and the Dragon",
@@ -1147,7 +1608,10 @@
         "malId": "61048",
         "type": "anime",
         "title": "The Cat and the Dragon"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "استعراض شارة النهاية في العرض الدعائي الجديد لأنمي فقدان رخصة المغامر",
@@ -1163,7 +1627,10 @@
         "malId": "63256",
         "type": "anime",
         "title": "I Lost My Adventurer's License, but It's Fine Because I Have an Adorable Daughter Now"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الكشف عن موعد عرض أنمي BLESS مع توفير دبلجة إنجليزية بنفس اليوم",
@@ -1173,13 +1640,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/a-1-pictures-bless-anime-gets-same-day-english-dub-on-crunchyroll-january-8/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx208766-FIvJRb63ztBJ.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798190726-89d49ed8ada6585192507f18bd6f7810.png",
       "published_at": "2026-12-25T09:30:36+00:00",
       "work": {
         "malId": "63640",
         "type": "anime",
         "title": "Bless"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "استعراض أغنية الشارة في العرض الدعائي لأنمي Booty Royale",
@@ -1189,13 +1659,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-25/booty-royale-never-go-down-without-a-fight-anime-video-previews-theme-song/.245218",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx219621-1Knelst55abX.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/plPW5GA1HOQ.jpg",
       "published_at": "2026-12-25T06:50:11+00:00",
       "work": {
         "malId": "65326",
         "type": "anime",
         "title": "Booty Royale: Never Go Down Without a Fight!"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "اليابان تخطط لإطلاق منظمة جديدة لمكافحة القرصنة ودعم الأنمي والمانغا",
@@ -1206,7 +1679,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/japan-plans-content-industry-support-organization-anime-manga-games-piracy/",
       "image_url": "https://static.animecorner.me/2026/12/1798179279-012fe553bb50815dcdf4b43151eb532e-1024x576.png",
-      "published_at": "2026-12-25T06:31:26+00:00"
+      "published_at": "2026-12-25T06:31:26+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "أنمي Suikoden يعود في موسمه الثاني بعرض دعائي جديد في يناير 2027",
@@ -1216,13 +1691,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/suikoden-anime-part-2-trailer-january-2027/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx187316-jucYCojVTjSY.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798178276-f65b7f06f9fe938337b6a56705777a09-1024x576.png",
       "published_at": "2026-12-25T05:58:17+00:00",
       "work": {
         "malId": "61140",
         "type": "anime",
         "title": "Suikoden"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي جديد معلن عنه: Korette Proseka?",
@@ -1238,7 +1716,9 @@
         "malId": "65843",
         "type": "anime",
         "title": "Korette Proseka?"
-      }
+      },
+      "image_w": 460,
+      "image_h": 552
     },
     {
       "headline": "انتهاء مانغا Ninja to Koroshiya no Futarigurashi بعد مسيرة استمرت ست سنوات",
@@ -1254,7 +1734,10 @@
         "malId": "147719",
         "type": "manga",
         "title": "A Ninja and an Assassin Under One Roof"
-      }
+      },
+      "image_w": 1200,
+      "image_h": 1723,
+      "checked": true
     },
     {
       "headline": "دار Seven Seas Entertainment تكشف عن تراخيص مانغا جديدة",
@@ -1265,7 +1748,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/seven-seas-entertainment-12-days-of-licenses-titles",
       "image_url": "https://a.storyblok.com/f/178900/960x540/9a33f309d1/seven-seas-logo.jpg",
-      "published_at": "2026-12-25T03:54:00+00:00"
+      "published_at": "2026-12-25T03:54:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "إطلاق العرض التشويقي الأول لأنمي Promise Me the Spotlight من استوديو Team TillDawn",
@@ -1275,8 +1760,10 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/promise-me-the-spotlight-anime-streams-1st-promo-video/.245196",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gY6/cms/news.10/243469/spotkv.jpg",
-      "published_at": "2026-12-25T03:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/243469/spotkv.jpg",
+      "published_at": "2026-12-25T03:00:00+00:00",
+      "image_w": 1775,
+      "image_h": 2509
     },
     {
       "headline": "انضمام الممثلة كانا إيتشينوسي إلى طاقم أنمي Otaku Vampire's Love Bite",
@@ -1286,13 +1773,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/otaku-vampire-love-bite-anime-casts-kana-ichinose/.245210",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx219477-hQWk62tfViUG.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/243498/ovlb-igpost-1080x1350.jpeg",
       "published_at": "2026-12-25T01:07:47+00:00",
       "work": {
         "malId": "65318",
         "type": "anime",
         "title": "Otaku Vampire’s Love Bite"
-      }
+      },
+      "image_w": 1080,
+      "image_h": 1350,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: The Great Ruler 3",
@@ -1308,7 +1798,9 @@
         "malId": "65517",
         "type": "anime",
         "title": "The Great Ruler 3"
-      }
+      },
+      "image_w": 460,
+      "image_h": 259
     },
     {
       "headline": "إطلاق العرض الدعائي الثالث لأنمي Mera x Death مع استعراض أغاني الشارة",
@@ -1319,7 +1811,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/25/mera-death-the-strange-love-between-me-and-the-reaper-anime-trailer-3-theme-songs",
       "image_url": "https://a.storyblok.com/f/178900/960x540/9c374d32c9/mera-death-trailer-3.png",
-      "published_at": "2026-12-25T01:01:00+00:00"
+      "published_at": "2026-12-25T01:01:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "انضمام المكونة أصواتياً Kana Ichinose إلى طاقم أنمي Otaku Vampire's Love Bite",
@@ -1335,7 +1829,10 @@
         "malId": "65318",
         "type": "anime",
         "title": "Otaku Vampire’s Love Bite"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "إطلاق فيديو موسيقي خاص لمانغا Jujutsu Kaisen بأغنية Yoake no Uta",
@@ -1345,13 +1842,16 @@
       "category": "مانغا",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/jujutsu-kaisen-jump-mv-jo0ji-yoake-no-uta/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx113415-LHBAeoZDIsnF.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798114874-c361482eb1d5f8c9a551bc7fd04c64d0.png",
       "published_at": "2026-12-24T14:13:19+00:00",
       "work": {
         "malId": "40748",
         "type": "anime",
         "title": "JUJUTSU KAISEN"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "تفاصيل جديدة وتأكيد طاقم العمل لأنمي Otherworldly Munchkin",
@@ -1367,7 +1867,10 @@
         "malId": "60253",
         "type": "anime",
         "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "استعراض الأغاني الدعائية في العرض الجديد لأنمي Arcanadea",
@@ -1383,7 +1886,10 @@
         "malId": "60549",
         "type": "anime",
         "title": "ARCANADEA"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "الإعلان عن انضمام ممثلين صوتيين جدد لأنمي Isekai Munchkin المقرر عرضه قريباً",
@@ -1399,7 +1905,10 @@
         "malId": "60253",
         "type": "anime",
         "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
-      }
+      },
+      "image_w": 424,
+      "image_h": 600,
+      "checked": true
     },
     {
       "headline": "الكشف عن طاقم عمل وموعد عرض أنمي The Demons Are Planning Something Good",
@@ -1409,13 +1918,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/the-demons-are-planning-something-good-anime-teaser-unveils-more-cast-and-staff-april-debut/.245201",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx188889-uvUhltk5pcuX.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245201/demons.jpg",
       "published_at": "2026-12-24T09:53:12+00:00",
       "work": {
         "malId": "61301",
         "type": "anime",
         "title": "Ma no Monotachi wa Kuwadateru"
-      }
+      },
+      "image_w": 1543,
+      "image_h": 868,
+      "checked": true
     },
     {
       "headline": "الكشف عن موعد العرض وطاقم العمل لأنمي Ma no Mono-tachi wa Kuwadateru",
@@ -1426,7 +1938,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75089757?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798105136-6d1d61560959c91a1f86c2608b595f04.jpeg",
-      "published_at": "2026-12-24T09:39:41+00:00"
+      "published_at": "2026-12-24T09:39:41+00:00",
+      "image_w": 871,
+      "image_h": 1200
     },
     {
       "headline": "الإعلان عن موعد العرض وعرض تشويقي لأنمي The Demons Are Planning Something Good",
@@ -1442,7 +1956,10 @@
         "malId": "61301",
         "type": "anime",
         "title": "Ma no Monotachi wa Kuwadateru"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "الإعلان عن ممثلي أصوات إضافيين لأنمي Otherworldly Munchkin",
@@ -1452,13 +1969,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-24/otherworldly-munchkin-anime-casts-ruriko-aoki-makoto-furukawa/.245186",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx183960-Hgd9AMxsOyPa.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245186/selena.jpg",
       "published_at": "2026-12-24T09:11:14+00:00",
       "work": {
         "malId": "60253",
         "type": "anime",
         "title": "Otherworldly Munchkin: Let's Speedrun the Dungeon with Only 1 HP!"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 563,
+      "checked": true
     },
     {
       "headline": "الإعلان عن تفاصيل جديدة وموعد ع عرض الموسم الثاني من أنمي Lord of Mysteries",
@@ -1468,13 +1988,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/lord-of-mysteries-season-2-new-trailer-key-visual-january-16-premiere/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137667-xQxzQRAerw53.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798098819-ba958ebf93019b4598954e515c22593a-1024x576.png",
       "published_at": "2026-12-24T08:07:59+00:00",
       "work": {
         "malId": "49818",
         "type": "anime",
         "title": "Lord of Mysteries"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "تأكيد موعد عرض أنمي Fall in Love, You False Angels في أبريل 2027",
@@ -1484,13 +2007,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/mappas-fall-in-love-you-false-angels-anime-confirms-april-2027-netflix-release-reveals-christmas-visual/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213131-8Kksqofy66fL.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1798091102-6f58f75419635411c8a106737d850dac-1024x576.png",
       "published_at": "2026-12-24T05:58:15+00:00",
       "work": {
         "malId": "64380",
         "type": "anime",
         "title": "Fall in Love, You False Angels"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: Tensei Shitara Ken Deshita 3rd Season",
@@ -1511,7 +2037,9 @@
         "malId": "65838",
         "type": "anime",
         "title": "Tensei Shitara Ken Deshita 3rd Season"
-      }
+      },
+      "image_w": 460,
+      "image_h": 259
     },
     {
       "headline": "الإعلان عن جزء جديد: Kikansha no Mahou wa Tokubetsu desu 3rd Season",
@@ -1532,7 +2060,9 @@
         "malId": "65840",
         "type": "anime",
         "title": "Kikansha no Mahou wa Tokubetsu desu 3rd Season"
-      }
+      },
+      "image_w": 460,
+      "image_h": 325
     },
     {
       "headline": "استوديو PlatinumGames يعلق تطوير لعبة Project G.G.",
@@ -1542,8 +2072,10 @@
       "category": "ألعاب",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/platinum-games-suspends-project-g.g-development/.245156",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gPI/cms/news.10/245156/platinum.jpg",
-      "published_at": "2026-12-24T01:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245156/platinum.jpg",
+      "published_at": "2026-12-24T01:00:00+00:00",
+      "image_w": 400,
+      "image_h": 400
     },
     {
       "headline": "تحديد موعد عرض الموسم الثاني من أنمي Latair the Earth في مارس 2027",
@@ -1559,7 +2091,10 @@
         "malId": "62268",
         "type": "anime",
         "title": "Chikyuu no Latair"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "استوديو MAPPA يستعرض أبرز إنتاجاته لعام 2026 في فيديو خاص",
@@ -1570,7 +2105,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/mappa-highlights-13-of-its-2026-animation-productions-in-special-video/",
       "image_url": "https://static.animecorner.me/2026/12/1798071691-3b0daa3564dc7764d23397137f2fecf1.png",
-      "published_at": "2026-12-24T00:23:13+00:00"
+      "published_at": "2026-12-24T00:23:13+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "مانغا My Deer Friend Nokotan تصل إلى نهايتها بالفصل القادم",
@@ -1580,13 +2117,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/my-deer-friend-nokotan-manga-ends-in-next-chapter/.245145",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx125555-0ne9g0sOTDwd.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.7/208685/nokotan_engvol1.jpg",
       "published_at": "2026-12-24T00:00:00+00:00",
       "work": {
         "malId": "135455",
         "type": "manga",
         "title": "My Deer Friend Nokotan"
-      }
+      },
+      "image_w": 1052,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: Tensei Shitara Slime Datta Ken 4th Season Part 5",
@@ -1602,7 +2142,9 @@
         "malId": "65815",
         "type": "anime",
         "title": "Tensei Shitara Slime Datta Ken 4th Season Part 5"
-      }
+      },
+      "image_w": 460,
+      "image_h": 690
     },
     {
       "headline": "الإعلان عن انتهاء مانغا The Darwin Incident مع المجلد الثالث عشر",
@@ -1612,13 +2154,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/the-darwin-incident-manga-ends-with-13th-volume/.245157",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx120638-cWwWsAGL3t9d.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.5/181582/darwin.jpeg",
       "published_at": "2026-12-23T23:00:00+00:00",
       "work": {
         "malId": "130755",
         "type": "manga",
         "title": "The Darwin Incident"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 1437,
+      "checked": true
     },
     {
       "headline": "تأجيل موعد إطلاق لعبة النسخة الجديدة Inazuma Eleven RE",
@@ -1629,7 +2174,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/inazuma-eleven-re-game-delays-release/.245182",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gBI/cms/news.9/236298/img-logo.png.jpg",
-      "published_at": "2026-12-23T22:30:00+00:00"
+      "published_at": "2026-12-23T22:30:00+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "الإعلان عن موعد عرض الجزء الثاني من مشروع الأنمي الأصلي Gattai-shin Series في 2027",
@@ -1640,7 +2187,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75087665?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798063868-510866e569a663b7ea5cee9a020b2e9e.jpeg",
-      "published_at": "2026-12-23T22:12:16+00:00"
+      "published_at": "2026-12-23T22:12:16+00:00",
+      "image_w": 1200,
+      "image_h": 676
     },
     {
       "headline": "الإعلان عن مانغا فرعية جديدة لسلسلة Cells at Work تركز على الطب الصيني",
@@ -1650,13 +2199,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/cells-at-work-gets-spinoff-about-traditional-chinese-medicine/.245159",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx86778-yms0DmPwIXu9.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245159/cellsatworkoriental.jpg",
       "published_at": "2026-12-23T21:30:00+00:00",
       "work": {
         "malId": "91641",
         "type": "manga",
         "title": "Cells at Work!"
-      }
+      },
+      "image_w": 921,
+      "image_h": 1311,
+      "checked": true
     },
     {
       "headline": "الإعلان عن مانغا فرعية جديدة لسلسلة Bocchi the Rock بعنوان SIDEROS RISING",
@@ -1666,13 +2218,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/bocchi-the-rock-gets-new-spinoff-manga/.245181",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx111258-JWKMq8VGpdiL.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/encyc/A24061-3493993008.1613685756.jpg",
       "published_at": "2026-12-23T21:00:00+00:00",
       "work": {
         "malId": "118568",
         "type": "manga",
         "title": "Bocchi the Rock!"
-      }
+      },
+      "image_w": 252,
+      "image_h": 358,
+      "checked": true
     },
     {
       "headline": "استوديو Trigger يعلن عن تطوير فيلم أنمي أصلي جديد يستهدف الجمهور العالمي",
@@ -1683,7 +2238,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/studio-trigger-new-original-anime-movie-in-development-targets-global-audience/",
       "image_url": "https://static.animecorner.me/2026/12/1798058543-abf7ee7fe0678913729449a77a722646-1024x576.png",
-      "published_at": "2026-12-23T20:44:40+00:00"
+      "published_at": "2026-12-23T20:44:40+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "توقف صدور مجلة CoroCoro Ichiban بعد مسيرة حافلة",
@@ -1693,8 +2250,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/corocoro-ichiban-magazine-ceases-publication/.245147",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIG/cms/news.10/245147/corocoroichiban.jpg",
-      "published_at": "2026-12-23T20:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245147/corocoroichiban.jpg",
+      "published_at": "2026-12-23T20:00:00+00:00",
+      "image_w": 796,
+      "image_h": 1000
     },
     {
       "headline": "منصة HIDIVE تعرض أنمي التاريخ التاريخي Historie ابتداءً من يناير",
@@ -1704,13 +2263,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/hidive-to-stream-historie-anime/.245178",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx205130-oasZ91IQMhMN.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244173/historie-kv2.jpg",
       "published_at": "2026-12-23T19:00:00+00:00",
       "work": {
         "malId": "63215",
         "type": "anime",
         "title": "Historié"
-      }
+      },
+      "image_w": 3000,
+      "image_h": 4340,
+      "checked": true
     },
     {
       "headline": "الكشف عن عرض دعائي ثان لأنمي Isshiki-san Wants to Know About Love",
@@ -1720,8 +2282,10 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/isshiki-san-wants-to-know-about-love-anime-2nd-promo-video-previews-ending-theme-song-new-cast-/.245170",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gGB/youtube/NzKObqtSoKs.jpg",
-      "published_at": "2026-12-23T18:29:51+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/NzKObqtSoKs.jpg",
+      "published_at": "2026-12-23T18:29:51+00:00",
+      "image_w": 1241,
+      "image_h": 720
     },
     {
       "headline": "الإعلان الرسمي عن إنتاج موسم ثالث لأنمي A Returner's Magic Should Be Special",
@@ -1737,7 +2301,10 @@
         "malId": "54852",
         "type": "anime",
         "title": "A Returner's Magic Should Be Special"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 707,
+      "checked": true
     },
     {
       "headline": "الإعلان الرسمي عن إنتاج موسم ثالث لأنمي التخيل Reincarnated as a Sword",
@@ -1747,13 +2314,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/reincarnated-as-a-sword-anime-gets-3rd-season/.245175",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx139587-rbZVcigCRtHY.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/8iJoFdDer_Y.jpg",
       "published_at": "2026-12-23T17:51:19+00:00",
       "work": {
         "malId": "49891",
         "type": "anime",
         "title": "Reincarnated as a Sword"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن موسم ثالث لأنمي A Returner's Magic Should Be Special",
@@ -1763,13 +2333,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/a-returner-magic-should-be-special-anime-gets-3rd-season/.245174",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx163142-RjFeJrTnDA2B.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/Gh7uSZi5bbE.jpg",
       "published_at": "2026-12-23T17:18:36+00:00",
       "work": {
         "malId": "54852",
         "type": "anime",
         "title": "A Returner's Magic Should Be Special"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "تقرير: عروض الأنمي تحقق 5 مليارات دولار لإيرادات نتفليكس في 2025",
@@ -1780,7 +2353,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/netflix-anime-revenue-2025-parrot-analytics/",
       "image_url": "https://static.animecorner.me/2026/12/1798046556-c886a48e1cbfe4c28cfb84a5d1d7f072-1024x536.png",
-      "published_at": "2026-12-23T17:08:21+00:00"
+      "published_at": "2026-12-23T17:08:21+00:00",
+      "image_w": 1024,
+      "image_h": 536
     },
     {
       "headline": "رسم تعاوني يجمع أنمي Goblin Rebirth مع سلاسل الإيسيكاي الأخرى بمناسبة الختام",
@@ -1796,7 +2371,10 @@
         "malId": "63712",
         "type": "anime",
         "title": "So What's Wrong with Getting Reborn as a Goblin?"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن إنتاج موسم ثالث لأنمي A Returner's Magic Should Be Special",
@@ -1812,7 +2390,10 @@
         "malId": "54852",
         "type": "anime",
         "title": "A Returner's Magic Should Be Special"
-      }
+      },
+      "image_w": 1200,
+      "image_h": 675,
+      "checked": true
     },
     {
       "headline": "الإعلان الرسمي عن إنتاج موسم ثالث لأنمي Reincarnated as a Sword",
@@ -1828,7 +2409,10 @@
         "malId": "49891",
         "type": "anime",
         "title": "Reincarnated as a Sword"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "استعراض عناصر الرسوم الحاسوبية في فيلم الأنمي ghost – end of night",
@@ -1838,8 +2422,10 @@
       "category": "أفلام",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/ghost-end-of-night-anime-film-new-video-clip-highlights-cg/.245163",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIE/youtube/_8L9O8EJyds.jpg",
-      "published_at": "2026-12-23T16:30:10+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/_8L9O8EJyds.jpg",
+      "published_at": "2026-12-23T16:30:10+00:00",
+      "image_w": 1280,
+      "image_h": 583
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Ikkitousen: Archetype Advent",
@@ -1860,7 +2446,9 @@
         "malId": "65816",
         "type": "anime",
         "title": "Ikkitousen: Archetype Advent"
-      }
+      },
+      "image_w": 460,
+      "image_h": 644
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Oshi no Ichizu Sugiru Shuuchaku wo, Watashi wa Mada Shiranai",
@@ -1881,7 +2469,9 @@
         "malId": "65812",
         "type": "anime",
         "title": "Oshi no Ichizu Sugiru Shuuchaku wo, Watashi wa Mada Shiranai"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الإعلان عن جزء جديد: Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu? - Hangure-hen",
@@ -1897,7 +2487,9 @@
         "malId": "65811",
         "type": "anime",
         "title": "Tsuihou Sareta Cheat Fuyo Majutsushi wa Kimama na Second Life wo Ouka Suru.: Ore wa Buki dake ja Naku, Arayuru Mono ni \"Kyouka Point\" wo Fuyo Dekiru shi, Ore no Ishi de Itsudemo Kouka wo Kaijo Dekiru kedo, Nokotta Hitotachi Daijoubu? - Hangure-hen"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Haru no Arashi to Monster",
@@ -1918,7 +2510,9 @@
         "malId": "65758",
         "type": "anime",
         "title": "Haru no Arashi to Monster"
-      }
+      },
+      "image_w": 460,
+      "image_h": 648
     },
     {
       "headline": "الإعلان عن إنتاج موسم ثان لأنمي Latair the Earth",
@@ -1928,13 +2522,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-23/latair-the-earth-anime-gets-2nd-season/.245165",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx198408-LAwH4Bbk3xkp.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245165/latair.jpg",
       "published_at": "2026-12-23T15:38:51+00:00",
       "work": {
         "malId": "62268",
         "type": "anime",
         "title": "Chikyuu no Latair"
-      }
+      },
+      "image_w": 1352,
+      "image_h": 1356,
+      "checked": true
     },
     {
       "headline": "الإعلان عن موسم ثالث لأنمي التخيل Reincarnated as a Sword",
@@ -1950,7 +2547,10 @@
         "malId": "49891",
         "type": "anime",
         "title": "Reincarnated as a Sword"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "مؤلف مانغا Orb يطلق عمراً جديداً بعنوان Hallucination Meat",
@@ -1961,7 +2561,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/uoto-hallucination-meat-manga/",
       "image_url": "https://static.animecorner.me/2026/12/1798036743-21700312f5a8167cc2877cdf4d31aad6-1024x576.png",
-      "published_at": "2026-12-23T14:43:47+00:00"
+      "published_at": "2026-12-23T14:43:47+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "الإعلان عن موعد إضافة تعاون إيفانجيليون إلى لعبة Sonic Racing CrossWorlds",
@@ -1972,7 +2574,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/23/sonic-racing-crossworlds-evangelion-crossover-release-date-trailer",
       "image_url": "https://a.storyblok.com/f/178900/960x537/cbbe4bd0b3/sonic-evangelion-rei.jpg",
-      "published_at": "2026-12-23T13:13:00+00:00"
+      "published_at": "2026-12-23T13:13:00+00:00",
+      "image_w": 960,
+      "image_h": 537
     },
     {
       "headline": "أنمي From Far Away يكشف عن أغاني الشارات للشطر الثاني",
@@ -1988,7 +2592,10 @@
         "malId": "63753",
         "type": "anime",
         "title": "From Far Away"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "أنمي SEKIRO: NO DEFEAT يكشف عن العرض الرئيسي وتاريخ العرض",
@@ -1998,13 +2605,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/sekiro-no-defeat-tv-anime-reveals-main-trailer-opening-song-and-january-6-premiere/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197620-COEsbB1otIdR.png",
+      "image_url": "https://static.animecorner.me/2026/12/1798021286-1fb5e208f944c95c1bda8e092bcac064-1024x576.png",
       "published_at": "2026-12-23T10:22:23+00:00",
       "work": {
         "malId": "65066",
         "type": "anime",
         "title": "Sekiro: No Defeat"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "فيلم Medalist يطلق العرض الدعائي الرئيسي والأغنية الرسمية",
@@ -2015,7 +2625,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/medalist-movie-reveals-main-trailer-visual-and-theme-song-by-tatsuya-kitani/",
       "image_url": "https://static.animecorner.me/2026/12/1798020344-00de7dd82e5eddcfc1eda612afc32ce9.png",
-      "published_at": "2026-12-23T10:06:07+00:00"
+      "published_at": "2026-12-23T10:06:07+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الكشف عن موعد انطلاق أنمي Sekiro No Defeat واستعراض شارة البداية",
@@ -2031,7 +2643,10 @@
         "malId": "65066",
         "type": "anime",
         "title": "Sekiro: No Defeat"
-      }
+      },
+      "image_w": 2237,
+      "image_h": 1342,
+      "checked": true
     },
     {
       "headline": "مانغا Shikanoko Nokonoko Koshitantan تقترب من نهايتها في الفصل القادم",
@@ -2047,7 +2662,10 @@
         "malId": "135455",
         "type": "manga",
         "title": "My Deer Friend Nokotan"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 1806,
+      "checked": true
     },
     {
       "headline": "فيلم Medalist يطلق عرضاً ترويجية جديداً ويكشف عن شارة العمل السينمائي",
@@ -2058,7 +2676,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/23/medalist-anime-film-tatsuya-kitani-theme-song-trailer-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/4d783f7a2b/medalist-film.jpg",
-      "published_at": "2026-12-23T09:30:00+00:00"
+      "published_at": "2026-12-23T09:30:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الإعلان عن موعد عرض الموسم الثالث لأنمي How Not to Summon a Demon Lord ULT في 2027",
@@ -2074,7 +2694,10 @@
         "malId": "37210",
         "type": "anime",
         "title": "How NOT to Summon a Demon Lord"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن تفاصيل جديدة وموعد عرض أنمي Ikki Tousen Archetype Advent لعام 2027",
@@ -2090,7 +2713,10 @@
         "malId": "257",
         "type": "anime",
         "title": "Battle Vixens: Ikki Tousen"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الأنمي الفرعي TenSura: Clayman's Revenge يكشف عن ملصقه وعرضه الأول",
@@ -2101,7 +2727,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/tensura-spin-off-anime-claymans-revenge-reveals-first-trailer-key-visual-and-voice-cast/",
       "image_url": "https://static.animecorner.me/2026/12/1798006164-458c8391ca0e8567cb4aa0fa7b4ae8a3.png",
-      "published_at": "2026-12-23T06:13:08+00:00"
+      "published_at": "2026-12-23T06:13:08+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الإعلان عن اقتباس مانغا Kuru Hi mo Neko Me~waku إلى أنمي قصير",
@@ -2117,7 +2745,10 @@
         "malId": "65608",
         "type": "anime",
         "title": "Kuru Hi mo Neko Me~waku"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "تحديد مواعيد عرض شطري الموسم الرابع لأنمي Slime والكشف عن عرض فرعي",
@@ -2133,7 +2764,10 @@
         "malId": "37430",
         "type": "anime",
         "title": "That Time I Got Reincarnated as a Slime"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1076,
+      "checked": true
     },
     {
       "headline": "أنمي Suikoden يكشف عن عرض ترويجي رابع وشارات النصف الثاني",
@@ -2149,7 +2783,10 @@
         "malId": "61140",
         "type": "anime",
         "title": "Suikoden"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن مشروع أنمي جديد لسلسلة Ikkitousen بعنوان Archetype Advent",
@@ -2165,7 +2802,10 @@
         "malId": "257",
         "type": "anime",
         "title": "Battle Vixens: Ikki Tousen"
-      }
+      },
+      "image_w": 2490,
+      "image_h": 3483,
+      "checked": true
     },
     {
       "headline": "انضمام المتبعة آنا ناغاسي إلى طاقم فيلم الذكرى العاشرة لسلسلة Aikatsu Stars",
@@ -2176,7 +2816,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/23/aikatsu-stars-anime-film-anna-nagase-new-character-supika",
       "image_url": "https://a.storyblok.com/f/178900/960x540/a4f6714fb3/aikatsu-stars-movie.png",
-      "published_at": "2026-12-23T02:19:00+00:00"
+      "published_at": "2026-12-23T02:19:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Yoku Aru Reijou Tensei dato Omotta noni",
@@ -2192,7 +2834,9 @@
         "malId": "65806",
         "type": "anime",
         "title": "Yoku Aru Reijou Tensei dato Omotta noni"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الإعلان عن عرض تشويقي جديد لأنمي الفتيان Aoharu Once More",
@@ -2208,7 +2852,10 @@
         "malId": "64906",
         "type": "anime",
         "title": "Aoharu Once More"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "إنيو أسانو ويوشيكازو ياسوهيكو يطلقان أعمال مانغا جديدة قريباً",
@@ -2218,8 +2865,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/inio-asano-yoshikazu-yasuhiko-launch-new-manga-on-march-23/.245109",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gSC/cms/news.9/233005/mujinainthedeep_engvol1.jpg",
-      "published_at": "2026-12-22T21:30:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.9/233005/mujinainthedeep_engvol1.jpg",
+      "published_at": "2026-12-22T21:30:00+00:00",
+      "image_w": 1050,
+      "image_h": 1500
     },
     {
       "headline": "ماري أوكازاكي تطلق مانغا فرعية لعمل Kowloon Walled City",
@@ -2229,8 +2878,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/mari-okazaki-launches-new-kowloon-walled-city-spinoff-manga/.245137",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315g70/cms/news.10/245137/20261218144314.jpg",
-      "published_at": "2026-12-22T20:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245137/20261218144314.jpg",
+      "published_at": "2026-12-22T20:00:00+00:00",
+      "image_w": 834,
+      "image_h": 469
     },
     {
       "headline": "تحديد مواعيد بث الموسم الثاني لأنمي Yaiba عالمياً",
@@ -2240,13 +2891,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/yaiba-samurai-legend-season-2-anime-to-stream-on-hulu-on-january-9-netflix-on-may-15/.245106",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx177476-kduwwEfxcZtU.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/FF2CrC1g-Bk.jpg",
       "published_at": "2026-12-22T19:30:00+00:00",
       "work": {
         "malId": "58812",
         "type": "anime",
         "title": "YAIBA: Samurai Legend"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "انضمام آنا ناغاسي لطاقم فيلم الذكرى العاشرة لسلسلة Aikatsu Stars",
@@ -2257,7 +2911,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/aikatsu-stars-10th-anniversary-film-casts-anna-nagase/.245128",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gF5/cms/news.10/245128/aikatsu.png.jpg",
-      "published_at": "2026-12-22T19:00:00+00:00"
+      "published_at": "2026-12-22T19:00:00+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "الكشف عن شارة النهاية والعرض التشويقي لأنمي Aoharu Once More",
@@ -2267,13 +2923,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/aoharu-once-more-light-anime-2nd-teaser-promo-video-reveals-ending-theme-song/.245132",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx216404-FnJwb9h3Bn0Y.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/CFt-HcAYCvY.jpg",
       "published_at": "2026-12-22T18:00:05+00:00",
       "work": {
         "malId": "64906",
         "type": "anime",
         "title": "Aoharu Once More"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد لأنمي The Laid-Off Cheat-Granting Mage",
@@ -2289,7 +2948,10 @@
         "malId": "63431",
         "type": "anime",
         "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن تحويل ويبتون My Bias is Obsessed with Me إلى أنمي",
@@ -2300,7 +2962,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75081559?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797957938-c659fbaf86789e14b8e1aaf132979191.jpeg",
-      "published_at": "2026-12-22T16:46:33+00:00"
+      "published_at": "2026-12-22T16:46:33+00:00",
+      "image_w": 1416,
+      "image_h": 1780
     },
     {
       "headline": "انضمام يوكي كاجي ويوي أوغورا إلى طاقم أنمي Gensou Suikoden",
@@ -2316,7 +2980,10 @@
         "malId": "61140",
         "type": "anime",
         "title": "Suikoden"
-      }
+      },
+      "image_w": 1061,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "الكشف عن ملصق ترويجي للنصف الثاني من أنمي Nia Liston",
@@ -2332,7 +2999,10 @@
         "malId": "63382",
         "type": "anime",
         "title": "Nia Liston: The Merciless Maiden"
-      }
+      },
+      "image_w": 960,
+      "image_h": 539,
+      "checked": true
     },
     {
       "headline": "بطلات Chitose Is in the Ramune Bottle يطلقن كليب أغنية كيزيكي",
@@ -2348,7 +3018,10 @@
         "malId": "59517",
         "type": "anime",
         "title": "Chitose Is in the Ramune Bottle"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الإعلان عن إنتاج جزء جديد لأنمي Tsuihou Sareta Cheat Fuyo Majutsushi",
@@ -2364,7 +3037,10 @@
         "malId": "63431",
         "type": "anime",
         "title": "The Laid-Off Cheat-Granting Mage Enjoys a Second Lease on Life"
-      }
+      },
+      "image_w": 1200,
+      "image_h": 1699,
+      "checked": true
     },
     {
       "headline": "طرح أول إعلان رسمي للفيلم الواقعي The Legend of Zelda",
@@ -2375,7 +3051,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/22/the-legend-of-zelda-live-action-movie-1st-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1920x1076/9c445c0d62/the-legend-of-zelda-live-action-impa-and-zelda.png",
-      "published_at": "2026-12-22T15:52:00+00:00"
+      "published_at": "2026-12-22T15:52:00+00:00",
+      "image_w": 1920,
+      "image_h": 1076
     },
     {
       "headline": "ويبتون Nano Machine يفوز بجائزة الرئيس في جوائز كوريا للمحتوى",
@@ -2385,13 +3063,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-22/nano-machine-webtoon-wins-comics-category-president-award-at-2026-korea-content-awards/.245076",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx120980-RZ9WLd0o9hyo.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245076/fx05aadswxxhlg5ylfqoufyiva-qbktzrar51wiydqyd3hc7y5z11901uc1lyvnncvieus9erydr3c8uyldbcg.webp",
       "published_at": "2026-12-22T15:15:00+00:00",
       "work": {
         "malId": "147863",
         "type": "manga",
         "title": "Nano Machine"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 1295,
+      "checked": true
     },
     {
       "headline": "لجنة إنتاج Sekiro وFromSoftware يعتذران رسمياً بسبب تضارب الإعلانات",
@@ -2401,13 +3082,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/sekiro-no-defeat-production-committee-and-fromsoftware-apologize-over-anime-movie-and-tv-series-announcement/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197620-COEsbB1otIdR.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797943270-842c7fa75639d3f437f902fdd5c90156-1024x576.png",
       "published_at": "2026-12-22T12:44:01+00:00",
       "work": {
         "malId": "65066",
         "type": "anime",
         "title": "Sekiro: No Defeat"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي The Crow الصيني يُعرض بدبلجة يابانية في ربيع 2027",
@@ -2423,7 +3107,10 @@
         "malId": "62702",
         "type": "anime",
         "title": "The Crow"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس الويبتون Not Your Typical Reincarnation Story إلى أنمي تلفزيوني",
@@ -2439,7 +3126,10 @@
         "malId": "65806",
         "type": "anime",
         "title": "Yoku Aru Reijou Tensei dato Omotta noni"
-      }
+      },
+      "image_w": 1448,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس أنمي لمانهوا Not Your Typical Reincarnation Story",
@@ -2455,7 +3145,10 @@
         "malId": "65806",
         "type": "anime",
         "title": "Yoku Aru Reijou Tensei dato Omotta noni"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الكشف عن عرض ترويجي للنصف الثاني من أنمي Aoashi",
@@ -2465,13 +3158,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/aoashi-season-2-part-2-reveals-trailer-ahead-of-april-2027-release/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx134732-OXKSrOhF9pCM.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797920885-909be3858a4c744c0f34e41d48ed8bca.png",
       "published_at": "2026-12-22T06:28:33+00:00",
       "work": {
         "malId": "49052",
         "type": "anime",
         "title": "Aoashi"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "مانغاكا مشهورون يشاركون برسومات خاصة لفيلم The Apothecary Diaries",
@@ -2482,7 +3178,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/smoking-behind-the-supermarket-firefly-wedding-creators-and-more-draw-special-illustrations-for-the-apothecary-diaries-movie/",
       "image_url": "https://static.animecorner.me/2026/12/1797916553-9c81ef3295cbbc4147d902866f505ea8-1024x576.png",
-      "published_at": "2026-12-22T05:34:48+00:00"
+      "published_at": "2026-12-22T05:34:48+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Girl meets Rock!",
@@ -2498,7 +3196,9 @@
         "malId": "65712",
         "type": "anime",
         "title": "Girl meets Rock!"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "فيلم The Apothecary Diaries يتراجع إلى المركز الثالث في شباك التذاكر الياباني",
@@ -2509,7 +3209,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/22/the-apothecary-diaries-the-late-ladys-treasure-number-3-2nd-weekend-japan-box-office",
       "image_url": "https://a.storyblok.com/f/178900/960x540/753049c897/the-apothecary-diaries-movie.png",
-      "published_at": "2026-12-22T00:36:00+00:00"
+      "published_at": "2026-12-22T00:36:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "مانغاكا المخضرم ريويتشي إيكيجامي يطلق عمراً جديداً بعنوان Ryo",
@@ -2519,13 +3221,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/ryoichi-ikegami-launches-new-manga/.244873",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx34543-fzZ6FQbbbj2M.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.6/196210/trillion.jpg",
       "published_at": "2026-12-21T18:15:00+00:00",
       "work": {
         "malId": "4543",
         "type": "manga",
         "title": "Ryou"
-      }
+      },
+      "image_w": 706,
+      "image_h": 1000,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World",
@@ -2541,7 +3246,9 @@
         "malId": "65703",
         "type": "anime",
         "title": "Crayon Shin-chan: Chichin o Puipui! Mahou no Aho New World"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الكشف عن عرض تشويقي وملصق خاص للاحتفال بالذكرى الخامسة لأنمي Pui Pui Molcar",
@@ -2557,7 +3264,10 @@
         "malId": "44235",
         "type": "anime",
         "title": "PUI PUI MOLCAR"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 562,
+      "checked": true
     },
     {
       "headline": "الكشف عن موعد انطلاق النصف الثاني لأنمي From Far Away",
@@ -2573,7 +3283,10 @@
         "malId": "63753",
         "type": "anime",
         "title": "From Far Away"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "وفاة مؤدي الأصوات المخضرم كيتشي نودا عن عمر يناهز 83 عاماً",
@@ -2583,8 +3296,10 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/voice-actor-keiichi-noda-dies-at-83/.245086",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI7/cms/news.10/245086/noda.jpg",
-      "published_at": "2026-12-21T16:26:26+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245086/noda.jpg",
+      "published_at": "2026-12-21T16:26:26+00:00",
+      "image_w": 798,
+      "image_h": 1199
     },
     {
       "headline": "تفاصيل جديدة وعرض تشويقي للنصف الثاني من أنمي Magic Knight Rayearth",
@@ -2594,13 +3309,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-21/magic-knight-rayearth-anime-2nd-part-reveals-promo-video-cast-theme-songs-by-fictionjunction-yuuka-/.245068",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx435-WO3USrR2jB5u.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/Adda8uxkS6A.jpg",
       "published_at": "2026-12-21T15:58:55+00:00",
       "work": {
         "malId": "435",
         "type": "anime",
         "title": "Magic Knight Rayearth"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الكشف عن عرض تشويقي جديد وطاقم التمثيل لنصف الثاني من أنمي Magic Knight Rayearth",
@@ -2616,7 +3334,10 @@
         "malId": "435",
         "type": "anime",
         "title": "Magic Knight Rayearth"
-      }
+      },
+      "image_w": 960,
+      "image_h": 539,
+      "checked": true
     },
     {
       "headline": "الإعلان عن انضمام أربعة ممثلي أصوات جدد لأنمي The Fledgling Demon Lord's Starter Shop",
@@ -2632,7 +3353,10 @@
         "malId": "64467",
         "type": "anime",
         "title": "The Fledgling Demon Lord's Starter Shop"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "أنمي Magical Buffs يكشف عن ثلاثة ممثلي أصوات جدد",
@@ -2648,7 +3372,10 @@
         "malId": "63763",
         "type": "anime",
         "title": "Magical Buffs: The Support Caster is Stronger Than He Realized!"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
     },
     {
       "headline": "محرر Chainsaw Man وDandadan يطلق منصة مانغا جديدة باسم 6B",
@@ -2659,7 +3386,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/chainsaw-man-dandadan-and-spy-x-family-editor-shihei-lin-launches-new-manga-platform-6b-with-11-original-titles/",
       "image_url": "https://static.animecorner.me/2026/12/1797859702-4772bd7b67ff61b73a7ad66fe28e5dc0.png",
-      "published_at": "2026-12-21T13:33:20+00:00"
+      "published_at": "2026-12-21T13:33:20+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "فيلم The Apothecary Diaries يتجاوز حاجز 2.14 مليار ين في 10 أيام",
@@ -2670,7 +3399,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/the-apothecary-diaries-movie-surpasses-2-14-billion-yen-in-10-days-reveals-guide-video-and-new-theater-bonuses/",
       "image_url": "https://static.animecorner.me/2026/12/1797857369-c1c1114c5b34dff76c1c073d7f164ed5.png",
-      "published_at": "2026-12-21T12:52:02+00:00"
+      "published_at": "2026-12-21T12:52:02+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الكشف عن طاقم الأصوات والعرض الرئيسي لنصف الثاني من أنمي Magic Knight Rayearth",
@@ -2686,7 +3417,10 @@
         "malId": "435",
         "type": "anime",
         "title": "Magic Knight Rayearth"
-      }
+      },
+      "image_w": 1775,
+      "image_h": 2510,
+      "checked": true
     },
     {
       "headline": "إطلاق إعلانات تجارية للجزء المكمل لأنمي MyGO وAve Mujica",
@@ -2697,7 +3431,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/mygo-and-ave-mujica-anime-sequel-releases-two-commercials/",
       "image_url": "https://static.animecorner.me/2026/12/1797849582-3d39c42d85aca2c87bb5f62e03fb47f1.png",
-      "published_at": "2026-12-21T10:41:17+00:00"
+      "published_at": "2026-12-21T10:41:17+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الإعلان عن أعضاء جدد في طاقم تمثيل أنمي Sudachi no Maoujou",
@@ -2713,7 +3449,10 @@
         "malId": "64467",
         "type": "anime",
         "title": "The Fledgling Demon Lord's Starter Shop"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 1415,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Tensei Majo wa Horobi wo Tsugeru",
@@ -2729,7 +3468,9 @@
         "malId": "65693",
         "type": "anime",
         "title": "Tensei Majo wa Horobi wo Tsugeru"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "الإعلان عن جزء جديد: Yami Shibai 18",
@@ -2745,7 +3486,9 @@
         "malId": "65692",
         "type": "anime",
         "title": "Yami Shibai 18"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "العرض المسرحي لأنمي Hunter x Hunter يطرح ملصقات جديدة لآرك نمل الكيميرا",
@@ -2755,13 +3498,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/hunter-x-hunter-chimera-ant-arc-stage-play-reveals-8-new-visuals-ahead-of-january-2027-premiere/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx136-gj0bbCpDNrKG.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797827934-fc399732993af37d2fd71c5d586ed4ed-1024x576.png",
       "published_at": "2026-12-21T04:42:45+00:00",
       "work": {
         "malId": "136",
         "type": "anime",
         "title": "Hunter x Hunter"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي Black Clover يستعرض ملخص الحلقة الأخيرة للموسم الثاني ويعلن تعديل موعد بثها",
@@ -2771,13 +3517,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/black-clover-season-2-reveals-episode-13-finale-preview-confirms-december-26-broadcast-time-change/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx97940-fyh8o7gNbha0.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797824393-3509ca445a5a3fa3b3c548748557ac5e.jpeg",
       "published_at": "2026-12-21T03:43:17+00:00",
       "work": {
         "malId": "34572",
         "type": "anime",
         "title": "Black Clover"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 563,
+      "checked": true
     },
     {
       "headline": "مؤدي الأصوات تاسوكو هاتاناكا يحتفل بالذكرى العاشرة لانطلاقته الغنائية بكريب خاص",
@@ -2788,7 +3537,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/21/voice-actor-tasuku-hatanaka-10th-anniversary-artist-debut-video",
       "image_url": "https://a.storyblok.com/f/178900/960x540/b0ac9a3056/tasuku-hatanaka-10th-anniversary-video.jpg",
-      "published_at": "2026-12-21T00:44:00+00:00"
+      "published_at": "2026-12-21T00:44:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Black Night Parade",
@@ -2804,7 +3555,9 @@
         "malId": "65694",
         "type": "anime",
         "title": "Black Night Parade"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "الإعلان عن جزء جديد: TANK CHAIR: Sensha Isu Season 2",
@@ -2820,7 +3573,9 @@
         "malId": "65799",
         "type": "anime",
         "title": "TANK CHAIR: Sensha Isu Season 2"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Maydare Tensei Monogatari",
@@ -2836,7 +3591,9 @@
         "malId": "65682",
         "type": "anime",
         "title": "Maydare Tensei Monogatari"
-      }
+      },
+      "image_w": 460,
+      "image_h": 299
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Ogami Tsumiki to Kinichijou.",
@@ -2852,7 +3609,9 @@
         "malId": "65680",
         "type": "anime",
         "title": "Ogami Tsumiki to Kinichijou."
-      }
+      },
+      "image_w": 460,
+      "image_h": 649
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Yancha Gal no Anjou-san",
@@ -2868,7 +3627,9 @@
         "malId": "65675",
         "type": "anime",
         "title": "Yancha Gal no Anjou-san"
-      }
+      },
+      "image_w": 460,
+      "image_h": 670
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni",
@@ -2884,7 +3645,9 @@
         "malId": "65663",
         "type": "anime",
         "title": "Sekigan, Sekiwan, Sekkyaku no Majutsushi: Mori no Koya ni Komotteitara Haya 2000-Nen. Kizukeba Majin to Yobareteita. Boku wa Tada Majutsu no Tankyuu wo Shitai Dake nanoni"
-      }
+      },
+      "image_w": 460,
+      "image_h": 296
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Hinekure Kishi to Fuwafuwa Hime-sama: Kojou Gurashi to Chiisana Ouchi",
@@ -2900,7 +3663,9 @@
         "malId": "65653",
         "type": "anime",
         "title": "Hinekure Kishi to Fuwafuwa Hime-sama: Kojou Gurashi to Chiisana Ouchi"
-      }
+      },
+      "image_w": 460,
+      "image_h": 587
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Kuru Hi mo Neko Me~waku",
@@ -2916,7 +3681,9 @@
         "malId": "65608",
         "type": "anime",
         "title": "Kuru Hi mo Neko Me~waku"
-      }
+      },
+      "image_w": 460,
+      "image_h": 653
     },
     {
       "headline": "الكشف عن العرض التشويقي وطاقم العمل لفيلم One Piece Film: God Valley",
@@ -2927,7 +3694,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75073792?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797786297-c43b3bbba56b6c65c7c284fb355af29e.jpeg",
-      "published_at": "2026-12-20T17:06:00+00:00"
+      "published_at": "2026-12-20T17:06:00+00:00",
+      "image_w": 2508,
+      "image_h": 3542
     },
     {
       "headline": "مؤلف مانغا Black Torch يطلق مانغاه الجديدة VATZ",
@@ -2938,7 +3707,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75073547?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797780328-aeca4d75dee4347b7b01479c453f4f50.png",
-      "published_at": "2026-12-20T15:28:13+00:00"
+      "published_at": "2026-12-20T15:28:13+00:00",
+      "image_w": 600,
+      "image_h": 600
     },
     {
       "headline": "الإعلان رسمياً عن إنتاج الموسم الثاني لأنمي Tank Chair لعام 2027",
@@ -2954,7 +3725,10 @@
         "malId": "63751",
         "type": "anime",
         "title": "TANK CHAIR"
-      }
+      },
+      "image_w": 960,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن الموسم الثاني لأنمي Tank Chair في 2027",
@@ -2970,7 +3744,10 @@
         "malId": "63751",
         "type": "anime",
         "title": "TANK CHAIR"
-      }
+      },
+      "image_w": 1521,
+      "image_h": 2150,
+      "checked": true
     },
     {
       "headline": "الإعلان عن جزء جديد: Aoashi 2nd Season Part 2",
@@ -2986,7 +3763,9 @@
         "malId": "65766",
         "type": "anime",
         "title": "Aoashi 2nd Season Part 2"
-      }
+      },
+      "image_w": 460,
+      "image_h": 257
     },
     {
       "headline": "أنمي جديد معلن عنه: SPY×FAMILY THE MOVIE 2",
@@ -3002,7 +3781,9 @@
         "malId": "65351",
         "type": "anime",
         "title": "SPY×FAMILY THE MOVIE 2"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "الإعلان عن جزء جديد: Dandadan Movie",
@@ -3018,7 +3799,9 @@
         "malId": "65794",
         "type": "anime",
         "title": "Dandadan Movie"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Katekyou Hitman REBORN! (Shin Anime)",
@@ -3034,7 +3817,9 @@
         "malId": "65793",
         "type": "anime",
         "title": "Katekyou Hitman REBORN! (Shin Anime)"
-      }
+      },
+      "image_w": 460,
+      "image_h": 645
     },
     {
       "headline": "الإعلان عن جزء جديد: Douluo Dalu 3: Longwang Chuanshuo",
@@ -3050,7 +3835,9 @@
         "malId": "65641",
         "type": "anime",
         "title": "Douluo Dalu 3: Longwang Chuanshuo"
-      }
+      },
+      "image_w": 460,
+      "image_h": 646
     },
     {
       "headline": "الإعلان عن جزء جديد: Onegai AiPri 2",
@@ -3066,7 +3853,9 @@
         "malId": "65658",
         "type": "anime",
         "title": "Onegai AiPri 2"
-      }
+      },
+      "image_w": 460,
+      "image_h": 259
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Sotsugyou Album no Kanojotachi",
@@ -3082,7 +3871,9 @@
         "malId": "65622",
         "type": "anime",
         "title": "Sotsugyou Album no Kanojotachi"
-      }
+      },
+      "image_w": 460,
+      "image_h": 661
     },
     {
       "headline": "أنمي Love Live! Hasunosora Jyogakuin يستعرض قصته بعرض تشويقي جديد",
@@ -3093,7 +3884,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/love-live-hasunosora-jyogakuin-school-idol-club-anime-story-teaser",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/4616ae1da8/love-live-hasunosora.png",
-      "published_at": "2026-12-20T13:30:00+00:00"
+      "published_at": "2026-12-20T13:30:00+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "أنمي Though I Am an Inept Villainess يطرح عرضاً جديداً",
@@ -3109,7 +3902,10 @@
         "malId": "61240",
         "type": "anime",
         "title": "Though I Am an Inept Villainess"
-      }
+      },
+      "image_w": 1000,
+      "image_h": 563,
+      "checked": true
     },
     {
       "headline": "إضافة شخصيتين جديدتين للعبة JUJUTSU KAISEN RUMBLE SURVIVATON",
@@ -3120,7 +3916,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/jujutsu-kaisen-rumble-survivaton-game-panda-aoi",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/ced5ec04a6/jujutsu-kaisen-survivaton.webp",
-      "published_at": "2026-12-20T13:11:00+00:00"
+      "published_at": "2026-12-20T13:11:00+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الكشف عن تفاصيل موعد بث النصف الثاني للموسم الثاني من أنمي Aoashi",
@@ -3136,7 +3934,10 @@
         "malId": "49052",
         "type": "anime",
         "title": "Aoashi"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "توقف مانغاتي Egao no Taenai Shokuba desu و Amayo no Tsuki مؤقتاً",
@@ -3152,7 +3953,10 @@
         "malId": "123086",
         "type": "manga",
         "title": "Egao no Taenai Shokuba Desu."
-      }
+      },
+      "image_w": 1440,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "الموسم الثاني من أنمي Akane-banashi يستعرض أغانيبه في العرض الترويجي الرئيسي",
@@ -3162,13 +3966,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/akane-banashi-season-2-reveals-main-trailer-featuring-theme-songs/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx196935-RnLWBsEvNp8M.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797759847-c4e0aa308c6cba53b2634e7f2379b339.png",
       "published_at": "2026-12-20T09:45:33+00:00",
       "work": {
         "malId": "62164",
         "type": "anime",
         "title": "Akane-banashi"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن فيلم الأنمي القادم One Piece Film God Valley",
@@ -3179,7 +3986,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/one-piece-film-god-valley-anime-film-august-6-2027-release-japan-teaser-trailer-visual",
       "image_url": "https://a.storyblok.com/f/178900/1948x1096/dc30f8d623/one-piece-film-god-valley-anime-film-teaser.png",
-      "published_at": "2026-12-20T09:28:00+00:00"
+      "published_at": "2026-12-20T09:28:00+00:00",
+      "image_w": 1948,
+      "image_h": 1096
     },
     {
       "headline": "الكشف عن الموعد الرسمي وعرض ترويجي لفيلم One Piece Film: God Valley",
@@ -3190,7 +3999,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/one-piece-film-god-valley-reveals-teaser-trailer-august-6-2027-premiere/",
       "image_url": "https://static.animecorner.me/2026/12/1797734428-638e764c24beab5f5596534ac7b45ae6.png",
-      "published_at": "2026-12-20T08:54:17+00:00"
+      "published_at": "2026-12-20T08:54:17+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الموسم الثاني من أنمي Dark Gathering ينطلق صيف 2027",
@@ -3206,7 +4017,10 @@
         "malId": "52505",
         "type": "anime",
         "title": "Dark Gathering"
-      }
+      },
+      "image_w": 2898,
+      "image_h": 4096,
+      "checked": true
     },
     {
       "headline": "الكشف عن العرض التشويقي وموعد عرض الموسم الثاني لأنمي Dark Gathering",
@@ -3222,7 +4036,10 @@
         "malId": "52505",
         "type": "anime",
         "title": "Dark Gathering"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Jump+ SHORTS",
@@ -3238,7 +4055,9 @@
         "malId": "65617",
         "type": "anime",
         "title": "Jump+ SHORTS"
-      }
+      },
+      "image_w": 460,
+      "image_h": 651
     },
     {
       "headline": "رواية Bleach الفرعية تحصل على اقتباس مانغا في ربيع 2027",
@@ -3254,7 +4073,10 @@
         "malId": "12",
         "type": "manga",
         "title": "Bleach"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "أنمي Akane-banashi يكشف عن العرض الرئيسي للموسم الثاني",
@@ -3270,7 +4092,10 @@
         "malId": "62164",
         "type": "anime",
         "title": "Akane-banashi"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1076,
+      "checked": true
     },
     {
       "headline": "تايت كوبو يشارك بملصق جديد لمعرض BLEACH EX. II",
@@ -3280,13 +4105,16 @@
       "category": "مانغا",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/bleach-creator-tite-kubo-draws-new-illustration-for-bleach-ex-ii-exhibition-sets-july-2027-opening/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30012-1epmVfTSv2rr.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797749783-100763237fe84c7c53c7342080a29ba4-1024x576.png",
       "published_at": "2026-12-20T07:01:12+00:00",
       "work": {
         "malId": "12",
         "type": "manga",
         "title": "Bleach"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس مانغا لرواية BLEACH الفرعية في ربيع 2027",
@@ -3297,7 +4125,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/bleach-high-school-spin-off-dont-bleach-my-fist-gets-manga-adaptation-in-spring-2027/",
       "image_url": "https://static.animecorner.me/2026/12/1797749501-aceedf02dfa3286c3c8229ca2e757b3d-1024x576.png",
-      "published_at": "2026-12-20T06:52:08+00:00"
+      "published_at": "2026-12-20T06:52:08+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "فيلم Haikyuu!! الثاني يكشف عن مؤدي أصوات جديدين وموعد العرض",
@@ -3308,7 +4138,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75072432?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797749258-a9763fc7deb6e88f6dd2debfb41d5b99.jpeg",
-      "published_at": "2026-12-20T06:51:10+00:00"
+      "published_at": "2026-12-20T06:51:10+00:00",
+      "image_w": 848,
+      "image_h": 1200
     },
     {
       "headline": "الأنمي المقتبس من مانغا Mr. Clice يكشف عن ملصق جديد",
@@ -3324,7 +4156,10 @@
         "malId": "63135",
         "type": "anime",
         "title": "Mr. Clice"
-      }
+      },
+      "image_w": 1064,
+      "image_h": 599,
+      "checked": true
     },
     {
       "headline": "تحديد موعد عرض الموسم الثاني من أنمي WITCH WATCH",
@@ -3340,7 +4175,10 @@
         "malId": "59597",
         "type": "anime",
         "title": "WITCH WATCH"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "تحديد موعد انطلاق عرض الموسم الرابع من أنمي SPY x FAMILY في أكتوبر 2027",
@@ -3356,7 +4194,10 @@
         "malId": "50265",
         "type": "anime",
         "title": "SPY x FAMILY"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "أنمي Witch Watch يحدد موعد عرض موسمه الثاني في أكتوبر 2027",
@@ -3366,13 +4207,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/witch-watch-season-2-reveals-teaser-trailer-october-2027-premiere-date/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx180367-GlRuB2lG7Kaa.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797744739-69dfce5ab331fb55f94c991e0b4e3088.png",
       "published_at": "2026-12-20T05:33:13+00:00",
       "work": {
         "malId": "59597",
         "type": "anime",
         "title": "WITCH WATCH"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن موعد عرض الموسم الثالث وفيلم جديد لأنمي Dandadan",
@@ -3388,7 +4232,10 @@
         "malId": "57334",
         "type": "anime",
         "title": "DAN DA DAN"
-      }
+      },
+      "image_w": 1500,
+      "image_h": 2100,
+      "checked": true
     },
     {
       "headline": "الموسم الثالث من أنمي MASHLE يطرح عرضاً ترويجياً جديداً",
@@ -3398,13 +4245,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/mashle-season-3-reveals-new-trailer-featuring-theme-songs-ahead-of-january-9-premiere/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx151801-XxVf22Le6C8o.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797740479-7d65fec7a4609df18a548b89259fac77.png",
       "published_at": "2026-12-20T04:21:32+00:00",
       "work": {
         "malId": "52211",
         "type": "anime",
         "title": "MASHLE: MAGIC AND MUSCLES"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "تحديد موعد عرض آرك القتلة لأنمي Chainsaw Man صيف 2027",
@@ -3420,7 +4270,10 @@
         "malId": "44511",
         "type": "anime",
         "title": "Chainsaw Man"
-      }
+      },
+      "image_w": 1507,
+      "image_h": 796,
+      "checked": true
     },
     {
       "headline": "أنمي Chainsaw Man: Assassins Arc يكشف عن مؤدي أصوات وتاريخ العرض",
@@ -3436,7 +4289,10 @@
         "malId": "63143",
         "type": "anime",
         "title": "Chainsaw Man: Shikaku-hen"
-      }
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "فيلم Haikyu!! القادم يكشف عن موعد عرضه في يونيو 2027",
@@ -3447,7 +4303,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/20/haikyu-vs-the-little-giant-anime-film-haikyu-where-monsters-go-special-teaser-trailer-2027-release",
       "image_url": "https://a.storyblok.com/f/178900/1507x848/c1fbd351ff/haikyu-vs-the-little-giant-anime-film-teaser.png",
-      "published_at": "2026-12-20T03:46:00+00:00"
+      "published_at": "2026-12-20T03:46:00+00:00",
+      "image_w": 1507,
+      "image_h": 848
     },
     {
       "headline": "أنمي Haikyu!! الخاص يطلق عرضاً تشويقياً ويكشف طاقمه",
@@ -3463,7 +4321,10 @@
         "malId": "20583",
         "type": "anime",
         "title": "HAIKYU!!"
-      }
+      },
+      "image_w": 848,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن مشروع أنمي جديد لسلسلة Katekyou Hitman Reborn!",
@@ -3479,7 +4340,10 @@
         "malId": "1604",
         "type": "anime",
         "title": "REBORN!"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان رسمياً عن مشروع أنمي جديد لسلسلة Katekyou Hitman REBORN!",
@@ -3495,7 +4359,10 @@
         "malId": "1604",
         "type": "anime",
         "title": "REBORN!"
-      }
+      },
+      "image_w": 1785,
+      "image_h": 2501,
+      "checked": true
     },
     {
       "headline": "أنمي جديد معلن عنه: Boku no Hero Academia Movie (Provisional Title)",
@@ -3511,7 +4378,9 @@
         "malId": "65786",
         "type": "anime",
         "title": "Boku no Hero Academia Movie (Provisional Title)"
-      }
+      },
+      "image_w": 460,
+      "image_h": 641
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Akari The Final Boss Girl",
@@ -3527,7 +4396,9 @@
         "malId": "65785",
         "type": "anime",
         "title": "Akari The Final Boss Girl"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "إطلاق مجموعة بطاقات جديدة لأنمي Demon Slayer بتصاميم هولوغرافية",
@@ -3537,13 +4408,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/demon-slayer-gets-new-galaxy-edition-trading-card-collection-featuring-holographic-and-one-of-a-kind-cards-by-epoch/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx101922-WBsBl0ClmgYL.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797130196-0dd0d720928a6b9cc2b5eb8058a9098e-1024x576.png",
       "published_at": "2026-12-19T16:55:00+00:00",
       "work": {
         "malId": "38000",
         "type": "anime",
         "title": "Demon Slayer: Kimetsu no Yaiba"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي Black Clover يطرح ملصقاً قتالياً للموسم الثاني",
@@ -3559,7 +4433,10 @@
         "malId": "34572",
         "type": "anime",
         "title": "Black Clover"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "الإعلان عن طاقم فيلم الحركة الحية المقتبس من SHIROBAKO",
@@ -3570,7 +4447,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/19/shirobako-live-action-film-cast-nogizaka46-premiere-date",
       "image_url": "https://a.storyblok.com/f/178900/1460x973/b8976428ec/shirobako_haruka.jpeg",
-      "published_at": "2026-12-19T13:38:00+00:00"
+      "published_at": "2026-12-19T13:38:00+00:00",
+      "image_w": 1460,
+      "image_h": 973
     },
     {
       "headline": "أنمي Love Live! Hasunosora يكشف عن عرض تشويقي لقصته",
@@ -3580,13 +4459,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/love-live-hasunosora-anime-releases-story-teaser-trailer/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx210157-imNeWrCSUsez.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797685303-506601cee26022c44bd0b467b45636e6.png",
       "published_at": "2026-12-19T13:02:50+00:00",
       "work": {
         "malId": "63851",
         "type": "anime",
         "title": "Love Live! Hasunosora Jogakuin School Idol Club"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "أنمي Seven Sleeping Beauties يطلق ملصقاً وعرضاً تشويقياً",
@@ -3596,13 +4478,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/seven-sleeping-beauties-reveals-teaser-visual-and-trailer/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213929-Bdnd6nUcLlFU.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797681474-c2c7c779475245ce83eb21e883a0a12a-1024x576.png",
       "published_at": "2026-12-19T11:58:32+00:00",
       "work": {
         "malId": "64569",
         "type": "anime",
         "title": "7-nin no Nemuri Hime"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "أنمي Gokigen You Ikkyoku Ikaga يكشف عن ملصق وعرض تشويقي",
@@ -3613,7 +4498,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75069736?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797672043-39b84ab99ddd559fd73b58661fd632bb.jpeg",
-      "published_at": "2026-12-19T09:22:56+00:00"
+      "published_at": "2026-12-19T09:22:56+00:00",
+      "image_w": 1414,
+      "image_h": 2000
     },
     {
       "headline": "الإعلان عن مانغا جديدة بعنوان Naruto Shadow Rising في 2027",
@@ -3624,7 +4511,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/19/naruto-shadow-rising-manga-2027-release-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1491x836/4ace8164e2/naruto-shadow-rising-manga-teaser.png",
-      "published_at": "2026-12-19T08:58:00+00:00"
+      "published_at": "2026-12-19T08:58:00+00:00",
+      "image_w": 1491,
+      "image_h": 836
     },
     {
       "headline": "الإعلان عن الفيلم الخامس لأنمي Boku no Hero Academia",
@@ -3635,7 +4524,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75069606?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797668490-e4f2619f5c9f687936b280a0cd6e4ec7.jpeg",
-      "published_at": "2026-12-19T08:18:52+00:00"
+      "published_at": "2026-12-19T08:18:52+00:00",
+      "image_w": 2000,
+      "image_h": 3000
     },
     {
       "headline": "الموسم الرابع من أنمي Jujutsu Kaisen ينطلق في أكتوبر 2027",
@@ -3651,7 +4542,10 @@
         "malId": "40748",
         "type": "anime",
         "title": "JUJUTSU KAISEN"
-      }
+      },
+      "image_w": 848,
+      "image_h": 1199,
+      "checked": true
     },
     {
       "headline": "أنمي Nue no Onmyouji يكشف عن عرض ترويجي وأصوات إضافية",
@@ -3667,7 +4561,10 @@
         "malId": "65180",
         "type": "anime",
         "title": "Nue no Onmyouji"
-      }
+      },
+      "image_w": 2897,
+      "image_h": 4096,
+      "checked": true
     },
     {
       "headline": "الموسم الثاني من Sakamoto Days يطرح عرضاً ترويجياً جديداً",
@@ -3683,7 +4580,10 @@
         "malId": "58939",
         "type": "anime",
         "title": "SAKAMOTO DAYS"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "فيلم الأنمي Kaiju No. 8 The Final Mission يستعرض شخصياته",
@@ -3694,7 +4594,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/19/kaiju-no-8-the-final-mission-anime-film-character-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/47d2260403/kaiju-no-8-season-2.jpg",
-      "published_at": "2026-12-19T05:41:00+00:00"
+      "published_at": "2026-12-19T05:41:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "مشروع إعادة إنتاج أنمي World Trigger يُعرض في أكتوبر 2027",
@@ -3710,7 +4612,10 @@
         "malId": "24405",
         "type": "anime",
         "title": "World Trigger"
-      }
+      },
+      "image_w": 1492,
+      "image_h": 839,
+      "checked": true
     },
     {
       "headline": "الكشف عن العرض التشويقي وطاقم الأصوات لأنمي Girl Meets Rock",
@@ -3720,13 +4625,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/girl-meets-rock-anime-reveals-teaser-trailer-main-cast/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx220957-Des2cUWhZ0Am.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797653419-5d14052ad6a89500f945aee951a68d77.png",
       "published_at": "2026-12-19T04:07:15+00:00",
       "work": {
         "malId": "65712",
         "type": "anime",
         "title": "Futsuu no Keionbu"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الموسم الثاني من أنمي Oblivion Battery يكشف عن ملصق ترويجي وأصوات جديدة",
@@ -3742,7 +4650,10 @@
         "malId": "42829",
         "type": "anime",
         "title": "Boukyaku Battery"
-      }
+      },
+      "image_w": 849,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "أنمي Kagurabachi يكشف عن أول عرض ترويجي وموعد انطلاقه في أبريل 2027",
@@ -3758,7 +4669,10 @@
         "malId": "64058",
         "type": "anime",
         "title": "Kagurabachi"
-      }
+      },
+      "image_w": 1274,
+      "image_h": 1800,
+      "checked": true
     },
     {
       "headline": "أنمي Phantom Busters يستعرض شخصياته الرئيسية بمقاطع صوتية وملصقات جديدة",
@@ -3774,7 +4688,10 @@
         "malId": "65052",
         "type": "anime",
         "title": "Phantom Busters"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "تحديد موعد عرض أنمي Ultimate Exorcist Kiyoshi في عام 2028",
@@ -3790,7 +4707,10 @@
         "malId": "65737",
         "type": "anime",
         "title": "Exorcist no Kiyoshi-kun"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "سلسلة SPY x FAMILY تكشف عن ملصقات ترويجية خاصة بمدينة الملاهي",
@@ -3800,13 +4720,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/spy-x-family-unveils-amusement-park-visuals/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx140960-Kb6R5nYQfjmP.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797646494-3d82f5ea78f57fee3f60f04f853d7718.jpg",
       "published_at": "2026-12-19T02:15:20+00:00",
       "work": {
         "malId": "50265",
         "type": "anime",
         "title": "SPY x FAMILY"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "أنمي RILAKKUMA يؤكد حصوله على حلقات جديدة بعرض وملصق ترويجي",
@@ -3822,7 +4745,10 @@
         "malId": "60153",
         "type": "anime",
         "title": "RILAKKUMA"
-      }
+      },
+      "image_w": 960,
+      "image_h": 539,
+      "checked": true
     },
     {
       "headline": "أنمي جديد لسلسلة KochiKame في أبريل 2027 بمناسبة الذكرى الخمسين",
@@ -3834,11 +4760,8 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/19/new-kochikame-anime-april-2027-premiere-ali-opening-theme-song",
       "image_url": "https://a.storyblok.com/f/178900/1460x821/740b9a2bc9/new-kochikame-tokyo-beat-cops.jpg",
       "published_at": "2026-12-19T01:14:00+00:00",
-      "work": {
-        "malId": "3546",
-        "type": "anime",
-        "title": "Kochira Katsushikaku Kameari Kouenmae Hashutsujo"
-      }
+      "image_w": 1460,
+      "image_h": 821
     },
     {
       "headline": "فيلم الحركة الحية MASHLE يطرح ملصقه الدعائي وموعد عرضه في السينما",
@@ -3849,7 +4772,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/19/mashle-magic-and-muscles-live-action-movie-poster-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x540/f4b843c408/mashle-live-action-poster-visual-header.jpg",
-      "published_at": "2026-12-19T01:07:00+00:00"
+      "published_at": "2026-12-19T01:07:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الإعلان عن اقتباس أنمي لمانغا الويب Last Boss Shoujo Akari",
@@ -3865,7 +4790,10 @@
         "malId": "174292",
         "type": "manga",
         "title": "Last Boss Shoujo Akari: Watashi yori Tsuyoi Yatsu no Ai ni Gendai ni Iku"
-      }
+      },
+      "image_w": 1460,
+      "image_h": 2064,
+      "checked": true
     },
     {
       "headline": "أنمي بوكيمون هورايزون يكشف عن عرض ترويجي جديد لموسم أكتوبر 2027",
@@ -3876,7 +4804,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/18/pokemon-horizons-anime-teaser-october-2027-season",
       "image_url": "https://a.storyblok.com/f/178900/1919x1079/5a7d7068dd/pokemon-teaser-hero.png",
-      "published_at": "2026-12-18T16:20:00+00:00"
+      "published_at": "2026-12-18T16:20:00+00:00",
+      "image_w": 1919,
+      "image_h": 1079
     },
     {
       "headline": "أنمي Magical Sisters Lulutto Lilly يطلق فيديو موسيقياً لشارة البداية",
@@ -3887,7 +4817,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/18/magical-sisters-lulutto-lilly-anime-opening-theme-song-music-video",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/eb09cf73fe/magical-sisters-lulutto-lilly-swingin-magic.png",
-      "published_at": "2026-12-18T15:53:00+00:00"
+      "published_at": "2026-12-18T15:53:00+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "أنمي TOUGEN ANKI يكشف عن ملصق جديد وموعد عرض النصف الثاني",
@@ -3903,7 +4835,10 @@
         "malId": "58811",
         "type": "anime",
         "title": "TOUGEN ANKI"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "فيلم الأنمي Witch on the Holy Night يكشف عن رابع ملصقاته الدعائية",
@@ -3914,7 +4849,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/18/witch-on-the-holy-night-anime-film-fourth-key-visual",
       "image_url": "https://a.storyblok.com/f/178900/960x539/b60b56821f/witch-on-the-holy-night-kv4.jpg",
-      "published_at": "2026-12-18T15:36:00+00:00"
+      "published_at": "2026-12-18T15:36:00+00:00",
+      "image_w": 960,
+      "image_h": 539
     },
     {
       "headline": "فرقة SiM تطلق فيديو موسيقياً خاصاً لشارة بداية أنمي Tank Chair",
@@ -3930,7 +4867,10 @@
         "malId": "63751",
         "type": "anime",
         "title": "TANK CHAIR"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الموسم الثالث من أنمي The Apothecary Diaries يطرح إعلاناً لنصفه الثاني",
@@ -3940,13 +4880,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/the-apothecary-diaries-season-3-cour-2-reveals-teaser-trailer/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx161645-QLbzHXiYRgV2.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797606340-b1d98003436ced3c6c93e834a832df32.png",
       "published_at": "2026-12-18T15:09:45+00:00",
       "work": {
         "malId": "54492",
         "type": "anime",
         "title": "The Apothecary Diaries"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "عرض تشويقي جديد للأنمي الفرعي Welcome to Demon School! Iruma-kun: IruMafia",
@@ -3956,13 +4899,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/welcome-to-demon-school-iruma-kun-irumafia-edition-anime-reveals-trailer/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx107693-A9bSSFAMxA6j.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797604991-a0471296f9d201f641e4720e9d5c9612.png",
       "published_at": "2026-12-18T14:45:27+00:00",
       "work": {
         "malId": "39196",
         "type": "anime",
         "title": "Welcome to Demon School! Iruma-kun"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "أنمي Seven Sleeping Beauties يكشف عن تفاصيل العرض وطاقم العمل",
@@ -3973,7 +4919,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75067044?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797593965-ff724fe08dcc8d6d09887bbab127b8cf.jpeg",
-      "published_at": "2026-12-18T11:42:45+00:00"
+      "published_at": "2026-12-18T11:42:45+00:00",
+      "image_w": 840,
+      "image_h": 1199
     },
     {
       "headline": "لعبة الموبايل Chainsaw Man Devil Crush تكشف عن ملصقها الرئيسي الجديد",
@@ -3984,7 +4932,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/chainsaw-man-devil-crush-mobile-game-reveals-key-visual/",
       "image_url": "https://static.animecorner.me/2026/12/1797582508-c25db8e27bec86442bb0595c187d9a1f-1024x576.png",
-      "published_at": "2026-12-18T11:12:58+00:00"
+      "published_at": "2026-12-18T11:12:58+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "الموسم الثاني من أنمي Everyday Host يكشف عن موعد عرضه في شتاء 2027",
@@ -4000,7 +4950,10 @@
         "malId": "60535",
         "type": "anime",
         "title": "Everyday Host"
-      }
+      },
+      "image_w": 848,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "أنمي Kekkaishi no Ichirinka يكشف عن عرضه الترويجي الثاني",
@@ -4016,7 +4969,10 @@
         "malId": "62311",
         "type": "anime",
         "title": "Bride of the Barrier Master"
-      }
+      },
+      "image_w": 848,
+      "image_h": 1199,
+      "checked": true
     },
     {
       "headline": "أنمي Bride of the Barrier Master يكشف عن ملصق وعرض ترويجي جديدين",
@@ -4026,13 +4982,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/bride-of-the-barrier-master-anime-unveils-key-visual-trailer-additional-cast-ending-theme-song/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx197619-EZYu0cg8NADa.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797585357-7212f6a603f8b95fdd35864d5562da41-1024x576.png",
       "published_at": "2026-12-18T09:18:06+00:00",
       "work": {
         "malId": "62311",
         "type": "anime",
         "title": "Bride of the Barrier Master"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "الإعلان عن لعبة هواتف ذكية جديدة لسلسلة Yu Yu Hakusho",
@@ -4043,7 +5002,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/yu-yu-hakusho-announces-new-mobile-game-burning-spirit/",
       "image_url": "https://static.animecorner.me/2026/12/1797579813-cb2f6e77dc96b7b97a3df1fe85458fd4-1024x576.png",
-      "published_at": "2026-12-18T08:05:04+00:00"
+      "published_at": "2026-12-18T08:05:04+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Hoshitabi Shounen",
@@ -4059,7 +5020,9 @@
         "malId": "65778",
         "type": "anime",
         "title": "Hoshitabi Shounen"
-      }
+      },
+      "image_w": 460,
+      "image_h": 644
     },
     {
       "headline": "طرح الفيديو الموسيقي لشارة بداية الموسم الثاني من أنمي The Ramparts of Ice",
@@ -4075,7 +5038,10 @@
         "malId": "60852",
         "type": "anime",
         "title": "The Ramparts of Ice"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "فيلم King of Prism يكشف عن عرض ترويجي للمسارات الجديدة",
@@ -4086,7 +5052,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/18/king-of-prism-your-endless-call-anime-movie-new-route-trailer",
       "image_url": "https://a.storyblok.com/f/178900/960x540/fadc3e7f81/king-of-prisim-your-endless-call-new-route-trailer.png",
-      "published_at": "2026-12-18T00:38:00+00:00"
+      "published_at": "2026-12-18T00:38:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "اختيار المخرج جاي إيه بايونا لإخراج فيلم هجوم العمالقة",
@@ -4097,7 +5065,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/hollywood-attack-on-titan-film-director-j-a-bayona",
       "image_url": "https://a.storyblok.com/f/178900/960x540/471297a712/attack-on-titan.jpg",
-      "published_at": "2026-12-17T23:11:00+00:00"
+      "published_at": "2026-12-17T23:11:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الكشف عن موعد إطلاق لعبة ميجا مان: دوال أوفررايد",
@@ -4108,7 +5078,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/mega-man-dual-override-release-date-trailer",
       "image_url": "https://a.storyblok.com/f/178900/960x542/5beff7925f/mega-man-dual-override-date.jpg",
-      "published_at": "2026-12-17T17:24:00+00:00"
+      "published_at": "2026-12-17T17:24:00+00:00",
+      "image_w": 960,
+      "image_h": 542
     },
     {
       "headline": "عرض ترويجي جديد للموسم الثاني من أنمي The Fable يستعرض شارة النهاية",
@@ -4124,7 +5096,10 @@
         "malId": "55911",
         "type": "anime",
         "title": "The Fable"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "أنمي كاريزما يكشف عن عرض شخصية ريكاي كوساناغي",
@@ -4136,11 +5111,8 @@
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/charisma-anime-rikai-kusanagi-character-trailer",
       "image_url": "https://a.storyblok.com/f/178900/1920x1080/e678b523b7/charisma-rikai-kusanagi.png",
       "published_at": "2026-12-17T16:46:00+00:00",
-      "work": {
-        "malId": "60078",
-        "type": "anime",
-        "title": "Charisma Picnic"
-      }
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "أنمي Giant Ojo-sama يكشف عن انضمام هيروكي توتشي لطاقم الأصوات",
@@ -4151,7 +5123,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/giant-ojo-sama-anime-hiroki-tochi-cast",
       "image_url": "https://a.storyblok.com/f/178900/1460x821/20c6cefdb8/giant-ojo-sama-fujido.png",
-      "published_at": "2026-12-17T16:31:00+00:00"
+      "published_at": "2026-12-17T16:31:00+00:00",
+      "image_w": 1460,
+      "image_h": 821
     },
     {
       "headline": "أنمي Giant Ojosama يكشف عن مؤدي أصوات وشارة النهاية",
@@ -4161,13 +5135,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/giant-ojosama-anime-reveals-cast-member-ending-theme-song/.244926",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx187303-WjiSJzIFrNff.jpg",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH0/cms/news.10/244926/fujido-orihito.png.jpg",
       "published_at": "2026-12-17T16:18:31+00:00",
       "work": {
         "malId": "61135",
         "type": "anime",
         "title": "Giant Ojosama"
-      }
+      },
+      "image_w": 600,
+      "image_h": 315,
+      "checked": true
     },
     {
       "headline": "أنمي جديد معلن عنه: Window between us",
@@ -4183,7 +5160,9 @@
         "malId": "65775",
         "type": "anime",
         "title": "Window between us"
-      }
+      },
+      "image_w": 460,
+      "image_h": 649
     },
     {
       "headline": "الموسم الثاني من أنمي The Fable يستعرض شارة النهاية",
@@ -4193,13 +5172,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-fable-season-2-anime-2nd-promo-video-reveals-ending-theme-song/.244929",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx166910-wI4LacRXICtI.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/GKd8h4aYaEA.jpg",
       "published_at": "2026-12-17T15:35:33+00:00",
       "work": {
         "malId": "55911",
         "type": "anime",
         "title": "The Fable"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "الكشف عن الفيديو الافتتاحي لأنمي سبيريت سيركل قبل عرضه",
@@ -4215,7 +5197,10 @@
         "malId": "65323",
         "type": "anime",
         "title": "Spirit Circle"
-      }
+      },
+      "image_w": 1560,
+      "image_h": 878,
+      "checked": true
     },
     {
       "headline": "إتاحة الدبلجة الفرنسية لأنمي Dragon Ball Daima عبر منصة Molotov",
@@ -4225,13 +5210,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/press-release/2026-12-17/molotov-announces-dragon-ball-daima-in-french-live-and-on-replay-through-gulli/.244448",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx170083-GTwRrhTApcLR.png",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHH/cms/press-release.2/244448/animenewsnetwork-r183-molotov-350x200.png.jpg",
       "published_at": "2026-12-17T14:05:00+00:00",
       "work": {
         "malId": "56894",
         "type": "anime",
         "title": "Dragon Ball DAIMA"
-      }
+      },
+      "image_w": 600,
+      "image_h": 315,
+      "checked": true
     },
     {
       "headline": "عودة طاقم الدبلجة الإنجليزية الأصلي لفيلم Gundam Seed FREEDOM ZERO",
@@ -4242,7 +5230,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/convention/2026/all-the-news-and-reviews-from-new-york-comic-con/getting-the-dub-cast-back-together-for-gundam-seed-freedom-zero/.243537",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gOD/cms/interview/243537/04-mobile-suit-gundam-seed-freedom-zero-at-nycc.png.jpg",
-      "published_at": "2026-12-17T14:00:00+00:00"
+      "published_at": "2026-12-17T14:00:00+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "الكشف عن العرض الترويجي وفريق العمل لأنمي Monogatari Series: Off & Monster Season",
@@ -4258,7 +5248,10 @@
         "malId": "57864",
         "type": "anime",
         "title": "MONOGATARI Series: OFF & MONSTER Season"
-      }
+      },
+      "image_w": 1900,
+      "image_h": 2688,
+      "checked": true
     },
     {
       "headline": "الموسم الثاني من أنمي The Wrong Way to Use Healing Magic يعرض في يوليو 2027",
@@ -4274,7 +5267,10 @@
         "malId": "49613",
         "type": "anime",
         "title": "The Wrong Way to Use Healing Magic"
-      }
+      },
+      "image_w": 2896,
+      "image_h": 4096,
+      "checked": true
     },
     {
       "headline": "الكشف عن العرض الترويجي الرئيسي لسلسلة أنمي BanG Dream! Ave Mujica",
@@ -4284,13 +5280,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/bang-dream-its-mygo-ave-mujica-anime-reveals-main-trailer/.244924",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx169295-WxoGTeMbje4T.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244924/my-go-ave.jpg",
       "published_at": "2026-12-17T11:40:52+00:00",
       "work": {
         "malId": "56653",
         "type": "anime",
         "title": "Ave Mujica - The Die is Cast -"
-      }
+      },
+      "image_w": 3400,
+      "image_h": 2120,
+      "checked": true
     },
     {
       "headline": "الموسم الثاني من The Wrong Way to Use Healing Magic قادم بيوليو 2027",
@@ -4300,13 +5299,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-wrong-way-to-use-healing-magic-season-2-anime-unveils-teaser-trailer-visual-july-2027-premiere/.244870",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx137908-50af3lKVbst2.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244870/first-visual.jpg",
       "published_at": "2026-12-17T11:00:00+00:00",
       "work": {
         "malId": "49613",
         "type": "anime",
         "title": "The Wrong Way to Use Healing Magic"
-      }
+      },
+      "image_w": 5787,
+      "image_h": 8185,
+      "checked": true
     },
     {
       "headline": "تحديد موعد عرض فيلم الأنمي Cherry and Virgin في مارس 2027",
@@ -4316,8 +5318,10 @@
       "category": "أفلام",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/cherry-and-virgin-anime-film-reveals-march-19-opening-in-trailer/.244921",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gJE/youtube/MG3r0ryz1Rk.jpg",
-      "published_at": "2026-12-17T10:05:45+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/MG3r0ryz1Rk.jpg",
+      "published_at": "2026-12-17T10:05:45+00:00",
+      "image_w": 1246,
+      "image_h": 673
     },
     {
       "headline": "الإعلان عن اقتباس أنمي متلفز من مانغا Hoshi Tabi Shounen لعام 2027",
@@ -4328,7 +5332,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75063822?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797500574-8b86536714fff59b737aeac67915cc11.jpeg",
-      "published_at": "2026-12-17T09:43:37+00:00"
+      "published_at": "2026-12-17T09:43:37+00:00",
+      "image_w": 1071,
+      "image_h": 1500
     },
     {
       "headline": "الإعلان عن اقتباس أنمي لمانغا Star Tripper في 2027",
@@ -4338,13 +5344,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/sakana-sakatsuki-star-tripper-manga-gets-tv-anime-in-2027/.244922",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx158684-81Ohl6ZxnJOg.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244922/star-tripper.jfif.jpeg",
       "published_at": "2026-12-17T09:40:47+00:00",
       "work": {
         "malId": "156601",
         "type": "manga",
         "title": "Hoshitabi Shounen"
-      }
+      },
+      "image_w": 1071,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "حلقة جديدة لأنمي Monogatari Off and Monster Season بنهاية ديسمبر",
@@ -4354,13 +5363,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/monogatari-off-and-monster-season-anime-new-episode-previewed-in-video/.244920",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx173533-9DN3nHtT2FBm.png",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/81NKxsWgdvM.jpg",
       "published_at": "2026-12-17T09:06:11+00:00",
       "work": {
         "malId": "57864",
         "type": "anime",
         "title": "MONOGATARI Series: OFF & MONSTER Season"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "أنمي Mera Death يكشف عن مؤدي أغنية النهاية",
@@ -4371,7 +5383,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/monster-strike-franchise-mera-death-shinigami-to-boku-no-ijo-na-koi-tv-anime-reveals-ending-theme-/.244859",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHD/cms/news.9/242234/mera-death.png.jpg",
-      "published_at": "2026-12-17T09:00:00+00:00"
+      "published_at": "2026-12-17T09:00:00+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "الإعلان عن لعبة Trails Beyond the Horizon II لإصدارها في عام 2027",
@@ -4382,7 +5396,9 @@
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/trails-beyond-the-horizon-ii-game-debuts-in-2027-for-ps5-switch-2-pc/.244918",
       "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gGC/cms/news.10/244918/logo.png.jpg",
-      "published_at": "2026-12-17T08:53:40+00:00"
+      "published_at": "2026-12-17T08:53:40+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "فيلم The Apothecary Diaries يحتل المركز الثاني في شباك التذاكر الياباني",
@@ -4392,8 +5408,10 @@
       "category": "أفلام",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-17/the-apothecary-diaries-anime-film-opens-at-no.2-godzilla-minus-zero-stays-at-no.3/.244810",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKA/cms/news.9/239226/the-apothecary-diaries-movie.jpg",
-      "published_at": "2026-12-17T07:58:58+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.9/239226/the-apothecary-diaries-movie.jpg",
+      "published_at": "2026-12-17T07:58:58+00:00",
+      "image_w": 1000,
+      "image_h": 1415
     },
     {
       "headline": "المخرج ماكوتو شينكاي يعلن عن فيلمه الأنمي الجديد Mado",
@@ -4404,7 +5422,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75063464?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797486327-ad1cbb5eef5db6e60c8cfbd106eabc26.jpeg",
-      "published_at": "2026-12-17T05:46:32+00:00"
+      "published_at": "2026-12-17T05:46:32+00:00",
+      "image_w": 1200,
+      "image_h": 1699
     },
     {
       "headline": "فيلم أنمي جديد للمخرج ماكوتو شينكاي بعنوان Window between us في 2027",
@@ -4415,7 +5435,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/makoto-shinkai-movie-window-between-us-teaser-visual-cast",
       "image_url": "https://a.storyblok.com/f/178900/1200x630/023e1fe09a/window-between-us.png",
-      "published_at": "2026-12-17T05:03:00+00:00"
+      "published_at": "2026-12-17T05:03:00+00:00",
+      "image_w": 1200,
+      "image_h": 630
     },
     {
       "headline": "الاحتفال بسلسلة Galaxy Express 999 بنشر ملصق جديد لفيلمها القادم",
@@ -4425,8 +5447,10 @@
       "category": "أفلام",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/interest/2026-12-16/galaxy-express-999-celebrated-with-next-film-visual-and-godiego-rock-band-cover/.244679",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gY5/cms/interest.3/244679/galaxy-express-999-visual-2026.jpg",
-      "published_at": "2026-12-17T04:59:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/244679/galaxy-express-999-visual-2026.jpg",
+      "published_at": "2026-12-17T04:59:00+00:00",
+      "image_w": 1024,
+      "image_h": 1448
     },
     {
       "headline": "أنمي Omae, Tanuki ni Naranee ka? يعلن عن أبطاله وموعد عرضه في صيف 2027",
@@ -4442,7 +5466,10 @@
         "malId": "141434",
         "type": "manga",
         "title": "Omae, Tanuki ni Naranee ka?"
-      }
+      },
+      "image_w": 961,
+      "image_h": 1350,
+      "checked": true
     },
     {
       "headline": "التعاون المشترك بين لعبة Street Fighter 6 وأنمي Star Detective Precure",
@@ -4452,8 +5479,10 @@
       "category": "ألعاب",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/interest/2026-12-16/street-fighter-6-chun-li-dances-with-star-detective-precure-s-cure-answer/.244862",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH8/youtube/5GuqOgRcqBI.jpg",
-      "published_at": "2026-12-17T04:30:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/5GuqOgRcqBI.jpg",
+      "published_at": "2026-12-17T04:30:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "أنمي Omae, Tanuki ni Naranee ka يكشف عن طاقم العمل وموعد العرض",
@@ -4469,7 +5498,10 @@
         "malId": "64235",
         "type": "anime",
         "title": "Omae, Tanuki ni Naranee ka?"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "إطلاق سلسلة مانغا جديدة للمانغاكا كей تومي بعنوان Aranagi-sama",
@@ -4479,13 +5511,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/sing-yesterday-for-me-kei-toume-launches-new-aranagi-sama-manga/.244910",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/nx107150-0uGUD0SyIysh.png",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244910/aranagisama.jpg",
       "published_at": "2026-12-17T03:41:30+00:00",
       "work": {
         "malId": "101636",
         "type": "manga",
         "title": "Aranagi-sama"
-      }
+      },
+      "image_w": 664,
+      "image_h": 752,
+      "checked": true
     },
     {
       "headline": "مؤلف Real Account يطلق مانغا جديدة بعنوان Duel Masters Loop",
@@ -4495,8 +5530,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/real-account-okusho-launches-duel-masters-loop-manga/.244907",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHE/cms/news.10/244907/duelmastersloop.jpg",
-      "published_at": "2026-12-17T03:37:24+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244907/duelmastersloop.jpg",
+      "published_at": "2026-12-17T03:37:24+00:00",
+      "image_w": 1200,
+      "image_h": 847
     },
     {
       "headline": "تفاصيل جديدة وموعد عرض أنمي Omae, Tanuki ni Naranee ka لصيف 2027",
@@ -4506,13 +5543,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/would-you-like-to-be-a-tanuki-tv-anime-unveils-main-cast-members-july-2027-debut/.244855",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx212456-XmfocXAf0G0I.jpg",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gD4/cms/news.10/244855/tanuki.png.jpg",
       "published_at": "2026-12-17T03:00:00+00:00",
       "work": {
         "malId": "64235",
         "type": "anime",
         "title": "Omae, Tanuki ni Naranee ka?"
-      }
+      },
+      "image_w": 600,
+      "image_h": 315,
+      "checked": true
     },
     {
       "headline": "المغنية Nowlu تشارك فيديو أغنية النهاية لأنمي Fool Night",
@@ -4528,7 +5568,10 @@
         "malId": "64459",
         "type": "anime",
         "title": "Fool Night"
-      }
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
     },
     {
       "headline": "فرقة DIALOGUE+ تطلق الفيديو الموسيقي لأغنيتها الجديدة Bloom in the Storm",
@@ -4539,7 +5582,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/voice-actor-unit-dialogue-new-music-video-bloom-in-the-storm",
       "image_url": "https://a.storyblok.com/f/178900/960x540/fb13980d0f/dialogue-bloom-in-the-storm-mv.jpg",
-      "published_at": "2026-12-17T01:42:00+00:00"
+      "published_at": "2026-12-17T01:42:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الكشف عن صور معاينة جديدة لفيلم الأستوديو مادهاوس ghost – end of night",
@@ -4550,7 +5595,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/shingo-natsume-and-madhouses-original-anime-movie-ghost-end-of-night-reveals-new-preview-images/",
       "image_url": "https://static.animecorner.me/2026/12/1797469934-5749eb863bd8ff26a96d4c5530f22194-1024x576.png",
-      "published_at": "2026-12-17T01:14:48+00:00"
+      "published_at": "2026-12-17T01:14:48+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "لعبة Gal Guardians صدور نسخة محسنة لجهاز نينتندو سويتش 2 في 2027",
@@ -4560,8 +5607,10 @@
       "category": "ألعاب",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/gal-guardians-servants-of-the-dark-game-gets-switch-2-version-in-2027/.244823",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gG5/youtube/4ExqhCJ_pa4.jpg",
-      "published_at": "2026-12-17T01:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/4ExqhCJ_pa4.jpg",
+      "published_at": "2026-12-17T01:00:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "فريق JAM Project يحصل على لقب غينيس للأرقام القياسية لأغاني Super Robot Wars",
@@ -4572,7 +5621,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/17/jam-project-guinness-world-records-title-super-robot-wars-theme-songs",
       "image_url": "https://a.storyblok.com/f/178900/960x539/76e950353d/jam-project-guinness-world-record.jpg",
-      "published_at": "2026-12-17T00:54:00+00:00"
+      "published_at": "2026-12-17T00:54:00+00:00",
+      "image_w": 960,
+      "image_h": 539
     },
     {
       "headline": "مانغا Suppli تحصل على فصل كروس أوفر خاص مع خدمة التوصيل Uber Eats",
@@ -4582,13 +5633,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/mari-okazaki-suppli-manga-gets-crossover-sequel-1-shot-with-uber-eats/.244785",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx30539-3K8XziNyqUvb.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244785/hzd4hyoawaaqpb.jpg",
       "published_at": "2026-12-17T00:00:00+00:00",
       "work": {
         "malId": "539",
         "type": "manga",
         "title": "Suppli"
-      }
+      },
+      "image_w": 1200,
+      "image_h": 1200,
+      "checked": true
     },
     {
       "headline": "تايو ماتسوموتو يطلق سلسلة مانغا جديدة بعنوان Mukashi no Hanashi",
@@ -4598,13 +5652,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/taiyo-matsumoto-launches-new-mukashi-no-hanashi-manga/.244872",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/medium/92517-HUtZDFYtimXb.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244872/sup01-mukashi-20261211.jpg",
       "published_at": "2026-12-16T23:00:00+00:00",
       "work": {
         "malId": "77375",
         "type": "manga",
         "title": "Mukashi no Hanashi"
-      }
+      },
+      "image_w": 870,
+      "image_h": 440,
+      "checked": true
     },
     {
       "headline": "مؤلف Shield Hero يطلق مانغا جديدة مستوحاة من عوالم الألعاب",
@@ -4614,8 +5671,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/shield-hero-creator-yusagi-aneko-launches-new-manga/.244849",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIF/cms/news.10/244849/gachakarahajimeru.jpg",
-      "published_at": "2026-12-16T22:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244849/gachakarahajimeru.jpg",
+      "published_at": "2026-12-16T22:00:00+00:00",
+      "image_w": 1000,
+      "image_h": 1000
     },
     {
       "headline": "اقتباس مانغا جديد من روايات شينكوشوتو الخفيفة بقلم تشاما",
@@ -4625,8 +5684,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/chama-launches-new-manga-based-on-shinkoshoto-light-novels/.244871",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gBG/cms/news.10/244871/hzfnc3xbaaakpxf.jpg",
-      "published_at": "2026-12-16T21:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244871/hzfnc3xbaaakpxf.jpg",
+      "published_at": "2026-12-16T21:00:00+00:00",
+      "image_w": 1200,
+      "image_h": 853
     },
     {
       "headline": "شركة كوي تيكمو تعلن رسمياً عن تطوير لعبة Romance of the Three Kingdoms 15",
@@ -4636,8 +5697,10 @@
       "category": "ألعاب",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/koei-tecmo-announces-romance-of-the-three-kingdoms-15-game/.244852",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHG/youtube/CEGn9zHFN-w.jpg",
-      "published_at": "2026-12-16T20:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/CEGn9zHFN-w.jpg",
+      "published_at": "2026-12-16T20:00:00+00:00",
+      "image_w": 1273,
+      "image_h": 716
     },
     {
       "headline": "أنمي جديد معلن عنه: Ochikobore Eji Minarai no Shounen. (Jitsu wa) Saikyou Saiaku no Ansatsusha.",
@@ -4653,7 +5716,9 @@
         "malId": "65767",
         "type": "anime",
         "title": "Ochikobore Eji Minarai no Shounen. (Jitsu wa) Saikyou Saiaku no Ansatsusha."
-      }
+      },
+      "image_w": 460,
+      "image_h": 613
     },
     {
       "headline": "منصة كيه مانغا تضيف مانغا Aging Villainess Seeks Precious Grandchild",
@@ -4663,8 +5728,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/k-manga-adds-aging-villainess-seeks-precious-grandchild-manga/.244842",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315g76/cms/news.10/244842/hzk5h-xbiaazl-y.jpg",
-      "published_at": "2026-12-16T19:30:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244842/hzk5h-xbiaazl-y.jpg",
+      "published_at": "2026-12-16T19:30:00+00:00",
+      "image_w": 930,
+      "image_h": 524
     },
     {
       "headline": "وفاة الكاتب هاروكا كابوراجي ونهاية سلسلته الروائية",
@@ -4674,8 +5741,10 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/author-haruka-kaburagi-dies/.244868",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gFA/cms/news.10/244868/majingoroshi-no-kikan-y-sha-gendai-dungeon-demo-mus-suru.webp",
-      "published_at": "2026-12-16T18:00:00+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244868/majingoroshi-no-kikan-y-sha-gendai-dungeon-demo-mus-suru.webp",
+      "published_at": "2026-12-16T18:00:00+00:00",
+      "image_w": 705,
+      "image_h": 1000
     },
     {
       "headline": "استوديو الأنمي Cypic يعلن عن معرض احتفالي بمناسبة الذكرى العاشرة لتأسيسه",
@@ -4686,7 +5755,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/cypic-announces-10th-anniversary-exhibition-featuring-kagurabachi-the-summer-hikaru-died-umamusume-and-more/",
       "image_url": "https://static.animecorner.me/2026/12/1797434076-ce5e56f96150e2e8b5304e57300a9fe7.png",
-      "published_at": "2026-12-16T16:56:53+00:00"
+      "published_at": "2026-12-16T16:56:53+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الكشف عن عرض جديد وموعد انطلاق سلسلة أفلام Code Geass Star Chaser Aspal",
@@ -4697,7 +5768,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/code-geass-star-chaser-aspal-reveals-new-trailer-seven-additional-cast-members-and-march-5-premiere/",
       "image_url": "https://static.animecorner.me/2026/12/1797438003-0f1d061b1ccfba5a4618d37de201b58e.png",
-      "published_at": "2026-12-16T16:32:41+00:00"
+      "published_at": "2026-12-16T16:32:41+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "أنمي The Greatest Magicmaster's Retirement Plan يكشف عن عرضه الأول وموعد عرضه",
@@ -4707,13 +5780,16 @@
       "category": "أنمي",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-16/the-greatest-magicmaster-retirement-plan-anime-1st-trailer-reveals-new-cast-member-april-2027-debut/.244861",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213106-4tm8bhuSP0Yz.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/SDG9-cdTJGE.jpg",
       "published_at": "2026-12-16T16:25:29+00:00",
       "work": {
         "malId": "64379",
         "type": "anime",
         "title": "Saikyou Mahoushi no Inton Keikaku"
-      }
+      },
+      "image_w": 1280,
+      "image_h": 720,
+      "checked": true
     },
     {
       "headline": "أوركسترا إن إتش كيه تقدم حفلاً موسيقياً لأنمي Gundam في يونيو 2027",
@@ -4729,7 +5805,10 @@
         "malId": "80",
         "type": "anime",
         "title": "Mobile Suit Gundam"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "الإعلان عن مشروع أنمي جديد لسلسلة مانغا Midori no Makibao",
@@ -4745,7 +5824,10 @@
         "malId": "3550",
         "type": "anime",
         "title": "Midori no Makibao"
-      }
+      },
+      "image_w": 2048,
+      "image_h": 1449,
+      "checked": true
     },
     {
       "headline": "الكشف عن ملصق مظهر أيزاوا الجديد لأنمي My Hero Academia: Vigilantes",
@@ -4756,7 +5838,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/16/my-hero-academia-vigilantes-season-2-updated-aizawa-school-days-visual",
       "image_url": "https://a.storyblok.com/f/178900/1280x720/c9c87eae49/ep21_.jpg",
-      "published_at": "2026-12-16T15:56:00+00:00"
+      "published_at": "2026-12-16T15:56:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "أنمي VERTEX FORCE يكشف عن العرض الترويجي للحلقة الأخيرة",
@@ -4772,7 +5856,10 @@
         "malId": "63764",
         "type": "anime",
         "title": "VERTEX FORCE"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "كرانشي رول تعلن عن الإصدارات المنزلية المحدودة لموسم مارس 2027",
@@ -4783,7 +5870,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/announcements/2026/12/16/march-2027-home-video-crunchyroll-kaiju-no-8-my-dress-up-darling",
       "image_url": "https://a.storyblok.com/f/178900/960x540/951524ebdd/my-dress-up-darling.jpg",
-      "published_at": "2026-12-16T15:00:00+00:00"
+      "published_at": "2026-12-16T15:00:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "الاعلان عن اقتباس أنمي لسسلة الروايات الخفيفة Ochikobore Eishi Minarai no Shounen",
@@ -4794,7 +5883,9 @@
       "source_name": "MyAnimeList",
       "source_url": "https://myanimelist.net/news/75061030?_location=rss",
       "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1797413505-68bb052395cfec6e98c8353a9ad21686.jpeg",
-      "published_at": "2026-12-16T09:32:39+00:00"
+      "published_at": "2026-12-16T09:32:39+00:00",
+      "image_w": 900,
+      "image_h": 1200
     },
     {
       "headline": "أنمي Code Geass: Hoshi Oi no Aspal يكشف عن عرضه الأول وتفاصيل طاقمه",
@@ -4810,7 +5901,10 @@
         "malId": "63066",
         "type": "anime",
         "title": "Code Geass: Hoshi Oi no Aspal"
-      }
+      },
+      "image_w": 1445,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "الإعلان عن اقتباس أنمي: Exorcist no Kiyoshi-kun",
@@ -4826,7 +5920,9 @@
         "malId": "65737",
         "type": "anime",
         "title": "Exorcist no Kiyoshi-kun"
-      }
+      },
+      "image_w": 460,
+      "image_h": 650
     },
     {
       "headline": "انتهاء سلسلة الروايات الخفيفة I Shall Survive Using Potions مع المجلد الـ 14",
@@ -4842,7 +5938,10 @@
         "malId": "110623",
         "type": "manga",
         "title": "I Shall Survive Using Potions!"
-      }
+      },
+      "image_w": 844,
+      "image_h": 1199,
+      "checked": true
     },
     {
       "headline": "أنمي My Hero Academia: Vigilantes يكشف عن ملصق جديد لأرك أيام المدرسة",
@@ -4852,13 +5951,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/my-hero-academia-vigilantes-reveals-new-aizawa-school-days-arc-alternative-visual-mirroring-his-past/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx185736-Ci6AiGwjKKtp.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797397189-1097b71c46f6dce388c997878af59c04-1024x576.png",
       "published_at": "2026-12-16T05:00:36+00:00",
       "work": {
         "malId": "60593",
         "type": "anime",
         "title": "My Hero Academia: Vigilantes"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "الكشف عن فيلم أنمي جديد للمخرج ماكوتو شينكاي في 17 ديسمبر",
@@ -4869,7 +5971,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/makoto-shinkais-new-anime-movie-to-be-revealed-on-december-17/",
       "image_url": "https://static.animecorner.me/2026/12/1797395044-3445319744fd3bd56b9a8bb4d121b681-1024x576.png",
-      "published_at": "2026-12-16T04:36:44+00:00"
+      "published_at": "2026-12-16T04:36:44+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "إطلاق مجموعة عطور رسمية مستوحاة من أنمي Cowboy Bebop",
@@ -4879,13 +5983,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/cowboy-bebop-gets-official-tulpa-club-fragrance-collection-inspired-by-its-episodes-starting-with-jupiter-jazz/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx1-GCsPm7waJ4kS.png",
+      "image_url": "https://static.animecorner.me/2026/12/1797391535-49b12c2ed3bd1c2cc596c1237415037b.png",
       "published_at": "2026-12-16T03:26:54+00:00",
       "work": {
         "malId": "1",
         "type": "anime",
         "title": "Cowboy Bebop"
-      }
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
     },
     {
       "headline": "وفاة رسام المانغا كازوهيسا كوندو عن عمر يناهز 67 عاماً",
@@ -4895,13 +6002,8 @@
       "category": "مانغا",
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/16/gundam-manga-artist-kazuhisa-kondo-passes-away",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx39889-WfICIFtrJpJc.jpg",
-      "published_at": "2026-12-16T03:17:00+00:00",
-      "work": {
-        "malId": "9889",
-        "type": "manga",
-        "title": "Mobile Suit Gundam: Awakening, Escalation, Confrontation"
-      }
+      "image_url": "https://www.crunchyroll.com/news/img/favicons/favicon-v2-96x96.png",
+      "published_at": "2026-12-16T03:17:00+00:00"
     },
     {
       "headline": "تعاون بين لعبة Street Fighter 6 وأنمي Star Detective Precure يستعرض فيديو رقص تشون لي",
@@ -4912,7 +6014,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/16/street-fighter-6-star-detective-precure-collab-project-ending-dance-video-chun-li-cure-answer",
       "image_url": "https://a.storyblok.com/f/178900/960x540/ac6c26b7ec/chun-li-cure-answer-ending-dance.png",
-      "published_at": "2026-12-16T02:23:00+00:00"
+      "published_at": "2026-12-16T02:23:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "لعبة Digimon Story Time Stranger تستعرض العرض الدعائي للتوسعة القادمة",
@@ -4922,8 +6026,10 @@
       "category": "ألعاب",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-15/digimon-story-time-stranger-game-posts-story-trailer-for-a-hero-eternal-legacy-dlc-expansion/.244826",
-      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gK5/youtube/FLlk_Mb3Src.jpg",
-      "published_at": "2026-12-16T02:19:05+00:00"
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/FLlk_Mb3Src.jpg",
+      "published_at": "2026-12-16T02:19:05+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "مانغا Make a Girl تنتهي مع طرح المجلد الأخير بصيغة رقمية",
@@ -4933,13 +6039,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-15/make-a-girl-manga-ends-with-final-volume-offered-digital-only/.244844",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx195122-mJICDOEkQbiG.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/244844/makeagirl-mangavol01.jpg",
       "published_at": "2026-12-16T02:03:48+00:00",
       "work": {
         "malId": "183590",
         "type": "manga",
         "title": "MAKE A GIRL"
-      }
+      },
+      "image_w": 1056,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "مانغا Nippon Sangoku تستأنف تسلسلها بعد توقف دام 6 أشهر",
@@ -4949,13 +6058,16 @@
       "category": "مانغا",
       "source_name": "Anime News Network",
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-15/nippon-sangoku-manga-resumes-after-6-month-hiatus/.244843",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx142098-ApKdONCkvE7V.jpg",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.9/238121/nippon.jpg",
       "published_at": "2026-12-16T01:42:48+00:00",
       "work": {
         "malId": "155209",
         "type": "manga",
         "title": "Nippon Sangoku"
-      }
+      },
+      "image_w": 1058,
+      "image_h": 1500,
+      "checked": true
     },
     {
       "headline": "فيلم Expelled from Paradise: Resonance of the Heart يستعرض شارة النهاية في فيديو موسيقية",
@@ -4966,7 +6078,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/16/expelled-from-paradise-resonance-of-the-heart-anime-film-theme-song-music-video",
       "image_url": "https://a.storyblok.com/f/178900/960x540/947f4baaae/beyond-the-night-mv.jpg",
-      "published_at": "2026-12-16T01:39:00+00:00"
+      "published_at": "2026-12-16T01:39:00+00:00",
+      "image_w": 960,
+      "image_h": 540
     },
     {
       "headline": "تحديد موعد عرض فيلم Chiikawa the Movie في دور السينما الأمريكية",
@@ -4977,7 +6091,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/latest/2026/12/15/chiikawa-the-movie-the-secret-of-the-mermaid-island-north-america-april-2027",
       "image_url": "https://a.storyblok.com/f/178900/960x519/e851c5bec3/chiikawa-north-america.jpg",
-      "published_at": "2026-12-15T18:28:00+00:00"
+      "published_at": "2026-12-15T18:28:00+00:00",
+      "image_w": 960,
+      "image_h": 519
     },
     {
       "headline": "أنمي Heavily Armed High School Girls يحدد موعد عرضه في أبريل 2027",
@@ -4987,13 +6103,16 @@
       "category": "أنمي",
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/heavily-armed-high-school-girls-reveals-main-trailer-visual-cast-and-april-2027-premiere/",
-      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213020-e1kHimTTBtfH.jpg",
+      "image_url": "https://static.animecorner.me/2026/12/1797358984-b815ee1804744ed69c230480a1d02a3d-1024x576.png",
       "published_at": "2026-12-15T18:27:40+00:00",
       "work": {
         "malId": "64354",
         "type": "anime",
         "title": "Juuheisou-gata Joshikousei"
-      }
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
     },
     {
       "headline": "تحديد موعد العرض الأمريكي لفيلم Chiikawa the Movie في أبريل 2027",
@@ -5004,7 +6123,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/chiikawa-the-movie-the-secret-of-the-mermaid-island-gets-north-american-release-in-april-2027/",
       "image_url": "https://static.animecorner.me/2026/12/1797356776-75716a3535f7a61496e68d9d3756df77.png",
-      "published_at": "2026-12-15T17:53:56+00:00"
+      "published_at": "2026-12-15T17:53:56+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "كرانشي رول تكشف عن قائمة عروض شتاء 2027 بأكثر من 50 عملاً",
@@ -5015,7 +6136,9 @@
       "source_name": "Anime Corner",
       "source_url": "https://animecorner.me/crunchyroll-announces-winter-2027-anime-lineup-featuring-over-50-new-and-returning-titles/",
       "image_url": "https://static.animecorner.me/2026/12/1797355944-290f6c14af1c232cf17cd5811a76a70d-1024x576.png",
-      "published_at": "2026-12-15T17:33:13+00:00"
+      "published_at": "2026-12-15T17:33:13+00:00",
+      "image_w": 1024,
+      "image_h": 576
     },
     {
       "headline": "كرانشي رول تعلن عن قائمة أنميات موسم شتاء 2027",
@@ -5026,7 +6149,9 @@
       "source_name": "Crunchyroll News",
       "source_url": "https://crunchyroll.com/news/seasonal-lineup/2026/12/15/winter-2027-anime-crunchyroll",
       "image_url": "https://a.storyblok.com/f/178900/1600x900/9ee0b8a6c2/crunchyroll-winter-2027-lineup-en.png",
-      "published_at": "2026-12-15T17:00:00+00:00"
+      "published_at": "2026-12-15T17:00:00+00:00",
+      "image_w": 1600,
+      "image_h": 900
     }
   ]
 }
