@@ -1,0 +1,1 @@
+import{l as n}from"./index.source-PxIxQInP.js";function l(e){const o=new Map(n(e).map(r=>[String(r.malId||r.mal_id||""),r]));return n("favorites").filter(r=>r.type===e&&r.originalId).map(r=>{const a=String(r.originalId).replace(/^mal_/,""),t=o.get(a)||{};return{...t,...r,status:t.status,type:r.kind||t.type,workId:a,malId:a}})}export{l as f};

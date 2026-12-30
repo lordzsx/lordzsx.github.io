@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.82.1',
+    date: '2026-12-30',
+    summary: { ar: 'نافذة تنزيل التطبيق لتطبيق My Zord وحده', en: 'The app download window is for My Zord only' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أُزيل Zord Web من نافذة تنزيل التطبيق'], en: ['Zord Web is gone from the app download window'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.82.0',
     date: '2026-12-30',
     summary: { ar: 'فلترة جديدة بالكامل في كل أقسام الموقع', en: 'Filtering rebuilt across the whole site' },

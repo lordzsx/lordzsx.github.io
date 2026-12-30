@@ -1,11 +1,10 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { BadgeCheck, Check, Copy, Download, ExternalLink, Link2, MonitorSmartphone, ShieldCheck, Smartphone } from 'lucide-react';
+import { BadgeCheck, Check, Copy, Download, ExternalLink, MonitorSmartphone, ShieldCheck, Smartphone } from 'lucide-react';
 import BottomSheet from '@/components/ui/BottomSheet';
 import { Choice, softButton } from '@/components/settings/ui';
 import { copyText } from '@/lib/clipboard';
 import { useLang } from '@/lib/i18n';
-import { APK_URL, SITE_URL, canInstall, installNow, isInstalled, platformOf, subscribeInstall } from '@/lib/installApp';
-import { SELF_APK_SIZE, ZORD_APPS, sizeLabel } from '@/lib/zordApps';
+import { APK_URL, SELF_APK_SIZE, SITE_URL, canInstall, installNow, isInstalled, platformOf, sizeLabel, subscribeInstall } from '@/lib/installApp';
 
 const STEPS = {
   android: {
@@ -23,13 +22,6 @@ const STEPS = {
 };
 
 const main = 'flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 text-[14px] font-black text-primary-foreground transition-transform active:scale-[0.98]';
-const chip = 'shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[10.5px] font-bold tabular-nums text-foreground/80';
-
-/** Show the mirror when the official host cannot be reached. */
-function swapToMirror(event) {
-  const img = event.currentTarget;
-  if (img.dataset.mirror) { img.src = img.dataset.mirror; img.dataset.mirror = ''; }
-}
 
 function Trust({ icon: Icon, label }) {
   return (
@@ -37,44 +29,6 @@ function Trust({ icon: Icon, label }) {
       <Icon size={15} className="text-primary" aria-hidden />
       <span className="text-[10.5px] font-bold leading-tight text-muted-foreground">{label}</span>
     </li>
-  );
-}
-
-function AppCard({ app, en, copied, started, onCopy, onStart }) {
-  const name = app.name[en ? 'en' : 'ar'];
-  const meta = [app.version, sizeLabel(app.size, en), `${en ? 'Android' : 'أندرويد'} ${app.android}`].join(' · ');
-  return (
-    <article className="rounded-2xl border border-border/60 bg-white/[0.03] p-3.5">
-      <div className="flex items-start gap-3">
-        <img loading="lazy" src={app.logo} data-mirror={app.logoMirror} onError={swapToMirror} alt=""
-          loading="lazy" decoding="async" width={48} height={48}
-          className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/10" />
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2">
-            <p className="truncate text-[14px] font-black text-foreground">{name}</p>
-            <span className={chip}>{app.version}</span>
-          </div>
-          <p className="mt-1 text-[12px] leading-relaxed text-muted-foreground">{app.note[en ? 'en' : 'ar']}</p>
-          <p className="mt-1.5 text-[11px] font-semibold text-muted-foreground/75">{meta}</p>
-        </div>
-      </div>
-
-      <div className="mt-3 flex gap-2">
-        <a href={app.apk} download onClick={() => onStart(app.id)} className={`${main} min-h-10 flex-1 text-[12.5px]`}>
-          <Download size={15} />
-          {started ? (en ? 'Download started' : 'بدأ التنزيل') : (en ? `Download ${name}` : `تحميل ${name}`)}
-        </a>
-        <a href={app.site} target="_blank" rel="noreferrer" aria-label={en ? `${name} site` : `موقع ${name}`}
-          className={`${softButton} px-3`}><ExternalLink size={15} /></a>
-        <button type="button" onClick={() => onCopy(app)} aria-label={en ? `Copy ${name} link` : `نسخ رابط ${name}`}
-          className={`${softButton} px-3`}>{copied ? <Check size={15} /> : <Link2 size={15} />}</button>
-      </div>
-
-      <a href={app.apkMirror} download rel="noreferrer"
-        className="mt-2.5 inline-flex items-center gap-1 text-[11.5px] font-semibold text-primary/90 hover:text-primary">
-        {en ? 'Direct link (mirror)' : 'رابط بديل يعمل دائمًا'} <ExternalLink size={11} aria-hidden />
-      </a>
-    </article>
   );
 }
 
@@ -195,25 +149,6 @@ export default function InstallSheet({ open, onClose }) {
             {copied === 'site' ? <Check size={15} /> : <Copy size={15} />}
           </button>
         </div>
-
-        <section className="mt-6 border-t border-border/60 pt-5">
-          <div className="mb-3 flex items-baseline justify-between gap-3">
-            <h3 className="text-[13px] font-black text-foreground">{en ? 'More Zord apps' : 'تطبيقات Zord'}</h3>
-            <span className="text-[11px] text-muted-foreground">{en ? 'Android · APK' : 'أندرويد · APK'}</span>
-          </div>
-          <div className="space-y-3">
-            {ZORD_APPS.map((app) => (
-              <AppCard key={app.id} app={app} en={en} started={started === app.id}
-                copied={copied === app.id} onStart={setStarted} onCopy={(a) => copy(a.apk, a.id)} />
-            ))}
-          </div>
-          <p className="mt-4 flex items-start gap-2 text-[11.5px] leading-relaxed text-muted-foreground">
-            <ShieldCheck size={14} className="mt-0.5 shrink-0 text-primary" aria-hidden />
-            {en
-              ? 'Install only from these official links. Android may ask you to allow installs from your browser.'
-              : 'ثبّت من هذه الروابط الرسمية فقط. قد يطلب أندرويد السماح بالتثبيت من متصفحك.'}
-          </p>
-        </section>
 
         <span className="sr-only" aria-live="polite">
           {copied ? (en ? 'Link copied' : 'تم نسخ الرابط') : ''}
