@@ -115,11 +115,19 @@ export async function newsImage(article) {
 /** Branded picture for an announcement sent without one. */
 export const announcementImage = (kind, site = SITE) => `${site}/brand/whatsapp-${ANNOUNCEMENTS[kind] ? kind : 'news'}.jpg`;
 
-/** Caption for one Zord News article. */
+/** Short id of an article, used in its address: /news/<key>. */
+export function articleKey(a) {
+  let h = 5381;
+  const str = String(a?.source_url || a?.headline || '');
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+
+/** Caption for one Zord News article. Its link opens the article itself. */
 export function buildNewsPost(article = {}, site = SITE) {
-  const { work, trailer } = article;
+  const { trailer } = article;
   const { icon } = newsTopic(article.headline_en, article.category);
-  const page = work?.malId ? `${site}/discover/${work.type}/${work.malId}` : article.source_url;
+  const page = article.source_url ? `${site}/news/${articleKey(article)}` : '';
   return join([
     `${icon} *${shorten(article.headline_en, 120)}*`,
     newsLine(article),

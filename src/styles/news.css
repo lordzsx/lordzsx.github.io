@@ -1,0 +1,55 @@
+/* ── News ──────────────────────────────────────────────────────────────────
+   The picture is never cut and nothing is printed over it. A wide photo sits
+   on top of its story; a poster stands beside it at full height. Whatever space
+   is left around a picture is filled by its own blurred colours.            */
+.news-pic { position: relative; display: block; overflow: hidden; background: hsl(var(--muted)); }
+.news-pic > .news-pic-fill { position: absolute; inset: -10%; width: 120%; height: 120%; max-width: none; object-fit: cover; filter: blur(20px) brightness(.5) saturate(1.2); }
+.news-pic > .news-pic-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+
+.news-card { display: flex; flex-direction: column; height: 100%; }
+.news-card .news-pic { aspect-ratio: 16 / 9; }
+.news-card[data-tall] { flex-direction: row; }
+.news-card[data-tall] .news-pic { flex: 0 0 38%; aspect-ratio: auto; min-height: 188px; }
+.news-text { display: flex; min-width: 0; flex: 1; flex-direction: column; padding: 12px 14px 13px; }
+@media (hover: hover) { .news-card:hover { border-color: rgb(var(--neon-rgb) / .55); } }
+.news-card:active { transform: scale(.992); }
+.news-card:has(a:focus-visible) { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+
+/* The headline's link covers the card; buttons sit above that link. */
+.news-link { outline: none; }
+.news-link::after { content: ''; position: absolute; inset: 0; z-index: 1; }
+.news-act {
+  position: relative; z-index: 2; display: inline-flex; min-height: 36px; align-items: center; gap: 6px;
+  border: 1px solid hsl(var(--border)); border-radius: 999px; padding-inline: 13px;
+  color: hsl(var(--foreground) / .85); font-size: 12.5px; font-weight: 700;
+}
+.news-act:active { transform: scale(.96); }
+.news-act[data-main] { border-color: transparent; background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
+
+/* Section colour as a short bar beside the subject, like a page marker. */
+.news-topic { display: inline-flex; align-items: center; gap: 7px; font-size: 12.5px; font-weight: 800; color: hsl(var(--foreground) / .85); }
+.news-topic::before { content: ''; width: 4px; height: 13px; border-radius: 2px; background: var(--topic, rgb(var(--neon-rgb))); transform: skewX(-14deg); }
+
+/* The lead story, with the torn edge of the logo under its picture. */
+.news-lead { display: grid; }
+.news-lead .news-pic { aspect-ratio: clamp(.82, var(--ratio, 1.78), 2.2); max-height: 68vh; width: 100%; }
+.news-seam { position: relative; display: block; height: 14px; color: hsl(var(--card)); }
+.news-seam > svg { position: absolute; inset: -9px 0 0; width: 100%; height: 22px; overflow: visible; }
+@media (min-width: 1024px) {
+  .news-lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .news-lead .news-pic { height: 100%; min-height: 380px; aspect-ratio: auto; }
+  .news-lead .news-seam { display: none; }
+}
+
+/* One line of news: digest, related stories. */
+.news-row { position: relative; display: flex; align-items: center; gap: 13px; padding-block: 11px; }
+.news-row .news-pic { flex: 0 0 116px; aspect-ratio: 16 / 9; border-radius: 6px; }
+
+.news-hero { display: block; width: 100%; aspect-ratio: var(--ratio, 1.78); max-height: 76vh; border-radius: calc(var(--vol-r) + 4px); }
+.news-hero.news-pic { cursor: zoom-in; }
+
+.news-viewer { position: fixed; inset: 0; z-index: 200; overflow: auto; overscroll-behavior: contain; background: #000; }
+.news-viewer > img { display: block; width: 100%; height: 100%; object-fit: contain; cursor: zoom-in; }
+.news-viewer[data-zoom] > img { width: 220%; height: auto; max-width: none; cursor: zoom-out; }
+
+@media (prefers-reduced-motion: reduce) { .news-card:active, .news-act:active { transform: none; } }

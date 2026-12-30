@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { announcementImage, buildAnnouncementPost, buildChapterPost, buildEpisodePost, buildNewsPost, isEnglish, newsCardName, newsImage, newsKey, newsPriority, newsTopic, toDiscord, toTelegram } from './whatsappFormat.js';
+import { announcementImage, articleKey, buildAnnouncementPost, buildChapterPost, buildEpisodePost, buildNewsPost, isEnglish, newsCardName, newsImage, newsKey, newsPriority, newsTopic, toDiscord, toTelegram } from './whatsappFormat.js';
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -14,7 +14,7 @@ test('edge function copies match the app file', () => {
 
 const frieren = {
   headline_en: 'Anime adaptation announced: *Frieren*', summary_en: 'Frieren is officially getting an anime. Expected: 2027/4. Studio: Madhouse.', category: 'أنمي', source_name: 'AniList',
-  trailer: { id: 'abc', site: 'youtube' }, work: { malId: '1', type: 'anime', title: 'Frieren' },
+  source_url: 'https://anilist.co/anime/1', trailer: { id: 'abc', site: 'youtube' }, work: { malId: '1', type: 'anime', title: 'Frieren' },
 };
 
 test('a news post is a headline, one line and its links', () => {
@@ -22,7 +22,7 @@ test('a news post is a headline, one line and its links', () => {
     '🚨 *Anime adaptation announced: Frieren*', '',
     'Coming April 2027, made by Madhouse.', '',
     '▶️ https://youtu.be/abc',
-    '🔗 https://lordzsx.github.io/discover/anime/1',
+    `🔗 https://lordzsx.github.io/news/${articleKey(frieren)}`,
   ].join('\n'));
 });
 
@@ -30,7 +30,7 @@ test('missing parts leave no empty lines, and long text is cut', () => {
   const post = buildNewsPost({ headline_en: 'News', summary_en: 'word '.repeat(300), category: 'مانغا' });
   assert.ok(!/\n{3,}|undefined|null/.test(post));
   assert.ok(post.length < 220);
-  assert.match(buildNewsPost({ headline_en: 'News', source_url: 'https://x.y/1' }), /🔗 https:\/\/x\.y\/1$/);
+  assert.match(buildNewsPost({ headline_en: 'News', source_url: 'https://x.y/1' }), /🔗 https:\/\/lordzsx\.github\.io\/news\/\w+$/);
 });
 
 test('only English articles reach the channels', () => {
@@ -80,7 +80,7 @@ test('Telegram gets HTML and buttons, Discord an embed', () => {
   assert.deepEqual(tg.buttons.inline_keyboard[0].map((b) => b.text), ['Watch the trailer', 'Open in My Zord']);
   const embed = toDiscord(post);
   assert.equal(embed.title, '🚨 A <b> & C Announced');
-  assert.equal(embed.url, 'https://lordzsx.github.io/discover/anime/1');
+  assert.equal(embed.url, `https://lordzsx.github.io/news/${articleKey(frieren)}`);
   assert.match(embed.description, /\[Watch the trailer\]\(https:\/\/youtu\.be\/abc\)$/);
   assert.match(toDiscord('📅 *X*\n\n*Jan 6*  Sekiro').description, /^\*\*Jan 6\*\* {2}Sekiro$/);
 });

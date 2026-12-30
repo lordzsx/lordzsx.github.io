@@ -1,7 +1,7 @@
 import { Toaster } from "@/components/ui/toaster"
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClientInstance } from '@/lib/query-client'
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { Navigate, Route, Routes, matchPath, useLocation, useNavigate, useParams } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
@@ -57,7 +57,7 @@ import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
-  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
+  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam,
 } = pages;
 const GuestPage = lazy(() => import('./components/GuestPage'));
@@ -218,6 +218,10 @@ const AuthenticatedApp = () => {
       // engines can read them. Everything else goes to the login page.
       const page = seoFor(pathname);
       if (page) return <Suspense fallback={<Spinner />}><GuestPage page={page} /></Suspense>;
+      // A news link from an alert or a channel opens the article itself.
+      if (matchPath('/news/:key', pathname)) {
+        return <Suspense fallback={<Spinner />}><Routes><Route path="/news/:key" element={<NewsArticle />} /></Routes></Suspense>;
+      }
       navigateToLogin();
       return null;
     }
@@ -262,6 +266,7 @@ const AuthenticatedApp = () => {
           <Route path="/news" element={<News />} />
           <Route path="/news/:key" element={<NewsArticle />} />
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
+          <Route path="/week" element={<WeeklyDigest />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/translate" element={<TranslateTeam />} />
@@ -354,10 +359,6 @@ function App() {
 
   // ── FCM: listen for foreground messages ──────────
   useEffect(() => {
-    // Request notification permission silently
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission().catch(() => {});
-    }
     // Foreground message handler
     // Firebase messaging loads in the background, off the startup path.
     let unsubscribe;
@@ -401,7 +402,7 @@ function App() {
       updateLibraryOnce().catch(() => {}).finally(() => {
         // Reminders and the weekly digest read the freshly refreshed library.
         try { scheduleAiringReminders(); } catch { /* ignore */ }
-        try { maybeShowWeeklyDigest(); } catch { /* ignore */ }
+        maybeShowWeeklyDigest();
       });
       setTimeout(() => { runFranchiseBackfill().catch(() => {}); }, 6000);
       checkNewsForLibrary();

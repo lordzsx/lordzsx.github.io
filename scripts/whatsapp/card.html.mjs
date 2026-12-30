@@ -90,6 +90,16 @@ export function featureHtml({ title, label, line, source, image, logo, tone: nam
       svg.innerHTML = '<polygon fill="#070405" points="${TEAR} 1080,' + height + ' 0,' + height + '"/>' + ${JSON.stringify(seam(name))};`);
 }
 
+/** The whole picture in the wide shape phones show under an alert, its own colours filling the sides. */
+export function wideHtml({ image }) {
+  return `<!doctype html><meta charset="utf-8"><style>
+  * { margin: 0; }
+  body { width: 1200px; height: 600px; position: relative; overflow: hidden; background: #000; }
+  .fill { position: absolute; inset: -60px; background: url("${image}") center / cover; filter: blur(34px) brightness(.55) saturate(1.2); }
+  img { position: relative; display: block; width: 100%; height: 100%; object-fit: contain; }
+</style><body><div class="fill"></div><img src="${image}"><script>window.ready = document.images[0].decode();</script></body>`;
+}
+
 /** Up to nine posters, edge to edge, each with its date, time, rank or score. */
 export function gridHtml({ title, line, cells, logo, tone: name = 'ember' }) {
   const [columns, rows] = cells.length >= 9 ? [3, 3] : cells.length >= 6 ? [3, 2] : cells.length >= 4 ? [2, 2] : [3, 1];

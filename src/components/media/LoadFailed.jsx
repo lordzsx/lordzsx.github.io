@@ -4,7 +4,7 @@ import { useLang } from '@/lib/i18n';
 import { useOnline } from '@/lib/online';
 
 /** A whole page that could not load: says why, tries again by itself, offers the way back. */
-export default function LoadFailed({ id, message, onRetry, onBack, backLabel, pending = false }) {
+export default function LoadFailed({ id, message, onRetry, onBack = null, backLabel = '', pending = false }) {
   const { t, dir } = useLang();
   const online = useOnline();
   const Icon = online ? CloudOff : WifiOff;

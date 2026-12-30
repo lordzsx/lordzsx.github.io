@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bell, Trash2, CheckCheck, Settings2, Inbox, Sparkles, BookOpen, Tv, ChevronLeft } from 'lucide-react';
+import { Bell, Trash2, CheckCheck, Settings2, Inbox, Sparkles, BookOpen, Tv, ChevronLeft, Newspaper, CalendarDays } from 'lucide-react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { getNotifications, markAllRead, markNotificationRead, deleteNotification, clearAllNotifications } from '../lib/storage';
 import { isBlockedNotification } from '../lib/contentFilter';
@@ -209,12 +209,20 @@ export default function NotificationsBell() {
   );
 }
 
+const KINDS = {
+  anime: { Icon: Tv, accent: '#60A5FA' },
+  manga: { Icon: BookOpen, accent: '#F59E0B' },
+  news: { Icon: Newspaper, accent: '#22C55E' },
+  digest: { Icon: CalendarDays, accent: '#A78BFA' },
+};
+
 function NotifCard({ n, onGo, onRemove, t, lang }) {
-  const isAnime = n.type === 'anime';
-  const isManga = n.type === 'manga';
-  const kind = isAnime ? t('notif.kind.anime') : isManga ? t('notif.kind.manga') : '';
-  const Icon = isAnime ? Tv : isManga ? BookOpen : Bell;
-  const accent = isAnime ? '#60A5FA' : isManga ? '#F59E0B' : '#DC143C';
+  const known = KINDS[n.type];
+  const kind = known ? t(`notif.kind.${n.type}`) : '';
+  const Icon = known?.Icon || Bell;
+  const accent = known?.accent || '#DC143C';
+  // News has its own picture, shown whole and large under its text.
+  const isNews = n.type === 'news';
   return (
     <div
       onClick={() => onGo(n)}
@@ -233,10 +241,10 @@ function NotifCard({ n, onGo, onRemove, t, lang }) {
             <span>• {timeAgo(n.createdAt, t, lang)}</span>
             {!n.read && <span className="ms-auto h-1.5 w-1.5 rounded-full" style={{ background: accent }} aria-label={t('notif.unread')} />}
           </div>
-          {n.title && <p className="line-clamp-1 text-[12px] font-black leading-snug text-white/90" dir="auto">{n.title}</p>}
+          {n.title && <p className={`${isNews || n.type === 'digest' ? 'line-clamp-2' : 'line-clamp-1'} text-[12px] font-black leading-snug text-white/90`} dir="auto">{n.title}</p>}
           <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-white/45">{n.message}</p>
         </div>
-        {n.imageUrl && (
+        {n.imageUrl && !isNews && (
           <img decoding="async" src={n.imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-white/10 object-cover" loading="lazy" />
         )}
         <button
@@ -247,6 +255,10 @@ function NotifCard({ n, onGo, onRemove, t, lang }) {
           <Trash2 size={13} />
         </button>
       </div>
+      {isNews && n.imageUrl && (
+        <img decoding="async" src={n.imageUrl} alt="" loading="lazy" referrerPolicy="no-referrer" onError={(e) => { e.currentTarget.hidden = true; }}
+          className="mt-2 h-40 w-full rounded-xl bg-black/50 object-contain" />
+      )}
     </div>
   );
 }

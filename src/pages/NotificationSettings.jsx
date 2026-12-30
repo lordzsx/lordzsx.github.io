@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
-import { AlarmClock, AlertTriangle, Bell, CalendarDays, Check, ChevronDown, Moon, Smartphone, Trash2 } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { AlarmClock, AlertTriangle, Bell, CalendarDays, Check, ChevronDown, ListChecks, Moon, Smartphone, Trash2 } from 'lucide-react';
 import PageHead from '@/components/PageHead';
-import { Choice, Group, Row, Toggle, softButton } from '@/components/settings/ui';
+import { NewsAlertChoices } from '@/components/news/NewsAlertsSheet';
+import { saveNewsChoices } from '@/lib/newsNotifier';
+import { Choice, Group, LinkRow, Row, Toggle, softButton } from '@/components/settings/ui';
 import {
   getConfig, saveConfig,
   requestPushPermission, getPushPermission,
@@ -22,6 +25,7 @@ function leadTimeLabel(n, lang) {
 
 export default function NotificationSettings() {
   const { t, dir, lang } = useLang();
+  const navigate = useNavigate();
   const [cfg, setCfg] = useState(() => getConfig());
   const [epsAlerts, setEpsAlerts] = useState(() => isEpisodesAlertsOn());
   const [pushPerm, setPushPerm] = useState(() => getPushPermission());
@@ -33,6 +37,7 @@ export default function NotificationSettings() {
   const setPref = (patch) => {
     setPrefs(prev => ({ ...prev, ...patch }));
     saveNotifPrefs(patch);
+    if ('quietOn' in patch || 'quietStart' in patch || 'quietEnd' in patch) saveNewsChoices();
     if ('reminders' in patch || 'leadMinutes' in patch) {
       if (patch.reminders === false) cancelAiringReminders();
       else scheduleAiringReminders();
@@ -96,6 +101,8 @@ export default function NotificationSettings() {
         </Row>
       </Group>
 
+      <Group title={t('newsAlerts.title')} note={t('newsAlerts.note')}><NewsAlertChoices /></Group>
+
       <Group title={t('notifSettings.reminders.title')} note={t('notifSettings.reminders.note')}>
         <Row icon={AlarmClock} label={t('notifSettings.reminders.toggle')}>
           <Toggle value={prefs.reminders} onChange={(v) => setPref({ reminders: v })} />
@@ -112,6 +119,7 @@ export default function NotificationSettings() {
         <Row icon={CalendarDays} label={t('notifSettings.digest.toggle')}>
           <Toggle value={prefs.weeklyDigest} onChange={(v) => setPref({ weeklyDigest: v })} />
         </Row>
+        <LinkRow icon={ListChecks} label={t('week.open')} data-route="/week" onClick={() => navigate('/week')} />
       </Group>
 
       <Group title={t('notifSettings.quiet.title')} note={t('notifSettings.quiet.note')}>

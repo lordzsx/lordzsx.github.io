@@ -25,6 +25,7 @@ const MATCHERS = [
   [/^\/search$/, 'Search'],
   [/^\/news$/, 'News'],
   [/^\/news\/[^/]+$/, 'NewsArticle'],
+  [/^\/week$/, 'WeeklyDigest'],
   [/^\/library$/, 'Library'],
   [/^\/notifications$/, 'NotificationSettings'],
   [/^\/translate$/, 'TranslateTeam'],
@@ -43,7 +44,7 @@ export function pageKeyFor(path) {
 export const IDLE_ORDER = [
   'LatestReleases', 'Library', 'Schedule', 'Seasons', 'AnimeDetail', 'Settings',
   'Discover', 'Search', 'News', 'AccountHub', 'NotificationSettings', 'History',
-  'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'ExternalWorkDetail',
+  'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'WeeklyDigest', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
   'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam',
 ];

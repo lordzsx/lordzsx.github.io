@@ -2,6 +2,7 @@ import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { seoFiles } from './seo-pages.mjs'
+import { newsAlertsScript } from './news-alerts-script.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -20,6 +21,8 @@ for (const [name, content] of Object.entries(seoFiles(await readFile(distIndex, 
   await writeFile(path.join(root, name), content)
 }
 await copyFile(path.join(root, 'firebase-messaging-sw.js'), path.join(dist, 'firebase-messaging-sw.js'))
+await writeFile(path.join(root, 'news-alerts.js'), await newsAlertsScript(root))
+await copyFile(path.join(root, 'news-alerts.js'), path.join(dist, 'news-alerts.js'))
 await copyFile(path.join(root, 'sw.js'), path.join(dist, 'sw.js'))
 await copyFile(path.join(root, 'manifest.json'), path.join(dist, 'manifest.json'))
 for (const file of [

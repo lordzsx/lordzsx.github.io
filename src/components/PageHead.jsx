@@ -2,7 +2,7 @@
  * The top of every main page: a large title, one quiet line under it, its
  * actions at the far end, then whatever controls the page needs.
  */
-export default function PageHead({ title, note, side = null, children, className = '' }) {
+export default function PageHead({ title, note = null, side = null, children = null, className = '' }) {
   return (
     <header className={`page-head ${className}`}>
       <div className="page-head-row">

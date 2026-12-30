@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
 import '@/styles/cards.css'
+import '@/styles/news.css'
 import '@/styles/motion.css'
 import '@/styles/type.css'
 

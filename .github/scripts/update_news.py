@@ -34,11 +34,13 @@ from __future__ import annotations
 
 import argparse
 import html as html_lib
+import io
 import json
 import os
 import re
 import sys
 import time
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any
@@ -730,6 +732,7 @@ def merge_with_history(
                 **({"official_url": article["official_url"]} if article.get("official_url") else {}),
                 **({"trailer": article["trailer"]} if isinstance(article.get("trailer"), dict) else {}),
                 **({"work": article["work"]} if isinstance(article.get("work"), dict) else {}),
+                **{k: article[k] for k in ("image_w", "image_h", "checked") if article.get(k)},
             }
         )
 
@@ -766,27 +769,55 @@ def norm_title(t: str) -> str:
     return re.sub(r"[^a-z0-9]+", " ", str(t or "").lower()).strip()
 
 
+SEASON_WORDS = re.compile(
+    r"\b(?:the animation|season|part|cour|final|movie|film|tv|anime|manga|\d+(?:st|nd|rd|th)|ii|iii|iv)\b|\b\d{1,2}$"
+)
+
+
+def main_title(title: str) -> str:
+    """The name before its subtitle: "Frieren: Beyond Journey's End" -> "frieren"."""
+    return norm_title(re.split(r":| - | – ", str(title or ""), maxsplit=1)[0])
+
+
+def title_score(wanted: str, name: str) -> int:
+    """How surely two titles name the same work: 3 exact, 2 another season, 1 without the subtitle, 0 no.
+
+    A title merely contained in another is not a match: "Lover" is not "Beachside Lover".
+    """
+    want, have = norm_title(wanted), norm_title(name)
+    if not want or not have:
+        return 0
+    if want == have:
+        return 3
+    bare = [" ".join(SEASON_WORDS.sub(" ", t).split()) for t in (want, have)]
+    if bare[0] and bare[0] == bare[1]:
+        return 2
+    if len(want) > 3 and want == main_title(name) or len(have) > 3 and have == main_title(wanted):
+        return 1
+    return 0
+
+
 def resolve_work(title: str, kind: str) -> dict[str, Any] | None:
     """Find the work on AniList; accept it only when the names really match."""
     if len(title) < 3:
         return None
-    types = ["ANIME", "MANGA"] if kind not in ("anime", "manga") else [kind.upper()]
-    best = None
+    types = ["MANGA", "ANIME"] if kind == "manga" else ["ANIME", "MANGA"]
+    best, best_score = None, 0
     for t in types:
         data = anilist(
-            """query($q:String,$t:MediaType){ Page(perPage:5){ media(search:$q,type:$t,isAdult:false){
-              idMal type title{romaji english} synonyms coverImage{extraLarge} bannerImage } } }""",
+            """query($q:String,$t:MediaType){ Page(perPage:8){ media(search:$q,type:$t,isAdult:false){
+              idMal type title{romaji english} synonyms coverImage{extraLarge} trailer{id site thumbnail} } } }""",
             {"q": title, "t": t},
         )
-        want = norm_title(title)
-        for m in (data or {}).get("Page", {}).get("media", []) or []:
+        for m in ((data or {}).get("Page") or {}).get("media") or []:
             if not m.get("idMal"):
                 continue
             names = [m["title"].get("romaji"), m["title"].get("english"), *(m.get("synonyms") or [])]
-            if any(norm_title(n) and (norm_title(n) == want or want in norm_title(n) or norm_title(n) in want) for n in names):
-                best = m
-                break
-        if best:
+            score = max((title_score(title, n) for n in names if n), default=0)
+            if score > best_score:
+                best, best_score = m, score
+        # The other type only when this one has no work of that name.
+        if best_score >= 2:
             break
     if not best:
         return None
@@ -797,6 +828,51 @@ def resolve_work(title: str, kind: str) -> dict[str, Any] | None:
         "cover": (best.get("coverImage") or {}).get("extraLarge") or "",
         "trailer": best.get("trailer") or {},
     }
+
+
+COMMON_WORDS = {"anime", "manga", "movie", "season", "series", "story", "world", "with", "that", "this", "from", "into"}
+
+
+def mentions(article: dict[str, Any], names: list[str]) -> bool:
+    """True when the article's own words name the work: a whole name, or two of its telling words."""
+    text = f" {norm_title(' '.join(str(article.get(k) or '') for k in ('headline_en', 'summary_en', 'headline', 'summary', 'source_url')))} "
+    keys = {norm_title(n) for n in names} | {main_title(n) for n in names}
+    if any(len(k) > 2 and f" {k} " in text for k in keys):
+        return True
+    words = set(text.split())
+    return any(len({w for w in norm_title(n).split() if len(w) > 3 and w not in COMMON_WORDS} & words) >= 2 for n in names)
+
+
+def recheck_works(articles: list[dict[str, Any]], batches: int = 8) -> None:
+    """Remove links to a wrong work that an earlier, looser match had accepted."""
+    for kind in ("anime", "manga"):
+        waiting = [
+            a for a in articles
+            if not a.get("checked") and isinstance(a.get("work"), dict) and a["work"].get("type") == kind
+            and a.get("source_name") != "AniList" and str(a["work"].get("malId") or "").isdigit()
+        ]
+        ids = sorted({int(a["work"]["malId"]) for a in waiting})
+        for start in range(0, min(len(ids), batches * 50), 50):
+            batch = ids[start:start + 50]
+            data = anilist(
+                """query($ids:[Int],$t:MediaType){ Page(perPage:50){ media(idMal_in:$ids,type:$t){
+                  idMal title{romaji english} synonyms coverImage{extraLarge} } } }""",
+                {"ids": batch, "t": kind.upper()},
+            )
+            media = ((data or {}).get("Page") or {}).get("media") or []
+            known = {
+                str(m["idMal"]): [n for n in (m["title"].get("romaji"), m["title"].get("english"), *(m.get("synonyms") or [])) if n]
+                for m in media
+            }
+            for a in waiting:
+                names = known.get(str(a["work"]["malId"])) if isinstance(a.get("work"), dict) else None
+                if not names:
+                    continue
+                if mentions(a, names):
+                    a["checked"] = True
+                else:
+                    log(f"[fix] not about {a['work'].get('title')!r}: {a.get('headline_en')!r}")
+                    del a["work"]
 
 
 def page_image(url: str) -> str:
@@ -814,25 +890,83 @@ def page_image(url: str) -> str:
     return ""
 
 
+def is_cover(url: str) -> bool:
+    return "anilistcdn/media/" in str(url or "")
+
+
+def larger_versions(url: str) -> list[str]:
+    """Addresses that may hold the same picture uncropped or sharper, best first."""
+    out = []
+    if "animenewsnetwork.com/thumbnails/" in url:
+        out.append(re.sub(r"/thumbnails/[^/]+/", "/images/", url))
+        out.append(re.sub(r"/thumbnails/[^/]+/", "/thumbnails/max1200x1200/", url))
+    match = re.search(r"/vi/([\w-]{11})/(?:hq|mq|sd)?default\.jpg", url)
+    if match:
+        out.append(f"https://i.ytimg.com/vi/{match.group(1)}/maxresdefault.jpg")
+    return out
+
+
+def picture_size(url: str) -> tuple[int, int] | None:
+    """Width and height of a picture, or None when it does not load."""
+    try:
+        from PIL import Image  # type: ignore
+
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+        if r.ok:
+            with Image.open(io.BytesIO(r.content)) as image:
+                return image.size
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def measure(article: dict[str, Any]) -> None:
+    """Prefer the whole picture over a cropped thumbnail, and store its shape."""
+    url = str(article.get("image_url") or "")
+    for candidate in [*larger_versions(url), url]:
+        size = picture_size(candidate)
+        if size and min(size) >= 120:
+            article["image_url"] = candidate
+            article["image_w"], article["image_h"] = size
+            return
+
+
+def measure_all(articles: list[dict[str, Any]], limit: int = 400) -> None:
+    """Store the shape of every picture, so pages hold its place before it loads."""
+    waiting = [a for a in articles if a.get("image_url") and not a.get("image_w")][:limit]
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(measure, waiting))
+    if waiting:
+        log(f"[ok] measured {sum(1 for a in waiting if a.get('image_w'))} of {len(waiting)} picture(s)")
+
+
 def enrich(articles: list[dict[str, Any]], budget: int = 60) -> list[dict[str, Any]]:
     """Attach the in-app work link and guarantee a picture; drop articles without one."""
     out = []
     for a in articles:
         hint = a.pop("_work_title", "")
         kind = a.pop("_work_type", "")
+        cover = ""
         if budget > 0 and a.get("category") in ("أنمي", "مانغا") and not isinstance(a.get("work"), dict) and hint:
             budget -= 1
-            w = resolve_work(hint, kind)
+            w = resolve_work(hint, "manga" if a["category"] == "مانغا" else kind)
             if w:
                 a["work"] = {k: w[k] for k in ("malId", "type", "title")}
+                a["checked"] = True
                 trailer = w.get("trailer") or {}
-                if trailer.get("site", "").lower() == "youtube" and trailer.get("id"):
+                if not a.get("trailer") and str(trailer.get("site") or "").lower() == "youtube" and trailer.get("id"):
                     a["trailer"] = {"id": trailer["id"], "site": "youtube", "thumbnail": trailer.get("thumbnail", "")}
-                if not a.get("image_url") and w.get("cover"):
-                    a["image_url"] = w["cover"]
-        if not a.get("image_url") and budget > 0:
+                cover = w.get("cover") or ""
+        # The article's own photo says more than the cover of the work it is about.
+        borrowed = a.get("source_name") != "AniList" and is_cover(a.get("image_url", ""))
+        if budget > 0 and (not a.get("image_url") or (borrowed and not a.get("image_w"))):
             budget -= 1
-            a["image_url"] = page_image(a.get("source_url", ""))
+            photo = page_image(a.get("source_url", ""))
+            if photo:
+                a["image_url"] = photo
+                a.pop("image_w", None)
+                a.pop("image_h", None)
+        a["image_url"] = a.get("image_url") or cover
         if a.get("image_url"):
             out.append(a)
         else:
@@ -950,7 +1084,11 @@ def main() -> int:
     announcements = [] if args.dry_run else build_announcements(set(blocked_urls))
     log(f"[info] {len(announcements)} new announcement(s) from AniList")
     # Older stored articles get their picture / work link filled in over time
-    existing_articles = enrich([dict(a) for a in existing_articles], budget=25) if not args.dry_run else existing_articles
+    if not args.dry_run:
+        existing_articles = [dict(a) for a in existing_articles]
+        recheck_works(existing_articles)
+        existing_articles = enrich(existing_articles, budget=120)
+        measure_all(existing_articles)
 
     raw_items: list[dict[str, str]] = []
     successful_sources = 0
@@ -1021,6 +1159,7 @@ def main() -> int:
         return 0
 
     new_articles = enrich(new_articles) + announcements
+    measure_all(new_articles)
     final_articles = merge_with_history(new_articles, existing_articles)
     write_data(final_articles, dry_run=args.dry_run)
 

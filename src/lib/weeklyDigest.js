@@ -1,71 +1,68 @@
 /**
- * weeklyDigest.js — "أسبوعك في My Zord 📅", once per week from Friday 18:00.
- *
- * The first time the app is open after Friday 18:00 (local time) each week, it
- * summarises the library: what you're watching/reading and which of your anime
- * air in the next 7 days. Shown as a device notification + an in-app entry.
+ * The weekly digest: chapters, episodes and news the reader missed. The /week
+ * page shows it any time; an alert announces it once a week, the first time the
+ * app is open after Friday 18:00 (local time).
  */
-
+import { supabase } from '@/api/base44Client';
 import { getSection, addNotification } from './storage';
-import { WATCHING_STATUSES } from './workState';
 import { showNotificationSW } from './notificationService';
 import { getNotifPrefs, isQuietNow } from './notifPrefs';
+import { getMarks } from './readMarks';
+import { readAllRows } from './pagedRows';
+import { loadNews, readNewsKeys } from './newsFeed';
+import { getLang } from './i18n';
+import { WEEK_MS, digestWeekStart, missedNews, missedReleases, upcomingEpisodes, weekAlert } from './weekSummary';
 
 const LAST_KEY = 'zord_digest_week';
-const DAYS_AR = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
 
-/** Start (ms) of the digest week that contains `date`: the latest Friday 18:00 at or before it. */
-export function digestWeekStart(date = new Date()) {
-  const d = new Date(date);
-  d.setHours(18, 0, 0, 0);
-  const back = (d.getDay() - 5 + 7) % 7; // days since Friday
-  d.setDate(d.getDate() - back);
-  if (d.getTime() > date.getTime()) d.setDate(d.getDate() - 7);
-  return d.getTime();
+async function weekReleases(now) {
+  const since = new Date(now - WEEK_MS).toISOString();
+  const rows = await readAllRows(async (from, to) => {
+    const { data, error } = await supabase.from('release_events').select('release_identifier')
+      .gt('detected_at', since).order('detected_at', { ascending: false }).order('release_identifier').range(from, to);
+    if (error) throw error;
+    return data;
+  });
+  return rows.map((row) => row.release_identifier);
 }
 
-function countAr(n, one, two, few, many) {
-  if (n === 1) return one;
-  if (n === 2) return two;
-  if (n >= 3 && n <= 10) return `${n} ${few}`;
-  return `${n} ${many}`;
+/** Everything the /week page lists. Throws when neither half could be loaded. */
+export async function loadWeek(now = Date.now()) {
+  const anime = getSection('anime');
+  const manga = getSection('manga');
+  const [releases, news] = await Promise.allSettled([weekReleases(now), loadNews()]);
+  if (releases.status === 'rejected' && news.status === 'rejected') throw releases.reason;
+  const ids = releases.status === 'fulfilled' ? releases.value : [];
+  const state = {
+    works: [...anime.map((i) => `anime:${i.malId}`), ...manga.map((i) => `manga:${i.malId}`)],
+    titles: [...anime, ...manga].map((i) => i.title).filter(Boolean),
+  };
+  return {
+    partial: releases.status === 'rejected' || news.status === 'rejected',
+    chapters: missedReleases('manga', manga, (id) => getMarks('manga', id), ids),
+    episodes: missedReleases('anime', anime, (id) => getMarks('anime', id), ids),
+    upcoming: upcomingEpisodes(anime, now),
+    news: news.status === 'fulfilled' ? missedNews(news.value.articles, state, readNewsKeys(), now) : [],
+  };
 }
 
-export function dayLabelAr(ms) {
-  const d = new Date(ms);
-  return `${DAYS_AR[d.getDay()]} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+let running = false;
 
-/** Pure: builds the digest text, or null when there's nothing to say. */
-export function buildDigest(anime, manga, now = Date.now()) {
-  const watching = anime.filter((i) => WATCHING_STATUSES.includes(i.status));
-  const reading = manga.filter((i) => WATCHING_STATUSES.includes(i.status));
-  const airing = watching
-    .filter((i) => i.nextEpisode && i.nextEpisodeAt)
-    .map((i) => ({ title: i.title, episode: i.nextEpisode, at: new Date(i.nextEpisodeAt).getTime() }))
-    .filter((a) => a.at > now && a.at - now <= 7 * 86400000)
-    .sort((a, b) => a.at - b.at);
-  if (!watching.length && !reading.length && !airing.length) return null;
-
-  const parts = [];
-  if (airing.length) parts.push(`${countAr(airing.length, 'حلقة واحدة', 'حلقتان', 'حلقات', 'حلقة')} من قائمتك تُعرض هذا الأسبوع`);
-  if (watching.length) parts.push(`تشاهد ${countAr(watching.length, 'عملاً واحداً', 'عملين', 'أعمال', 'عملاً')}`);
-  if (reading.length) parts.push(`تقرأ ${countAr(reading.length, 'عملاً واحداً', 'عملين', 'أعمال', 'عملاً')}`);
-  const lines = airing.slice(0, 4).map((a) => `📅 ${a.title} — الحلقة ${a.episode} · ${dayLabelAr(a.at)}`);
-  return { title: 'أسبوعك في My Zord 📅', body: [parts.join(' · '), ...lines].join('\n') };
-}
-
-export function maybeShowWeeklyDigest(now = new Date()) {
-  if (!getNotifPrefs().weeklyDigest) return false;
+export async function maybeShowWeeklyDigest(now = new Date()) {
+  if (running || !getNotifPrefs().weeklyDigest) return false;
   const week = digestWeekStart(now);
-  const last = parseInt(localStorage.getItem(LAST_KEY) || '0', 10);
-  if (last >= week) return false;
+  if (parseInt(localStorage.getItem(LAST_KEY) || '0', 10) >= week) return false;
   // Don't spend this week's digest during quiet hours; try again on a later open.
   if (isQuietNow(now)) return false;
-  const digest = buildDigest(getSection('anime'), getSection('manga'), now.getTime());
-  localStorage.setItem(LAST_KEY, String(week));
-  if (!digest) return false;
-  addNotification({ type: 'digest', title: digest.title, message: digest.body.split('\n')[0], path: '/schedule' });
-  showNotificationSW(digest.title, { body: digest.body, tag: 'zord_weekly_digest', data: { path: '/schedule' } }).catch(() => {});
-  return true;
+  running = true;
+  try {
+    const summary = await loadWeek(now.getTime());
+    if (summary.partial) return false; // a poor connection: a later open has the whole week
+    localStorage.setItem(LAST_KEY, String(week));
+    const alert = weekAlert(summary, getLang());
+    if (!alert) return false;
+    addNotification({ type: 'digest', title: alert.title, message: alert.body.split('\n').join('، '), imageUrl: alert.image, path: alert.path });
+    showNotificationSW(alert.title, { body: alert.body, workImage: alert.image || undefined, tag: 'zord_weekly_digest', data: { path: alert.path } }).catch(() => {});
+    return true;
+  } catch { return false; } finally { running = false; }
 }

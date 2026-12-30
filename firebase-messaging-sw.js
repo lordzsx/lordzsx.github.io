@@ -28,14 +28,27 @@ const decline = (d) => (d ? fetch(d.url, { method: 'POST', headers: { 'Content-T
 self.addEventListener('message', (event) => { if (event.data?.type === 'call-over' && event.data.id) event.waitUntil(settle(`call-${event.data.id}`)); });
 self.addEventListener('notificationclose', (event) => { if (event.notification.data?.tag) settled.add(event.notification.data.tag); });
 
-// Social messages, alerts and calls while the site is closed. An open, visible
-// tab already shows them itself.
+// Only addresses inside this site are ever opened.
+const inside = (path) => (/^\/(?!\/)/.test(path || '') ? path : '');
+const isSocial = (p) => !!(p.call || p.done || /^\/social(\/|$)/.test(p.path || ''));
+
+// Everything a server pushes: chapters, news, then social messages and calls.
 self.addEventListener('push', (event) => {
   let p;
-  try { p = event.data.json(); } catch { return; }
-  if (!p?.title) return;
+  try { p = event.data.json(); } catch { p = { body: event.data?.text?.() || '' }; }
+  if (!p || (!p.title && !p.body)) return;
+  if (!isSocial(p)) {
+    const path = inside(p.data?.path) || inside(p.data?.url) || inside(p.path) || '/';
+    event.waitUntil(self.registration.showNotification(p.title || 'My Zord', {
+      body: p.body || '', tag: p.tag, icon: '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120],
+      image: /^https:\/\//.test(p.image || '') ? p.image : undefined,
+      actions: Array.isArray(p.actions) ? p.actions : [], data: { path, actions: p.data?.actions },
+    }));
+    return;
+  }
   if (p.tag) settled.add(p.tag); // a missed call takes the place of the ringing one
   event.waitUntil((async () => {
+    // An open, visible tab already shows social alerts itself.
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (tabs.some((c) => c.visibilityState === 'visible')) return;
     const path = /^\/social(\/|$)/.test(p.path || '') ? p.path : '/social';
@@ -55,23 +68,21 @@ self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {};
   if (data.tag) settled.add(data.tag);
   if (event.action === 'decline') { event.waitUntil(Promise.resolve(decline(data.decline))); return; }
-  const path = `${data.path || data.url || '/'}${event.action === 'answer' ? '&answer=1' : ''}`;
+  // Each button may carry its own page; the notification itself opens `path`.
+  const target = inside(data.actions?.[event.action]) || inside(data.path) || inside(data.url) || '/';
+  const path = `${target}${event.action === 'answer' ? '&answer=1' : ''}`;
   event.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    all.sort((a, b) => Number(b.focused) - Number(a.focused));
     for (const c of all) {
       try {
-        c.focus();
-        if (c.navigate) await c.navigate(path);
-        else if (c.postMessage) c.postMessage({ type: 'navigate', path });
+        // Move first, focus second: a failed focus would use up the tap's one
+        // permission to open a window.
+        const tab = (await c.navigate(path)) || c;
+        await tab.focus().catch(() => {});
         return;
-      } catch {}
+      } catch { /* a tab this worker does not control: try the next, then a new one */ }
     }
-    try { await self.clients.openWindow(path); } catch {}
+    try { await self.clients.openWindow(path); } catch { /* the browser refused */ }
   })());
-});
-
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'navigate' && event.data.path) {
-    // no-op; clients handled above
-  }
 });

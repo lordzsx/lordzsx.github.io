@@ -26,6 +26,7 @@ export const pages = {
   Search: lazyPage(() => import('../pages/Search')),
   News: lazyPage(() => import('../pages/News')),
   NewsArticle: lazyPage(() => import('../pages/NewsArticle')),
+  WeeklyDigest: lazyPage(() => import('../pages/WeeklyDigest')),
   Library: lazyPage(() => import('../pages/Library')),
   Settings: lazyPage(() => import('../pages/Settings')),
   NotificationSettings: lazyPage(() => import('../pages/NotificationSettings')),

@@ -1,6 +1,6 @@
 /**
  * notifPrefs.js — notification preferences added in 2.10.0: quiet hours,
- * pre-airing reminders and the weekly digest.
+ * pre-airing reminders, news and the weekly digest.
  * Scoped to the signed-in account (see accountScope.js), so switching
  * accounts on this device never carries one account's preferences into
  * another's.
@@ -10,11 +10,14 @@ import { scopedMigrate } from './accountScope';
 const KEY = () => scopedMigrate('zord_notif_prefs_v1');
 
 export const LEAD_OPTIONS = [5, 15, 30, 60];
+// Which news rings: every article, my works plus big news, only my works, none.
+export const NEWS_MODES = ['all', 'important', 'mine', 'off'];
 
 const DEFAULTS = {
   reminders: true,
   leadMinutes: 15,
   weeklyDigest: true,
+  newsMode: 'important',
   quietOn: false,
   quietStart: 23 * 60, // minutes after midnight, local time
   quietEnd: 8 * 60,
@@ -25,6 +28,7 @@ export function getNotifPrefs() {
     const saved = JSON.parse(localStorage.getItem(KEY()) || '{}');
     const p = { ...DEFAULTS, ...saved };
     if (!LEAD_OPTIONS.includes(p.leadMinutes)) p.leadMinutes = DEFAULTS.leadMinutes;
+    if (!NEWS_MODES.includes(p.newsMode)) p.newsMode = DEFAULTS.newsMode;
     return p;
   } catch {
     return { ...DEFAULTS };

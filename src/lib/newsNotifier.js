@@ -1,29 +1,53 @@
-// Notifies about news that concerns works in the user's library (or the same series).
+// News alerts on this device: hands the reader's choices and library to
+// newsAlerts.js, and puts what it finds in the bell and on the phone.
 import { getSection, addNotification } from './storage';
 import { showNotificationSW } from './notificationService';
+import { getNotifPrefs } from './notifPrefs';
+import { getLang } from './i18n';
+import { checkNews, readNewsState, writeNewsState } from './newsAlerts';
 
-const SEEN_KEY = 'zord_news_seen';
+const TAG = 'zord-news';
+
+function readerState() {
+  const prefs = getNotifPrefs();
+  const library = ['anime', 'manga'].flatMap((section) => getSection(section).map((item) => ({ ...item, section })));
+  return {
+    lang: getLang(),
+    mode: prefs.newsMode,
+    works: library.filter((i) => i.malId).map((i) => `${i.section}:${i.malId}`),
+    titles: [...new Set(library.map((i) => i.title).filter(Boolean))],
+    quiet: { on: prefs.quietOn, start: prefs.quietStart, end: prefs.quietEnd },
+  };
+}
+
+const bell = (n) => addNotification({ type: 'news', title: n.title, message: n.message, imageUrl: n.imageUrl, path: n.path });
+
+/** Lets an installed app look for news every few hours while it is closed. */
+async function wakeForNews(on) {
+  try {
+    const periodic = /** @type {any} */ (await navigator.serviceWorker.ready).periodicSync;
+    if (on) await periodic?.register(TAG, { minInterval: 3 * 60 * 60 * 1000 });
+    else await periodic?.unregister(TAG);
+  } catch { /* the browser decides who may wake up */ }
+}
+
+/** Save a changed choice at once, so the closed app follows it too. */
+export async function saveNewsChoices() {
+  await writeNewsState({ ...(await readNewsState()), ...readerState() });
+  wakeForNews(getNotifPrefs().newsMode !== 'off');
+}
 
 export async function checkNewsForLibrary() {
   try {
-    const r = await fetch(`/data/news.json?v=${Date.now()}`, { cache: 'no-store' });
-    if (!r.ok) return;
-    const articles = ((await r.json())?.articles || []).filter(a => a.work?.malId && a.image_url);
-    const seen = new Set(JSON.parse(localStorage.getItem(SEEN_KEY) || 'null') || []);
-    const first = !localStorage.getItem(SEEN_KEY);       // first run: just remember what exists
-    const mine = new Set(['anime', 'manga'].flatMap(sec => getSection(sec).map(i => `${sec}:${i.malId}`)));
-    const franchises = new Set(['anime', 'manga'].flatMap(sec => getSection(sec).map(i => i.franchiseId).filter(Boolean)));
-    void franchises;
-    for (const a of articles) {
-      if (seen.has(a.source_url)) continue;
-      seen.add(a.source_url);
-      if (first || !mine.has(`${a.work.type}:${a.work.malId}`)) continue;
-      const path = `/discover/${a.work.type}/${a.work.malId}`;
-      addNotification({ type: 'news', malId: String(a.work.malId), title: a.work.title, imageUrl: a.image_url, message: a.headline, path });
-      if ('Notification' in window && Notification.permission === 'granted') {
-        showNotificationSW(a.work.title, { body: a.headline, tag: `news_${a.source_url}`, workImage: a.image_url, data: { path } }).catch(() => {});
-      }
-    }
-    localStorage.setItem(SEEN_KEY, JSON.stringify([...seen].slice(-400)));
-  } catch { /* offline */ }
+    // Alerts that rang while the app was closed belong in the bell as well.
+    const { pending = [] } = await readNewsState();
+    pending.forEach(bell);
+    await checkNews({ ...readerState(), pending: [] }, async (alert, image, article) => {
+      const { title, body, path, ...rest } = alert;
+      bell({ title, message: body.split('\n')[0], imageUrl: article.image_url, path });
+      // Not awaited: without a service worker the wait never ends.
+      showNotificationSW(title, { body, workImage: image, tag: rest.tag, data: rest.data, actions: rest.actions }).catch(() => {});
+    });
+    wakeForNews(getNotifPrefs().newsMode !== 'off');
+  } catch { /* offline: next launch */ }
 }

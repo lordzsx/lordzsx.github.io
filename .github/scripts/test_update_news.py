@@ -120,6 +120,49 @@ class UpdateNewsTests(unittest.TestCase):
             last_updated=existing_data["last_updated"],
         )
 
+    def test_a_title_inside_another_title_is_not_a_match(self):
+        score = update_news.title_score
+        self.assertEqual(score("Lover", "Beachside Lover"), 0)
+        self.assertEqual(score("Monster", "Monster Musume"), 0)
+        self.assertEqual(score("One Piece", "ONE PIECE"), 3)
+        self.assertEqual(score("Oshi no Ko Season 3", "Oshi no Ko"), 2)
+        self.assertEqual(score("Frieren", "Frieren: Beyond Journey's End"), 1)
+
+    def test_wrong_work_links_are_removed_and_right_ones_kept(self):
+        def article(headline, mal_id):
+            return {"headline_en": headline, "source_name": "X", "work": {"malId": mal_id, "type": "anime", "title": "t"}}
+
+        right, wrong = article("Frieren gets a third season", "1"), article("Lover manga ends", "2")
+        media = [
+            {"idMal": 1, "title": {"romaji": "Sousou no Frieren", "english": "Frieren: Beyond Journey's End"}, "synonyms": []},
+            {"idMal": 2, "title": {"romaji": "Umibe no Koibito", "english": "Beachside Lover"}, "synonyms": []},
+        ]
+        with patch.object(update_news, "anilist", side_effect=[{"Page": {"media": media}}]):
+            update_news.recheck_works([right, wrong])
+        self.assertTrue(right["checked"])
+        self.assertIn("work", right)
+        self.assertNotIn("work", wrong)
+
+    def test_the_article_photo_wins_over_a_borrowed_cover(self):
+        cover = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/b1.jpg"
+        with patch.object(update_news, "page_image", return_value="https://a.test/photo.jpg"):
+            photo = update_news.enrich([{"source_name": "Anime Corner", "source_url": "u", "image_url": cover, "category": "أنمي"}])
+        with patch.object(update_news, "page_image", return_value=""):
+            kept = update_news.enrich([{"source_name": "Anime Corner", "source_url": "u", "image_url": cover, "category": "أنمي"}])
+        self.assertEqual(photo[0]["image_url"], "https://a.test/photo.jpg")
+        self.assertEqual(kept[0]["image_url"], cover)
+
+    def test_whole_picture_replaces_a_cropped_one_only_when_it_loads(self):
+        crop = "https://www.animenewsnetwork.com/thumbnails/crop600x315/cms/news.9/1/a.jpg"
+        whole = "https://www.animenewsnetwork.com/images/cms/news.9/1/a.jpg"
+        for sizes, expected in (({whole: (900, 1300), crop: (600, 315)}, whole), ({crop: (600, 315)}, crop)):
+            item = {"image_url": crop}
+            with patch.object(update_news, "picture_size", side_effect=sizes.get):
+                update_news.measure(item)
+            self.assertEqual((item["image_url"], item["image_w"]), (expected, sizes[expected][0]))
+        merged = update_news.merge_with_history([{**item, "source_url": "https://a.test/1"}], [])
+        self.assertEqual((merged[0]["image_w"], merged[0]["image_h"]), (600, 315))
+
 
 if __name__ == "__main__":
     unittest.main()

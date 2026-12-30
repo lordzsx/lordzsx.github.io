@@ -9,6 +9,8 @@
 // One worker per scope: registering the notification worker separately evicted
 // this one, and its caches with it, on every launch.
 try { importScripts('/firebase-messaging-sw.js'); } catch { /* clicks fall back to the browser */ }
+// Written by scripts/publish-pages.mjs from src/lib/newsAlerts.js.
+try { importScripts('/news-alerts.js'); } catch { /* news alerts wait for the app */ }
 
 const SHELL = 'zord-shell-v1';
 const SHELL_WAIT = 1200;
@@ -137,7 +139,7 @@ self.addEventListener('fetch', (event) => {
 
 /* ─── Device notifications with the app closed ───────────────────────────────
  * Two doors, and the difference matters:
- *  - `push`: a server sends it, the phone wakes instantly. Nothing sends yet.
+ *  - `push`: a server sends it, the phone wakes instantly (firebase-messaging-sw.js).
  *  - `periodicsync`: Chrome wakes this worker on its own schedule (an installed
  *    PWA, hours apart) and the worker asks Comix whether a watched work moved.
  * Both end in `showNotification`, which is a real notification on the device.
@@ -220,21 +222,29 @@ async function checkWatchedWorks() {
   await writeWatchList({ lang, items: [...rest, ...checked] });
 }
 
-self.addEventListener('push', (event) => {
-  let payload = {};
-  try { payload = event.data ? event.data.json() : {}; } catch { payload = { body: event.data?.text?.() || '' }; }
-  event.waitUntil(self.registration.showNotification(payload.title || 'My Zord', {
-    body: payload.body || '',
-    icon: WATCH_ICON,
-    badge: WATCH_ICON,
-    image: payload.image || undefined,
-    tag: payload.tag || undefined,
-    data: payload.data || { url: '/' },
-  }));
-});
+/** New articles found while the app is closed; the app adds them to its bell later. */
+async function checkNewsClosed() {
+  const { checkNews, readNewsState, writeNewsState, quietNow } = self.ZordNews;
+  const rang = [];
+  await checkNews({}, async (alert, image, article, state) => {
+    const quiet = quietNow(state.quiet);
+    await self.registration.showNotification(alert.title, {
+      body: alert.body, tag: alert.tag, data: alert.data, actions: alert.actions, image,
+      icon: WATCH_ICON, badge: '/badge-96.png', silent: quiet, ...(quiet ? {} : { vibrate: [120] }),
+    });
+    rang.push({ title: alert.title, message: alert.body.split('\n')[0], imageUrl: article.image_url, path: alert.path });
+  });
+  if (!rang.length) return;
+  const state = await readNewsState();
+  await writeNewsState({ ...state, pending: [...(state.pending || []), ...rang].slice(-20) });
+}
+
+// Pushes from a server are shown by firebase-messaging-sw.js, imported above.
+// A second listener here showed every one of them twice.
 
 self.addEventListener('periodicsync', (event) => {
   if (event.tag === 'zord-chapters') event.waitUntil(checkWatchedWorks());
+  if (event.tag === 'zord-news' && self.ZordNews) event.waitUntil(checkNewsClosed().catch(() => undefined));
 });
 
 self.addEventListener('message', (event) => {
