@@ -741,19 +741,33 @@ export default function MangaReader({
 
   const saveScene = () => {
     const el = scrollRef.current;
-    const node = pageRefs.current[page];
+    let at = page;
     let offset = 0;
-    if (!paged && el && node) offset = Math.max(0, (el.getBoundingClientRect().top - node.getBoundingClientRect().top) / (node.offsetHeight || 1));
-    writeMarks([...marks, { id: Date.now(), page, offset, name: sceneName.trim() || `${lang === 'en' ? 'Scene' : 'مشهد'} ${marks.length + 1}` }]);
+    if (!paged && el) {
+      const top = el.getBoundingClientRect().top;
+      const found = pageRefs.current.findIndex((node) => node && node.getBoundingClientRect().bottom > top + 1);
+      if (found >= 0) {
+        const rect = pageRefs.current[found].getBoundingClientRect();
+        at = found;
+        offset = Math.max(0, (top - rect.top) / (rect.height || 1));
+      }
+    }
+    writeMarks([...marks, { id: Date.now(), page: at, offset, name: sceneName.trim() || `${lang === 'en' ? 'Scene' : 'مشهد'} ${marks.length + 1}` }]);
     setSceneName('');
   };
   const openScene = (scene) => {
     setScenesOpen(false);
     jumpTo(scene.page);
-    if (!paged && scene.offset) requestAnimationFrame(() => {
+    if (paged) return;
+    // Placed again after images load, because their heights change.
+    const place = () => {
+      const el = scrollRef.current;
       const node = pageRefs.current[scene.page];
-      if (node) scrollRef.current?.scrollBy(0, node.offsetHeight * scene.offset);
-    });
+      if (!el || !node) return;
+      const rect = node.getBoundingClientRect();
+      el.scrollTop += rect.top - el.getBoundingClientRect().top + rect.height * scene.offset;
+    };
+    [60, 400, 900].forEach((ms) => setTimeout(place, ms));
   };
   // A webtoon strip slides continuously, like a video timeline.
   useEffect(() => {
@@ -1186,11 +1200,6 @@ export default function MangaReader({
               className="absolute left-3 h-3 w-3 -translate-y-1/2 rounded-full bg-amber-400" style={{ top: `${((scene.page + Math.min(1, scene.offset)) / pages.length) * 100}%` }} />
           ))}
         </div>
-        {scrubPage !== null && (
-          <div className="pointer-events-none absolute left-full top-1/2 ml-3 -translate-y-1/2">
-            <ScrubPreview src={pages[scrubPage]} label={`${scrubPage + 1} / ${pages.length}`} />
-          </div>
-        )}
       </div>
       <span className="text-[12px] font-bold tabular-nums text-white/55">{pages.length}</span>
     </motion.div>
@@ -1420,10 +1429,10 @@ export default function MangaReader({
               className="w-full"
               style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? '60vh' : undefined }}>
               {r.group > 0 && r.idx === 0 && (
-                <div className={`flex items-center gap-2 py-4 px-5 text-[11px] font-black ${light ? 'text-black/55' : 'text-white/65'}`} dir={dir}>
-                  <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
-                  {t('mangaReader.chapterNumber', { n: r.number })}
-                  <span className={`flex-1 h-px ${light ? 'bg-black/10' : 'bg-white/10'}`} />
+                <div className="my-6 flex flex-col items-center gap-2 border-y-4 border-primary bg-black py-14 text-white" dir={dir}>
+                  <span className="rounded-full bg-primary px-6 py-2 text-[16px] font-black text-primary-foreground">
+                    {t('mangaReader.chapterNumber', { n: r.number })}
+                  </span>
                 </div>
               )}
               {!rowFar(r, idx)

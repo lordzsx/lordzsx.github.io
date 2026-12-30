@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.69.0',
+    date: '2026-12-30',
+    summary: { ar: 'تعافي المشغّل ودقة المشاهد', en: 'Player recovery and accurate scenes' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['فاصل واضح بين الفصول', 'إطار التنبيهات بلون الحساب', 'إزالة نافذة المعاينة في القارئ'], en: ['A clear break between chapters', 'Notices framed in your account colour', 'No preview window on the reader slider'] },
+    fixes: { ar: ['رابط جديد تلقائياً عند تعطل التحميل', 'المشهد المحفوظ أدق'], en: ['A stalled video fetches a fresh link automatically', 'Saved scenes return to the right spot'] },
+  },
+  {
     version: '2.68.0',
     date: '2026-12-30',
     summary: { ar: 'شريط أنحف وتنبيهات تُسحب', en: 'Thinner slider and swipeable notices' },

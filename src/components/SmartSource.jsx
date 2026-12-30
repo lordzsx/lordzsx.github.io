@@ -707,6 +707,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
             manifestLoadingMaxRetry: 4,
             levelLoadingMaxRetry: 4,
             fragLoadingMaxRetry: 8,
+            fragLoadingTimeOut: 40000,
             fragLoadingRetryDelay: 800,
             fragLoadingMaxRetryTimeout: 12000,
           });
@@ -744,7 +745,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               // The token in the link is what the CDN meters, so a patient retry
               // of the same link stays refused once it is spent. Ask for a fresh
               // resolve (new token) before showing the viewer a dead player.
-              if (data?.response?.code === 429 && !freshRetriedRef.current && typeof onRetryRef.current === 'function') {
+              if ((data?.response?.code === 429 || data?.type === 'networkError') && !freshRetriedRef.current && typeof onRetryRef.current === 'function') {
                 freshRetriedRef.current = true;
                 const resumeAt = ref.current?.currentTime || 0;
                 setTimeout(() => { if (!cancelled) onRetryRef.current?.(resumeAt); }, 1200);
@@ -1304,7 +1305,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
       } else if (stage?.requestFullscreen) {
         await stage.requestFullscreen({ navigationUI: 'hide' });
         // A wide video fills a phone only when the phone is on its side.
-        if (isCoarse() && el?.videoWidth > el?.videoHeight) window.screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+        // Turn sideways unless the video is known to be tall.
+        if (isCoarse() && !(el?.videoHeight > el?.videoWidth)) window.screen.orientation?.lock?.('landscape')?.catch?.(() => {});
       } else {
         el?.webkitEnterFullscreen?.();
       }
