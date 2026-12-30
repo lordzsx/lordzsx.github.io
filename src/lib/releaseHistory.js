@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.66.0',
+    date: '2026-12-30',
+    summary: { ar: 'أخبار مرتبة حسب اليوم', en: 'News grouped by day' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['تقسيم الأخبار إلى اليوم وأمس وهذا الأسبوع', 'إخفاء الأخبار القديمة'], en: ['Stories grouped into Today, Yesterday and this week', 'Month-old stories are hidden'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.65.0',
     date: '2026-12-29',
     summary: { ar: 'أزرار جديدة في القارئ وأسود AMOLED افتراضياً', en: 'New reader buttons and AMOLED by default' },

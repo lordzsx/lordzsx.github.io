@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { freshOnly, dayLabel } from '@/lib/newsDays';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -302,7 +304,7 @@ export default function News() {
     .filter(a => a.image_url && !isBlockedStorageItem({ title: `${a.headline} ${a.headline_en || ''}`, genre: `${a.summary} ${a.summary_en || ''}` })), [data]);
 
   const articles = useMemo(() => {
-    const all = visibleArticles.slice().sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || '')));
+    const all = freshOnly(visibleArticles.slice().sort((a, b) => String(b.published_at || '').localeCompare(String(a.published_at || ''))));
     const needle = q.trim().toLowerCase();
     const seen = new Set();
     return all.filter((a) => {
@@ -424,7 +426,16 @@ export default function News() {
               {q && <span className="text-[10px] text-white/35">{t('news.searchFor')} «{q}»</span>}
             </div>
             <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {rest.slice(0, shown).map((a, i) => <NewsCard key={a.source_url || i} a={a} index={i % 12} />)}
+              {rest.slice(0, shown).map((a, i) => (
+                <Fragment key={a.source_url || i}>
+                  {(i === 0 || dayLabel(a.published_at, lang) !== dayLabel(rest[i - 1].published_at, lang)) && (
+                    <h4 className="col-span-full flex items-center gap-2 pt-1 text-[13px] font-black text-primary">
+                      {dayLabel(a.published_at, lang)}<span className="h-px flex-1 bg-border" />
+                    </h4>
+                  )}
+                  <NewsCard a={a} index={i % 12} />
+                </Fragment>
+              ))}
             </div>
           </div>
         )}
