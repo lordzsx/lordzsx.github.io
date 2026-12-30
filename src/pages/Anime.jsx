@@ -1,3 +1,4 @@
+import { matchesAnyName, uniqueParts } from '@/lib/partOrder';
 import { seriesFamily } from '@/lib/partOrder';
 import { useState, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
@@ -52,7 +53,7 @@ function groupByFranchise(items) {
     if (!groups[key]) { groups[key] = []; order.push(key); }
     groups[key].push(item);
   });
-  return order.map(k => groups[k]);
+  return order.map(k => uniqueParts(groups[k]));
 }
 
 export default function Anime() {
@@ -73,7 +74,7 @@ export default function Anime() {
   const filtered = useMemo(() => {
     let items = allItems;
     if (activeTab !== 'الكل') items = items.filter(i => i.status === activeTab);
-    if (search.trim()) items = items.filter(i => i.title?.toLowerCase().includes(search.toLowerCase()));
+    if (search.trim()) items = items.filter(i => matchesAnyName(i, search));
     items = items.filter(i => libraryMatches(i, filters));
     return items;
   }, [allItems, activeTab, search, filters, refresh]);

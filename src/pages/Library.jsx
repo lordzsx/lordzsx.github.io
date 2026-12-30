@@ -1,4 +1,4 @@
-import { mergeSeasonGroups, seriesFamily } from '@/lib/partOrder';
+import { mergeSeasonGroups, seriesFamily, uniqueParts } from '@/lib/partOrder';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
@@ -102,7 +102,7 @@ function groupByFranchise(items) {
     if (!groups[key]) groups[key] = [];
     groups[key].push(item);
   });
-  return mergeSeasonGroups(Object.values(groups)).map((group) => group.sort((a, b) => (
+  return mergeSeasonGroups(Object.values(groups)).map((group) => uniqueParts(group).sort((a, b) => (
     (a.timelineIndex || 9999) - (b.timelineIndex || 9999)
     || (a.releaseDate || '').localeCompare(b.releaseDate || '')
     || String(a.title || '').localeCompare(String(b.title || ''))

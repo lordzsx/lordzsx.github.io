@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.72.0',
+    date: '2026-12-30',
+    summary: { ar: 'إزالة النسخ المكررة', en: 'No more duplicate copies' },
+    features: { ar: ['البحث بأي اسم محفوظ للعمل'], en: ['Library search matches any saved name'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['نسخة واحدة لكل عمل في بطاقة السلسلة', 'إزالة عنوان غير مرغوب'], en: ['One copy of each work in a series card', 'Removed an unwanted title'] },
+  },
+  {
     version: '2.71.0',
     date: '2026-12-30',
     summary: { ar: 'تمرير سريع أثبت', en: 'Steadier fast scrolling' },

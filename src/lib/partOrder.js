@@ -46,3 +46,25 @@ export function mergeSeasonGroups(groups) {
 
 // Separate series that source relations wrongly link into one franchise.
 export const seriesFamily = (title) => (/kaguya|かぐや/i.test(String(title || '')) ? '|kaguya' : '');
+
+const nameKey = (value) => String(value || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '');
+
+/** One card per work inside a series: drops copies, whatever label they carry. */
+export function uniqueParts(group) {
+  const seen = new Set();
+  return group.filter((p) => {
+    // Anime remakes share a title, so their date keeps them apart.
+    const key = `${p.section || ''}|${nameKey(p.title)}|${p.section === 'manga' ? '' : p.releaseDate || ''}`;
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
+/** True when the query matches any name the work is known by. */
+export function matchesAnyName(item, query) {
+  const needle = nameKey(query);
+  return [item.title, item.title_english, item.title_japanese, item.titleEnglish, item.titleRomaji, item.titleNative,
+    ...(item.synonyms || item.title_synonyms || []), ...(item.titles || []).map((t) => t?.title)]
+    .some((name) => nameKey(name).includes(needle));
+}

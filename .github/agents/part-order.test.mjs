@@ -22,3 +22,9 @@ test('Kaguya-sama never shares a series card with Oshi no Ko', async () => {
   const { seriesFamily } = await import('../../src/lib/partOrder.js');
   assert.notEqual(seriesFamily('Kaguya-sama: Love is War'), seriesFamily('[Oshi no Ko]'));
 });
+
+test('copies collapse to one and any stored name is searchable', async () => {
+  const { uniqueParts, matchesAnyName } = await import('../../src/lib/partOrder.js');
+  assert.equal(uniqueParts([{ section: 'manga', title: 'A B', type: 'Manga' }, { section: 'manga', title: 'a-b', type: 'Manhwa' }]).length, 1);
+  assert.equal(matchesAnyName({ title: 'Kimetsu no Yaiba', title_english: 'Demon Slayer' }, 'demon'), true);
+});

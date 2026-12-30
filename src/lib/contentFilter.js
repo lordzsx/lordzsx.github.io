@@ -247,8 +247,12 @@ function isBlockedId(item) {
   return ids.anime.includes(id) || ids.manga.includes(id);
 }
 
+// Titles the owner removed from the app altogether.
+const REMOVED_TITLES = /taming\s+(a|the)\s+female\s+delinquent/i;
+const isRemovedTitle = (item) => [item.title, item.title_english, item.name].some((name) => REMOVED_TITLES.test(String(name || '')));
+
 function isBlockedInternal(item) {
-  if (!item || isTextBook(item)) return true;
+  if (!item || isTextBook(item) || isRemovedTitle(item)) return true;
 
   const genres = itemGenres(item);
 
@@ -310,7 +314,7 @@ export function cleanStorageData(data) {
  * labels must be checked as well as MAL genre ids.
  */
 function isBlockedStorageItemInternal(item) {
-  if (!item || isTextBook(item)) return true;
+  if (!item || isTextBook(item) || isRemovedTitle(item)) return true;
   if (item.isAdult === true || item.adult === true || item.nsfw === true) return true;
   if (isBlockedId(item)) return true;
 
