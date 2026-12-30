@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.88.2',
+    date: '2026-12-30',
+    summary: { ar: 'تسجيل أدق للإشعارات الفورية', en: 'Steadier sign-up for instant alerts' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['إشعارات الفصول والأخبار تسجّل الجهاز مرة واحدة معاً'], en: ['Chapter and news alerts now register the device together, once'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.88.1',
     date: '2026-12-30',
     summary: { ar: 'حالة مكتبتك على البطاقات في كل الصفحات', en: 'Your library status on cards everywhere' },
