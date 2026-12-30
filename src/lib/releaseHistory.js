@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.0.1',
+    date: '2026-12-30',
+    summary: { ar: 'مشغل بلا خلفية داكنة', en: 'A player with no dark backing' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أزرار المشغل تظهر فوق الصورة مباشرة بلا تعتيم خلفها'], en: ['Player controls sit straight on the picture, with nothing darkened behind them'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.0.0',
     date: '2026-12-30',
     summary: { ar: 'حصاد السنة والإنجازات واستيراد القوائم', en: 'Your year, achievements and list import' },

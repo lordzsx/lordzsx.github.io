@@ -1798,7 +1798,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               <AnimatePresence>
                 {(hud || loading) && !locked && (
                   <motion.div key="top" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={HUD_EASE}
-                    className="pointer-events-none absolute inset-x-0 top-0 z-[20] bg-gradient-to-b from-black via-black/70 to-transparent pb-8 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] [&_button]:pointer-events-auto">
+                    className="pointer-events-none absolute inset-x-0 top-0 z-[20] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] [&_button]:pointer-events-auto">
                     <PlayerTopBar title={workTitle} subtitle={episodeSubtitle} onBack={onClose || fullscreen ? leave : null}
                       labels={{ back: t('smartSource.back'), settings: t('videoPlayer.playerSettings') }} settingsOpen={panel === 'settings'}
                       onSettings={() => { setPanel(p => (p === 'settings' ? null : 'settings')); bumpHud(true); }} />
@@ -1806,7 +1806,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 )}
                 {hud && !loading && !locked && (
                   <motion.div key="bottom" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }} transition={HUD_EASE}
-                    className="absolute inset-x-0 bottom-0 z-[20] bg-gradient-to-t from-black via-black/80 to-transparent pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-5"
+                    className="absolute inset-x-0 bottom-0 z-[20] pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-5"
                     onClick={(e) => e.stopPropagation()}>
                     <PlayerBar wide={wide} playing={!paused} now={now} total={total} buffered={buffered} format={formatClock}
                       marks={skipTimes.source ? [skipTimes.op && opStart, skipTimes.op && opEnd, skipTimes.ed && edStart].filter(Boolean) : []}

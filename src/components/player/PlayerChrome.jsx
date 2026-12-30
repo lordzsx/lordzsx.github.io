@@ -23,14 +23,18 @@ export function BarButton({ label, accent = false, active = false, className = '
   );
 }
 
+// No dark plate behind the controls: each icon and word carries its own thin
+// shadow, so it still reads over a white scene.
+const OVER_PICTURE = '[&_svg]:[filter:drop-shadow(0_0_1px_rgba(0,0,0,.9))_drop-shadow(0_1px_3px_rgba(0,0,0,.65))] [text-shadow:0_0_2px_rgba(0,0,0,.95),0_1px_5px_rgba(0,0,0,.8)]';
+
 /** Back in the viewer's colour, the work and its episode, then settings. */
 export function PlayerTopBar({ title, subtitle = '', labels, onBack = null, onSettings, settingsOpen = false }) {
   return (
-    <div dir="ltr" className="flex items-center gap-1.5 sm:gap-3">
+    <div dir="ltr" className={`flex items-center gap-1.5 sm:gap-3 ${OVER_PICTURE}`}>
       {onBack && <BarButton accent label={labels.back} onClick={onBack}><ArrowLeft size={27} strokeWidth={2.2} /></BarButton>}
       <div className={`min-w-0 flex-1 text-left ${onBack ? '' : 'ps-3'}`}>
         <p className="truncate text-[15px] font-bold leading-tight text-white sm:text-[17px]"><bdi>{title}</bdi></p>
-        {subtitle && <p className="mt-0.5 truncate text-[12px] leading-tight text-white/70 sm:text-[13px]"><bdi>{subtitle}</bdi></p>}
+        {subtitle && <p className="mt-0.5 truncate text-[12px] leading-tight text-white/90 sm:text-[13px]"><bdi>{subtitle}</bdi></p>}
       </div>
       <BarButton label={labels.settings} active={settingsOpen} aria-pressed={settingsOpen} onClick={onSettings}>
         <Settings size={24} strokeWidth={1.9} className={`transition-transform duration-300 ${settingsOpen ? 'rotate-90' : ''}`} />
@@ -50,7 +54,7 @@ export function PlayerBar({
   const seek = <SeekBar now={now} total={total} buffered={buffered} marks={marks} format={format} label={labels.progress} onSeek={onSeek} onStart={onSeekStart} />;
   const clock = 'flex-shrink-0 text-[13px] font-semibold tabular-nums text-white';
   return (
-    <div dir="ltr">
+    <div dir="ltr" className={OVER_PICTURE}>
       {!wide && (
         <div className="flex items-center gap-3 px-2">
           <span className={clock}>{format(now)}</span>
@@ -142,7 +146,7 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
     <div ref={ref} dir="ltr" className="group/seek relative flex h-7 items-center" onPointerMove={track} onPointerDown={track}
       onPointerUp={(e) => { if (e.pointerType === 'touch') setHover(null); }} onPointerLeave={() => setHover(null)} onPointerCancel={() => setHover(null)}>
       <div className="relative h-1.5 w-full transition-[height] duration-150 group-active/seek:h-2">
-        <div className="absolute inset-0 overflow-hidden rounded-full bg-white/25">
+        <div className="absolute inset-0 overflow-hidden rounded-full bg-white/35 shadow-[0_0_3px_rgba(0,0,0,.7)]">
           <div className="absolute inset-y-0 left-0 bg-white/30 transition-[width] duration-300" style={{ width: `${Math.max(pct, buffered)}%` }} />
           {hover != null && <div className="absolute inset-y-0 left-0 bg-white/25" style={{ width: `${hover * 100}%` }} />}
           <div className="absolute inset-y-0 left-0 bg-primary" style={{ width: `${pct}%` }} />

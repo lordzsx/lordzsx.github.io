@@ -1385,7 +1385,7 @@ export default function VideoPlayer({
       style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
       {/* ── Top bar ── */}
-      <div className={`absolute inset-x-0 top-0 z-30 bg-gradient-to-b from-black via-black/70 to-transparent pb-8 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] transition-[opacity,transform,margin] duration-300 ease-out motion-reduce:transition-none ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${hudVisible ? 'pointer-events-none opacity-100 [&_button]:pointer-events-auto' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
+      <div className={`absolute inset-x-0 top-0 z-30 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] transition-[opacity,transform,margin] duration-300 ease-out motion-reduce:transition-none ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${hudVisible ? 'pointer-events-none opacity-100 [&_button]:pointer-events-auto' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
         <PlayerTopBar title={animeTitle}
           subtitle={local ? t('videoPlayer.localFile') : [epTitle, t('videoPlayer.episodeNumber', { n: episode })].filter(Boolean).join(' - ')}
           labels={{ back: t('videoPlayer.back'), settings: t('videoPlayer.playerSettings') }}
@@ -1598,7 +1598,7 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 bg-gradient-to-t from-black via-black/80 to-transparent pt-5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black pt-2'}`}
+      <div className={`pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 pt-5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black pt-2'}`}
         onClick={(e) => e.stopPropagation()}>
         <PlayerBar wide={pictureBox.w >= 640} playing={playing} now={currentTime} total={duration} buffered={bufferedPct} format={fmt}
           labels={{ play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), prev: t('videoPlayer.previous'), next: t('videoPlayer.next'), progress: t('videoPlayer.progress'), shot: t('videoPlayer.screenshot'), episodes: t('videoPlayer.episodesList'), fullscreen: t('videoPlayer.fullscreen') }}
