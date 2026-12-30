@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.70.0',
+    date: '2026-12-30',
+    summary: { ar: 'إصلاح القراءة المتصلة', en: 'Continuous reading fixes' },
+    features: { ar: ['إخفاء الفاصل بين الفصول'], en: ['Option to hide chapter breaks'] },
+    improvements: { ar: ['تحميل الفصل التالي مبكراً'], en: ['The next chapter loads earlier'] },
+    fixes: { ar: ['الرجوع إلى الفصل السابق يعمل'], en: ['Scrolling back now updates the chapter and its arrows'] },
+  },
+  {
     version: '2.69.0',
     date: '2026-12-30',
     summary: { ar: 'تعافي المشغّل ودقة المشاهد', en: 'Player recovery and accurate scenes' },

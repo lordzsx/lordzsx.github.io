@@ -2034,7 +2034,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             const next = readingList[i];
             setReaderActive(i);
             setCurrentChapterIdx(i);
-            if (prev?.chapter != null) setMark('manga', id, prev.chapter, true);
+            // Only reading forward finishes a chapter; scrolling back does not.
+              if (prev?.chapter != null && i > (readerActive ?? currentChapterIdx)) setMark('manga', id, prev.chapter, true);
             if (next) {
               try { localStorage.setItem(scopedMigrate('zord_reader_resume'), JSON.stringify({ id: String(id), num: next.num, page: 0, t: Date.now() })); } catch { /* full */ }
               saveContinue({ type: 'manga', malId: String(id), title: getDisplayTitle(titleItem), genre: item.genres?.map(g => g.name).join(', ') || item.genre || '', imageUrl: getBestImage(item.images),

@@ -348,6 +348,8 @@ export default function MangaReader({
   const [scenesOpen, setScenesOpen] = useState(false);
   const [sceneName, setSceneName] = useState('');
   const [flow, setFlow] = useState(0);
+  const [showBreaks, setShowBreaksState] = useState(() => pref('zord_reader_breaks', 'true') === 'true');
+  const setShowBreaks = (v) => { setShowBreaksState(v); setPref('zord_reader_breaks', String(v)); };
   const [gap, setGapState] = useState(() => Number(pref('zord_reader_gap', '0')));
   const [bright, setBrightState] = useState(() => Number(pref('zord_reader_brightness', '1')));
   const [warmth, setWarmthState] = useState(() => Number(pref('zord_reader_warmth', '0')));
@@ -510,6 +512,7 @@ export default function MangaReader({
       return;
     }
     crossRef.current = null;
+    baseIndex.current = (currentChapter || 1) - 1;
     setChain([]);
     setChainEnd(false);
     chainBusy.current = false;
@@ -638,8 +641,18 @@ export default function MangaReader({
 
   // Tell the detail page when reading has crossed into another chapter.
   const lastGroup = useRef(0);
+  // The chapter the reader was opened on: the first one in the continuous chain.
+  const baseIndex = useRef(0);
   useEffect(() => {
-    if (!activeGroup) { lastGroup.current = 0; return; }
+    if (!activeGroup) {
+      // Scrolled back up into the first chapter: say so, or the arrows stay a chapter ahead.
+      if (lastGroup.current) {
+        crossRef.current = baseIndex.current + 1;
+        onChapterChange?.(baseIndex.current);
+      }
+      lastGroup.current = 0;
+      return;
+    }
     if (activeGroup === lastGroup.current) return;
     lastGroup.current = activeGroup;
     const g = chain[activeGroup - 1];
@@ -674,7 +687,7 @@ export default function MangaReader({
           else setTimeout(() => setChainTick(t => t + 1), 1500);
         })
         .finally(() => { chainBusy.current = false; });
-    }, { root: scrollRef.current, rootMargin: '1600px 0px', threshold: 0 });
+    }, { root: scrollRef.current, rootMargin: '5000px 0px', threshold: 0 });
     ob.observe(el);
     return () => ob.disconnect();
   }, [continuous, paged, loadNextChapter, chainEnd, chain.length, pages.length, chainTick]);
@@ -1263,6 +1276,7 @@ export default function MangaReader({
               <Seg id="speed" value={scrollSpeed} onChange={setScrollSpeed} options={SCROLL_SPEEDS.map(s => [s.v, t(`mangaReader.speed.${s.key}`)])} />
             </Field>
             <Switch label={t('mangaReader.continuousScroll')} hint={t('mangaReader.continuousScrollDesc')} checked={continuous} onChange={setContinuous} />
+            {continuous && <Switch label={lang === 'en' ? 'Show chapter breaks' : 'إظهار الفاصل بين الفصول'} checked={showBreaks} onChange={setShowBreaks} />}
             <Switch label={t('mangaReader.skipIntroOutroAuto')} checked={skipNon} onChange={setSkipNon} />
             <Switch label={lang === 'en' ? 'Night filter' : 'فلتر ليلي'} checked={night} onChange={setNight} />
             <Switch label={lang === 'en' ? 'One-hand mode (tap the bottom to move on)' : 'وضع اليد الواحدة'} checked={oneHand} onChange={setOneHand} />
@@ -1428,7 +1442,7 @@ export default function MangaReader({
               }}
               className="w-full"
               style={{ marginBottom: idx < rows.length - 1 ? gap : 0, minHeight: rowFar(r, idx) ? '60vh' : undefined }}>
-              {r.group > 0 && r.idx === 0 && (
+              {r.group > 0 && r.idx === 0 && showBreaks && (
                 <div className="my-6 flex flex-col items-center gap-2 border-y-4 border-primary bg-black py-14 text-white" dir={dir}>
                   <span className="rounded-full bg-primary px-6 py-2 text-[16px] font-black text-primary-foreground">
                     {t('mangaReader.chapterNumber', { n: r.number })}
