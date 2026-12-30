@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.76.0',
+    date: '2026-12-30',
+    summary: { ar: 'صفحات الموقع جاهزة لبحث جوجل', en: 'Site pages are ready for Google Search' },
+    features: { ar: ['صفحات التعريف والأخبار والأقسام العامة تُفتح للزائر من رابطها مباشرة'], en: ['Visitors can open the about page, news headlines and section introductions directly'] },
+    improvements: { ar: ['عنوان خاص بكل قسم في تبويب المتصفح'], en: ['Each section has its own browser tab title'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.75.0',
     date: '2026-12-30',
     summary: { ar: 'إزالة روابط القرّاء الرسميين', en: 'Official reader links removed' },

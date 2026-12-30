@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="ar" dir="rtl">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/png" href="/favicon-v2.png" />
@@ -29,14 +29,33 @@
       // Paint the chosen background before the app loads.
       try { if ((localStorage.getItem('zord_boot_bg') || 'amoled') === 'amoled') document.documentElement.classList.add('amoled'); } catch (e) {}
     </script>
-    <title>My Zord</title>
-    <meta name="description" content="My Zord — تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
+    <!-- Search tags. These are the home page's; the build writes each page's own from src/lib/seo.js -->
+    <title>My Zord | مكتبتك العربية للأنمي والمانجا - Anime &amp; Manga</title>
+    <meta name="description" content="My Zord (ماي زورد) موقع عربي لمتابعة الأنمي والمانجا: مكتبتك الشخصية، جدول الحلقات، أحدث الفصول والأخبار. Track anime and manga in Arabic and English." />
+    <meta name="keywords" content="My Zord, lordzsx, ماي زورد, أنمي, مانجا, anime, manga, متابعة الأنمي, مكتبة أنمي, مانهوا, جدول الأنمي, أخبار الأنمي, anime tracker, manga library, manhwa, anime news Arabic" />
+    <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://lordzsx.github.io/" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="My Zord" />
-    <meta property="og:title" content="My Zord" />
-    <meta property="og:description" content="تابع الأنمي والمانجا: مكتبتك، جدول الحلقات، أحدث الفصول والأخبار في مكان واحد." />
+    <meta property="og:title" content="My Zord | مكتبتك العربية للأنمي والمانجا - Anime &amp; Manga" />
+    <meta property="og:description" content="My Zord (ماي زورد) موقع عربي لمتابعة الأنمي والمانجا: مكتبتك الشخصية، جدول الحلقات، أحدث الفصول والأخبار. Track anime and manga in Arabic and English." />
     <meta property="og:url" content="https://lordzsx.github.io/" />
     <meta property="og:image" content="https://lordzsx.github.io/icon-512-v3.png" />
+    <!-- seo:home-only -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "My Zord",
+        "alternateName": ["Lordzsx", "ماي زورد"],
+        "url": "https://lordzsx.github.io/"
+      }
+    </script>
+    <!-- ===== Google Search Console: ضع وسم التحقق في السطر التالي =====
+         Put the tag in index.source.html (index.html is rebuilt from it):
+         <meta name="google-site-verification" content="CODE" />
+         ================================================================ -->
+    <!-- /seo:home-only -->
   </head>
   <body style="background:#000000;margin:0">
     <div id="root"></div>

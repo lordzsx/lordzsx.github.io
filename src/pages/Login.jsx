@@ -14,7 +14,8 @@ const SOCIAL_PROVIDERS = [
   { key: "google", label: "Google", Icon: GoogleIcon },
 ];
 
-export default function Login() {
+// `embedded`: shown at a public address (GuestPage) instead of /login.
+export default function Login({ embedded = false }) {
   const { t } = useLang();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,7 +46,9 @@ export default function Login() {
         throw new Error(t("login.sessionFailed"));
       }
       // Only same-site paths: "//evil.com" or "/\\evil.com" must not leave the app.
-      const raw = new URLSearchParams(window.location.search).get("from_url");
+      const raw = embedded
+        ? window.location.pathname + window.location.search
+        : new URLSearchParams(window.location.search).get("from_url");
       let dest = "/";
       try {
         const u = new URL(raw || "/", window.location.origin);
@@ -75,6 +78,7 @@ export default function Login() {
   return (
     <AuthLayout
       icon={LogIn}
+      embedded={embedded}
       title={t("login.title")}
       subtitle={t("login.subtitle")}
       footer={
@@ -121,7 +125,7 @@ export default function Login() {
               id="email"
               type="email"
               autoComplete="email"
-              autoFocus
+              autoFocus={!embedded}
               placeholder="you@example.com" dir="ltr"
               value={email}
               onChange={(e) => setEmail(e.target.value)}

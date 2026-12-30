@@ -38,7 +38,11 @@ git(['apply', '--index', '-'], patch);
 
 const built = path.join(dir, 'site');
 const plain = (p) => fs.lstatSync(p).isFile();
-for (const f of ['index.html', '404.html', 'version.json']) {
+// Every root page points at this build's assets, so they all move together.
+// Only pages already in the repository: a job cannot add a new one.
+const pages = git(['ls-files', '--', ':(glob)*.html']).split('\n').filter((f) => f && f !== 'index.source.html');
+const published = [...new Set(['index.html', '404.html', 'version.json', ...pages])];
+for (const f of published) {
   if (!plain(path.join(built, f))) await finish('failed', { error: 'bad_build', retry: false });
   fs.copyFileSync(path.join(built, f), path.join(root, f));
 }
@@ -48,7 +52,7 @@ for (const f of fs.readdirSync(path.join(built, 'assets'))) {
   if (!/^[A-Za-z0-9_.-]+$/.test(f) || !plain(from)) await finish('failed', { error: 'bad_build', retry: false });
   fs.copyFileSync(from, path.join(root, 'assets', f));
 }
-git(['add', '--sparse', 'index.html', '404.html', 'version.json', 'assets']);
+git(['add', '--sparse', ...published, 'assets']);
 const title = String(meta.title).replace(/[\r\n@<>]+/g, ' ').slice(0, 90);
 git(['-c', 'user.name=My Zord Agents', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-q', '-F', '-'], `fix(agents): ${title}\n\nJob: ${meta.job_id}\n`);
 const sha = git(['rev-parse', 'HEAD']).trim();

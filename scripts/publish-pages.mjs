@@ -1,6 +1,7 @@
-import { cp, copyFile, mkdir, writeFile } from 'node:fs/promises'
+import { cp, copyFile, mkdir, readFile, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { seoFiles } from './seo-pages.mjs'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const dist = path.join(root, 'dist')
@@ -13,8 +14,11 @@ const publishedAssets = path.join(root, 'assets')
 // turns a normal update into "Failed to fetch dynamically imported module".
 await mkdir(publishedAssets, { recursive: true })
 await cp(distAssets, publishedAssets, { recursive: true, force: true })
-await copyFile(distIndex, path.join(dist, 'index.html'))
-await copyFile(distIndex, path.join(dist, '404.html'))
+// index.html, 404.html, one file per public page, robots.txt and sitemap.xml.
+for (const [name, content] of Object.entries(seoFiles(await readFile(distIndex, 'utf8')))) {
+  await writeFile(path.join(dist, name), content)
+  await writeFile(path.join(root, name), content)
+}
 await copyFile(path.join(root, 'firebase-messaging-sw.js'), path.join(dist, 'firebase-messaging-sw.js'))
 await copyFile(path.join(root, 'sw.js'), path.join(dist, 'sw.js'))
 await copyFile(path.join(root, 'manifest.json'), path.join(dist, 'manifest.json'))
@@ -30,7 +34,5 @@ for (const file of [
 await writeFile(path.join(dist, '.nojekyll'), '')
 await cp(path.join(root, 'public', 'zordchat'), path.join(root, 'zordchat'), { recursive: true, force: true })
 
-await copyFile(distIndex, path.join(root, 'index.html'))
-await copyFile(distIndex, path.join(root, '404.html'))
 await copyFile(path.join(dist, 'version.json'), path.join(root, 'version.json'))
 await writeFile(path.join(root, '.nojekyll'), '')

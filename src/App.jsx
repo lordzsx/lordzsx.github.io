@@ -50,6 +50,7 @@ import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
 import Home from './pages/Home';
+import { applySeo, seoFor } from './lib/seo';
 import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 
 // Every other page is code-split and downloaded ahead of the tap; see
@@ -60,6 +61,7 @@ const {
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam,
 } = pages;
+const GuestPage = lazy(() => import('./components/GuestPage'));
 const Login = lazy(() => import('./pages/Login'));
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
@@ -166,6 +168,7 @@ function StartPage() {
 function RouteWatcher({ onChange }) {
   const { pathname, search } = useLocation();
   const first = useRef(true);
+  useEffect(() => { applySeo(pathname); }, [pathname]);
   useEffect(() => {
     onChange(pathname);
     // The first pass may be the cold-launch entry URL ("/"). Saving that
@@ -212,7 +215,10 @@ const AuthenticatedApp = () => {
     if (authError.type === 'user_not_registered') {
       return <UserNotRegisteredError />;
     } else if (authError.type === 'auth_required') {
-      // Redirect to login automatically
+      // Public pages keep their address and offer sign-in there, so search
+      // engines can read them. Everything else goes to the login page.
+      const page = seoFor(pathname);
+      if (page) return <Suspense fallback={<Spinner />}><GuestPage page={page} /></Suspense>;
       navigateToLogin();
       return null;
     }

@@ -35,7 +35,7 @@ export async function inspectPage(context, page, view) {
     if (!response) return findings;
     const filled = await tab.waitForFunction(() => ((document.querySelector('main') || document.getElementById('root'))?.innerText || '').trim().length > 20, null, { timeout: 20_000 }).then(() => true, () => false);
     // Without a visitor every page is the sign-in page, and the test would prove nothing.
-    if (!/^\/(login|register)/.test(page) && new URL(tab.url()).pathname.startsWith('/login')) throw new Error('SIGNED_OUT');
+    if (!/^\/(login|register)/.test(page) && (new URL(tab.url()).pathname.startsWith('/login') || await tab.locator('[data-guest-page]').count())) throw new Error('SIGNED_OUT');
     const seconds = Math.round((Date.now() - started) / 100) / 10;
     if (!filled) add('blank', 'Nothing readable after 20 seconds');
     else if (seconds > 8) add('slow', `${seconds}s until the page showed text`);
