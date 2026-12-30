@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import Volume, { VolumeText } from '@/components/media/Volume';
+import { VolumeText } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import { useNavigate } from 'react-router-dom';
 import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
@@ -48,7 +49,7 @@ export function CrossMediaRow({ type, list }) {
       <div className="flex gap-2.5 overflow-x-auto pb-1 pt-1.5 -mx-4 px-4 scrollbar-hide">
         {other.map(e => (
           <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="vol-card vol-press w-28 flex-shrink-0 text-start">
-            <Volume image={e.cover} title={e.title} />
+            <WorkVolume section={e.type} workId={e.malId} image={e.cover} title={e.title} />
             <VolumeText title={e.title} type={formatLabel(e.format, t)} meta={e.year ? String(e.year) : ''} />
           </button>
         ))}
@@ -80,7 +81,9 @@ function FranchiseCard({ e, current, num, onOpen, t }) {
   return (
     <button onClick={() => onOpen(e)} data-selected={current ? '' : undefined} aria-current={current || undefined}
       className="vol-card vol-press w-28 flex-shrink-0 text-start">
-      <Volume
+      <WorkVolume
+        section={e.type}
+        workId={e.malId}
         image={e.cover}
         title={e.title}
         tab={num != null ? num : null}

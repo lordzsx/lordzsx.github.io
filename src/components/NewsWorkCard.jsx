@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Volume from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, User, Building2, Layers, BookOpen, ArrowLeft, Link2 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
@@ -110,7 +110,7 @@ export default function NewsWorkCard({ work }) {
   return (
     <section className="slip mt-8">
       <div className="flex gap-3.5 p-4">
-        {cover && <Volume className="w-28 flex-shrink-0 self-start" image={cover} title={d.title} tab={typeLabelAr(d, lang)} score={d.score} />}
+        {cover && <WorkVolume section={type} workId={work.malId} className="w-28 flex-shrink-0 self-start" image={cover} title={d.title} tab={typeLabelAr(d, lang)} score={d.score} />}
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] font-bold text-primary mb-0.5">{isAnime ? t('newsWorkCard.aboutAnime') : t('newsWorkCard.aboutManga')}</p>
           <h3 className="text-[17px] font-black text-foreground leading-snug" dir="auto">{getDisplayTitle(d)}</h3>

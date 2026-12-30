@@ -1,3 +1,4 @@
+import LibraryMark from '@/components/media/LibraryMark';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -157,9 +158,7 @@ export default function ActivityLog() {
                 {item.score && (
                   <span className="text-[10px] text-yellow-400 font-bold">★ {item.score}</span>
                 )}
-                {item.status && (
-                  <p className="text-[10px] text-neon mt-0.5">{item.status}</p>
-                )}
+                <LibraryMark section={item.section} workId={item.malId} className="mt-1" />
               </div>
 
               {/* Actions */}

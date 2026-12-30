@@ -4,11 +4,11 @@ import { useLongPress } from '@/hooks/useLongPress';
 import { useSelectable } from '@/lib/multiSelect';
 import { isMouseEvent } from '@/lib/pointerKind';
 import { isBlocked, withSection } from '@/lib/contentFilter';
-import { useLibraryIndex, libraryKey } from '@/lib/libraryMarks';
+import { useLibraryEntry } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
 import Volume, { Score, WorkBadges, VolumeText, countLabel, releaseLabel } from './Volume';
 import { useLang } from '@/lib/i18n';
-import { detailPathFor, workIdFor } from '@/lib/workId';
+import { detailPathFor, moviePathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
 import { movieRuntime } from '@/lib/movieMeta';
 import { resolveWorkStatus } from '@/lib/workStatus';
@@ -55,8 +55,7 @@ function WorkCard({
   className = '',
 }) {
   const { t, lang } = useLang();
-  const libIndex = useLibraryIndex();
-  const markEntry = libraryId ? libIndex.get(libraryKey(librarySection, libraryId)) : null;
+  const markEntry = useLibraryEntry(librarySection, libraryId, contextItem || selectItem);
   const pick = useSelectable(selectItem ? [{ item: selectItem, section: selectSection || librarySection }] : []);
   const isSel = pick.state === 'all';
   // Touch: hold for the actions sheet; while selecting, hold for a range.
@@ -82,7 +81,7 @@ function WorkCard({
   const autoLatest = release?.number == null ? cardRelease(menuItem, selectSection || librarySection) : null;
   const hasReleaseNumber = release?.number !== null && release?.number !== undefined && release?.number !== '';
   const detailPath = menuWorkId
-    ? (isMovieCard ? `/movies/${menuWorkId}` : detailPathFor(selectSection, menuWorkId))
+    ? (isMovieCard ? moviePathFor(menuWorkId) : detailPathFor(selectSection, menuWorkId))
     : null;
   const openInNewTab = () => {
     if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer');

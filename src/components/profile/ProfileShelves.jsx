@@ -1,3 +1,4 @@
+import LibraryMark from '@/components/media/LibraryMark';
 import { useNavigate } from 'react-router-dom';
 import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass } from 'lucide-react';
 import { getFavorites } from '@/lib/storage';
@@ -5,7 +6,8 @@ import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
 import { scopedMigrate } from '@/lib/accountScope';
-import Volume, { VolumeText } from '@/components/media/Volume';
+import { VolumeText } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 
 function readActivity() {
   try {
@@ -52,7 +54,7 @@ function Shelf({ title, icon: Icon, action, onAction, children, empty, count = 0
 function Cover({ item, sub, onClick }) {
   return (
     <button onClick={onClick} className="vol-card vol-press w-[104px] flex-shrink-0 text-start">
-      <Volume image={item.imageUrl} title={item.title} main={sub} />
+      <WorkVolume section={item.section || item.type} workId={item.malId ?? item.originalId} image={item.imageUrl} title={item.title} main={sub} />
       <VolumeText title={item.title} />
     </button>
   );
@@ -153,6 +155,7 @@ export default function ProfileShelves({ anime, manga }) {
                 <p className="text-[10px] text-muted-foreground flex items-center gap-1">
                   {a.section === 'manga' ? <BookOpen size={10} /> : <Play size={10} />}
                   {a.section === 'manga' ? t('profile.manga') : t('profile.anime')} • {timeAgo(a.openedAt, t)}
+                  <LibraryMark section={a.section} workId={a.malId} className="ms-1" />
                 </p>
               </div>
               <ChevronLeft size={14} className="text-muted-foreground/40 flex-shrink-0" />

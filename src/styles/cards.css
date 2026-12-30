@@ -124,7 +124,15 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 .vol-tab > span, .vol-corner > span { unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
 [dir="rtl"] .vol-tab, [dir="ltr"] .vol-corner { clip-path: polygon(0 0, 100% 0, 100% 100%, 7px 100%); }
 [dir="ltr"] .vol-tab, [dir="rtl"] .vol-corner { clip-path: polygon(0 0, 100% 0, calc(100% - 7px) 100%, 0 100%); }
-.vol[data-tone] .vol-tab { background: var(--obi); }
+/* The status keeps its own colour even when the band turns to the accent. */
+.vol[data-tone] .vol-tab, .lib-mark { background: var(--tone); }
+@supports (color: color-mix(in srgb, red 50%, #000)) {
+  .vol[data-tone] .vol-tab, .lib-mark { background: color-mix(in srgb, var(--tone) 68%, #000); }
+}
+.lib-mark {
+  display: inline-flex; flex: none; width: fit-content; align-items: center; gap: 4px;
+  padding: 0 7px; border-radius: 5px; color: #fff; font-size: 10.5px; font-weight: 800; line-height: 18px; white-space: nowrap;
+}
 .vol-tab[data-accent] { background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
 
 /* Round control on a cover (favourite, remove, select). 36px touch target. */
@@ -232,6 +240,8 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 
 @container (min-width: 101px) and (max-width: 118px) {
   .obi { gap: 4px; padding-inline: 9px 5px; }
+  .vol-tab:has(~ .vol-corner) { padding-inline: 7px 9px; }
+  .vol-tab ~ .vol-corner { padding-inline: 9px 6px; }
 }
 
 /* Narrow cards (small card size on a phone) keep the number, drop the rest. */

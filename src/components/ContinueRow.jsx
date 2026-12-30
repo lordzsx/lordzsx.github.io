@@ -7,7 +7,8 @@ import { useLang } from '@/lib/i18n';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { detailPathFor } from '@/lib/workId';
 import { believableTotal } from '@/lib/cardFacts';
-import Volume, { VolumeText } from '@/components/media/Volume';
+import { VolumeText } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
   const { t } = useLang();
@@ -38,7 +39,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
                 onClick={() => navigate(detailPathFor(it.type, it.malId))}
                 className="vol-press block w-full text-start"
               >
-                <Volume image={it.imageUrl} title={it.title} main={progress} progress={pct} />
+                <WorkVolume section={it.type} workId={it.malId} image={it.imageUrl} title={it.title} main={progress} progress={pct} />
                 <VolumeText title={it.title} />
               </button>
               <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')} className="vol-btn">

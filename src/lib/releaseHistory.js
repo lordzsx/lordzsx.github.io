@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.88.1',
+    date: '2026-12-30',
+    summary: { ar: 'حالة مكتبتك على البطاقات في كل الصفحات', en: 'Your library status on cards everywhere' },
+    features: {
+      ar: ['حالة العمل في مكتبتك تظهر أيضاً في الجدول وتابع المشاهدة وسجل المتابعة وسجل النشاط والملف الشخصي وأجزاء السلسلة والبحث السريع وChrono Drop'],
+      en: ['Your library status also shows in the schedule, continue watching, history, activity log, profile, series parts, quick search and Chrono Drop'],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['حالة العمل لم تكن تظهر على بطاقات استكشف والبحث', 'فتح بعض الأفلام من البحث كان يذهب إلى عنوان خاطئ'],
+      en: ['The status was missing from cards in Discover and Search', 'Some films opened from search went to a wrong address'],
+    },
+  },
+  {
     version: '2.88.0',
     date: '2026-12-30',
     summary: { ar: 'رجوع سلس في كل مكان', en: 'Smooth back everywhere' },

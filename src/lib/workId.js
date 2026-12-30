@@ -63,3 +63,9 @@ export function detailPathFor(section, malId) {
   if (source === 'md') return `/discover/${section}/md/${id}`;
   return `/discover/${section}/${id}`;
 }
+
+/** A film's own page. It reads MyAnimeList numbers only; other films open the general work page. */
+export function moviePathFor(malId) {
+  const { source, id } = parseWorkId(malId);
+  return source === 'mal' ? `/movies/${id}` : detailPathFor('anime', malId);
+}
