@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.84.0',
+    date: '2026-12-30',
+    summary: { ar: 'روابط الأخبار والأعمال تُفتح للجميع', en: 'News and title links open for everyone' },
+    features: { ar: ['رابط أي خبر، ورابط الأعمال التي لها ملخص عربي، يُفتح للزائر دون حساب'], en: ['Any news link, and links to titles with an Arabic synopsis, open without an account'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.83.1',
     date: '2026-12-30',
     summary: { ar: 'فلترة جديدة بالكامل في كل أقسام الموقع', en: 'Filtering rebuilt across the whole site' },
