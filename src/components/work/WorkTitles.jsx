@@ -6,6 +6,7 @@ import { ChevronDown, Search, X, Languages } from 'lucide-react';
 import { getTitleInfo } from '@/lib/titleSystem';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 let discoverPromise = null;
 const loadDiscover = () => (discoverPromise ||= import('../../pages/Discover'));
@@ -21,6 +22,7 @@ export default function WorkTitles({ item, type = 'anime', mangaDexTitle = '', c
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   useBodyScrollLock(open);
+  useBackClose(open, () => setOpen(false));
   const info = useMemo(() => getTitleInfo(item || {}, { mangaDexTitle }), [item, mangaDexTitle]);
   const names = info.all.length ? info.all : [info.primary].filter(Boolean);
 

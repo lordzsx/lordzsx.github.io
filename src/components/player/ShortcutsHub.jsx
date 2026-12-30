@@ -7,6 +7,7 @@ import {
   getShortcuts, setShortcut, resetShortcuts, keyLabel, normalizeKey,
   getGesturePrefs, setGesturePref, subscribeShortcuts,
 } from '@/lib/playerShortcuts';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const TAB_ICONS = { playback: Play, subtitles: Languages, mouse: MousePointer2, screen: Monitor };
 
@@ -52,6 +53,7 @@ function Switch({ on, onChange }) {
 }
 
 export default function ShortcutsHub({ open, onClose }) {
+  useBackClose(open, onClose);
   const { lang, dir } = useLang();
   const isEn = lang === 'en';
   const [tab, setTab] = useState('playback');

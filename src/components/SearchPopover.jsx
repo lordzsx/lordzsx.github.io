@@ -11,6 +11,7 @@ import { getDisplayTitle } from '@/lib/titleSystem';
 import { getBestImage } from '@/lib/imageUtils';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const SUGGESTIONS_AR = ['ون بيس', 'جوجوتسو كايسن', 'سولو ليفيلينج', 'هجوم العمالقة'];
 const SUGGESTIONS_EN = ['One Piece', 'Jujutsu Kaisen', 'Solo Leveling', 'Attack on Titan'];
@@ -74,6 +75,7 @@ export default function SearchPopover({ open, onClose }) {
   const [recent, setRecent] = useState(readRecent);
 
   useBodyScrollLock(open);
+  useBackClose(open, onClose);
 
   useEffect(() => {
     if (!open) {

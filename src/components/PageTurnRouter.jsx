@@ -4,6 +4,7 @@ import { Router } from 'react-router-dom';
 import { createBrowserHistory } from '@remix-run/router';
 import { isEco } from '@/lib/ecoMode';
 import { isWorkPage, motionFor } from '@/lib/pageMotion';
+import { backStack, parentOf } from '@/lib/backStack';
 
 const root = document.documentElement;
 const COVER = 'work-cover';
@@ -93,11 +94,27 @@ function turn(kind, from, to, commit) {
   transition.ready.catch(() => {});
 }
 
+/** Page changes wait for a closing window's entry; "back" from a directly opened page leads to its section. */
+function withBackStack(history) {
+  const back = backStack();
+  return {
+    createHref: history.createHref,
+    encodeLocation: history.encodeLocation,
+    push: (to, state) => back.whenIdle(() => history.push(to, state)),
+    replace: (to, state) => back.whenIdle(() => history.replace(to, state)),
+    go: (delta) => back.go(delta, () => history.replace(parentOf(history.location.pathname))),
+  };
+}
+
 /** BrowserRouter whose page changes are drawn as a page being turned. */
 export default function PageTurnRouter({ children }) {
   const historyRef = useRef(null);
-  if (!historyRef.current) historyRef.current = createBrowserHistory({ window, v5Compat: true });
-  const history = historyRef.current;
+  if (!historyRef.current) {
+    backStack(); // first, so it hears back presses before the router does
+    const created = createBrowserHistory({ window, v5Compat: true });
+    historyRef.current = { history: created, navigator: withBackStack(created) };
+  }
+  const { history, navigator } = historyRef.current;
   const [state, setState] = useState({ action: history.action, location: history.location });
   const shown = useRef(history.location.pathname);
 
@@ -112,7 +129,7 @@ export default function PageTurnRouter({ children }) {
   }), [history]);
 
   return (
-    <Router location={state.location} navigationType={state.action} navigator={history}>
+    <Router location={state.location} navigationType={state.action} navigator={navigator}>
       {children}
     </Router>
   );

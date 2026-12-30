@@ -9,6 +9,7 @@ import { favoriteCount, mergeCharacterData, parseCharacterStats } from '@/lib/ch
 import { cachedCharacterAr, translateCharacterSession } from '@/lib/synopsisAr';
 import { normalizeForSearch } from '@/lib/titleSystem';
 import { useLang } from '../../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const PAGE_SIZE = 25;
 const SKELETON_COUNT = 9;
@@ -76,6 +77,7 @@ function CharacterFacts({ about, role }) {
 }
 
 function CharacterModal({ selected, onClose, type }) {
+  useBackClose(selected, onClose);
   const { t, dir, lang } = useLang();
   const [detail, setDetail] = useState(null);
   const [loading, setLoading] = useState(false);

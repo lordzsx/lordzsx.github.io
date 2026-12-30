@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '2.87.1';
+export const APP_VERSION = '2.88.0';
 export const APP_RELEASE_DATE = '2026-12-30';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'مشغل الحلقات بشكل جديد وبلونك، مع زر يحفظ اللقطة في جهازك',
-  en: 'A new episode player in your colour, with a button that saves the scene to your device',
+  ar: 'زر الرجوع يغلق النافذة المفتوحة أولاً، ثم يرجعك صفحة واحدة',
+  en: 'Back closes the open window first, then takes you one page back',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

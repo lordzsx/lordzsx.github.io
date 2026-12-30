@@ -3,6 +3,7 @@ import { motion } from 'framer-motion';
 import { X, Sparkles, Wrench, CheckCircle2, Calendar, Tag, ArrowRight } from 'lucide-react';
 import { getPendingUpdate, markVersionSeen, localizeEntry, RELEASE_HISTORY } from '../lib/releaseHistory';
 import { useLang } from '../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Full-screen update notes. It is a page, not a floating card: comfortable
@@ -41,6 +42,7 @@ export default function UpdatePopup() {
   // Lock the page only while the notes are really on screen: on a login page
   // or behind the player the popup is hidden and scrolling must keep working.
   const visible = open && !!update && !onAuthPage && !playerOpen;
+  useBackClose(visible, close);
   useEffect(() => {
     if (!visible) return undefined;
     const onKey = (event) => { if (event.key === 'Escape') close(); };

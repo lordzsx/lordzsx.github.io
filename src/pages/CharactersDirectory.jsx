@@ -10,6 +10,7 @@ import { anilistCharactersDirectory } from '@/lib/anilist';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { ListError } from '@/components/media/ListStates';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const PAGE_SIZE = 50;
 // AniList cannot filter characters by gender, so pages are read until enough
@@ -81,6 +82,7 @@ function SkeletonGrid() {
 }
 
 function FilterSheet({ open, onClose, sort, onSort, gender, onGender, onReset, count }) {
+  useBackClose(open, onClose);
   const { t, dir } = useLang();
   useEffect(() => {
     if (!open) return undefined;

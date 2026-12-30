@@ -148,10 +148,10 @@ export default function Search() {
   }, [urlQuery, retryTick]);
 
   const goBack = useCallback(() => {
-    // A deep link / fresh tab has no in-app history to pop; go somewhere real
-    // instead of leaving the button looking dead.
-    if (typeof window !== 'undefined' && window.history.length > 1) navigate(-1);
-    else navigate('/discover');
+    // history.length also counts other sites and closed pages; the app's own
+    // index says whether there is one of our pages to return to.
+    if (window.history.state?.idx > 0) navigate(-1);
+    else navigate('/discover', { replace: true });
   }, [navigate]);
 
   const submit = useCallback((event) => {

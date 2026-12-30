@@ -95,6 +95,7 @@ import { getMarks, hydrateMarks, toggleMark, setMark, markUpTo, clearMarks, MARK
 import { orderSources, sourceChapterMap, sourceForChapter, langRank } from '../lib/sourcePick';
 import { BarChart3 } from 'lucide-react';
 import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeasonNumber } from '../lib/releaseLabels';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const notReleased = (s) => /^not yet (aired|published)$/i.test(String(s || ''));
 
@@ -927,7 +928,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       const nextPath = `/read/${id}/${encodeURIComponent(String(routeChapterNumber))}`;
       if (window.location.pathname !== nextPath) {
         if (immersive) window.history.replaceState(window.history.state, '', nextPath);
-        else navigate(nextPath);
+        else navigate(nextPath, { state: { fromWork: true } });
       }
     }
     ensureContinue({
@@ -1117,6 +1118,14 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     else setSourceOpen({ sources: [], target: null, chapterUrl: '' });
   };
 
+  // The work page is usually right behind the player or reader: step back to it
+  // instead of putting a second copy of it on top, which made back need two presses.
+  const fromWork = !!location.state?.fromWork;
+  const leaveImmersive = useCallback(() => {
+    if (fromWork) navigate(-1);
+    else navigate(detailPath, { replace: true });
+  }, [fromWork, detailPath, navigate]);
+
   const closeReader = useCallback(() => {
     readerReqRef.current++;
     readerRevokeRef.current?.();
@@ -1124,8 +1133,19 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     if (!readerFinishedRef.current) purgeWork('manga', id);
     setReaderOpen(false); setReaderPages([]); setReaderError(null);
     try { localStorage.removeItem(scopedMigrate('zord_reader_resume')); } catch { /* ignore */ }
-    if (immersive) navigate(detailPath, { replace: true });
-  }, [id, immersive, detailPath, navigate]);
+    if (immersive) leaveImmersive();
+  }, [id, immersive, leaveImmersive]);
+
+  // On /read and /watch the page itself is the entry back removes. Elsewhere the
+  // reader and the full-screen source are windows over the work page.
+  useBackClose(readerOpen && !immersive, closeReader);
+  const inPage = isAnime && activeTab === 'episodes' && (sourceOpen?.sources?.length || sourceOpen?.source);
+  useBackClose(sourceOpen && !inPage && !immersive, () => setSourceOpen(null));
+  // Leaving the reader with the phone's back button is a real exit too; without
+  // this the work page took it for a reload and opened the chapter again.
+  useEffect(() => (immersive === 'read' ? () => {
+    try { localStorage.removeItem(scopedMigrate('zord_reader_resume')); } catch { /* ignore */ }
+  } : undefined), [immersive]);
 
   // If the system reloads the app while reading (leaving and coming back), reopen
   // the same chapter on the same page instead of dropping the reader.
@@ -1959,11 +1979,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       {!inlinePlayer && sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (
         <Suspense fallback={<OverlayFallback onClose={() => {
           setSourceOpen(null);
-          if (immersive) navigate(detailPath, { replace: true });
+          if (immersive) leaveImmersive();
         }} />}>
         <OverlayBoundary resetKey={`src:${id}:${sourceOpen.target}:${sourceOpen.chapterUrl || ''}`} onClose={() => {
           setSourceOpen(null);
-          if (immersive) navigate(detailPath, { replace: true });
+          if (immersive) leaveImmersive();
         }}>
         <SmartSource
           open
@@ -1992,7 +2012,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           onLangChange={changeChapterLang}
           onClose={() => {
             setSourceOpen(null);
-            if (immersive) navigate(detailPath, { replace: true });
+            if (immersive) leaveImmersive();
           }}
         />
         </OverlayBoundary>
@@ -2004,7 +2024,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           target={sourceOpen.target}
           onClose={() => {
             setSourceOpen(null);
-            if (immersive) navigate(detailPath, { replace: true });
+            if (immersive) leaveImmersive();
           }}
         />
       ) : null}

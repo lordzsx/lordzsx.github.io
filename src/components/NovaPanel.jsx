@@ -6,6 +6,7 @@ import { X, Send, Sparkles, Trash2, ShieldCheck, BarChart3, MessageCircle, Copy,
 import { supabase } from '@/api/base44Client';
 import { getSection, getFavorites } from '@/lib/storage';
 import { useLang } from '../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Nova — the AI companion. Chats through the `nova-chat` Supabase function
@@ -66,6 +67,7 @@ function librarySnapshot(mode) {
 }
 
 export default function NovaPanel({ open, onClose }) {
+  useBackClose(open, onClose);
   const { t, dir, lang } = useLang();
   const [uid, setUid] = useState(null);
   const [consent, setConsent] = useState(null);

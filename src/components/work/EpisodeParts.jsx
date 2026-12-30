@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Bell, Check, ExternalLink, Play, Tag, X } from 'lucide-react';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Which episode layout fits the space the section really has. Measuring the
@@ -158,6 +159,7 @@ export function EpisodeCard({ ep }) {
 /** Bottom sheet for the tools a phone has no room to keep on screen. */
 export function EpisodeSheet({ open, title, closeLabel, dir, onClose, children }) {
   useBodyScrollLock(open);
+  useBackClose(open, onClose);
   const closeRef = useRef(null);
   useEffect(() => {
     if (!open) return undefined;

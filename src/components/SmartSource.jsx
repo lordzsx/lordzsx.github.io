@@ -50,6 +50,7 @@ import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const ACCENT = PLAYER_ACCENT;
 const SUB_SIZE_PX = { sm: 17, md: 23, lg: 30, xl: 37 };
@@ -1526,6 +1527,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     }
   };
 
+  useBackClose(embedded && theater, () => setTheater(false));
+
   // Back leaves the big picture first, then the episode.
   const leave = () => {
     if (document.fullscreenElement) { toggleFullscreen(); return; }
@@ -2413,11 +2416,9 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   const stepRef = useRef(step);
   const chaptersRef = useRef(chapters);
   const knownChaptersRef = useRef(initialChapters);
-  const onCloseRef = useRef(onClose);
   stepRef.current = step;
   chaptersRef.current = chapters;
   knownChaptersRef.current = initialChapters;
-  onCloseRef.current = onClose;
 
   // Where the viewer was (video time / manga page) just before a language
   // switch, so re-resolving in the other language can reopen at the same
@@ -2870,30 +2871,6 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     }, 20000);
     return () => window.clearTimeout(id);
   }, [autoLoading, t]);
-
-  // One open = one history entry. On /read or /watch the route already is
-  // that entry, so adding another marker would make Back need two presses.
-  // Elsewhere, add one marker and let Back close the overlay in one step.
-  useEffect(() => {
-    if (!open) return undefined;
-    const immersive = /^\/(read|watch)\//.test(window.location.pathname);
-    let pushed = false;
-    if (!immersive) {
-      try {
-        window.history.pushState({ ...(window.history.state || {}), zordSource: true }, '');
-        pushed = true;
-      } catch { /* ignore */ }
-    }
-    const onPop = () => { if (alive.current) onCloseRef.current?.(); };
-    window.addEventListener('popstate', onPop);
-    return () => {
-      window.removeEventListener('popstate', onPop);
-      if (!pushed) return;
-      try {
-        if (window.history.state?.zordSource) window.history.back();
-      } catch { /* ignore */ }
-    };
-  }, [open]);
 
   // Embedded players are cross-origin, so exact playback time is unavailable.
   // Track visible watch time against the episode duration and complete near the

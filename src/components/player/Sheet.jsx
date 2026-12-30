@@ -8,6 +8,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, PresenceContext, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { PANEL_SPRING } from './PlayerChrome';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /** Size of an element, so controls follow the player's own box and not the window. */
 export function useBox(ref) {
@@ -47,6 +48,7 @@ function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
   const ref = useRef(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
+  useBackClose(true, onClose);
   useEffect(() => {
     const before = document.activeElement;
     ref.current?.focus?.({ preventScroll: true });

@@ -13,6 +13,7 @@ import { isSiteManager } from '@/lib/adminAccess';
 import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { countWaiting } from '@/lib/siteAgents';
+import { useBackClose } from '@/hooks/useBackClose';
 
 // Latest, Library, Home, Schedule and Seasons live in the bottom bar and the
 // desktop header, so they are not repeated here. Everyone gets the same menu in
@@ -36,6 +37,7 @@ const ROWS = [
 const isActivePath = (pathname, path) => pathname === path || pathname.startsWith(`${path}/`);
 
 export default function SystemDrawer({ open, onClose }) {
+  useBackClose(open, onClose);
   const { t, lang, setLang, dir } = useLang();
   const { user } = useAuth();
   const { pathname } = useLocation();

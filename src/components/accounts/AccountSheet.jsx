@@ -5,6 +5,7 @@ import { Check, Trash2, Plus, X, ShieldCheck, LogIn } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { readAccounts, forgetAccount, switchToAccount } from '@/lib/accountsStore';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 function initials(name) {
   return name?.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase() || '?';
@@ -14,6 +15,7 @@ function initials(name) {
  * جميع الحسابات التي سجّلت الدخول على هذا الجهاز — الضغط على حساب يبدّله فوراً.
  */
 export default function AccountSheet({ open, onClose, currentEmail }) {
+  useBackClose(open, onClose);
   const { t, dir } = useLang();
   const [accounts, setAccounts] = useState([]);
   const [switching, setSwitching] = useState(null);

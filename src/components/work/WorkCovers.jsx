@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Images, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Floating cover gallery for a work. The first item is the newest official
@@ -13,6 +14,7 @@ export default function WorkCovers({ images = [], title = '', open, onClose, onP
   const { t, dir } = useLang();
   const covers = [...new Set(images.filter(Boolean))];
   useBodyScrollLock(open);
+  useBackClose(open, onClose);
 
   if (typeof document === 'undefined') return null;
 

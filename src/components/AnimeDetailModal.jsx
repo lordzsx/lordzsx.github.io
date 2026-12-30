@@ -7,6 +7,7 @@ import { addItem, toggleFavorite, getSection, useLibraryVersion } from '../lib/s
 import { getDisplayTitle } from '../lib/titleSystem';
 import { latestChapterNumber, displayChapterTotal } from '../lib/chapterCount';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const ANIME_ACTIONS = [
   { value: 'يُشاهد حالياً', label: 'يُشاهد حالياً', icon: Eye, color: 'border-blue-400/40 text-blue-300 hover:bg-blue-400/10' },
@@ -30,6 +31,7 @@ export default function AnimeDetailModal({ item, onClose }) {
   const [favDone, setFavDone] = useState(false);
   const [liveChapters, setLiveChapters] = useState(0);
   useBodyScrollLock(!!item);
+  useBackClose(item, onClose);
   const isMangaItem = item?.itemType !== 'anime';
 
   // The stored count is a snapshot taken when the work was added; Comix usually

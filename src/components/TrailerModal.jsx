@@ -3,9 +3,11 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ExternalLink, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /** In-app YouTube player (no new tab, no leaving My Zord). */
 export default function TrailerModal({ open, onClose, youtubeId, title = '', poster = '' }) {
+  useBackClose(open && youtubeId, onClose);
   const { t, dir, lang } = useLang();
 
   useEffect(() => {

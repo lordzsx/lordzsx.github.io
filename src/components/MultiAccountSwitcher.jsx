@@ -7,6 +7,7 @@ import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronDown, Plus, Check, Trash2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const ACCOUNTS_KEY = 'zord_saved_accounts';
 
@@ -35,6 +36,7 @@ export function saveCurrentAccount(user) {
 
 export default function MultiAccountSwitcher({ currentUser }) {
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));
   const [managing, setManaging] = useState(false);
   const [accounts, setAccounts] = useState([]);
 

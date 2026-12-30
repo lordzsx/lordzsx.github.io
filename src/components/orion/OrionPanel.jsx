@@ -6,6 +6,7 @@ import OrionMark from './OrionMark';
 import { enterToSend } from '@/lib/enterToSend';
 import { callOrion, askOrion } from '@/lib/orion';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Orion — the manager's workshop. A message here becomes a GitHub issue; the
@@ -45,6 +46,7 @@ function suggestions(t) {
 }
 
 export default function OrionPanel({ open, onClose }) {
+  useBackClose(open, onClose);
   const { t, dir, lang } = useLang();
   const [issue, setIssue] = useState(0);
   const [thread, setThread] = useState(null);

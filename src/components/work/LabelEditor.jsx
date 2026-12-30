@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Tag, X } from 'lucide-react';
 import { MAX_LABEL_LENGTH } from '@/lib/customLabels';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const SUGGESTIONS = {
   chapter: [
@@ -30,6 +31,7 @@ export default function LabelEditor({ open, unit = 'chapter', number, value = ''
   const { t, lang, dir } = useLang();
   const [text, setText] = useState(value);
   const inputRef = useRef(null);
+  useBackClose(open, onClose);
 
   useEffect(() => {
     if (!open) return;

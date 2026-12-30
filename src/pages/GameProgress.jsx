@@ -9,10 +9,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import EmptyState from '../components/EmptyState';
 import FloatingFAB from '../components/FloatingFAB';
+import { useBackClose } from '@/hooks/useBackClose';
 
 export default function GameProgress() {
   const [items, setItems] = useState(() => getSection('gameProgress'));
   const [modalOpen, setModalOpen] = useState(false);
+  useBackClose(modalOpen, () => setModalOpen(false));
   const [form, setForm] = useState({ gameName: '', gems: '', wave: '', milestone: '', notes: '' });
 
   const refresh = useCallback(() => setItems(getSection('gameProgress')), []);

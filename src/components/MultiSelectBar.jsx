@@ -5,6 +5,7 @@ import { Bell, CheckCheck, CheckCircle, Clock, Eye, Heart, Pause, Square, Trash2
 import { clearSelected, isAllSelected, selectAll, stopSelection, useMultiSelect } from '@/lib/multiSelect';
 import { countInLibrary, favorite, notify, removeFromLibrary, setStatus, statusFor } from '@/lib/bulkActions';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 // `value` is the internal storage key (never translate).
 const STATUSES = [
@@ -28,6 +29,7 @@ function IconButton({ icon: Icon, label, onClick, disabled, danger }) {
 export default function MultiSelectBar() {
   const { t, dir } = useLang();
   const { active, count, entries } = useMultiSelect();
+  useBackClose(active, stopSelection);
   const [confirming, setConfirming] = useState(false);
   const [result, setResult] = useState(null); // { text, undo }
 

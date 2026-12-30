@@ -9,11 +9,13 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import EmptyState from '../components/EmptyState';
 import FloatingFAB from '../components/FloatingFAB';
+import { useBackClose } from '@/hooks/useBackClose';
 
 export default function Characters() {
   const [items, setItems] = useState(() => getSection('characters'));
   const [search, setSearch] = useState('');
   const [modalOpen, setModalOpen] = useState(false);
+  useBackClose(modalOpen, () => setModalOpen(false));
   const [form, setForm] = useState({ name: '', anime: '', imageUrl: '', notes: '' });
 
   const refresh = useCallback(() => setItems(getSection('characters')), []);

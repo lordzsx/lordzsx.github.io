@@ -12,12 +12,14 @@ import { articleKey } from '@/lib/whatsappFormat';
 import { newsAgo, newsDate, newsHeadline, newsSummary, relatedNews } from '@/lib/news';
 import { markNewsRead, useNews } from '@/lib/newsFeed';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /** The picture alone on the screen. A tap enlarges it, another returns it. */
 function Viewer({ src, onClose }) {
   const { t } = useLang();
   const [zoom, setZoom] = useState(false);
   useBodyScrollLock(true);
+  useBackClose(true, onClose);
   useEffect(() => {
     const onKey = (e) => { if (e.key === 'Escape') onClose(); };
     window.addEventListener('keydown', onKey);

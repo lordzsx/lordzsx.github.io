@@ -6,12 +6,14 @@ import { X, Send, Loader2, CheckCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { PERMISSIONS, ROLES, permLabel, roleLabel } from '@/lib/adminPermissions';
 import { useLang } from '../../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 // User-facing "request a new permission" sheet. Submits a PermissionRequest
 // record (status pending); admins are alerted via the Admin panel's pending
 // badge. On Free tier, real push/email alerts are blocked by integration
 // credits, so alerting is in-app (admin badge + polling) instead.
 export default function PermissionRequestModal({ open, onClose }) {
+  useBackClose(open, onClose);
   const { t, lang, dir } = useLang();
   const [requestedPermission, setRequestedPermission] = useState('');
   const [requestedRole, setRequestedRole] = useState('');

@@ -11,6 +11,7 @@ import { useSelectable } from '../lib/multiSelect';
 import { useLongPress } from '../hooks/useLongPress';
 import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 // seriesStatus is the internal matching value (never translate); this only
 // maps it to a display label.
@@ -88,6 +89,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
   const [open, setOpen] = useState(false);
   const textDir = lang === 'en' ? 'ltr' : 'rtl';
   useBodyScrollLock(open);
+  useBackClose(open, () => setOpen(false));
   // The folder stands for all its parts: one tap selects the whole series.
   const pick = useSelectable(group.map((item) => ({ item, section: item.section || section })));
   const lp = useLongPress(() => { if (pick.selecting) pick.rangeTo(); else pick.toggle(); });

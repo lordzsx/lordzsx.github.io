@@ -50,6 +50,7 @@ import {
   SHORTCUT_ACTIONS, getShortcuts, subscribeShortcuts, getGesturePrefs,
   normalizeKey, openShortcutsHub,
 } from '../lib/playerShortcuts';
+import { useBackClose } from '@/hooks/useBackClose';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -228,6 +229,7 @@ export default function VideoPlayer({
   const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(null);
   const [panel, setPanel]             = useState(() => (readPanelOpen() ? 'settings' : null));     // null | 'settings'
+  useBackClose(panel === 'episodes', () => setPanel(null));
   const [settingsTab, setSettingsTab] = useState(() => {
     try { const saved = JSON.parse(localStorage.getItem(PANEL_KEY) || '{}'); return saved.tab || 'play'; } catch { return 'play'; }
   });

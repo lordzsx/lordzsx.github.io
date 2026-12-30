@@ -4,6 +4,7 @@ import HScrollRow from '@/components/media/HScrollRow';
 import SectionHeader from '@/components/media/SectionHeader';
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet';
 import { useLang } from '@/lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * This week's special posts from our channels: season calendars, today's
@@ -30,6 +31,7 @@ export default function SpecialsStrip() {
   const navigate = useNavigate();
   const [posts, setPosts] = useState(cached || []);
   const [open, setOpen] = useState(null);
+  useBackClose(open, () => setOpen(null));
 
   useEffect(() => { loadSpecials().then(setPosts, () => {}); }, []);
 
