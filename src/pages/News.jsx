@@ -67,8 +67,9 @@ export default function News() {
     return () => watcher.disconnect();
   }, [shown, list.length]);
 
-  const lead = !needle ? list[0] : null;
-  const rest = (lead ? list.slice(1) : list).slice(0, shown);
+  // Catalogue additions from AniList arrive in batches; a written story leads.
+  const lead = !needle ? list.slice(0, 20).find((a) => a.source_name !== 'AniList') || list[0] : null;
+  const rest = list.filter((a) => a !== lead).slice(0, shown);
   const day = (a) => dayLabel(a.published_at, lang);
 
   return (

@@ -32,9 +32,9 @@
 
 /* The lead story, with the torn edge of the logo under its picture. */
 .news-lead { display: grid; }
-.news-lead .news-pic { aspect-ratio: clamp(.82, var(--ratio, 1.78), 2.2); max-height: 68vh; width: 100%; }
-.news-seam { position: relative; display: block; height: 14px; color: hsl(var(--card)); }
-.news-seam > svg { position: absolute; inset: -9px 0 0; width: 100%; height: 22px; overflow: visible; }
+.news-lead .news-pic { aspect-ratio: clamp(.82, var(--ratio, 1.78), 2.2); max-height: 50vh; width: 100%; }
+.news-seam { position: relative; display: block; height: 20px; color: hsl(var(--card)); }
+.news-seam > svg { position: absolute; inset: 2px 0 0; width: 100%; height: 18px; overflow: visible; }
 @media (min-width: 1024px) {
   .news-lead { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .news-lead .news-pic { height: 100%; min-height: 380px; aspect-ratio: auto; }
@@ -45,7 +45,7 @@
 .news-row { position: relative; display: flex; align-items: center; gap: 13px; padding-block: 11px; }
 .news-row .news-pic { flex: 0 0 116px; aspect-ratio: 16 / 9; border-radius: 6px; }
 
-.news-hero { display: block; width: 100%; aspect-ratio: var(--ratio, 1.78); max-height: 76vh; border-radius: calc(var(--vol-r) + 4px); }
+.news-hero { display: block; width: 100%; aspect-ratio: var(--ratio, 1.78); max-height: 62vh; border-radius: calc(var(--vol-r) + 4px); }
 .news-hero.news-pic { cursor: zoom-in; }
 
 .news-viewer { position: fixed; inset: 0; z-index: 200; overflow: auto; overscroll-behavior: contain; background: #000; }

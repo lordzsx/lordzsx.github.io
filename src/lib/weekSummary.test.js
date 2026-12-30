@@ -8,7 +8,7 @@ const reading = { malId: 5, title: 'One Piece', status: 'يقرأ حالياً',
 const ids = ['manga:5:ch:12', 'manga:5:ch:13', 'manga:5:ch:13', 'manga:5:ch:10', 'manga:6:ch:1', 'anime:5:ep:3'];
 
 test('only followed works, and only what is past the last mark', () => {
-  const [work, ...none] = missedReleases('manga', [reading, reading, { ...reading, malId: 6, status: 'مكتمل' }], () => ['9', '10'], ids);
+  const [work, ...none] = missedReleases('manga', [reading, reading, { ...reading, malId: 6, status: 'مكتمل' }], () => new Set(['9', '10']), ids);
   assert.deepEqual([work.numbers, none], [[12, 13], []]);
   assert.deepEqual(missedReleases('manga', [reading], () => ['13'], ids), []);
 });

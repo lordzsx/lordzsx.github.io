@@ -66,7 +66,7 @@ export async function checkNewEpisodes() {
   const now = Date.now();
   if (now - parseInt(localStorage.getItem(LAST_RUN) || '0') < 15 * 60 * 1000) return; // throttle the request
   localStorage.setItem(LAST_RUN, String(now));
-  const manga = followedManga().map((i) => ({ ...i, readUpTo: Math.max(0, ...getMarks('manga', i.malId).map(Number)) }));
+  const manga = followedManga().map((i) => ({ ...i, readUpTo: Math.max(0, ...[...getMarks('manga', i.malId)].map(Number)) }));
   if (!manga.length) return;
   const found = newChapters(manga, await recentChapters(manga.map((i) => i.malId)));
   const pushed = found.length > 0 && await isInstantPushOn();

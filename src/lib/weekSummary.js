@@ -46,7 +46,7 @@ export function missedReleases(section, library, marksOf, identifiers) {
     const malId = String(item.malId || '');
     if (!found.has(malId) || taken.has(malId) || !FOLLOWING.includes(item.status)) return [];
     taken.add(malId);
-    const reached = Math.max(0, ...marksOf(malId).map(Number).filter(Number.isFinite));
+    const reached = Math.max(0, ...[...marksOf(malId)].map(Number).filter(Number.isFinite));
     const numbers = [...found.get(malId)].filter((n) => n > reached).sort((a, b) => a - b);
     return numbers.length ? [{ section, malId, title: item.title, imageUrl: item.imageUrl, numbers }] : [];
   }).sort((a, b) => b.numbers.length - a.numbers.length);

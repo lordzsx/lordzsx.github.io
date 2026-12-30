@@ -23,7 +23,7 @@ function WorkRow({ work, when = '' }) {
         {work.imageUrl && <img src={work.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
       </Link>
       <div className="min-w-0 flex-1">
-        <h3 className="text-[15px] font-black leading-[1.55] text-foreground line-clamp-2" dir="auto"><Link to={base} className="block">{work.title}</Link></h3>
+        <h3 className="text-[15px] font-black leading-[1.55] text-foreground line-clamp-2"><Link to={base} className="block"><bdi>{work.title}</bdi></Link></h3>
         <p className="mt-0.5 text-[12.5px] text-muted-foreground">{releasesLabel(work, lang)}{when ? `، ${when}` : ''}</p>
         {!when && (
           <div className="mt-2 flex flex-wrap gap-2">

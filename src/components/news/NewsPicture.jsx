@@ -8,14 +8,14 @@ const isTall = (ratio) => ratio < 0.95;
 /** The real shape of an article's picture; corrected once the picture loads. */
 export function usePicture(article) {
   const url = article?.image_url || '';
-  const [, redraw] = useState(0);
-  const ratio = measured.get(url) || pictureRatio(article);
+  const [seen, setSeen] = useState({ url: '', ratio: 0 });
+  const ratio = (seen.url === url && seen.ratio) || measured.get(url) || pictureRatio(article);
   const onLoad = (event) => {
     const { naturalWidth: w, naturalHeight: h } = event.currentTarget;
     if (!w || !h) return;
-    const before = measured.get(url) || pictureRatio(article);
     measured.set(url, w / h);
-    if (Math.abs(before - w / h) > 0.02) redraw((n) => n + 1);
+    // Compared with what is on screen: another card may have measured it first.
+    if (Math.abs(ratio - w / h) > 0.02) setSeen({ url, ratio: w / h });
   };
   return { ratio, tall: isTall(ratio), onLoad };
 }

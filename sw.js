@@ -231,7 +231,7 @@ async function checkNewsClosed() {
     await self.registration.showNotification(alert.title, {
       body: alert.body, tag: alert.tag, data: alert.data, actions: alert.actions, image,
       icon: WATCH_ICON, badge: '/badge-96.png', silent: quiet, ...(quiet ? {} : { vibrate: [120] }),
-    });
+    }).catch(() => { /* not allowed on this device: the bell still gets it */ });
     rang.push({ title: alert.title, message: alert.body.split('\n')[0], imageUrl: article.image_url, path: alert.path });
   });
   if (!rang.length) return;

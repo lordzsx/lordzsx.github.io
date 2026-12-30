@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.80.0',
+    date: '2026-12-30',
+    summary: { ar: 'أخبار بتصميم جديد وصور كاملة', en: 'Redesigned news with whole pictures' },
+    features: { ar: ['صفحة ما فاتك هذا الأسبوع: فصول وحلقات وأخبار بروابط مباشرة', 'اختيار إشعارات الأخبار: الكل، المهم، أعمالي فقط، أو بدون'], en: ['A page of what you missed this week: chapters, episodes and news with direct links', 'Choose your news alerts: all, important, only my titles, or none'] },
+    improvements: { ar: ['صورة الخبر تظهر كاملة دون قص ويمكن تكبيرها', 'إشعار كل خبر بصورته ونصه ويفتح الخبر نفسه'], en: ['News pictures show whole, without cropping, and can be enlarged', 'Each news alert has its own picture and text and opens that story'] },
+    fixes: { ar: ['أخبار كانت مرتبطة بعمل آخر يشبه اسمه', 'تنبيهات الفصول كانت تتوقف أثناء الفحص', 'طلب إذن الإشعارات لا يظهر عند فتح التطبيق'], en: ['Some news was linked to another work with a similar name', 'Chapter alerts stopped during their check', 'The notification request no longer appears when the app opens'] },
+  },
+  {
     version: '2.79.0',
     date: '2026-12-30',
     summary: { ar: 'قائمة فصول كاملة لكل أنواع المانجا', en: 'Full chapter lists for every kind of manga' },
