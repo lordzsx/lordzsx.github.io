@@ -25,6 +25,12 @@ export function pushSupported() {
     && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window);
 }
 
+/** Samsung Internet refuses alerts inside the installed app, whatever the phone's settings say. */
+export function samsungBlocks() {
+  return typeof navigator !== 'undefined' && /SamsungBrowser/i.test(navigator.userAgent)
+    && typeof Notification !== 'undefined' && Notification.permission === 'denied';
+}
+
 function deviceId() {
   try {
     let id = localStorage.getItem(DEVICE_KEY);
@@ -110,7 +116,7 @@ const inTime = (promise, code) => Promise.race([
 /** Leaves the reason in the server's request log. Only the step and the browser's own error, never who. */
 function tellWhy(step, error) {
   const why = `${step}:${error?.name || ''}:${error?.message || ''}`.slice(0, 160);
-  fetch(`${FN}?action=key&why=${encodeURIComponent(why)}`).catch(() => { /* only a note */ });
+  fetch(`${FN}?action=key&why=${encodeURIComponent(why)}`, { cache: 'no-store' }).catch(() => { /* only a note */ });
 }
 
 /** Ask for permission, subscribe, and tell the server about this device. */

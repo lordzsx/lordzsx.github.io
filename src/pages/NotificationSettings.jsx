@@ -14,6 +14,7 @@ import { isEpisodesAlertsOn, setEpisodesAlertsOn } from '@/lib/episodeChecker';
 import { getNotifPrefs, saveNotifPrefs, LEAD_OPTIONS, toTimeInput, fromTimeInput, minutesAr } from '@/lib/notifPrefs';
 import { scheduleAiringReminders, cancelAiringReminders } from '@/lib/airingReminders';
 import { useLang } from '@/lib/i18n';
+import { samsungBlocks } from '@/lib/webPush';
 
 function leadTimeLabel(n, lang) {
   if (lang === 'en') {
@@ -81,7 +82,7 @@ export default function NotificationSettings() {
         <div className="flex min-h-[60px] items-center gap-3 px-4 py-3">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${state}`} aria-hidden />
           <p className="min-w-0 flex-1 text-[13px] leading-relaxed text-muted-foreground">
-            {t(`notifSettings.push.${['granted', 'denied', 'unsupported'].includes(pushPerm) ? pushPerm : 'default'}`)}
+            {samsungBlocks() ? t('library.chapters.instantSamsung') : t(`notifSettings.push.${['granted', 'denied', 'unsupported'].includes(pushPerm) ? pushPerm : 'default'}`)}
           </p>
           {pushPerm === 'default' && (
             <button type="button" onClick={handleRequestPush} className="min-h-10 shrink-0 rounded-xl bg-primary px-4 text-[13px] font-bold text-primary-foreground active:scale-[0.98]">

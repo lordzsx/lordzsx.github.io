@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { BellRing, Loader2 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { buildWatchList } from '@/lib/notifWatch';
-import { disableInstantPush, enableInstantPush, isInstantPushOn, pushSupported } from '@/lib/webPush';
+import { disableInstantPush, enableInstantPush, isInstantPushOn, pushSupported, samsungBlocks } from '@/lib/webPush';
 
 /** The instant-push opt-in. Chapter numbers refresh app-wide on their own. */
 export default function ChapterMaintenanceCard() {
@@ -31,7 +31,7 @@ export default function ChapterMaintenanceCard() {
     } catch (error) {
       const code = error?.message || '';
       setInstantNote(
-        code === 'denied' ? t('library.chapters.instantDenied')
+        code === 'denied' ? t(samsungBlocks() ? 'library.chapters.instantSamsung' : 'library.chapters.instantDenied')
           : code === 'not-configured' ? t('library.chapters.instantNotReady')
             : t('library.chapters.instantFailed'),
       );

@@ -10,3 +10,7 @@ APK is only needed when something in this folder changes.
   with the same key, or phones refuse to install it over the old version.
 - To release: raise `versionCode` and `versionName` in `app/build.gradle`, then
   `MYZORD_KEYSTORE_PROPERTIES=/path/to/keystore.properties ./gradlew assembleRelease`
+
+The app runs on the phone's default browser engine, except when that engine
+cannot show an app's notifications (Samsung Internet, Firefox, Edge): then it
+uses Chrome if the phone has it (`MyZordApp.java`).

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.0.2',
+    date: '2026-12-30',
+    summary: { ar: 'تطبيق أندرويد 1.1.0 يدعم الإشعارات على هواتف سامسونج', en: 'Android app 1.1.0 supports notifications on Samsung phones' },
+    features: { ar: ['تطبيق أندرويد يعمل بمحرك Chrome إن كان موجوداً، فتصل الإشعارات منه'], en: ['The Android app runs on Chrome when the phone has it, so its notifications can arrive'] },
+    improvements: { ar: ['رسالة أوضح حين يحظر Samsung Internet الإشعارات'], en: ['A clearer message when Samsung Internet blocks notifications'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.0.1',
     date: '2026-12-30',
     summary: { ar: 'مشغل بلا خلفية داكنة', en: 'A player with no dark backing' },
