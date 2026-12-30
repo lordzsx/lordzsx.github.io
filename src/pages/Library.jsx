@@ -361,6 +361,7 @@ export default function Library() {
       <motion.div
         animate={{ y: headerVisible ? 0 : -160, opacity: headerVisible ? 1 : 0 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
+        style={{ pointerEvents: headerVisible ? undefined : 'none' }}
         className="sticky top-header-safe z-30 bg-background/95 border-b border-border/20 px-4 pt-3 pb-2"
       >
         {/* Unified section switch: All / Anime / Manga */}

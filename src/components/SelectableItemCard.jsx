@@ -9,6 +9,7 @@ import { isMouseEvent } from '../lib/pointerKind';
 import { getDisplayStatus } from '../lib/smartStatus';
 import { resolveWorkStatus } from '../lib/workStatus';
 import { useContinueIndex } from '../lib/continueIndex';
+import { believableTotal } from '../lib/cardFacts';
 import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
 import { comixInfoFor } from '../lib/libraryUpdater';
@@ -25,7 +26,9 @@ export default function SelectableItemCard({
     item,
   });
   const statusColor = display.color || '#6b7280';
-  const shortLabel = lang === 'en' ? '' : LIBRARY_MARK_META[display.label]?.short;
+  const shortLabel = lang === 'en'
+    ? (/لاحقاً/.test(display.label || '') ? t('library.status.planned') : '')
+    : LIBRARY_MARK_META[display.label]?.short;
   const statusLabel = display.label
     ? shortLabel || t(LIBRARY_STATUS_KEYS[display.label] || display.label)
     : t('library.status.all');
@@ -39,8 +42,9 @@ export default function SelectableItemCard({
   const total = Number(section === 'manga' ? item.chapters : item.episodes) || 0;
   const at = Number(place?.number) || 0;
   const showPlace = at > 0 && display.label !== 'مكتمل';
+  const outOf = showPlace ? believableTotal(at, total, place.episodesTotal, place.chaptersTotal) : null;
   const main = showPlace
-    ? (total ? <span dir="ltr">{at} / {total}</span> : releaseLabel(at, unit, lang))
+    ? (outOf ? <span dir="ltr" className="obi-place">{at} / {outOf}</span> : <span className="obi-place">{releaseLabel(at, unit, lang)}</span>)
     : total ? countLabel(total, unit, lang) : null;
 
   const pick = useSelectable([{ item, section }]);
@@ -97,7 +101,7 @@ export default function SelectableItemCard({
         tab={selecting ? null : statusLabel}
         score={item.score}
         main={main}
-        progress={showPlace && total ? Math.min(100, (at / total) * 100) : null}
+        progress={outOf ? Math.min(100, (at / outOf) * 100) : null}
       >
         {selecting ? (
           <span className="vol-check" data-on={selected ? '' : undefined}>

@@ -156,7 +156,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
             image={coverImg}
             title={cover.title}
             tone={accentColor}
-            tab={pick.selecting ? null : (lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || seriesStatusLabel(seriesStatus, t)}
+            tab={pick.selecting ? null : (lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || (lang === 'en' && PLAN.includes(seriesStatus) ? t('library.status.planned') : seriesStatusLabel(seriesStatus, t))}
             main={<span className="inline-flex items-center gap-1"><Layers size={11} /> <bdi>{t('franchiseFolder.partsCountPlain', { n: partsCount })}</bdi></span>}
           >
             {pick.selecting ? (

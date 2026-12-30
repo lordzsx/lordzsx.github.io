@@ -11,6 +11,32 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.77.0',
+    date: '2026-12-30',
+    summary: { ar: 'لا تداخل في المكتبة ومتابعة المشاهدة والقراءة', en: 'No more overlap in the library and continue lists' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['زر الرجوع يختفي أثناء النزول في الصفحة حتى لا يغطي البطاقات', 'خلفية داكنة خلف زري الرجوع والمشاركة في صفحة العمل'],
+      en: ['The back button steps aside while you scroll down, so it no longer covers cards', 'A dark fade behind the back and share buttons on work pages'],
+    },
+    fixes: {
+      ar: [
+        'مكتبة كل حساب ومتابعته ومفضلته وإعداداته تخصه وحده، ولا تختلط بحسابات أخرى',
+        'المكتبات التي تزيد على 1000 عمل تظهر كاملة',
+        'العمل المحفوظ مرتين يظهر بطاقة واحدة، ولا يُحفظ من جديد',
+        'لا يظهر مجموع أصغر من الحلقة أو الفصل الذي وصلت إليه',
+        'الغلاف لا يغطي النص في القوائم العريضة، ولا يتزاحم التقييم مع رقم الحلقة على البطاقات الصغيرة',
+      ],
+      en: [
+        'Each account sees only its own library, continue list, favourites and settings',
+        'Libraries with more than 1,000 works load in full',
+        'A work saved twice shows as one card, and is not saved again',
+        'A total smaller than the episode or chapter you reached is no longer shown',
+        'Covers no longer cover the text in wide lists, and the score no longer crowds the episode number on small cards',
+      ],
+    },
+  },
+  {
     version: '2.76.0',
     date: '2026-12-30',
     summary: { ar: 'صفحات الموقع جاهزة لبحث جوجل', en: 'Site pages are ready for Google Search' },

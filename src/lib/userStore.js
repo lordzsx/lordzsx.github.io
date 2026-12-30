@@ -47,9 +47,12 @@ export async function getLibrarySection(section) {
     const mapped = items.map(dbItemToLocal);
     writeCache(`library_${section}`, mapped);
     return mapped;
-  } catch {
-    // Fallback to cache
-    return readCache(`library_${section}`) || [];
+  } catch (error) {
+    // Fallback to cache. With no copy the caller keeps what it shows: an
+    // unanswered request is not an empty library.
+    const cached = readCache(`library_${section}`);
+    if (cached) return cached;
+    throw error;
   }
 }
 
@@ -136,8 +139,10 @@ export async function getFavoritesList() {
     const items = await base44.entities.UserFavorite.list();
     writeCache('favorites', items);
     return items;
-  } catch {
-    return readCache('favorites') || [];
+  } catch (error) {
+    const cached = readCache('favorites');
+    if (cached) return cached;
+    throw error;
   }
 }
 

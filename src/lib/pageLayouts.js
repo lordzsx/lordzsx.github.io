@@ -45,6 +45,8 @@ const PAGE_LAYOUTS = [
   { pattern: '/social/chat/:id',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/social/reels/:id?',    layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/discover/section/:mode', layout: { showBackButton: false } },
+  // A main tab: the bar below leads everywhere, and the arrow would sit on the cards.
+  { pattern: '/library',            layout: { showBackButton: false } },
   { pattern: '/seasons',            layout: { showBackButton: false } },
 ];
 

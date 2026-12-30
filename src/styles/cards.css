@@ -117,6 +117,8 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
   line-height: 1;
   white-space: nowrap;
 }
+.vol:has(> .vol-btn) > .vol-tab { max-width: calc(100% - 34px); }
+.vol:has(> .vol-corner) > .vol-tab { max-width: 60%; }
 .vol-tab { inset-inline-start: 0; padding-inline: 10px 12px; }
 .vol-corner { inset-inline-end: 0; padding-inline: 12px 8px; }
 .vol-tab > span, .vol-corner > span { unicode-bidi: plaintext; overflow: hidden; text-overflow: ellipsis; line-height: 1.6; }
@@ -223,6 +225,15 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 .vol-meta > .vol-dot + span + span { flex-shrink: 1; }
 .vol-dot { flex: none; width: 6px; height: 6px; border-radius: 999px; background: var(--dot); }
 
+/* Your place ("1120 / 1155") needs the whole band of a narrow card. */
+@container (max-width: 130px) {
+  .obi:has(.obi-place) .obi-score { display: none; }
+}
+
+@container (min-width: 101px) and (max-width: 118px) {
+  .obi { gap: 4px; padding-inline: 9px 5px; }
+}
+
 /* Narrow cards (small card size on a phone) keep the number, drop the rest. */
 @container (min-width: 101px) and (max-width: 130px) {
   .vol-tab > svg { display: none; }
@@ -276,7 +287,10 @@ button.vol-card > * { flex-shrink: 0; }
   background: hsl(var(--card));
   transition: border-color .18s ease, transform .15s ease;
 }
-.work-row .vol { min-height: 100%; border-radius: var(--vol-spine); }
+/* The cover fills its column. Its width never follows its height: a tall row
+   would otherwise widen the cover over the text beside it. */
+.work-row .vol { width: 100%; height: 100%; aspect-ratio: auto; border-radius: var(--vol-spine); }
+.work-row .vol::before { content: ''; display: block; padding-bottom: 142.857%; }
 .work-row > .vol-press:active { transform: scale(.985); }
 .work-row > .vol-press:active .vol, .work-row:hover .vol { transform: none; }
 .work-row[data-selected] > .vol-press { border-color: rgb(var(--neon-rgb)); }

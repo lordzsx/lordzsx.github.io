@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useLang } from '../lib/i18n';
@@ -33,6 +33,22 @@ export default function BackButton() {
     else navigate('/', { replace: true });
   }, [navigate]);
 
+  // The arrow floats over the page, so it steps aside while the reader moves
+  // down through the cards and comes back with the first move up.
+  const [away, setAway] = useState(false);
+  useEffect(() => {
+    setAway(false);
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (Math.abs(y - last) < 8) return;
+      setAway(y > last && y > 60);
+      last = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [pathname]);
+
   if (HOME_PATHS.includes(pathname)) return null;
 
   return (
@@ -41,8 +57,9 @@ export default function BackButton() {
       onClick={goBack}
       aria-label={t('backButton.back')}
       title={t('backButton.back')}
-      className="fixed z-[75] grid place-items-center w-14 h-14 rounded-full text-white
-                 touch-manipulation group/back"
+      className={`fixed z-[75] grid place-items-center w-14 h-14 rounded-full text-white
+                 touch-manipulation group/back transition-opacity duration-200 focus-visible:opacity-100
+                 ${away ? 'pointer-events-none opacity-0' : ''}`}
       style={{
         // The visual circle stays 36px, but the button is a 56px invisible
         // target: a mouse click 10px away from the arrow still lands on it.

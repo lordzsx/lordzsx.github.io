@@ -73,23 +73,28 @@ export async function hydrateContinueFromCloud() {
   const uid = currentAccountId();
   if (!uid) return getContinue();
   const local = getContinue();
+  // What was watched before signing in moves to the first account that signs
+  // in, once. Left in place, it would be copied into every later account too.
   const legacy = readList(LEGACY_KEY);
+  if (legacy.length) {
+    writeList(keyFor(uid), mergeLists(local, legacy));
+    try { localStorage.removeItem(LEGACY_KEY); } catch { /* storage blocked */ }
+  }
   try {
     const prefs = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
+    // The account was switched while this was on its way: not our list any more.
+    if (currentAccountId() !== uid) return getContinue();
     const raw = prefs?.[0]?.value;
     const cloud = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : [];
-    // The account may have changed while the request was in flight.
-    if (currentAccountId() !== uid) return getContinue();
-    const merged = mergeLists(local, legacy, Array.isArray(cloud) ? cloud : []);
+    const merged = mergeLists(getContinue(), Array.isArray(cloud) ? cloud : []);
     writeList(keyFor(uid), merged);
-    try { localStorage.removeItem(LEGACY_KEY); } catch { /* ignore */ }
     hydratedFor = uid;
     window.dispatchEvent(new Event(EVENT));
     if (JSON.stringify(merged) !== JSON.stringify(cloud)) writeCloud(uid, merged);
     return merged;
   } catch {
     hydratedFor = uid;
-    return local;
+    return getContinue();
   }
 }
 

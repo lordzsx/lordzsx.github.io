@@ -6,6 +6,7 @@ import { useAuth } from '@/lib/AuthContext';
 import { useLang } from '@/lib/i18n';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { detailPathFor } from '@/lib/workId';
+import { believableTotal } from '@/lib/cardFacts';
 import Volume, { VolumeText } from '@/components/media/Volume';
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
@@ -24,7 +25,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
           const pagePct = isEpisode
             ? (it.duration ? Math.min(100, (it.time / it.duration) * 100) : 0)
             : (it.pages ? Math.min(100, ((it.page + 1) / it.pages) * 100) : 0);
-          const chapterPct = total && Number(total) > 0 && Number.isFinite(Number(it.number))
+          const chapterPct = total && Number.isFinite(Number(it.number))
             ? Math.min(100, (Number(it.number) / Number(total)) * 100)
             : null;
           const pct = chapterPct ?? pagePct;
@@ -87,9 +88,9 @@ export default function ContinueRow() {
     return totals;
   }, [libVersion]);
 
-  const totalFor = (it) => (
-    it.chaptersTotal ?? it.episodesTotal ?? it.totalChapters ?? it.totalEpisodes
-    ?? libraryTotals.get(`${it.type}:${it.malId}`)
+  const totalFor = (it) => believableTotal(
+    it.number, it.chaptersTotal, it.episodesTotal, it.totalChapters, it.totalEpisodes,
+    libraryTotals.get(`${it.type}:${it.malId}`),
   );
 
   const anime = items.filter(it => it.type === 'anime' && it.unit === 'episode');

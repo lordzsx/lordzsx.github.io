@@ -32,6 +32,18 @@ function startDate(item, lang) {
     : { month: 'long', timeZone: 'UTC' }).format(date);
 }
 
+/**
+ * How many episodes or chapters there are, when that can be true. Some sources
+ * list only part of a long work ("episode 1177 of 603"): no total then.
+ */
+export function believableTotal(at, ...totals) {
+  for (const total of totals) {
+    const n = Number(total);
+    if (n > 0 && n >= Math.floor(Number(at) || 0)) return n;
+  }
+  return null;
+}
+
 const joined = (parts, lang) => parts.filter(Boolean).join(lang === 'en' ? ', ' : '، ');
 
 /**

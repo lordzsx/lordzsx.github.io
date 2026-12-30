@@ -15,10 +15,12 @@ import {
   bulkUpdateLibraryItems, getFavoritesList, toggleFavoriteItem,
   saveWatchProgress, getWatchProgress, clearAccountCache, dbItemToLocal,
 } from './userStore';
-import { scopedMigrate } from './accountScope';
+import { scoped, scopedMigrate } from './accountScope';
+import { getContinue } from './continueStore';
 import { dedupeNotifications } from './notificationDedupe';
 import { safeSetItem, compactLibraryPayload } from './safeStorage';
 import { nextAutoLibraryStatus } from './smartStatus';
+import { collapseSameWork, isPlanned, withTwins, workKey } from './sameWork';
 
 // ─── Legacy LocalStorage Key (used as offline fallback) ─────────────────────
 // Scoped per account (see accountScope.js) so this local cache never shows
@@ -30,6 +32,7 @@ let _useCloud = false; // true when user is authenticated
 // Parsing the whole library on every getSection() call is costly for large
 // libraries. Keep the parsed object until this tab writes or another tab does.
 let _localCache = null;
+let _cacheKey = ''; // the account slot the parsed copy belongs to
 
 if (typeof window !== 'undefined') {
   window.addEventListener('storage', (e) => {
@@ -47,7 +50,10 @@ function getDefaultData() {
 }
 
 function loadLocalData() {
-  if (_localCache) return _localCache;
+  const key = scoped('myzord_data');
+  // Another account signed in: the parsed copy is the previous one's.
+  if (_localCache && _cacheKey === key) return _localCache;
+  _cacheKey = key;
   const raw = localStorage.getItem(storageKey());
   if (!raw) { _localCache = getDefaultData(); return _localCache; }
   try { _localCache = JSON.parse(raw); } catch { _localCache = getDefaultData(); }
@@ -56,6 +62,7 @@ function loadLocalData() {
 
 export function saveData(data) {
   _localCache = data;
+  _cacheKey = scoped('myzord_data');
   // A full quota must not escape as an uncaught exception from a tap. The
   // helper frees rebuildable caches first, then compacts secondary metadata
   // while preserving every library row and status.
@@ -117,7 +124,8 @@ export function getSection(section) {
   // Return from local cache (populated async by cloud sync)
   if (section === 'favorites') return visibleFavorites();
   const data = loadLocalData();
-  return (data[section] || []).filter(item => !isBlockedStorageItem(withSection(item, section)));
+  const rows = (data[section] || []).filter(item => !isBlockedStorageItem(withSection(item, section)));
+  return section === 'anime' || section === 'manga' ? collapseSameWork(rows) : rows;
 }
 
 /**
@@ -226,7 +234,9 @@ if (typeof window !== 'undefined') {
 export async function syncSectionFromCloud(section) {
   if (!_useCloud) return;
   try {
+    const account = storageKey();
     const items = await getLibrarySection(section);
+    if (storageKey() !== account) return; // switched accounts meanwhile
     const data = loadLocalData();
     // A local status tap is newer than the row this read may have fetched.
     data[section] = items.map((item) => {
@@ -284,7 +294,9 @@ function writeFavPending(p) { try { localStorage.setItem(scopedMigrate('zord_fav
 export async function syncFavoritesFromCloud() {
   if (!_useCloud) return;
   try {
+    const account = storageKey();
     let items = await getFavoritesList();
+    if (storageKey() !== account) return; // switched accounts meanwhile
     const pending = readFavPending();
     const local = loadLocalData().favorites || [];
     for (const [key, v] of Object.entries(pending)) {
@@ -309,14 +321,46 @@ function newLocalId() {
   return String(lastLocalId);
 }
 
+// A work already saved is not saved again, even when its row is not on screen
+// (hidden by the content rules, or a second tap before the page caught up).
+// Only a plan gives way to the new status: «completed» is never undone here.
+function knownRow(section, item) {
+  if (section !== 'anime' && section !== 'manga') return null;
+  const key = workKey(item);
+  if (!key) return null;
+  return collapseSameWork((loadLocalData()[section] || []).filter((row) => workKey(row) === key))[0] || null;
+}
+
+function refreshOf(row, item) {
+  const updates = {};
+  for (const [field, value] of Object.entries(item)) {
+    if (field === 'id' || field === 'createdAt' || value === null || value === undefined || value === '') continue;
+    if (row[field] === null || row[field] === undefined || row[field] === '') updates[field] = value;
+  }
+  if (item.status && item.status !== row.status && isPlanned(row.status)) updates.status = item.status;
+  return updates;
+}
+
 /**
  * Add many works with one local save and one re-render. The cloud copies are
  * sent a few at a time; the returned promise resolves when they are all in.
  */
 export function addItemsBatch(section, items) {
   if (!items?.length) return Promise.resolve();
+  const seen = new Set();
+  const known = new Map();
+  const fresh = items.filter((item) => {
+    const key = workKey(item);
+    if (key && seen.has(key)) return false;
+    seen.add(key);
+    const row = knownRow(section, item);
+    if (row) known.set(row.id, refreshOf(row, item));
+    return !row;
+  });
+  updateItemsBatch(section, known);
+  if (!fresh.length) return Promise.resolve();
   const data = loadLocalData();
-  const rows = items.map((item) => {
+  const rows = fresh.map((item) => {
     const row = { ...item, id: newLocalId(), createdAt: item.createdAt || new Date().toISOString() };
     const autoStatus = nextAutoLibraryStatus(row);
     return autoStatus ? { ...row, status: autoStatus } : row;
@@ -346,6 +390,7 @@ export function deleteItemsBatch(section, ids) {
   const wanted = new Set(ids);
   if (!wanted.size) return;
   const data = loadLocalData();
+  withTwins(data[section], ids).forEach((id) => wanted.add(id));
   const removed = (data[section] || []).filter((item) => wanted.has(item.id));
   data[section] = (data[section] || []).filter((item) => !wanted.has(item.id));
   removed.forEach((item) => clearStatusPending(section, item));
@@ -361,6 +406,12 @@ export function deleteItemsBatch(section, ids) {
 }
 
 export function addItem(section, item) {
+  const known = knownRow(section, item);
+  if (known) {
+    const updates = refreshOf(known, item);
+    if (Object.keys(updates).length) updateItem(section, known.id, updates);
+    return { ...known, ...updates };
+  }
   // Optimistic local write
   const data = loadLocalData();
   const newItem = { ...item, id: newLocalId(), createdAt: new Date().toISOString() };
@@ -393,11 +444,12 @@ export function updateItem(section, id, updates) {
   const merged = { ...(current || {}), ...nextUpdates };
   const autoStatus = nextAutoLibraryStatus(merged);
   if (autoStatus && autoStatus !== merged.status) nextUpdates.status = autoStatus;
-  data[section] = (data[section] || []).map(item => item.id === id ? { ...item, ...nextUpdates } : item);
+  const ids = withTwins(data[section], [id]);
+  data[section] = (data[section] || []).map(item => ids.includes(item.id) ? { ...item, ...nextUpdates } : item);
   if (nextUpdates?.status) markStatusPending(section, current || id, nextUpdates.status);
   saveData(data);
   if (_useCloud) {
-    updateLibraryItem(section, id, nextUpdates)
+    Promise.all(ids.map((rowId) => updateLibraryItem(section, rowId, nextUpdates)))
       .then(() => { if (nextUpdates?.status) clearStatusPending(section, current || id, nextUpdates.status); })
       .catch(() => {});
   }
@@ -413,10 +465,16 @@ export function updateItemsBatch(section, updatesById) {
   const data = loadLocalData();
   const current = new Map((data[section] || []).map(item => [item.id, item]));
   const nextById = new Map();
+  const twins = new Map();
+  for (const row of data[section] || []) {
+    const key = workKey(row);
+    if (key) twins.set(key, [...(twins.get(key) || []), row.id]);
+  }
   updatesById.forEach((updates, id) => {
     const merged = { ...(current.get(id) || {}), ...(updates || {}) };
     const autoStatus = nextAutoLibraryStatus(merged);
-    nextById.set(id, autoStatus && autoStatus !== merged.status ? { ...(updates || {}), status: autoStatus } : updates);
+    const next = autoStatus && autoStatus !== merged.status ? { ...(updates || {}), status: autoStatus } : updates;
+    (twins.get(workKey(current.get(id))) || [id]).forEach((rowId) => nextById.set(rowId, next));
   });
   data[section] = (data[section] || []).map(item => (nextById.has(item.id) ? { ...item, ...nextById.get(item.id) } : item));
   nextById.forEach((updates, id) => {
@@ -439,8 +497,9 @@ export function updateItemsBatch(section, updatesById) {
 
 // ─── Bulk update ──────────────────────────────────────────────────────────────
 
-export function bulkUpdateItems(section, ids, updates) {
+export function bulkUpdateItems(section, picked, updates) {
   const data = loadLocalData();
+  const ids = withTwins(data[section], picked);
   const current = new Map((data[section] || []).map(item => [item.id, item]));
   data[section] = (data[section] || []).map(item => ids.includes(item.id) ? { ...item, ...updates } : item);
   if (updates?.status) ids.forEach(id => markStatusPending(section, current.get(id) || id, updates.status));
@@ -456,11 +515,12 @@ export function bulkUpdateItems(section, ids, updates) {
 
 export function deleteItem(section, id) {
   const data = loadLocalData();
+  const ids = withTwins(data[section], [id]);
   const removed = (data[section] || []).find(item => item.id === id);
-  data[section] = (data[section] || []).filter(item => item.id !== id);
+  data[section] = (data[section] || []).filter(item => !ids.includes(item.id));
   if (removed) clearStatusPending(section, removed);
   saveData(data);
-  if (_useCloud) deleteLibraryItem(section, id).catch(() => {});
+  if (_useCloud) ids.forEach((rowId) => deleteLibraryItem(section, rowId).catch(() => {}));
 }
 
 // ─── Favorites ────────────────────────────────────────────────────────────────
@@ -534,6 +594,8 @@ const EXTRA_KEYS = ['zord_continue', 'zord_appearance', 'zord_reader_mode', 'zor
 export function exportData() {
   const data = { ...loadLocalData(), _device: {} };
   for (const k of EXTRA_KEYS) { const v = localStorage.getItem(k); if (v != null) data._device[k] = v; }
+  // A signed-in account keeps this list under its own key.
+  data._device.zord_continue = JSON.stringify(getContinue());
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

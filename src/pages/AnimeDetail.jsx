@@ -1,4 +1,5 @@
 import { scopedMigrate } from '@/lib/accountScope';
+import TopShade from '@/components/work/TopShade';
 import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
@@ -1435,6 +1436,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10">
+      <TopShade />
       <button
         onClick={() => {
           if (!item) return;

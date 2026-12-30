@@ -2,6 +2,7 @@
 // (base44.auth.*, base44.entities.*, base44.integrations.*, base44.functions.*),
 // so every page keeps working unchanged after leaving Base44.
 import { createClient } from '@supabase/supabase-js';
+import { readAllRows } from '@/lib/pagedRows';
 
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -55,6 +56,12 @@ const TABLES = {
   User: { table: 'profiles', columns: ['id', 'email', 'full_name', 'profile_image', 'role', 'admin_role', 'secondary_categories', 'permissions', 'suspended', 'created_date', 'updated_date'] },
 };
 
+// Rows that belong to one person. An admin's session may read (and change)
+// everybody's rows, so these are always asked for by owner: without that, an
+// admin sees other people's works in their own library and saves over their
+// settings.
+const PERSONAL = new Set(['UserLibrary', 'UserFavorite', 'WatchHistory', 'UserPreferences']);
+
 function toRow(entity, data) {
   const { columns } = TABLES[entity];
   const special = SPECIAL[entity] || {};
@@ -94,25 +101,33 @@ async function currentUserId() {
 
 function entityApi(entity) {
   const { table } = TABLES[entity];
+  const personal = PERSONAL.has(entity);
   const fail = (error) => { const e = new Error(error.message); e.status = error.code === 'PGRST301' ? 401 : 400; throw e; };
   return {
     async list(sort, limit) {
-      let q = applySort(supabase.from(table).select('*'), sort);
-      if (limit) q = q.limit(limit);
-      const { data, error } = await q;
-      if (error) fail(error);
-      return (data || []).map((r) => fromRow(entity, r));
+      return this.filter({}, sort, limit);
     },
     async filter(query = {}, sort, limit) {
-      let q = supabase.from(table).select('*');
+      const owner = personal ? await currentUserId() : null;
+      if (personal && !owner) fail({ message: 'not signed in', code: 'PGRST301' });
       const row = toRow(entity, query);
-      if (query.id) q = q.eq('id', query.id);
-      for (const [k, v] of Object.entries(row)) q = v === null ? q.is(k, null) : q.eq(k, v);
-      q = applySort(q, sort);
-      if (limit) q = q.limit(limit);
-      const { data, error } = await q;
-      if (error) fail(error);
-      return (data || []).map((r) => fromRow(entity, r));
+      const build = () => {
+        let q = supabase.from(table).select('*');
+        if (owner) q = q.eq('user_id', owner);
+        if (query.id) q = q.eq('id', query.id);
+        for (const [k, v] of Object.entries(row)) q = v === null ? q.is(k, null) : q.eq(k, v);
+        return applySort(q, sort);
+      };
+      const read = async (q) => {
+        const { data, error } = await q;
+        if (error) fail(error);
+        return data || [];
+      };
+      const rows = limit
+        ? await read(build().limit(limit))
+        // The id settles ties, so no row falls between two pages.
+        : await readAllRows((from, to) => read(build().order('id').range(from, to)));
+      return rows.map((r) => fromRow(entity, r));
     },
     async get(id) {
       const { data, error } = await supabase.from(table).select('*').eq('id', id).maybeSingle();
@@ -134,12 +149,16 @@ function entityApi(entity) {
     },
     async update(id, data) {
       const row = { ...toRow(entity, data), updated_date: new Date().toISOString() };
-      const { data: out, error } = await supabase.from(table).update(row).eq('id', id).select().maybeSingle();
+      let q = supabase.from(table).update(row).eq('id', id);
+      if (personal) q = q.eq('user_id', await currentUserId());
+      const { data: out, error } = await q.select().maybeSingle();
       if (error) fail(error);
       return fromRow(entity, out);
     },
     async delete(id) {
-      const { error } = await supabase.from(table).delete().eq('id', id);
+      let q = supabase.from(table).delete().eq('id', id);
+      if (personal) q = q.eq('user_id', await currentUserId());
+      const { error } = await q;
       if (error) fail(error);
       return { id };
     },

@@ -1,3 +1,4 @@
+import TopShade from '@/components/work/TopShade';
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -586,6 +587,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   return (
     <div className="min-h-dvh pb-28 lg:pb-10">
+      <TopShade />
       <button
         onClick={() => shareWorkWith({ type, id, source, title: workTitle(bundle), cover: bundle.coverImage?.extraLarge || bundle.coverImage?.large }, handleShare)}
         aria-label={t('animeDetail.aria.share')}
