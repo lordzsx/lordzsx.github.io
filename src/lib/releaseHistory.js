@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.81.0',
+    date: '2026-12-30',
+    summary: { ar: 'قوائم متابعة نظيفة', en: 'Clean continue lists' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['ما يُزال من متابعة المشاهدة والقراءة عند تنظيف الحساب لا يعود من جهاز آخر'], en: ['Works cleaned out of an account\'s continue list no longer return from another device'] },
+  },
+  {
     version: '2.80.0',
     date: '2026-12-30',
     summary: { ar: 'أخبار بتصميم جديد وصور كاملة', en: 'Redesigned news with whole pictures' },

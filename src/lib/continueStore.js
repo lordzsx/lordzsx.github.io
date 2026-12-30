@@ -4,6 +4,7 @@
 import { base44 } from '../api/base44Client';
 import { isBlockedStorageItem } from './contentFilter';
 import { currentAccountId } from './accountScope';
+import { REMOVED_KEY, dropRemoved } from './continueCleanup';
 
 const LEGACY_KEY = 'zord_continue';
 const PREF_KEY = 'continue_v1';
@@ -81,12 +82,15 @@ export async function hydrateContinueFromCloud() {
     try { localStorage.removeItem(LEGACY_KEY); } catch { /* storage blocked */ }
   }
   try {
-    const prefs = await base44.entities.UserPreferences.filter({ key: PREF_KEY });
+    const [prefs, removed] = await Promise.all([
+      base44.entities.UserPreferences.filter({ key: PREF_KEY }),
+      base44.entities.UserPreferences.filter({ key: REMOVED_KEY }),
+    ]);
     // The account was switched while this was on its way: not our list any more.
     if (currentAccountId() !== uid) return getContinue();
     const raw = prefs?.[0]?.value;
     const cloud = raw ? (typeof raw === 'string' ? JSON.parse(raw) : raw) : [];
-    const merged = mergeLists(getContinue(), Array.isArray(cloud) ? cloud : []);
+    const merged = dropRemoved(mergeLists(getContinue(), Array.isArray(cloud) ? cloud : []), removed?.[0]?.value);
     writeList(keyFor(uid), merged);
     hydratedFor = uid;
     window.dispatchEvent(new Event(EVENT));
