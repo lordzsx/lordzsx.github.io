@@ -53,6 +53,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          # A run that waited for another one must start from what that one published.
+          ref: main
 
       - name: Set up Python
         uses: actions/setup-python@v5
