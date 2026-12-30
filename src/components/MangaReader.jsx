@@ -225,7 +225,7 @@ const Seg = ({ id, options, value, onChange }) => (
 function Switch({ label, hint, checked, onChange }) {
   return (
     <button type="button" role="switch" aria-checked={checked} onClick={() => onChange(!checked)}
-      className="flex w-full items-center gap-3 rounded-xl py-1.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+      className="my-1 flex min-h-[52px] w-full items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] px-3 py-2 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] font-bold text-white/90">{label}</span>
         {hint && <span className="mt-0.5 block text-[11.5px] leading-relaxed text-white/55">{hint}</span>}

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.73.0',
+    date: '2026-12-30',
+    summary: { ar: 'شعار جديد وإعدادات أوضح', en: 'New mark and clearer settings' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['شعار جديد في المشغّل والقارئ', 'إعدادات القارئ في بطاقات'], en: ['A new mark in the player and reader', 'Reader switches sit in cards'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.72.0',
     date: '2026-12-30',
     summary: { ar: 'إزالة النسخ المكررة', en: 'No more duplicate copies' },

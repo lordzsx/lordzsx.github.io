@@ -34,16 +34,17 @@ export function JumpIcon({ forward = false, seconds = 10, size = 24 }) {
 }
 
 /** My Zord mark over the picture or the page: the logo's Z in the viewer's colour, then the name. */
-export function ZordMark({ className = '', light = false, small = false, quiet = false }) {
+export function ZordMark({ className = '', small = false, quiet = false }) {
+  // A badge with the Z in the viewer's colour, readable over any picture or page.
   return (
     <span aria-hidden="true" dir="ltr" className={`pointer-events-none select-none ${className}`}>
-      <span className={`flex items-center transition-opacity duration-500 ${small ? 'gap-1' : 'gap-1.5'} ${quiet ? 'opacity-50' : 'opacity-80'} ${light ? 'text-black' : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,.7)]'}`}>
-        <svg viewBox="0 0 24 24" className={`text-primary ${small ? 'h-[17px] w-[17px]' : 'h-6 w-6'}`}>
-          <path d="M5 2.5h18L10.6 16.6H21L17.6 21.5H1L13.4 7.4H3z" fill="currentColor" />
-        </svg>
-        <span className={`leading-none tracking-tight ${small ? 'text-[13px]' : 'text-[18px]'}`}>
-          <span className="font-medium">My</span><span className="font-black">Zord</span>
+      <span className={`flex items-center rounded-full border border-white/10 bg-black/55 transition-opacity duration-500 ${small ? 'gap-1 p-0.5 pe-2' : 'gap-1.5 p-1 pe-3'} ${quiet ? 'opacity-60' : 'opacity-90'}`}>
+        <span className={`grid place-items-center rounded-full bg-primary ${small ? 'h-5 w-5' : 'h-7 w-7'}`}>
+          <svg viewBox="0 0 24 24" className={`text-primary-foreground ${small ? 'h-3 w-3' : 'h-4 w-4'}`}>
+            <path d="M5 2.5h18L10.6 16.6H21L17.6 21.5H1L13.4 7.4H3z" fill="currentColor" />
+          </svg>
         </span>
+        <span className={`font-black uppercase leading-none tracking-[0.18em] text-white ${small ? 'text-[9px]' : 'text-[11px]'}`}>Zord</span>
       </span>
     </span>
   );
