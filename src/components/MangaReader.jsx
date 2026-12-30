@@ -278,7 +278,6 @@ export default function MangaReader({
   pages: rawPages = [],
   loading = false,
   error = null,
-  officialReaders = [],
   externalUrl = null,        // official page for a chapter that only exists as a link
   malId = '',                // work ids, only used to label error reports
   workKey = '',
@@ -1408,12 +1407,6 @@ export default function MangaReader({
               className="text-left max-w-sm"
             />
           )}
-          {officialReaders.slice(0, 3).map((link) => (
-            <a key={link.url} href={link.url} target="_blank" rel="noopener noreferrer" onClick={(e) => e.stopPropagation()}
-              className="flex h-10 items-center rounded-lg bg-primary px-4 text-xs font-bold text-primary-foreground">
-              {lang === 'en' ? `Read on ${link.site}` : `اقرأ على ${link.site}`}
-            </a>
-          ))}
           {onNextChapter && <button onClick={onNextChapter} className="px-4 h-9 rounded-lg bg-white/10 text-white text-xs font-bold">{t('mangaReader.nextChapter')}</button>}
         </div>
       </div>

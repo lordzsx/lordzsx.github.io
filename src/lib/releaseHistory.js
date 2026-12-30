@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.75.0',
+    date: '2026-12-30',
+    summary: { ar: 'إزالة روابط القرّاء الرسميين', en: 'Official reader links removed' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أزيلت روابط القرّاء الرسميين'], en: ['Removed the official reader links'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.74.0',
     date: '2026-12-30',
     summary: { ar: 'روابط القرّاء الرسميين', en: 'Official reader links' },
