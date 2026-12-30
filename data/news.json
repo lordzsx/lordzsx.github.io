@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-30T18:21:58+03:00",
-  "last_checked": "2026-12-30T18:21:58+03:00",
+  "last_updated": "2026-12-30T18:26:46+03:00",
+  "last_checked": "2026-12-30T18:26:46+03:00",
   "articles": [
     {
       "headline": "الإعلان عن جزء جديد: PSYЯEN: Kagetora Dakkan-hen",
@@ -471,6 +471,30 @@
       "image_h": 540
     },
     {
+      "headline": "الإعلان عن موعد عرض الحلقات القادمة لأنمي سايرن",
+      "summary": "أعلن فريق عمل أنمي PSYREN التلفزيوني عن بث الحلقات الثلاث القادمة من قوس إنقاذ كاغيورا دفعة واحدة في الثامن والعشرين من مارس لعام 2027. يأتي هذا الإعلان بعد عرض الحلقة العاشرة وقرار الدخول في استراحة قصيرة.",
+      "headline_en": "PSYREN Anime Announces 3 Episode Broadcast on March 28, 2027",
+      "summary_en": "The PSYREN TV anime announced that it will air the next three episodes of the Kagetora Rescue Arc back-to-back on March 28, 2027, following a brief hiatus after Episode 10.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/28/psyren-anime-kagetora-rescue-arc-3-episode-airing-march-28-2027",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/4cb0eff37a/psyren_episode10_header.jpg",
+      "published_at": "2026-12-28T19:19:00+00:00",
+      "trailer": {
+        "id": "fmUpSXFbSK0",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/fmUpSXFbSK0/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "63098",
+        "type": "anime",
+        "title": "PSYREN"
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
+    },
+    {
       "headline": "المؤلفة ميهونا فوجيي تطلق مانغا جديدة بعنوان Pappara Legal!",
       "summary": "أعلنت مانغاكا غالس ميهونا فوجيي عبر حسابها على منصة إكس عن بدء تسلسل مانغا جديدة تحمل عنوان Pappara Legal! في عدد مارس 2027 من مجلة كوكوهانا. تدمج القصة الجديدة بين الدراما القانونية وعناصر الكوميديا الرومانسية وسط ترقب واسع من المتابعين.",
       "headline_en": "Author Mihuna Fujii releases a new manga titled Pappara Legal!",
@@ -595,6 +619,30 @@
       "published_at": "2026-12-28T14:31:11+00:00",
       "image_w": 1920,
       "image_h": 1080
+    },
+    {
+      "headline": "الكشف عن العرض الدعائي الأول لأنمي روري دراغون",
+      "summary": "أصدر استوديو كيوتا أنيماشن العرض الترويجي الأول والصورة البصرية للأنمي المنتظر RuriDragon. ومن المقرر أن يبدأ عرض العمل في خريف عام 2027 تحت إخراج تاكويا يامامورا.",
+      "headline_en": "RuriDragon Anime Gets 1st Teaser Trailer, Fall 2027 Premiere",
+      "summary_en": "The first teaser trailer and visual for the Kyoto Animation adaptation of RuriDragon were released, revealing a Fall 2027 premiere date and director Takuya Yamamura.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/28/ruridragon-anime-1st-teaser-trailer-fall-2027-premiere-ruri-casting-kyoto-animation-staff",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1076/b4ac84e4e0/ruridragon-anime-teaser-trailer.png",
+      "published_at": "2026-12-28T10:52:00+00:00",
+      "trailer": {
+        "id": "WMi8t4szhok",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/WMi8t4szhok/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "63188",
+        "type": "anime",
+        "title": "Ruri Dragon"
+      },
+      "image_w": 1920,
+      "image_h": 1076,
+      "checked": true
     },
     {
       "headline": "الكشف عن طاقم وتاريخ عرض أنمي Ruri Dragon من استوديو كيوتو",
@@ -874,6 +922,30 @@
       },
       "image_w": 1602,
       "image_h": 2048,
+      "checked": true
+    },
+    {
+      "headline": "الكشف عن موعد العرض والعرض الدعائي لأنمي عائلة ميلينيوم",
+      "summary": "أُطلق العرض الترويجي الرئيسي لأنمي Millennium Family المقتبس من مانغا شو كاسوغاي. يستعرض العرض الإخوة السبعة الخالدين لعائلة بنفيلد، محققاً موعد عرض رسمياً في شهر أبريل من عام 2027.",
+      "headline_en": "Millennium Family Anime Reveals April 2027 Broadcast in New Trailer",
+      "summary_en": "The first full trailer was released for the Millennium Family anime adaptation, highlighting the seven immortal siblings and revealing an April 2027 broadcast date.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/27/millennium-family-anime-april-2027-broadcast-trailer",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/64145ae9a9/millennium-family.jpg",
+      "published_at": "2026-12-27T09:23:00+00:00",
+      "trailer": {
+        "id": "yRc8F1zz_Tg",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/yRc8F1zz_Tg/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "64695",
+        "type": "anime",
+        "title": "Odoru Sennen Kazoku"
+      },
+      "image_w": 960,
+      "image_h": 540,
       "checked": true
     },
     {
