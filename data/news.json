@@ -1,7 +1,309 @@
 {
-  "last_updated": "2026-12-28T23:11:17+03:00",
-  "last_checked": "2026-12-28T23:11:17+03:00",
+  "last_updated": "2026-12-30T11:06:35+03:00",
+  "last_checked": "2026-12-30T11:06:35+03:00",
   "articles": [
+    {
+      "headline": "أنمي جديد معلن عنه: NEXT GRIDMAN PROJECT (Provisional Title)",
+      "summary": "أُضيف أنمي جديد إلى قائمة الأعمال القادمة: NEXT GRIDMAN PROJECT (Provisional Title). الاستوديو: TriF studio.",
+      "headline_en": "New anime announced: NEXT GRIDMAN PROJECT (Provisional Title)",
+      "summary_en": "A new anime, NEXT GRIDMAN PROJECT (Provisional Title), has been added to the upcoming slate. Studio: TriF studio.",
+      "category": "أنمي",
+      "source_name": "AniList",
+      "source_url": "https://anilist.co/anime/221728",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx221728-eVbIXCDmyUdH.jpg",
+      "published_at": "2026-12-30T11:02:34+03:00",
+      "trailer": {
+        "id": "q4-IRzvHpuk",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/q4-IRzvHpuk/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65999",
+        "type": "anime",
+        "title": "NEXT GRIDMAN PROJECT (Provisional Title)"
+      }
+    },
+    {
+      "headline": "نهاية مانغا Lover للمؤلف كو فوميمورا",
+      "summary": "أُعلن رسمياً عن انتهاء مانغا Lover للمؤلف كو فوميمورا. وتدور أحداث المانغا حول محرر وطالب يطمح ليكون مانغاكا، والتي بدأ تسلسلها في أبريل 2025.",
+      "headline_en": "The end of the manga Lover by Ko Fumimura",
+      "summary_en": "It has been officially announced that the Lover manga by author Ko Fumimura has ended. The manga revolves around an editor and a student who aspires to be a mangaka, and began serialization in April 2025.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-30/kou-fumimura-manga-lover-manga-ends/.245232",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx102314-zMn86XfyKDkx.png",
+      "published_at": "2026-12-30T05:00:00+00:00",
+      "work": {
+        "malId": "36489",
+        "type": "anime",
+        "title": "Beachside Lover"
+      }
+    },
+    {
+      "headline": "يوكي كاجي وأياناتاكيتاتسو يظهران معاً في إعلان تجاري",
+      "summary": "شارك الثنائي الشهير في مجال أداء الأصوات، يوكي كاجي وأيانا تاكيتاتسو، في إعلان تجاري واقعي يدور حول الزفاف، متيحاً للجمهور فرصة رؤيتهما معاً لأول مرة في عمل تصوير حي.",
+      "headline_en": "Yuki Kaji and Ayanataketatsu appear together in a commercial",
+      "summary_en": "Famous voice acting duo Yuki Kaji and Ayana Taketatsu starred in a real-life wedding-themed commercial, giving audiences the opportunity to see them together for the first time in live action.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-29/voice-acting-couple-yuki-kaji-ayana-taketatsu-appear-in-wedding-ad/.245203",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gIA/youtube/L9kGm6rdBDY.jpg",
+      "published_at": "2026-12-30T04:59:00+00:00"
+    },
+    {
+      "headline": "نهاية مانغا The Saint Teacher's Witchcraft Is Progressive! قريباً",
+      "summary": "أُعلن عن وصول مانغا The Saint Teacher's Witchcraft Is Progressive! إلى نهايتها، حيث من المقرر شحن المجلد الثالث والأخير رقمياً في 27 فبراير.",
+      "headline_en": "The end of the manga The Saint Teacher's Witchcraft Is Progressive! Soon",
+      "summary_en": "The Saint Teacher's Witchcraft Is Progressive manga has been announced! to its conclusion, as the third and final volume is scheduled to ship digitally on February 27th.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/piero-karasu-shimazu-the-saint-teacher-witchcraft-is-progressive-manga-ends/.245233",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx193215-4fbX710XGsr5.jpg",
+      "published_at": "2026-12-30T04:00:00+00:00",
+      "work": {
+        "malId": "177394",
+        "type": "manga",
+        "title": "Seijo Sensei no Mahou wa Susunderu!"
+      }
+    },
+    {
+      "headline": "عرض تنازلي خاص لأنمي BanG Dream! Ave Mujica يركز على تاكي شينا",
+      "summary": "كشف القائمون على أنمي BanG Dream! Ave Mujica عن فيديو تنازلي جديد يركز على شخصية تاكي شينا، وذلك استعداداً للأنمي المرتقب.",
+      "headline_en": "BanG Dream anime special discount! Ave Mujica focuses on Taki Shiina",
+      "summary_en": "BanG Dream anime creators revealed! Ave Mujica revealed a new teaser video focusing on the character Taki Shiina, in preparation for the upcoming anime.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/bang-dream-mygo-ave-mujica-anime-unveils-countdown-video-highlighting-taki-shiina/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx169295-WxoGTeMbje4T.jpg",
+      "published_at": "2026-12-30T03:02:31+00:00",
+      "work": {
+        "malId": "56653",
+        "type": "anime",
+        "title": "Ave Mujica - The Die is Cast -"
+      }
+    },
+    {
+      "headline": "نهاية المانغا الخيالية O ga Neko ni Natta للمؤلف تاكوما موريشيغي",
+      "summary": "أُعلن عن اختتام مانغا الفانتازيا O ga Neko ni Natta للكاتب تاكوما موريشيغي، مؤلف السلسلة الشهيرة Tonari no Seki-kun، بعد إطلاقها في فبراير 2025.",
+      "headline_en": "The ending of the fantasy manga O ga Neko ni Natta by Takuma Morishige",
+      "summary_en": "The fantasy manga O ga Neko ni Natta by Takuma Morishige, author of the popular Tonari no Seki-kun series, has been announced as having been released in February 2025.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/takuma-morishige-o-ga-neko-ni-natta-manga-ends/.245234",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKK/cms/news.10/245234/ghdn2cdagaaatxl.jpg",
+      "published_at": "2026-12-30T03:00:00+00:00"
+    },
+    {
+      "headline": "مانغا Juji Tonbo wa Sora o Tobanai تصل إلى محطتها الأخيرة",
+      "summary": "كُشف عن انتهاء تسلسل مانغا Juji Tonbo wa Sora o Tobanai للثنائي تشيهيرو أوريحي وموشيهارا، وسيتم إصدار المجلد الأخير في 26 فبراير.",
+      "headline_en": "The Juji Tonbo wa Sora o Tobanai manga has reached its final stop",
+      "summary_en": "It has been revealed that the Juji Tonbo wa Sora o Tobanai manga series by duo Chihiro Orihi and Mochihara has ended, and the final volume will be released on February 26.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/chihiro-orihi-mushihara-juji-tonbo-wa-sora-o-tobanai-manga-ends/.245270",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gI3/cms/news.10/245270/81v9ejr-lnl.sl1500.jpg",
+      "published_at": "2026-12-30T02:00:00+00:00"
+    },
+    {
+      "headline": "ثنائي مانغا Before You Go Extinct يطلقان سلسلة جديدة",
+      "summary": "بدأ الثنائي المنشئ لمانغا Before You Go Extinct العمل على سلسلة مانغا جديدة بعنوان Tomodachi ga Zombie ni Natta، والتي انطلقت رسمياً.",
+      "headline_en": "Manga duo Before You Go Extinct launches a new series",
+      "summary_en": "The duo behind the Before You Go Extinct manga have begun working on a new manga series titled Tomodachi ga Zombie ni Natta, which has officially launched.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/before-you-go-extinct-manga-duo-launch-new-manga/.245273",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gKA/cms/news.10/245273/harcexnaeaasdus.jpg",
+      "published_at": "2026-12-30T01:00:00+00:00"
+    },
+    {
+      "headline": "نهاية مانغا Let Me Listen to Your Heartbeat واقتراب المجلد الأخير",
+      "summary": "أُعلن رسمياً عن انتهاء مانغا Let Me Listen to Your Heartbeat، حيث سيتم إطلاق المجلد النهائي والأخير للعمل في 22 فبراير.",
+      "headline_en": "The end of the Let Me Listen to Your Heartbeat manga and the final volume is approaching",
+      "summary_en": "It has been officially announced that the Let Me Listen to Your Heartbeat manga has come to an end, as the final and final volume of the work will be released on February 22.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/let-me-listen-to-your-heartbeat-manga-ends/.245269",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx193554-KmeJth4TeMeu.jpg",
+      "published_at": "2026-12-30T00:00:00+00:00",
+      "work": {
+        "malId": "186887",
+        "type": "manga",
+        "title": "Let Me Listen to Your Heartbeat"
+      }
+    },
+    {
+      "headline": "المانغاكا تشيتوسي ياغامي تطلق مانغا رومانسي كوميدي جديد",
+      "summary": "أعلنت المانغاكا تشيتوسي ياغامي عن إطلاق مانغا رومانسية جديدة بعنوان Kuroba Jin ni wa Koishinai؟ في الثالث من فبراير المقبل.",
+      "headline_en": "Mangaka Chitose Yagami releases a new romantic comedy manga",
+      "summary_en": "Mangaka Chitose Yagami has announced the release of a new romance manga titled Kuroba Jin ni wa Koishinai? On the third of next February.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/fall-in-love-like-a-comic-chitose-yagami-launches-new-manga/.245274",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gK5/cms/news.10/245274/fall-in-love-like-a-comic.jpg",
+      "published_at": "2026-12-29T23:00:00+00:00"
+    },
+    {
+      "headline": "مانغا Gundam Wing 0.5 Point Half Preventer-7 تصل لنهايتها",
+      "summary": "انتهت سلسلة مانغا Gundam Wing 0.5 Point Half Preventer-7 رسمياً، مع الكشف عن الحصول على فصل خاتمة خاص يصدر في فبراير.",
+      "headline_en": "The Gundam Wing 0.5 Point Half Preventer-7 manga is coming to an end",
+      "summary_en": "The Gundam Wing 0.5 Point Half Preventer-7 manga series has officially come to an end, with it revealed that a special epilogue chapter will be released in February.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/gundam-wing-0.5-point-half-preventer-7-manga-ends/.245283",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx199176-iqpqogG43Tbe.jpg",
+      "published_at": "2026-12-29T22:00:00+00:00",
+      "work": {
+        "malId": "187361",
+        "type": "manga",
+        "title": "Shin Kidou Senki Gundam Wing: 0.5 POINT HALF PREVENTER-7"
+      }
+    },
+    {
+      "headline": "انتهاء مانغا Toaru Anbu no Item رسمياً",
+      "summary": "أُعلن عن نهاية مانغا Toaru Anbu no Item بعد مسيرة استمرت منذ إطلاقها لأول مرة في أكتوبر من عام 2023.",
+      "headline_en": "Toaru Anbu no Item manga has officially ended",
+      "summary_en": "The Toaru Anbu no Item manga has been brought to an end after a run that has continued since its first release in October 2023.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/toaru-anbu-no-item-manga-ends/.245293",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx159459-wTOSTzcrdEFI.png",
+      "published_at": "2026-12-29T21:00:00+00:00",
+      "work": {
+        "malId": "156526",
+        "type": "manga",
+        "title": "Toaru Anbu no ITEM"
+      }
+    },
+    {
+      "headline": "منصة HIDIVE تعرض النسخة غير المقطوعة من أنمي MURCIELAGO",
+      "summary": "أكدت منصة HIDIVE رسمياً أنها ستبدأ عرض النسخة غير المقطوعة من أنميMURCIELAGO في يناير المقبل لجمهورها.",
+      "headline_en": "HIDIVE platform displays the uncut version of the anime MURCIELAGO",
+      "summary_en": "The HIDIVE platform has officially confirmed that it will begin showing the uncut version of the anime Murcielago to its fans next January.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/hidive-to-stream-uncensored-version-of-murcielago-anime-in-january/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx213877-Qw4fKRit5DP3.jpg",
+      "published_at": "2026-12-29T20:59:12+00:00",
+      "work": {
+        "malId": "64555",
+        "type": "anime",
+        "title": "MURCIÉLAGO"
+      }
+    },
+    {
+      "headline": "إغلاق سيرفرات لعبة Mobile Suit Gundam Battle Operation 2 في 2027",
+      "summary": "أعلنت شركة بانداي نامكو عن خطط لإنهاء خدمة اللعبة الجماعية Mobile Suit Gundam Battle Operation 2 في ربيع 2027، مع إتاحة نسخة أوفلاين لاحقاً.",
+      "headline_en": "Mobile Suit Gundam Battle Operation 2 servers will close in 2027",
+      "summary_en": "Bandai Namco has announced plans to end the Mobile Suit Gundam Battle Operation 2 multiplayer service in spring 2027, with an offline version available later.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/29/mobile-suit-gundam-battle-operation-2-announces-end-of-service",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/f11a4c07bd/battle-operation-2.png",
+      "published_at": "2026-12-29T20:03:00+00:00"
+    },
+    {
+      "headline": "ريوما كيتادا يطلق مانغا كوميدية جديدة بعنوان Yua-san wa Kawaii",
+      "summary": "بدأ المانغاكا ريوما كيتادا نشر مانغا جديدة تدور حول فتى لطيف يسعى ليكون رائعاً وجارته الكبرى الجميلة.",
+      "headline_en": "Ryoma Kitada releases a new comedy manga titled Yua-san wa Kawaii",
+      "summary_en": "Mangaka Ryoma Kitada has begun publishing a new manga about a cute boy who strives to be cool and his beautiful older neighbor.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/ryoma-kitada-launches-yua-san-wa-kawaii-manga/.245294",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/manga/cover/large/bx221572-eGPcEMuHRXcm.png",
+      "published_at": "2026-12-29T20:00:00+00:00",
+      "work": {
+        "malId": "198923",
+        "type": "manga",
+        "title": "Yua-san wa Kakko Kawaii"
+      }
+    },
+    {
+      "headline": "سوق الأنمي الياباني يتجاوز 4 تريليون ين لأول مرة في تاريخه",
+      "summary": "حقق سوق الأنمي الياباني رقماً قياسياً جديداً ببلوع عائداته 4.45 تريليون ين، حيث شكلت الأسواق الخارجية ما نسبته 57% من إجمالي الأرباح.",
+      "headline_en": "The Japanese anime market exceeds 4 trillion yen for the first time in its history",
+      "summary_en": "The Japanese anime market achieved a new record with revenues of 4.45 trillion yen, with foreign markets accounting for 57% of total profits.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/japan-anime-market-record-4-45-trillion-yen-2025/",
+      "image_url": "https://static.animecorner.me/2026/12/1798564723-d40a6c9bf82ab5812a557bc91cf32a88-1024x576.png",
+      "published_at": "2026-12-29T19:53:20+00:00"
+    },
+    {
+      "headline": "المانغاكا هيديوشيكو تطلق مانغا فانتازيا جديدة بعالم آخر",
+      "summary": "أعلنت المانغاكا هيديوشيكو عن إطلاق مانغا فانتازيا وانتقال لعالم آخر جديدة تبدأ تسلسلاها في 25 فبراير القادم.",
+      "headline_en": "Mangaka Hideyoshiko releases a new fantasy manga set in another world",
+      "summary_en": "Mangaka Hideyoshiko announced the launch of a new fantasy manga that will begin its series on February 25.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-29/hideyoshico-launches-new-seventh-sense-fantasy-manga/.245313",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gH3/cms/news.10/245313/hahntfbbuaaucs7.jpg",
+      "published_at": "2026-12-29T19:00:00+00:00"
+    },
+    {
+      "headline": "سلسلة Monogatari تعود بحلقة جديدة خاصة بشخصية كارين",
+      "summary": "كشفت السلسلة عن عودة أنمي Monogatari بحلقة جديدة تبث في 31 ديسمبر، تركز على تدريبات كارين ألاراجي المنفردة في الجبال.",
+      "headline_en": "The Monogatari series returns with a new episode specially featuring the character Karen",
+      "summary_en": "The series revealed that the Monogatari anime will return with a new episode broadcast on December 31, focusing on Karen Alaragi's solo training in the mountains.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/monogatari-returns-december-31-karen-ogre-anime-episode/",
+      "image_url": "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/bx17074-xMhVAZsEDH66.png",
+      "published_at": "2026-12-29T18:38:55+00:00",
+      "work": {
+        "malId": "17074",
+        "type": "anime",
+        "title": "Monogatari Series Second Season"
+      }
+    },
+    {
+      "headline": "مؤلف Mou Ippon! يطلق مانغا جديدة بعنوان Hoshikuzu Cross",
+      "summary": "أعلن المانغاكا يو موراأوكا عن إطلاق مانغا جديدة بعنوان Hoshikuzu Cross عبر منصة MangaONE في 10 يناير 2027 بنظام نشر كل أسبوعين.",
+      "headline_en": "Author of Mou Ippon! He releases a new manga titled Hoshikuzu Cross",
+      "summary_en": "Mangaka Yu Muraoka announced that a new manga entitled Hoshikuzu Cross will be released on the MangaONE platform on January 10, 2027, with a publishing system every two weeks.",
+      "category": "مانغا",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75109594?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798564587-68736e8849a51819fe19a8764a0dde41.jpeg",
+      "published_at": "2026-12-29T17:17:04+00:00"
+    },
+    {
+      "headline": "فيلم Chiikawa يصبح سابع أعلى فيلم أنمي تحقيقاً للإيرادات باليابان",
+      "summary": "واصل فيلم Chiikawa تحطيم الأرقام القياسية بالوصول للمركز السابع في قائمة أعلى أفلام الأنمي تحقيقاً للإيرادات باليابان مقترباً من 20 مليار ين.",
+      "headline_en": "Chiikawa becomes the seventh highest-grossing anime film in Japan",
+      "summary_en": "Chiikawa continued to break records by reaching seventh place on the list of highest-grossing anime films in Japan, approaching 20 billion yen.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/chiikawa-movie-nears-20-billion-yen-at-japanese-box-office/",
+      "image_url": "https://static.animecorner.me/2026/12/1798556860-e428f57d6de4df17c9a40e86c16e407d-1024x576.png",
+      "published_at": "2026-12-29T15:10:04+00:00"
+    },
+    {
+      "headline": "عرض ترويجي جديد للشطر الثاني من أنمي Nia Liston وانضمام شخصيات جديدة",
+      "summary": "كشف الموقع الرسمي لأنمي Nia Liston عن فيديو ترويجي جديد وانضمام أربعة مؤدي أصوات إضافيين، إلى جانب الإعلان عن أغنية البداية المنجزة بواسطة VTuber Fubuki Shirakami.",
+      "headline_en": "A new promo for the second part of the Nia Liston anime, with new characters joining",
+      "summary_en": "The official website for the Nia Liston anime has revealed a new promotional video with the addition of four additional voice actors, along with the announcement of the opening theme song created by VTuber Fubuki Shirakami.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/29/nia-liston-the-merciless-maiden-cour-2-anime-trailer-cast-theme-songs",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/5363f6be19/nia-liston-the-merciless-maiden-cour-2-hero-2.png",
+      "published_at": "2026-12-29T13:47:00+00:00",
+      "work": {
+        "malId": "63382",
+        "type": "anime",
+        "title": "Nia Liston: The Merciless Maiden"
+      }
+    },
+    {
+      "headline": "فرقة fhana اليابانية تعلن عن إيقاف أنشطتها الموسيقية في 2027",
+      "summary": "أعلنت الفرقة الموسيقية الشهيرة fhana عن توقف أنشطتها بعد إقامة حفلها الغنائي الأخير في طوكيو في 7 أبريل 2027.",
+      "headline_en": "Japanese band Fhana announces the cessation of its musical activities in 2027",
+      "summary_en": "The famous music band Fhana announced the cessation of its activities after holding its last concert in Tokyo on April 7, 2027.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/29/fhana-japanese-band-hiatus-2027",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/ed788400f9/fhana-header.jpg",
+      "published_at": "2026-12-29T01:41:00+00:00"
+    },
     {
       "headline": "المؤلفة ميهونا فوجيي تطلق مانغا جديدة بعنوان Pappara Legal!",
       "summary": "أعلنت مانغاكا غالس ميهونا فوجيي عبر حسابها على منصة إكس عن بدء تسلسل مانغا جديدة تحمل عنوان Pappara Legal! في عدد مارس 2027 من مجلة كوكوهانا. تدمج القصة الجديدة بين الدراما القانونية وعناصر الكوميديا الرومانسية وسط ترقب واسع من المتابعين.",
@@ -64,6 +366,22 @@
         "malId": "50587",
         "type": "anime",
         "title": "Gridman Universe"
+      }
+    },
+    {
+      "headline": "مؤلف مانغا Ace of Diamond يحتفل بنهاية الأنمي برسمة خاصة",
+      "summary": "نشر مؤلف المانغا رسمة احتفالية خاصة بمناسبة اختتام الموسم الثاني من Ace of Diamond act II، والذي وصل إجمالي حلقاته إلى 203 حلقة.",
+      "headline_en": "The author of the Ace of Diamond manga celebrates the end of the anime with a special drawing",
+      "summary_en": "The manga author published a special celebratory drawing on the occasion of the conclusion of the second season of Ace of Diamond act II, which reached a total of 203 episodes.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/28/ace-of-the-diamond-anime-finale-manga-author-special-illustration",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/2ac0b3df45/ace-of-the-diamond.jpg",
+      "published_at": "2026-12-28T01:53:00+00:00",
+      "work": {
+        "malId": "18689",
+        "type": "anime",
+        "title": "Ace of the Diamond"
       }
     },
     {
