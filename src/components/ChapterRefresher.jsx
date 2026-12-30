@@ -1,14 +1,18 @@
 import { useEffect } from 'react';
-import { refreshNextChapterCounts } from '@/lib/libraryUpdater';
+import { refreshNextChapterCounts, syncChapterCounts } from '@/lib/libraryUpdater';
+import { buildWatchList } from '@/lib/notifWatch';
+import { refreshInstantWatch } from '@/lib/webPush';
+import { getLang } from '@/lib/i18n';
 
-/** Keeps chapter numbers current while the app is open: a few manga each minute. */
+/** Keeps chapter numbers, and the list this device is alerted about, current while the app is open. */
 export default function ChapterRefresher() {
   useEffect(() => {
     let busy = false;
     const beat = async () => {
       if (document.visibilityState !== 'visible' || busy) return;
       busy = true;
-      try { await refreshNextChapterCounts(3); } catch { /* next turn retries */ }
+      try { if (!(await syncChapterCounts())) await refreshNextChapterCounts(3); } catch { /* next turn retries */ }
+      try { await refreshInstantWatch(buildWatchList(), getLang()); } catch { /* next turn retries */ }
       busy = false;
     };
     const first = setTimeout(beat, 8000);

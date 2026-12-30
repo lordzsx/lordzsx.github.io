@@ -8,6 +8,7 @@ import { isOnline } from './online.js';
 
 export const REPORT_KINDS = [
   { id: 'link', ar: 'رابط لا يعمل', en: 'A link does not work', numbered: true },
+  { id: 'chapter', ar: 'فصل ناقص', en: 'A chapter is missing', numbered: true, only: 'manga' },
   { id: 'translation', ar: 'ترجمة ناقصة أو خاطئة', en: 'Missing or wrong translation', numbered: true },
   { id: 'info', ar: 'معلومات العمل خاطئة', en: 'Wrong details about the work' },
   { id: 'cover', ar: 'الغلاف أو الصور لا تظهر', en: 'Cover or pictures do not show' },

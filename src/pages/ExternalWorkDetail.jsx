@@ -9,12 +9,15 @@ import {
   MessageCircle, ChevronDown, ChevronUp, Share2, ShieldHalf,
 } from 'lucide-react';
 import { getWorkBundleByAniListId, airedEpisodes, episodeTitles, getAniListCharacters } from '../lib/anilistWork';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, getMangaDexManga } from '../lib/mangadex';
+import { findMangaDexForMal, getMangaDexChaptersFull, getChapterPages, getMangaDexManga } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
 import { getLibraryEntry } from '../lib/libraryMarks';
 import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { latestChapterNumber } from '../lib/chapterCount';
+import { buildFullChapterList } from '../lib/chapterAvailability';
+import { chapterLang } from '../lib/chapterLang';
+import { getOfficialPlatformLinks } from '../lib/officialLinks';
 import { GENRE_COLORS } from '../lib/genreColors';
 import { typeLabelAr } from '../lib/workKind';
 import {
@@ -57,25 +60,6 @@ function descriptionParagraphs(desc) {
     .split(/\n{2,}/)
     .map((p) => p.replace(/\s+/g, ' ').trim())
     .filter(Boolean);
-}
-
-function dedupeChapters(list = []) {
-  const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100)
-    + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
-  const byNumber = new Map();
-  for (const c of list) {
-    const key = c.chapter ?? `x-${c.id}`;
-    const cur = byNumber.get(key);
-    if (!cur || rank(c) < rank(cur)) byNumber.set(key, c);
-  }
-  return [...byNumber.values()].sort((a, b) => {
-    const an = Number(a.num ?? a.chapter);
-    const bn = Number(b.num ?? b.chapter);
-    if (!Number.isFinite(an) && !Number.isFinite(bn)) return 0;
-    if (!Number.isFinite(an)) return 1;
-    if (!Number.isFinite(bn)) return -1;
-    return an - bn;
-  });
 }
 
 const COUNTRY_LABEL = (code, lang) => ({
@@ -169,6 +153,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [readerIdx, setReaderIdx] = useState(0);
   const [readerPages, setReaderPages] = useState([]);
   const [readerLoading, setReaderLoading] = useState(false);
+  const [readerExternal, setReaderExternal] = useState(null);
   const [readerError, setReaderError] = useState(null);
 
   const section = isManga ? 'manga' : 'anime';
@@ -262,26 +247,32 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     };
   }, [bundle?.id, id, type, isMangaDex]);
 
+  const [chaptersFailed, setChaptersFailed] = useState(false);
   const chaptersReqRef = useRef(0);
   const loadChapters = useCallback(({ silent = false } = {}) => {
     if (!isManga || !bundle) return;
     const req = ++chaptersReqRef.current;
     if (!silent) setChaptersLoading(true);
+    const onFirst = (first) => {
+      if (req !== chaptersReqRef.current) return;
+      setChapters((prev) => (prev?.length > first.length ? prev : first));
+    };
     const load = isMangaDex
-      ? getMangaDexChaptersAll(id)
+      ? getMangaDexChaptersFull({ id, attributes: bundle }, onFirst)
       : (() => {
         const titles = [bundle.title?.romaji, bundle.title?.english, bundle.title?.native, ...(bundle.synonyms || [])].filter(Boolean);
         return findMangaDexForMal(null, titles, { aniListId: bundle.id })
           .then((match) => {
             setMdxStatus(match?.attributes?.status || null);
-            return match ? getMangaDexChaptersAll(match.id) : [];
+            return match ? getMangaDexChaptersFull(match, onFirst) : [];
           });
       })();
     load.then((list) => {
       if (req !== chaptersReqRef.current) return;
-      setChapters(dedupeChapters(list || []));
+      setChapters(list || []);
+      setChaptersFailed(false);
     }).catch(() => {
-      if (req === chaptersReqRef.current && !silent) setChapters([]);
+      if (req === chaptersReqRef.current && !silent) { setChapters((prev) => prev || []); setChaptersFailed(true); }
     }).finally(() => {
       if (req === chaptersReqRef.current && !silent) setChaptersLoading(false);
     });
@@ -388,36 +379,30 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     lastReleaseAt: lastChapterReleaseAt,
   }), [isManga, isMangaDex, bundle, mdxStatus, lastChapterReleaseAt]);
 
-  const readingList = useMemo(() => {
-    const byNum = new Map();
-    const rank = (c) => ((c.pages > 0 && !c.externalUrl) ? 0 : 100) + (c.lang === 'ar' ? 0 : c.lang === 'en' ? 1 : 3);
-    for (const c of chapters || []) {
-      const key = c.chapter ?? `x-${c.id}`;
-      const cur = byNum.get(key);
-      if (!cur || rank(c) < rank(cur)) byNum.set(key, c);
-    }
-    const known = [...byNum.values()];
-    const maxNum = Math.max(0, Number(bundle?.chapters) || 0,
-      ...known.map(c => (Number.isFinite(Number(c.num ?? c.chapter)) ? Math.floor(Number(c.num ?? c.chapter)) : 0)));
-    const have = new Set(known.filter(c => Number.isFinite(Number(c.num ?? c.chapter))).map(c => Math.floor(Number(c.num ?? c.chapter))));
-    if (maxNum <= 5000) {
-      for (let n = 1; n <= maxNum; n++) {
-        if (!have.has(n)) known.push({ id: `gap-${n}`, chapter: String(n), num: n, title: '', pages: 0, gap: true });
-      }
-    }
-    return known.sort((a, b) => {
-      const an = Number(a.num ?? a.chapter);
-      const bn = Number(b.num ?? b.chapter);
-      return (Number.isFinite(an) ? an : 1e9) - (Number.isFinite(bn) ? bn : 1e9);
-    });
-  }, [chapters, bundle?.chapters]);
+  const [comixLatest, setComixLatest] = useState(0);
+  const chapterStats = useMemo(() => buildFullChapterList({
+    chapters: chapters || [],
+    maxChapter: Math.min(5000, Math.max(Number(bundle?.chapters) || 0, Number(comixLatest) || 0)),
+    preferredLang: chapterLang(),
+  }), [chapters, bundle?.chapters, comixLatest]);
+  const readingList = chapterStats.list;
+
+  const [officialLinks, setOfficialLinks] = useState([]);
+  useEffect(() => {
+    setOfficialLinks([]);
+    if (!isManga || isMangaDex) return undefined;
+    let on = true;
+    getOfficialPlatformLinks(null, 'manga', { aniListId: id }).then((links) => { if (on) setOfficialLinks(links); }).catch(() => {});
+    return () => { on = false; };
+  }, [isManga, isMangaDex, id]);
 
   const openChapter = useCallback(async (idx) => {
     const ch = readingList[idx];
     if (!ch || !bundle) return;
     setReaderIdx(idx); setReaderOpen(true); setReaderLoading(true); setReaderError(null); setReaderPages([]);
+    setReaderExternal(ch.officialUrl || (ch.gap || !ch.pages ? officialLinks[0]?.url : null) || null);
     if (ch.gap || !ch.pages || ch.externalUrl) {
-      setReaderError(t('animeDetail.reader.unavailable'));
+      setReaderError(t(ch.officialUrl ? 'animeDetail.reader.officialOnly' : 'animeDetail.reader.unavailable'));
       setReaderLoading(false);
       return;
     }
@@ -430,7 +415,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
       setReaderPages(pages); setReaderLoading(false);
       saveContinue({ type: 'manga', malId: workId, title, imageUrl: cover, unit: 'chapter', number: ch.chapter ?? ch.num, page: 0, pages: pages.length, chaptersTotal: readingList.length || undefined });
     } catch { setReaderError(t('animeDetail.reader.unavailable')); setReaderLoading(false); }
-  }, [readingList, t, bundle, workId]);
+  }, [readingList, t, bundle, workId, officialLinks]);
 
   const onReaderPageChange = useCallback((page) => {
     const ch = readingList?.[readerIdx];
@@ -443,7 +428,6 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }, [readingList, readerIdx, bundle, workId, readerPages.length]);
 
   const titleItem = useMemo(() => titleItemFrom(bundle, isManga), [bundle, isManga]);
-  const [comixLatest, setComixLatest] = useState(0);
   useEffect(() => {
     if (!isManga || !bundle) return undefined;
     let on = true;
@@ -570,6 +554,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           pages={readerPages}
           loading={readerLoading}
           error={readerError}
+          externalUrl={readerExternal}
           chapterNumber={readingList?.[readerIdx]?.chapter ?? readingList?.[readerIdx]?.num ?? ''}
           chapters={readingList.map(c => ({ key: c.id, number: c.chapter ?? c.num, title: c.title || '' }))}
           currentChapter={readerIdx + 1}
@@ -779,7 +764,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
-            ) : chaptersLoading ? (
+            ) : chaptersLoading && !chapters?.length ? (
               <ChapterRowsSkeleton label={t('animeDetail.chapters.searchingMangaDex')} />
             ) : readingList.length === 0 ? (
               <div className="rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-6 text-center">
@@ -802,6 +787,10 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 workKey={workId}
                 continueChapter={cont}
                 latestNumber={latestNumber}
+                missingCount={chapterStats.missing}
+                officialLinks={officialLinks}
+                report={{ type, id, source, title }}
+                onRetry={chaptersFailed ? () => loadChapters() : null}
                 workTitle={title}
                 cover={cover}
                 emptyText={t('externalWork.noChapters')}

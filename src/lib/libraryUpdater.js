@@ -22,6 +22,7 @@ import { getMangaDexMangaMany } from './mangadex';
 import { latestComixChapter, selectComixCandidates } from './comix.js';
 import { releaseMessage } from './releaseAlerts';
 import { getLang } from './i18n';
+import { latestChapters } from './chapterFeed';
 
 const ANILIST_URL = 'https://graphql.anilist.co';
 const STALE_MS = 60 * 60 * 1000;            // 1 hour
@@ -282,6 +283,24 @@ async function refreshComixChapterCounts(now = Date.now()) {
   if (pending.size) updateItemsBatch('manga', pending);
 }
 
+/**
+ * Raise the library's chapter counts from the server's list, the whole library in
+ * one go. Returns false when the server has nothing, so the caller can fall back.
+ */
+export async function syncChapterCounts() {
+  const items = getSection('manga').filter((item) => item.malId);
+  if (!items.length) return true;
+  const latest = await latestChapters(items.map((item) => item.malId));
+  if (!latest.size) return false;
+  const pending = new Map();
+  for (const item of items) {
+    const number = Math.floor(latest.get(String(item.malId))?.number || 0);
+    if (number > (Number(item.chapters) || 0)) pending.set(item.id, { chapters: number });
+  }
+  if (pending.size) updateItemsBatch('manga', pending);
+  return true;
+}
+
 let ranThisLaunch = false;
 export async function updateLibraryOnce() {
   const now = Date.now();
@@ -409,7 +428,7 @@ export async function updateLibraryOnce() {
   }
 
   try {
-    await refreshComixChapterCounts(now);
+    if (!(await syncChapterCounts())) await refreshComixChapterCounts(now);
   } catch {
     // The library keeps its current numbers when Comix cannot be reached.
   }

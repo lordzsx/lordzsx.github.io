@@ -1,19 +1,28 @@
-import { getSection } from './storage';
+import { getSection, isNotifEnabled } from './storage';
+import { WATCHING_STATUSES } from './workState';
 import { detailPathFor } from './workId';
 import { getLang } from './i18n';
 
 const TAG = 'zord-chapters';
-const MAX_WATCHED = 40;
+const MAX_WATCHED = 300;
+const ENDED = /finished|completed|cancelled|discontinued|not yet/i;
 
-/** The works a phone should be woken up for: manga in the library, newest first. */
+/** Manga being read now, still running as far as we know, with its bell on. */
+export function followedManga() {
+  return getSection('manga').filter((item) => item?.title && item.malId && WATCHING_STATUSES.includes(item.status)
+    && !ENDED.test(item.airingStatus || '') && isNotifEnabled(`mal_${item.malId}`, 'manga'));
+}
+
+/** The works a phone should be woken up for. */
 export function buildWatchList(limit = MAX_WATCHED) {
-  return getSection('manga')
-    .filter((item) => item?.title)
+  return followedManga()
     .slice(0, limit)
     .map((item) => ({
+      key: String(item.malId),
+      cover: item.imageUrl || '',
       title: item.title,
       chapters: Number(item.chapters) || 0,
-      url: item.malId ? detailPathFor('manga', item.malId) : (item.comixUrl || '/'),
+      url: detailPathFor('manga', item.malId),
     }));
 }
 

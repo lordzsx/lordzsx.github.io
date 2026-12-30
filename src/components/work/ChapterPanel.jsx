@@ -4,7 +4,9 @@ import { useLang } from '@/lib/i18n';
 import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
 import { labelText } from '@/lib/releaseLabels';
 import { getCustomLabelMap, setCustomLabel, removeCustomLabel, mergeLabelMaps, LABELS_EVENT } from '@/lib/customLabels';
+import { chapterCountCredit } from '@/lib/chapterCount';
 import LabelEditor from './LabelEditor';
+import ReportProblem from './ReportProblem';
 
 const COMIX_STATUS_KEYS = {
   RELEASING: 'comix.status.releasing',
@@ -49,6 +51,9 @@ export default function ChapterPanel({
   emptyText = '',
   missingCount = 0,
   comix = null,
+  officialLinks = [],
+  report = null,
+  onRetry = null,
 }) {
   const { t, lang, dir } = useLang();
   const [q, setQ] = useState('');
@@ -129,6 +134,7 @@ export default function ChapterPanel({
     () => Math.max(0, ...[...marks].map((n) => Number(n)).filter((n) => Number.isFinite(n))),
     [marks],
   );
+  const creditUrl = useMemo(() => chapterCountCredit(workKey, workTitle), [workKey, workTitle, latestNumber]);
   const comixNumber = Number(comix?.number) || 0;
   const leftToRead = comixNumber ? Math.max(0, comixNumber - lastRead) : null;
   const comixStatus = comix?.status && COMIX_STATUS_KEYS[comix.status] ? t(COMIX_STATUS_KEYS[comix.status]) : '';
@@ -231,13 +237,39 @@ export default function ChapterPanel({
         </div>
       )}
 
-      {missingCount > 0 && (
-        <p className="rounded-xl border border-amber-400/20 bg-amber-400/[0.06] px-3 py-2 text-[10.5px] leading-relaxed text-amber-200/80">
-          {lang === 'en'
-            ? `${missingCount} chapter${missingCount === 1 ? '' : 's'} have no in-app source yet. They stay in the list with an official link or a notify option.`
-            : `${missingCount} فصل لا يملك مصدراً داخل التطبيق بعد. يبقى في القائمة مع رابط رسمي أو خيار التنبيه.`}
-        </p>
+      {onRetry && (
+        <div role="status" className="flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] ps-3 pe-1.5 py-1.5 text-[12px] text-white/75">
+          <span className="min-w-0 flex-1">{t('animeDetail.chapters.pagesNotLoaded')}</span>
+          <button type="button" onClick={onRetry} className="min-h-11 rounded-lg px-3 font-black text-primary">{t('animeDetail.chapters.retry')}</button>
+        </div>
       )}
+
+      {!onRetry && missingCount > 0 && (
+        <div className="space-y-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5">
+          <p className="text-[12px] leading-relaxed text-white/75">
+            {t(officialLinks.length ? 'animeDetail.chapters.missingOfficial' : 'animeDetail.chapters.missing', { n: missingCount })}
+          </p>
+          {officialLinks.length > 0 && (
+            <div className="flex flex-wrap gap-2">
+              {officialLinks.slice(0, 6).map((link) => (
+                <a key={link.id || link.url} href={link.url} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-white/15 bg-white/[0.05] px-3 text-[12px] font-bold text-white/85 hover:text-white">
+                  <bdi>{link.site}{link.language ? ` (${link.language})` : ''}</bdi> <ExternalLink size={13} aria-hidden="true" />
+                </a>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <div className="flex flex-wrap items-center gap-x-3">
+        {report && <ReportProblem {...report} preset="chapter" />}
+        {creditUrl && (
+          <a href={creditUrl} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center px-2 text-[12px] text-white/55 underline underline-offset-4 hover:text-white">
+            {t('animeDetail.chapters.countCredit')}
+          </a>
+        )}
+      </div>
 
       {/* Search + sort + read filter */}
       <div className="flex items-center gap-1.5">

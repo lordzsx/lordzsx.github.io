@@ -4,7 +4,7 @@ import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } fro
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
-import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
+import { findMangaDexForMal, getMangaDexChaptersFull, getChapterPages, prefetchChapterPages, warmChapterPages, mangaTitles } from '../lib/mangadex';
 import { getContinue, removeContinue, saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { typeLabelAr, normalizeWorkType } from '../lib/workKind';
@@ -503,13 +503,17 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   }, [isAnime, id, item?.title, bundle?.chapters]);  
 
   // ── MangaDex chapters (Arabic + English) ───────────────────────────────────
+  const chaptersFor = useRef(null);
   const loadChapters = useCallback((work, { silent = false } = {}) => {
     if (!silent) setLoadingChapters(true);
-    setChaptersError(null);
+    if (!silent) setChaptersError(null);
+    const current = () => chaptersFor.current === id;
+    chaptersFor.current = id;
     const titles = [work.title, work.title_english, ...(work.title_synonyms || []), work.title_japanese];
     findMangaDexForMal(id, titles)
       .then(match => {
-        if (!match) throw new Error(t('animeDetail.chapters.notFoundError'));
+        // Not on MangaDex: the numbered list and the official links still show.
+        if (!match || !current()) return [];
         setMdxId(match.id);
         setMdxTitle(mangaTitles(match.attributes).primary);
         setMdxStatus(match?.attributes?.status || null);
@@ -519,23 +523,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         if (Number.isFinite(last) && last > 0) {
           setLatestCh(prev => Math.max(Number(prev) || 0, last));
         }
-        return getMangaDexChaptersAll(match.id, ['ar', 'en']).then(async (chapters) => {
-          const readable = chapters.some(c => c.pages > 0 && !c.externalUrl);
-          if (readable) return chapters;
-          // Licensed titles often have no ar/en upload with pages, only official
-          // links. Use any language MangaDex does have: the reader translates it
-          // into Arabic inside the artwork, so the work stays readable.
-          const lang = pickExtraLang(match);
-          if (!lang) return chapters;
-          try {
-            const extra = await getMangaDexChaptersAll(match.id, [lang]);
-            return extra.some(c => c.pages > 0 && !c.externalUrl) ? [...chapters, ...extra] : chapters;
-          } catch { return chapters; }
-        });
+        return getMangaDexChaptersFull(match, (first) => { if (current()) { setMdxChapters((prev) => (prev.length > first.length ? prev : first)); if (!silent) setLoadingChapters(false); } });
       })
-      .then(chapters => setMdxChapters(chapters))
-      .catch(err => { if (!silent) setChaptersError(err.message || t('animeDetail.chapters.loadFailed')); })
-      .finally(() => { if (!silent) setLoadingChapters(false); });
+      .then(chapters => { if (current()) { setMdxChapters(chapters); setChaptersError(null); } })
+      .catch(err => { if (!silent && current()) setChaptersError(err.message || t('animeDetail.chapters.loadFailed')); })
+      .finally(() => { if (!silent && current()) setLoadingChapters(false); });
   }, [id]);
 
   // New chapters can appear while the page stays open. Refresh silently on a
@@ -925,6 +917,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const comixUrl = comixInfo?.url || '';
 
   const waitingChapter = useRef(null);
+  const officialUrl = isAnime ? '' : (officialLinks[0]?.url || '');
   const openChapter = useCallback(async (idx, page = 0, forceMdx = false, scrollRatio = 0) => {
     const chapter = readingList[idx];
     if (!chapter) return;
@@ -979,9 +972,9 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       setCurrentChapterIdx(idx);
       setReaderActive(idx);
       if (openSourceFallback(chapter)) return;
-      if (comixUrl) { window.open(comixUrl, '_blank', 'noopener,noreferrer'); return; }
+      if (!officialUrl && comixUrl) { window.open(comixUrl, '_blank', 'noopener,noreferrer'); return; }
       setReaderLang(chapter.lang || chLang);
-      setReaderExternal(null);
+      setReaderExternal(officialUrl || null);
       setReaderOpen(true);
       setReaderLoading(false);
       setReaderPages([]);
@@ -1036,7 +1029,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     } finally {
       setReaderLoading(false);
     }
-  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive, comixUrl, sourcesReady]);
+  }, [readingList, id, item, openSourceFallback, sourceGroups, chLang, openSourceChapter, navigate, immersive, comixUrl, officialUrl, sourcesReady]);
 
   useEffect(() => {
     const idx = waitingChapter.current;
@@ -1301,9 +1294,10 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // Official platform pages only. YouTube videos are promotional trailers,
   // never episode sources; episode playback stays inside SmartSource.
   useEffect(() => {
-    if (!isAnime || !id) return undefined;
+    setOfficialLinks([]);
+    if (!id) return undefined;
     let on = true;
-    getOfficialPlatformLinks(id, 'anime').then((links) => { if (on) setOfficialLinks(links); }).catch(() => {});
+    getOfficialPlatformLinks(id, isAnime ? 'anime' : 'manga').then((links) => { if (on) setOfficialLinks(links); }).catch(() => {});
     return () => { on = false; };
   }, [isAnime, id]);
 
@@ -1882,9 +1876,9 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
-            ) : loadingChapters ? (
+            ) : loadingChapters && !mdxChapters.length ? (
               <ChapterRowsSkeleton label={t('animeDetail.chapters.searchingMangaDex')} />
-            ) : chaptersError && sourceGroups.length === 0 && !sourceLoading ? (
+            ) : chaptersError && !readingList.length && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-12 gap-3 bg-card rounded-2xl border border-border/40">
                 <AlertCircle size={32} className="text-orange-400/70" />
                 <p className="text-sm text-muted-foreground text-center px-6">{chaptersError}</p>
@@ -1897,11 +1891,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 />
                 <a href={`https://mangadex.org/search?q=${encodeURIComponent(item.title)}`} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{t('animeDetail.chapters.searchMangaDexLink')}</a>
               </div>
-            ) : mdxChapters.length === 0 && sourceGroups.length === 0 && !sourceLoading ? (
+            ) : !readingList.length && !sourceLoading ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
                 <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.noneAvailable')}</p>
                 <p className="text-muted-foreground/60 text-xs mt-1">{t('animeDetail.chapters.tryOfficialTab')}</p>
+                <ReportProblem type={type} id={id} title={getDisplayTitle(titleItem)} preset="chapter" className="mt-3" />
               </div>
             ) : (
               <ChapterPanel
@@ -1916,6 +1911,9 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 emptyText={t('animeDetail.chapters.noChapterFound')}
                 missingCount={missingChapterCount}
                 comix={comixInfo}
+                officialLinks={officialLinks}
+                report={{ type, id, title: getDisplayTitle(titleItem) }}
+                onRetry={chaptersError ? () => loadChapters(item) : null}
                 onContinue={openContinue}
                 onIntent={(ch) => prefetchChapterSource(ch)}
                 onOpen={(ch, idx) => {

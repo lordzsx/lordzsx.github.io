@@ -12,8 +12,7 @@ import { initEcoMode } from './lib/ecoMode';
 import { initAutoComplete } from './lib/autoComplete';
 import PinLock, { isPinEnabled } from './components/PinLock';
 import { useState, useEffect, useRef, lazy, Suspense, useCallback, useSyncExternalStore } from 'react';
-import { buildWatchList, syncWatchList } from './lib/notifWatch';
-import { refreshInstantWatch } from './lib/webPush';
+import { syncWatchList } from './lib/notifWatch';
 import { handleIncomingFCMMessage } from '@/lib/fcmNotifications';
 import { prefetchCommon } from '@/lib/prefetch';
 import { checkNewEpisodes } from '@/lib/episodeChecker';
@@ -288,8 +287,6 @@ function App() {
     // Hand the library to the worker so chapter alerts can reach the phone
     // even when this tab is closed.
     syncWatchList();
-    // Already subscribed: keep the server's watch list equal to the library.
-    refreshInstantWatch(buildWatchList()).catch(() => {});
   }, []);
   useEffect(() => {
     const stop = installIntentPreload();

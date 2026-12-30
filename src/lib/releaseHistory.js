@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.79.0',
+    date: '2026-12-30',
+    summary: { ar: 'قائمة فصول كاملة لكل أنواع المانجا', en: 'Full chapter lists for every kind of manga' },
+    features: { ar: ['زر للإبلاغ عن فصل ناقص في صفحة العمل', 'روابط القراءة الرسمية للفصول غير المتوفرة هنا'], en: ['A button on the work page to report a missing chapter', 'Official reading links for chapters not available here'] },
+    improvements: { ar: ['رقم آخر فصل يأتي من MangaUpdates وMangaDex', 'الفصول الناقصة في لغتك تُعرض بلغة أخرى متوفرة'], en: ['The latest chapter number comes from MangaUpdates and MangaDex', 'Chapters missing in your language show in another available one'] },
+    fixes: { ar: ['قائمة الفصول لا تختفي عند غياب العمل من المصدر أو تعطله', 'بعض الأعمال كانت تعرض فصول عمل آخر'], en: ['The chapter list no longer disappears when a source lacks the work or fails', 'Some works showed the chapters of a different work'] },
+  },
+  {
     version: '2.78.0',
     date: '2026-12-30',
     summary: { ar: 'صفحة تعريف أوضح وروابط مواقع Zord', en: 'A fuller about page and links to the Zord sites' },

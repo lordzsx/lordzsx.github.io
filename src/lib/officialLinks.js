@@ -6,13 +6,14 @@
 const cache = new Map();
 const TTL = 24 * 60 * 60 * 1000;
 
-export async function getOfficialPlatformLinks(malId, type = 'anime') {
-  if (!malId) return [];
-  const key = `${type}:${malId}`;
+export async function getOfficialPlatformLinks(malId, type = 'anime', { aniListId = null } = {}) {
+  const lookup = malId ? `idMal:${Number(malId)}` : aniListId ? `id:${Number(aniListId)}` : '';
+  if (!lookup) return [];
+  const key = `${type}:${lookup}`;
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.links;
 
-  const query = `{ Media(idMal:${Number(malId)}, type:${type === 'manga' ? 'MANGA' : 'ANIME'}){ externalLinks{ id url site type language icon color } } }`;
+  const query = `{ Media(${lookup}, type:${type === 'manga' ? 'MANGA' : 'ANIME'}){ externalLinks{ id url site type language icon color } } }`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 5000);
   try {
@@ -26,7 +27,7 @@ export async function getOfficialPlatformLinks(malId, type = 'anime') {
     const json = await res.json();
     const links = (json?.data?.Media?.externalLinks || [])
       .filter((l) => /^https?:\/\//i.test(l.url || ''))
-      .filter((l) => l.type === 'STREAMING' || type === 'manga')
+      .filter((l) => l.type === 'STREAMING')
       .map((l) => ({ id: l.id, url: l.url, site: l.site || 'Official', label: l.site || 'Official', language: l.language || '', icon: l.icon || null, color: l.color || null }));
     cache.set(key, { at: Date.now(), links });
     return links;

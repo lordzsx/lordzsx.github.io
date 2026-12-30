@@ -43,6 +43,35 @@ export async function latestChapterSource({ titles = [], year = null, fresh = fa
   };
 }
 
+/** The MangaUpdates page behind a stored number, by the same id or title it was asked with. */
+export function chapterCountCredit(...keys) {
+  for (const key of keys.filter(Boolean)) {
+    try {
+      const url = JSON.parse(localStorage.getItem(`zord_latest_ch_v2_${key}`) || 'null')?.mu;
+      if (url) return url;
+    } catch { /* unreadable entry */ }
+  }
+  return null;
+}
+
+/** Newest chapter on MangaUpdates and its page there, which their terms ask us to credit. */
+export async function mangaUpdatesLatest(titles = [], year = null) {
+  if (!URL || !ANON) return { latest: 0, url: null };
+  const qs = new URLSearchParams();
+  titles.filter(Boolean).slice(0, 4).forEach((t) => qs.append('t', t));
+  if (year) qs.set('y', String(year));
+  const r = await fetch(`${URL}/functions/v1/mu?${qs}`, {
+    headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
+  });
+  if (!r.ok) return { latest: 0, url: null };
+  const found = await r.json();
+  return {
+    latest: Number(found?.latest) || 0,
+    // Their page addresses use the series id in base 36.
+    url: found?.series_id ? `https://www.mangaupdates.com/series/${Number(found.series_id).toString(36)}` : null,
+  };
+}
+
 export async function latestChapterNumber({
   malId,
   titles = [],
@@ -59,18 +88,9 @@ export async function latestChapterNumber({
     }
   } catch { /* ignore */ }
 
+  let creditUrl = null;
   const [muResult, comixResult, jikanResult] = await Promise.allSettled([
-    (async () => {
-      if (!URL || !ANON) return 0;
-      const qs = new URLSearchParams();
-      titles.filter(Boolean).slice(0, 3).forEach((t) => qs.append('t', t));
-      if (year) qs.set('y', String(year));
-      const r = await fetch(`${URL}/functions/v1/mu?${qs}`, {
-        headers: { apikey: ANON, Authorization: `Bearer ${ANON}` },
-      });
-      if (!r.ok) return 0;
-      return Number((await r.json())?.latest) || 0;
-    })(),
+    mangaUpdatesLatest(titles, year).then((found) => { creditUrl = found.url; return found.latest; }),
     latestComixChapter({ titles, year, fresh }).catch(() => null),
     jikanChapters(malId),
   ]);
@@ -81,7 +101,7 @@ export async function latestChapterNumber({
   const n = Math.max(mu, comix, jikan, Number(anilistCount) || 0, Number(mangaDexLast) || 0);
   // Never cache a failed lookup as "0 chapters": the next visit must retry.
   if (n > 0) {
-    try { localStorage.setItem(key, JSON.stringify({ n, at: Date.now() })); } catch { /* full */ }
+    try { localStorage.setItem(key, JSON.stringify({ n, at: Date.now(), mu: creditUrl })); } catch { /* full */ }
   }
   return n;
 }

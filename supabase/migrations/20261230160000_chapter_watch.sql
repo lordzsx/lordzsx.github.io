@@ -91,6 +91,11 @@ grant execute on function public.push_enable(text, text, text, text, text) to an
 grant execute on function public.push_disable(text) to anon, authenticated;
 grant execute on function public.push_watch_replace(text, jsonb) to anon, authenticated;
 
+-- Said out loud, so nothing depends on the project's default grants.
+grant select on public.chapter_latest to anon, authenticated;
+revoke all on public.push_subscriptions, public.push_watch from anon, authenticated;
+grant all on public.chapter_latest, public.push_subscriptions, public.push_watch to service_role;
+
 -- Works that entered a library since the last run. Titles only, never who added them.
 create or replace function public.chapter_latest_seed() returns void
 language sql security definer set search_path = public as $$

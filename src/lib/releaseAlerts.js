@@ -14,12 +14,12 @@ export function airedEpisodes(library, now = Date.now()) {
 
 /**
  * Newest chapter of each library manga in the shared release list, leaving out
- * what the user has already read (readUpTo). Rows look like "manga:<MAL id>:ch:<number>".
+ * what the user has already read (readUpTo). Rows look like "manga:<library key>:ch:<number>".
  */
 export function newChapters(library, identifiers) {
   const newest = new Map();
   for (const id of identifiers) {
-    const [, malId, chapter] = /^manga:(\d+):ch:([\d.]+)$/.exec(id) || [];
+    const [, malId, chapter] = /^manga:(.+):ch:([\d.]+)$/.exec(id) || [];
     const number = Number(chapter);
     if (malId && number > (newest.get(malId) ?? -1)) newest.set(malId, number);
   }

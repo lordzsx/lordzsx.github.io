@@ -2,8 +2,8 @@
  * webPush — the instant path for chapter alerts.
  *
  * The phone subscribes once to the browser's push service; the poller on the
- * server (supabase/functions/push-check) asks Comix every minute and pushes the
- * rises. Nothing here polls: it only registers, and keeps the watched list in
+ * server (supabase/functions/push-check) looks for new chapters every ten
+ * minutes and pushes them with the cover. Nothing here polls: it only registers, and keeps the watched list in
  * step with the library.
  *
  * Deliberately silent when the server has no VAPID keys yet — the switch simply
@@ -14,6 +14,8 @@ const SB_URL = env.VITE_SUPABASE_URL;
 const SB_ANON = env.VITE_SUPABASE_ANON_KEY;
 const FN = SB_URL ? `${SB_URL}/functions/v1/push-check` : '';
 const DEVICE_KEY = 'zord_device_id';
+const OFF_KEY = 'zord_instant_push_off'; // set once the user turns it off here
+let lastWatch = '';
 
 export function pushSupported() {
   return Boolean(FN && SB_ANON && typeof navigator !== 'undefined'
@@ -74,10 +76,14 @@ export async function pushServerKey() {
   return data?.key || '';
 }
 
+function turnedOff() {
+  try { return Boolean(localStorage.getItem(OFF_KEY)) || localStorage.getItem('zord_push_on') === 'false'; } catch { return false; }
+}
+
 export async function isInstantPushOn() {
   if (!pushSupported()) return false;
   const sub = await currentSubscription();
-  return Boolean(sub && Notification.permission === 'granted');
+  return Boolean(sub && Notification.permission === 'granted' && !turnedOff());
 }
 
 /** Ask for permission, subscribe, and tell the server about this device. */
@@ -99,15 +105,17 @@ export async function enableInstantPush(items = [], lang = 'ar') {
     p_auth: json.keys.auth,
     p_lang: lang,
   });
+  try { localStorage.removeItem(OFF_KEY); } catch { /* storage blocked */ }
+  lastWatch = '';
   await replaceInstantWatch(items);
   return true;
 }
 
 export async function disableInstantPush() {
+  try { localStorage.setItem(OFF_KEY, '1'); } catch { /* storage blocked */ }
   const sub = await currentSubscription();
   if (!sub) return true;
   try { await callRpc('push_disable', { p_endpoint: sub.endpoint }); } catch { /* server forgot it already */ }
-  try { await sub.unsubscribe(); } catch { /* browser already dropped it */ }
   return true;
 }
 
@@ -115,19 +123,31 @@ export async function disableInstantPush() {
 export async function replaceInstantWatch(items = []) {
   const sub = await currentSubscription();
   if (!sub) return false;
+  const signature = JSON.stringify(items);
+  if (signature === lastWatch) return true;
   try {
     await callRpc('push_watch_replace', {
       p_endpoint: sub.endpoint,
-      p_items: items.map((item) => ({ title: item.title, chapters: Number(item.chapters) || 0 })),
+      p_items: items.map((item) => ({ key: item.key, title: item.title, cover: item.cover, path: item.url, chapters: Number(item.chapters) || 0 })),
     });
+    lastWatch = signature;
     return true;
   } catch {
     return false;
   }
 }
 
-/** Called on every launch when push is already on. */
-export async function refreshInstantWatch(items = []) {
-  if (!(await isInstantPushOn())) return false;
+/**
+ * Called while the app is open. A device that already allows notifications is
+ * registered without asking; one that never answered is left alone.
+ */
+export async function refreshInstantWatch(items = [], lang = 'ar') {
+  if (!pushSupported() || Notification.permission !== 'granted') return false;
+  if (turnedOff()) {
+    const sub = await currentSubscription();
+    if (sub && lastWatch !== 'off') await callRpc('push_disable', { p_endpoint: sub.endpoint }).then(() => { lastWatch = 'off'; });
+    return false;
+  }
+  if (!lastWatch || lastWatch === 'off') return items.length ? enableInstantPush(items, lang) : false;
   return replaceInstantWatch(items);
 }
