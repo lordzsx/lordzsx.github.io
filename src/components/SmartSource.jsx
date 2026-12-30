@@ -3146,7 +3146,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
             <p className="text-[10px] text-white/40 px-1 mb-1 flex items-center gap-1"><Sparkles size={11} /> {t('smartSource.chooseMatchingWork')}</p>
             {works.map((w) => (
               <button key={w.url} onClick={() => openWork(w)} className="w-full flex items-center gap-3 rounded-xl bg-white/[0.04] border border-white/[0.07] p-2.5 text-right active:scale-[0.99] transition-transform">
-                {w.image ? <img decoding="async" src={w.image} alt="" className="w-11 h-14 rounded-lg object-cover bg-white/10 flex-shrink-0" /> : <div className="w-11 h-14 rounded-lg bg-white/[0.07] flex items-center justify-center flex-shrink-0"><BookOpen size={17} className="text-white/30" /></div>}
+                {w.image ? <img loading="lazy" decoding="async" src={w.image} alt="" className="w-11 h-14 rounded-lg object-cover bg-white/10 flex-shrink-0" /> : <div className="w-11 h-14 rounded-lg bg-white/[0.07] flex items-center justify-center flex-shrink-0"><BookOpen size={17} className="text-white/30" /></div>}
                 <div className="min-w-0 flex-1">
                   <p className="text-xs font-bold text-white line-clamp-2">{w.title}</p>
                 </div>

@@ -1,4 +1,5 @@
 import { Link, useLocation } from 'react-router-dom';
+import AboutMyZord from '@/components/AboutMyZord';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { useEffect, useMemo } from 'react';
 import { Archive, BookOpen, CheckCircle2, CircleHelp, ExternalLink, FileText,
@@ -106,6 +107,8 @@ export default function InfoPages() {
             ))}
           </div>
         </section>
+
+        <AboutMyZord lang={lang} />
 
         <div className="mt-3 space-y-3">
           {Object.entries(PAGES).map(([path, page]) => {

@@ -138,7 +138,7 @@ export default function ProfileHeader({
                 style={{ marginRight: i === 0 ? 0 : -8, background: '#1e1e1e', color: '#fff', zIndex: 3 - i }}
               >
                 {a.avatar
-                  ? <img decoding="async" src={a.avatar} alt="" className="w-full h-full object-cover" />
+                  ? <img loading="lazy" decoding="async" src={a.avatar} alt="" className="w-full h-full object-cover" />
                   : initials(a.name)}
               </div>
             ))}

@@ -21,6 +21,8 @@ export function pageHtml(shell, page) {
   html = swap(html, /(<meta property="og:description" content=")[^"]*(")/, esc(page.description))
   html = swap(html, /(<meta property="og:url" content=")[^"]*(")/, page.url)
   if (page.path !== '/') {
+    // The plain-text page shown without JavaScript is headed by its own title too.
+    html = swap(html, /(<h1>)My Zord[^<]*(<\/h1>)/, esc(page.title))
     if (!HOME_ONLY.test(html)) throw new Error('index.source.html lost its seo:home-only block')
     html = html.replace(HOME_ONLY, '')
   }

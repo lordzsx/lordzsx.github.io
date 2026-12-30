@@ -26,8 +26,11 @@ test('published pages carry matching tags; site data stays on the home page', ()
     assert.equal(html.includes('application/ld+json'), p.path === '/');
   }
   const data = JSON.parse(pick(files['index.html'], /<script type="application\/ld\+json">([\s\S]*?)<\/script>/));
-  assert.equal(data['@type'], 'WebSite');
-  assert.equal(data.name, 'My Zord');
+  const site = data['@graph'][0];
+  assert.equal(site['@type'], 'WebSite');
+  assert.equal(site.name, 'My Zord');
+  assert.equal(site.url, 'https://lordzsx.github.io/');
+  assert.match(files['index.html'], /google-site-verification" content="[\w-]{20,}"/);
   assert.match(files['404.html'], /noindex/);
   assert.doesNotMatch(files['404.html'], /rel="canonical"/);
 });

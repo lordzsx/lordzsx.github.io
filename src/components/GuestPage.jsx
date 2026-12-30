@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import AboutMyZord from '@/components/AboutMyZord';
+import ZordEcosystem from '@/components/ZordEcosystem';
 import Login from '@/pages/Login';
 import InfoPages from '@/pages/InfoPages';
 import { SEO_PAGES } from '@/lib/seo';
@@ -45,6 +47,8 @@ export default function GuestPage({ page }) {
     <div data-guest-page className="min-h-screen bg-background" dir={dir}>
       {about ? <InfoPages /> : <Login embedded />}
       <div className="mx-auto w-full max-w-2xl px-5 pb-16">
+        {/* The introduction is always there in Arabic, whatever the device language. */}
+        {about && lang === 'en' && <AboutMyZord lang="ar" />}
         {!about && (
           <>
             <h1 className="text-xl font-black leading-9 text-foreground">{page.title}</h1>
@@ -62,6 +66,7 @@ export default function GuestPage({ page }) {
           ))}
           {about && <Link to="/login" className="rounded-full bg-primary px-4 py-2 text-sm font-bold text-primary-foreground">{lang === 'en' ? 'Sign in' : 'تسجيل الدخول'}</Link>}
         </nav>
+        {(about || page.path === '/') && <ZordEcosystem />}
       </div>
     </div>
   );

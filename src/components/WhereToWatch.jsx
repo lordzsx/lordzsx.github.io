@@ -77,7 +77,7 @@ export default function WhereToWatch({ malId, isAnime, title = '', target = null
             <a key={l.id} href={l.url} target="_blank" rel="noreferrer"
               className="flex items-center gap-2 rounded-xl bg-[#1d1d1d] border border-white/10 hover:border-white/25 hover:bg-[#242424] transition-all px-3 py-2 text-xs font-bold text-white">
               {l.icon
-                ? <img decoding="async" src={l.icon} alt="" className="w-4 h-4 rounded" style={{ background: l.color || 'transparent' }} />
+                ? <img loading="lazy" decoding="async" src={l.icon} alt="" className="w-4 h-4 rounded" style={{ background: l.color || 'transparent' }} />
                 : <Tv size={14} className="text-white/40" />}
               {l.site}{l.language ? <span className="text-white/40 font-medium">({l.language})</span> : null}
               <ExternalLink size={12} className="text-white/40" />

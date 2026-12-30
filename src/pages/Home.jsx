@@ -1,4 +1,5 @@
 import NewForYou from '@/components/NewForYou';
+import ZordEcosystem from '@/components/ZordEcosystem';
 import { useState, useEffect } from 'react';
 import { Play } from 'lucide-react';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
@@ -76,6 +77,7 @@ export default function Home() {
           <DiscoverSection mode="gems" title={t('home.section.gems')}    type="anime" />
           <DiscoverSection mode="upcoming" title={t('home.section.upcoming')}        type="anime" />
         </div>
+        <ZordEcosystem />
       </div>
     </div>
   );

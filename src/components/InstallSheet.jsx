@@ -46,7 +46,7 @@ function AppCard({ app, en, copied, started, onCopy, onStart }) {
   return (
     <article className="rounded-2xl border border-border/60 bg-white/[0.03] p-3.5">
       <div className="flex items-start gap-3">
-        <img src={app.logo} data-mirror={app.logoMirror} onError={swapToMirror} alt=""
+        <img loading="lazy" src={app.logo} data-mirror={app.logoMirror} onError={swapToMirror} alt=""
           loading="lazy" decoding="async" width={48} height={48}
           className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-white/10" />
         <div className="min-w-0 flex-1">

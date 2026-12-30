@@ -13,11 +13,17 @@ import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
 import { watchInstall } from '@/lib/installApp'
 import { isPreloading } from '@/lib/routePages'
+import { seoFor } from '@/lib/seo'
 
 try { applyAppearance() } catch { /* ignore */ }
 try { applyLang() } catch { /* ignore */ }
 
 try { clearRemovedFeature() } catch { /* ignore */ }
+// /about.html is the same page as /about; the app only knows the short address.
+try {
+  const short = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '')
+  if (short !== window.location.pathname && seoFor(short)) window.history.replaceState(window.history.state, '', short + window.location.search + window.location.hash)
+} catch { /* ignore */ }
 try { restoreColdStartRoute() } catch { /* ignore */ }
 try { installRoutePersistence() } catch { /* ignore */ }
 try { installGlobalErrorHandlers() } catch { /* ignore */ }

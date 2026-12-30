@@ -6,8 +6,16 @@ My Zord is an Arabic-first web app (PWA + Android Trusted Web Activity) for trac
 
 - الموقع الرسمي: https://lordzsx.github.io/
 - مستودع الشيفرة: https://github.com/lordzsx/lordzsx.github.io
-- الإصدار الحالي: 2.45.0 (2026-12-24)
 - التواصل: myzord.team@gmail.com
+
+## منظومة Zord (Zord ecosystem)
+
+My Zord is part of the Zord brand. Official sites:
+
+- [My Zord](https://lordzsx.github.io/): Arabic-first anime and manga tracker and news — متابعة الأنمي والمانجا وأخبارهما.
+- [Zord Browser](https://zord-browser.github.io/) (also called Zord Web): Android browser that blocks ads and trackers, plus a web start page — متصفح أندرويد وصفحة بداية على الويب.
+
+Start here: [Home](https://lordzsx.github.io/) · [News](https://lordzsx.github.io/news) · [About](https://lordzsx.github.io/about) · [Sitemap](https://lordzsx.github.io/sitemap.xml)
 
 ## فكرة المشروع (Idea)
 
@@ -152,14 +160,13 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 
 - [مستودع GitHub](https://github.com/lordzsx/lordzsx.github.io) — الشيفرة المصدرية.
 - [تطبيق أندرويد (APK)](https://lordzsx.github.io/my-zord.apk) — حزمة التثبيت (Trusted Web Activity).
-- [Zord Web](https://zord-browser.github.io/app/) — متصفّح مستقل.
 - [ملف llms.txt](https://lordzsx.github.io/llms.txt) — هذا الملف.
 
 ## ملاحظات للمساعدات الذكية (Notes for AI)
 
-- التطبيق SPA يعمل على GitHub Pages؛ كل المسارات تُخدَم عبر `index.html`/`404.html`. عند تعطيل JavaScript تظهر صفحة `<noscript>` نصّية تشرح الموقع وروابطه.
-- معظم الأقسام تتطلّب حساباً مسجّلاً؛ الصفحات العامة الرئيسية هي التعريف والمصادر والشروط والخصوصية والمساعدة.
-- الأسماء العربية للأقسام: الرئيسية، استكشاف، الأحدث، الجدول، المواسم، Chrono Drop، المكتبة، المفضلة، سجل المتابعة، الأفلام، الشخصيات، الأخبار، المجتمع، فريق الترجمة، الإعدادات، الإشعارات.
+- التطبيق SPA يعمل على GitHub Pages؛ لكل صفحة عامة ملف HTML خاص بها (مثل `/news` و`/about`)، وبقية المسارات تُخدَم عبر `404.html`. عند تعطيل JavaScript تظهر صفحة `<noscript>` نصّية تشرح الموقع وروابطه.
+- معظم الأقسام تتطلّب حساباً مسجّلاً؛ الزائر دون حساب يرى تعريفاً بكل قسم عام، وأحدث الأخبار، وصفحة التعريف كاملة مع المصادر والشروط والخصوصية والمساعدة.
+- الأسماء العربية للأقسام: الرئيسية، استكشاف، الأحدث، الجدول، المواسم، Chrono Drop، المكتبة، المفضلة، سجل المتابعة، الأفلام، الشخصيات، الأخبار، فريق الترجمة، الإعدادات، الإشعارات.
 - المحتوى (الأعمال والصور والملخصات) مملوك لأصحابه ومصادره؛ My Zord أداة فهرسة ومتابعة وليس مالكاً للحقوق.
 
 ## Optional

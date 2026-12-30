@@ -89,7 +89,7 @@ export default function AccountSheet({ open, onClose, currentEmail }) {
                         }}
                       >
                         {account.avatar
-                          ? <img decoding="async" src={account.avatar} alt={account.name} className="w-full h-full object-cover" />
+                          ? <img loading="lazy" decoding="async" src={account.avatar} alt={account.name} className="w-full h-full object-cover" />
                           : <span className="text-sm font-black text-white/60">{initials(account.name)}</span>
                         }
                       </div>

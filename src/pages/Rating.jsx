@@ -69,7 +69,7 @@ export default function Rating() {
                 {items.map(item => (
                   <div key={item.id} className="flex items-center gap-2 bg-black/35 border border-white/10 rounded-lg px-2 py-1.5">
                     {item.imageUrl ? (
-                      <img decoding="async" src={item.imageUrl} alt="" className="w-7 h-9 rounded object-cover flex-shrink-0" />
+                      <img loading="lazy" decoding="async" src={item.imageUrl} alt="" className="w-7 h-9 rounded object-cover flex-shrink-0" />
                     ) : (
                       <div className="w-7 h-9 rounded bg-muted/50 flex items-center justify-center flex-shrink-0">
                         {item.itemType === 'anime' ? <Tv size={10} className="text-muted-foreground" /> : <BookOpen size={10} className="text-muted-foreground" />}

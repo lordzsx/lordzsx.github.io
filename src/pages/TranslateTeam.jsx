@@ -284,7 +284,7 @@ export default function TranslateTeam() {
           {result.image && (
             <div className="border-b border-border/60 p-4">
               <div className="relative mx-auto w-fit" dir="ltr">
-                <img src={result.image} alt="" className="block max-h-[70vh] w-auto rounded-lg" />
+                <img loading="lazy" src={result.image} alt="" className="block max-h-[70vh] w-auto rounded-lg" />
                 {result.lines.filter((l) => l.box).map((l) => (
                   <span key={l.id} style={{ top: `${l.box[0] / 10}%`, left: `${l.box[1] / 10}%` }} className="absolute grid h-6 min-w-6 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-primary px-1 text-[11px] font-black text-primary-foreground shadow">{l.id}</span>
                 ))}

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.78.0',
+    date: '2026-12-30',
+    summary: { ar: 'صفحة تعريف أوضح وروابط مواقع Zord', en: 'A fuller about page and links to the Zord sites' },
+    features: { ar: ['قسم منظومة Zord أسفل الصفحة الرئيسية'], en: ['A Zord Ecosystem section at the foot of the home page'] },
+    improvements: { ar: ['تعريف كامل بالموقع ومزاياه وأخباره في صفحة عن الموقع', 'الصور البعيدة عن الشاشة تُحمَّل عند الوصول إليها'], en: ['The about page now introduces the site, its features and its news', 'Off-screen images load when you reach them'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.77.1',
     date: '2026-12-30',
     summary: { ar: 'أُزيل تطبيق Zordia وروابطه من My Zord', en: 'Zordia and its links are gone from My Zord' },

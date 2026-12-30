@@ -70,7 +70,7 @@ export default function UpdatePopup() {
           </button>
           <div className="min-w-0">
             <p className="text-[10px] font-black uppercase tracking-[0.22em] text-primary/85">{t('update.title')}</p>
-            <h1 className="truncate text-lg font-black">{t('update.subtitle')}</h1>
+            <h2 className="truncate text-lg font-black">{t('update.subtitle')}</h2>
           </div>
           <span className="ms-auto rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-black text-primary">v{update.version}</span>
         </div>

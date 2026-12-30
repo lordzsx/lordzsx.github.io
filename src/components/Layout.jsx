@@ -8,6 +8,11 @@ import { getLayout } from '@/lib/pageLayouts';
 import RouteFallback from './RouteFallback';
 import FloatingMiniScreen from './FloatingMiniScreen';
 import { pageTurnsOn } from './PageTurnRouter';
+import { seoFor } from '@/lib/seo';
+
+// Pages that start straight with content get their one h1 here, for screen
+// readers and search engines; every other page draws its own.
+const NO_HEADING = new Set(['/', '/news', '/anime', '/manga', '/seasons']);
 
 export default function Layout() {
   const location = useLocation();
@@ -39,6 +44,7 @@ export default function Layout() {
       {layout.showBackButton && <BackButton />}
 
       <main className={mainClass}>
+        {NO_HEADING.has(pathname) && <h1 className="sr-only">{seoFor(pathname)?.title}</h1>}
         {/* Plain CSS entrance keyed on the route. The old framer-motion
             AnimatePresence (mode="wait") could get stuck at opacity 0 when
             routes changed quickly, leaving every screen black. A CSS

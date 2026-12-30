@@ -184,7 +184,7 @@ export default function FeaturedShelf({ items }) {
         </div>
 
         <div className="fs-text" key={id}>
-          <h1 className={size} dir="auto" onClick={() => open()}>{title}</h1>
+          <h2 className={size} dir="auto" onClick={() => open()}>{title}</h2>
           <p className="fs-facts">
             {it.score ? <span data-score className="fs-score" dir="ltr"><Star size={13} fill="currentColor" />{Number(it.score).toFixed(1)}</span> : null}
             {line.map((fact) => <bdi key={fact}>{fact}</bdi>)}

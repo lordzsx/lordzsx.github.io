@@ -206,7 +206,7 @@ export default function CharacterDetail() {
             </p>
             <div className="flex items-center gap-3">
               {work.entry?.images?.jpg?.image_url && (
-                <img decoding="async"
+                <img loading="lazy" decoding="async"
                   src={work.entry.images.jpg.image_url}
                   alt={work.entry.title}
                   className="vol-mini w-12 object-cover"
@@ -229,7 +229,7 @@ export default function CharacterDetail() {
             </p>
             <div className="flex items-center gap-3">
               {va.person?.images?.jpg?.image_url && (
-                <img decoding="async"
+                <img loading="lazy" decoding="async"
                   src={va.person.images.jpg.image_url}
                   alt={va.person.name}
                   className="w-10 h-10 rounded-full object-cover border border-border/40 flex-shrink-0"
@@ -311,7 +311,7 @@ export default function CharacterDetail() {
               {char.voices.map((v, i) => (
                 <div key={i} className="flex items-center gap-3">
                   {v.person?.images?.jpg?.image_url && (
-                    <img decoding="async" src={v.person.images.jpg.image_url} alt={v.person.name}
+                    <img loading="lazy" decoding="async" src={v.person.images.jpg.image_url} alt={v.person.name}
                       className="w-8 h-8 rounded-full object-cover border border-border/30 flex-shrink-0" />
                   )}
                   <div className="flex-1 min-w-0">
