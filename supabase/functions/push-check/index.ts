@@ -1,148 +1,158 @@
-// My Zord push poller. Runs from pg_cron every minute with the x-cron-secret
-// header (see 20261226090000_push_subscriptions.sql).
+// My Zord chapter check. Runs from pg_cron every 10 minutes with the
+// x-cron-secret header (see 20261230160000_chapter_watch.sql):
+//  1. read the chapters MangaDex published since the last runs;
+//  2. ask MangaUpdates about the library works that have waited longest;
+//  3. keep the newest number of each work in chapter_latest;
+//  4. push each new chapter, with the cover, to the devices that follow the work.
 //
-// Once per minute:
-//  1. take the twelve watched titles that have waited longest;
-//  2. ask Comix for the newest chapter of each — one request per title, however
-//     many readers watch it;
-//  3. push to every device whose stored number is lower;
-//  4. move the stored number up so the same chapter never rings twice;
-//  5. delete subscriptions the push service has thrown away (404 / 410).
-//
-// GET ?action=key returns the public VAPID key, so the app subscribes without a
-// build-time secret.
-//
-// The page never polls the whole library. This does, for every reader at once,
-// at the one place where a per-minute schedule is cheap.
+// GET ?action=key returns the public VAPID key. A browser keeps one push
+// subscription per site, so this uses the key pair the site already has.
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
+import { isRise, newestByWork, pickSeries, pushPayload } from "./chapters.js";
 
-const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
-  auth: { persistSession: false },
-});
-const PUBLIC_KEY = Deno.env.get("VAPID_PUBLIC_KEY") || "";
-const PRIVATE_KEY = Deno.env.get("VAPID_PRIVATE_KEY") || "";
-const SUBJECT = Deno.env.get("VAPID_SUBJECT") || "mailto:lordzsx@users.noreply.github.com";
-const CRON_SECRET = Deno.env.get("PUSH_CRON_SECRET") || Deno.env.get("CRON_SECRET") || "";
-const TITLES_PER_RUN = 12;
-const FETCH_TIMEOUT = 15000;
+const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+const UA = { "User-Agent": "MyZord/2.8 (+https://lordzsx.github.io)", "Content-Type": "application/json" };
+const MU = "https://api.mangaupdates.com/v1";
+const FEED_WINDOW_MS = 45 * 60 * 1000; // wider than the schedule, so a missed run loses nothing
+const WORKS_PER_RUN = 60;
+const BUDGET_MS = 80 * 1000;
+const MU_GAP_MS = 600; // their limit is about two searches a second
+const RECHECK_FINISHED_MS = 14 * 24 * 60 * 60 * 1000;
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type, x-cron-secret",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
 };
+const json = (body: unknown, status = 200, maxAge = 0) => new Response(JSON.stringify(body), {
+  status, headers: { ...cors, "Content-Type": "application/json", "Cache-Control": maxAge ? `public, max-age=${maxAge}` : "no-store" },
+});
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
-const json = (body: unknown, status = 200) =>
-  new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
-
-/** Newest chapter Comix lists for one title, or 0 when the page cannot be read. */
-async function comixLatest(title: string): Promise<number> {
-  const url = `https://r.jina.ai/https://comix.st/browse?q=${encodeURIComponent(title)}`;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), FETCH_TIMEOUT);
-  try {
-    const res = await fetch(url, { signal: ctrl.signal, headers: { Accept: "text/plain" } });
-    if (!res.ok) return 0;
-    const lines = (await res.text()).split("\n");
-    const head = lines.findIndex((line) => /^\s*###\s*\[/.test(line));
-    if (head < 0) return 0;
-    for (let i = head + 1; i < Math.min(head + 6, lines.length); i += 1) {
-      const m = lines[i].match(/\bCH\.\s*(\d+(?:\.\d+)?)/i);
-      if (m) return Number(m[1]) || 0;
-    }
-    return 0;
-  } catch {
-    return 0;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-type WatchRow = { endpoint: string; title: string; chapters: number };
-
-async function subscriptionOf(endpoint: string) {
-  const { data } = await SB.from("push_subscriptions")
-    .select("endpoint,p256dh,auth")
-    .eq("endpoint", endpoint)
-    .maybeSingle();
-  if (!data) return null;
-  return { endpoint: data.endpoint as string, keys: { p256dh: data.p256dh as string, auth: data.auth as string } };
-}
-
-async function pollOnce() {
-  const { data: rows, error } = await SB.from("push_watch")
-    .select("endpoint,title,chapters")
-    .order("checked_at", { ascending: true, nullsFirst: true })
-    .limit(400);
+async function secrets(names: string[]): Promise<Record<string, string>> {
+  const { data, error } = await SB.from("app_secrets").select("name,value").in("name", names);
   if (error) throw error;
+  return Object.fromEntries((data || []).map((r: any) => [r.name, r.value]));
+}
 
-  const byTitle = new Map<string, WatchRow[]>();
-  for (const row of (rows || []) as WatchRow[]) {
-    const list = byTitle.get(row.title) || [];
-    list.push(row);
-    byTitle.set(row.title, list);
+type Work = { work_key: string; title: string; titles: string[]; number: number; mu_id: number | null; finished: boolean };
+type Rise = { key: string; number: number };
+
+/** Stores a higher number. A work seen for the first time is only noted, never announced. */
+async function keep(work: { work_key: string; number: number }, number: number, source: string, url: string | null, rises: Rise[]) {
+  if (!isRise(work.number, number)) return;
+  const first = !(Number(work.number) > 0);
+  const { data } = await SB.from("chapter_latest")
+    .update({ number, source, source_url: url, ...(first ? {} : { risen_at: new Date().toISOString() }) })
+    .eq("work_key", work.work_key).lt("number", number).select("work_key");
+  if (data?.length && !first) rises.push({ key: work.work_key, number });
+}
+
+async function fromMangaDex(rises: Rise[]) {
+  const feed: any[] = [];
+  const since = new Date(Date.now() - FEED_WINDOW_MS).toISOString().slice(0, 19);
+  for (let offset = 0; offset < 500; offset += 100) {
+    const qs = new URLSearchParams({ limit: "100", offset: String(offset), publishAtSince: since, includeFuturePublishAt: "0", "order[publishAt]": "desc", "includes[]": "manga" });
+    for (const lang of ["ar", "en"]) qs.append("translatedLanguage[]", lang);
+    for (const rating of ["safe", "suggestive"]) qs.append("contentRating[]", rating);
+    const r = await fetch(`https://api.mangadex.org/chapter?${qs}`, { headers: UA, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`MangaDex ${r.status}`);
+    const page = (await r.json())?.data || [];
+    feed.push(...page);
+    if (page.length < 100) break;
   }
-  const titles = [...byTitle.keys()].slice(0, TITLES_PER_RUN);
-  if (!titles.length) return { titles: 0, pushed: 0, removed: 0 };
+  const found = newestByWork(feed);
+  const keys = [...found.keys()];
+  for (let i = 0; i < keys.length; i += 100) {
+    const { data, error } = await SB.from("chapter_latest").select("work_key,number").in("work_key", keys.slice(i, i + 100));
+    if (error) throw error;
+    // A work whose real number is still unknown waits for MangaUpdates: an old
+    // chapter uploaded today must not become its "newest".
+    for (const work of data || []) if (Number(work.number) > 0) await keep(work as any, found.get(work.work_key)!, "mangadex", null, rises);
+  }
+  return feed.length;
+}
 
-  const { data: subs } = await SB.from("push_subscriptions").select("endpoint,lang");
-  const langOf = new Map<string, string>(((subs || []) as { endpoint: string; lang: string }[]).map((s) => [s.endpoint, s.lang]));
+async function mu(path: string, body?: unknown) {
+  const r = await fetch(`${MU}${path}`, { method: body ? "POST" : "GET", headers: UA, body: body ? JSON.stringify(body) : undefined, signal: AbortSignal.timeout(12000) });
+  if (r.status === 429) throw new Error("MangaUpdates 429");
+  await wait(MU_GAP_MS);
+  return r.ok ? await r.json() : null;
+}
 
-  let pushed = 0;
-  const dead: string[] = [];
-
-  for (const title of titles) {
-    const latest = await comixLatest(title);
-    if (!latest) continue; // a failed read is not "nothing new": retry next minute
-    const watchers = byTitle.get(title) || [];
-    for (const row of watchers) {
-      if (latest <= Number(row.chapters || 0)) continue;
-      const arabic = langOf.get(row.endpoint) !== "en";
-      try {
-        const sub = await subscriptionOf(row.endpoint);
-        if (!sub) { dead.push(row.endpoint); continue; }
-        await webpush.sendNotification(sub, JSON.stringify({
-          title: "My Zord",
-          body: `${title} — ${arabic ? "فصل" : "chapter"} ${latest}`,
-          tag: `zord_chapter_${title}_${latest}`,
-          data: { url: `/discover?type=manga&q=${encodeURIComponent(title)}` },
-        }), { TTL: 3600, urgency: "normal" });
-        pushed += 1;
-      } catch (error) {
-        const status = (error as { statusCode?: number })?.statusCode;
-        if (status === 404 || status === 410) dead.push(row.endpoint);
-      }
+async function fromMangaUpdates(started: number, rises: Rise[]) {
+  const old = new Date(Date.now() - RECHECK_FINISHED_MS).toISOString();
+  const { data, error } = await SB.from("chapter_latest").select("work_key,title,titles,number,mu_id,finished")
+    .or(`finished.is.false,checked_at.is.null,checked_at.lt.${old}`)
+    .order("checked_at", { ascending: true, nullsFirst: true }).limit(WORKS_PER_RUN);
+  if (error) throw error;
+  let asked = 0;
+  for (const work of (data || []) as Work[]) {
+    if (Date.now() - started > BUDGET_MS) break;
+    let id = work.mu_id;
+    for (const title of id ? [] : work.titles) {
+      id = pickSeries((await mu("/series/search", { search: title.slice(0, 200), perpage: 25 }))?.results, work.titles);
+      if (id) break;
     }
-    await SB.from("push_watch")
-      .update({ chapters: latest, checked_at: new Date().toISOString() })
-      .eq("title", title);
+    const series = id ? await mu(`/series/${id}`) : null;
+    await SB.from("chapter_latest").update({ checked_at: new Date().toISOString(), ...(id ? { mu_id: id } : {}) }).eq("work_key", work.work_key);
+    if (series?.latest_chapter) await keep(work, Number(series.latest_chapter), "mangaupdates", series.url || null, rises);
+    asked += 1;
   }
+  return asked;
+}
 
-  const unique = [...new Set(dead)];
-  if (unique.length) await SB.from("push_subscriptions").delete().in("endpoint", unique);
-  return { titles: titles.length, pushed, removed: unique.length };
+async function announce(rises: Rise[]) {
+  let sent = 0;
+  const gone = new Set<string>();
+  // The same work can rise twice in one run: tell the last number only.
+  for (const [key, number] of new Map(rises.map((r) => [r.key, r.number]))) {
+    const { data, error } = await SB.from("push_watch")
+      .select("endpoint,work_key,title,cover,path,push_subscriptions(p256dh,auth,lang)").eq("work_key", key).lt("chapters", number).limit(1000);
+    if (error) throw error;
+    const rows = data || [];
+    for (let i = 0; i < rows.length; i += 20) {
+      await Promise.all(rows.slice(i, i + 20).map(async (row: any) => {
+        const { p256dh, auth, lang } = row.push_subscriptions;
+        try {
+          await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(pushPayload(row, number, lang)), { TTL: 24 * 3600, urgency: "normal", timeout: 10000 });
+          sent += 1;
+        } catch (e) {
+          if ([404, 410].includes((e as { statusCode?: number })?.statusCode || 0)) gone.add(row.endpoint);
+        }
+      }));
+    }
+    await SB.from("push_watch").update({ chapters: number }).eq("work_key", key).lt("chapters", number);
+  }
+  if (gone.size) await SB.from("push_subscriptions").delete().in("endpoint", [...gone]);
+  return { sent, gone: gone.size };
 }
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-
-  const url = new URL(req.url);
-  if (url.searchParams.get("action") === "key" || url.pathname.endsWith("/key")) {
-    if (!PUBLIC_KEY) return json({ error: "push not configured" }, 503);
-    return json({ key: PUBLIC_KEY });
+  const names = ["cron_secret", "social_vapid_public", "social_vapid_private"];
+  if (new URL(req.url).searchParams.get("action") === "key") {
+    const key = (await secrets(["social_vapid_public"])).social_vapid_public;
+    return key ? json({ key }, 200, 3600) : json({ error: "push not configured" }, 503);
   }
+  const s = await secrets(names);
+  if (!s.cron_secret || req.headers.get("x-cron-secret") !== s.cron_secret) return json({ error: "forbidden" }, 403);
 
-  const secret = req.headers.get("x-cron-secret") || "";
-  if (!CRON_SECRET || secret !== CRON_SECRET) return json({ error: "forbidden" }, 403);
-  if (!PUBLIC_KEY || !PRIVATE_KEY) return json({ error: "missing VAPID keys" }, 503);
-
-  webpush.setVapidDetails(SUBJECT, PUBLIC_KEY, PRIVATE_KEY);
+  const started = Date.now();
+  const rises: Rise[] = [];
+  const report: Record<string, unknown> = {};
+  const { error } = await SB.rpc("chapter_latest_seed");
+  if (error) report.seed = error.message;
+  // One source being down must not stop the other, nor the alerts.
+  try { report.mangadex = await fromMangaDex(rises); } catch (e) { report.mangadex = String(e); }
+  try { report.mangaupdates = await fromMangaUpdates(started, rises); } catch (e) { report.mangaupdates = String(e); }
   try {
-    const result = await pollOnce();
-    return json({ ok: true, ...result });
-  } catch (error) {
-    return json({ ok: false, error: String(error) }, 500);
-  }
+    webpush.setVapidDetails("mailto:lordzsx@users.noreply.github.com", s.social_vapid_public, s.social_vapid_private);
+    report.push = await announce(rises);
+  } catch (e) { report.push = String(e); }
+  report.new = rises.length;
+  console.log("chapters", JSON.stringify(report));
+  return json({ ok: true, ...report });
 });
