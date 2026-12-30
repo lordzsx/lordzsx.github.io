@@ -1,6 +1,7 @@
 import PageHead from '@/components/PageHead';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import Volume, { WorkBadges } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
+import { WorkBadges } from '@/components/media/Volume';
 import { resolveWorkStatus } from '@/lib/workStatus';
 import { useNavigate } from 'react-router-dom';
 import { RefreshCw } from 'lucide-react';
@@ -210,7 +211,7 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       className={`slip !flex cursor-pointer gap-3.5 p-3 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
-      <Volume className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
+      <WorkVolume section={section} workId={item.mal_id} item={item} className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
         tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} />
       <div className="relative flex-1 min-w-0 flex flex-col">
         <p className="text-[11.5px] font-extrabold text-neon">{dateLabel}</p>

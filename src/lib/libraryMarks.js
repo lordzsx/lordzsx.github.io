@@ -7,6 +7,9 @@
 
 import { useSyncExternalStore } from 'react';
 import { getSection } from './storage';
+import { findLibraryEntry, libraryKey } from './libraryKey.js';
+
+export { libraryKey };
 
 export const LIBRARY_MARK_META = {
   'يشاهد حالياً':   { short: 'أشاهد',  color: '#22c55e', icon: 'eye' },
@@ -26,17 +29,6 @@ export const LIBRARY_MARK_META = {
 };
 
 const FALLBACK = { short: 'بالداخل', color: '#DC143C', icon: 'bookmark' };
-
-export function normalizeLibraryId(id) {
-  return String(id ?? '').replace(/^mal_/, '').trim();
-}
-
-export function libraryKey(section, id) {
-  const clean = normalizeLibraryId(id);
-  const kind = String(section || '').toLowerCase();
-  const bucket = kind === 'manga' || kind === 'manhwa' || kind === 'manhua' ? 'manga' : 'anime';
-  return clean ? `${bucket}:${clean}` : '';
-}
 
 function buildIndex() {
   const index = new Map();
@@ -79,5 +71,10 @@ export function useLibraryIndex() {
 }
 
 export function getLibraryEntry(section, id) {
-  return snapshot.get(libraryKey(section, id)) || null;
+  return findLibraryEntry(snapshot, section, id);
+}
+
+/** The library entry of one work, kept current while the library changes. */
+export function useLibraryEntry(section, id, item = null) {
+  return findLibraryEntry(useLibraryIndex(), section, id, item);
 }

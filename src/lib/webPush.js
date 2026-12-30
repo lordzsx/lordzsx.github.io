@@ -95,33 +95,63 @@ export async function isInstantPushOn() {
   return Boolean(sub && Notification.permission === 'granted' && !turnedOff());
 }
 
+let registering = null;
+
+/** Chapters and news both register at launch: one shared attempt, or each would undo the other's. */
+function registerDevice(lang) {
+  registering ||= register(lang).finally(() => { registering = null; });
+  return registering;
+}
+
+const inTime = (promise, code) => Promise.race([
+  promise, new Promise((_, fail) => { setTimeout(() => fail(new Error(code)), 15000); }),
+]);
+
+/** Leaves the reason in the server's request log. Only the step and the browser's own error, never who. */
+function tellWhy(step, error) {
+  const why = `${step}:${error?.name || ''}:${error?.message || ''}`.slice(0, 160);
+  fetch(`${FN}?action=key&why=${encodeURIComponent(why)}`).catch(() => { /* only a note */ });
+}
+
 /** Ask for permission, subscribe, and tell the server about this device. */
-async function registerDevice(lang) {
+async function register(lang) {
   if (!pushSupported()) throw new Error('unsupported');
-  const key = await pushServerKey();
-  if (!key) throw new Error('not-configured');
-  const permission = await Notification.requestPermission();
-  if (permission !== 'granted') throw new Error('denied');
-  const reg = await navigator.serviceWorker.ready;
-  const serverKey = keyToBytes(key);
-  let sub = await reg.pushManager.getSubscription();
-  // One made with another key (older Firebase code did that) can never be reached by this server.
-  const madeWith = sub?.options?.applicationServerKey;
-  if (madeWith && String(new Uint8Array(madeWith)) !== String(serverKey)) {
-    await sub.unsubscribe();
-    sub = null;
+  let step = 'permission';
+  try {
+    // Asked first, while the tap that opened this still counts.
+    const permission = Notification.permission === 'granted' ? 'granted' : await Notification.requestPermission();
+    if (permission !== 'granted') throw new Error('denied');
+    step = 'key';
+    const key = await pushServerKey();
+    if (!key) throw new Error('not-configured');
+    step = 'worker';
+    const reg = await inTime(navigator.serviceWorker.ready, 'no-worker');
+    const serverKey = keyToBytes(key);
+    step = 'old';
+    let sub = await reg.pushManager.getSubscription();
+    // One made with another key (older Firebase code did that) can never be reached by this server.
+    const madeWith = sub?.options?.applicationServerKey;
+    if (madeWith && String(new Uint8Array(madeWith)) !== String(serverKey)) {
+      await sub.unsubscribe();
+      sub = null;
+    }
+    step = 'subscribe';
+    sub ||= await inTime(reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey }), 'no-answer');
+    const json = sub.toJSON();
+    if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error('no-keys');
+    step = 'save';
+    await callRpc('push_enable', {
+      p_device: deviceId(),
+      p_endpoint: json.endpoint,
+      p_p256dh: json.keys.p256dh,
+      p_auth: json.keys.auth,
+      p_lang: lang,
+    });
+    return sub;
+  } catch (error) {
+    tellWhy(step, error);
+    throw error;
   }
-  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
-  const json = sub.toJSON();
-  if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error('no-keys');
-  await callRpc('push_enable', {
-    p_device: deviceId(),
-    p_endpoint: json.endpoint,
-    p_p256dh: json.keys.p256dh,
-    p_auth: json.keys.auth,
-    p_lang: lang,
-  });
-  return sub;
 }
 
 export async function enableInstantPush(items = [], lang = 'ar') {

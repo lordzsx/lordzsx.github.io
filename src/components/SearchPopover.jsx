@@ -1,3 +1,4 @@
+import LibraryMark from '@/components/media/LibraryMark';
 import { scopedMigrate } from '@/lib/accountScope';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -51,6 +52,7 @@ function ResultRow({ item, type, onPick, lang }) {
           <span>{type === 'anime' ? (lang === 'en' ? 'Anime' : 'أنمي') : (lang === 'en' ? 'Manga' : 'مانغا')}</span>
           {item.year ? <span>• {item.year}</span> : null}
           {item.score ? <span className="text-yellow-400/90">★ {item.score}</span> : null}
+          <LibraryMark section={type} workId={workId} item={item} />
         </span>
       </span>
       <ArrowLeft size={14} className={`flex-shrink-0 text-white/25 ${lang === 'en' ? 'rotate-180' : ''}`} />

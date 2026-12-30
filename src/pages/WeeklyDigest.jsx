@@ -1,3 +1,4 @@
+import LibraryMark from '@/components/media/LibraryMark';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { CheckCircle2 } from 'lucide-react';
@@ -25,6 +26,7 @@ function WorkRow({ work, when = '' }) {
       <div className="min-w-0 flex-1">
         <h3 className="text-[15px] font-black leading-[1.55] text-foreground line-clamp-2"><Link to={base} className="block"><bdi>{work.title}</bdi></Link></h3>
         <p className="mt-0.5 text-[12.5px] text-muted-foreground">{releasesLabel(work, lang)}{when ? `، ${when}` : ''}</p>
+        <LibraryMark section={work.section} workId={work.malId} className="mt-1.5" />
         {!when && (
           <div className="mt-2 flex flex-wrap gap-2">
             {work.numbers.slice(0, CHIPS).map((n) => (

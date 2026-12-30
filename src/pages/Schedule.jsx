@@ -1,4 +1,5 @@
 import Cover from '@/components/media/Cover';
+import LibraryMark from '@/components/media/LibraryMark';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -302,7 +303,7 @@ export default function Schedule() {
               <Cover src={getBestImage(nextUp.anime.images)} title={getDisplayTitle(nextUp.anime)} loading="lazy" />
             </span>
             <span className="min-w-0 flex-1 text-start">
-              <span className="sched-next-kicker">{isEn ? 'Next up' : 'التالي'}</span>
+              <span className="sched-next-kicker">{isEn ? 'Next up' : 'التالي'} <LibraryMark section="anime" workId={nextUp.anime.mal_id} className="ms-1.5 align-middle" /></span>
               <span className="sched-next-title">{getDisplayTitle(nextUp.anime)}</span>
               <span className="sched-next-meta">{nextSlot.time} · {isEn ? `in ${relativeMs(nextSlot.state.inMs, true)}` : `بعد ${relativeMs(nextSlot.state.inMs, false)}`}</span>
             </span>
@@ -350,6 +351,7 @@ export default function Schedule() {
             >
               <span className="sched-card-art">
                 <Cover src={getBestImage(anime.images)} title={getDisplayTitle(anime)} loading="lazy" />
+                <LibraryMark section="anime" workId={anime.mal_id} item={anime} className="absolute start-1.5 top-1.5" />
                 <span className="sched-card-time">{time || t('schedule.noTime')}</span>
                 {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
               </span>

@@ -7,7 +7,7 @@ import { getBestImage } from '@/lib/imageUtils';
 import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
 import { normalizeWorkType, typeNameIn } from '@/lib/workKind';
-import { detailPathFor } from '@/lib/workId';
+import { detailPathFor, moviePathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 
 const yearOf = (item) => item.year || item.aired?.prop?.from?.year || item.published?.prop?.from?.year
@@ -56,7 +56,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       libraryId={workId}
       librarySection={type}
       onClick={onClick || (() => {
-        if (workId) { navigate(isMovie ? `/movies/${workId}` : detailPathFor(type, workId)); return; }
+        if (workId) { navigate(isMovie ? moviePathFor(workId) : detailPathFor(type, workId)); return; }
         if (item.aniListId) navigate(`/discover/${type}/al/${item.aniListId}`);
       })}
     />

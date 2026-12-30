@@ -1,3 +1,4 @@
+import LibraryMark from '@/components/media/LibraryMark';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getContinue, hydrateContinueFromCloud } from '@/lib/continueStore';
@@ -38,6 +39,7 @@ export default function NewForYou() {
               <span className="text-[12px] font-bold text-primary">
                 {en ? `${it.behind} new ${it.type === 'manga' ? 'chapters' : 'episodes'}` : `${it.behind} جديد`}
               </span>
+              <LibraryMark section={it.type} workId={it.malId} className="ms-2 align-middle" />
             </span>
           </button>
         ))}

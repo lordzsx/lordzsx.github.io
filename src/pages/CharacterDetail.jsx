@@ -1,5 +1,6 @@
 import { getSynopsisAr } from '../lib/synopsisAr';
-import Volume, { VolumeText } from '@/components/media/Volume';
+import { VolumeText } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 import { useState, useEffect } from 'react';
 import { jikanGet } from '../lib/jikan';
 import { onlyAllowed } from '../lib/adultCheck';
@@ -250,7 +251,7 @@ export default function CharacterDetail() {
             <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-hide">
               {char.anime.map((a, i) => (
                 <div key={i} className="w-24 flex-shrink-0">
-                  <Volume image={a.entry?.images?.jpg?.image_url} title={a.entry?.title} />
+                  <WorkVolume section="anime" workId={a.entry?.mal_id} image={a.entry?.images?.jpg?.image_url} title={a.entry?.title} />
                   <VolumeText title={a.entry?.title} />
                 </div>
               ))}

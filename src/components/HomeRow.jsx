@@ -10,7 +10,7 @@ import { openQuickActions } from '@/lib/quickActions';
 import { typeLabelAr } from '@/lib/workKind';
 import { prefetchDetail } from '@/lib/prefetch';
 import { useLang } from '@/lib/i18n';
-import { detailPathFor } from '@/lib/workId';
+import { detailPathFor, moviePathFor } from '@/lib/workId';
 
 const MANGA_TYPES = ['MANGA', 'Manhwa', 'Manhua', 'manga', 'manhwa', 'manhua'];
 
@@ -33,7 +33,7 @@ export default function HomeRow({
     if (onClick) return onClick(it);
     const mid = it.workId || it.mal_id || it.malId;
     if (mid) {
-      if (isMovie(it)) { navigate(`/movies/${mid}`); return; }
+      if (isMovie(it)) { navigate(moviePathFor(mid)); return; }
       navigate(detailPathFor(typeOf(it), mid), {
         state: { autoTab: it.latestChapter ? 'chapters' : 'episodes' },
       });

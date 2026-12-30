@@ -7,7 +7,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT } from '@/lib/continueStore';
 import { formatRelativeTime } from '@/lib/relativeTime';
-import Volume, { VolumeText } from '@/components/media/Volume';
+import { VolumeText } from '@/components/media/Volume';
+import WorkVolume from '@/components/media/WorkVolume';
 
 const HISTORY_LIMIT = 30;
 
@@ -34,7 +35,7 @@ function HistoryCard({ item, lang, onOpen, onRemove, t }) {
   return (
     <article className="vol-card relative min-w-0">
       <button type="button" onClick={onOpen} className="vol-press block w-full text-start">
-        <Volume image={item.imageUrl} title={item.title} main={unitLabel} progress={pct} />
+        <WorkVolume section={item.type} workId={item.malId} image={item.imageUrl} title={item.title} main={unitLabel} progress={pct} />
         <VolumeText title={item.title} meta={formatRelativeTime(item.at, lang) || t('history.recent')} />
       </button>
       <button type="button" onClick={onRemove} aria-label={t('continue.remove')} className="vol-btn">

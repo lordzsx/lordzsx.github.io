@@ -34,15 +34,37 @@ export const RELEASE_HISTORY = [
         'الغلاف الذي لا يفتح يظهر مكانه أول حرف من اسم العمل',
       ],
       en: [
-        'Types, states, ranks, seasons and genres now follow the app language everywhere',
+        'Types, states, ranks, seasons and genres now follow the app language',
         'Stats count the episodes and chapters you really marked instead of an estimate',
         'Page headings match across the app, and shared pictures use your own colour',
         'A cover that cannot load shows the first letter of the title',
       ],
     },
     fixes: {
-      ar: ['قسم الأعمال المميزة في الرئيسية كان يخرج عن الشاشة في الجوالات الصغيرة', 'مفتاح إشعارات الجهاز كان يظهر مفعّلاً والمتصفح لا يسمح بها'],
-      en: ['The featured section on Home ran off small phone screens', 'The device alerts switch looked on while the browser was blocking them'],
+      ar: ['قسم الأعمال المميزة في الرئيسية كان يخرج عن الشاشة في الجوالات الصغيرة', 'مفتاح إشعارات الجهاز كان يظهر مفعّلاً والمتصفح لا يسمح بها', 'الأرقام في الواجهة الإنجليزية كانت تظهر بعد كلماتها'],
+      en: ['The featured section on Home ran off small phone screens', 'The device alerts switch looked on while the browser was blocking them', 'Numbers in the English interface were drawn after their words'],
+    },
+  },
+  {
+    version: '2.88.2',
+    date: '2026-12-30',
+    summary: { ar: 'تسجيل أدق للإشعارات الفورية', en: 'Steadier sign-up for instant alerts' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['إشعارات الفصول والأخبار تسجّل الجهاز مرة واحدة معاً'], en: ['Chapter and news alerts now register the device together, once'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
+    version: '2.88.1',
+    date: '2026-12-30',
+    summary: { ar: 'حالة مكتبتك على البطاقات في كل الصفحات', en: 'Your library status on cards everywhere' },
+    features: {
+      ar: ['حالة العمل في مكتبتك تظهر أيضاً في الجدول وتابع المشاهدة وسجل المتابعة وسجل النشاط والملف الشخصي وأجزاء السلسلة والبحث السريع وChrono Drop'],
+      en: ['Your library status also shows in the schedule, continue watching, history, activity log, profile, series parts, quick search and Chrono Drop'],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['حالة العمل لم تكن تظهر على بطاقات استكشف والبحث', 'فتح بعض الأفلام من البحث كان يذهب إلى عنوان خاطئ'],
+      en: ['The status was missing from cards in Discover and Search', 'Some films opened from search went to a wrong address'],
     },
   },
   {

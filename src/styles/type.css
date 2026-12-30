@@ -143,3 +143,12 @@
 @media (prefers-reduced-motion: reduce) {
   .sched-card-art img { transition: none; }
 }
+
+/* English keeps the right-to-left layout, but each sentence must still read left to right:
+   without this, "4 days left" is drawn as "days left 4". Alignment stays on the right. */
+html[lang='en'] body { text-align: right; }
+html[lang='en'] body *:not(input, textarea, [dir], svg, svg *) { unicode-bidi: plaintext; }
+html[lang='en'] body :is(.text-start, .sched-card, .fs-band) { text-align: right; }
+html[lang='en'] body .text-end { text-align: left; }
+html[lang='en'] body [dir='ltr'] { text-align: left; }
+html[lang='en'] body [dir='ltr']:is(.text-center, .text-center *) { text-align: center; }
