@@ -1,5 +1,5 @@
 // Turns the built app shell into one HTML file per public page, plus
-// robots.txt and sitemap.xml. The page texts live in src/lib/seo.js.
+// robots.txt. sitemap.xml is written by content-pages.mjs. The page texts live in src/lib/seo.js.
 import { SEO_PAGES, SITE_URL } from '../src/lib/seo.js'
 
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -38,14 +38,9 @@ export function notFoundHtml(shell) {
 
 export const robotsTxt = () => `User-agent: *\nAllow: /\n\nSitemap: ${SITE_URL}/sitemap.xml\n`
 
-export function sitemapXml() {
-  const rows = SEO_PAGES.map((p) => `  <url>\n    <loc>${p.url}</loc>\n    <priority>${p.path === '/' ? '1.0' : '0.8'}</priority>\n  </url>`)
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${rows.join('\n')}\n</urlset>\n`
-}
-
 /** Every file to publish: name -> content. */
 export function seoFiles(shell) {
-  const files = { '404.html': notFoundHtml(shell), 'robots.txt': robotsTxt(), 'sitemap.xml': sitemapXml() }
+  const files = { '404.html': notFoundHtml(shell), 'robots.txt': robotsTxt() }
   for (const page of SEO_PAGES) files[page.path === '/' ? 'index.html' : `${page.path.slice(1)}.html`] = pageHtml(shell, page)
   return files
 }

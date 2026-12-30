@@ -96,6 +96,16 @@ jobs:
           git commit --quiet -m "chore(news): WhatsApp cards $(date -u +'%Y-%m-%d %H:%M UTC')"
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" news-cards
 
+      # One ready-made page per article and per work, for visitors without an
+      # account and for search engines. The key is the site's public one.
+      - name: Write the public news and work pages
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          SUPABASE_URL: https://pamtctbuenukkoratfch.supabase.co
+          SUPABASE_ANON_KEY: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBhbXRjdGJ1ZW51a2tvcmF0ZmNoIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTYxNzIzMDQsImV4cCI6MjExMTc0ODMwNH0.YFQKsK2WurFgFaee2ECBMNSrLAm-SS_fLyQAoqOZwwU
+        run: node scripts/content-pages.mjs --works
+
       - name: Commit updated news
         run: |
           if [ ! -f data/news.json ]; then
@@ -103,14 +113,17 @@ jobs:
             exit 0
           fi
 
-          if [ -z "$(git status --porcelain data/news.json)" ]; then
-            echo "No changes in data/news.json — skipping commit."
+          if [ -z "$(git status --porcelain data/news.json data/works.json news discover sitemap.xml)" ]; then
+            echo "No changes in the news or its pages — skipping commit."
             exit 0
           fi
 
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/news.json
+          for made in data/works.json news discover sitemap.xml; do
+            if [ -e "$made" ]; then git add --all "$made"; fi
+          done
           git commit -m "chore(news): auto-update $(date -u +'%Y-%m-%d %H:%M UTC')"
           # Someone may have pushed to main while the news was being written.
           for attempt in 1 2 3 4 5; do

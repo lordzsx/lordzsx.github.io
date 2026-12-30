@@ -91,7 +91,9 @@ self.addEventListener('fetch', (event) => {
       // GitHub Pages answers deep links with 404.html but the body is the
       // same app shell, so cache it by content type, not by status.
       const ct = res?.headers?.get('content-type') || '';
-      if (res && /text\/html/i.test(ct)) {
+      // The ready-made news and work pages are not the app shell.
+      const ready = /^\/(news|discover)\/./.test(url.pathname);
+      if (res && !ready && /text\/html/i.test(ct)) {
         try {
           const copy = res.clone();
           caches.open(SHELL).then((c) => c.put('/', copy)).catch(() => undefined);

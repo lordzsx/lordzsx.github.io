@@ -31,7 +31,7 @@ if (check.errors.length) await finish('failed', { error: check.errors[0], retry:
 
 // Built files belong to one exact source. If anything but data moved, start over.
 git(['fetch', '-q', '--depth=50', 'origin', 'main']);
-const moved = git(['diff', '--name-only', '--no-renames', meta.base, 'origin/main']).split('\n').filter((f) => f && !f.startsWith('data/'));
+const moved = git(['diff', '--name-only', '--no-renames', meta.base, 'origin/main']).split('\n').filter((f) => f && !/^(data|news|discover)\/|^sitemap\.xml$/.test(f));
 if (moved.length) await finish('stale');
 git(['checkout', '-q', '--detach', 'origin/main']);
 git(['apply', '--index', '-'], patch);

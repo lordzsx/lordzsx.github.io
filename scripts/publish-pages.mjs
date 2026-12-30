@@ -15,7 +15,7 @@ const publishedAssets = path.join(root, 'assets')
 // turns a normal update into "Failed to fetch dynamically imported module".
 await mkdir(publishedAssets, { recursive: true })
 await cp(distAssets, publishedAssets, { recursive: true, force: true })
-// index.html, 404.html, one file per public page, robots.txt and sitemap.xml.
+// index.html, 404.html, one file per public page, and robots.txt.
 for (const [name, content] of Object.entries(seoFiles(await readFile(distIndex, 'utf8')))) {
   await writeFile(path.join(dist, name), content)
   await writeFile(path.join(root, name), content)
