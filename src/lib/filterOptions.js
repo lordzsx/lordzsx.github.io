@@ -50,7 +50,7 @@ export const CATALOG_SORTS = [
   { value: 'favorites', labelKey: 'filter.sort.favorites' },
   { value: 'added_desc', labelKey: 'filter.sort.added_desc' },
   { value: 'added_asc', labelKey: 'filter.sort.added_asc' },
-  { value: 'az', label: 'A-Z' }, { value: 'za', label: 'Z-A' },
+  { value: 'az', labelKey: 'filter.sort.az' }, { value: 'za', labelKey: 'filter.sort.za' },
 ];
 /** A name search starts from the closest names. */
 export const SEARCH_SORTS = [{ value: 'relevance', labelKey: 'filter.sort.relevance' }, ...CATALOG_SORTS];

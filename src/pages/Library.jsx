@@ -76,13 +76,13 @@ const SORTS = [
   { key: 'type', labelKey: 'library.sort.type' },
   { key: 'recent', labelKey: 'library.sort.recent' },
   { key: 'oldest', labelKey: 'library.sort.oldest' },
-  { key: 'az', labelKey: null, label: 'A-Z' },
-  { key: 'za', labelKey: null, label: 'Z-A' },
+  { key: 'az', labelKey: 'filter.sort.az' },
+  { key: 'za', labelKey: 'filter.sort.za' },
   { key: 'rating', labelKey: 'library.sort.rating' },
   { key: 'popularity', labelKey: 'library.sort.popularity' },
 ];
 
-const LIB_SORTS = SORTS.map(({ key, labelKey, label }) => ({ value: key, labelKey, label }));
+const LIB_SORTS = SORTS.map(({ key, labelKey }) => ({ value: key, labelKey }));
 
 // Automatic type grouping: works are ordered by how they are shown (TV, movie,
 // OVA, ONA, specials, manga) so each block stays together.

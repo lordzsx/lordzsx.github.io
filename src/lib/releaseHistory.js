@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.86.0',
+    date: '2026-12-30',
+    summary: { ar: 'فلترة أسهل للجميع', en: 'Filters anyone can use' },
+    features: {
+      ar: ['نافذة الفلترة مقسمة إلى أقسام بصور، وكل قسم يسألك سؤالاً بسيطاً', 'زران واضحان للقصص: «أريد» و«لا أريد»', 'شرح قصير تحت كل اختيار'],
+      en: ['The filter window is split into picture sections, each with one simple question', 'Two clear buttons for stories: “I want” and “I don’t want”', 'A short explanation under each choice'],
+    },
+    improvements: { ar: ['كل نصوص الفلترة تتبع لغة البرنامج'], en: ['All filter text follows the app language'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.85.1',
     date: '2026-12-30',
     summary: { ar: 'كل الفلترة في نافذة واحدة', en: 'All filters in one window' },

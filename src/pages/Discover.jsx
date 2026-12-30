@@ -114,21 +114,21 @@ export default function Discover() {
     status: statusOptions(type),
   };
   const presets = type === 'anime' ? [
-    { label: t('discover.preset.topRatedAnime'), apply: { sort: 'rating' } },
-    { label: t('discover.preset.airingNow'), apply: { status: 'airing' } },
-    { label: t('discover.preset.upcomingSoon'), apply: { status: 'upcoming' } },
-    { label: t('discover.preset.bingeComplete'), apply: { status: 'complete', length: 'short', sort: 'rating' } },
-    { label: t('discover.preset.seasonYear', { year: YEAR }), apply: { year: YEAR } },
-    { label: t('discover.preset.isekai'), apply: { genres: [62] } },
-    { label: t('discover.preset.romcom'), apply: { genres: [22, 4] } },
+    { emoji: '🏆', label: t('discover.preset.topRatedAnime'), apply: { sort: 'rating' } },
+    { emoji: '🟢', label: t('discover.preset.airingNow'), apply: { status: 'airing' } },
+    { emoji: '⏳', label: t('discover.preset.upcomingSoon'), apply: { status: 'upcoming' } },
+    { emoji: '🍿', label: t('discover.preset.bingeComplete'), apply: { status: 'complete', length: 'short', sort: 'rating' } },
+    { emoji: '📅', label: t('discover.preset.seasonYear', { year: YEAR }), apply: { year: YEAR } },
+    { emoji: '🌀', label: t('discover.preset.isekai'), apply: { genres: [62] } },
+    { emoji: '💕', label: t('discover.preset.romcom'), apply: { genres: [22, 4] } },
   ] : [
-    { label: t('discover.preset.topRatedManga'), apply: { sort: 'rating' } },
-    { label: t('discover.preset.popularManhwa'), apply: { types: ['manhwa'] } },
-    { label: t('discover.preset.popularManhua'), apply: { types: ['manhua'] } },
-    { label: t('discover.preset.ongoingManga'), apply: { types: ['manga'], status: 'airing' } },
-    { label: t('discover.preset.actionFantasy'), apply: { genres: [1, 10] } },
-    { label: t('discover.preset.webtoon'), apply: { genres: [1272] } },
-    { label: t('discover.preset.yonkoma'), apply: { genres: [1273] } },
+    { emoji: '🏆', label: t('discover.preset.topRatedManga'), apply: { sort: 'rating' } },
+    { emoji: '📱', label: t('discover.preset.popularManhwa'), apply: { types: ['manhwa'] } },
+    { emoji: '🐼', label: t('discover.preset.popularManhua'), apply: { types: ['manhua'] } },
+    { emoji: '📖', label: t('discover.preset.ongoingManga'), apply: { types: ['manga'], status: 'airing' } },
+    { emoji: '🐉', label: t('discover.preset.actionFantasy'), apply: { genres: [1, 10] } },
+    { emoji: '📜', label: t('discover.preset.webtoon'), apply: { genres: [1272] } },
+    { emoji: '😂', label: t('discover.preset.yonkoma'), apply: { genres: [1273] } },
   ];
 
   return (
