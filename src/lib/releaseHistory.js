@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.68.0',
+    date: '2026-12-30',
+    summary: { ar: 'شريط أنحف وتنبيهات تُسحب', en: 'Thinner slider and swipeable notices' },
+    features: { ar: ['اسحب التنبيه لإخفائه'], en: ['Swipe a reader notice to dismiss it'] },
+    improvements: { ar: ['شريط صفحات أنحف', 'أزرار أقل في القارئ'], en: ['A much thinner page slider', 'Fewer reader buttons'] },
+    fixes: { ar: ['زر المتابعة يرجع فصلاً عند إزالة العلامة', 'محاذاة شريط الأدوات'], en: ['Unticking a chapter moves Continue back one', 'The tool rail sits at the right edge'] },
+  },
+  {
     version: '2.67.0',
     date: '2026-12-30',
     summary: { ar: 'مشاهد محفوظة وشريط تمرير أسلس', en: 'Saved scenes and a smoother slider' },

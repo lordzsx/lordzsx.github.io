@@ -4,7 +4,7 @@ import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
 import { findMangaDexForMal, getMangaDexChaptersAll, getChapterPages, prefetchChapterPages, warmChapterPages, pickExtraLang, mangaTitles } from '../lib/mangadex';
-import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
+import { getContinue, removeContinue, saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { typeLabelAr, normalizeWorkType } from '../lib/workKind';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
@@ -1921,7 +1921,16 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   if (shouldOpenSource(ch, src)) openSourceChapter(src.group, src.chapter);
                   else openChapter(idx);
                 }}
-                onToggleMark={(ch) => toggleMark('manga', id, ch.chapter)}
+                onToggleMark={(ch) => {
+                  const wasDone = getMarks('manga', id).has(String(ch.chapter));
+                  toggleMark('manga', id, ch.chapter);
+                  if (!wasDone) return;
+                  // Unticked means never opened: "continue" steps back to the chapter before it.
+                  const before = Math.max(0, ...readingList.map((c) => Number(c.num ?? c.chapter)).filter((n) => n < Number(ch.chapter)));
+                  getContinue().filter((e) => e.type === 'manga' && String(e.malId) === String(id) && Number(e.number) === Number(ch.chapter))
+                    .forEach((e) => (before ? saveContinue({ ...e, number: before, page: 0 }) : removeContinue(e.key)));
+                  try { localStorage.removeItem(scopedMigrate('zord_reader_resume')); } catch { /* ignore */ }
+                }}
                 onBulkUpTo={(n) => markUpTo('manga', id, readingList.map(c => c.chapter), n)}
                 onClearMarks={() => clearMarks('manga', id)}
               />

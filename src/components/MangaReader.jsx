@@ -39,8 +39,8 @@ import { PLAYER_ACCENT, accentAlpha, HUD_EASE, PlayerLoader, ZordMark } from './
 import Sheet, { fromScreenEdge, useBox } from './player/Sheet';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
-  Columns2, Square, MoveHorizontal, MoveVertical, Maximize2, Minimize2, Sun, Flame, Check,
-  List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles, PictureInPicture2,
+  Columns2, Square, MoveHorizontal, MoveVertical, Sun, Flame, Check,
+  List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles,
 } from 'lucide-react';
 
 const ACCENT = PLAYER_ACCENT;
@@ -1099,8 +1099,6 @@ export default function MangaReader({
   const toolList = [
     chapters?.length ? { icon: List, label: t('mangaReader.chaptersList'), caption: t('mangaReader.chapters'), onClick: toggleChapters, active: panel === 'chapters' } : null,
     pages.length ? { icon: auto ? Pause : Play, label: t('mangaReader.autoScroll'), caption: t('mangaReader.autoShort'), onClick: () => setAuto(v => !v), active: auto } : null,
-    pages.length ? { icon: PictureInPicture2, label: t('miniScreen.openReader'), caption: t('mangaReader.miniShort'), onClick: openMini } : null,
-    { icon: isFull ? Minimize2 : Maximize2, label: t('mangaReader.fullscreen'), caption: t('mangaReader.fullShort'), onClick: toggleFull },
   ].filter(Boolean);
 
   const scrubDisplay = scrubPage ?? page;
@@ -1112,7 +1110,6 @@ export default function MangaReader({
   // A chapter switcher pill and a tool rail on the right, in My Zord black and red.
   const railTools = [{ icon: House, label: lang === 'en' ? 'Home' : 'الرئيسية', onClick: () => { onClose?.(); window.setTimeout(() => navigate('/'), 0); } },
     { icon: BookOpen, label: lang === 'en' ? 'Title details' : 'صفحة العمل', onClick: onClose },pages.length ? { icon: Bookmark, label: lang === 'en' ? 'Saved scenes' : 'المشاهد المحفوظة', onClick: () => setScenesOpen(true), active: scenesOpen } : null, ...toolList.map(({ caption: _caption, ...tool }) => tool),
-    canTranslate ? { icon: Languages, label: showTr ? t('mangaReader.showOriginal') : t('mangaReader.showTranslation'), onClick: toggleTrView, active: showTr } : null,
     { icon: Settings, label: t('mangaReader.settings'), onClick: () => setPanel('settings'), active: panel === 'settings' },
   ].filter(Boolean);
   const pillArrow = (Icon, label, go) => (
@@ -1120,7 +1117,7 @@ export default function MangaReader({
       className="grid h-11 w-10 place-items-center text-primary disabled:text-white/25"><Icon size={20} /></button>
   );
   const topBar = (
-    <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={HUD_EASE} onClick={stop}
+    <motion.div initial={{ opacity: 0, x: 24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 24 }} transition={HUD_EASE} onClick={stop} dir="ltr"
       className="pointer-events-none absolute bottom-20 right-2 z-30 flex flex-col items-end gap-2" style={{ top: 'calc(var(--safe-top, 0px) + 8px)' }}>
       <div dir="ltr" className={`pointer-events-auto flex items-center rounded-xl border border-white/10 ${surface}`}>
         {pillArrow(ChevronLeft, t('mangaReader.prevChapter'), onPrevChapter)}
@@ -1140,18 +1137,18 @@ export default function MangaReader({
     <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={HUD_EASE} dir={dir}
       className="pointer-events-none absolute left-16 right-16 z-20 mx-auto flex max-w-md flex-col gap-1.5" style={{ top: `calc(var(--safe-top, 0px) + ${box.h < 480 ? 56 : 64}px)` }}>
       {mismatchNote && langNoteOn && (
-        <div className={`pointer-events-auto flex items-center gap-2 rounded-xl ps-3 text-[12px] font-bold text-white/85 ${surface}`}>
+        <motion.div drag="x" dragSnapToOrigin onDragEnd={(e, info) => { if (Math.abs(info.offset.x) > 70) setLangNoteOn(false); }} onClick={(e) => e.stopPropagation()} className={`pointer-events-auto flex items-center gap-2 rounded-xl ps-3 text-[12px] font-bold text-white/85 ${surface}`}>
           <Languages size={14} className="flex-shrink-0 text-primary" />
           <p className="min-w-0 flex-1 py-2" dir="auto">{mismatchNote}</p>
           <button type="button" onClick={(e) => { e.stopPropagation(); setLangNoteOn(false); }} aria-label={t('mangaReader.hide')} className="grid h-10 w-10 flex-shrink-0 place-items-center text-white/60 hover:text-white"><X size={15} /></button>
-        </div>
+        </motion.div>
       )}
       {trimCount > 0 && trimNoticeOn && (
-        <div className={`pointer-events-auto flex items-center gap-2 rounded-xl ps-3 text-[12px] font-bold text-white/85 ${surface}`}>
+        <motion.div drag="x" dragSnapToOrigin onDragEnd={(e, info) => { if (Math.abs(info.offset.x) > 70) setTrimNoticeOn(false); }} onClick={(e) => e.stopPropagation()} className={`pointer-events-auto flex items-center gap-2 rounded-xl ps-3 text-[12px] font-bold text-white/85 ${surface}`}>
           <Sparkles size={14} className="flex-shrink-0 text-primary" />
           <p className="min-w-0 flex-1 py-2">{t('mangaReader.skippedPagesNotice', { n: trimCount, noun: trimCount === 1 ? t('mangaReader.promoPageSingular') : t('mangaReader.promoPagePlural') })}</p>
           <button type="button" onClick={(e) => { e.stopPropagation(); setTrimNoticeOn(false); }} aria-label={t('mangaReader.hide')} className="grid h-10 w-10 flex-shrink-0 place-items-center text-white/60 hover:text-white"><X size={15} /></button>
-        </div>
+        </motion.div>
       )}
     </motion.div>
   );
@@ -1175,14 +1172,14 @@ export default function MangaReader({
   // Vertical page slider on the left edge: first page at the top.
   const dock = pages.length > 1 && (
     <motion.div initial={{ opacity: 0, x: -24 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -24 }} transition={HUD_EASE} onClick={stop} dir="ltr"
-      className={`absolute bottom-2 left-2 top-2 z-30 flex w-11 flex-col items-center gap-2 rounded-2xl border border-white/10 py-2 ${surface}`}>
+      className={`absolute bottom-3 left-0.5 top-3 z-30 flex w-7 flex-col items-center gap-1.5 text-white [text-shadow:0_0_4px_#000]`}>
       <span className="text-[12px] font-black tabular-nums">{scrubDisplay + 1}</span>
       <div ref={scrubTrackRef} role="slider" tabIndex={0} aria-orientation="vertical" aria-label={t('mangaReader.pageBar')} aria-valuemin={1} aria-valuemax={pages.length} aria-valuenow={scrubDisplay + 1}
         className="relative flex w-full flex-1 cursor-pointer touch-none justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         onPointerDown={onScrubDown} onPointerMove={onScrubMove} onPointerUp={onScrubUp} onPointerCancel={() => setScrubPage(null)}>
-        <div className="relative h-full w-1.5 rounded-full bg-white/20">
+        <div className="relative h-full w-[3px] rounded-full bg-black/45">
           <div className="absolute inset-x-0 top-0 rounded-full bg-primary" style={{ height: `${paged ? scrubPct : flow * 100}%` }} />
-          <div className="absolute left-1/2 h-4 w-4 -translate-x-1/2 rounded-full bg-primary" style={{ top: `calc(${paged ? scrubPct : flow * 100}% - 8px)` }} />
+          <div className="absolute left-1/2 h-3 w-3 -translate-x-1/2 rounded-full bg-primary shadow-[0_0_4px_#000]" style={{ top: `calc(${paged ? scrubPct : flow * 100}% - 6px)` }} />
           {marks.map((scene) => (
             <button key={scene.id} type="button" aria-label={scene.name}
               onPointerDown={stop} onClick={(e) => { e.stopPropagation(); openScene(scene); }}
