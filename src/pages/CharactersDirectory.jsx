@@ -354,20 +354,6 @@ export default function CharactersDirectory() {
             )}
           </div>
         </form>
-
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
-          {SORTS.map(({ value, labelKey, Icon }) => {
-            const active = sort === value;
-            return (
-              <button key={value} type="button" onClick={() => updateParams({ sort: value === DEFAULT_SORT ? '' : value })}
-                className={`flex h-8 flex-shrink-0 items-center gap-1.5 rounded-full border px-3 text-[10px] font-black transition-colors ${
-                  active ? 'border-neon/45 bg-neon/15 text-neon' : 'border-white/[0.08] bg-white/[0.035] text-muted-foreground'
-                }`}>
-                <Icon size={11} /> {t(labelKey)}
-              </button>
-            );
-          })}
-        </div>
       </PageHead>
 
       <div className="mb-3 flex items-center gap-2">

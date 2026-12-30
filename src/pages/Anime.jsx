@@ -8,7 +8,7 @@ import { getSection, getFavorites, toggleFavorite, useLibraryVersion } from '../
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { presentGenreIds } from '../lib/genres';
-import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
+import UnifiedFilter, { FilterTrigger, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { matchesFilter } from '../lib/filterMatch';
 import { narrows } from '../lib/filterSpec';
 import { presentTypes } from '../lib/filterOptions';
@@ -105,7 +105,6 @@ export default function Anime() {
         </span>
       </div>
 
-      <FilterChips value={filters} onChange={setFilters} kind="anime" options={filterOptions} />
 
       {/* Status tabs */}
       <div className="flex gap-1.5 overflow-x-auto pb-2 mb-4 scrollbar-none">

@@ -16,7 +16,7 @@ import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
-import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '@/components/UnifiedFilter';
+import UnifiedFilter, { EMPTY_FILTER, FilterTrigger } from '@/components/UnifiedFilter';
 import { matchesFilter } from '@/lib/filterMatch';
 import { narrows, normalizeFilter } from '@/lib/filterSpec';
 import { presentTypes, statusOptions } from '@/lib/filterOptions';
@@ -32,6 +32,8 @@ import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 const SEASONS = ['winter', 'spring', 'summer', 'fall'];
 const SEASON_EMOJI = { spring: '🌱', summer: '☀️', fall: '🍂', winter: '❄️' };
 const PAGE_SIZE = 24;
+
+const SEASON_SORTS = ['popularity', 'score', 'title'].map((value) => ({ value, labelKey: `seasons.sort.${value}` }));
 
 function getCurrentSeasonInfo() {
   const now = new Date();
@@ -242,7 +244,14 @@ export default function Seasons() {
     return rows.filter(({ item }) => allowed.has(item) && (!searchQuery.trim() || titleMatches(searchQuery, item)));
   }, [items, rows, searchQuery]);
   const works = useMemo(() => candidates.map((r) => r.work), [candidates]);
-  const filterOptions = useMemo(() => ({ type: presentTypes(works), status: statusOptions('anime') }), [works]);
+  const filterOptions = useMemo(() => ({ sort: SEASON_SORTS, type: presentTypes(works), status: statusOptions('anime') }), [works]);
+  const filterValue = { ...filter, sort: sortBy };
+  const setFilterValue = (v) => {
+    const next = v.sort || 'popularity';
+    setSortBy(next);
+    setFilter({ ...v, sort: '' });
+    try { sessionStorage.setItem('zord_seasons_sort', next); } catch { /* private mode */ }
+  };
   const availableGenres = useMemo(() => presentGenreIds(works), [works]);
   const hasRatings = items.some((it) => it.rating);
   const displayed = useMemo(() => {
@@ -416,16 +425,7 @@ export default function Seasons() {
               </button>
             )}
           </div>
-          <select
-            value={sortBy}
-            onChange={e => { setSortBy(e.target.value); try { sessionStorage.setItem('zord_seasons_sort', e.target.value); } catch {} }}
-            aria-label={t('seasons.sortAria')}
-            className="px-2 py-2 rounded-xl bg-muted/15 border border-border/20 text-[11px] text-foreground outline-none"
-          >
-            <option value="popularity">{t('seasons.sort.popularity')}</option>
-            <option value="score">{t('seasons.sort.score')}</option>
-            <option value="title">{t('seasons.sort.title')}</option>
-          </select>
+          <FilterTrigger value={filterValue} onOpen={() => setFilterOpen(true)} defaultSort="popularity" />
           <button
             onClick={refresh}
             className="p-2 rounded-xl bg-muted/15 border border-border/20 text-muted-foreground active:scale-95"
@@ -437,9 +437,7 @@ export default function Seasons() {
       </div>
 
       <div className="page-x py-4">
-        <div className="mb-3 flex flex-wrap items-center gap-2">
-          <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
-          <FilterChips value={filter} onChange={setFilter} options={filterOptions} className="" />
+        <div className="mb-3 flex flex-wrap items-center gap-2 empty:hidden">
           {searchAllLoading && <span className="flex items-center gap-1.5 text-[11.5px] text-muted-foreground" role="status"><Loader2 size={13} className="animate-spin text-primary" />{t('seasons.readingWhole')}</span>}
           {!searchAllLoading && filtering && hasMore && searchAllFailed === vkOf(view) && (
             <button type="button" onClick={loadAllForSearch} role="status" className="min-h-9 rounded-lg border border-border/50 px-3 text-[11.5px] font-bold text-foreground/80">{t('seasons.wholeFailed')}</button>
@@ -554,8 +552,8 @@ export default function Seasons() {
         )}
       </div>
 
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filter} onChange={setFilter}
-        facets={['type', 'status', 'length', ...(hasRatings ? ['rating'] : []), 'score', 'genres']} options={filterOptions} availableGenres={availableGenres}
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filterValue} onChange={setFilterValue} defaultSort="popularity"
+        facets={['sort', 'type', 'status', 'length', ...(hasRatings ? ['rating'] : []), 'score', 'genres']} options={filterOptions} availableGenres={availableGenres}
         countFor={(draft) => works.reduce((n, work) => n + (matchesFilter(work, draft) ? 1 : 0), 0)}
         note={searchAllLoading ? t('seasons.readingWhole') : pending ? t('filter.factsLoading', { n: pending }) : ''} />
     </div>

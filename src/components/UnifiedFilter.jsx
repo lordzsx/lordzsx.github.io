@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { SlidersHorizontal, Search, X, Check, Minus, Star, RotateCcw, ChevronDown } from 'lucide-react';
 import { GENRES, GENRE_GROUPS, genreById, genreFits, genreLabel, isExtraTag, searchGenres } from '@/lib/genres';
 import { TAG_SECTIONS } from '@/lib/genreTags';
-import { EMPTY_FILTER, activeCount, normalizeFilter } from '@/lib/filterSpec';
+import { EMPTY_FILTER, FRESH_KEYS, activeCount, normalizeFilter } from '@/lib/filterSpec';
 import { CATALOG_SORTS, RATINGS, SCORES, SEASONS, lengthOptions, nearSeasons, statusOptions, typeOptions } from '@/lib/filterOptions';
 import { genreLock } from '@/lib/catalogPlan';
 import { useLang } from '@/lib/i18n';
@@ -40,6 +40,7 @@ function describe(value, { options, defaultSort, kind, t, lang, labelOf }) {
   if (v.status) add('status', find(options.status || statusOptions(kind), v.status), { status: '' });
   if (v.year) add('year', v.yearTo ? t('filter.yearRange', { from: v.year, to: v.yearTo }) : v.year, { year: '', yearTo: '' });
   if (v.season) add('season', find(SEASONS, v.season), { season: '' });
+  if (v.fresh) add('fresh', t(`latest.fresh.${v.fresh}`), { fresh: '' });
   if (v.length) add('length', find(lengthOptions(kind), v.length), { length: '' });
   if (v.rating) add('rating', t('filter.ratingLabel', { label: find(RATINGS, v.rating) }), { rating: '' });
   if (v.minScore) add('score', t('filter.scoreLabel', { n: v.minScore }), { minScore: '' });
@@ -78,13 +79,6 @@ function Chips({ list, onPick, onClear, className = '' }) {
       {onClear && <button type="button" onClick={onClear} className="h-8 px-2 text-[11.5px] font-bold text-muted-foreground hover:text-foreground">{t('filter.clearAll')}</button>}
     </div>
   );
-}
-
-export function FilterChips({ value, onChange, options = {}, defaultSort = '', kind = 'anime', className = 'mb-3' }) {
-  const { t, lang } = useLang();
-  const labelOf = useLabel();
-  const list = describe(value, { options, defaultSort, kind, t, lang, labelOf });
-  return <Chips list={list} onPick={onChange} onClear={() => onChange({ ...EMPTY_FILTER, sort: defaultSort })} className={className} />;
 }
 
 function Group({ title, hint = '', children }) {
@@ -217,7 +211,7 @@ function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
 }
 
 /**
- * facets: any of sort, type, status, year, season, length, rating, score, genres, mine.
+ * facets: any of sort, fresh, type, status, year, season, length, rating, score, genres, mine.
  * countFor(value) gives the exact number of works for lists held on the device;
  * catalogue pages leave it out and set `catalog`.
  */
@@ -288,6 +282,11 @@ export default function UnifiedFilter({
                       <div className="flex flex-wrap gap-2">
                         {(options.sort || CATALOG_SORTS).map((s) => <Pill key={s.value} on={draft.sort === s.value} disabled={s.value === 'trending' && !!draft.rating} onClick={() => set({ sort: s.value })}>{labelOf(s)}</Pill>)}
                       </div>
+                    </Group>
+                  )}
+                  {has('fresh') && (
+                    <Group title={t('latest.freshness')}>
+                      <div className="flex flex-wrap gap-2">{FRESH_KEYS.map((x) => <Pill key={x} on={draft.fresh === x} onClick={() => flip('fresh', x)}>{t(`latest.fresh.${x}`)}</Pill>)}</div>
                     </Group>
                   )}
                   {has('type') && typeList.length > 1 && (

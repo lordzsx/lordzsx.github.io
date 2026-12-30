@@ -11,7 +11,7 @@ import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
-import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '../components/UnifiedFilter';
+import UnifiedFilter, { EMPTY_FILTER, FilterTrigger } from '../components/UnifiedFilter';
 import { matchesFilter } from '../lib/filterMatch';
 import { forSection } from '../lib/searchUrl';
 import { narrows } from '../lib/filterSpec';
@@ -79,7 +79,6 @@ export default function Favorites() {
           <StatusTabs tabs={tabsWithCount} active={typeFilter} onChange={changeTab} />
           <div className="mt-3 flex flex-wrap items-center gap-2">
             <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
-            <FilterChips value={filter} onChange={setFilter} kind={kind} options={options} className="" />
           </div>
           {!!pending && narrows(filter) && <p className="mt-2 text-[11.5px] text-muted-foreground" role="status">{t('filter.factsLoading', { n: pending })}</p>}
         </div>

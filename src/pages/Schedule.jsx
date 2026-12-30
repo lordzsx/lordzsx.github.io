@@ -15,7 +15,7 @@ import { loadPageState, savePageState } from '@/lib/pageState';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { typeLabelAr } from '@/lib/workKind';
-import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '@/components/UnifiedFilter';
+import UnifiedFilter, { EMPTY_FILTER, FilterTrigger } from '@/components/UnifiedFilter';
 import { matchesFilter } from '@/lib/filterMatch';
 import { narrows, normalizeFilter } from '@/lib/filterSpec';
 import { presentTypes } from '@/lib/filterOptions';
@@ -284,7 +284,6 @@ export default function Schedule() {
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
-        <FilterChips value={filter} onChange={setFilter} options={filterOptions} className="" />
       </div>
 
       <AnimatePresence>

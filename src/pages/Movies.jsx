@@ -5,7 +5,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { ArrowUp, Clapperboard, Search, X } from 'lucide-react';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useCatalog } from '@/hooks/useCatalog';
-import UnifiedFilter, { FilterTrigger, FilterChips } from '@/components/UnifiedFilter';
+import UnifiedFilter, { FilterTrigger } from '@/components/UnifiedFilter';
 import CatalogList from '@/components/media/CatalogList';
 import MovieCard from '@/components/movies/MovieCard';
 import { CATALOG_SORTS, SEARCH_SORTS, statusOptions } from '@/lib/filterOptions';
@@ -15,11 +15,6 @@ import { useLibraryVersion } from '@/lib/storage';
 import { discoverStateFromParams, discoverStateToParams } from '@/lib/searchUrl';
 import { useLang } from '@/lib/i18n';
 
-const QUICK_SORTS = [
-  { value: 'popularity', labelKey: 'movies.sort.popular' },
-  { value: 'rating', labelKey: 'movies.sort.rating' },
-  { value: 'added_desc', labelKey: 'movies.sort.newest' },
-];
 const KINDS = ['movie'];
 const STATUSES = statusOptions('anime', { all: false });
 const GRID = 'grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8';
@@ -100,25 +95,10 @@ export default function Movies() {
             )}
           </div>
         </form>
-
-        <div className="mt-3 flex gap-1.5 overflow-x-auto pb-0.5 scrollbar-hide">
-          {QUICK_SORTS.map((option) => {
-            const active = value.sort === option.value;
-            return (
-              <button key={option.value} type="button" aria-pressed={active} onClick={() => setValue({ ...value, sort: option.value })}
-                className={`h-8 flex-shrink-0 rounded-full border px-3 text-[10px] font-black transition-colors ${
-                  active ? 'border-neon/45 bg-neon/15 text-neon' : 'border-white/[0.08] bg-white/[0.035] text-muted-foreground'
-                }`}>
-                {t(option.labelKey)}
-              </button>
-            );
-          })}
-        </div>
       </PageHead>
 
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40" />
-        <FilterChips value={value} onChange={setValue} defaultSort={defaultSort} options={options} className="" />
       </div>
 
       <CatalogList

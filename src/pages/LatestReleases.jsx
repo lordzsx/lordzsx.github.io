@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
-import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '@/components/UnifiedFilter';
+import UnifiedFilter, { FilterTrigger, EMPTY_FILTER } from '@/components/UnifiedFilter';
 import { motion } from 'framer-motion';
-import { Play, Sparkles, Users, Heart, Tv, BookOpen, Clock3, ArrowDownWideNarrow, ArrowUpNarrowWide, ArrowDownAZ } from 'lucide-react';
+import { Play, Sparkles, Users, Heart, Tv, BookOpen } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { LATEST_TABS, loadLatestState, saveLatestState } from '@/lib/latestState';
@@ -28,16 +28,7 @@ const DESCRIPTIONS = {
   favorites: { anime: 'latest.desc.favorites.anime', manga: 'latest.desc.favorites.manga' },
 };
 
-const FRESHNESS = [
-  { key: 'all', labelKey: 'latest.fresh.all' },
-  { key: 'today', labelKey: 'latest.fresh.today' },
-  { key: 'week', labelKey: 'latest.fresh.week' },
-];
-const SORTS = [
-  { key: 'newest', labelKey: 'latest.sort.newest', Icon: ArrowDownWideNarrow },
-  { key: 'oldest', labelKey: 'latest.sort.oldest', Icon: ArrowUpNarrowWide },
-  { key: 'title', labelKey: 'latest.sort.title', Icon: ArrowDownAZ },
-];
+const SORTS = ['newest', 'oldest', 'title'].map((value) => ({ value, labelKey: `latest.sort.${value}` }));
 
 export default function LatestReleases() {
   const { t, dir } = useLang();
@@ -64,10 +55,13 @@ export default function LatestReleases() {
   const [filterOpen, setFilterOpen] = useState(false);
   const fkey = `${tab}:${type}`;
   // These feeds carry no age rating, so an older saved one is dropped.
-  const fv = useMemo(() => normalizeFilter({ ...(filters[fkey] || EMPTY_FILTER), rating: '', sort: '' }), [filters, fkey]);
+  const fv = useMemo(() => normalizeFilter({ ...(filters[fkey] || EMPTY_FILTER), rating: '', sort: '', fresh: '' }), [filters, fkey]);
   const setFv = (v) => setFilters((f) => ({ ...f, [fkey]: v }));
-  const filterOptions = { type: typeOptions(type), status: statusOptions(type) };
+  const filterOptions = { sort: SORTS, type: typeOptions(type), status: statusOptions(type) };
   const active = narrows(fv) ? fv : null;
+  // The period and the order are shared by all the lists of this page.
+  const value = { ...fv, sort, fresh: freshness === 'all' ? '' : freshness };
+  const setValue = (v) => { setSort(v.sort || 'newest'); setFreshness(v.fresh || 'all'); setFv({ ...v, sort: '', fresh: '' }); };
 
   const changeTab = (key) => {
     if (key === tab) return;
@@ -135,59 +129,20 @@ export default function LatestReleases() {
           </div>
 
           <div className="flex items-center gap-2">
-            <FilterTrigger value={fv} onOpen={() => setFilterOpen(true)} />
+            <FilterTrigger value={value} onOpen={() => setFilterOpen(true)} defaultSort="newest" />
           </div>
         </div>
       </div>
 
-        <div className="mx-auto flex w-full max-w-[1680px] flex-wrap items-center gap-1.5 px-4 pt-3 sm:px-6 lg:px-8">
-          <span className="flex items-center gap-1 text-[9.5px] font-black uppercase tracking-[0.12em] text-white/35">
-            <Clock3 size={11} /> {t('latest.freshness')}
-          </span>
-          {FRESHNESS.map(({ key, labelKey }) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setFreshness(key)}
-              className={`h-7 rounded-lg border px-2.5 text-[10px] font-black transition-colors ${
-                freshness === key
-                  ? 'border-primary/40 bg-primary/15 text-primary'
-                  : 'border-white/[0.07] bg-white/[0.025] text-white/45'
-              }`}
-            >
-              {t(labelKey)}
-            </button>
-          ))}
-          <div className="ms-auto flex items-center gap-1">
-            {SORTS.map(({ key, labelKey, Icon }) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setSort(key)}
-                title={t(labelKey)}
-                aria-label={t(labelKey)}
-                className={`flex h-7 items-center gap-1 rounded-lg border px-2 text-[10px] font-black transition-colors ${
-                  sort === key
-                    ? 'border-primary/40 bg-primary/15 text-primary'
-                    : 'border-white/[0.07] bg-white/[0.025] text-white/45'
-                }`}
-              >
-                <Icon size={11} /> <span className="hidden sm:inline">{t(labelKey)}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-
       <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-8">
-        <FilterChips value={fv} onChange={setFv} kind={type} options={filterOptions} />
         {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={active} freshness={freshness} sort={sort} />}
         {tab === 'new' && <NewWorksPage mediaType={newType} filter={active} freshness={freshness} sort={sort} />}
         {tab === 'following' && <FollowingPage mediaType={followType} filter={active} freshness={freshness} sort={sort} />}
         {tab === 'favorites' && <FollowingPage source="favorites" mediaType={favType} filter={active} freshness={freshness} sort={sort} />}
       </div>
 
-      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={fv} onChange={setFv} kind={type}
-        facets={['type', 'status', 'year', 'season', 'length', 'score', 'genres']} options={filterOptions} />
+      <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={value} onChange={setValue} defaultSort="newest" kind={type}
+        facets={['sort', 'fresh', 'type', 'status', 'year', 'season', 'length', 'score', 'genres']} options={filterOptions} />
     </div>
   );
 }

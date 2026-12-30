@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.85.1',
+    date: '2026-12-30',
+    summary: { ar: 'كل الفلترة في نافذة واحدة', en: 'All filters in one window' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['الترتيب والفترة والمواسم وكل الاختيارات صارت داخل نافذة الفلترة، والصفحات أنظف', 'زر الفلترة يعرض عدد الاختيارات المفعّلة'],
+      en: ['Sorting, period, seasons and every choice now live in the filter window, for cleaner pages', 'The filter button shows how many choices are on'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.85.0',
     date: '2026-12-30',
     summary: { ar: 'تصنيفات أكثر بكثير ومواسم واضحة في الفلترة', en: 'Many more tags and clear seasons in the filters' },

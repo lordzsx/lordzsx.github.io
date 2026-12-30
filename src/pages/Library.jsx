@@ -8,7 +8,7 @@ import SelectableItemCard from '../components/SelectableItemCard';
 import ChapterMaintenanceCard from '../components/work/ChapterMaintenanceCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { startSelection, stopSelection, useMultiSelect, useSelectAllSource } from '../lib/multiSelect';
-import UnifiedFilter, { FilterTrigger, FilterChips, EMPTY_FILTER } from '../components/UnifiedFilter';
+import UnifiedFilter, { FilterTrigger, EMPTY_FILTER } from '../components/UnifiedFilter';
 import { matchesFilter, typeKey } from '../lib/filterMatch';
 import { normalizeFilter, narrows } from '../lib/filterSpec';
 import { presentTypes, statusOptions } from '../lib/filterOptions';
@@ -412,7 +412,6 @@ export default function Library() {
           <FilterTrigger value={lf} onOpen={() => setAdvOpen(true)} defaultSort="type" />
         </div>
 
-        <FilterChips value={lf} onChange={setLf} defaultSort="type" kind={section} options={filterOptions} />
 
         {/* Sticky status bar with live counts */}
         <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>

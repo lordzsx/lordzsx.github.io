@@ -12,7 +12,7 @@ import { getPref, setPref } from '@/lib/prefs';
 import { GENRES, genreLabel } from '@/lib/genres';
 import WorkPoster from '@/components/media/WorkPoster';
 import CatalogList from '@/components/media/CatalogList';
-import UnifiedFilter, { EMPTY_FILTER, FilterChips, FilterTrigger } from '@/components/UnifiedFilter';
+import UnifiedFilter, { EMPTY_FILTER, FilterTrigger } from '@/components/UnifiedFilter';
 import { useCatalog } from '@/hooks/useCatalog';
 import { filterFromParams, filterToParams, narrows } from '@/lib/filterSpec';
 import { SEARCH_SORTS, statusOptions, typeOptions } from '@/lib/filterOptions';
@@ -331,7 +331,6 @@ export default function Search() {
 
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <FilterTrigger value={filterValue} onOpen={() => setFilterOpen(true)} defaultSort="relevance" />
-              <FilterChips value={filterValue} onChange={setFilter} defaultSort="relevance" kind={kind} options={filterOptions} className="" />
             </div>
 
             {filtered ? (

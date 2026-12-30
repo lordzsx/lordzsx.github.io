@@ -5,12 +5,14 @@
 import { genreById } from './genres.js';
 
 export const EMPTY_FILTER = {
-  sort: '', types: [], status: '', year: '', yearTo: '', season: '', rating: '', minScore: '', length: '',
+  sort: '', types: [], status: '', year: '', yearTo: '', season: '', rating: '', minScore: '', length: '', fresh: '',
   genres: [], exclude: [], hideMine: false,
 };
 
 export const SEASON_KEYS = ['winter', 'spring', 'summer', 'fall'];
 export const STATUS_KEYS = ['airing', 'complete', 'upcoming', 'hiatus', 'cancelled'];
+/** How recent an episode or chapter is; only the Latest page offers it. */
+export const FRESH_KEYS = ['today', 'week'];
 export const RATING_KEYS = ['g', 'pg', 'pg13', 'r17'];
 
 /** Inclusive episode (anime) and chapter (manga) bounds; no upper bound is null. */
@@ -42,6 +44,7 @@ export function normalizeFilter(value, defaultSort = '') {
     rating: pick(v.rating, RATING_KEYS),
     minScore: /^[1-9]$/.test(String(v.minScore || '')) ? String(v.minScore) : '',
     length: pick(v.length, Object.keys(LENGTHS.anime)),
+    fresh: pick(v.fresh, FRESH_KEYS),
     genres,
     exclude: ids(v.exclude).filter((id) => !genres.includes(id)),
     hideMine: v.hideMine === true,
@@ -52,7 +55,7 @@ export function normalizeFilter(value, defaultSort = '') {
 export function activeCount(value, defaultSort = '') {
   const v = normalizeFilter(value, defaultSort);
   return (v.sort && v.sort !== defaultSort ? 1 : 0) + v.types.length + v.genres.length + v.exclude.length
-    + ['status', 'year', 'season', 'rating', 'minScore', 'length'].filter((key) => v[key]).length + (v.hideMine ? 1 : 0);
+    + ['status', 'year', 'season', 'rating', 'minScore', 'length', 'fresh'].filter((key) => v[key]).length + (v.hideMine ? 1 : 0);
 }
 
 /** Same as activeCount but without the sort, which never removes a work. */
