@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.74.0',
+    date: '2026-12-30',
+    summary: { ar: 'روابط القرّاء الرسميين', en: 'Official reader links' },
+    features: { ar: ['رابط القارئ الرسمي عند تعذر تحميل الفصل'], en: ['A link to the official reader when a chapter will not load'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.73.0',
     date: '2026-12-30',
     summary: { ar: 'شعار جديد وإعدادات أوضح', en: 'New mark and clearer settings' },

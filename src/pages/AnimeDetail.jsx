@@ -1297,6 +1297,17 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const episodeTotal = Number(bundle?.episodes) || Number(item?.episodes) || airedCount;
   const episodeCountText = episodeCountLabel(airedCount, episodeTotal);
 
+  // Publishers' own readers for this manga, offered when a chapter will not load.
+  const [officialReaders, setOfficialReaders] = useState([]);
+  useEffect(() => {
+    setOfficialReaders([]);
+    if (isAnime || !id) return undefined;
+    let on = true;
+    const READERS = /manga ?plus|webtoon|tapas|viz|tappytoon|lezhin|kakao|naver|pocket comics|k ?manga|comikey|azuki|comic walker|piccoma/i;
+    getOfficialPlatformLinks(id, 'manga').then((links) => { if (on) setOfficialReaders(links.filter((l) => READERS.test(l.site))); }).catch(() => {});
+    return () => { on = false; };
+  }, [isAnime, id]);
+
   // Official platform pages only. YouTube videos are promotional trailers,
   // never episode sources; episode playback stays inside SmartSource.
   useEffect(() => {
@@ -2063,6 +2074,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           onNextChapter={currentChapterIdx < readingList.length - 1 ? () => openChapter(currentChapterIdx + 1) : null}
           onPrevChapter={currentChapterIdx > 0 ? () => openChapter(currentChapterIdx - 1) : null}
           onRetry={retryChapter}
+          officialReaders={officialReaders}
           onComplete={() => {
             readerFinishedRef.current = true;
             if (currentChapter) {
