@@ -98,7 +98,9 @@ jobs:
 
       # One ready-made page per article and per work, for visitors without an
       # account and for search engines. The key is the site's public one.
+      # They run even when the AI that writes the news is down.
       - name: Write the public news and work pages
+        if: ${{ !cancelled() }}
         continue-on-error: true
         timeout-minutes: 3
         env:
@@ -107,6 +109,7 @@ jobs:
         run: node scripts/content-pages.mjs --works
 
       - name: Commit updated news
+        if: ${{ !cancelled() }}
         run: |
           if [ ! -f data/news.json ]; then
             echo "data/news.json was not created — nothing to commit."
