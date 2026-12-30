@@ -5,6 +5,7 @@ import { X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { sheetTransition } from '@/lib/motion';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /** Bottom sheet on a phone, centred panel with room to spare. */
 export default function BottomSheet({ open, onClose, title, children, tall = false, layer = 'z-[82]' }) {
@@ -12,6 +13,7 @@ export default function BottomSheet({ open, onClose, title, children, tall = fal
   const box = useRef(null);
   const close = useRef(onClose); close.current = onClose;
   useBodyScrollLock(open);
+  useBackClose(open, onClose);
   useEffect(() => {
     if (!open) return undefined;
     const before = document.activeElement;

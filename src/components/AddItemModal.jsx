@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const GENRES = ['أكشن', 'مغامرة', 'كوميدي', 'دراما', 'خيال', 'رعب', 'غموض', 'رومانسي', 'خيال علمي', 'شريحة من الحياة', 'رياضة', 'خارق للطبيعة', 'إثارة', 'إيسيكاي', 'ميكا', 'موسيقى', 'نفسي'];
 
@@ -14,6 +15,7 @@ const ANIME_STATUSES = ['يُشاهد حالياً', 'مكتمل', 'خطة لل�
 const MANGA_STATUSES = ['يُقرأ حالياً', 'مكتمل', 'خطة للقراءة'];
 
 export default function AddItemModal({ open, onClose, onSave, type = 'anime', editItem = null }) {
+  useBackClose(open, onClose);
   const [form, setForm] = useState({
     title: '',
     type: type === 'anime' ? 'تلفاز' : 'مانجا',

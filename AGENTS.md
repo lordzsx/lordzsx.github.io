@@ -22,8 +22,10 @@ Owner: `lordzsx`. Arabic-first anime/manga site, English second.
   The build runs `scripts/publish-pages.mjs`, which copies `dist/` to the root.
   Those generated files (`assets/`, `index.html`, `404.html`, `version.json`,
   `.nojekyll`) are committed with the change: that is how this site publishes.
-- Never delete old hashed files in `assets/`: a tab already open may still
-  import them.
+- Never delete recent hashed files in `assets/`: a tab already open may still
+  import them. On 2026-12-30 the owner approved removing files that only builds
+  older than two days used, because GitHub Pages stops at 1 GB. Ask again
+  before another clean-up.
 
 ## Who may do what
 

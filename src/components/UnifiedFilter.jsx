@@ -11,6 +11,7 @@ import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
 import GenrePicker from './filter/GenrePicker';
 import { Chips, Choice, ChoiceList, Group, Pill, YearSelect } from './filter/parts';
 import { LENGTH_EMOJI, RATING_EMOJI, SEASON_EMOJI, SORT_EMOJI, STATUS_EMOJI, TYPE_EMOJI } from './filter/pictures';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * The one filter of the app. Every page opens this same sheet and only chooses
@@ -100,6 +101,7 @@ export default function UnifiedFilter({
   const [tile, setTile] = useState('');
   const [draft, setDraft] = useState(() => normalizeFilter(value, defaultSort));
   useBodyScrollLock(open);
+  useBackClose(open, onClose);
 
   useEffect(() => {
     if (!open) return undefined;

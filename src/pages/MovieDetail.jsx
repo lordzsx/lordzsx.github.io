@@ -353,7 +353,7 @@ export default function MovieDetail() {
 
           <div className="work-hero-actions space-y-2">
             <div className="flex gap-2">
-              <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`)}
+              <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`, { state: { fromWork: true } })}
                 className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
                 <PlayCircle size={18} className="fill-white/15" /> {t('animeDetail.primary.watchMovie')}
               </motion.button>

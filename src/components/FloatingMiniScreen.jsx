@@ -10,6 +10,7 @@ import useMediaSession from '@/hooks/useMediaSession';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import { reportError } from '@/lib/errorMonitor';
 import FramedIframe from '@/components/player/FramedIframe';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
 function MiniVideo({ panel, videoRef }) {
@@ -197,6 +198,7 @@ function MiniReader({ panel }) {
 export default function FloatingMiniScreen() {
   const { t, dir } = useLang();
   const [panel, setPanel] = useState(null);
+  useBackClose(panel, () => setPanel(null));
   const [reload, setReload] = useState(0);
   const [loaded, setLoaded] = useState(false);
   const [blocked, setBlocked] = useState(false);

@@ -17,6 +17,7 @@ import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
 import { normalizeWorkType } from '../lib/workKind';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const ANIME_STATUSES = ['يشاهد حالياً', 'مكتمل', 'مشاهدة لاحقاً', 'معلّق', 'متروك'];
 const MANGA_STATUSES = ['يقرأ حالياً', 'مكتمل', 'قراءة لاحقاً', 'معلّق', 'متروك'];
@@ -81,6 +82,7 @@ export default function QuickActionsHost() {
   const openedAt = useRef(0);
 
   useBodyScrollLock(open);
+  useBackClose(open, () => setOpen(false));
 
   useEffect(() => {
     const handler = (event) => {

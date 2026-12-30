@@ -41,6 +41,7 @@ import WorkPageSkeleton, { ChapterRowsSkeleton } from '@/components/work/WorkPag
 import WorkStats from '../components/work/WorkStats';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
 
@@ -151,6 +152,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   const [charData, setCharData] = useState({ characters: [], staff: [] });
 
   const [readerOpen, setReaderOpen] = useState(false);
+  useBackClose(readerOpen, () => setReaderOpen(false));
   const [readerIdx, setReaderIdx] = useState(0);
   const [readerPages, setReaderPages] = useState([]);
   const [readerLoading, setReaderLoading] = useState(false);

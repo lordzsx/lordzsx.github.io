@@ -8,6 +8,7 @@ import { addItem, getSection, updateItem } from '@/lib/storage';
 import { useLang } from '../../lib/i18n';
 import { normalizeWorkType } from '@/lib/workKind';
 import { getFranchiseScope, setFranchiseScope } from '@/lib/franchiseSync';
+import { useBackClose } from '@/hooks/useBackClose';
 
 export const formatLabel = (f) => normalizeWorkType({ format: f }, 'anime') || f || '';
 // Tag every part of this franchise that is already in the library with the
@@ -156,6 +157,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
   const [busy, setBusy] = useState(false);
   const [scope, setScope] = useState(getFranchiseScope);
   useBodyScrollLock(!!list);
+  useBackClose(list, () => { tagExistingWithFranchise(list); onClose(); });
 
   useEffect(() => {
     let on = true;

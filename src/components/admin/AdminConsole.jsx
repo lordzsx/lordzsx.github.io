@@ -16,6 +16,7 @@ import AdminStats from './AdminStats';
 import AdminLog from './AdminLog';
 import { useMedia, useText } from './ui';
 import './admin.css';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const TABS = [
   { id: 'team', Icon: Bot, ar: 'الفريق', en: 'Team' },
@@ -47,6 +48,7 @@ export default function AdminConsole({ me, sections }) {
   const wanted = params.get('s');
   const tab = sections.includes(wanted) ? wanted : sections[0];
   const [chat, setChat] = useState(false);
+  useBackClose(chat, () => setChat(false));
   const [requests, setRequests] = useState(0);
   const waiting = team.jobs.filter((j) => j.status === 'review').length + team.actions.filter((a) => a.status === 'proposed').length;
 

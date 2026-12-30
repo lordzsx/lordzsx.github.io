@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { getNotifications, markAllRead, markNotificationRead, deleteNotification, clearAllNotifications } from '../lib/storage';
 import { isBlockedNotification } from '../lib/contentFilter';
 import { useLang } from '../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 function timeAgo(iso, t, lang) {
   if (!iso) return '';
@@ -41,6 +42,7 @@ export default function NotificationsBell() {
   const { t, dir, lang } = useLang();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));
   const [tab, setTab] = useState('all');
   const [items, setItems] = useState(() => getNotifications().filter(n => !isBlockedNotification(n)));
   const ref = useRef(null);

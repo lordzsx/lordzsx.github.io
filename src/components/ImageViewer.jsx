@@ -5,6 +5,7 @@ import { X, Download, Share2, ChevronLeft, ChevronRight, Loader2, Check } from '
 import { saveImage } from '@/lib/saveImage';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
+import { useBackClose } from '@/hooks/useBackClose';
 
 /**
  * Full-screen image viewer. Pass `images` (array) for a gallery — swipe or use
@@ -18,6 +19,7 @@ export default function ImageViewer({ imageUrl, images, title, open, onClose, st
   const [saving, setSaving] = useState('idle'); // idle | busy | done | error
   const touch = useRef(null);
   useBodyScrollLock(!!open);
+  useBackClose(open, onClose);
 
   useEffect(() => { if (open) { setI(Math.min(startIndex, Math.max(0, list.length - 1))); setSaving('idle'); } }, [open, startIndex]);  
   useEffect(() => {

@@ -55,11 +55,15 @@ export function restoreColdStartRoute() {
     if (!last) return;
     // The saved route may legitimately be Home ("/"). Mark it restored so
     // StartPage keeps Home instead of jumping to the configured start page.
-    window.history.replaceState(
-      { ...(window.history.state || {}), restoredRoute: true },
-      '',
-      `${last}${window.location.hash || ''}`,
-    );
+    const address = `${last}${window.location.hash || ''}`;
+    if (last === '/' || window.history.state?.idx > 0) {
+      window.history.replaceState({ ...(window.history.state || {}), restoredRoute: true }, '', address);
+      return;
+    }
+    // Home goes underneath, so the first back press shows it instead of
+    // closing the app. idx/key/usr are React Router's own state fields.
+    window.history.replaceState({ usr: { restoredRoute: true }, key: 'home', idx: 0 }, '', '/');
+    window.history.pushState({ usr: { restoredRoute: true }, key: 'restored', idx: 1, restoredRoute: true }, '', address);
   } catch { /* history unavailable */ }
 }
 

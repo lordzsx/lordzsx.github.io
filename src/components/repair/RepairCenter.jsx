@@ -10,6 +10,7 @@ import {
   CAPABILITIES, MAX_AGENTS, addCustomAgent, loadRoster, removeCustomAgent,
   runHealthCheck, runRepairAgent, runRepairTeam,
 } from '@/lib/repairAgents';
+import { useBackClose } from '@/hooks/useBackClose';
 
 function statusTone(status) {
   if (status === 'fixed') return 'border-emerald-400/35 bg-emerald-400/10 text-emerald-300';
@@ -46,6 +47,7 @@ export default function RepairCenter({ open, onClose, initialIssue = '' }) {
   const [ranAt, setRanAt] = useState(null);
   const [manager, setManager] = useState(false);
   const [tab, setTab] = useState('device');
+  useBackClose(open, () => { if (!running) onClose?.(); });
 
   // Admins land in the team room; everyone else only sees this device's fixes.
   useEffect(() => {

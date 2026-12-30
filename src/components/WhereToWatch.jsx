@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, lazy, Suspense } from 'react';
 import { ExternalLink, Tv, Sparkles, Play, BookOpen } from 'lucide-react';
 import { otherSourcesFor } from '../lib/sources';
 import OverlayBoundary, { OverlayLoading } from './OverlayBoundary';
+import { useBackClose } from '@/hooks/useBackClose';
 const SmartSource = lazy(() => import('./SmartSource'));
 
 // Official streaming / reading platforms for a work (from AniList, by MAL id)
@@ -13,6 +14,7 @@ export default function WhereToWatch({ malId, isAnime, title = '', target = null
   const key = `${isAnime ? 'a' : 'm'}${malId}`;
   const [links, setLinks] = useState(() => cache.get(key) || null);
   const [smartOpen, setSmartOpen] = useState(false);
+  useBackClose(smartOpen, () => setSmartOpen(false));
   const others = useMemo(() => otherSourcesFor(isAnime ? 'anime' : 'manga'), [isAnime]);
 
   useEffect(() => {

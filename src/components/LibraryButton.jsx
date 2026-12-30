@@ -3,6 +3,7 @@ import { BookMarked, ChevronDown, Eye, CheckCircle, Clock, Pause, Trash2 } from 
 import { AnimatePresence, motion } from 'framer-motion';
 import { createPortal } from 'react-dom';
 import { useLang } from '../lib/i18n';
+import { useBackClose } from '@/hooks/useBackClose';
 
 const ANIME_STATUS_LIST = [
   { value: 'يشاهد حالياً',    icon: Eye,         color: 'text-green-400' },
@@ -49,6 +50,7 @@ export default function LibraryButton({ selectedStatus, onSelect, onRemove, sect
   const { t, dir } = useLang();
   const STATUS_LIST = section === 'manga' ? MANGA_STATUS_LIST : ANIME_STATUS_LIST;
   const [open, setOpen] = useState(false);
+  useBackClose(open, () => setOpen(false));
   const ref = useRef(null);
   const sheetRef = useRef(null);
 

@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.88.0',
+    date: '2026-12-30',
+    summary: { ar: 'رجوع سلس في كل مكان', en: 'Smooth back everywhere' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['زر الرجوع في الهاتف يغلق النافذة المفتوحة أولاً: القائمة، البحث، الفلترة، الصور، وإعدادات القارئ والمشغل', 'عند فتح التطبيق على آخر صفحة كنت فيها، أول رجوع يأخذك إلى الرئيسية بدل الخروج'],
+      en: ['The phone’s back button closes the open window first: menu, search, filters, pictures, reader and player settings', 'When the app opens on your last page, the first back goes Home instead of leaving'],
+    },
+    fixes: {
+      ar: ['الخروج من القارئ أو المشغل لم يعد يحتاج رجوعين', 'الرجوع من القارئ لا يعيد فتح الفصل', 'سهم الرجوع يعمل في الصفحات المفتوحة من رابط مباشر'],
+      en: ['Leaving the reader or player no longer needs two back presses', 'Going back from the reader does not reopen the chapter', 'The back arrow works on pages opened from a direct link'],
+    },
+  },
+  {
     version: '2.87.1',
     date: '2026-12-30',
     summary: { ar: 'إصلاح الإشعارات الفورية للفصول والأخبار', en: 'Instant chapter and news alerts fixed' },
