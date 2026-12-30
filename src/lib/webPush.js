@@ -1,10 +1,11 @@
 /**
- * webPush — the instant path for chapter alerts.
+ * webPush — the instant path for chapter and news alerts.
  *
  * The phone subscribes once to the browser's push service; the poller on the
  * server (supabase/functions/push-check) looks for new chapters every ten
- * minutes and pushes them with the cover. Nothing here polls: it only registers, and keeps the watched list in
- * step with the library.
+ * minutes and pushes them with the cover, and supabase/functions/news-push does
+ * the same for news. Nothing here polls: it only registers, and keeps the
+ * watched list and the news choice in step with the library.
  *
  * Deliberately silent when the server has no VAPID keys yet — the switch simply
  * says it is not ready instead of failing in the user's face.
@@ -16,6 +17,7 @@ const FN = SB_URL ? `${SB_URL}/functions/v1/push-check` : '';
 const DEVICE_KEY = 'zord_device_id';
 const OFF_KEY = 'zord_instant_push_off'; // set once the user turns it off here
 let lastWatch = '';
+let lastNews = '';
 
 export function pushSupported() {
   return Boolean(FN && SB_ANON && typeof navigator !== 'undefined'
@@ -76,8 +78,14 @@ export async function pushServerKey() {
   return data?.key || '';
 }
 
+/** Every alert is off on this device. */
+function allOff() {
+  try { return localStorage.getItem('zord_push_on') === 'false'; } catch { return false; }
+}
+
+/** Chapter alerts are off, by their own button or with everything else. */
 function turnedOff() {
-  try { return Boolean(localStorage.getItem(OFF_KEY)) || localStorage.getItem('zord_push_on') === 'false'; } catch { return false; }
+  try { return allOff() || Boolean(localStorage.getItem(OFF_KEY)); } catch { return false; }
 }
 
 export async function isInstantPushOn() {
@@ -87,7 +95,7 @@ export async function isInstantPushOn() {
 }
 
 /** Ask for permission, subscribe, and tell the server about this device. */
-export async function enableInstantPush(items = [], lang = 'ar') {
+async function registerDevice(lang) {
   if (!pushSupported()) throw new Error('unsupported');
   const key = await pushServerKey();
   if (!key) throw new Error('not-configured');
@@ -105,6 +113,11 @@ export async function enableInstantPush(items = [], lang = 'ar') {
     p_auth: json.keys.auth,
     p_lang: lang,
   });
+  return sub;
+}
+
+export async function enableInstantPush(items = [], lang = 'ar') {
+  await registerDevice(lang);
   try { localStorage.removeItem(OFF_KEY); } catch { /* storage blocked */ }
   lastWatch = '';
   await replaceInstantWatch(items);
@@ -113,9 +126,8 @@ export async function enableInstantPush(items = [], lang = 'ar') {
 
 export async function disableInstantPush() {
   try { localStorage.setItem(OFF_KEY, '1'); } catch { /* storage blocked */ }
-  const sub = await currentSubscription();
-  if (!sub) return true;
-  try { await callRpc('push_disable', { p_endpoint: sub.endpoint }); } catch { /* server forgot it already */ }
+  // Only the chapters stop: the same subscription also carries the news.
+  await replaceInstantWatch([]);
   return true;
 }
 
@@ -143,11 +155,30 @@ export async function replaceInstantWatch(items = []) {
  */
 export async function refreshInstantWatch(items = [], lang = 'ar') {
   if (!pushSupported() || Notification.permission !== 'granted') return false;
-  if (turnedOff()) {
+  if (allOff()) {
     const sub = await currentSubscription();
-    if (sub && lastWatch !== 'off') await callRpc('push_disable', { p_endpoint: sub.endpoint }).then(() => { lastWatch = 'off'; });
+    if (sub && lastWatch !== 'off') await callRpc('push_disable', { p_endpoint: sub.endpoint }).then(() => { lastWatch = 'off'; lastNews = ''; });
+    return false;
+  }
+  if (turnedOff()) {
+    if (lastWatch !== '[]') await replaceInstantWatch([]);
     return false;
   }
   if (!lastWatch || lastWatch === 'off') return items.length ? enableInstantPush(items, lang) : false;
   return replaceInstantWatch(items);
+}
+
+/**
+ * Tell the server which news this device wants: the reader's choice, and the
+ * works it should recognise. Never asks for permission.
+ */
+export async function refreshInstantNews({ mode, works = [], titles = [], lang = 'ar' }) {
+  if (!pushSupported() || Notification.permission !== 'granted' || allOff()) return false;
+  const signature = JSON.stringify([mode, lang, works, titles]);
+  if (signature === lastNews) return true;
+  const sub = mode === 'off' ? await currentSubscription() : await registerDevice(lang);
+  if (!sub) return false;
+  await callRpc('push_news_save', { p_endpoint: sub.endpoint, p_mode: mode, p_works: works, p_titles: titles });
+  lastNews = signature;
+  return true;
 }

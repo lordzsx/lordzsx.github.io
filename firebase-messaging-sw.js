@@ -32,6 +32,25 @@ self.addEventListener('notificationclose', (event) => { if (event.notification.d
 const inside = (path) => (/^\/(?!\/)/.test(path || '') ? path : '');
 const isSocial = (p) => !!(p.call || p.done || /^\/social(\/|$)/.test(p.path || ''));
 
+/**
+ * A pushed article shares its memory with the app and with the periodic check
+ * (news-alerts.js): it rings once on this device, enters the bell on the next
+ * launch, and stays silent in quiet hours.
+ */
+let newsTurn = Promise.resolve();
+async function pushedNews(p, path) {
+  const key = /^news_(.+)$/.exec(p.tag || '')?.[1];
+  if (!key || !self.ZordNews) return { silent: false };
+  try {
+    const { readNewsState, writeNewsState, quietNow } = self.ZordNews;
+    const state = await readNewsState();
+    if (state.seen?.includes(key)) return { silent: true, repeat: true };
+    const entry = { title: p.title, message: (p.body || '').split('\n')[0], imageUrl: p.image, path };
+    await writeNewsState({ ...state, ...(state.seen ? { seen: [...state.seen, key] } : {}), pending: [...(state.pending || []), entry].slice(-20) });
+    return { silent: quietNow(state.quiet) };
+  } catch { return { silent: false }; }
+}
+
 // Everything a server pushes: chapters, news, then social messages and calls.
 self.addEventListener('push', (event) => {
   let p;
@@ -39,11 +58,18 @@ self.addEventListener('push', (event) => {
   if (!p || (!p.title && !p.body)) return;
   if (!isSocial(p)) {
     const path = inside(p.data?.path) || inside(p.data?.url) || inside(p.path) || '/';
-    event.waitUntil(self.registration.showNotification(p.title || 'My Zord', {
-      body: p.body || '', tag: p.tag, icon: '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120],
-      image: /^https:\/\//.test(p.image || '') ? p.image : undefined,
-      actions: Array.isArray(p.actions) ? p.actions : [], data: { path, actions: p.data?.actions },
-    }));
+    event.waitUntil((async () => {
+      // One after the other: two articles arriving together would each overwrite the other's entry.
+      const news = await (newsTurn = newsTurn.then(() => pushedNews(p, path)));
+      await self.registration.showNotification(p.title || 'My Zord', {
+        body: p.body || '', tag: p.tag, icon: '/icon-192-v3.png', badge: '/badge-96.png',
+        silent: news.silent, ...(news.silent ? {} : { vibrate: [120] }),
+        image: /^https:\/\//.test(p.image || '') ? p.image : undefined,
+        actions: Array.isArray(p.actions) ? p.actions : [], data: { path, actions: p.data?.actions },
+      });
+      // A browser insists that every push shows something, so a repeat is shown and taken away.
+      if (news.repeat) (await self.registration.getNotifications({ tag: p.tag })).forEach((n) => n.close());
+    })());
     return;
   }
   if (p.tag) settled.add(p.tag); // a missed call takes the place of the ringing one

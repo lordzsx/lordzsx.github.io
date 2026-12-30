@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.83.0',
+    date: '2026-12-30',
+    summary: { ar: 'إشعارات فورية للأخبار المهمة', en: 'Instant alerts for important news' },
+    features: { ar: ['الخبر المهم يصل إلى جهازك بصورته ونصه بعد نشره بدقائق، حتى والتطبيق مغلق'], en: ['Important news reaches your device with its picture and text minutes after it is published, even with the app closed'] },
+    improvements: { ar: ['كل خبر يرن مرة واحدة على الجهاز ويصمت في ساعات الهدوء', 'إيقاف إشعارات الفصول لا يوقف إشعارات الأخبار'], en: ['Each story rings once per device and stays silent in quiet hours', 'Turning off chapter alerts no longer affects news alerts'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.82.1',
     date: '2026-12-30',
     summary: { ar: 'نافذة تنزيل التطبيق لتطبيق My Zord وحده', en: 'The app download window is for My Zord only' },

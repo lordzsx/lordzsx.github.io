@@ -5,6 +5,7 @@ import { showNotificationSW } from './notificationService';
 import { getNotifPrefs } from './notifPrefs';
 import { getLang } from './i18n';
 import { checkNews, readNewsState, writeNewsState } from './newsAlerts';
+import { refreshInstantNews } from './webPush';
 
 const TAG = 'zord-news';
 
@@ -26,14 +27,18 @@ const bell = (n) => addNotification({ type: 'news', title: n.title, message: n.m
 async function wakeForNews(on) {
   try {
     const periodic = /** @type {any} */ (await navigator.serviceWorker.ready).periodicSync;
+    // The server watches chapters now; this older wake-up has nothing left to do.
+    await periodic?.unregister('zord-chapters');
     if (on) await periodic?.register(TAG, { minInterval: 3 * 60 * 60 * 1000 });
     else await periodic?.unregister(TAG);
   } catch { /* the browser decides who may wake up */ }
 }
 
-/** Save a changed choice at once, so the closed app follows it too. */
+/** Save a changed choice at once, so the closed app and the server follow it too. */
 export async function saveNewsChoices() {
-  await writeNewsState({ ...(await readNewsState()), ...readerState() });
+  const reader = readerState();
+  await writeNewsState({ ...(await readNewsState()), ...reader });
+  refreshInstantNews(reader).catch(() => { /* next launch */ });
   wakeForNews(getNotifPrefs().newsMode !== 'off');
 }
 
@@ -42,7 +47,10 @@ export async function checkNewsForLibrary() {
     // Alerts that rang while the app was closed belong in the bell as well.
     const { pending = [] } = await readNewsState();
     pending.forEach(bell);
-    await checkNews({ ...readerState(), pending: [] }, async (alert, image, article) => {
+    const reader = readerState();
+    // First, and not awaited: the server must know even when the feed fails.
+    refreshInstantNews(reader).catch(() => { /* next launch */ });
+    await checkNews({ ...reader, pending: [] }, async (alert, image, article) => {
       const { title, body, path, ...rest } = alert;
       bell({ title, message: body.split('\n')[0], imageUrl: article.image_url, path });
       // Not awaited: without a service worker the wait never ends.
