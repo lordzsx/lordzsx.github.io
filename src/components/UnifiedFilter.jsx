@@ -159,7 +159,7 @@ function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
             const n = offered.filter((x) => x.group === g.key && chosen(x)).length;
             return (
               <button key={g.key} type="button" role="tab" aria-selected={current === g.key} onClick={() => setGroup(g.key)}
-                className={`flex h-9 flex-1 items-center justify-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[12px] font-bold transition-colors ${
+                className={`flex h-9 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[12px] font-bold transition-colors ${
                   current === g.key ? 'bg-background text-foreground' : 'text-muted-foreground'}`}>
                 {t(`genreGroup.${g.key}`)}{n > 0 && <span className="text-[11px] font-black text-primary">{n}</span>}
               </button>
@@ -254,7 +254,7 @@ export default function UnifiedFilter({
                 </div>
               )}
 
-              <div className="grid gap-7 md:grid-cols-2 md:gap-9">
+              <div className="grid grid-cols-1 gap-7 md:grid-cols-2 md:gap-9">
                 <div className="space-y-7">
                   {has('sort') && (
                     <Group title={t('filter.group.sort')}>

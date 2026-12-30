@@ -1,0 +1,1 @@
+import{l as t}from"./index.source-BKF_maRZ.js";const o=n=>String(n??"").replace(/^mal[:_]/,"");function d(n){const a=new Set(t(n).map(e=>o(e.malId??e.mal_id??e.workId)));return e=>a.has(o(e.workId||e.mal_id))}export{d as o};
