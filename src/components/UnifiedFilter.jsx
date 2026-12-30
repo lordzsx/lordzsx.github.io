@@ -2,10 +2,11 @@ import { sheetTransition } from '@/lib/motion';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { createPortal } from 'react-dom';
-import { SlidersHorizontal, Search, X, Check, Minus, Star, RotateCcw } from 'lucide-react';
-import { GENRES, GENRE_GROUPS, genreById, genreLabel, isExtraTag, searchGenres } from '@/lib/genres';
+import { SlidersHorizontal, Search, X, Check, Minus, Star, RotateCcw, ChevronDown } from 'lucide-react';
+import { GENRES, GENRE_GROUPS, genreById, genreFits, genreLabel, isExtraTag, searchGenres } from '@/lib/genres';
+import { TAG_SECTIONS } from '@/lib/genreTags';
 import { EMPTY_FILTER, activeCount, normalizeFilter } from '@/lib/filterSpec';
-import { CATALOG_SORTS, RATINGS, SCORES, SEASONS, lengthOptions, statusOptions, typeOptions } from '@/lib/filterOptions';
+import { CATALOG_SORTS, RATINGS, SCORES, SEASONS, lengthOptions, nearSeasons, statusOptions, typeOptions } from '@/lib/filterOptions';
 import { genreLock } from '@/lib/catalogPlan';
 import { useLang } from '@/lib/i18n';
 import { useBodyScrollLock } from '@/hooks/useBodyScrollLock';
@@ -119,19 +120,41 @@ function YearSelect({ label, value, empty, onChange, years, disabled = false }) 
   );
 }
 
-/** Tap once to require a genre, twice to leave it out, three times to forget it. */
-// "Full Color" describes printed pages; no anime carries it.
-const MANGA_ONLY = new Set([1065]);
+function GenreChips({ list, draft, locked, onPick, lang, t }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {list.map((g) => {
+          const on = draft.genres.includes(g.id); const off = draft.exclude.includes(g.id);
+          const name = genreLabel(g, lang);
+          return (
+            <button key={g.id} type="button" data-genre={g.id} disabled={locked(g)} onClick={() => onPick(g.id)}
+              aria-label={on ? t('filter.genreOn', { genre: name }) : off ? t('filter.withoutGenre', { genre: name }) : name} aria-pressed={on || off}
+              className={`flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold transition active:scale-[.97] disabled:opacity-35 ${
+                on ? 'border-primary bg-primary text-primary-foreground' : off ? 'border-destructive/50 bg-destructive/15 text-destructive'
+                  : 'border-border/50 bg-muted/20 text-foreground/75 hover:border-border'}`}>
+              {on && <Check size={13} strokeWidth={3} aria-hidden="true" />}{off && <Minus size={13} strokeWidth={3} aria-hidden="true" />}
+              <span className={off ? 'line-through' : ''}>{name}</span>
+            </button>
+          );
+      })}
+    </div>
+  );
+}
 
+/** Tap once to require a genre, twice to leave it out, three times to forget it. */
 function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
   const { t, lang } = useLang();
   const [query, setQuery] = useState('');
   const [group, setGroup] = useState('genre');
-  const offered = useMemo(() => GENRES.filter((g) => (availableGenres ? availableGenres.has(g.id) : kind === 'manga' || !MANGA_ONLY.has(g.id))
+  const [section, setSection] = useState('world');
+  const offered = useMemo(() => GENRES.filter((g) => (availableGenres ? availableGenres.has(g.id) : genreFits(g, kind))
     || draft.genres.includes(g.id) || draft.exclude.includes(g.id)), [availableGenres, kind, draft.genres, draft.exclude]);
-  const groups = GENRE_GROUPS.filter((g) => offered.some((x) => x.group === g.key));
+  // What only manga (or only anime) has gets a tab of its own.
+  const inGroup = (g, key) => (key === 'own' ? Boolean(kind) && g.only === kind : g.group === key && !(kind && g.only === kind));
+  const groups = [...GENRE_GROUPS, { key: 'own' }].filter((g) => offered.some((x) => inGroup(x, g.key)));
   const current = groups.some((g) => g.key === group) ? group : groups[0]?.key;
-  const list = query.trim() ? searchGenres(query, offered) : offered.filter((g) => g.group === current);
+  const list = query.trim() ? searchGenres(query, offered) : offered.filter((g) => inGroup(g, current));
+  const sections = current === 'tag' ? Object.keys(TAG_SECTIONS).map((key) => ({ key, list: list.filter((g) => g.section === key) })).filter((x) => x.list.length) : [];
   const lock = catalog ? genreLock(draft) : { extra: false, mal: false, reason: '' };
   const chosen = (g) => draft.genres.includes(g.id) || draft.exclude.includes(g.id);
   const locked = (g) => !chosen(g) && ((lock.extra && isExtraTag(g.id)) || (lock.mal && !g.al));
@@ -156,34 +179,38 @@ function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
       {!query.trim() && groups.length > 1 && (
         <div className="mb-3 flex gap-1 overflow-x-auto rounded-xl bg-muted/25 p-1 scrollbar-hide" role="tablist">
           {groups.map((g) => {
-            const n = offered.filter((x) => x.group === g.key && chosen(x)).length;
+            const n = offered.filter((x) => inGroup(x, g.key) && chosen(x)).length;
             return (
               <button key={g.key} type="button" role="tab" aria-selected={current === g.key} onClick={() => setGroup(g.key)}
                 className={`flex h-9 flex-auto items-center justify-center gap-1 whitespace-nowrap rounded-lg px-2 text-[12px] font-bold transition-colors ${
                   current === g.key ? 'bg-background text-foreground' : 'text-muted-foreground'}`}>
-                {t(`genreGroup.${g.key}`)}{n > 0 && <span className="text-[11px] font-black text-primary">{n}</span>}
+                {t(g.key === 'own' ? `genreGroup.own.${kind}` : `genreGroup.${g.key}`)}{n > 0 && <span className="text-[11px] font-black text-primary">{n}</span>}
               </button>
             );
           })}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        {list.map((g) => {
-          const on = draft.genres.includes(g.id); const off = draft.exclude.includes(g.id);
-          const name = genreLabel(g, lang);
-          return (
-            <button key={g.id} type="button" data-genre={g.id} disabled={locked(g)} onClick={() => cycle(g.id)}
-              aria-label={on ? t('filter.genreOn', { genre: name }) : off ? t('filter.withoutGenre', { genre: name }) : name} aria-pressed={on || off}
-              className={`flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-[12.5px] font-bold transition active:scale-[.97] disabled:opacity-35 ${
-                on ? 'border-primary bg-primary text-primary-foreground' : off ? 'border-destructive/50 bg-destructive/15 text-destructive'
-                  : 'border-border/50 bg-muted/20 text-foreground/75 hover:border-border'}`}>
-              {on && <Check size={13} strokeWidth={3} aria-hidden="true" />}{off && <Minus size={13} strokeWidth={3} aria-hidden="true" />}
-              <span className={off ? 'line-through' : ''}>{name}</span>
-            </button>
-          );
-        })}
-        {!list.length && <p className="text-xs text-muted-foreground">{t('filter.noResults')}</p>}
-      </div>
+      {!query.trim() && current === 'tag' ? (
+        <div className="divide-y divide-border/30 overflow-hidden rounded-2xl border border-border/40">
+          {sections.map(({ key, list: inside }) => {
+            const n = inside.filter(chosen).length;
+            const expanded = section === key;
+            return (
+              <div key={key}>
+                <button type="button" aria-expanded={expanded} data-section={key} onClick={() => setSection(expanded ? '' : key)}
+                  className="flex min-h-12 w-full items-center gap-2 px-3.5 text-start text-[13px] font-bold text-foreground/85 hover:bg-muted/20">
+                  <span className="flex-1">{t(`genreSection.${key}`)}</span>
+                  {n > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[11px] font-black text-primary-foreground">{n}</span>}
+                  <span className="text-[11.5px] tabular-nums text-muted-foreground">{inside.length}</span>
+                  <ChevronDown size={15} aria-hidden="true" className={`text-muted-foreground transition-transform ${expanded ? 'rotate-180' : ''}`} />
+                </button>
+                {expanded && <div className="px-3 pb-3.5 pt-0.5"><GenreChips list={inside} draft={draft} locked={locked} onPick={cycle} lang={lang} t={t} /></div>}
+              </div>
+            );
+          })}
+        </div>
+      ) : list.length ? <GenreChips list={list} draft={draft} locked={locked} onPick={cycle} lang={lang} t={t} />
+        : <p className="text-xs text-muted-foreground">{t('filter.noResults')}</p>}
       {lock.reason && list.some(locked) && <p className="mt-3 text-[11.5px] leading-relaxed text-muted-foreground">{t(`filter.lock.${lock.reason}`)}</p>}
     </Group>
   );
@@ -197,7 +224,7 @@ function GenrePicker({ draft, set, availableGenres, catalog, kind }) {
 export default function UnifiedFilter({
   open, onClose, value, onChange, defaultSort = '', kind = 'anime',
   facets = ['sort', 'type', 'status', 'year', 'season', 'length', 'rating', 'score', 'genres'],
-  options = {}, presets = null, countFor = null, availableGenres = null, catalog = false, note = '',
+  options = {}, presets = null, genreKind = kind, countFor = null, availableGenres = null, catalog = false, note = '',
 }) {
   const { t, lang, dir } = useLang();
   const labelOf = useLabel();
@@ -277,6 +304,25 @@ export default function UnifiedFilter({
                       </div>
                     </Group>
                   )}
+                  {has('season') && kind === 'anime' && (
+                    <Group title={t('filter.group.season')} hint={draft.season && !draft.year ? t('filter.seasonHint') : ''}>
+                      {has('year') && (
+                        <div className="mb-2 grid grid-cols-3 gap-2">
+                          {nearSeasons().map((s) => {
+                            const on = draft.season === s.season && draft.year === s.year && !draft.yearTo;
+                            return (
+                              <button key={s.key} type="button" aria-pressed={on} data-season={s.key} onClick={() => set(on ? { season: '', year: '' } : { season: s.season, year: s.year, yearTo: '' })}
+                                className={`flex min-h-14 flex-col items-center justify-center rounded-xl border px-2 transition active:scale-[.97] ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border/50 bg-muted/20 text-foreground/80 hover:border-border'}`}>
+                                <span className={`text-[11px] font-bold ${on ? '' : 'text-muted-foreground'}`}>{t(`filter.season.${s.key}`)}</span>
+                                <span className="text-[12.5px] font-black">{t(`filter.season.${s.season}`)} {s.year}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                      <div className="grid grid-cols-4 gap-2">{SEASONS.map((s) => <Pill key={s.value} on={draft.season === s.value} onClick={() => flip('season', s.value)}>{labelOf(s)}</Pill>)}</div>
+                    </Group>
+                  )}
                   {has('year') && (
                     <Group title={t('filter.group.year')}>
                       <div className="flex gap-3">
@@ -291,11 +337,6 @@ export default function UnifiedFilter({
                           return <Pill key={d} on={on} onClick={() => set(on ? { year: '', yearTo: '' } : { year: String(d), yearTo: to })}>{t('filter.decade', { d })}</Pill>;
                         })}
                       </div>
-                    </Group>
-                  )}
-                  {has('season') && kind === 'anime' && (
-                    <Group title={t('filter.group.season')}>
-                      <div className="grid grid-cols-4 gap-2">{SEASONS.map((s) => <Pill key={s.value} on={draft.season === s.value} onClick={() => flip('season', s.value)}>{labelOf(s)}</Pill>)}</div>
                     </Group>
                   )}
                   {has('score') && (
@@ -325,7 +366,7 @@ export default function UnifiedFilter({
                     </button>
                   )}
                 </div>
-                {has('genres') && <div><GenrePicker draft={draft} set={set} availableGenres={availableGenres} catalog={catalog} kind={kind} /></div>}
+                {has('genres') && <div><GenrePicker draft={draft} set={set} availableGenres={availableGenres} catalog={catalog} kind={genreKind} /></div>}
               </div>
             </div>
 

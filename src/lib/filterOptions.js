@@ -2,6 +2,13 @@
 import { typeKey } from './filterMatch.js';
 
 export const SEASONS = ['winter', 'spring', 'summer', 'fall'].map((value) => ({ value, labelKey: `filter.season.${value}` }));
+/** The season on air at a date, moved by whole seasons: { year, season }. */
+export function seasonAt(shift = 0, now = new Date()) {
+  const index = now.getFullYear() * 4 + Math.floor(now.getMonth() / 3) + shift;
+  return { year: String(Math.floor(index / 4)), season: SEASONS[index % 4].value };
+}
+/** Last, current and next season, for one-tap choices. */
+export const nearSeasons = (now) => [['previous', -1], ['current', 0], ['next', 1]].map(([key, shift]) => ({ key, ...seasonAt(shift, now) }));
 export const RATINGS = [
   { value: 'g', labelKey: 'filter.rating.g' }, { value: 'pg', labelKey: 'filter.rating.pg' },
   { value: 'pg13', label: '13+' }, { value: 'r17', label: '17+' },

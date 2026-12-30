@@ -10,7 +10,7 @@ import WorkPoster from '../components/media/WorkPoster';
 import CatalogList from '../components/media/CatalogList';
 import LibraryLegend from '../components/media/LibraryLegend';
 import UnifiedFilter, { FilterTrigger, FilterChips } from '../components/UnifiedFilter';
-import { CATALOG_SORTS, SEARCH_SORTS, statusOptions, typeOptions } from '../lib/filterOptions';
+import { CATALOG_SORTS, SEARCH_SORTS, statusOptions, typeOptions, nearSeasons } from '../lib/filterOptions';
 import { EMPTY_FILTER, narrows } from '../lib/filterSpec';
 import { DISCOVER_KINDS } from '../lib/catalogPlan';
 import { ownedTest } from '../lib/ownedWorks';
@@ -127,6 +127,8 @@ export default function Discover() {
     { label: t('discover.preset.popularManhua'), apply: { types: ['manhua'] } },
     { label: t('discover.preset.ongoingManga'), apply: { types: ['manga'], status: 'airing' } },
     { label: t('discover.preset.actionFantasy'), apply: { genres: [1, 10] } },
+    { label: t('discover.preset.webtoon'), apply: { genres: [1272] } },
+    { label: t('discover.preset.yonkoma'), apply: { genres: [1273] } },
   ];
 
   return (
@@ -183,6 +185,23 @@ export default function Discover() {
         <FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40" />
         <FilterChips value={value} onChange={setValue} defaultSort={defaultSort} kind={type} options={options} className="" />
       </div>
+
+      {type === 'anime' && !q && (
+        <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 scrollbar-hide" role="group" aria-label={t('filter.group.season')}>
+          {nearSeasons().map((s) => {
+            const on = filter.season === s.season && filter.year === s.year && !filter.yearTo;
+            return (
+              <button key={s.key} type="button" aria-pressed={on} data-season={s.key}
+                onClick={() => setValue({ ...value, season: on ? '' : s.season, year: on ? '' : s.year, yearTo: '' })}
+                className={`flex h-10 flex-shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-[12.5px] font-bold transition active:scale-[.97] ${on ? 'border-primary bg-primary text-primary-foreground' : 'border-border/50 bg-muted/20 text-foreground/80'}`}>
+                <span className={on ? '' : 'text-muted-foreground'}>{t(`filter.season.${s.key}`)}</span>
+                <span>{t(`filter.season.${s.season}`)} {s.year}</span>
+              </button>
+            );
+          })}
+          <button type="button" onClick={() => navigate('/seasons')} className="h-10 flex-shrink-0 rounded-xl px-3 text-[12.5px] font-bold text-primary">{t('filter.allSeasons')}</button>
+        </div>
+      )}
 
       <CatalogList
         id={`discover:${type}`}

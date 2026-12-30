@@ -11,6 +11,25 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.85.0',
+    date: '2026-12-30',
+    summary: { ar: 'تصنيفات أكثر بكثير ومواسم واضحة في الفلترة', en: 'Many more tags and clear seasons in the filters' },
+    features: {
+      ar: [
+        'أكثر من 220 وسماً تفصيلياً جديداً، مرتبة في تسعة أقسام',
+        'قائمة خاصة بالمانجا مثل الويبتون واليونكوما والملوّن، وأخرى خاصة بالأنمي مثل إيقاف الحركة',
+        'الموسم السابق والحالي والقادم بضغطة واحدة في صفحة الاستكشاف ونافذة الفلترة',
+      ],
+      en: [
+        'More than 220 new detailed tags, arranged in nine sections',
+        'A manga-only list such as webtoon, 4-koma and full color, and an anime-only list such as stop motion',
+        'Last, current and next season in one tap, on Discover and in the filter window',
+      ],
+    },
+    improvements: { ar: ['كل قسم يعرض التصنيفات التي لها أعمال فيه فقط'], en: ['Each section offers only the tags it has works for'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.84.0',
     date: '2026-12-30',
     summary: { ar: 'روابط الأخبار والأعمال تُفتح للجميع', en: 'News and title links open for everyone' },

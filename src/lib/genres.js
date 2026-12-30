@@ -1,3 +1,5 @@
+import { TAG_SECTIONS } from './genreTags.js';
+
 // Single source of truth for genres / themes / demographics (MyAnimeList ids).
 // Adult categories (Hentai, Erotica, Boys/Girls Love) are never offered.
 export const GENRE_GROUPS = [
@@ -7,27 +9,6 @@ export const GENRE_GROUPS = [
   { key: 'tag', label: 'وسوم تفصيلية' },
 ];
 
-
-// Tags MyAnimeList does not have. Their ids are ours (1001+), never sent to MAL.
-const EXTRA_TAGS = [
-  [1001, 'Magic', 'سحر'], [1002, 'Demons', 'شياطين'], [1003, 'Dragons', 'تنانين'], [1004, 'Gods', 'آلهة'],
-  [1005, 'Dungeon', 'زنزانات'], [1006, 'Cultivation', 'زراعة الطاقة'], [1007, 'Wuxia', 'ووشيا'], [1008, 'Swordplay', 'مبارزة بالسيف'],
-  [1009, 'Necromancy', 'استحضار الأرواح'], [1010, 'Kingdom Management', 'إدارة مملكة'], [1011, 'Age Regression', 'عودة إلى الصغر'], [1012, 'Time Loop', 'حلقة زمنية'],
-  [1013, 'Virtual World', 'عالم افتراضي'], [1014, 'Artificial Intelligence', 'ذكاء اصطناعي'], [1015, 'Robots', 'روبوتات'], [1016, 'Aliens', 'كائنات فضائية'],
-  [1017, 'Cyberpunk', 'سايبربانك'], [1018, 'Steampunk', 'ستيمبانك'], [1019, 'Dystopian', 'عالم مستبد'], [1020, 'Post-Apocalyptic', 'ما بعد النهاية'],
-  [1021, 'Zombie', 'زومبي'], [1022, 'Ghost', 'أشباح'], [1023, 'Witch', 'ساحرات'], [1024, 'Exorcism', 'طرد الأرواح'],
-  [1025, 'Cosmic Horror', 'رعب كوني'], [1026, 'Kaiju', 'وحوش عملاقة'], [1027, 'Superhero', 'أبطال خارقون'], [1028, 'Anti-Hero', 'بطل مضاد'],
-  [1029, 'Revenge', 'انتقام'], [1030, 'Tragedy', 'مأساة'], [1031, 'War', 'حرب'], [1032, 'Politics', 'سياسة'],
-  [1033, 'Conspiracy', 'مؤامرات'], [1034, 'Espionage', 'تجسس'], [1035, 'Assassins', 'قتلة مأجورون'], [1036, 'Crime', 'جريمة'],
-  [1037, 'Police', 'شرطة'], [1038, 'Pirates', 'قراصنة'], [1039, 'Ninja', 'نينجا'], [1040, 'Guns', 'أسلحة نارية'],
-  [1041, 'Death Game', 'لعبة موت'], [1042, 'Battle Royale', 'باتل رويال'], [1043, 'Philosophy', 'فلسفي'], [1044, 'Coming of Age', 'نضوج'],
-  [1045, 'Found Family', 'عائلة بالاختيار'], [1046, 'Family Life', 'حياة عائلية'], [1047, 'Marriage', 'زواج'], [1048, 'Arranged Marriage', 'زواج مدبر'],
-  [1049, 'Unrequited Love', 'حب من طرف واحد'], [1050, 'College', 'جامعة'], [1051, 'Bullying', 'تنمر'], [1052, 'Travel', 'سفر'],
-  [1053, 'Rural', 'ريفي'], [1054, 'Camping', 'تخييم'], [1055, 'Band', 'فرقة موسيقية'], [1056, 'Football', 'كرة قدم'],
-  [1057, 'Basketball', 'كرة سلة'], [1058, 'Volleyball', 'كرة طائرة'], [1059, 'Baseball', 'بيسبول'], [1060, 'Boxing', 'ملاكمة'],
-  [1061, 'Female Protagonist', 'البطلة فتاة'], [1062, 'Male Protagonist', 'البطل فتى'], [1063, 'Ensemble Cast', 'بطولة جماعية'], [1064, 'Episodic', 'حلقات منفصلة'],
-  [1065, 'Full Color', 'ملوّن'], [1066, 'Memory Manipulation', 'تلاعب بالذاكرة'], [1067, 'Shapeshifting', 'تحوّل الشكل'], [1068, 'Yandere', 'يانديري'],
-];
 
 export const isExtraTag = (id) => Number(id) > 1000;
 
@@ -84,8 +65,11 @@ export const GENRES = [
   ['theme', 70, 'Performing Arts', 'فنون أدائية'], ['theme', 75, 'Showbiz', 'عالم الفن'],
   ['demo', 27, 'Shounen', 'شونين'], ['demo', 25, 'Shoujo', 'شوجو'], ['demo', 42, 'Seinen', 'سينين'],
   ['demo', 43, 'Josei', 'جوسي'], ['demo', 15, 'Kids', 'أطفال'],
-  ...EXTRA_TAGS.map(([id, en, ar]) => ['tag', id, en, ar]),
-].map(([group, id, en, ar]) => ({ group, id, en, ar, al: group === 'tag' ? { t: [en] } : ANILIST[id] || null }));
+  ...Object.entries(TAG_SECTIONS).flatMap(([section, rows]) => rows.map(([id, en, ar, only]) => ['tag', id, en, ar, section, only])),
+].map(([group, id, en, ar, section = '', only = '']) => ({ group, id, en, ar, section, only, al: group === 'tag' ? { t: [en] } : ANILIST[id] || null }));
+
+/** Whether anime (or manga) has works under this entry at all. */
+export const genreFits = (g, kind) => !g?.only || !kind || g.only === kind;
 
 export const genreById = (id) => BY_ID.get(Number(id));
 
@@ -113,7 +97,7 @@ for (const g of GENRES) {
   for (const tag of g.al?.t || []) BY_TAG.set(tag, [...(BY_TAG.get(tag) || []), g.id]);
 }
 for (const [name, id] of [['Shonen', 27], ['Shojo', 25], ['Science Fiction', 24], ['Magical Girls', 66], ['School Life', 23], ['Cooking', 47],
-  ['Mafia', 68], ['Police', 1037], ['Post Apocalyptic', 1020], ['Philosophical', 1043], ['Superhero', 1027],
+  ['Police', 1037], ['Post Apocalyptic', 1020], ['Philosophical', 1043], ['Superhero', 1027],
   ['Animals', 71], ['Office Workers', 48], ['Video Games', 79], ['Zombies', 1021], ['Ghosts', 1022], ['Vampires', 32], ['اكشن', 1], ['ايسيكاي', 62]]) {
   if (id && !BY_NAME.has(nameKey(name))) BY_NAME.set(nameKey(name), id);
 }
@@ -144,7 +128,12 @@ export function itemGenreIds(item) {
     if (value == null || value === '') return;
     const name = typeof value === 'object' ? value.name : value;
     const byName = BY_NAME.get(nameKey(name));
-    if (byName) { ids.add(byName); return; }
+    if (byName) {
+      ids.add(byName);
+      // A detailed tag also counts for the broader entry it belongs to.
+      if (isExtraTag(byName)) (BY_TAG.get(BY_ID.get(byName).en) || []).forEach((id) => ids.add(id));
+      return;
+    }
     const id = Number(typeof value === 'object' ? value.mal_id : value);
     if (BY_ID.has(id)) ids.add(id);
   };

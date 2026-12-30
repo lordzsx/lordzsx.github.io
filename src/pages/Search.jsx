@@ -404,7 +404,7 @@ export default function Search() {
       </div>
 
       <UnifiedFilter open={filterOpen} onClose={() => setFilterOpen(false)} value={filterValue} onChange={setFilter} defaultSort="relevance"
-        kind={kind} catalog facets={type === 'all' ? SHARED : FACETS} options={filterOptions} />
+        kind={kind} genreKind={type === 'all' ? '' : kind} catalog facets={type === 'all' ? SHARED : FACETS} options={filterOptions} />
     </div>
   );
 }

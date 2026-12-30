@@ -1,0 +1,1 @@
+import{n as t}from"./index.source-CFhce938.js";const o=e=>String(e??"").replace(/^mal[:_]/,"");function d(e){const a=new Set(t(e).map(n=>o(n.malId??n.mal_id??n.workId)));return n=>a.has(o(n.workId||n.mal_id))}export{d as o};
