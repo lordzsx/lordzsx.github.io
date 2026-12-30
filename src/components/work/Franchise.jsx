@@ -6,11 +6,11 @@ import { Check, Layers, Loader2, X, Clock3, ChevronRight } from 'lucide-react';
 import { getFranchise, franchiseKey } from '@/lib/anilistWork';
 import { addItem, getSection, updateItem } from '@/lib/storage';
 import { useLang } from '../../lib/i18n';
-import { normalizeWorkType } from '@/lib/workKind';
+import { normalizeWorkType, typeNameIn } from '@/lib/workKind';
 import { getFranchiseScope, setFranchiseScope } from '@/lib/franchiseSync';
 import { useBackClose } from '@/hooks/useBackClose';
 
-export const formatLabel = (f) => normalizeWorkType({ format: f }, 'anime') || f || '';
+export const formatLabel = (f, lang) => typeNameIn(normalizeWorkType({ format: f }, 'anime') || f || '', lang);
 // Tag every part of this franchise that is already in the library with the
 // same franchiseId, derived from AniList's own relation graph (prequel/
 // sequel/side-story edges). This is cheap (no new items added) and safe to
@@ -39,7 +39,7 @@ export function useFranchise(type, malId) {
 /** Row on the work page: the other medium of the same series (manga ⇄ anime). */
 export function CrossMediaRow({ type, list }) {
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const other = (list || []).filter(e => e.type !== type);
   if (!other.length) return null;
   return (
@@ -49,7 +49,7 @@ export function CrossMediaRow({ type, list }) {
         {other.map(e => (
           <button key={`${e.type}-${e.malId}`} onClick={() => navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`)} className="vol-card vol-press w-28 flex-shrink-0 text-start">
             <Volume image={e.cover} title={e.title} />
-            <VolumeText title={e.title} type={formatLabel(e.format, t)} meta={e.year ? String(e.year) : ''} />
+            <VolumeText title={e.title} type={formatLabel(e.format, lang)} meta={e.year ? String(e.year) : ''} />
           </button>
         ))}
       </div>
@@ -77,6 +77,7 @@ const BUCKETS = [
 ];
 
 function FranchiseCard({ e, current, num, onOpen, t }) {
+  const { lang } = useLang();
   return (
     <button onClick={() => onOpen(e)} data-selected={current ? '' : undefined} aria-current={current || undefined}
       className="vol-card vol-press w-28 flex-shrink-0 text-start">
@@ -87,7 +88,7 @@ function FranchiseCard({ e, current, num, onOpen, t }) {
         live={current}
         main={current ? t('franchise.youAreHere') : null}
       />
-      <VolumeText title={e.title} type={formatLabel(e.format, t)} meta={e.year ? String(e.year) : ''} />
+      <VolumeText title={e.title} type={formatLabel(e.format, lang)} meta={e.year ? String(e.year) : ''} />
     </button>
   );
 }
@@ -95,7 +96,7 @@ function FranchiseCard({ e, current, num, onOpen, t }) {
 /** The whole series on the work page: grouped by type, or a right-to-left timeline by release year. */
 export function FranchiseSection({ type, malId, list }) {
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const [timeline, setTimeline] = useState(false);
   if (!list || list.length < 2) return null;
   const open = (e) => { if (!(e.type === type && e.malId === String(malId))) navigate(e.format === 'MOVIE' ? `/movies/${e.malId}` : `/discover/${e.type}/${e.malId}`); };
@@ -151,7 +152,7 @@ const LATER = { anime: 'مشاهدة لاحقاً', manga: 'قراءة لاحق�
  * all of them share one franchise id so the library shows ONE series card.
  */
 export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   const [list, setList] = useState(null);
   const [sel, setSel] = useState(new Set());
   const [busy, setBusy] = useState(false);
@@ -273,7 +274,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                         <span className="vol-mini w-10">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12.5px] font-bold text-white truncate" dir="auto">{e.title}</span>
-                          <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, t)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>
+                          <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, lang)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>
                         </span>
                         <span className={`w-6 h-6 rounded-full flex items-center justify-center flex-shrink-0 ${on ? 'bg-primary text-primary-foreground' : 'border border-white/25'}`}>{on && <Check size={13} />}</span>
                       </button>

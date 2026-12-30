@@ -11,6 +11,41 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.0.0',
+    date: '2026-12-30',
+    summary: { ar: 'حصاد السنة والإنجازات واستيراد القوائم', en: 'Your year, achievements and list import' },
+    features: {
+      ar: [
+        'حصادك في 2026: أرقام سنتك والأعمال التي أخذت وقتك، مع صورة جاهزة للمشاركة بلون حسابك',
+        'استيراد قائمتك من AniList باسم المستخدم، أو من MyAnimeList بملف التصدير، مع تقدمك في كل عمل',
+        'إنجازات بمستويات، وثلاثة تحديات جديدة كل أسبوع، وأيام متتالية، وهدف للسنة تختاره بنفسك',
+      ],
+      en: [
+        'Your 2026: the year in numbers, what took your time, and a picture to share in your own colour',
+        'Import your list from AniList by user name, or from MyAnimeList with its export file, progress included',
+        'Achievements with levels, three new challenges every week, runs of days, and a year goal you set yourself',
+      ],
+    },
+    improvements: {
+      ar: [
+        'أنواع الأعمال وحالاتها والرتب والمواسم والتصنيفات تظهر بالعربية في الواجهة العربية',
+        'الإحصائيات تحسب الحلقات والفصول التي علّمتها فعلاً بدل التقدير',
+        'عناوين موحدة للصفحات، وصورة المشاركة تتبع لون حسابك',
+        'الغلاف الذي لا يفتح يظهر مكانه أول حرف من اسم العمل',
+      ],
+      en: [
+        'Types, states, ranks, seasons and genres now follow the app language everywhere',
+        'Stats count the episodes and chapters you really marked instead of an estimate',
+        'Page headings match across the app, and shared pictures use your own colour',
+        'A cover that cannot load shows the first letter of the title',
+      ],
+    },
+    fixes: {
+      ar: ['قسم الأعمال المميزة في الرئيسية كان يخرج عن الشاشة في الجوالات الصغيرة', 'مفتاح إشعارات الجهاز كان يظهر مفعّلاً والمتصفح لا يسمح بها'],
+      en: ['The featured section on Home ran off small phone screens', 'The device alerts switch looked on while the browser was blocking them'],
+    },
+  },
+  {
     version: '2.88.0',
     date: '2026-12-30',
     summary: { ar: 'رجوع سلس في كل مكان', en: 'Smooth back everywhere' },

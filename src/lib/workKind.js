@@ -1,10 +1,17 @@
 /**
  * One place that names a work's kind (Manga / Manhwa / Manhua and anime
- * formats). Work types are always shown in English, regardless of the UI
- * language, because TV/ONA/OVA are catalogue terms rather than prose.
+ * formats). Code compares the English names from normalizeWorkType; what the
+ * reader sees goes through typeNameIn, in their language (since 3.0.0).
  */
 
+const TYPE_NAMES_AR = {
+  TV: 'مسلسل', 'TV Special': 'حلقة خاصة', 'TV Short': 'مسلسل قصير', Movie: 'فيلم', OVA: 'أوفا', ONA: 'أونا',
+  Special: 'حلقة خاصة', Music: 'موسيقي', Commercial: 'إعلان', Promo: 'عرض ترويجي',
+  Manga: 'مانجا', Manhwa: 'مانهوا', Manhua: 'مانها', 'One-shot': 'فصل واحد', Doujinshi: 'دوجينشي', OEL: 'مانجا إنجليزية',
+};
 
+/** A type's name in the reader's language. An unknown one stays as it came. */
+export const typeNameIn = (type, lang = 'ar') => (lang === 'en' ? type : TYPE_NAMES_AR[type] || type) || '';
 
 /** 'manga' | 'manhwa' | 'manhua' | 'oneshot' | null (anime) */
 export function mangaKind(item) {
@@ -52,9 +59,9 @@ export function normalizeWorkType(item, section = 'anime') {
   return raw || format || '';
 }
 
+/** The type as shown to the reader. */
 export function typeLabelAr(item, lang = 'ar') {
-  void lang;
-  return normalizeWorkType(item, 'anime') || item?.type || '';
+  return typeNameIn(normalizeWorkType(item, 'anime') || item?.type || '', lang);
 }
 
 

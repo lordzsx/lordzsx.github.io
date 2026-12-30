@@ -15,7 +15,7 @@ import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
-import { normalizeWorkType } from '../lib/workKind';
+import { normalizeWorkType, typeNameIn } from '../lib/workKind';
 import { useBodyScrollLock } from '../hooks/useBodyScrollLock';
 import { useBackClose } from '@/hooks/useBackClose';
 
@@ -71,7 +71,7 @@ function normalizeItem(rawItem, section) {
 }
 
 export default function QuickActionsHost() {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   useLibraryVersion();
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
@@ -145,7 +145,7 @@ export default function QuickActionsHost() {
   const PLAN_STATUSES = ['مشاهدة لاحقاً', 'قراءة لاحقاً'];
   const canPick = (status) => !locked || PLAN_STATUSES.includes(status);
   const display = getDisplayStatus(existing || norm);
-  const typeLabel = normalizeWorkType(norm, isAnime ? 'anime' : 'manga');
+  const typeLabel = typeNameIn(normalizeWorkType(norm, isAnime ? 'anime' : 'manga'), lang);
 
   const close = () => setOpen(false);
   const closeFromBackdrop = () => {

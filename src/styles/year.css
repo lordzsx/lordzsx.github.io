@@ -1,0 +1,57 @@
+/* The year page: one huge number, then the works that filled it. */
+.year-hero { position: relative; isolation: isolate; padding: 10px 0 6px; }
+.year-hero::before {
+  content: ''; position: absolute; z-index: -1; inset: -90px -20vw auto auto; width: min(760px, 110vw); height: 460px;
+  background: radial-gradient(closest-side, rgb(var(--neon-rgb) / .26), transparent); pointer-events: none;
+}
+.year-number {
+  display: block; width: fit-content; margin-inline-start: -.04em; color: rgb(var(--neon-rgb));
+  font-size: clamp(104px, 33vw, 236px); font-weight: 900; line-height: .98; letter-spacing: -.045em; font-variant-numeric: tabular-nums;
+}
+.year-mood { margin-top: 10px; color: hsl(var(--foreground)); font-size: clamp(23px, 6.4vw, 38px); font-weight: 900; line-height: 1.35; }
+
+.year-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 24px; border-block: 1px solid hsl(var(--border)); }
+.year-stats > div { display: flex; flex-direction: column-reverse; padding: 14px 0; }
+.year-stats > div:nth-child(n + 3) { border-top: 1px solid hsl(var(--border)); }
+.year-stats > div:nth-child(even) { padding-inline-start: 18px; border-inline-start: 1px solid hsl(var(--border)); }
+.year-stats dt { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.year-stats dd { width: fit-content; color: hsl(var(--foreground)); font-size: 34px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+@media (min-width: 768px) {
+  .year-stats { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .year-stats > div:nth-child(n + 3) { border-top: 0; }
+  .year-stats > div + div { padding-inline-start: 22px; border-inline-start: 1px solid hsl(var(--border)); }
+  .year-stats dd { font-size: 42px; }
+}
+
+.year-top { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px 12px; }
+.year-top > li { grid-column: span 2; }
+.year-top > li:nth-child(-n + 2) { grid-column: span 3; }
+.year-cover { position: relative; display: grid; aspect-ratio: 7 / 10; overflow: hidden; place-items: center; border-radius: var(--vol-r, 8px); background: hsl(var(--muted)); }
+[dir] .year-cover { border-start-start-radius: 2px; border-end-start-radius: 2px; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .1); }
+.year-cover > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.year-cover > b {
+  position: absolute; inset-block-end: 0; inset-inline-start: 0; min-width: 38px; padding: 3px 10px; text-align: center;
+  background: hsl(var(--background) / .88); color: hsl(var(--foreground)); font-size: 20px; font-weight: 900; line-height: 1.5; border-start-end-radius: 10px;
+}
+.year-cover[data-first] > b { background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
+@media (min-width: 640px) {
+  .year-top { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+  .year-top > li, .year-top > li:nth-child(-n + 2) { grid-column: auto; }
+}
+
+.year-bar { display: block; height: 8px; overflow: hidden; border-radius: 99px; background: hsl(var(--foreground) / .08); }
+.year-bar > i { display: block; height: 100%; border-radius: inherit; background: rgb(var(--neon-rgb)); }
+
+.year-share { display: grid; gap: 20px; margin-top: 40px; padding-top: 26px; border-top: 1px solid hsl(var(--border)); }
+.year-share-pic { aspect-ratio: 4 / 5; width: min(100%, 320px); overflow: hidden; margin-inline: auto; border-radius: 14px; background: hsl(var(--card)); box-shadow: 0 24px 50px -28px rgb(var(--neon-rgb) / .7); }
+.year-share-pic img { display: block; width: 100%; height: 100%; }
+@media (min-width: 640px) { .year-share { grid-template-columns: 290px minmax(0, 1fr); gap: 34px; } }
+
+/* Achievements: a red seal pressed on paper. The ring fills towards the next. */
+.seal { position: relative; display: grid; width: 68px; height: 68px; flex-shrink: 0; place-items: center; border-radius: 50%; color: hsl(var(--muted-foreground)); }
+.seal::before { content: ''; position: absolute; inset: 0; border-radius: inherit; background: conic-gradient(rgb(var(--neon-rgb)) calc(var(--pct) * 1%), hsl(var(--foreground) / .1) 0); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+.seal::after { content: ''; position: absolute; z-index: 0; inset: 8px; border-radius: inherit; border: 1.5px dashed hsl(var(--foreground) / .18); }
+.seal > svg { position: relative; z-index: 1; }
+.seal[data-on] { color: hsl(var(--primary-foreground)); }
+.seal[data-on]::after { border: 0; background: rgb(var(--neon-rgb)); }
+.seal > b { position: absolute; z-index: 2; inset-block-end: -3px; inset-inline-end: -3px; min-width: 25px; padding-inline: 5px; border: 2px solid hsl(var(--background)); border-radius: 99px; background: hsl(var(--foreground)); color: hsl(var(--background)); font-size: 12px; font-weight: 900; line-height: 21px; text-align: center; }

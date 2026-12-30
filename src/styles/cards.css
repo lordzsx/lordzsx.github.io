@@ -362,12 +362,10 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
 /* The work page's badges, sized for a card. */
 .work-badges { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 5px; }
 .work-badge { white-space: nowrap; }
-.work-badge--sm { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding-inline: 7px; font-size: 9.5px; line-height: 1; }
-.work-badge--sm .work-badge-word { letter-spacing: .07em; }
+.work-badge--sm { display: inline-flex; align-items: center; gap: 4px; height: 18px; padding-inline: 7px; font-size: 10.5px; line-height: 1; }
 @media (max-width: 639px) {
-  .work-badge--sm { height: 17px; gap: 3px; padding-inline: 5px; font-size: 8.5px; }
-  .work-badge--sm .work-badge-word { letter-spacing: .04em; }
-  .work-row .work-badge--sm { height: 19px; padding-inline: 8px; font-size: 9.5px; }
+  .work-badge--sm { height: 17px; gap: 3px; padding-inline: 5px; font-size: 9.5px; }
+  .work-row .work-badge--sm { height: 19px; padding-inline: 8px; font-size: 10.5px; }
 }
 
 /* The top of a work page with room to spare: the cover stands beside the name and the buttons. */

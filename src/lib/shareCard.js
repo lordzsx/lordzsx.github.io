@@ -7,7 +7,19 @@
 
 const W = 1080;
 const H = 1350;
-const RED = '#C41E3A';
+
+/** The app's own font, once it can be drawn. */
+export async function fontReady() {
+  try { await Promise.race([Promise.all([document.fonts.load('900 60px Cairo', 'حصاد 12'), document.fonts.load('700 30px Cairo', 'حصاد 12')]), new Promise((r) => setTimeout(r, 3000))]); } catch { /* the system font will do */ }
+}
+/** The accent, and black or white for text on it. */
+function accentColors() {
+  const css = getComputedStyle(document.documentElement);
+  return {
+    fill: `rgb(${css.getPropertyValue('--neon-rgb').trim().split(/[\s,]+/).join(',') || '232,32,58'})`,
+    ink: `hsl(${css.getPropertyValue('--primary-foreground').trim() || '0 0% 100%'})`,
+  };
+}
 
 const RELAY = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/img?u=`;
 const ANON = import.meta.env.VITE_SUPABASE_ANON_KEY;
@@ -24,7 +36,7 @@ function imageFromUrl(src, crossOrigin) {
 }
 
 /** Cover art CDNs don't send CORS headers, so load through the app's image relay. */
-async function loadImage(src) {
+export async function loadImage(src) {
   if (!src) return null;
   try {
     const r = await fetch(`${RELAY}${encodeURIComponent(src)}`, {
@@ -41,13 +53,13 @@ async function loadImage(src) {
   return imageFromUrl(src, true);
 }
 
-function cover(ctx, img, x, y, w, h) {
+export function coverFit(ctx, img, x, y, w, h) {
   const s = Math.max(w / img.width, h / img.height);
   const iw = img.width * s, ih = img.height * s;
   ctx.drawImage(img, x + (w - iw) / 2, y + (h - ih) / 2, iw, ih);
 }
 
-function roundRect(ctx, x, y, w, h, r) {
+export function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
   ctx.arcTo(x + w, y, x + w, y + h, r);
@@ -57,7 +69,7 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-function wrap(ctx, text, maxWidth, maxLines) {
+export function wrapText(ctx, text, maxWidth, maxLines) {
   const words = String(text || '').split(/\s+/).filter(Boolean);
   const lines = [];
   let line = '';
@@ -85,7 +97,8 @@ export async function renderShareCard({ title, imageUrl, kindLabel, meta, genres
   canvas.height = H;
   const ctx = canvas.getContext('2d');
   if (!ctx) return null;
-  const img = await loadImage(imageUrl);
+  const [img] = await Promise.all([loadImage(imageUrl), fontReady()]);
+  const { fill, ink } = accentColors();
 
   // Background: blurred, dimmed cover or a dark gradient.
   ctx.fillStyle = '#0b0b0f';
@@ -93,13 +106,13 @@ export async function renderShareCard({ title, imageUrl, kindLabel, meta, genres
   if (img) {
     ctx.save();
     ctx.filter = 'blur(28px)';
-    cover(ctx, img, -60, -60, W + 120, H + 120);
+    coverFit(ctx, img, -60, -60, W + 120, H + 120);
     ctx.restore();
   }
   const g = ctx.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, 'rgba(0,0,0,0.55)');
   g.addColorStop(0.6, 'rgba(0,0,0,0.82)');
-  g.addColorStop(1, 'rgba(60,0,10,0.95)');
+  g.addColorStop(1, 'rgba(8,6,9,0.96)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, W, H);
 
@@ -108,27 +121,27 @@ export async function renderShareCard({ title, imageUrl, kindLabel, meta, genres
   ctx.save();
   roundRect(ctx, px, py, pw, ph, 36);
   ctx.clip();
-  if (img) cover(ctx, img, px, py, pw, ph);
+  if (img) coverFit(ctx, img, px, py, pw, ph);
   else { ctx.fillStyle = '#1c1c24'; ctx.fillRect(px, py, pw, ph); }
   ctx.restore();
   ctx.lineWidth = 6;
-  ctx.strokeStyle = RED;
+  ctx.strokeStyle = fill;
   roundRect(ctx, px, py, pw, ph, 36);
   ctx.stroke();
 
   ctx.direction = 'rtl';
   ctx.textAlign = 'center';
-  const font = (size, weight = 800) => `${weight} ${size}px system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
+  const font = (size, weight = 800) => `${weight} ${size}px Cairo, system-ui, "Segoe UI", Tahoma, Arial, sans-serif`;
 
   // Kind pill
   let y = py + ph + 70;
   if (kindLabel) {
     ctx.font = font(30, 700);
     const tw = ctx.measureText(kindLabel).width + 48;
-    ctx.fillStyle = RED;
+    ctx.fillStyle = fill;
     roundRect(ctx, (W - tw) / 2, y - 38, tw, 52, 26);
     ctx.fill();
-    ctx.fillStyle = '#fff';
+    ctx.fillStyle = ink;
     ctx.fillText(kindLabel, W / 2, y);
     y += 80;
   }
@@ -136,7 +149,7 @@ export async function renderShareCard({ title, imageUrl, kindLabel, meta, genres
   // Title
   ctx.fillStyle = '#ffffff';
   ctx.font = font(58);
-  for (const line of wrap(ctx, title, W - 140, 2)) { ctx.fillText(line, W / 2, y); y += 70; }
+  for (const line of wrapText(ctx, title, W - 140, 2)) { ctx.fillText(line, W / 2, y); y += 70; }
 
   // Meta + genres
   ctx.font = font(32, 600);
@@ -147,14 +160,14 @@ export async function renderShareCard({ title, imageUrl, kindLabel, meta, genres
   // Hook line
   if (hook) {
     ctx.font = font(34, 700);
-    ctx.fillStyle = '#ffd5dc';
-    for (const line of wrap(ctx, hook, W - 160, 2)) { ctx.fillText(line, W / 2, y + 16); y += 46; }
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    for (const line of wrapText(ctx, hook, W - 160, 2)) { ctx.fillText(line, W / 2, y + 16); y += 46; }
   }
 
   // Footer
-  ctx.fillStyle = RED;
+  ctx.fillStyle = fill;
   ctx.fillRect(0, H - 110, W, 110);
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = ink;
   ctx.direction = 'ltr';
   ctx.font = font(40, 900);
   ctx.fillText('MY ZORD', W / 2, H - 58);

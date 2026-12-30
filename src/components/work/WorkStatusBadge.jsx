@@ -1,5 +1,5 @@
 import { Activity, Ban, CheckCircle2, Clock3, PauseCircle } from 'lucide-react';
-import { KIND_BADGE, mangaKind } from '@/lib/workKind';
+import { KIND_BADGE, mangaKind, typeNameIn } from '@/lib/workKind';
 import { useLang } from '@/lib/i18n';
 
 const TONES = {
@@ -47,11 +47,12 @@ const TONES = {
 
 /** The work's type (TV, Movie, Manhwa…). Comics take the colour of their origin. */
 export function WorkTypeBadge({ label, item, section = 'anime', small = false }) {
+  const { lang } = useLang();
   if (!label) return null;
   const kind = section === 'anime' ? null : mangaKind(item);
   return (
     <span dir="auto" className={`work-badge rounded-full border border-white/10 font-bold ${small ? 'work-badge--sm' : 'px-2 py-0.5 text-[10px]'} ${kind ? KIND_BADGE[kind] : 'bg-white/10 text-white/60'}`}>
-      {label}
+      {typeNameIn(label, lang)}
     </span>
   );
 }
@@ -81,7 +82,6 @@ export default function WorkStatusBadge({ status, small = false, className = '' 
       }}
       title={title}
       aria-label={title}
-      dir="ltr"
     >
       <span
         aria-hidden
@@ -94,7 +94,7 @@ export default function WorkStatusBadge({ status, small = false, className = '' 
         className={`relative z-10 shrink-0 ${tone.pulse ? 'animate-pulse' : ''}`}
         style={{ filter: `drop-shadow(0 0 5px ${tone.color}88)` }}
       />
-      <span className="relative z-10 work-badge-word font-black tracking-[0.12em]">{status.code.replace('_', ' ')}</span>
+      <span className="relative z-10 work-badge-word font-black">{localized}</span>
     </span>
   );
 }

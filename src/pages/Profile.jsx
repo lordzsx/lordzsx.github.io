@@ -3,11 +3,15 @@ import { toast } from '@/components/ui/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { getSection, useLibraryVersion } from '@/lib/storage';
+import { unitsOf } from '@/lib/libraryStats';
+import { getMarks } from '@/lib/readMarks';
+import { workKey } from '@/lib/sameWork';
 import { calcXP, getRankInfo } from '@/lib/ranks';
 import { readAccounts, rememberAccount } from '@/lib/accountsStore';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import ProfileHeader from '@/components/profile/ProfileHeader';
 import ProfileStats from '@/components/profile/ProfileStats';
+import RecapTeaser from '@/components/home/RecapTeaser';
 import AccountSheet from '@/components/accounts/AccountSheet';
 import ProfileShelves from '@/components/profile/ProfileShelves';
 import { useLang } from '@/lib/i18n';
@@ -40,18 +44,10 @@ export default function Profile() {
   const rankInfo = getRankInfo(totalXP);
 
   const stats = useMemo(() => {
-    const eps = (a) => Number(a.episodes) || 12;
-    const chaps = (m) => Number(m.chapters) || 0;
     const doneAnime = anime.filter(a => a.status === 'مكتمل');
-    const liveAnime = anime.filter(a => a.status === 'يشاهد حالياً');
     const doneManga = manga.filter(m => m.status === 'مكتمل');
-    const liveManga = manga.filter(m => m.status === 'يقرأ حالياً');
-    const watchedEpisodes =
-      doneAnime.reduce((sum, a) => sum + eps(a), 0) +
-      liveAnime.reduce((sum, a) => sum + Math.round(eps(a) / 2), 0);
-    const totalChapters =
-      doneManga.reduce((sum, m) => sum + chaps(m), 0) +
-      liveManga.reduce((sum, m) => sum + Math.round(chaps(m) / 2), 0);
+    const watchedEpisodes = unitsOf(anime, 'episodes', (i) => getMarks('anime', workKey(i)).size);
+    const totalChapters = unitsOf(manga, 'chapters', (i) => getMarks('manga', workKey(i)).size);
     const scored = [...anime, ...manga].filter(i => i.score);
     const totalWorks = anime.length + manga.length;
     const completedWorks = doneAnime.length + doneManga.length;
@@ -115,6 +111,7 @@ export default function Profile() {
       />
 
       <div className="px-3.5 pt-4 max-w-xl mx-auto space-y-3">
+        <RecapTeaser />
         <ProfileStats {...stats} />
         <div className="flex items-center justify-between px-1 pt-0.5">
           <h2 className="text-sm font-black text-foreground">{t('profile.libraryTitle')}</h2>

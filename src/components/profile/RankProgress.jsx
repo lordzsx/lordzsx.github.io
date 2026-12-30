@@ -13,11 +13,11 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
 
   return (
     <>
-      <div className="rounded-2xl p-4 border" style={{ background: '#0b0b0b', borderColor: `${rank.color}35` }}>
+      <div className="rounded-2xl border bg-card p-4" style={{ borderColor: `${rank.color}35` }}>
         <div className="flex items-center justify-between mb-3">
           <div>
             <p className="text-sm font-black" style={{ color: rank.color }}>
-              {rank.label} {levelLabel && `· ${t('rankProgress.level')} ${levelLabel}`}
+              {t(`rank.${rank.id}`)} {levelLabel && `· ${t('rankProgress.level')} ${levelLabel}`}
             </p>
             <p className="text-[10px] text-muted-foreground mt-0.5">{totalXP.toLocaleString('en-US')} XP</p>
           </div>
@@ -45,7 +45,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
             </div>
             <div className="flex justify-between text-[10px] text-muted-foreground">
               <span>{xpInRank.toLocaleString('en-US')} / {xpForNext.toLocaleString('en-US')} XP</span>
-              <span>{t('rankProgress.next')}: {nextRank?.label}</span>
+              <span>{t('rankProgress.next')}: {nextRank ? t(`rank.${nextRank.id}`) : ''}</span>
             </div>
 
             {nextRank && (
@@ -75,7 +75,7 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
       </div>
 
       {showGallery && (
-        <div className="rounded-2xl p-4 border border-border/30" style={{ background: '#0b0b0b' }}>
+        <div className="rounded-2xl p-4 border border-border bg-card">
           <p className="text-[11px] font-bold text-muted-foreground mb-2">{t('rankProgress.rankPath')}</p>
           <div className="max-h-64 overflow-y-auto space-y-1.5 pl-0.5">
             {RANKS.map((r, i) => {
@@ -94,10 +94,10 @@ export default function RankProgress({ rank, rankIdx, levelLabel, pct, nextRank,
                       : <Lock size={9} className="text-white/20" />}
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-[11px] font-black truncate" style={{ color: unlocked ? r.color : 'rgba(255,255,255,0.25)' }}>
-                      {r.label} {current && levelLabel && `· ${levelLabel}`}
+                    <p className="text-[11px] font-black truncate" style={{ color: unlocked ? r.color : 'hsl(var(--muted-foreground))' }}>
+                      {t(`rank.${r.id}`)} {current && levelLabel && `· ${levelLabel}`}
                     </p>
-                    <p className="text-[8.5px] text-muted-foreground/50">
+                    <p className="text-[8.5px] text-muted-foreground">
                       {r.noLevels ? t('rankProgress.noInternalLevels') : 'I · II · III · IV · V'} — {r.xpRequired.toLocaleString('en-US')} XP
                     </p>
                   </div>

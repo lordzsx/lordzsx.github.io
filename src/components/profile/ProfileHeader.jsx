@@ -107,7 +107,7 @@ export default function ProfileHeader({
                 className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black border"
                 style={{ borderColor: `${rank.color}50`, background: `${rank.color}18`, color: rank.color }}
               >
-                <Trophy size={9} /> {rank.label}{levelLabel && ` ${levelLabel}`}
+                <Trophy size={9} /> {t(`rank.${rank.id}`)}{levelLabel && ` ${levelLabel}`}
               </span>
               {roleLabel && (
                 <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[9.5px] font-black border border-primary/40 bg-primary/10 text-primary">

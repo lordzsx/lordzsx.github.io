@@ -9,6 +9,7 @@ import { findMangaDexForMal, getMangaDexChaptersFull, getChapterPages, prefetchC
 import { getContinue, removeContinue, saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
 import { useParams, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { typeLabelAr, normalizeWorkType } from '../lib/workKind';
+import { seasonName } from '../lib/seasonName';
 import PlaybackUnavailable from '../components/work/PlaybackUnavailable';
 import OverlayBoundary, { OverlayLoading } from '../components/OverlayBoundary';
 import { toast } from '@/components/ui/use-toast';
@@ -1551,7 +1552,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 )}
                 {item.type && <WorkTypeBadge label={typeLabelAr(item, lang)} item={item} section={type} />}
                 {isAnime && !isMovie && item.season && item.year && (
-                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full capitalize">{item.season} {item.year}</span>
+                  <span className="text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">{seasonName(item.season, t)} {item.year}</span>
                 )}
                 {isMovie && item.duration && (
                   <span className="flex items-center gap-1 text-[10px] font-bold text-white/60 bg-white/10 border border-white/10 px-2 py-0.5 rounded-full">
@@ -1765,10 +1766,10 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   { icon: MessageCircle, label: t('animeDetail.info.members'),     value: item.members ? `${(item.members / 1000).toFixed(0)}k` : null },
                 ] : isAnime ? [
                   { icon: Film,          label: t('animeDetail.info.type'),      value: typeLabelAr(item, lang) },
-                  { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${item.season} ${item.year || ''}` : null },
+                  { icon: CalendarDays,  label: t('animeDetail.info.season'),    value: item.season ? `${seasonName(item.season, t)} ${item.year || ''}` : null },
                   { icon: BookOpen,      label: t('animeDetail.info.source'),    value: sourceName(item.source) },
                   { icon: Clapperboard,  label: t('animeDetail.info.studio'),    value: studios.join(', ') || null },
-                  { icon: Clock3,        label: t('animeDetail.info.episodeDuration'), value: item.duration ? (typeof item.duration === 'number' ? `${item.duration} min` : String(item.duration).replace(' per ep', '')) : null },
+                  { icon: Clock3,        label: t('animeDetail.info.episodeDuration'), value: item.duration ? movieRuntime(item.duration, lang) : null },
                   { icon: Hash,          label: t('animeDetail.info.episodes'),  value: episodeCountText || null },
                   { icon: ShieldHalf,    label: t('animeDetail.info.rating'),    value: item.rating },
                   { icon: Trophy,        label: t('animeDetail.info.rank'),      value: item.rank ? `#${item.rank}` : null },

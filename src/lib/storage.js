@@ -19,6 +19,7 @@ import { scoped, scopedMigrate } from './accountScope';
 import { getContinue } from './continueStore';
 import { dedupeNotifications } from './notificationDedupe';
 import { safeSetItem, compactLibraryPayload } from './safeStorage';
+import { noteFinished } from './dayLog';
 import { nextAutoLibraryStatus } from './smartStatus';
 import { collapseSameWork, isPlanned, withTwins, workKey } from './sameWork';
 
@@ -314,6 +315,8 @@ export async function syncFavoritesFromCloud() {
 
 // ─── Add item ─────────────────────────────────────────────────────────────────
 
+const DONE = 'مكتمل';
+
 // Two works added in the same millisecond must not share an id.
 let lastLocalId = 0;
 function newLocalId() {
@@ -357,7 +360,7 @@ export function addItemsBatch(section, items) {
     if (row) known.set(row.id, refreshOf(row, item));
     return !row;
   });
-  updateItemsBatch(section, known);
+  updateItemsBatch(section, known, { note: false });
   if (!fresh.length) return Promise.resolve();
   const data = loadLocalData();
   const rows = fresh.map((item) => {
@@ -419,6 +422,7 @@ export function addItem(section, item) {
   if (autoStatus) newItem.status = autoStatus;
   data[section] = [newItem, ...(data[section] || [])];
   saveData(data);
+  if (newItem.status === DONE) noteFinished(section, [workKey(newItem)]);
 
   // Async cloud write
   if (_useCloud) {
@@ -448,6 +452,7 @@ export function updateItem(section, id, updates) {
   data[section] = (data[section] || []).map(item => ids.includes(item.id) ? { ...item, ...nextUpdates } : item);
   if (nextUpdates?.status) markStatusPending(section, current || id, nextUpdates.status);
   saveData(data);
+  if (nextUpdates.status === DONE && current && current.status !== DONE) noteFinished(section, [workKey(current)]);
   if (_useCloud) {
     Promise.all(ids.map((rowId) => updateLibraryItem(section, rowId, nextUpdates)))
       .then(() => { if (nextUpdates?.status) clearStatusPending(section, current || id, nextUpdates.status); })
@@ -460,7 +465,7 @@ export function updateItem(section, id, updates) {
  * (instead of one full-library save + re-render per item). Cloud writes are
  * sent in the background a few at a time.
  */
-export function updateItemsBatch(section, updatesById) {
+export function updateItemsBatch(section, updatesById, { note = true } = {}) {
   if (!updatesById || !updatesById.size) return;
   const data = loadLocalData();
   const current = new Map((data[section] || []).map(item => [item.id, item]));
@@ -481,6 +486,10 @@ export function updateItemsBatch(section, updatesById) {
     if (updates?.status) markStatusPending(section, current.get(id) || id, updates.status);
   });
   saveData(data);
+  if (note) {
+    const done = [...nextById].filter(([id, u]) => u?.status === DONE && current.has(id) && current.get(id).status !== DONE);
+    noteFinished(section, [...new Set(done.map(([id]) => workKey(current.get(id))))]);
+  }
   if (!_useCloud) return;
   const queue = [...nextById.entries()];
   const worker = async () => {

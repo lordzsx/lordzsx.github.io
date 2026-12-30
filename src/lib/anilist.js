@@ -22,7 +22,7 @@ import { aniListArgs } from './catalogPlan.js';
 const ANILIST_URL = 'https://graphql.anilist.co';
 
 // `status` alone reports a work on hiatus as still running; version 2 does not.
-const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status(version: 2) episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres tags{ name rank } studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
+export const MEDIA_FIELDS = `id idMal isAdult countryOfOrigin title{ romaji english native } coverImage{ extraLarge large medium color } bannerImage format type status(version: 2) episodes chapters volumes duration averageScore popularity favourites description startDate{ year month day } endDate{ year month day } season seasonYear genres tags{ name rank } studios(isMain:true){ nodes{ id name } } trailer{ id site } nextAiringEpisode{ episode airingAt }`;
 
 const FORMAT_MAP = { TV:'TV', TV_SHORT:'TV Short', MOVIE:'Movie', OVA:'OVA', ONA:'ONA', SPECIAL:'Special', MUSIC:'Music', NOVEL:'Novel', MANGA:'Manga', ONE_SHOT:'One-shot' };
 const STATUS_MAP = { RELEASING:'Currently Airing', FINISHED:'Finished Airing', NOT_YET_RELEASED:'Not yet aired', CANCELLED:'Cancelled', HIATUS:'On hiatus' };
@@ -56,7 +56,7 @@ function cap(s){ return s ? s.charAt(0) + s.slice(1).toLowerCase() : null; }
 const BANNED_TAGS = { "Boys' Love": { mal_id: 28, name: 'Boys Love' }, Yuri: { mal_id: 26, name: 'Girls Love' } };
 const romanceBans = (tags) => (tags || []).filter((tag) => BANNED_TAGS[tag?.name] && tag.rank >= 70).map((tag) => BANNED_TAGS[tag.name]);
 
-function normalizeMedia(m){
+export function normalizeMedia(m){
   if (!m) return null;
   const img = m.coverImage || {};
   const big = img.extraLarge || img.large || img.medium;

@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, lazy } from 'react';
 import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import ZordHeader from './ZordHeader';
 import ContentNav from './ContentNav';
@@ -9,6 +9,8 @@ import RouteFallback from './RouteFallback';
 import FloatingMiniScreen from './FloatingMiniScreen';
 import { pageTurnsOn } from './PageTurnRouter';
 import { seoFor } from '@/lib/seo';
+
+const AchievementToasts = lazy(() => import('./AchievementToasts'));
 
 // Pages that start straight with content get their one h1 here, for screen
 // readers and search engines; every other page draws its own.
@@ -41,6 +43,7 @@ export default function Layout() {
       {layout.showGlobalHeader && <ZordHeader />}
       {layout.showBottomNavigation && <ContentNav />}
       <FloatingMiniScreen />
+      <Suspense fallback={null}><AchievementToasts /></Suspense>
       {layout.showBackButton && <BackButton />}
 
       <main className={mainClass}>

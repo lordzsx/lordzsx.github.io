@@ -216,7 +216,7 @@ export async function getWatchProgress(malId) {
 /** One round-trip for every saved preference (used by first sign-in hydration). */
 export async function getAllPreferences() {
   try {
-    const items = await base44.entities.UserPreferences.list('-updated_date', 500);
+    const items = await base44.entities.UserPreferences.list(); // all pages: read marks alone can pass 500 rows
     return Object.fromEntries((items || []).filter((item) => item?.key).map((item) => [item.key, item.value]));
   } catch {
     return null;

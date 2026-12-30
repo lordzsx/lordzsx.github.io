@@ -2,6 +2,11 @@ import { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Trophy, Layers, Star, Tv, BookOpen, TrendingUp } from 'lucide-react';
 import { getSection, useLibraryVersion } from '@/lib/storage';
+import { unitsOf } from '@/lib/libraryStats';
+import { getMarks } from '@/lib/readMarks';
+import { workKey } from '@/lib/sameWork';
+import { genreNameIn } from '@/lib/genres';
+import PageHead from '@/components/PageHead';
 import { calcXP, getRankInfo } from '@/lib/ranks';
 import RankProgress from '@/components/profile/RankProgress';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
@@ -10,7 +15,7 @@ import {
 } from 'recharts';
 import { useLang } from '@/lib/i18n';
 
-const ANIME_COLOR = '#DC143C';
+const ANIME_COLOR = 'rgb(var(--neon-rgb))';
 const MANGA_COLOR = '#60A5FA';
 const TRACK = 'rgba(255,255,255,0.08)';
 
@@ -25,7 +30,7 @@ function ProgressRing({ value, color, label, icon: Icon }) {
     { key: 'rest', value: Math.max(0, 100 - value) },
   ];
   return (
-    <div className="rounded-2xl p-3 border border-border/25" style={{ background: '#0b0b0b' }}>
+    <div className="rounded-2xl p-3 border border-border bg-card">
       <div className="flex items-center gap-1.5 mb-1.5">
         <Icon size={12} style={{ color }} />
         <span className="text-[10.5px] font-black text-foreground">{label}</span>
@@ -41,7 +46,7 @@ function ProgressRing({ value, color, label, icon: Icon }) {
               startAngle={90} endAngle={-270}
               stroke="none"
               isAnimationActive
-            >
+           >
               <Cell fill={color} />
               <Cell fill={TRACK} />
             </Pie>
@@ -56,7 +61,7 @@ function ProgressRing({ value, color, label, icon: Icon }) {
 }
 
 export default function Dashboard() {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   useScrollRestoration('dashboard');
 
   // Re-read whenever any status/category edit happens anywhere in the app --
@@ -69,9 +74,6 @@ export default function Dashboard() {
   const favorites = useMemo(() => getSection('favorites'), [libVersion]);
 
   const stats = useMemo(() => {
-    const eps = (a) => Number(a.episodes) || 12;
-    const chaps = (m) => Number(m.chapters) || 0;
-
     const doneAnime = anime.filter(a => a.status === 'مكتمل');
     const liveAnime = anime.filter(a => a.status === 'يشاهد حالياً');
     const planAnime = anime.filter(a => a.status === 'مشاهدة لاحقاً');
@@ -82,15 +84,10 @@ export default function Dashboard() {
     const planManga = manga.filter(m => m.status === 'قراءة لاحقاً');
     const holdManga = manga.filter(m => m.status === 'معلّق');
 
-    // الحلقات المشاهدة: المكتملة كاملة + نصف حلقات الأعمال الجارية (تقديري)
-    const watchedEpisodes =
-      doneAnime.reduce((s, a) => s + eps(a), 0) +
-      liveAnime.reduce((s, a) => s + Math.round(eps(a) / 2), 0);
+    const watchedEpisodes = unitsOf(anime, 'episodes', (i) => getMarks('anime', workKey(i)).size);
     const watchHours = Math.round((watchedEpisodes * 24) / 60); // 24 دقيقة/حلقة
 
-    const readChapters =
-      doneManga.reduce((s, m) => s + chaps(m), 0) +
-      liveManga.reduce((s, m) => s + Math.round(chaps(m) / 2), 0);
+    const readChapters = unitsOf(manga, 'chapters', (i) => getMarks('manga', workKey(i)).size);
 
     const scored = [...anime, ...manga].filter(i => i.score);
     const avgScore = scored.length ? (scored.reduce((s, i) => s + i.score, 0) / scored.length).toFixed(1) : '–';
@@ -142,11 +139,7 @@ export default function Dashboard() {
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="px-3.5 pt-4 max-w-3xl lg:max-w-5xl mx-auto space-y-2.5">
 
-        {/* العنوان */}
-        <div className="px-1">
-          <h1 className="text-lg font-black text-white">{t('dashboard.title')}</h1>
-          <p className="text-[10.5px] text-muted-foreground mt-0.5">{t('dashboard.subtitle')}</p>
-        </div>
+        <PageHead title={t('dashboard.title')} note={t('dashboard.subtitle')} />
 
         {/* المستوى والرتبة (منقول من الملف الشخصي) */}
         <RankProgress
@@ -166,17 +159,17 @@ export default function Dashboard() {
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           className="relative overflow-hidden rounded-2xl p-4 border border-neon/25"
-          style={{ background: 'linear-gradient(135deg, rgb(var(--neon-rgb) / 0.10) 0%, rgba(0,0,0,0) 60%), #0b0b0b' }}
-        >
+          style={{ background: 'linear-gradient(135deg, rgb(var(--neon-rgb) / 0.10) 0%, transparent 60%), hsl(var(--card))' }}
+       >
           <div className="flex items-center gap-2 mb-1">
             <Clock size={13} className="text-neon" />
             <span className="text-[10.5px] font-black text-neon">{t('dashboard.totalWatchHours')}</span>
           </div>
           <div className="flex items-end gap-2">
-            <p className="text-4xl font-black text-white tabular-nums leading-none">{stats.watchHours}</p>
+            <p className="text-4xl font-black text-foreground tabular-nums leading-none">{stats.watchHours}</p>
             <span className="text-xs font-bold text-muted-foreground mb-1">{t('dashboard.hourUnit')}</span>
           </div>
-          <p className="text-[9.5px] text-muted-foreground/70 mt-1.5">
+          <p className="text-[9.5px] text-muted-foreground mt-1.5">
             {t('dashboard.watchEstimate', { n: stats.watchedEpisodes })}
           </p>
         </motion.div>
@@ -189,23 +182,22 @@ export default function Dashboard() {
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: i * 0.05 }}
-              className="rounded-2xl p-3.5 border border-border/25"
-              style={{ background: '#0b0b0b' }}
-            >
+              className="rounded-2xl p-3.5 border border-border bg-card"
+           >
               <k.icon size={14} style={{ color: k.color }} className="mb-1.5" />
               <p className="text-xl font-black tabular-nums" style={{ color: k.color }}>{k.value}</p>
               <p className="text-[10px] font-bold text-foreground/80 mt-0.5">{k.label}</p>
-              <p className="text-[9px] text-muted-foreground/60">{k.sub}</p>
+              <p className="text-[9px] text-muted-foreground">{k.sub}</p>
             </motion.div>
           ))}
         </div>
 
         {/* نسب التقدم */}
-        <div className="rounded-2xl p-3.5 border border-border/25" style={{ background: '#0b0b0b' }}>
+        <div className="rounded-2xl p-3.5 border border-border bg-card">
           <div className="flex items-center gap-1.5 mb-2.5">
             <TrendingUp size={12} className="text-neon" />
             <span className="text-[11px] font-black text-foreground">{t('dashboard.completionRate')}</span>
-            <span className="text-[9px] text-muted-foreground/60 mr-auto">
+            <span className="text-[9px] text-muted-foreground ms-auto">
               {t('dashboard.ofWorksCount', { done: stats.completedWorks, total: stats.totalWorks })}
             </span>
           </div>
@@ -216,13 +208,13 @@ export default function Dashboard() {
         </div>
 
         {/* مقارنة الحالات */}
-        <div className="rounded-2xl p-3.5 border border-border/25" style={{ background: '#0b0b0b' }}>
+        <div className="rounded-2xl p-3.5 border border-border bg-card">
           <p className="text-[11px] font-black text-foreground mb-2">{t('dashboard.statusDistribution')}</p>
           <div className="h-40">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={statusData} margin={{ top: 4, right: 0, left: -22, bottom: 0 }} barGap={3}>
-                <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#777' }} axisLine={false} tickLine={false} />
-                <YAxis tick={{ fontSize: 9, fill: '#777' }} axisLine={false} tickLine={false} allowDecimals={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#9a9a9f' }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 9, fill: '#9a9a9f' }} axisLine={false} tickLine={false} allowDecimals={false} />
                 <Tooltip
                   cursor={{ fill: 'rgba(255,255,255,0.04)' }}
                   contentStyle={{ background: '#111', border: '1px solid #262626', borderRadius: 10, fontSize: 11 }}
@@ -238,13 +230,13 @@ export default function Dashboard() {
 
         {/* أكثر التصنيفات */}
         {stats.genres.length > 0 && (
-          <div className="rounded-2xl p-4 border border-border/25" style={{ background: '#0b0b0b' }}>
+          <div className="rounded-2xl p-4 border border-border bg-card">
             <p className="text-[11px] font-black text-foreground mb-3">{t('dashboard.topGenres')}</p>
             <div className="space-y-2">
               {stats.genres.map((g, i) => (
                 <div key={g.name} className="flex items-center gap-2">
-                  <span className="text-[9.5px] text-muted-foreground/60 w-3 tabular-nums">{i + 1}</span>
-                  <span className="text-[10.5px] text-foreground flex-1 truncate">{g.name}</span>
+                  <span className="text-[9.5px] text-muted-foreground w-3 tabular-nums">{i + 1}</span>
+                  <span className="text-[10.5px] text-foreground flex-1 truncate">{genreNameIn(g.name, lang)}</span>
                   <div className="w-20 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
                     <div className="h-full rounded-full" style={{ width: `${(g.value / stats.genres[0].value) * 100}%`, background: 'rgb(var(--neon-rgb))' }} />
                   </div>

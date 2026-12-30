@@ -478,6 +478,7 @@ export default function Library() {
             {narrows(filter) ? (
               <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="h-11 rounded-xl border border-primary/30 px-5 text-[12.5px] font-bold text-primary active:scale-[.97]">{t('filter.clearAll')}</button>
             ) : !search && (
+              <>
               <button
                 onClick={() => navigate('/discover')}
                 className="px-4 py-2 rounded-xl text-[11px] font-black text-primary-foreground active:scale-95 transition-transform"
@@ -485,6 +486,8 @@ export default function Library() {
               >
                 {t('library.exploreWorks')}
               </button>
+              <button type="button" data-route="/import" onClick={() => navigate('/import')} className="min-h-11 px-3 text-[13px] font-bold text-primary">{t('settings.data.importList')}</button>
+              </>
             )}
           </div>
         ) : (

@@ -11,6 +11,7 @@
 // an older cloud row.
 import { base44 } from '@/api/base44Client';
 import { scopedMigrate, currentAccountId } from './accountScope';
+import { noteMarks } from './dayLog';
 
 const key = (type, malId) => scopedMigrate(type === 'anime' ? `zord_watched_${malId}` : `zord_read_${malId}`);
 const atKey = (type, malId) => scopedMigrate(`zord_marks_at_${type}_${malId}`);
@@ -60,9 +61,27 @@ function scheduleCloudSave(type, malId, arr) {
   clearTimeout(saveTimers.get(k));
   saveTimers.set(k, setTimeout(() => {
     saveTimers.delete(k);
-    pushCloud(type, malId, arr);
+    pushQueue.set(k, () => pushCloud(type, malId, arr));
+    for (; pushing < 4 && pushing < pushQueue.size; pushing += 1) drainQueue();
   }, 700));
 }
+
+// An imported list or a big «completed» sweep marks hundreds of works at once;
+// their rows go up four at a time. A newer save of a waiting work replaces it.
+const pushQueue = new Map();
+let pushing = 0;
+async function drainQueue() {
+  const owner = currentAccountId();
+  while (pushQueue.size) {
+    const [[k, push]] = pushQueue;
+    pushQueue.delete(k);
+    if (currentAccountId() !== owner) { pushQueue.clear(); break; }
+    await push();
+  }
+  pushing -= 1;
+}
+/** How many works still wait to be saved to the account. */
+export const pendingMarks = () => saveTimers.size + pushQueue.size + pushing;
 
 function save(type, malId, set, { cloud = true } = {}) {
   const arr = normalize(type, [...set]);
@@ -75,14 +94,18 @@ export function getMarks(type, malId) {
 }
 
 export function setMarks(type, malId, nums = []) {
+  const before = getMarks(type, malId);
   save(type, malId, new Set(nums));
+  noteMarks(type, malId, before, new Set((nums || []).map(String)));
 }
 
 export function setMark(type, malId, num, on = true) {
-  const s = getMarks(type, malId);
+  const before = getMarks(type, malId);
+  const s = new Set(before);
   const k = String(num);
   if (on) s.add(k); else s.delete(k);
   save(type, malId, s);
+  noteMarks(type, malId, before, s);
 }
 export function toggleMark(type, malId, num) {
   const s = getMarks(type, malId);
@@ -99,14 +122,21 @@ export function markMany(type, malId, nums = []) {
 
 /** Mark everything up to and including `num` (e.g. "read up to here"). */
 export function markUpTo(type, malId, nums, num) {
-  const s = getMarks(type, malId);
+  const before = getMarks(type, malId);
+  const s = new Set(before);
   nums.filter(n => parseFloat(n) <= parseFloat(num)).forEach(n => s.add(String(n)));
   save(type, malId, s);
+  noteMarks(type, malId, before, s);
 }
 
 /** Remove every watched/read mark for one work. */
 export function clearMarks(type, malId) {
   save(type, malId, new Set());
+}
+
+/** When a work's marks last changed (ms), 0 when it has none. */
+export function marksAt(type, malId) {
+  try { return Number(localStorage.getItem(atKey(type, malId))) || 0; } catch { return 0; }
 }
 
 /** Merge one cloud row into the local copy, newest write wins. */

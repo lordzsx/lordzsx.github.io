@@ -6,7 +6,7 @@ import { getDisplayTitle } from '@/lib/titleSystem';
 import { getBestImage } from '@/lib/imageUtils';
 import { prefetchDetail } from '@/lib/prefetch';
 import { openQuickActions } from '@/lib/quickActions';
-import { normalizeWorkType, typeLabelAr } from '@/lib/workKind';
+import { normalizeWorkType, typeNameIn } from '@/lib/workKind';
 import { detailPathFor } from '@/lib/workId';
 import { useLang } from '@/lib/i18n';
 
@@ -26,7 +26,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
   const { lang } = useLang();
   if (!item) return null;
   const type = section === 'manga' ? 'manga' : 'anime';
-  const workType = type === 'manga' ? typeLabelAr(item, lang) : normalizeWorkType(item, type);
+  const workType = normalizeWorkType(item, type);
   const isMovie = type === 'anime' && workType === 'Movie';
   const workId = item.workId || item.mal_id || item.malId;
   const year = yearOf(item);
@@ -42,7 +42,7 @@ export default function WorkPoster({ item, section = 'anime', index = 0, meta, t
       title={getDisplayTitle(item)}
       meta={meta !== undefined ? meta : facts.meta}
       score={item.score}
-      type={workType || null}
+      type={typeNameIn(workType || item?.type, lang) || null}
       topRight={topRight !== undefined ? topRight : rank ? <span className="vol-rank" dir="ltr">{rank}</span> : null}
       bottomRight={bottomRight ?? facts.main}
       row={row}

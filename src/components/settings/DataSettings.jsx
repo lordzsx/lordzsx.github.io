@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { CheckCircle, Download, Trash, Upload } from 'lucide-react';
+import { CheckCircle, Download, ListPlus, Trash, Upload } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { toast } from '@/components/ui/use-toast';
 import { scopedMigrate } from '@/lib/accountScope';
 import { useLang } from '@/lib/i18n';
@@ -29,6 +30,7 @@ function clearCache() {
 
 export default function DataSettings() {
   const { t } = useLang();
+  const navigate = useNavigate();
   const [usedKB, setUsedKB] = useState(storageUsedKB);
   const [imported, setImported] = useState(false);
   const file = useRef(null);
@@ -49,6 +51,7 @@ export default function DataSettings() {
   return (
     <>
       <Group>
+        <LinkRow id="setting-settings.data.importList" icon={ListPlus} label={t('settings.data.importList')} sub={t('settings.data.importListSub')} data-route="/import" onClick={() => navigate('/import')} />
         <LinkRow id="setting-settings.data.export" icon={Download} label={t('settings.data.export')} sub={t('settings.data.exportSub')} onClick={exportData} />
         <LinkRow id="setting-settings.data.import" icon={Upload} label={t('settings.data.import')} sub={t('settings.data.importSub')} onClick={() => file.current?.click()} />
         <LinkRow id="setting-settings.data.clearCache" icon={Trash} label={t('settings.data.clearCache')} sub={t('settings.data.clearCacheSub')}

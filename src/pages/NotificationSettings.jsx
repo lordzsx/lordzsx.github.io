@@ -65,6 +65,8 @@ export default function NotificationSettings() {
     setTimeout(() => setTested(false), 2500);
   };
 
+  // Shown as on only when alerts can really arrive: the browser has the last word.
+  const pushOn = cfg.pushOn && pushPerm === 'granted';
   const state = { granted: 'bg-emerald-400', denied: 'bg-red-500' }[pushPerm] || 'bg-amber-400';
   const time = 'h-10 rounded-xl border border-border bg-background px-3 text-[13px] font-bold text-foreground outline-none focus-visible:border-primary';
 
@@ -74,7 +76,7 @@ export default function NotificationSettings() {
 
       <Group title={t('notifSettings.push.title')}>
         <Row icon={Smartphone} label={t('notifSettings.push.toggle')}>
-          <Toggle value={cfg.pushOn} onChange={(v) => set('pushOn', v)} />
+          <Toggle value={pushOn} onChange={(v) => { set('pushOn', v); if (v && pushPerm !== 'granted') handleRequestPush(); }} />
         </Row>
         <div className="flex min-h-[60px] items-center gap-3 px-4 py-3">
           <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${state}`} aria-hidden />

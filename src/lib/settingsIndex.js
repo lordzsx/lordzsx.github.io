@@ -42,6 +42,7 @@ const INDEX = {
   },
   data: {
     'settings.section.data': 'storage مساحة',
+    'settings.data.importList': 'mal anilist myanimelist list نقل قائمة ماي انمي ليست انيليست',
     'settings.data.export': 'backup json نسخة احتياطية',
     'settings.data.import': 'restore backup json استعادة نسخة',
     'settings.data.clearCache': 'cache storage كاش مساحة',

@@ -102,10 +102,7 @@ export default function Manga() {
           />
         </div>
         <FilterTrigger value={filters} onOpen={() => setFilterOpen(true)} />
-        <span className="text-xs font-bold flex-shrink-0"
-          style={filtered.length > 0 ? { color: 'rgb(var(--neon-rgb))', textShadow: '0 0 8px rgb(var(--neon-rgb))' } : { color: 'hsl(var(--muted-foreground))' }}>
-          {filtered.length}
-        </span>
+        <span className="page-count" dir="ltr">{filtered.length}</span>
       </div>
 
 

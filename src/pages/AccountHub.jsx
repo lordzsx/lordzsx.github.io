@@ -1,18 +1,20 @@
 import { Suspense } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { UserCircle, BarChart3 } from 'lucide-react';
+import { UserCircle, BarChart3, Trophy } from 'lucide-react';
 import { indicatorTransition } from '@/lib/motion';
 import { useLang } from '@/lib/i18n';
 import { lazyPage } from '@/lib/lazyPage';
 
 const Profile = lazyPage(() => import('./Profile'));
 const Dashboard = lazyPage(() => import('./Dashboard'));
-// Both tabs come with the hub, so neither one opens on a spinner.
+const Achievements = lazyPage(() => import('./Achievements'));
+// All tabs come with the hub, so none of them opens on a spinner.
 Profile.preload().catch(() => {});
 Dashboard.preload().catch(() => {});
+Achievements.preload().catch(() => {});
 
-/** Profile and statistics in one page with a tab bar. */
+/** Profile, statistics and achievements in one page with a tab bar. */
 export default function AccountHub() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
@@ -20,13 +22,14 @@ export default function AccountHub() {
   const TABS = [
     { path: '/profile', label: t('hub.tab.profile'), Icon: UserCircle, C: Profile },
     { path: '/dashboard', label: t('hub.tab.dashboard'), Icon: BarChart3, C: Dashboard },
+    { path: '/achievements', label: t('hub.tab.achievements'), Icon: Trophy, C: Achievements },
   ];
   const active = TABS.find(t2 => pathname.startsWith(t2.path)) || TABS[0];
   const Page = active.C;
   return (
     <div dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x grid grid-cols-2 gap-1.5 py-2.5">
+        <div className="page-x grid grid-cols-3 gap-1.5 py-2.5">
           {TABS.map(({ path, label, Icon }) => {
             const on = active.path === path;
             return (

@@ -5,7 +5,7 @@ const MATCHERS = [
   [/^\/anime$/, 'Anime'],
   [/^\/manga$/, 'Manga'],
   [/^\/favorites$/, 'Favorites'],
-  [/^\/(dashboard|profile)$/, 'AccountHub'],
+  [/^\/(dashboard|profile|achievements)$/, 'AccountHub'],
   [/^\/discover$/, 'Discover'],
   [/^\/discover\/section\//, 'DiscoverSectionPage'],
   [/^\/discover\/[^/]+\/(al|md)\//, 'ExternalWorkDetail'],
@@ -26,6 +26,8 @@ const MATCHERS = [
   [/^\/news$/, 'News'],
   [/^\/news\/[^/]+$/, 'NewsArticle'],
   [/^\/week$/, 'WeeklyDigest'],
+  [/^\/recap$/, 'Recap'],
+  [/^\/import$/, 'ImportList'],
   [/^\/library$/, 'Library'],
   [/^\/notifications$/, 'NotificationSettings'],
   [/^\/translate$/, 'TranslateTeam'],
@@ -47,4 +49,5 @@ export const IDLE_ORDER = [
   'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'WeeklyDigest', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
   'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam',
+  'Recap', 'ImportList',
 ];

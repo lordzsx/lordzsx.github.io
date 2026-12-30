@@ -39,6 +39,7 @@ import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
+import { keepRecap } from './lib/recap';
 import { checkNewsForLibrary } from './lib/newsNotifier';
 import { isBlocked } from './lib/contentFilter';
 import { isBootPath } from './lib/bootPath';
@@ -56,7 +57,7 @@ import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
-  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Library, Settings,
+  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Recap, ImportList, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam,
 } = pages;
 const GuestPage = lazy(() => import('./components/GuestPage'));
@@ -259,6 +260,7 @@ const AuthenticatedApp = () => {
           <Route path="/movies" element={<Movies />} />
           <Route path="/movies/:id" element={<MovieDetail />} />
           <Route path="/profile" element={<AccountHub />} />
+          <Route path="/achievements" element={<AccountHub />} />
           <Route path="/latest" element={<LatestReleases />} />
           <Route path="/history" element={<History />} />
           <Route path="/search" element={<Search />} />
@@ -266,6 +268,8 @@ const AuthenticatedApp = () => {
           <Route path="/news/:key" element={<NewsArticle />} />
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/week" element={<WeeklyDigest />} />
+          <Route path="/recap" element={<Recap />} />
+          <Route path="/import" element={<ImportList />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/translate" element={<TranslateTeam />} />
@@ -402,6 +406,8 @@ function App() {
       });
       setTimeout(() => { runFranchiseBackfill().catch(() => {}); }, 6000);
       checkNewsForLibrary();
+      // After the account's marks have arrived.
+      setTimeout(() => { keepRecap().catch(() => {}); }, 20000);
     };
     const idle = window.requestIdleCallback || ((cb) => setTimeout(cb, 2000));
     const id = idle(run, { timeout: 4000 });

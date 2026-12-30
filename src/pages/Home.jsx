@@ -5,6 +5,8 @@ import { Play } from 'lucide-react';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
 import { getBestImage } from '@/lib/imageUtils';
 import { featuredItems } from '@/lib/featured';
+import RecapTeaser from '@/components/home/RecapTeaser';
+import { releaseLabel } from '@/components/media/Volume';
 import FeaturedShelf from '@/components/home/FeaturedShelf';
 import DiscoverSection from '@/components/discover/DiscoverSection';
 import HomeRow from '@/components/HomeRow';
@@ -19,7 +21,7 @@ const forShelf = (items) => featuredItems(filterItems(items), hasCover);
 
 // ─── Home page ───────────────────────────────────────────────────────────────
 export default function Home() {
-  const { t, dir } = useLang();
+  const { t, lang, dir } = useLang();
   useScrollRestoration('home');
   const [heroItems, setHeroItems] = useState([]);
   const [newEps, setNewEps] = useState([]);
@@ -57,7 +59,7 @@ export default function Home() {
   // inside the manga side of the app (work page + manga page), so the home feed
   // stays anime-first and does not duplicate it.
 
-  const epBadge = (it) => { const n = it.nextEpisode || it.episodes; return n ? <><Play size={9} className="text-primary" fill="currentColor" /><span className="text-[10px] font-bold text-white">EP {n}</span></> : null; };
+  const epBadge = (it) => { const n = it.nextEpisode || it.episodes; return n ? <><Play size={9} className="text-primary" fill="currentColor" /><span className="text-[10px] font-bold text-white">{releaseLabel(n, 'episode', lang)}</span></> : null; };
   const epBadgeKey = (it) => `ep_${it.mal_id}_${it.nextEpisode || it.episodes || 0}`;
 
   return (
@@ -65,6 +67,7 @@ export default function Home() {
       <FeaturedShelf items={heroItems} />
 
       <div className="page-x relative z-10 pt-4">
+        <RecapTeaser seasonal />
         <NewForYou />
         <ContinueRow />
         <div className="mt-1">
