@@ -1,3 +1,4 @@
+import { genreNameIn } from '@/lib/genres';
 import TopShade from '@/components/work/TopShade';
 import { useState, useEffect, useCallback, useMemo, useRef, Suspense, lazy } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
@@ -684,7 +685,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                   <motion.span layoutId="external-work-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     className="absolute inset-0 rounded-xl bg-gradient-to-l from-primary to-primary/80 shadow-[0_6px_16px_-6px_rgb(var(--neon-rgb)/0.7)]" />
                 )}
-                <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
+                <Icon size={12} className="relative max-[400px]:hidden" /> <span className="relative">{tab.label}</span>
               </button>
             );
           })}
@@ -713,7 +714,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                   {bundle.genres.map((g, i) => (
                     <button key={g} onClick={() => navigate(`/discover?type=${section}&q=${encodeURIComponent(g)}`)}
                       className={`flex items-center gap-1 text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
-                      <Tag size={9} /> {g}
+                      <Tag size={9} /> {genreNameIn(g, lang)}
                     </button>
                   ))}
                 </div>

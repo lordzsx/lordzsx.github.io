@@ -4,6 +4,8 @@ import { useState, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
 import { useNavigate } from 'react-router-dom';
 import { getSection, getFavorites, toggleFavorite, useLibraryVersion } from '../lib/storage';
+import PageHead from '../components/PageHead';
+import { ListEmpty } from '../components/media/ListStates';
 import SelectableItemCard from '../components/SelectableItemCard';
 import FranchiseFolder from '../components/FranchiseFolder';
 import { presentGenreIds } from '../lib/genres';
@@ -87,6 +89,7 @@ export default function Manga() {
 
   return (
     <div className="p-4 pb-32 lg:pb-10" dir={dir}>
+      <PageHead title={t('library.tab.manga')} />
       {/* Header */}
       <div className="flex items-center gap-2 mb-4">
         <div className="flex-1 flex items-center gap-2 bg-muted/20 border border-border/30 rounded-xl px-3 h-10">
@@ -112,7 +115,7 @@ export default function Manga() {
           <button
             key={tab}
             onClick={() => setActiveTab(tab)}
-            className="flex-shrink-0 px-3 py-1.5 rounded-xl text-xs font-bold border transition-all"
+            className="flex-shrink-0 min-h-[40px] px-3.5 rounded-xl text-xs font-bold border transition-all"
             style={activeTab === tab ? {
               background: `${STATUS_COLORS[tab] || '#DC143C'}22`,
               borderColor: `${STATUS_COLORS[tab] || '#DC143C'}60`,
@@ -130,9 +133,9 @@ export default function Manga() {
 
       {/* Grid */}
       {filtered.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-24 text-center">
-          <p className="text-muted-foreground text-sm">{t('manga.noTitles')}</p>
-        </div>
+        search.trim() || narrows(filters) || activeTab !== 'الكل'
+          ? <ListEmpty message={t('manga.noTitles')} />
+          : <ListEmpty message={t('library.emptyHint')} actionLabel={t('library.exploreWorks')} onAction={() => navigate('/discover?type=manga')} />
       ) : (
         /* One flat grid: a franchise folder is one cell, exactly like a single work */
         <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">

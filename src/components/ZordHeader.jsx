@@ -136,8 +136,7 @@ export default function ZordHeader() {
           >
             <BrandLogo size={34} />
             <span className="zord-wordmark hidden sm:flex flex-col leading-none">
-              <span className="text-[13px] font-black tracking-[0.18em] text-white">MY ZORD</span>
-              <span className="mt-1 text-[8px] font-bold tracking-[0.22em] text-white/35">ANIME · MANGA</span>
+              <span className="text-[8px] font-bold tracking-[0.22em] text-white/35">ANIME · MANGA</span>
             </span>
           </Link>
 

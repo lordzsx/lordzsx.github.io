@@ -1,3 +1,4 @@
+import { genreNameIn } from '@/lib/genres';
 import { scopedMigrate } from '@/lib/accountScope';
 import TopShade from '@/components/work/TopShade';
 import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
@@ -1614,7 +1615,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   <motion.span layoutId="animedetail-tab-pill" transition={{ type: 'spring', stiffness: 420, damping: 32 }}
                     className="absolute inset-0 rounded-xl bg-gradient-to-l from-primary to-primary/80 shadow-[0_6px_16px_-6px_rgb(var(--neon-rgb)/0.7)]" />
                 )}
-                <Icon size={12} className="relative" /> <span className="relative">{tab.label}</span>
+                <Icon size={12} className="relative max-[400px]:hidden" /> <span className="relative">{tab.label}</span>
               </button>
             );
           })}
@@ -1675,7 +1676,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                     <button key={`${g.mal_id}-${g.name}`} disabled={!g.mal_id}
                       onClick={() => g.mal_id && navigate(`/discover?type=${isAnime ? 'anime' : 'manga'}&genreId=${g.mal_id}`)}
                       className={`flex items-center gap-1 text-[10px] px-2.5 py-1 rounded-full border font-bold transition-opacity hover:opacity-70 whitespace-nowrap ${GENRE_COLORS[i % GENRE_COLORS.length]}`}>
-                      <Tag size={9} /> {g.name}
+                      <Tag size={9} /> {genreNameIn(g.name, lang)}
                     </button>
                   ))}
                 </div>

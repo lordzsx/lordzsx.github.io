@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Check, Clapperboard, Info, Pause, Play, Plus, Star } from 'lucide-react';
+import Cover from '@/components/media/Cover';
 import TrailerModal from '@/components/TrailerModal';
 import { useLang } from '@/lib/i18n';
 import { getBestImage } from '@/lib/imageUtils';
@@ -137,7 +138,7 @@ export default function FeaturedShelf({ items }) {
       onBlur={() => setHeld(false)}
     >
       <div className="fs-back" aria-hidden="true">
-        <img key={backdrop} src={backdrop} alt="" decoding="async" data-banner={it.banner_image ? '' : undefined} />
+        <img key={backdrop} src={backdrop} alt="" decoding="async" onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }} data-banner={it.banner_image ? '' : undefined} />
       </div>
 
       <div className="fs-in">
@@ -162,7 +163,7 @@ export default function FeaturedShelf({ items }) {
                 onPointerDown={() => { if (active) prefetchDetail('anime', book.mal_id, book); }}
                 onClick={() => (active ? open() : setIdx(i))}
               >
-                <img ref={active ? artRef : undefined} src={getBestImage(book.images)} alt="" decoding="async" draggable={false} />
+                <Cover ref={active ? artRef : undefined} src={getBestImage(book.images)} title={name} draggable={false} />
                 <span className="fs-spine" aria-hidden="true"><span dir="auto">{name}</span></span>
                 {active ? (
                   <span className="fs-band">

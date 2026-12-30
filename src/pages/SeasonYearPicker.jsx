@@ -10,7 +10,7 @@ const currentYear = new Date().getFullYear();
 const YEARS = Array.from({ length: (currentYear + 2) - 1980 + 1 }, (_, i) => (currentYear + 2) - i);
 
 export default function SeasonYearPicker() {
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const navigate = useNavigate();
   const [selected, setSelected] = useState(seasonsState.archiveYear);
 
@@ -30,10 +30,10 @@ export default function SeasonYearPicker() {
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
       {/* Standard back button — returns to "other seasons", keeps previous year if nothing picked */}
       <div className="px-4 pb-2 flex items-center" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
-        <button onClick={goBack} className="p-2 -mr-2">
+        <button onClick={goBack} aria-label={lang === 'en' ? 'Back' : 'رجوع'} className="p-2 -mr-2">
           <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
         </button>
-        <h2 className="text-base font-bold text-foreground mr-2">{t('seasonYearPicker.chooseYear')}</h2>
+        <h1 className="text-base font-bold text-foreground mr-2">{t('seasonYearPicker.chooseYear')}</h1>
       </div>
 
       <div className="px-4 pb-4">

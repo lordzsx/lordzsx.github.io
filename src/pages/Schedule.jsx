@@ -1,3 +1,4 @@
+import Cover from '@/components/media/Cover';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -262,7 +263,7 @@ export default function Schedule() {
               key={day.key}
               whileTap={{ scale: 0.95 }}
               onClick={() => setActiveDay(day.key)}
-              className={`relative flex flex-col items-center gap-0.5 rounded-xl border px-1 py-2 text-center transition-colors ${
+              className={`relative flex flex-col items-center gap-0.5 min-w-0 rounded-xl border px-1 py-2 max-[350px]:px-0 text-center transition-colors ${
                 isActive ? 'border-transparent text-primary-foreground' : isDayToday ? 'border-primary/30 bg-primary/[0.06] text-primary' : 'border-white/[0.06] bg-white/[0.025] text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -274,7 +275,7 @@ export default function Schedule() {
                   style={{ boxShadow: '0 6px 20px hsl(var(--primary) / 0.45)' }}
                 />
               )}
-              <span className="relative z-10 text-[11.5px] font-black">{t(day.shortKey)}</span>
+              <span className="relative z-10 text-[11.5px] font-black max-[350px]:text-[10px] max-[350px]:tracking-tighter">{t(day.shortKey)}</span>
               <span className="relative z-10 text-[9px] font-bold opacity-65" dir="ltr">{dateShort(weekDates[i], isEn)}</span>
               {isDayToday && <span className="relative z-10 mt-0.5 h-1 w-1 rounded-full bg-current" />}
             </motion.button>
@@ -298,7 +299,7 @@ export default function Schedule() {
             className="sched-next"
           >
             <span className="sched-next-thumb">
-              <img src={getBestImage(nextUp.anime.images)} alt="" loading="lazy" />
+              <Cover src={getBestImage(nextUp.anime.images)} title={getDisplayTitle(nextUp.anime)} loading="lazy" />
             </span>
             <span className="min-w-0 flex-1 text-start">
               <span className="sched-next-kicker">{isEn ? 'Next up' : 'التالي'}</span>
@@ -348,7 +349,7 @@ export default function Schedule() {
               data-state={state.kind}
             >
               <span className="sched-card-art">
-                <img src={getBestImage(anime.images)} alt="" loading="lazy" decoding="async" />
+                <Cover src={getBestImage(anime.images)} title={getDisplayTitle(anime)} loading="lazy" />
                 <span className="sched-card-time">{time || t('schedule.noTime')}</span>
                 {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
               </span>

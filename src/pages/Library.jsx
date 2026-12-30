@@ -440,6 +440,7 @@ export default function Library() {
       </motion.div>
 
       <div className="p-4">
+        <h1 className="sr-only">{t('profile.library')}</h1>
         {/* Result count */}
         <div className="flex items-center gap-2 mb-3">
           <span className="text-xs text-muted-foreground">
@@ -479,7 +480,7 @@ export default function Library() {
             ) : !search && (
               <button
                 onClick={() => navigate('/discover')}
-                className="px-4 py-2 rounded-xl text-[11px] font-black text-white active:scale-95 transition-transform"
+                className="px-4 py-2 rounded-xl text-[11px] font-black text-primary-foreground active:scale-95 transition-transform"
                 style={{ background: 'rgb(var(--neon-rgb))' }}
               >
                 {t('library.exploreWorks')}

@@ -1,12 +1,14 @@
 /* The featured shelf on Home. Sizes: --h book height, --w open cover, --s spine. */
 .fs {
-  --h: 268px; --w: calc(var(--h) * .7); --s: 25px; --g: 4px;
+  --h: 268px; --w: calc(var(--h) * .7); --g: 4px;
+  /* Seven books always fit: on a narrow phone the six closed ones get thinner. */
+  --s: min(25px, (100vw - 32px - var(--w) - 6 * var(--g)) / 6);
   position: relative;
   isolation: isolate;
   overflow: hidden;
   padding: 14px 16px 6px;
 }
-.fs-in { position: relative; max-width: 1640px; margin-inline: auto; display: grid; gap: 18px; }
+.fs-in { position: relative; max-width: 1640px; margin-inline: auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
 
 /* Key art behind the shelf, dissolving into whatever background is chosen. */
 .fs-back { position: absolute; inset: 0; z-index: -1; -webkit-mask-image: linear-gradient(#000 30%, transparent 92%); mask-image: linear-gradient(#000 30%, transparent 92%); }
@@ -91,12 +93,18 @@
 @media (hover: hover) { .fs-actions .fs-side:hover { border-color: rgb(var(--neon-rgb) / .6); } .fs-actions .fs-main:hover { filter: brightness(1.08); } }
 html.radius-sharp .fs-actions button { border-radius: 4px; }
 html.radius-round .fs-actions button { border-radius: 24px; }
+.fs-actions svg { flex-shrink: 0; }
 /* Phones and tablets: the shelf stops on touch, so its control only takes room;
    tapping the cover or the title opens the work, so does the details button. */
-@media (max-width: 639px) { .fs-actions .fs-stop { display: none; } }
+@media (max-width: 639px) {
+  .fs-actions .fs-stop { display: none; }
+  /* The two actions and the trailer share one line even at 320px. */
+  .fs-actions .fs-main, .fs-actions .fs-side:not(.fs-icon) { flex: 1 1 88px; min-width: 0; gap: 6px; padding-inline: 8px; font-size: 13px; }
+  .fs-actions .fs-main { flex-grow: 1.4; }
+}
 @media (max-width: 1023px) { .fs-actions .fs-more { display: none; } }
 
-@media (max-width: 359px) { .fs { --h: 224px; --s: 21px; } }
+@media (max-width: 359px) { .fs { --h: 224px; } }
 @media (min-width: 640px) {
   .fs { --h: 330px; --s: 38px; --g: 5px; padding: 20px 24px 10px; }
   .fs-title { font-size: 38px; } .fs-title--mid { font-size: 31px; } .fs-title--long { font-size: 24px; }

@@ -102,6 +102,9 @@ for (const [name, id] of [['Shonen', 27], ['Shojo', 25], ['Science Fiction', 24]
   if (id && !BY_NAME.has(nameKey(name))) BY_NAME.set(nameKey(name), id);
 }
 
+/** A genre as a catalogue names it, in the reader's language. An unknown name stays as it came. */
+export const genreNameIn = (name, lang = 'ar') => genreLabel(BY_ID.get(BY_NAME.get(nameKey(name))), lang) || name || '';
+
 /** Tags AniList members only half agree on say nothing about the work. */
 export const MIN_TAG_RANK = 40;
 

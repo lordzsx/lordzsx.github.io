@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Clock, Play, Tv, BookOpen, Trash2 } from 'lucide-react';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
+import PageHead from '@/components/PageHead';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor } from '@/lib/workId';
 import { scopedMigrate } from '@/lib/accountScope';
@@ -31,7 +32,7 @@ export function addToActivityLog(item) {
 
 export default function ActivityLog() {
   const navigate = useNavigate();
-  const { t, dir } = useLang();
+  const { t, dir, lang } = useLang();
   const [tab, setTab] = useState('anime');
   const [log, setLog] = useState(() => getLog());
 
@@ -63,15 +64,7 @@ export default function ActivityLog() {
   return (
     <div className="p-4 lg:p-6 pb-28 lg:pb-10" dir={dir}>
       {/* Header */}
-      <div className="flex items-center justify-between mb-1">
-        <div>
-          <h2 className="text-lg font-black text-foreground">{t('activity.title')}</h2>
-          <p className="text-xs text-muted-foreground mt-0.5">{t('activity.countOf', { n: log.length })}</p>
-        </div>
-        <div className="text-right">
-          <span className="text-xs font-bold text-primary">{log.length}/30</span>
-        </div>
-      </div>
+      <PageHead title={t('activity.title')} note={t('activity.countOf', { n: log.length })} />
 
       {/* Progress Bar */}
       <div className="mb-4 h-1.5 rounded-full bg-muted/30 overflow-hidden">
@@ -93,14 +86,14 @@ export default function ActivityLog() {
           <button
             key={tabInfo.key}
             onClick={() => setTab(tabInfo.key)}
-            className={`flex items-center gap-1.5 px-4 py-1.5 rounded-xl text-xs font-bold transition-all border ${
+            className={`flex items-center gap-1.5 min-h-[40px] px-4 rounded-xl text-xs font-bold transition-all border ${
               tab === tabInfo.key
                 ? 'bg-primary text-primary-foreground border-primary'
                 : 'bg-muted/20 text-muted-foreground border-border/30'
             }`}
           >
             {tabInfo.label}
-            <span className={`text-[10px] font-black ${tab === tabInfo.key ? 'text-white/80' : 'text-muted-foreground/60'}`}>{tabInfo.count}</span>
+            <span className={`text-[10px] font-black ${tab === tabInfo.key ? 'opacity-80' : 'text-muted-foreground/60'}`}>{tabInfo.count}</span>
           </button>
         ))}
         {displayed.length > 0 && (
@@ -170,9 +163,10 @@ export default function ActivityLog() {
                 </button>
                 <button
                   onClick={(e) => { e.stopPropagation(); deleteItem(item.id); }}
-                  className="flex items-center gap-1 text-[10px] text-muted-foreground/50 hover:text-destructive transition-colors"
+                  aria-label={`${lang === 'en' ? 'Remove' : 'حذف'}: ${item.title}`}
+                  className="grid h-9 w-9 place-items-center text-muted-foreground/60 hover:text-destructive transition-colors"
                 >
-                  <Trash2 size={11} />
+                  <Trash2 size={15} />
                 </button>
               </div>
             </motion.div>

@@ -12,7 +12,7 @@ import { seoFor } from '@/lib/seo';
 
 // Pages that start straight with content get their one h1 here, for screen
 // readers and search engines; every other page draws its own.
-const NO_HEADING = new Set(['/', '/anime', '/manga', '/seasons']);
+const NO_HEADING = new Set(['/', '/seasons']);
 
 export default function Layout() {
   const location = useLocation();

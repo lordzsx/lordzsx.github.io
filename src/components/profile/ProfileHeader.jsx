@@ -13,7 +13,7 @@ export default function ProfileHeader({
   user, rank, levelLabel, roleLabel, accountsCount, accounts, rankPct, totalXP,
   onOpenAccounts, onRename, onUploadPhoto, uploadingPhoto,
 }) {
-  const { t } = useLang();
+  const { t, lang } = useLang();
   const [editing, setEditing] = useState(false);
   const [name, setName] = useState(user?.full_name || '');
   const [saving, setSaving] = useState(false);
@@ -55,12 +55,13 @@ export default function ProfileHeader({
             <button
               onClick={() => fileRef.current?.click()}
               disabled={uploadingPhoto}
+              aria-label={lang === 'en' ? 'Change photo' : 'تغيير الصورة'}
               className="absolute -bottom-1 -left-1 w-8 h-8 rounded-full flex items-center justify-center active:scale-95 transition-transform"
               style={{ background: 'rgb(var(--neon-rgb))', boxShadow: '0 0 12px rgb(var(--neon-rgb) / 0.5)' }}
             >
               {uploadingPhoto
                 ? <span className="w-3 h-3 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                : <Camera size={14} className="text-white" />}
+                : <Camera size={14} className="text-primary-foreground" />}
             </button>
             <input
               ref={fileRef}
@@ -82,20 +83,20 @@ export default function ProfileHeader({
                   onKeyDown={e => e.key === 'Enter' && saveName()}
                   className="flex-1 min-w-0 bg-white/5 border border-border/40 rounded-xl px-2.5 py-1.5 text-sm font-bold text-white outline-none"
                 />
-                <button onClick={saveName} disabled={saving} className="p-1.5 text-neon">
+                <button onClick={saveName} disabled={saving} aria-label={lang === 'en' ? 'Save' : 'حفظ'} className="p-1.5 text-neon">
                   {saving
                     ? <span className="block w-3 h-3 border-2 border-neon border-t-transparent rounded-full animate-spin" />
                     : <Check size={15} />}
                 </button>
-                <button onClick={() => { setEditing(false); setName(user?.full_name || ''); }} className="p-1.5 text-muted-foreground">
+                <button onClick={() => { setEditing(false); setName(user?.full_name || ''); }} aria-label={lang === 'en' ? 'Cancel' : 'إلغاء'} className="p-1.5 text-muted-foreground">
                   <X size={15} />
                 </button>
               </div>
             ) : (
               <div className="flex items-center gap-1.5">
-                <h2 className="text-lg font-black text-white truncate">{user?.full_name || t('profile.defaultName')}</h2>
-                <button onClick={() => { setName(user?.full_name || ''); setEditing(true); }} className="text-white/35 active:scale-90 transition-transform">
-                  <Edit2 size={12} />
+                <h1 className="text-lg font-black text-white truncate">{user?.full_name || t('profile.defaultName')}</h1>
+                <button onClick={() => { setName(user?.full_name || ''); setEditing(true); }} aria-label={lang === 'en' ? 'Edit name' : 'تعديل الاسم'} className="-my-2 grid h-9 w-9 place-items-center text-white/55 active:scale-90 transition-transform">
+                  <Edit2 size={15} />
                 </button>
               </div>
             )}

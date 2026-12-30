@@ -30,7 +30,7 @@ export function GridSkeleton({ count = 12 }) {
   );
 }
 
-export function ListEmpty({ message, actionLabel, onAction, icon: Icon = Inbox }) {
+export function ListEmpty({ message, actionLabel = '', onAction = null, icon: Icon = Inbox }) {
   return (
     <div className="flex flex-col items-center justify-center py-8 gap-2 text-center rounded-xl border border-border/30 bg-white/[0.02]">
       <Icon size={20} className="text-muted-foreground/30" />

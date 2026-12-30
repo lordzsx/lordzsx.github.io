@@ -1,3 +1,4 @@
+import { genreNameIn } from '@/lib/genres';
 import TopShade from '@/components/work/TopShade';
 import { useEffect, useMemo, useState } from 'react';
 import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -393,7 +394,7 @@ export default function MovieDetail() {
             <div className="mt-4 flex flex-wrap gap-1.5 border-t border-white/5 pt-4">
               {(item.genres || []).map((genre) => (
                 <span key={genre.mal_id || genre.name} className="rounded-full border border-white/10 bg-white/[0.04] px-2.5 py-1 text-[10px] font-bold text-white/60">
-                  {genre.name}
+                  {genreNameIn(genre.name, lang)}
                 </span>
               ))}
             </div>
