@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
-import { readFile } from 'node:fs/promises';
+import { readdir, readFile } from 'node:fs/promises';
 import { articleKey } from './whatsappFormat.js';
 import { alertsFor, newsPayload } from '../../supabase/functions/news-push/payload.js';
 
@@ -64,4 +64,14 @@ test('quiet hours silence news but not chapters', async () => {
   await sw.push(news('a'));
   await sw.push({ title: 'One Piece', body: 'صدر الفصل 1', tag: 'manga_13_1', data: { path: '/' } });
   assert.deepEqual(sw.shown.map((n) => n.silent), [true, false]);
+});
+
+// Vite fills in the settings only where it reads the exact words import.meta.env.
+// Any other spelling is empty on the live site, which once switched off every push.
+test('settings are read in the one way the build understands', async () => {
+  const dir = new URL('../', import.meta.url);
+  const files = (await readdir(dir, { recursive: true })).filter((f) => /\.jsx?$/.test(f) && !f.endsWith('.test.js'));
+  const bad = [];
+  for (const f of files) if (/import\.meta\s*\)|import\.meta\?\./.test(await readFile(new URL(f, dir), 'utf8'))) bad.push(f);
+  assert.deepEqual(bad, []);
 });

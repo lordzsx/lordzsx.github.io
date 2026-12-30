@@ -53,6 +53,7 @@ export default function NotificationSettings() {
     try {
       await requestPushPermission();
       setPushPerm('granted');
+      saveNewsChoices(); // registers this device for instant alerts now, not at the next launch
     } catch {
       setPushPerm(getPushPermission());
     }

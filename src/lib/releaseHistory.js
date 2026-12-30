@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.87.1',
+    date: '2026-12-30',
+    summary: { ar: 'إصلاح الإشعارات الفورية للفصول والأخبار', en: 'Instant chapter and news alerts fixed' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['جهازك يُسجَّل للإشعارات الفورية فور السماح بها'], en: ['Your device is registered for instant alerts as soon as you allow them'] },
+    fixes: { ar: ['الإشعارات الفورية لم تكن تسجّل أي جهاز', 'الطريق البديل لبيانات الأعمال لم يكن يعمل عند تعطل المصدر'], en: ['Instant alerts were not registering any device', 'The backup route for title data did not work when the source was down'] },
+  },
+  {
     version: '2.87.0',
     date: '2026-12-30',
     summary: { ar: 'مشغل حلقات جديد بلونك', en: 'A new episode player in your colour' },

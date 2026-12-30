@@ -28,7 +28,8 @@ class Retryable extends Error {
 }
 
 const PROXY_URL = (() => {
-  const env = /** @type {any} */ (import.meta).env || {};
+  // @ts-ignore: Vite provides it, and only under this exact spelling.
+  const env = import.meta.env || {};
   return env.VITE_SUPABASE_URL ? `${env.VITE_SUPABASE_URL}/functions/v1/al-proxy` : '';
 })();
 
@@ -48,7 +49,8 @@ async function requestOnce(query, variables, viaProxy, outerSignal) {
   const target = viaProxy ? PROXY_URL : URL;
   const headers = { 'Content-Type': 'application/json', Accept: 'application/json' };
   if (viaProxy) {
-    const env = /** @type {any} */ (import.meta).env || {};
+    // @ts-ignore: Vite provides it, and only under this exact spelling.
+    const env = import.meta.env || {};
     if (env.VITE_SUPABASE_ANON_KEY) {
       headers.apikey = env.VITE_SUPABASE_ANON_KEY;
       headers.Authorization = `Bearer ${env.VITE_SUPABASE_ANON_KEY}`;

@@ -1,0 +1,1 @@
+import{n as e}from"./index.source-qeyl_rgY.js";function s(n){const o=new Map(e(n).map(r=>[String(r.malId||r.mal_id||""),r]));return e("favorites").filter(r=>r.type===n&&r.originalId).map(r=>{const a=String(r.originalId).replace(/^mal_/,""),t=o.get(a)||{};return{...t,...r,status:t.status,type:r.kind||t.type,workId:a,malId:a}})}export{s as f};

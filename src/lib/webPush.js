@@ -10,7 +10,8 @@
  * Deliberately silent when the server has no VAPID keys yet — the switch simply
  * says it is not ready instead of failing in the user's face.
  */
-const env = /** @type {any} */ (import.meta).env || {};
+// @ts-ignore: Vite provides it, and only under this exact spelling.
+const env = import.meta.env || {};
 const SB_URL = env.VITE_SUPABASE_URL;
 const SB_ANON = env.VITE_SUPABASE_ANON_KEY;
 const FN = SB_URL ? `${SB_URL}/functions/v1/push-check` : '';
@@ -102,8 +103,15 @@ async function registerDevice(lang) {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') throw new Error('denied');
   const reg = await navigator.serviceWorker.ready;
-  const sub = await reg.pushManager.getSubscription()
-    || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyToBytes(key) });
+  const serverKey = keyToBytes(key);
+  let sub = await reg.pushManager.getSubscription();
+  // One made with another key (older Firebase code did that) can never be reached by this server.
+  const madeWith = sub?.options?.applicationServerKey;
+  if (madeWith && String(new Uint8Array(madeWith)) !== String(serverKey)) {
+    await sub.unsubscribe();
+    sub = null;
+  }
+  sub ||= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: serverKey });
   const json = sub.toJSON();
   if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) throw new Error('no-keys');
   await callRpc('push_enable', {
