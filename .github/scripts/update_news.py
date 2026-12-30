@@ -878,7 +878,7 @@ def recheck_works(articles: list[dict[str, Any]], batches: int = 8) -> None:
 def page_image(url: str) -> str:
     """og:image of the article page (used when the feed gave no picture)."""
     try:
-        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=10)
         if r.ok:
             m = re.search(r'<meta[^>]+(?:property|name)=["\']og:image["\'][^>]+content=["\']([^"\']+)', r.text, re.I) or re.search(
                 r'<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:image["\']', r.text, re.I
@@ -888,6 +888,13 @@ def page_image(url: str) -> str:
     except Exception:  # noqa: BLE001
         pass
     return ""
+
+
+def in_parallel(work: Any, items: list[Any], seconds: int) -> None:
+    """Run work(item) for each item, eight at a time; items not started in time wait for the next run."""
+    end = time.monotonic() + seconds
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda item: work(item) if time.monotonic() < end else None, items))
 
 
 def is_cover(url: str) -> bool:
@@ -911,7 +918,7 @@ def picture_size(url: str) -> tuple[int, int] | None:
     try:
         from PIL import Image  # type: ignore
 
-        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=15)
+        r = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=10)
         if r.ok:
             with Image.open(io.BytesIO(r.content)) as image:
                 return image.size
@@ -934,10 +941,25 @@ def measure(article: dict[str, Any]) -> None:
 def measure_all(articles: list[dict[str, Any]], limit: int = 400) -> None:
     """Store the shape of every picture, so pages hold its place before it loads."""
     waiting = [a for a in articles if a.get("image_url") and not a.get("image_w")][:limit]
-    with ThreadPoolExecutor(max_workers=8) as pool:
-        list(pool.map(measure, waiting))
+    in_parallel(measure, waiting, 120)
     if waiting:
         log(f"[ok] measured {sum(1 for a in waiting if a.get('image_w'))} of {len(waiting)} picture(s)")
+
+
+def replace_borrowed_covers(articles: list[dict[str, Any]]) -> None:
+    """Give older articles their own photo in place of the cover of the work they are about."""
+    def replace(a: dict[str, Any]) -> None:
+        photo = page_image(a.get("source_url", ""))
+        if photo:
+            a["image_url"] = photo
+
+    waiting = [
+        a for a in articles
+        if a.get("source_name") != "AniList" and is_cover(a.get("image_url", "")) and not a.get("image_w")
+    ]
+    in_parallel(replace, waiting, 90)
+    if waiting:
+        log(f"[ok] own photo for {sum(1 for a in waiting if not is_cover(a['image_url']))} of {len(waiting)} article(s)")
 
 
 def enrich(articles: list[dict[str, Any]], budget: int = 60) -> list[dict[str, Any]]:
@@ -957,15 +979,10 @@ def enrich(articles: list[dict[str, Any]], budget: int = 60) -> list[dict[str, A
                 if not a.get("trailer") and str(trailer.get("site") or "").lower() == "youtube" and trailer.get("id"):
                     a["trailer"] = {"id": trailer["id"], "site": "youtube", "thumbnail": trailer.get("thumbnail", "")}
                 cover = w.get("cover") or ""
-        # The article's own photo says more than the cover of the work it is about.
-        borrowed = a.get("source_name") != "AniList" and is_cover(a.get("image_url", ""))
-        if budget > 0 and (not a.get("image_url") or (borrowed and not a.get("image_w"))):
+        if not a.get("image_url") and budget > 0:
             budget -= 1
-            photo = page_image(a.get("source_url", ""))
-            if photo:
-                a["image_url"] = photo
-                a.pop("image_w", None)
-                a.pop("image_h", None)
+            a["image_url"] = page_image(a.get("source_url", ""))
+        # Last choice: the cover of the work. The article's own photo says more.
         a["image_url"] = a.get("image_url") or cover
         if a.get("image_url"):
             out.append(a)
@@ -1087,7 +1104,8 @@ def main() -> int:
     if not args.dry_run:
         existing_articles = [dict(a) for a in existing_articles]
         recheck_works(existing_articles)
-        existing_articles = enrich(existing_articles, budget=120)
+        replace_borrowed_covers(existing_articles)
+        existing_articles = enrich(existing_articles, budget=25)
         measure_all(existing_articles)
 
     raw_items: list[dict[str, str]] = []

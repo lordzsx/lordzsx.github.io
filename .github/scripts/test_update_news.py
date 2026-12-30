@@ -145,12 +145,18 @@ class UpdateNewsTests(unittest.TestCase):
 
     def test_the_article_photo_wins_over_a_borrowed_cover(self):
         cover = "https://s4.anilist.co/file/anilistcdn/media/anime/cover/large/b1.jpg"
-        with patch.object(update_news, "page_image", return_value="https://a.test/photo.jpg"):
-            photo = update_news.enrich([{"source_name": "Anime Corner", "source_url": "u", "image_url": cover, "category": "أنمي"}])
-        with patch.object(update_news, "page_image", return_value=""):
-            kept = update_news.enrich([{"source_name": "Anime Corner", "source_url": "u", "image_url": cover, "category": "أنمي"}])
-        self.assertEqual(photo[0]["image_url"], "https://a.test/photo.jpg")
-        self.assertEqual(kept[0]["image_url"], cover)
+        for photo, expected in (("https://a.test/photo.jpg", "https://a.test/photo.jpg"), ("", cover)):
+            item = {"source_name": "Anime Corner", "source_url": "u", "image_url": cover}
+            with patch.object(update_news, "page_image", return_value=photo):
+                update_news.replace_borrowed_covers([item])
+            self.assertEqual(item["image_url"], expected)
+
+    def test_picture_work_stops_at_its_time_limit(self):
+        done = []
+        update_news.in_parallel(done.append, [1, 2, 3], -1)
+        self.assertEqual(done, [])
+        update_news.in_parallel(done.append, [1, 2, 3], 5)
+        self.assertEqual(sorted(done), [1, 2, 3])
 
     def test_whole_picture_replaces_a_cropped_one_only_when_it_loads(self):
         crop = "https://www.animenewsnetwork.com/thumbnails/crop600x315/cms/news.9/1/a.jpg"
