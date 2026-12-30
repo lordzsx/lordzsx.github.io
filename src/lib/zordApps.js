@@ -5,23 +5,6 @@
 // domains: the sheet offers them when the official host fails to load.
 export const ZORD_APPS = [
   {
-    id: 'zord-chat',
-    name: { ar: 'زورديا', en: 'Zordia' },
-    note: {
-      ar: 'النسخة الجديدة: محادثات بالصور والصوت، وبحث عن الأصدقاء، ورسائل تصل فوراً.',
-      en: 'The new build: chats with photos and voice notes, friend search, and messages that arrive instantly.',
-    },
-    version: '1.2.0',
-    size: 3630819,
-    updated: '2026-12-26',
-    android: '7.0+',
-    site: 'https://zord-chat.github.io/next/',
-    apk: 'https://zord-chat.github.io/zord-chat.apk',
-    apkMirror: 'https://rawcdn.githack.com/Zord-Chat/zord-chat.github.io/main/cdn/zord-chat.apk',
-    logo: 'https://zord-chat.github.io/icon-192.png',
-    logoMirror: 'https://rawcdn.githack.com/Zord-Chat/zord-chat.github.io/main/icon-192.png',
-  },
-  {
     id: 'zord-browser',
     name: { ar: 'Zord Web', en: 'Zord Web' },
     note: {

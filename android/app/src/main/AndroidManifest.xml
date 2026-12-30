@@ -35,7 +35,6 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- /zordchat is left out: Zord Chat is an app of its own -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -56,7 +55,6 @@
                 <data android:pathPrefix="/seasons" />
                 <data android:pathPrefix="/search" />
                 <data android:pathPrefix="/library" />
-                <data android:pathPrefix="/social" />
             </intent-filter>
         </activity>
 

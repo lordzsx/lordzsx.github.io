@@ -4,7 +4,7 @@
 
 @layer base {
   :root {
-    /* Tokens the social pages share with Zord Chat, which gives them its own values. */
+    /* Shared tokens. */
     --ink: 255 255 255;
     --danger: 255 140 155;
     --sheet: 18 17 19;

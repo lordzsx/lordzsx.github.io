@@ -32,7 +32,6 @@ for (const file of [
 }
 
 await writeFile(path.join(dist, '.nojekyll'), '')
-await cp(path.join(root, 'public', 'zordchat'), path.join(root, 'zordchat'), { recursive: true, force: true })
 
 await copyFile(path.join(dist, 'version.json'), path.join(root, 'version.json'))
 await writeFile(path.join(root, '.nojekyll'), '')

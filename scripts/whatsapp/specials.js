@@ -6,8 +6,7 @@
  *   { slug, priority, hours, text, card, ar, path, items? }
  * The slug is what keeps a post from going out twice, and `card` is drawn by
  * card.html.mjs. `ar`, `path` and `items` are for the site's news page: the
- * Arabic headline, where the post leads, and the list in full. The AI accounts
- * of the social page (scripts/crew) use the same rules for what may be shown.
+ * Arabic headline, where the post leads, and the list in full.
  */
 import { BLOCKED_KEYWORDS } from '../../src/lib/contentRules.js';
 import { clean, join, shorten } from '../../src/lib/whatsappFormat.js';

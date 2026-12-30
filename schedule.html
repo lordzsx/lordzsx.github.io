@@ -22,10 +22,6 @@
     <link rel="dns-prefetch" href="https://cdn.myanimelist.net" />
     <link rel="dns-prefetch" href="https://s4.anilist.co" />
     <script>
-      // Zord used to live in /zordchat/; its links still arrive here.
-      if (/^\/zordchat(\/|$)/.test(location.pathname)) location.replace('https://rawcdn.githack.com/Zord-Chat/zord-chat.github.io/main/cdn/' + location.pathname.slice(10) + location.search + location.hash);
-    </script>
-    <script>
       // Paint the chosen background before the app loads.
       try { if ((localStorage.getItem('zord_boot_bg') || 'amoled') === 'amoled') document.documentElement.classList.add('amoled'); } catch (e) {}
     </script>
@@ -41,7 +37,7 @@
     <meta property="og:description" content="جدول أسبوعي لمواعيد حلقات الأنمي بتوقيت السعودية، يوماً بيوم، على My Zord. Weekly anime airing schedule, day by day, in Saudi Arabia time." />
     <meta property="og:url" content="https://lordzsx.github.io/schedule" />
     <meta property="og:image" content="https://lordzsx.github.io/icon-512-v3.png" />
-    <script type="module" crossorigin src="/assets/index.source-CsohkoAn.js"></script>
+    <script type="module" crossorigin src="/assets/index.source-DkKSMLCH.js"></script>
     <link rel="stylesheet" crossorigin href="/assets/index-CXDOtlXF.css">
   </head>
   <body style="background:#000000;margin:0">
@@ -92,7 +88,7 @@
             <strong>My Zord</strong> أرشيف شخصي عربي للأنمي والمانجا والمانهوا والمانها. ينظّم مكتبتك وحالة كل عمل
             (أشاهد الآن، مكتمل، مشاهدة/قراءة لاحقة، معلّق، متروك)، ويحفظ تقدّم المشاهدة والقراءة والتقييمات والملاحظات
             والمفضلة. كما يمكّنك من اكتشاف آلاف الأعمال، ومتابعة جدول البث والمواسم، ومعرفة أحدث الحلقات والفصول،
-            وقراءة الأخبار المترجمة، والتواصل عبر مجتمع Zord. بيانات الأعمال تُجلب من خدمات خارجية (مثل AniList وJikan
+            وقراءة الأخبار المترجمة. بيانات الأعمال تُجلب من خدمات خارجية (مثل AniList وJikan
             وMangaDex)، والحقوق تبقى لأصحابها.
           </p>
 
@@ -128,11 +124,9 @@
               <li><strong>قراءة فصل</strong> <em>— قارئ مانجا متقدّم (يمين/يسار، صفحتان، وضع الويبتون، تكبير، سطوع، ترجمة فقاعات بالذكاء الاصطناعي، تمرير تلقائي).</em><a class="u" href="https://lordzsx.github.io/latest">https://lordzsx.github.io/read/&lt;id&gt;/&lt;chapter&gt;</a></li>
             </ul>
 
-            <h2>الأخبار والمجتمع</h2>
+            <h2>الأخبار</h2>
             <ul>
               <li><strong>الأخبار</strong> <em>— أخبار الأنمي والمانجا والأفلام والألعاب مترجمة وملخّصة بالعربية، وتُحدَّث كل ثلاث ساعات، مع رابط العمل والمصدر.</em><a class="u" href="https://lordzsx.github.io/news">https://lordzsx.github.io/news</a></li>
-              <li><strong>المجتمع (Zord)</strong> <em>— منشورات، ريلز، قصص، محادثات ومجموعات، ملاحظات صوتية، مكالمات، نقاشات، وملفات شخصية — عبر Zord.</em><a class="u" href="https://lordzsx.github.io/social">https://lordzsx.github.io/social</a></li>
-              <li><strong>Zord</strong> <em>— تطبيق المجتمع المستقل بنفس التجربة والتصميم.</em><a class="u" href="https://zord-chat.github.io/">https://zord-chat.github.io/</a></li>
             </ul>
 
             <h2>الحساب والإعدادات والأدوات</h2>
@@ -169,7 +163,6 @@
               <li><strong>عربي/إنجليزي وRTL</strong><br />واجهة بلغتين مع اتجاه صحيح للعربية، وتخصيص المظهر، ووضع اقتصادي للأجهزة الضعيفة.</li>
               <li><strong>يعمل كتطبيق</strong><br />PWA يعمل دون اتصال، وتطبيق أندرويد (APK)، وخطوات تثبيت لآيفون والكمبيوتر.</li>
               <li><strong>خصوصية وأمان</strong><br />حماية بـ PIN، فصل بيانات الحساب، تصفية المحتوى، تصدير/استيراد نسخة احتياطية، وحذف الحساب.</li>
-              <li><strong>مجتمع متكامل</strong><br />منشورات وريلز وقصص ومحادثات ومجموعات ومكالمات ونقاشات لكل عمل، مع إخفاء الحرق.</li>
             </ul>
 
             <h2>مصادر البيانات والخدمات</h2>

@@ -1,8 +1,8 @@
 # My Zord
 
-> My Zord (ماي زورد) هو موقع وتطبيق عربي لمتابعة الأنمي والمانجا والمانهوا والمانها: مكتبة شخصية، اكتشاف وبحث، جدول بث ومواسم، أحدث الحلقات والفصول، أخبار مترجمة، قارئ ومشغّل بترجمة ذكية، ومجتمع للتواصل — بواجهة عربية (RTL) وإنجليزية. الموقع: https://lordzsx.github.io/
+> My Zord (ماي زورد) هو موقع وتطبيق عربي لمتابعة الأنمي والمانجا والمانهوا والمانها: مكتبة شخصية، اكتشاف وبحث، جدول بث ومواسم، أحدث الحلقات والفصول، أخبار مترجمة، وقارئ ومشغّل بترجمة ذكية — بواجهة عربية (RTL) وإنجليزية. الموقع: https://lordzsx.github.io/
 
-My Zord is an Arabic-first web app (PWA + Android Trusted Web Activity) for tracking anime, manga, manhwa and manhua. It keeps a personal library, discovers titles, follows broadcast schedules and seasons, lists the latest episodes/chapters, reads Arabic news, plays and reads media with smart translation, and hosts a social network ("Zord"). The interface is Arabic (RTL) by default with an English translation. The app is a client-side React single-page app; most sections require a signed-in account.
+My Zord is an Arabic-first web app (PWA + Android Trusted Web Activity) for tracking anime, manga, manhwa and manhua. It keeps a personal library, discovers titles, follows broadcast schedules and seasons, lists the latest episodes/chapters, reads Arabic news, and plays and reads media with smart translation. The interface is Arabic (RTL) by default with an English translation. The app is a client-side React single-page app; most sections require a signed-in account.
 
 - الموقع الرسمي: https://lordzsx.github.io/
 - مستودع الشيفرة: https://github.com/lordzsx/lordzsx.github.io
@@ -19,7 +19,6 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 - متابعة جدول البث والمواسم وأحدث الإصدارات بسرعة.
 - أخبار الأنمي والمانجا والأفلام والألعاب مترجمة وملخّصة بالعربية.
 - مشاهدة وقراءة بواجهة أصلية (لا حقن HTML خارجي)، مع ترجمة ذكية للفصول والحلقات.
-- مجتمع Zord للتواصل (منشورات، ريلز، قصص، محادثات، مكالمات، نقاشات).
 - تخصيص كامل: عربي/إنجليزي، مظهر، وضع اقتصادي، حماية PIN، وتثبيت كتطبيق يعمل دون اتصال.
 
 ## البنية والتقنيات (Structure & tech)
@@ -66,7 +65,6 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 - المشاهدة `https://lordzsx.github.io/watch/{id}/{episode}` — مشغّل فيديو متقدّم.
 - القراءة `https://lordzsx.github.io/read/{id}/{chapter}` — قارئ مانجا متقدّم مع ترجمة.
 - [الأخبار](https://lordzsx.github.io/news) — أخبار الأنمي/المانجا/الأفلام/الألعاب مترجمة بالعربية، تُحدَّث كل 3 ساعات؛ ولكل خبر صفحة `https://lordzsx.github.io/news/{key}`.
-- [المجتمع (Zord)](https://lordzsx.github.io/social) — منشورات، ريلز، قصص، محادثات ومجموعات، ملاحظات صوتية، مكالمات، نقاشات، وملفات شخصية.
 - [فريق الترجمة](https://lordzsx.github.io/translate) — أداة ترجمة بالذكاء الاصطناعي للنصوص والصور والملفات.
 - [الملف الشخصي](https://lordzsx.github.io/profile) و[الإعدادات](https://lordzsx.github.io/settings) — بيانات الحساب والتخصيص.
 - [الإشعارات](https://lordzsx.github.io/notifications) — ضبط تنبيهات الحلقات/الفصول وأخبار الأعمال.
@@ -108,13 +106,6 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 - أخبار الأنمي والمانجا والأفلام والألعاب مترجمة وملخّصة بالعربية.
 - تُجمع من مصادر رسمية وموثوقة وتُحدَّث آلياً كل 3 ساعات عبر GitHub Action (`fetch-news.yml`).
 - كل خبر مرتبط بالعمل داخل التطبيق وبرابط المصدر الأصلي، مع تصنيفات وصور.
-
-### المجتمع (Zord / Zord)
-- منشورات وتغذية ومتابعة، وتبويب «الأكثر تفاعلاً»، ووسوم (Tags).
-- ريلز وقصص (Stories)، ومحادثات فردية وجماعية، وملاحظات صوتية، وتفاعل على الرسائل وتعديلها والسحب للرد.
-- مكالمات صوتية/مرئية تظهر كاتصال هاتف، مع مشاركة شاشة من الكمبيوتر ونافذة عائمة وتفاعلات.
-- نقاشات (Talks) لكل أنمي/مانجا/فيلم مع إخفاء الحرق، وملفات شخصية، وتنبيهات.
-- يعمل كقسم داخل My Zord وكتطبيق مستقل على https://zord-chat.github.io/.
 
 ### الإشعارات
 - إشعارات Web Push عبر Firebase: الحلقات والفصول الجديدة، وأخبار الأعمال في المكتبة أو المرتبطة بها.
@@ -161,7 +152,6 @@ My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم
 
 - [مستودع GitHub](https://github.com/lordzsx/lordzsx.github.io) — الشيفرة المصدرية.
 - [تطبيق أندرويد (APK)](https://lordzsx.github.io/my-zord.apk) — حزمة التثبيت (Trusted Web Activity).
-- [Zord](https://zord-chat.github.io/) — تطبيق المجتمع المستقل.
 - [Zord Web](https://zord-browser.github.io/app/) — متصفّح مستقل.
 - [ملف llms.txt](https://lordzsx.github.io/llms.txt) — هذا الملف.
 

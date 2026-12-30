@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '2.77.1',
+    date: '2026-12-30',
+    summary: { ar: 'أُزيل تطبيق Zordia وروابطه من My Zord', en: 'Zordia and its links are gone from My Zord' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['لا يظهر Zordia في نافذة تنزيل التطبيقات ولا في وصف الموقع، لأنه حُذف وسيُبنى من جديد لاحقاً'],
+      en: ['Zordia no longer shows in the app download window or the site description, because it was deleted and will be rebuilt later'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '2.77.0',
     date: '2026-12-30',
     summary: { ar: 'لا تداخل في المكتبة ومتابعة المشاهدة والقراءة', en: 'No more overlap in the library and continue lists' },

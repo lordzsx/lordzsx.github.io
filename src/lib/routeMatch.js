@@ -28,7 +28,6 @@ const MATCHERS = [
   [/^\/library$/, 'Library'],
   [/^\/notifications$/, 'NotificationSettings'],
   [/^\/translate$/, 'TranslateTeam'],
-  [/^\/social(\/.*)?$/, 'Social'],
   [/^\/admin$/, 'Admin'],
   [/^\/(about|contact|terms|privacy|help|sources)$/, 'About'],
 ];
