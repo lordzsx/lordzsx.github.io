@@ -11,12 +11,12 @@
  * gestures (double-tap seek, vertical swipe: left = brightness, right = volume).
  * Reaching 95 % marks the episode finished and silently drops its cached copy.
  */
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { loadHls } from '../lib/loadHls';
 import { appLang, useLang } from '../lib/i18n';
 import { base44 } from '@/api/base44Client';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
-import { Settings, Monitor, Play,
+import { Monitor, Play,
   Volume2, VolumeX,
   X, Sparkles, PictureInPicture2,
   SkipForward, FastForward, Sun, Subtitles,
@@ -36,10 +36,12 @@ import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import {
-  PLAYER_ACCENT, accentAlpha, PANEL_SPRING, CountdownRing, LevelMeter, PlayerBar, PlayerLoader, PlayerTopBar,
+  PLAYER_ACCENT, accentAlpha, CountdownRing, LevelMeter, PlayerBar, PlayerLoader, PlayerTopBar,
   SeekRipple, ShotFlash, ZordMark,
 } from './player/PlayerChrome';
-import { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
+import Sheet, { fromScreenEdge, useBox } from './player/Sheet';
+import Split, { SplitProvider, useSplit } from './player/Split';
+import { BESIDE_W } from '@/lib/splitView';
 import { reportError } from '../lib/errorMonitor';
 import { cachedEpisode, prefetchEpisode, finishItem, purgeWork } from '../lib/media/silentCache';
 import { getMarks, setMarks } from '../lib/readMarks';
@@ -50,7 +52,6 @@ import {
   SHORTCUT_ACTIONS, getShortcuts, subscribeShortcuts, getGesturePrefs,
   normalizeKey, openShortcutsHub,
 } from '../lib/playerShortcuts';
-import { useBackClose } from '@/hooks/useBackClose';
 
 // ── Constants ────────────────────────────────────────────────────────────────
 const SAVE_INTERVAL_MS = 10_000;
@@ -229,7 +230,11 @@ export default function VideoPlayer({
   const [autoplayMuted, setAutoplayMuted] = useState(false);
   const [resumePrompt, setResumePrompt] = useState(null);
   const [panel, setPanel]             = useState(() => (readPanelOpen() ? 'settings' : null));     // null | 'settings'
-  useBackClose(panel === 'episodes', () => setPanel(null));
+  const split = useSplit(!fullscreen);
+  // Settings left open last time come back only where they fit in the page.
+  useLayoutEffect(() => {
+    if (panel && split.stageRef.current?.clientWidth < BESIDE_W) setPanel(null);
+  }, []);
   const [settingsTab, setSettingsTab] = useState(() => {
     try { const saved = JSON.parse(localStorage.getItem(PANEL_KEY) || '{}'); return saved.tab || 'play'; } catch { return 'play'; }
   });
@@ -293,9 +298,7 @@ export default function VideoPlayer({
   const [autoNextCountdown, setAutoNextCountdown] = useState(null);
 
   const pictureBox = useBox(pictureRef);
-  const [coarse] = useState(isCoarse);
-  const touchLayout = fullscreen && (coarse || pictureBox.w < 640);
-  const immersive = fullscreen;   // theater widens the player in the page; only fullscreen overlays the controls
+  const immersive = fullscreen || split.expanded;   // theater widens the player in the page; only the whole screen overlays the controls
   const epCount  = Math.max(episodeList.length, totalEpisodes || 0);
 
   // One source of truth for "this episode has started": a play event writes
@@ -663,7 +666,7 @@ export default function VideoPlayer({
     else touchUi();
     return () => clearTimeout(hideUiTimer.current);
   }, [playing, touchUi]);
-  const hudVisible = showUi || !!panel || !!failure;
+  const hudVisible = showUi || !!failure;
 
   useLivePlayerPrefs({
     subSize: (value) => setSubSize(SUB_SIZE_ALIASES[value] || value),
@@ -1371,7 +1374,9 @@ export default function VideoPlayer({
     });
   };
 
-  const shellClass = fullscreen
+  const shellClass = split.expanded
+    ? 'fixed inset-0 z-[175] flex h-dvh w-screen flex-col'
+    : fullscreen
     ? 'h-dvh w-screen flex flex-col'
     : theater
       ? 'border-y border-white/10 lg:flex lg:h-full lg:flex-col'
@@ -1380,25 +1385,27 @@ export default function VideoPlayer({
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <MotionConfig reducedMotion="user">
-    <div ref={playerRef} className={`relative bg-black overflow-hidden select-none ${shellClass}`} dir="ltr"
+    <SplitProvider split={split}>
+    <div ref={playerRef} className={`${split.expanded ? '' : 'relative'} bg-black overflow-hidden select-none ${shellClass}`} dir="ltr"
       onContextMenu={openContextMenu}
-      style={theater && !fullscreen && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
+      style={theater && !immersive && theaterBox ? { width: theaterBox.width, maxWidth: 'none', marginLeft: -theaterBox.marginLeft, marginRight: -theaterBox.marginRight } : undefined}>
 
+      <Split split={split} pictureClass={immersive ? 'flex flex-col' : 'lg:flex lg:h-full lg:flex-col'}>
       {/* ── Top bar ── */}
-      <div className={`absolute inset-x-0 top-0 z-30 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] transition-[opacity,transform,margin] duration-300 ease-out motion-reduce:transition-none ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${hudVisible ? 'pointer-events-none opacity-100 [&_button]:pointer-events-auto' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
+      <div className={`absolute inset-x-0 top-0 z-30 pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] pt-[max(8px,env(safe-area-inset-top))] transition-[opacity,transform,margin] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'pointer-events-none opacity-100 [&_button]:pointer-events-auto' : 'pointer-events-none -translate-y-3 opacity-0'}`}>
         <PlayerTopBar title={animeTitle}
           subtitle={local ? t('videoPlayer.localFile') : [epTitle, t('videoPlayer.episodeNumber', { n: episode })].filter(Boolean).join(' - ')}
           labels={{ back: t('videoPlayer.back'), settings: t('videoPlayer.playerSettings') }}
-          onBack={onBack || fullscreen || theater ? () => {
-            // Back leaves the big picture first, then the player.
-            if (fullscreen) toggleFull(); else if (theater) setTheater(false); else onBack?.();
+          onBack={onBack || immersive || theater ? () => {
+            // Back closes the open panel, then leaves the big picture, then the player.
+            if (split.open && !split.beside) split.close(); else if (fullscreen) toggleFull(); else if (theater) setTheater(false); else onBack?.();
           } : null}
           settingsOpen={panel === 'settings'} onSettings={() => { setPanel(p => (p === 'settings' ? null : 'settings')); touchUi(); }} />
       </div>
 
       {/* ── Picture ── */}
       <div ref={pictureRef}
-        className={`relative bg-black transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'} lg:aspect-auto lg:flex-1 lg:min-h-0`}
+        className={`relative bg-black transition-[margin] duration-300 ${immersive ? 'flex-1' : theater ? 'w-full' : 'aspect-video mx-1.5 sm:mx-2 rounded-2xl overflow-hidden'} lg:aspect-auto lg:flex-1 lg:min-h-0`}
         style={theater && !immersive ? { height: 'min(78vh, 56.25vw)' } : undefined}
         onMouseMove={touchUi}
         onContextMenu={openContextMenu}>
@@ -1598,7 +1605,7 @@ export default function VideoPlayer({
       </div>
 
       {/* ── Bottom controls ── */}
-      <div className={`pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] transition-[margin] duration-300 ${panel === 'settings' ? 'lg:mr-[390px]' : ''} lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 pt-5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black pt-2'}`}
+      <div className={`pb-[max(8px,env(safe-area-inset-bottom))] pl-[max(8px,env(safe-area-inset-left))] pr-[max(8px,env(safe-area-inset-right))] transition-[margin] duration-300 lg:flex-shrink-0 ${immersive ? `absolute inset-x-0 bottom-0 z-30 pt-5 transition-[opacity,transform] duration-300 ease-out motion-reduce:transition-none ${hudVisible ? 'opacity-100' : 'pointer-events-none translate-y-4 opacity-0'}` : 'bg-black pt-2'}`}
         onClick={(e) => e.stopPropagation()}>
         <PlayerBar wide={pictureBox.w >= 640} playing={playing} now={currentTime} total={duration} buffered={bufferedPct} format={fmt}
           labels={{ play: t('videoPlayer.play'), pause: t('videoPlayer.pause'), prev: t('videoPlayer.previous'), next: t('videoPlayer.next'), progress: t('videoPlayer.progress'), shot: t('videoPlayer.screenshot'), episodes: t('videoPlayer.episodesList'), fullscreen: t('videoPlayer.fullscreen') }}
@@ -1712,25 +1719,8 @@ export default function VideoPlayer({
       </AnimatePresence>
 
       {/* ── Episodes panel ── */}
-      <AnimatePresence>
-        {panel === 'episodes' && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-            className="absolute inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm" dir={dir}>
-            <button type="button" aria-label={t('videoPlayer.close')} className="absolute inset-0" onClick={() => setPanel(null)} />
-            <motion.div initial={{ y: 16, scale: 0.98 }} animate={{ y: 0, scale: 1 }} exit={{ y: 12, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-              className="relative w-full max-w-3xl max-h-[80vh] overflow-hidden rounded-2xl border border-white/10 bg-black shadow-2xl">
-              <div className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-                <div className="min-w-0">
-                  <p className="text-sm font-black text-white">{t('videoPlayer.episodesList')}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-white/40" dir="auto">{animeTitle}</p>
-                </div>
-                <button type="button" onClick={() => setPanel(null)} aria-label={t('videoPlayer.close')}
-                  className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.05] text-white/60 hover:text-white">
-                  <X size={15} />
-                </button>
-              </div>
-              <div className="grid max-h-[calc(80vh-132px)] grid-cols-5 gap-1.5 overflow-y-auto p-3 sm:grid-cols-8 md:grid-cols-10">
+      <Sheet open={panel === 'episodes'} side={pictureBox.w >= 640} dir={dir} onClose={() => setPanel(null)} closeLabel={t('videoPlayer.close')} title={t('videoPlayer.episodesList')} hint={animeTitle}>
+              <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-6 gap-1.5 overflow-y-auto p-3">
                 {Array.from({ length: Math.max(1, epCount) }, (_, i) => i + 1).map((n) => {
                   const active = Number(n) === Number(episode);
                   const title = episodeList[n - 1]?.title || '';
@@ -1752,32 +1742,11 @@ export default function VideoPlayer({
                   ))}
                 </div>
               )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      </Sheet>
 
       {/* ── Settings panel ── */}
-      <AnimatePresence>
-        {panel === 'settings' && (
-          <motion.div initial={{ opacity: 0, x: 48 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: 48 }}
-            transition={PANEL_SPRING}
-            className={`${immersive ? 'absolute inset-y-0 right-0 z-[60] w-[min(390px,92vw)] overflow-y-auto rounded-none border-l border-white/10 shadow-2xl' : 'border-t border-white/10 lg:absolute lg:inset-y-0 lg:right-0 lg:z-[60] lg:w-[390px] lg:overflow-y-auto lg:rounded-none lg:border-l lg:border-t-0 lg:shadow-2xl'} bg-black px-4 py-4 sm:p-5`} dir={dir}
-            onClick={e => e.stopPropagation()}>
-            <div className="mb-4 flex items-center justify-between gap-3">
-              <div className="flex min-w-0 items-center gap-2.5">
-                <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.05] text-white/80">
-                  <Settings size={18} />
-                </span>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-black text-white">{t('videoPlayer.playerSettings')}</p>
-                  <p className="mt-0.5 truncate text-[10px] text-white/40">{t('videoPlayer.settingsHint')}</p>
-                </div>
-              </div>
-              <button onClick={() => setPanel(null)}
-                className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full border border-white/10 bg-white/[0.04] text-white/50 transition-colors hover:text-white"
-                aria-label={t('videoPlayer.close')}><X size={16} /></button>
-            </div>
+      <Sheet open={panel === 'settings'} side={pictureBox.w >= 640} dir={dir} onClose={() => setPanel(null)} closeLabel={t('videoPlayer.close')} title={t('videoPlayer.playerSettings')} hint={t('videoPlayer.settingsHint')}>
+          <div className="min-h-0 flex-1 overflow-y-auto p-4">
             <div className="flex gap-1 mb-4 bg-white/5 rounded-xl p-1">
               {[['play', t('videoPlayer.tabPlay'), FastForward], ['subs', t('videoPlayer.tabSubs'), Subtitles], ['audio', t('videoPlayer.tabAudio'), Volume2], ...(local ? [] : [['source', t('videoPlayer.tabSource'), FolderOpen]])].map(([k, l, I]) => (
                 <button key={k} onClick={() => setSettingsTab(k)}
@@ -1983,11 +1952,11 @@ export default function VideoPlayer({
                 <button onClick={saveEpisodeSources} className="w-full py-2 rounded-lg text-primary-foreground text-[11px] font-bold" style={{ background: ACCENT }}>{t('videoPlayer.saveAndPlay')}</button>
               </div>
             )}
-          </motion.div>
-        )}
-      </AnimatePresence>
-
+          </div>
+      </Sheet>
+      </Split>
     </div>
+    </SplitProvider>
     </MotionConfig>
   );
 }

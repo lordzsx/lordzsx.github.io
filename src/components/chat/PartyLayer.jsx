@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, Loader2, LogOut, Minus, MonitorPlay, Phone, Play, Plus, Send, Timer } from 'lucide-react';
+import { Check, Loader2, LogOut, Minus, MonitorPlay, Phone, Play, Plus, Send, Timer, Users } from 'lucide-react';
 import PlayerSheet from '@/components/player/Sheet';
 import { useMine } from '@/lib/chat/me';
 import { shrink, startCall, useCall } from '@/lib/chat/call';
@@ -84,6 +84,8 @@ export function PartyPanel({ onClose }) {
   const L = useText();
   const party = useParty();
   const [text, setText] = useState('');
+  // Beside the picture on a phone the panel is short: the talk comes first, the rest is one press away.
+  const [more, setMore] = useState(false);
   const [run, busy] = useTry();
   const chat = useChats()?.find((c) => c.id === party.chat);
   const [sent, setSent] = useState([]);
@@ -96,7 +98,8 @@ export function PartyPanel({ onClose }) {
   const state = (m) => (m.blind ? L('يشاهد من مشغل آخر، بلا مزامنة', 'In another player, not in step') : m.ready ? L('جاهز', 'Ready') : L('يحمل الحلقة', 'Loading the episode'));
   return (
     <div className="flex min-h-0 flex-1 flex-col font-cairo" onKeyDown={(e) => e.stopPropagation()}>
-      <ul className="max-h-[30%] shrink-0 overflow-y-auto border-b border-white/10 px-4 py-2">
+      <button type="button" aria-expanded={more} onClick={() => setMore((now) => !now)} className="hidden min-h-9 shrink-0 items-center justify-center gap-2 text-[12.5px] font-bold text-white/70 [@container_dock_(max-height:400px)]:flex [@container_dock_(max-height:200px)]:hidden"><Users size={15} />{more ? L('العودة إلى الكلام', 'Back to the talk') : L(`المشاهدون ${party.members.length}`, `Watching ${party.members.length}`)}</button>
+      <ul className={`max-h-[30%] shrink-0 overflow-y-auto border-b border-white/10 px-4 py-2 ${more ? '[@container_dock_(max-height:400px)]:max-h-none [@container_dock_(max-height:400px)]:flex-1' : '[@container_dock_(max-height:400px)]:hidden'}`}>
         {party.members.map((m) => (
           <li key={m.id} className="flex min-h-[46px] items-center gap-3">
             <Avatar person={face(m)} size={34} />
@@ -107,21 +110,21 @@ export function PartyPanel({ onClose }) {
         {party.blind && <li className="py-2 text-[13px] leading-relaxed text-white/70">{L('هذه الحلقة في مشغل موقع آخر لا نستطيع التحكم به. اختر سيرفرا آخر لتكونوا معا.', 'This episode is in another site’s player, which we cannot steer. Pick another server to be in step.')}</li>}
       </ul>
       {(party.members.some((m) => m.blind) || party.blind) && party.members.length > 1 && (
-        <div className="shrink-0 px-4 pt-3"><button type="button" disabled={typeof party.count === 'number'} onClick={() => { onClose(); countTogether(); }} className={`${small} w-full !bg-primary text-primary-foreground`}><Timer size={18} />{L('عد تنازلي لنبدأ معا', 'Count down and start together')}</button></div>
+        <div className={`shrink-0 px-4 pt-3 ${more ? '' : '[@container_dock_(max-height:400px)]:hidden'}`}><button type="button" disabled={typeof party.count === 'number'} onClick={() => { onClose(); countTogether(); }} className={`${small} w-full !bg-primary text-primary-foreground`}><Timer size={18} />{L('عد تنازلي لنبدأ معا', 'Count down and start together')}</button></div>
       )}
       {!party.blind && party.members.length > 1 && (
-        <div className="flex shrink-0 items-center gap-2 px-4 pt-3"><span className="min-w-0 flex-1 text-[13px] leading-snug text-white/75">{L('الصورة عندي متأخرة أو متقدمة عنهم؟', 'Is my picture behind or ahead of theirs?')}</span>
+        <div className={`flex shrink-0 items-center gap-2 px-4 pt-3 ${more ? '' : '[@container_dock_(max-height:400px)]:hidden'}`}><span className="min-w-0 flex-1 text-[13px] leading-snug text-white/75">{L('الصورة عندي متأخرة أو متقدمة عنهم؟', 'Is my picture behind or ahead of theirs?')}</span>
           <button type="button" onClick={() => shiftMine(-0.5)} aria-label={L('أخّر صورتي نصف ثانية', 'Move mine back half a second')} className={`${small} w-11 !px-0`}><Minus size={17} /></button>
           <bdi dir="ltr" aria-live="polite" className="w-12 text-center text-[13.5px] font-bold tabular-nums">{party.shift > 0 ? '+' : ''}{party.shift || 0}</bdi>
           <button type="button" onClick={() => shiftMine(0.5)} aria-label={L('قدّم صورتي نصف ثانية', 'Move mine ahead half a second')} className={`${small} w-11 !px-0`}><Plus size={17} /></button></div>
       )}
-      <Talk chat={party.chat} names={names} sent={sent} L={L} />
-      <div className="flex justify-between px-3 py-1">{PARTY_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => sendFly(e)} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[25px]">{e}</motion.button>)}</div>
-      <div className="flex items-center gap-2 px-4 py-2">
+      <div className={`flex min-h-0 flex-1 flex-col ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}><Talk chat={party.chat} names={names} sent={sent} L={L} /></div>
+      <div className={`flex shrink-0 justify-between px-3 py-1 [@container_dock_(max-height:240px)]:hidden ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}>{PARTY_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => sendFly(e)} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[25px]">{e}</motion.button>)}</div>
+      <div className={`flex shrink-0 items-center gap-2 px-4 py-2 ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}>
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={enterToSend(send)} dir="auto" maxLength={1000} placeholder={L('اكتب رسالة', 'Message')} aria-label={L('اكتب رسالة', 'Message')} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-[16px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-primary" />
         <button type="button" disabled={!text.trim() || busy} onClick={send} aria-label={L('إرسال', 'Send')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-45"><Send size={18} className="rtl:-scale-x-100" /></button>
       </div>
-      <div className="flex gap-2 px-4 pb-4 pt-1">
+      <div className={`flex shrink-0 gap-2 px-4 pb-4 pt-1 ${more ? '' : '[@container_dock_(max-height:400px)]:hidden'}`}>
         {chat?.friend && !chat.group && phase === 'idle' && <button type="button" disabled={busy} onClick={call} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 text-[13.5px] font-bold"><Phone size={17} />{L('مكالمة صوتية', 'Voice call')}</button>}
         <button type="button" onClick={() => { onClose(); leaveParty(); }} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 text-[13.5px] font-bold"><LogOut size={17} />{L('مغادرة', 'Leave')}</button>
       </div>

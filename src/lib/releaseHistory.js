@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.7.1',
+    date: '2026-12-31',
+    summary: { ar: 'تقسيم الشاشة في المشغل', en: 'Split screen in the player' },
+    features: {
+      ar: ['عند فتح الحلقات أو الشات أو الإعدادات تبقى صورة الحلقة كاملة، وتأخذ الصفحة المفتوحة بقية الشاشة: بجانبها بالعرض وتحتها بالطول'],
+      en: ['Open the episodes, the chat or the settings and the whole picture stays in view, with the open page beside it, or below it on an upright phone'],
+    },
+    improvements: {
+      ar: ['أزرار المشغل تعمل والصفحة مفتوحة، ولوحة المفاتيح لا تغطي الحلقة أثناء الكتابة'],
+      en: ['The player’s buttons work while a page is open, and the keyboard does not cover the episode while you type'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.7.0',
     date: '2026-12-31',
     summary: { ar: 'مكالمات أثبت ومشاهدة معا أفضل', en: 'Steadier calls and better watching together' },

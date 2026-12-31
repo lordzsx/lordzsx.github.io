@@ -1,13 +1,15 @@
 /**
  * The panel both the player and the reader open: a sheet that is pulled down to
  * close on a phone, and a side panel where the screen has room next to the
- * picture. It is portalled so a small embedded player never clips it.
+ * picture. It is portalled so a small embedded player never clips it. Inside a
+ * player it docks beside the picture (Split.jsx) and covers nothing.
  */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, PresenceContext, motion, useDragControls } from 'framer-motion';
 import { X } from 'lucide-react';
 import { PANEL_SPRING } from './PlayerChrome';
+import { SplitContext } from './splitContext';
 import { useBackClose } from '@/hooks/useBackClose';
 
 /** Size of an element, so controls follow the player's own box and not the window. */
@@ -43,14 +45,14 @@ export const isCoarse = () => typeof matchMedia === 'function' && matchMedia('(p
  */
 export const fromScreenEdge = (e) => e.pointerType !== 'mouse' && (e.clientY < 56 || e.clientY > window.innerHeight - 36);
 
-function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
-  const drag = useDragControls();
-  const ref = useRef(null);
+/** Focus, Escape and the back button of an open panel. `quiet`: it is part of the page, so it takes none of them. */
+function usePanelKeys(ref, onClose, quiet = false) {
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
-  useBackClose(true, onClose);
+  useBackClose(!quiet, onClose);
   useEffect(() => {
-    const before = document.activeElement;
+    if (quiet) return undefined;
+    const before = /** @type {HTMLElement | null} */ (document.activeElement);
     ref.current?.focus?.({ preventScroll: true });
     const onKey = (e) => {
       if (e.key !== 'Escape') return;
@@ -63,7 +65,49 @@ function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
       window.removeEventListener('keydown', onKey, true);
       before?.focus?.({ preventScroll: true });
     };
-  }, []);
+  }, [ref, quiet]);
+}
+
+function PanelHead({ title, hint, onClose, closeLabel }) {
+  return (
+    <div className="flex items-center gap-2">
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-base font-black">{title}</p>
+        {hint && <p className="mt-0.5 truncate text-[12px] text-white/60"><bdi>{hint}</bdi></p>}
+      </div>
+      <button type="button" onClick={onClose} aria-label={closeLabel}
+        className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+        <X size={18} />
+      </button>
+    </div>
+  );
+}
+
+/** The panel's half of the split view: nothing is dimmed and the picture stays usable. @param {any} props */
+function DockBody({ split, onClose, closeLabel, title, hint, dir, children }) {
+  const ref = useRef(null);
+  usePanelKeys(ref, onClose, split.beside);
+  return (
+    <motion.div ref={ref} role="dialog" aria-label={title} tabIndex={-1} dir={dir}
+      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.2 }}
+      onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}
+      className={`absolute inset-y-0 left-0 flex flex-col text-white outline-none ${split.row ? 'w-[var(--dock)] border-l border-white/10 pr-[env(safe-area-inset-right)]' : 'w-full border-t border-white/10'}`}>
+      <div className={`flex-shrink-0 border-b border-white/[0.08] px-4 pb-1.5 ${split.row ? 'pt-[max(6px,env(safe-area-inset-top))]' : 'pt-1.5'}`}>
+        <PanelHead title={title} hint={hint} onClose={onClose} closeLabel={closeLabel} />
+      </div>
+      {/* A named container, so that a panel can drop its extras where the dock is short: `@container dock (max-height: …)`. */}
+      <div className="mb-[env(safe-area-inset-bottom)] flex min-h-0 flex-1 flex-col overscroll-contain" style={{ container: 'dock / size' }}>
+        <PresenceContext.Provider value={null}>{children}</PresenceContext.Provider>
+      </div>
+    </motion.div>
+  );
+}
+
+/** @param {any} props */
+function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
+  const drag = useDragControls();
+  const ref = useRef(null);
+  usePanelKeys(ref, onClose);
   const hidden = side ? { x: '100%' } : { y: '100%' };
   return (
     <>
@@ -80,16 +124,7 @@ function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
         <div className={`flex-shrink-0 border-b border-white/[0.08] px-4 pb-2.5 ${side ? 'pt-[max(12px,env(safe-area-inset-top))]' : 'cursor-grab touch-none pt-2 active:cursor-grabbing'}`}
           onPointerDown={side ? undefined : (e) => { if (!e.target.closest('button')) drag.start(e); }}>
           {!side && <span className="mx-auto mb-2 block h-1 w-10 rounded-full bg-white/30" />}
-          <div className="flex items-center gap-2">
-            <div className="min-w-0 flex-1">
-              <p className="truncate text-base font-black">{title}</p>
-              {hint && <p className="mt-0.5 truncate text-[12px] text-white/60"><bdi>{hint}</bdi></p>}
-            </div>
-            <button type="button" onClick={onClose} aria-label={closeLabel}
-              className="grid h-11 w-11 flex-shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
-              <X size={18} />
-            </button>
-          </div>
+          <PanelHead title={title} hint={hint} onClose={onClose} closeLabel={closeLabel} />
         </div>
         <div className="flex min-h-0 flex-1 flex-col pb-[env(safe-area-inset-bottom)]">
           {/* Sliding tabs inside must not hold back the panel's own closing. */}
@@ -100,9 +135,15 @@ function SheetBody({ side, onClose, closeLabel, title, hint, dir, children }) {
   );
 }
 
+/** @param {any} props */
 export default function Sheet({ open, ...props }) {
+  const split = useContext(SplitContext);
+  const enter = split?.enter;
+  const closeRef = useRef(props.onClose);
+  closeRef.current = props.onClose;
+  useEffect(() => (open && enter ? enter(() => closeRef.current?.()) : undefined), [open, enter]);
   return createPortal(
-    <AnimatePresence>{open && <SheetBody key="sheet" {...props} />}</AnimatePresence>,
-    document.fullscreenElement || document.body,
+    <AnimatePresence>{open && (split?.el ? <DockBody key="dock" split={split} {...props} /> : <SheetBody key="sheet" {...props} />)}</AnimatePresence>,
+    split?.el || document.fullscreenElement || document.body,
   );
 }

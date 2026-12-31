@@ -5,7 +5,7 @@
  * The page is read through smartSource's reader relay; the app never injects
  * the remote HTML, only renders the extracted media URLs in its own UI.
  */
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
@@ -32,6 +32,8 @@ import {
   PlayerBar, PlayerLoader, PlayerTopBar, SeekRipple, ShotFlash, ZordMark,
 } from './player/PlayerChrome';
 import Sheet, { fromScreenEdge, isCoarse, useBox } from './player/Sheet';
+import Split, { SplitProvider, useSplit } from './player/Split';
+import { BESIDE_W } from '@/lib/splitView';
 import { parseAssSpatial, activeSpatialSigns } from '../lib/assSpatial';
 import { translateFrameLines, translateShortTexts, translateSubtitleTexts, clearShortTextCache } from '../lib/signTranslate';
 import { SUB_OUTLINE_SHADOW } from '../lib/subtitleOutline';
@@ -217,34 +219,10 @@ function readPlayerPanel() {
   try {
     const saved = JSON.parse(localStorage.getItem(PLAYER_PANEL_KEY) || '{}');
     return {
-      open: saved.open === true && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches,
+      open: saved.open === true && typeof window !== 'undefined' && window.matchMedia?.('(min-width: 640px)').matches && !isCoarse(),
       tab: ['play', 'subs', 'display', 'shortcuts'].includes(saved.tab) ? saved.tab : 'play',
     };
   } catch { return { open: false, tab: 'play' }; }
-}
-
-/** Next to the picture when the page has room, otherwise the shared sheet. */
-function PlayerPanel({ open, beside, wide, dir, onClose, closeLabel, title, hint, children }) {
-  if (!beside) return <Sheet open={open} side={wide} dir={dir} onClose={onClose} closeLabel={closeLabel} title={title} hint={hint}>{children}</Sheet>;
-  return (
-    <AnimatePresence>
-      {open && (
-        <motion.div initial={{ x: '100%' }} animate={{ x: 0 }} exit={{ x: '100%' }} transition={PANEL_SPRING} dir={dir}
-          className="absolute inset-y-0 -right-[390px] z-[60] flex w-[390px] flex-col border-s border-white/10 bg-[#121214] text-white"
-          onClick={(e) => e.stopPropagation()} onWheel={(e) => e.stopPropagation()}>
-          <div className="flex items-center gap-2 border-b border-white/[0.08] px-5 py-3">
-            <div className="min-w-0 flex-1">
-              <p className="text-base font-black">{title}</p>
-              {hint && <p className="mt-0.5 truncate text-[12px] text-white/60"><bdi>{hint}</bdi></p>}
-            </div>
-            <button type="button" onClick={onClose} aria-label={closeLabel}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-white/80 transition-colors hover:bg-white/10 active:scale-95"><X size={18} /></button>
-          </div>
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
 }
 
 function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress, onComplete, embedded = false, initialTime = 0, episodeLabel = '', onOpenSource = null, onRetry = null, servers = [], onPickServer = null, serverBusyKey = '', serverError = '', onServerFailed = null, workKey = '', malId = '', episodeNumber = null, onPrevEpisode = null, onNextEpisode = null, hasPrev = false, hasNext = false, episodeMeta = null, onSelectEpisode = null, officialLinks = [] }) {
@@ -380,7 +358,6 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   // screen gets the small layout, a phone turned sideways the wide one.
   const box = useBox(playerRef);
   const [coarse] = useState(isCoarse);
-  const panelBeside = useRef(false);
   const seekFxTimer = useRef(null);
   const gestureRef = useRef(null);
   const gestureHudTimer = useRef(null);
@@ -440,6 +417,12 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   useEffect(() => { setPref('autoskip', Boolean(autoSkip)); }, [autoSkip]);
   useEffect(() => { setPref('autoplay', Boolean(autoNext)); }, [autoNext]);
   useEffect(() => { setPref('theater', Boolean(theater)); }, [theater]);
+  const split = useSplit(embedded && !fullscreen && !theater);
+  const { stageRef } = split;
+  // Settings left open last time come back only where they fit in the page.
+  useLayoutEffect(() => {
+    if (initialPanel.open && embedded && !theater && stageRef.current?.clientWidth < BESIDE_W) setPanel(null);
+  }, []);
   useEffect(() => { setPref('signs', Boolean(signsEnabled)); }, [signsEnabled]);
   useEffect(() => { setPref('signPlacement', signPlacement === 'side' ? 'beside' : 'inplace'); }, [signPlacement]);
   useEffect(() => { setPref('subLang', subtitlePref); }, [subtitlePref]);
@@ -1009,16 +992,16 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   }, [bumpHud]);
 
   useEffect(() => {
-    if (!hud || loading || error || panel) return undefined;
+    if (!hud || loading || error) return undefined;
     // Nothing has played yet: the bar holds the only play button.
     if (paused && !ref.current?.currentTime) return undefined;
     const timer = setTimeout(() => setHud(false), paused ? 2000 : 2400);
     return () => clearTimeout(timer);
-  }, [hud, paused, loading, error, hudTick, panel]);
+  }, [hud, paused, loading, error, hudTick]);
 
   useEffect(() => {
     const onFsChange = () => {
-      setFullscreen(Boolean(document.fullscreenElement && playerRef.current?.contains(document.fullscreenElement)));
+      setFullscreen(Boolean(document.fullscreenElement && stageRef.current?.contains(document.fullscreenElement)));
     };
     document.addEventListener('fullscreenchange', onFsChange);
     return () => document.removeEventListener('fullscreenchange', onFsChange);
@@ -1325,7 +1308,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
 
 
   const toggleFullscreen = useCallback(async () => {
-    const stage = playerRef.current;
+    const stage = stageRef.current;
     const el = ref.current;
     try {
       if (document.fullscreenElement) {
@@ -1355,7 +1338,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   }, [bumpHud]);
 
   // Embedded in the page, a vertical swipe scrolls the page instead.
-  const freeGestures = !embedded || fullscreen || theater;
+  const freeGestures = !embedded || fullscreen || theater || split.expanded;
   const onSurfaceDown = (e) => {
     if (e.button != null && e.button !== 0 || locked) return;
     const rect = e.currentTarget.getBoundingClientRect();
@@ -1416,7 +1399,6 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     setGestureHud(null);
     if (!g || g.moved) return;
     if (Math.abs(e.clientX - g.x) > 20 || Math.abs(e.clientY - g.y) > 20) return;
-    if (panel === 'episodes') { setPanel(null); bumpHud(true); return; }
 
     if (g.mouse) {
       const ts = Date.now();
@@ -1539,8 +1521,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
 
   useBackClose(embedded && theater, () => setTheater(false));
 
-  // Back leaves the big picture first, then the episode.
+  // Back closes the open panel, then leaves the big picture, then the episode.
   const leave = () => {
+    if (split.open && !split.beside) { split.close(); return; }
     if (document.fullscreenElement) { toggleFullscreen(); return; }
     if (embedded && theater) { toggleTheater(); return; }
     onClose?.();
@@ -1548,7 +1531,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
 
   const canPip = typeof document !== 'undefined' && Boolean(document.pictureInPictureEnabled);
 
-  const chromeHidden = !loading && !error && !hud && !panel;
+  const chromeHidden = !loading && !error && !hud;
   const subtitleTrack = captionIdx >= 0 ? trackList[captionIdx] : null;
   const secondaryTrack = dualSubs
     ? trackList.find((track) => track !== subtitleTrack && ['ar', 'en'].includes(track.lang)) || null
@@ -1568,10 +1551,6 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     : subStyle === 'box' ? Math.max(subBg, 0.72)
       : subStyle === 'clean' ? Math.min(subBg, 0.35)
         : subStyle === 'outline' ? 0 : subBg;
-  // A wide embedded player opens its panel next to the picture; everywhere else
-  // the panel is a sheet or a side drawer over the screen.
-  const sideBySide = embedded && !fullscreen && !coarse && (panelBeside.current || box.w >= 900);
-  panelBeside.current = sideBySide && !!panel;
   const wide = box.w >= 640;
   const compact = box.h < 340 || box.w < 360;
   const subtitlePx = Math.round((SUB_SIZE_PX[subSize] || 23) * Math.max(0.72, Math.min(1.35, 0.5 + box.w / 1800)));
@@ -1603,11 +1582,12 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const episodeSubtitle = [official?.title, episodeName].filter(Boolean).join(' - ') || episodeLabel || '';
 
   return (
+    <SplitProvider split={split}>
     <StageShell title={workTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
-      theater={theater} locked={locked} overlay bare={!error}
+      theater={theater || split.expanded} locked={locked} overlay bare={!error}
       onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}>
       <MotionConfig reducedMotion="user">
-      <div className={`relative flex min-h-0 flex-1 items-center justify-center bg-black transition-[padding] duration-300 ${sideBySide && panel ? 'pr-[390px]' : ''}`}>
+      <Split split={split} pictureClass="flex items-center justify-center">
         {serverError && (
           <p className="absolute bottom-24 left-1/2 -translate-x-1/2 z-40 rounded-full bg-black/80 border border-amber-400/30 px-3 py-1.5 text-[10px] font-bold text-amber-200"
             dir="rtl">
@@ -1645,14 +1625,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
           </div>
         ) : (
           <>
-            {/* Embedded and windowed, the side panel sits in the padding beside this box, so the box must not clip it. */}
             <div
               ref={playerRef}
               data-sub-size={subSize}
               data-sub-style={subStyle}
               style={{ '--zord-sub-color': subColor, '--zord-sub-bg': subBg > 0 ? `rgba(0,0,0,${subBg})` : 'transparent' }}
               dir="ltr"
-              className={`relative flex h-full w-full items-center justify-center bg-black ${sideBySide ? 'overflow-visible' : 'overflow-hidden'}`}
+              className="relative flex h-full w-full items-center justify-center overflow-hidden bg-black"
               onPointerMove={() => bumpHud()}
               onWheel={onWheel}
             >
@@ -1832,7 +1811,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               </AnimatePresence>
               {!locked && !endCard && (skipTarget || hasPostCredits) && (
                 <div className="absolute right-[max(12px,env(safe-area-inset-right))] z-30 flex items-center gap-2 transition-[bottom] duration-300 sm:right-5"
-                  style={{ bottom: `calc(env(safe-area-inset-bottom) + ${chromeHidden ? 20 : wide ? 78 : 106}px)` }}>
+                  style={{ bottom: `calc(env(safe-area-inset-bottom) + ${chromeHidden ? 20 : wide ? 78 : compact ? 94 : 106}px)` }}>
                   {hasPostCredits && (
                     <button type="button" onClick={() => seekTo(postCreditsAt)}
                       className={`${compact ? 'h-9' : 'h-11'} rounded-xl bg-black/75 px-4 text-[13px] font-bold text-white transition-colors hover:bg-black`}>
@@ -1848,7 +1827,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                 </div>
               )}
 
-              <PlayerPanel open={panel === 'settings'} beside={sideBySide} wide={box.w >= 640} dir={dir} onClose={closePanel}
+              <Sheet open={panel === 'settings'} side={wide} dir={dir} onClose={closePanel}
                 closeLabel={t('videoPlayer.close')} title={t('videoPlayer.playerSettings')} hint={t('videoPlayer.settingsHint')}>
                 <div className="flex gap-1 overflow-x-auto border-b border-white/[0.07] px-3 py-3 sm:px-4">
                   {[
@@ -2123,8 +2102,8 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                     </div>
                   )}
                 </div>
-              </PlayerPanel>
-              <PlayerPanel open={panel === 'episodes'} beside={sideBySide} wide={box.w >= 640} dir={dir} onClose={closePanel}
+              </Sheet>
+              <Sheet open={panel === 'episodes'} side={wide} dir={dir} onClose={closePanel}
                 closeLabel={t('videoPlayer.close')} title={t('videoPlayer.episodesList')} hint={workTitle}>
                 <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3">
                   {episodeMeta?.malId ? (
@@ -2159,7 +2138,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                     </div>
                   )}
                 </div>
-              </PlayerPanel>
+              </Sheet>
 
               {endCard && (
                 <div className="absolute inset-0 z-[40] flex items-center justify-center bg-black/80 px-5 duration-300 animate-in fade-in motion-reduce:animate-none">
@@ -2209,10 +2188,11 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
             </div>
           </>
         )}
-      </div>
+      </Split>
       </MotionConfig>
       {partyLoaded && <Suspense fallback={null}><PartyInvite open={partyOpen} onClose={() => setPartyOpen(false)} side={wide} what={{ work: String(malId), ep: Number(episodeNumber) || 1, title: showTitle || workTitle, pos: ref.current?.currentTime || 0 }} /></Suspense>}
     </StageShell>
+    </SplitProvider>
   );
 }
 
@@ -2273,16 +2253,20 @@ function useSourceNavigationGuard() {
   }, []);
 }
 
-function SmartEmbed({ media, onClose, onBack, title, embedded = false }) {
+function SmartEmbed({ media, onClose, onBack, title, embedded = false, party = null }) {
   const { t } = useLang();
+  const split = useSplit(embedded);
   useSourceNavigationGuard();
   return (
-    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={null} embedded={embedded}
+    <SplitProvider split={split}>
+    <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={null} embedded={embedded} theater={split.expanded}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.embedSubtitle') })) onClose?.(); }}>
-      <div className="flex-1 bg-black min-h-0">
+      <Split split={split}>
         <PlayerFrame key={media.url} src={media.url} title={title} className="w-full h-full bg-black" />
-      </div>
+      </Split>
+      {party}
     </StageShell>
+    </SplitProvider>
   );
 }
 
@@ -2341,8 +2325,9 @@ function SmartExternal({ media, onClose, onBack, title, target, sourceName = '',
   );
 }
 
-function SmartFocus({ media, onClose, onBack, title, embedded = false }) {
+function SmartFocus({ media, onClose, onBack, title, embedded = false, party = null }) {
   const { t } = useLang();
+  const split = useSplit(embedded);
   useSourceNavigationGuard();
   const [offset, setOffset] = useState(() => Math.max(0, Number(media?.focusOffset) || 0));
   const move = (d) => setOffset((v) => {
@@ -2351,20 +2336,23 @@ function SmartFocus({ media, onClose, onBack, title, embedded = false }) {
     return next;
   });
   return (
-    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={null} embedded={embedded}
+    <SplitProvider split={split}>
+    <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={null} embedded={embedded} theater={split.expanded}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.focusSubtitle') })) onClose?.(); }}>
-      <div className="flex-1 relative min-h-0 overflow-hidden bg-black">
+      <Split split={split} pictureClass="overflow-hidden">
         <PlayerFrame key={media.url} src={media.url} title={title}
           className="absolute top-0 right-0 w-full border-0 bg-black"
           style={{ height: `calc(100dvh + ${offset}px)`, transform: `translateY(-${offset}px)` }} />
-      </div>
       <div className="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1 rounded-full bg-black/75 border border-white/15 px-2 py-1.5 backdrop-blur"
         dir="ltr">
         <button onClick={() => move(-50)} className="w-8 h-8 rounded-full bg-white/10 text-white text-xs font-black" aria-label={t('smartSource.up')}>↑</button>
         <button onClick={() => move(50)} className="w-8 h-8 rounded-full bg-white/10 text-white text-xs font-black" aria-label={t('smartSource.down')}>↓</button>
         <button onClick={() => move(-offset)} className="h-8 px-2 rounded-full bg-white/10 text-white/70 text-[10px] font-bold">{t('smartSource.resetAdjust')}</button>
       </div>
+      </Split>
+      {party}
     </StageShell>
+    </SplitProvider>
   );
 }
 
@@ -3029,10 +3017,10 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       );
     }
     if (shownMedia.kind === 'embed') {
-      return <><SmartEmbed media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
+      return <SmartEmbed media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} party={partyBar} />;
     }
     if (shownMedia.kind === 'focus') {
-      return <><SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
+      return <SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} party={partyBar} />;
     }
     if (shownMedia.kind === 'external') {
       return <><SmartExternal media={shownMedia} title={mediaTitle} target={target}

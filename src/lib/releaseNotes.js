@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.7.0';
+export const APP_VERSION = '3.7.1';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'مكالمات تعمل على أي شبكة، ومشاهدة معا بلا فرق',
-  en: 'Calls that work on any network, and watching together in step',
+  ar: 'الحلقة كاملة بجانب الحلقات والشات والإعدادات',
+  en: 'The whole episode beside the list, the chat and the settings',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */
