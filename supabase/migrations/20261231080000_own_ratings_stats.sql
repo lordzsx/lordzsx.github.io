@@ -20,4 +20,4 @@ as $function$
   from (select status, count(*) n from user_library where section=p_section and mal_id=p_mal_id group by status) s;
 $function$;
 
-create index if not exists user_preferences_rating_key on public.user_preferences (key) where key like 'rating:%';
+create index if not exists user_preferences_key on public.user_preferences (key);
