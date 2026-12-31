@@ -17,6 +17,9 @@
     <string name="setup_info">معلومات التطبيق</string>
     <string name="setup_ready">كل شيء جاهز</string>
     <string name="setup_back">العودة إلى My Zord</string>
+    <string name="calls_missed">المكالمات الفائتة</string>
+    <string name="calls_ongoing">المكالمة الجارية</string>
+    <string name="say">رسالة</string>
     <string name="you">أنت</string>
     <string name="answer">رد</string>
     <string name="decline">رفض</string>

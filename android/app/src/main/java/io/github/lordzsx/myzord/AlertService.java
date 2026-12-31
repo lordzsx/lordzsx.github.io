@@ -46,8 +46,17 @@ public class AlertService extends DelegationService {
     private static final String SCREEN = "calls_screen";
     private static final String MESSAGES = "messages";
     private static final String QUIET = "messages_quiet";
+    private static final String MISSED = "calls_missed";
+    private static final String TALK = "calls_ongoing";
+    /** The page repeats a running call's notification every 45 s; without that word it is over. */
+    private static final long TALK_MS = 150_000;
     private static final long[] BUZZ = {0, 500, 200, 500, 1200};
+    /** The member's own colour, which the site sends unseen at the end of the text: 12 digits of base 4. */
+    private static final String DIGITS = "\u200b\u200c\u200d\u2060";
+    private static final Pattern COLOUR = Pattern.compile("\u2063([" + DIGITS + "]{12})$");
     private static final Pattern CALL = Pattern.compile("call-([0-9a-fA-F-]{36})");
+    /** Which of the two, the open page or the server, told the last message. */
+    private static final String TOLD = "zord.told";
     private static String ringing;
     private static long since;
     private static String settled;
@@ -61,10 +70,17 @@ public class AlertService extends DelegationService {
             try { message(this, tag, id, web); return true; }
             catch (RuntimeException broken) { return super.onNotifyNotificationWithChannel(tag, id, web, channelName); }
         }
+        if (tag != null && tag.startsWith("talk-")) {
+            if (!onAreNotificationsEnabled(channelName)) return false;
+            try { talk(this, tag, id, web); return true; }
+            catch (RuntimeException broken) { return super.onNotifyNotificationWithChannel(tag, id, web, channelName); }
+        }
         Matcher m = CALL.matcher(tag == null ? "" : tag);
         if (!m.find()) return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
         if (!rings(web)) { // missed, or settled elsewhere
             stop(this, tag, id);
+            if (!onAreNotificationsEnabled(channelName)) return false;
+            try { missed(this, tag, id, web); return true; } catch (RuntimeException broken) { /* as the browser would show it */ }
             return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
         }
         if (!onAreNotificationsEnabled(channelName)) return false;
@@ -90,9 +106,7 @@ public class AlertService extends DelegationService {
     static void message(Context c, String tag, int id, Notification web) {
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        CharSequence title = web.extras.getCharSequence(Notification.EXTRA_TITLE);
-        CharSequence text = web.extras.getCharSequence(Notification.EXTRA_TEXT);
-        String name = title == null || title.length() == 0 ? c.getString(R.string.app_name) : title.toString();
+        String name = name(c, web), text = text(web);
         // The site marks a muted chat's message as silent: no sound and no buzz.
         boolean quiet = web.defaults == 0 && (web.vibrate == null || web.vibrate.length == 0);
         channels(c);
@@ -100,54 +114,126 @@ public class AlertService extends DelegationService {
         Person.Builder who = new Person.Builder().setName(name).setKey(tag);
         if (face != null) who.setIcon(IconCompat.createWithBitmap(face));
         NotificationCompat.MessagingStyle talk = null;
+        Notification before = null;
         for (StatusBarNotification old : manager.getActiveNotifications()) { // go on from what is still unread
-            if (tag.equals(old.getTag()) && old.getId() == id) talk = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(old.getNotification());
+            if (tag.equals(old.getTag()) && old.getId() == id) { before = old.getNotification(); talk = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(before); }
         }
         if (talk == null) talk = new NotificationCompat.MessagingStyle(new Person.Builder().setName(c.getString(R.string.you)).build());
         // The page and the server may both speak of one message.
         int told = talk.getMessages().size();
         NotificationCompat.MessagingStyle.Message last = told == 0 ? null : talk.getMessages().get(told - 1);
-        if (last != null && last.getText() != null && last.getText().toString().contentEquals(text == null ? "" : text) && System.currentTimeMillis() - last.getTimestamp() < 3000) return;
-        talk.addMessage(text == null ? "" : text, System.currentTimeMillis(), who.build());
-        manager.notify(tag, id, new NotificationCompat.Builder(c, quiet ? QUIET : MESSAGES)
+        String from = actions(web) > 0 ? "page" : "server"; // whose word this one would repeat
+        boolean repeated = last != null && last.getText() != null && last.getText().toString().equals(text)
+                && System.currentTimeMillis() - last.getTimestamp() < 15_000 && from.equals(before.extras.getString(TOLD));
+        // Only the server's word carries Reply and Mark as read; keep them whichever of the two came first.
+        Notification able = actions(web) > 0 ? web : before;
+        if (!repeated) talk.addMessage(text, System.currentTimeMillis(), who.build());
+        NotificationCompat.Builder n = new NotificationCompat.Builder(c, quiet ? QUIET : MESSAGES)
                 .setSmallIcon(R.drawable.ic_notification)
-                .setColor(c.getColor(R.color.zord))
+                .setColor(colour(c, web))
                 .setLargeIcon(face)
                 .setCategory(NotificationCompat.CATEGORY_MESSAGE)
+                .setOnlyAlertOnce(repeated)
                 .setPriority(quiet ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_HIGH)
                 .setDefaults(quiet ? 0 : NotificationCompat.DEFAULT_ALL)
                 .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                 .setAutoCancel(true)
                 .setContentIntent(web.contentIntent).setDeleteIntent(web.deleteIntent)
-                .setStyle(talk)
+                .setStyle(talk);
+        n.getExtras().putString(TOLD, repeated ? "both" : from.equals("page") ? "server" : "page");
+        for (int i = 0; i < actions(able); i++) {
+            NotificationCompat.Action a = NotificationCompat.getAction(able, i);
+            if (a == null) continue;
+            boolean reply = a.getRemoteInputs() != null && a.getRemoteInputs().length > 0;
+            n.addAction(new NotificationCompat.Action.Builder(a)
+                    .setSemanticAction(reply ? NotificationCompat.Action.SEMANTIC_ACTION_REPLY : NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
+                    .setShowsUserInterface(false).build());
+        }
+        manager.notify(tag, id, n.build());
+    }
+
+    /** A missed call, with the caller's picture and the site's two buttons: call back, message. */
+    static void missed(Context c, String tag, int id, Notification web) {
+        NotificationManager manager = c.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        channels(c);
+        boolean settledElsewhere = actions(web) == 0; // a word that leaves by itself
+        NotificationCompat.Builder n = plain(c, web, settledElsewhere ? TALK : MISSED)
+                .setCategory(NotificationCompat.CATEGORY_MISSED_CALL)
+                .setPriority(settledElsewhere ? NotificationCompat.PRIORITY_LOW : NotificationCompat.PRIORITY_HIGH)
+                .setAutoCancel(true).setDeleteIntent(web.deleteIntent);
+        if (!settledElsewhere) n.setDefaults(NotificationCompat.DEFAULT_ALL);
+        manager.notify(tag, id, n.build());
+    }
+
+    /** The call that is running now: its time, and a button to end it. */
+    static void talk(Context c, String tag, int id, Notification web) {
+        NotificationManager manager = c.getSystemService(NotificationManager.class);
+        if (manager == null) return;
+        channels(c);
+        manager.notify(tag, id, plain(c, web, TALK)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true).setOnlyAlertOnce(true).setTimeoutAfter(TALK_MS)
+                .setWhen(web.when > 0 ? web.when : System.currentTimeMillis()).setShowWhen(true).setUsesChronometer(true)
                 .build());
+    }
+
+    private static NotificationCompat.Builder plain(Context c, Notification web, String channel) {
+        NotificationCompat.Builder n = new NotificationCompat.Builder(c, channel)
+                .setSmallIcon(R.drawable.ic_notification)
+                .setContentTitle(name(c, web)).setContentText(text(web))
+                .setLargeIcon(round(picture(c, web.getLargeIcon())))
+                .setColor(colour(c, web))
+                .setContentIntent(web.contentIntent);
+        for (int i = 0; i < actions(web); i++) { NotificationCompat.Action a = NotificationCompat.getAction(web, i); if (a != null) n.addAction(a); }
+        return n;
+    }
+
+    private static int actions(Notification n) { return n == null || n.actions == null ? 0 : n.actions.length; }
+
+    private static String name(Context c, Notification web) {
+        CharSequence title = web.extras.getCharSequence(Notification.EXTRA_TITLE);
+        return title == null || title.length() == 0 ? c.getString(R.string.app_name) : title.toString();
+    }
+
+    private static String text(Notification web) {
+        CharSequence text = web.extras.getCharSequence(Notification.EXTRA_TEXT);
+        return text == null ? "" : COLOUR.matcher(text).replaceFirst("");
+    }
+
+    private static int colour(Context c, Notification web) {
+        CharSequence text = web.extras.getCharSequence(Notification.EXTRA_TEXT);
+        Matcher m = COLOUR.matcher(text == null ? "" : text);
+        if (!m.find()) return c.getColor(R.color.zord);
+        int out = 0;
+        for (char digit : m.group(1).toCharArray()) out = out * 4 + DIGITS.indexOf(digit);
+        return 0xFF000000 | out;
     }
 
     static void ring(Context c, String tag, int id, String call, Notification web) {
         if (web.extras == null || web.actions == null || web.actions.length < 2 || web.actions[1] == null) return;
         PendingIntent decline = web.actions[1].actionIntent;
         if (decline == null) return;
-        CharSequence title = web.extras.getCharSequence(Notification.EXTRA_TITLE);
-        CharSequence text = web.extras.getCharSequence(Notification.EXTRA_TEXT);
-        String name = title == null || title.length() == 0 ? c.getString(R.string.app_name) : title.toString();
-        boolean video = text != null && (text.toString().contains("فيديو") || text.toString().toLowerCase().contains("video"));
+        String name = name(c, web), text = text(web);
+        boolean video = text.contains("فيديو") || text.toLowerCase().contains("video");
         Bitmap face = picture(c, web.getLargeIcon());
 
         Intent screen = new Intent(c, CallActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                 .putExtra("tag", tag).putExtra("id", id).putExtra("call", call).putExtra("name", name)
-                .putExtra("text", text == null ? "" : text.toString()).putExtra("video", video).putExtra("decline", decline).putExtra("face", face);
+                .putExtra("text", text).putExtra("colour", colour(c, web)).putExtra("video", video).putExtra("decline", decline).putExtra("face", face);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent open = PendingIntent.getActivity(c, 1, screen, flags);
         PendingIntent answer = PendingIntent.getActivity(c, 2, new Intent(screen).putExtra("answer", true), flags);
 
         channels(c);
         Person.Builder who = new Person.Builder().setName(name).setImportant(true);
-        if (face != null) who.setIcon(IconCompat.createWithBitmap(face));
+        if (face != null) who.setIcon(IconCompat.createWithBitmap(round(face)));
         NotificationCompat.Builder n = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(name).setContentText(text)
-                .setLargeIcon(face)
-                .setColor(c.getColor(R.color.zord)).setColorized(true)
+                .setLargeIcon(round(face))
+                .setColor(colour(c, web)).setColorized(true)
                 .setCategory(NotificationCompat.CATEGORY_CALL)
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -224,7 +310,13 @@ public class AlertService extends DelegationService {
         messages.enableLights(true);
         messages.setLightColor(c.getColor(R.color.zord));
         NotificationChannel quiet = new NotificationChannel(QUIET, c.getString(R.string.messages_quiet), NotificationManager.IMPORTANCE_LOW);
-        manager.createNotificationChannels(Arrays.asList(calls, screen, messages, quiet));
+        NotificationChannel missed = new NotificationChannel(MISSED, c.getString(R.string.calls_missed), NotificationManager.IMPORTANCE_HIGH);
+        missed.enableVibration(true);
+        missed.enableLights(true);
+        missed.setLightColor(c.getColor(R.color.zord));
+        NotificationChannel talk = new NotificationChannel(TALK, c.getString(R.string.calls_ongoing), NotificationManager.IMPORTANCE_LOW);
+        talk.setShowBadge(false);
+        manager.createNotificationChannels(Arrays.asList(calls, screen, missed, talk, messages, quiet));
     }
 
     private static Bitmap picture(Context c, Icon icon) {

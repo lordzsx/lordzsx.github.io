@@ -173,7 +173,7 @@ function Full({ c }) {
   const swapped = swap && theirs && mine;
   const again = canCallAgain();
   useVoice(live && !theirs ? c.remote : null, box);
-  useEffect(() => { setSheet(''); }, [c.phase]);
+  useEffect(() => { setSheet(c.phase === 'ringing' && c.saying ? 'say' : ''); }, [c.phase, c.saying]);
 
   // While watching, the buttons leave after a few seconds and come back on touch.
   const idle = useRef(null);
