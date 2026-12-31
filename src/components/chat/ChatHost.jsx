@@ -48,6 +48,26 @@ export default function ChatHost({ userId }) {
     openCall(q.get('call'), q.has('answer')).catch(tell);
   }, [joined, pathname, search]);
 
+  // An app too old for full-screen calls was sent here to get the new one.
+  useEffect(() => {
+    if (!onChat() || !new URLSearchParams(search).has('get-app')) return;
+    navigate(pathname, { replace: true });
+    window.dispatchEvent(new CustomEvent('zord-open-install'));
+  }, [pathname, search]);
+
+  // The same while this page is already open: it goes there itself, so nothing here is lost to a reload.
+  useEffect(() => {
+    if (!joined || !('serviceWorker' in navigator)) return undefined;
+    const go = ({ data, ports }) => {
+      if (data?.type !== 'zord-go' || !/^\/chat([/?]|$)/.test(data.path)) return;
+      ports[0]?.postMessage(true);
+      const q = new URL(data.path, window.location.origin).searchParams;
+      if (q.get('call')) openCall(q.get('call'), q.has('answer')).catch(tell); else navigate(data.path);
+    };
+    navigator.serviceWorker.addEventListener('message', go);
+    return () => navigator.serviceWorker.removeEventListener('message', go);
+  }, [joined, navigate, tell]);
+
   // Opening a chat takes its notification off the phone.
   useEffect(() => { const id = pathname.split('/').find(isChatId); if (joined && onChat() && id) clearPhone(`chat-${id}`); }, [joined, pathname]);
 

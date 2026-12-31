@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.8.2',
+    date: '2026-12-31',
+    summary: { ar: 'المكالمات تفتح على الشاشة كاملة', en: 'Calls open on the whole screen' },
+    features: {
+      ar: ['تطبيق أندرويد 1.3.0: المكالمة تفتح على الشاشة كاملة فوق أي تطبيق. نزّله من «تنزيل التطبيق»، ثم اضغط «ضبط» في صفحة المحادثات'],
+      en: ['Android app 1.3.0: a call opens on the whole screen over any app. Get it from Download the app, then tap Set up on the chats page'],
+    },
+    improvements: { ar: ['المكالمة الواردة داخل الموقع تملأ الشاشة أيضا، إلا فوق الحلقة أو الفصل فتبقى شريطا في الأعلى'], en: ['A call that comes in while the site is open fills the screen too, except over an episode or chapter, where it stays a banner'] },
+    fixes: { ar: ['الرد على مكالمة من إشعارها كان ينهيها ويفتح المحادثات، والآن تبدأ المكالمة'], en: ['Answering a call from its notification ended it and opened the chats; now the call starts'] },
+  },
+  {
     version: '3.8.1',
     date: '2026-12-31',
     summary: { ar: 'المحادثة تفتح بجانب الحلقة', en: 'Chat opens beside the episode' },

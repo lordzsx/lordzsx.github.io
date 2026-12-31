@@ -483,6 +483,7 @@ export async function openCall(id, answer) {
   pressed = id;
   try {
     if (!s) { const k = await api.callRinging(); if (k) incoming(k, false); }
+    if (!s) throw new Error('call_over');
     if (state.phase !== 'ringing' || (id && s.id !== id)) return;
     set({ small: false });
     if (answer) await answerCall();
@@ -491,11 +492,11 @@ export async function openCall(id, answer) {
 export const shrink = (small) => set({ small });
 
 /** An incoming call, from the live line or from opening its notification. */
-function incoming(call, small = true) {
+function incoming(call, small = /^\/(watch|read)\//.test(window.location.pathname)) {
   if (s) { if (s.id !== call.id) return; return; }
   if (Date.now() - Date.parse(call.created_at) > 55000) return;
   begin({ phase: 'ringing', id: call.id, chat: call.chat_id, kind: call.kind, other: call.from }, false);
-  set({ small }); // a banner over the page, as phones do; whole when its notification was pressed
+  set({ small }); // the whole screen, or a banner over an episode or a chapter
   ring('in');
   const mine = s;
   // Be ready before the answer: it then connects at once, and the caller sees that it rings here.
@@ -514,12 +515,14 @@ export function listenForCalls(me) {
       else if (s.caller) { stopRing(); clearTimeout(s.patience); set({ phase: 'joining' }); s.patience = setTimeout(() => { if (state.phase === 'joining') noWay(); }, 32000); }
     } else if (k.status !== 'ringing') { s.closed = true; finish(k.status === 'declined' && s.caller ? 'declined' : 'over'); }
   });
-  const check = () => api.callRinging().then((k) => k && incoming(k, !pressed)).catch(() => {});
+  const check = () => api.callRinging().then((k) => k && incoming(k, pressed ? false : undefined)).catch(() => {});
   const offSync = on('resync', check);
   check();
-  const bye = () => { if (s) finish(); };
+  // A page that closes or reloads while the call still rings here has not declined it: opening the call's
+  // notification loads the page anew, and the call must still be there to answer.
+  const bye = () => { if (!s) return; if (state.phase === 'ringing') s.closed = true; finish(); };
   // A closing page drops ordinary requests; this one outlives it, so the other side is not left waiting.
-  const leaving = () => { if (s?.id && !s.closed) { s.closed = true; api.callEndNow(s.id, DEVICE); } bye(); };
+  const leaving = () => { if (s?.id && !s.closed && state.phase !== 'ringing') { s.closed = true; api.callEndNow(s.id, DEVICE); } bye(); };
   window.addEventListener('pagehide', leaving);
   const moved = () => { if (state.phase === 'live') reconnect(); }; // Wi-Fi to mobile data, or back online
   const back = () => { if (document.visibilityState === 'visible' && state.phase === 'live') { stayAwake(); s?.micGone?.(); if (s?.voice?.paused) hearNow(); } };

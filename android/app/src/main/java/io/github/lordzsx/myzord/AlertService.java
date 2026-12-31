@@ -18,6 +18,8 @@ import android.media.AudioAttributes;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
 
@@ -33,18 +35,23 @@ import java.util.regex.Pattern;
 
 /**
  * Shows the site's notifications as the app's own. A chat message drops down from the top like any
- * messenger's. A call becomes a real incoming call: it rings with Zord's tune, sits on top like any
- * phone call, and fills the screen when the phone is locked.
+ * messenger's. A call becomes a real incoming call: it rings with Zord's tune and fills the screen.
+ * Over an unlocked phone Android asks for a permission first (CallSetupActivity); without it the call
+ * is a banner that stays on top until it is answered.
  */
 public class AlertService extends DelegationService {
     static final long RING_MS = 45_000;
     private static final String CHANNEL = "calls";
+    /** Rings the same, without a banner: the call's own screen is already open. */
+    private static final String SCREEN = "calls_screen";
     private static final String MESSAGES = "messages";
     private static final String QUIET = "messages_quiet";
     private static final long[] BUZZ = {0, 500, 200, 500, 1200};
     private static final Pattern CALL = Pattern.compile("call-([0-9a-fA-F-]{36})");
     private static String ringing;
     private static long since;
+    private static String settled;
+    private static final Handler LATER = new Handler(Looper.getMainLooper());
 
     @Override
     public boolean onNotifyNotificationWithChannel(String tag, int id, Notification web, String channelName) {
@@ -61,6 +68,7 @@ public class AlertService extends DelegationService {
             return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
         }
         if (!onAreNotificationsEnabled(channelName)) return false;
+        if (tag.equals(settled)) return true; // answered here a moment ago, while the site was still opening
         // The site repeats a call for browsers that cannot ring; here it already does.
         if (tag.equals(ringing) && SystemClock.elapsedRealtime() - since < RING_MS) return true;
         try {
@@ -135,7 +143,7 @@ public class AlertService extends DelegationService {
         channels(c);
         Person.Builder who = new Person.Builder().setName(name).setImportant(true);
         if (face != null) who.setIcon(IconCompat.createWithBitmap(face));
-        Notification n = new NotificationCompat.Builder(c, CHANNEL)
+        NotificationCompat.Builder n = new NotificationCompat.Builder(c, CHANNEL)
                 .setSmallIcon(R.drawable.ic_notification)
                 .setContentTitle(name).setContentText(text)
                 .setLargeIcon(face)
@@ -146,15 +154,35 @@ public class AlertService extends DelegationService {
                 .setOngoing(true).setAutoCancel(false).setTimeoutAfter(RING_MS)
                 .setSound(tune(c), AudioManager.STREAM_RING).setVibrate(BUZZ)
                 .setContentIntent(open).setFullScreenIntent(open, true)
-                .setStyle(NotificationCompat.CallStyle.forIncomingCall(who.build(), decline, answer).setIsVideo(video))
-                .build();
-        n.flags |= Notification.FLAG_INSISTENT; // keep ringing until it is settled
+                .setStyle(NotificationCompat.CallStyle.forIncomingCall(who.build(), decline, answer).setIsVideo(video));
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
         ringing = tag;
         since = SystemClock.elapsedRealtime();
-        manager.notify(tag, id, n);
+        if (!CallSetupActivity.mayFill(c)) { manager.notify(tag, id, insist(n)); return; }
+        try { c.startActivity(screen); } catch (RuntimeException refused) { /* the banner below */ }
+        settleIn(manager, tag, id, n, 8);
     }
+
+    /** Ring quietly under the call's screen once it is there; if the phone refused it, drop the banner instead. */
+    private static void settleIn(NotificationManager manager, String tag, int id, NotificationCompat.Builder n, int tries) {
+        LATER.postDelayed(() -> {
+            if (!tag.equals(ringing)) return; // settled meanwhile
+            boolean open = CallActivity.shows(tag);
+            if (!open && tries > 0) { settleIn(manager, tag, id, n, tries - 1); return; }
+            manager.notify(tag, id, insist(open ? n.setChannelId(SCREEN) : n));
+        }, 150);
+    }
+
+    /** Keep ringing until it is settled. */
+    private static Notification insist(NotificationCompat.Builder n) {
+        Notification out = n.build();
+        out.flags |= Notification.FLAG_INSISTENT;
+        return out;
+    }
+
+    /** Answered or declined on this phone: the site may repeat the call once more before it hears. */
+    static void settle(Context context, String tag, int id) { settled = tag; stop(context, tag, id); }
 
     /** Only a ringing call carries the site's two buttons, Answer then Decline. */
     private static boolean rings(Notification web) {
@@ -186,12 +214,17 @@ public class AlertService extends DelegationService {
         calls.enableVibration(true);
         calls.setVibrationPattern(BUZZ);
         calls.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        NotificationChannel screen = new NotificationChannel(SCREEN, c.getString(R.string.calls_screen), NotificationManager.IMPORTANCE_DEFAULT);
+        screen.setSound(calls.getSound(), calls.getAudioAttributes());
+        screen.enableVibration(true);
+        screen.setVibrationPattern(BUZZ);
+        screen.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         NotificationChannel messages = new NotificationChannel(MESSAGES, c.getString(R.string.messages), NotificationManager.IMPORTANCE_HIGH);
         messages.enableVibration(true);
         messages.enableLights(true);
         messages.setLightColor(c.getColor(R.color.zord));
         NotificationChannel quiet = new NotificationChannel(QUIET, c.getString(R.string.messages_quiet), NotificationManager.IMPORTANCE_LOW);
-        manager.createNotificationChannels(Arrays.asList(calls, messages, quiet));
+        manager.createNotificationChannels(Arrays.asList(calls, screen, messages, quiet));
     }
 
     private static Bitmap picture(Context c, Icon icon) {

@@ -35,6 +35,12 @@ public class CallActivity extends Activity {
         if (a != null && tag.equals(a.call.getStringExtra("tag"))) a.runOnUiThread(a::finishAndRemoveTask);
     }
 
+    /** Whether this call's screen is really open. */
+    static boolean shows(String tag) {
+        CallActivity a = shown;
+        return a != null && tag.equals(a.call.getStringExtra("tag"));
+    }
+
     @Override
     protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -68,7 +74,7 @@ public class CallActivity extends Activity {
         // The ringing stops, but this screen stays until the phone is unlocked: only a visible one may open the site.
         if (shown == this) shown = null;
         clock.removeCallbacksAndMessages(null);
-        AlertService.stop(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
+        AlertService.settle(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
         KeyguardManager lock = getSystemService(KeyguardManager.class);
         if (Build.VERSION.SDK_INT >= 26 && lock != null && lock.isKeyguardLocked()) {
             lock.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
@@ -95,7 +101,7 @@ public class CallActivity extends Activity {
                 no.send(this, 0, null, null, null, null, o);
             } else if (no != null) no.send();
         } catch (PendingIntent.CanceledException gone) { /* it rings out for the caller */ }
-        AlertService.stop(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
+        AlertService.settle(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
         finishAndRemoveTask();
     }
 

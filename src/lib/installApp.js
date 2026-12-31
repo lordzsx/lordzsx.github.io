@@ -3,11 +3,12 @@
 
 export const APK_URL = '/my-zord.apk';
 /** My Zord's own APK, served from this site. */
-export const SELF_APK_SIZE = 1012385;
+export const SELF_APK_SIZE = 1020017;
 export const SITE_URL = 'https://lordzsx.github.io';
 
 let offer = null;
 let installed = false;
+let android = false;
 const listeners = new Set();
 const tell = () => listeners.forEach((fn) => fn());
 
@@ -23,6 +24,11 @@ export function watchInstall() {
   installed = window.navigator.standalone === true
     || document.referrer.startsWith('android-app://')
     || ['standalone', 'fullscreen', 'minimal-ui'].some((mode) => window.matchMedia(`(display-mode: ${mode})`).matches);
+  // The Android app names itself only on the page it opens first, so this visit remembers it.
+  try {
+    if (document.referrer.startsWith('android-app://io.github.lordzsx.myzord')) sessionStorage.setItem('zord_android_app', '1');
+    android = sessionStorage.getItem('zord_android_app') === '1';
+  } catch { android = document.referrer.startsWith('android-app://io.github.lordzsx.myzord'); }
   window.addEventListener('beforeinstallprompt', (event) => { event.preventDefault(); offer = event; tell(); });
   window.addEventListener('appinstalled', () => { offer = null; tell(); });
 }
@@ -30,6 +36,10 @@ export function watchInstall() {
 export const subscribeInstall = (fn) => { listeners.add(fn); return () => listeners.delete(fn); };
 export const canInstall = () => !!offer;
 export const isInstalled = () => installed;
+/** Inside My Zord's own Android app, not a browser. */
+export const inAndroidApp = () => android;
+/** The app's own page for calls over the whole screen. An app older than 1.3.0 has none: its download opens instead. */
+export const CALL_SETUP_URL = `intent://calls#Intent;scheme=myzord;package=io.github.lordzsx.myzord;S.browser_fallback_url=${encodeURIComponent(`${SITE_URL}/chat?get-app`)};end`;
 
 /** Shows the browser's own install window. True when the person accepted. */
 export async function installNow() {

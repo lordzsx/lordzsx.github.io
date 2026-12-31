@@ -98,6 +98,15 @@ self.addEventListener('push', (event) => {
   })());
 });
 
+/** An open page moves to the chat by itself and says so; an older or sleeping one stays quiet and is loaded anew. */
+const goes = (tab, path) => new Promise((resolve) => {
+  if (!/^\/chat([/?]|$)/.test(path)) { resolve(false); return; }
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => resolve(true);
+  setTimeout(() => resolve(false), 700);
+  tab.postMessage({ type: 'zord-go', path }, [port2]);
+});
+
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
@@ -113,7 +122,7 @@ self.addEventListener('notificationclick', (event) => {
       try {
         // Move first, focus second: a failed focus would use up the tap's one
         // permission to open a window.
-        const tab = (await c.navigate(path)) || c;
+        const tab = (await goes(c, path)) ? c : (await c.navigate(path)) || c;
         await tab.focus().catch(() => {});
         return;
       } catch { /* a tab this worker does not control: try the next, then a new one */ }
