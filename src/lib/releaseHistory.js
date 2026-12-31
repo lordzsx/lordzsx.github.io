@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.11.0',
+    date: '2026-12-31',
+    summary: { ar: 'مكالمة تجريبية، وشريط للمكالمة أعلى الشاشة', en: 'A test call, and a call bar at the top of the screen' },
+    features: {
+      ar: ['مكالمة تجريبية من إعدادات المحادثات، ترن بشاشتها وإشعارها دون شخص آخر'],
+      en: ['A test call in the chat settings rings with its screen and notification, without another person'],
+    },
+    improvements: { ar: ['المكالمة المصغرة شريط أعلى الشاشة بصورة المتصل والوقت وزر الإنهاء، ويمكن سحبه إلى الأسفل'], en: ['A minimised call is a bar at the top with their picture, the time and an end button, and can be pulled down'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.10.3',
     date: '2026-12-31',
     summary: { ar: 'المكالمات والرسائل تصل فورا', en: 'Calls and messages arrive at once' },

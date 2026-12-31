@@ -1,6 +1,7 @@
 // Small choices about the chats that follow the account to every device:
 // which are pinned, which stay quiet, how the page looks. Drafts stay here.
 import { useSyncExternalStore } from 'react';
+import { tellApp } from '@/lib/appLine';
 import { PREFS_EVENT, getPref, setPref } from '@/lib/prefs';
 
 const LOOK = { wall: 'glow', bubble: 'solid', size: 15 };
@@ -35,6 +36,7 @@ export const setLook = (patch) => look.put({ ...look.get(), ...patch });
 /** The service worker cannot read settings: it finds the quiet chats in a cache. */
 export async function tellWorker() {
   try { await (await caches.open('zord-chat')).put('/chat-quiet.json', new Response(JSON.stringify(quiet.get()))); } catch { /* no cache here */ }
+  tellApp({ quiet: quiet.get().slice(0, 100) });
 }
 
 /* what was being written, by chat */

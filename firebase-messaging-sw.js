@@ -47,6 +47,12 @@ async function replyTo(d, text, note) {
 }
 const decline = (d) => (d ? fetch(d.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decline', call: d.call, token: d.token }) }).catch(() => {}) : null);
 self.addEventListener('message', (event) => { if (event.data?.type === 'call-over' && event.data.id) event.waitUntil(settle(`call-${event.data.id}`)); });
+/* The trial call of the chat settings (lib/chat/push.js): the same notification a real one brings, and no server behind it. */
+self.addEventListener('message', (event) => {
+  const p = event.data;
+  if (p?.type !== 'call-test' || !/^test-\d+$/.test(p.id || '')) return;
+  event.waitUntil((async () => ringCall({ title: p.title, tag: `call-${p.id}`, lang: p.lang }, { body: await dyed(p.body), tag: `call-${p.id}`, icon: '/icon-192-v3.png', badge: '/badge-96.png', data: { path: `/chat?call=${p.id}` } }))());
+});
 self.addEventListener('notificationclose', (event) => { if (event.notification.data?.tag) settled.add(event.notification.data.tag); });
 
 // Only addresses inside this site are ever opened.
@@ -140,6 +146,7 @@ self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const data = event.notification.data || {};
   if (data.tag) settled.add(data.tag);
+  if (event.action === 'decline' && /^call-test-/.test(data.tag || '')) { event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => all.forEach((c) => c.postMessage({ type: 'zord-hangup' })))); return; }
   if (event.action === 'decline') { event.waitUntil(Promise.resolve(decline(data.decline))); return; }
   if (event.action === 'read' && data.msg) { event.waitUntil(tell(data.msg, { action: 'read' })); return; }
   if (event.action === 'reply' && data.msg && event.reply?.trim()) { event.waitUntil(replyTo(data.msg, event.reply.trim(), event.notification)); return; }

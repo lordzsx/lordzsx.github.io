@@ -350,9 +350,9 @@ async function hear(p) {
 
 function begin(patch, caller) {
   clearTimeout(overTimer);
-  s = /** @type {any} */ ({ caller, waiting: [], id: patch.id });
+  s = /** @type {any} */ ({ caller, waiting: [], id: patch.id, test: !!patch.test, closed: !!patch.test });
   s.ready = new Promise((resolve) => { s.isReady = resolve; });
-  set({ ...patch, caller, speaker: null, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
+  set({ test: false, saying: false, ...patch, caller, speaker: null, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
 }
 let overTimer = null;
 export const canCallAgain = () => state.phase === 'over' && !!state.caller && ['no_answer', 'declined', 'unreached'].includes(state.ended);
@@ -391,8 +391,9 @@ export const hangUp = () => finish('over');
 /** Cannot talk now: decline, and say why in the chat. */
 export async function declineWith(body) {
   if (state.phase !== 'ringing') return;
-  const { chat } = state;
+  const { chat, test } = state;
   finish('over');
+  if (test) return;
   await api.send({ id: crypto.randomUUID(), chat_id: chat, kind: 'text', body });
 }
 
@@ -422,6 +423,7 @@ export async function startCall(chat, other, kind) {
 export async function answerCall() {
   if (state.phase !== 'ringing') return;
   const mine = s;
+  if (mine.test) { await answerTest(); return; }
   stopRing(); quietNotice(mine.id);
   set({ phase: 'joining', small: false });
   try {
@@ -501,7 +503,7 @@ export async function toggleScreen() {
   const [track] = got.getVideoTracks();
   track.contentHint = 'detail';
   track.onended = () => stopScreen().catch(() => {}); // the browser's own stop button
-  await s.video.sender.replaceTrack(track);
+  await s.video?.sender.replaceTrack(track);
   set({ screen: true, tick: Date.now() }); say(flags());
   await tune();
 }
@@ -526,6 +528,7 @@ let pressed = null;
 export async function openCall(id, answer, say = false) {
   pressed = id;
   try {
+    if (!s && isTest(id)) testCall('audio', id);
     if (!s) { const k = await api.callRinging(); if (k) incoming(k, false); }
     if (!s) throw new Error('call_over');
     if (id && s.id !== id) return;
@@ -538,7 +541,8 @@ export const shrink = (small) => set({ small });
 
 /** An incoming call, from the live line or from opening its notification. */
 function incoming(call, small = /^\/(watch|read)\//.test(window.location.pathname)) {
-  if (s) { if (s.id !== call.id) return; return; }
+  if (s?.test) finish('elsewhere'); // somebody is really calling
+  if (s) return;
   if (Date.now() - Date.parse(call.created_at) > 55000) return;
   begin({ phase: 'ringing', id: call.id, chat: call.chat_id, kind: call.kind, other: call.from }, false);
   set({ small }); // the whole screen, or a banner over an episode or a chapter
@@ -549,6 +553,31 @@ function incoming(call, small = /^\/(watch|read)\//.test(window.location.pathnam
   openLine(call.chat_id, call.id).catch(() => {});
   mine.bell = setInterval(() => { if (s === mine && state.phase === 'ringing') say({ rings: true }); else clearInterval(mine.bell); }, 1200);
   mine.patience = setTimeout(() => { if (s === mine && state.phase === 'ringing') { mine.closed = true; finish('no_answer'); } }, 45000);
+}
+/* A call from nobody: it rings, opens and shrinks as a real one does, and reaches no server and no other person. */
+const isTest = (id) => /^test-/.test(id || '');
+export function testCall(kind = 'audio', id = `test-${Date.now()}`, name = 'My Zord', small = /^\/(watch|read)\//.test(window.location.pathname)) {
+  if (s) return '';
+  begin({ phase: 'ringing', id, chat: '', kind, other: { user_id: 'test', display_name: name, avatar_url: '/icon-512-v3.png' }, test: true }, false);
+  set({ small });
+  ring('in');
+  const mine = s;
+  mine.patience = setTimeout(() => { if (s === mine && state.phase === 'ringing') finish('no_answer'); }, 45000);
+  return id;
+}
+async function answerTest() {
+  const mine = s;
+  stopRing(); quietNotice(mine.id); clearTimeout(mine.patience);
+  set({ phase: 'joining', small: false });
+  const stream = await getMedia(state.kind).catch(() => new MediaStream()); // the look can be tried without a microphone
+  if (s !== mine) { stream.getTracks().forEach((t) => t.stop()); return; }
+  mine.stream = stream;
+  set({ local: stream, mic: stream.getAudioTracks().length > 0, cam: stream.getVideoTracks().length > 0, theirCam: false });
+  if (stream.getAudioTracks().length) { guardMic(); findSpeaker(); }
+  await new Promise((resolve) => { setTimeout(resolve, 900); });
+  if (s !== mine) return;
+  joined(3);
+  mine.patience = setTimeout(() => { if (s === mine) finish('over'); }, 300000); // a forgotten one ends by itself
 }
 export function listenForCalls(me) {
   myId = me;

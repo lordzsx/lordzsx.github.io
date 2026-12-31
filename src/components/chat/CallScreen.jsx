@@ -139,19 +139,26 @@ function Incoming({ c }) {
     </motion.section>
   );
 }
+/** The call made small: a bar at the top of any page. It can be pulled down when it covers something. */
 function Pill({ c }) {
   const L = useText();
   const status = useStatus(c, L);
+  const moved = useRef(false);
+  const press = (f) => () => { if (!moved.current) f(); }; // letting go after a pull is not a press
   return (
-    <motion.div data-zord-call dir={L.dir} initial={{ y: -70, scale: 0.8, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -70, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-      className="on-dark fixed inset-x-2 z-[81] mx-auto flex max-w-[420px] items-center gap-3 rounded-full bg-[#1c191d] py-1.5 pe-1.5 ps-2 text-white shadow-2xl" style={{ top: 'calc(var(--header-offset) + 6px)' }}>
-      <button type="button" onClick={() => shrink(false)} aria-label={L('تكبير المكالمة', 'Open call')} className="flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start">
-        <Avatar person={c.other} size={38} />
-        <span className="min-w-0 flex-1"><b dir="auto" className="block truncate text-start text-[14px]">{c.other.display_name}</b><span className="flex items-center gap-2 text-[12px] text-white/75">{status}{c.phase === 'live' && <Signal level={c.signal} L={L} />}</span></span>
-        <Maximize2 size={17} />
-      </button>
-      {c.phase !== 'over' && <><button type="button" onClick={toggleMic} aria-pressed={!c.mic} aria-label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} className="grid h-11 w-11 place-items-center rounded-full">{c.mic ? <Mic size={18} /> : <MicOff size={18} />}</button>
-      <button type="button" onClick={hangUp} aria-label={L('إنهاء المكالمة', 'End call')} className="grid h-11 w-11 place-items-center rounded-full bg-[#d92f45]"><PhoneOff size={18} /></button></>}
+    <motion.div data-zord-call dir={L.dir} initial={{ y: -90, scale: 0.86, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} exit={{ y: -90, opacity: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+      className="pointer-events-none fixed inset-x-2 z-[81]" style={{ top: 'calc(var(--header-offset) + 6px)' }}>
+      <motion.section aria-label={L(`مكالمة مع ${c.other.display_name}`, `Call with ${c.other.display_name}`)} drag="y" dragMomentum={false} dragElastic={0.08} dragConstraints={{ top: -52, bottom: Math.max(0, window.innerHeight - 220) }}
+        onDragStart={() => { moved.current = true; }} onDragEnd={() => { setTimeout(() => { moved.current = false; }, 60); }}
+        className="chat-bar on-dark pointer-events-auto relative mx-auto flex max-w-[420px] touch-none items-center gap-1 overflow-hidden rounded-full py-1.5 pe-1.5 ps-2 font-cairo text-white">
+        <Backdrop person={c.other} />
+        <button type="button" onClick={press(() => shrink(false))} aria-label={L('تكبير المكالمة', 'Open call')} className="relative flex min-h-11 min-w-0 flex-1 items-center gap-3 text-start">
+          <Avatar person={c.other} size={40} />
+          <span className="min-w-0 flex-1"><b className="block truncate text-start text-[14.5px] leading-snug"><bdi>{c.other.display_name}</bdi></b><span className="flex items-center gap-2 text-[13px] font-bold text-white/85">{status}{c.phase === 'live' && <Signal level={c.signal} L={L} />}</span></span>
+        </button>
+        {c.phase !== 'over' && <><button type="button" onClick={press(toggleMic)} aria-pressed={!c.mic} aria-label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} className={`relative grid h-11 w-11 shrink-0 place-items-center rounded-full ${c.mic ? '' : 'bg-white/[0.2]'}`}>{c.mic ? <Mic size={19} /> : <MicOff size={19} />}</button>
+        <button type="button" onClick={press(hangUp)} aria-label={L('إنهاء المكالمة', 'End call')} className="relative grid h-11 w-[3.6rem] shrink-0 place-items-center rounded-full bg-[#d92f45]"><PhoneOff size={19} /></button></>}
+      </motion.section>
     </motion.div>
   );
 }
@@ -248,7 +255,7 @@ function Full({ c }) {
                   {live && <div className="flex justify-between px-1 pb-1">{CALL_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => { sendEmoji(e); wake(); }} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[26px]">{e}</motion.button>)}</div>}
                   {live && canShareScreen() && <button type="button" className={row} aria-pressed={c.screen} onClick={() => { setSheet(''); guard(toggleScreen()); }}>{c.screen ? <MonitorOff size={21} /> : <MonitorUp size={21} />}{c.screen ? L('إيقاف مشاركة الشاشة', 'Stop sharing') : L('مشاركة الشاشة', 'Share screen')}</button>}
                   {inset && <button type="button" className={row} onClick={() => { setSheet(''); float(); }}><PictureInPicture2 size={21} />{L('نافذة عائمة', 'Floating window')}</button>}
-                  <button type="button" className={row} onClick={chat}><MessageCircle size={21} />{L('إرسال رسالة', 'Send a message')}</button>
+                  {c.chat && <button type="button" className={row} onClick={chat}><MessageCircle size={21} />{L('إرسال رسالة', 'Send a message')}</button>}
                 </div>
               </motion.div>
             )}</AnimatePresence>

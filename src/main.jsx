@@ -14,6 +14,7 @@ import { startFresh } from '@/lib/lastRoute'
 import { isFullBoot } from '@/lib/boot'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
 import { watchInstall } from '@/lib/installApp'
+import { takeAppLine } from '@/lib/appLine'
 import { isPreloading } from '@/lib/routePages'
 import { seoFor } from '@/lib/seo'
 
@@ -31,6 +32,7 @@ try { window.history.scrollRestoration = 'manual' } catch { /* ignore */ }
 if (isFullBoot) startFresh()
 try { installGlobalErrorHandlers() } catch { /* ignore */ }
 try { watchInstall() } catch { /* ignore */ }
+try { takeAppLine() } catch { /* ignore */ }
 
 // A tab opened before a deploy can still reference the previous hashed chunk
 // names. Vite reports the failed dynamic import here; reload once so the tab

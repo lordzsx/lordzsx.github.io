@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, PhoneIncoming } from 'lucide-react';
+import { Palette, PhoneCall, PhoneIncoming } from 'lucide-react';
 import * as api from '@/lib/chat/api';
 import { forgetMine, patchMine, useMine } from '@/lib/chat/me';
 import { myLink } from '@/lib/chat/base';
@@ -62,6 +62,7 @@ export default function SettingsView() {
       <Group title={L('الإشعارات', 'Notifications')}>
         {pushSupported() ? <Switch on={push} onChange={(v) => run(async () => { await (v ? enablePush(me.user_id) : disablePush(me.user_id)); setPush(v); })} title={L('إشعارات والموقع مغلق', 'Notify me when the site is closed')} note={L('تعرض المرسل ونص الرسالة، ويبقى النص المخفي مخفيا', 'They show who wrote and what, and hidden text stays hidden')} />
           : <p className="py-3 text-[13.5px] leading-relaxed text-muted-foreground">{L('متصفحك لا يدعمها هنا. على الآيفون أضف الموقع إلى الشاشة الرئيسية ثم افتحه منها.', 'Not available in this browser. On iPhone, add the site to your Home Screen and open it from there.')}</p>}
+        <button type="button" onClick={() => /** @type {any} */ (window).triggerTestCall?.()} className="flex min-h-[60px] w-full items-center gap-4 py-3 text-start"><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-bold">{L('مكالمة تجريبية', 'Test call')}</span><span className="block text-[12.5px] leading-relaxed text-muted-foreground">{L('ترن هنا بشاشتها وإشعارها، ولا تصل إلى أحد', 'Rings here with its screen and notification, and reaches nobody')}</span></span><PhoneCall size={21} className="shrink-0 text-primary" /></button>
         {inAndroidApp() && <a href={CALL_SETUP_URL} className="flex min-h-[60px] items-center gap-4 py-3"><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-bold">{L('المكالمات على الشاشة كاملة', 'Calls on the whole screen')}</span><span className="block text-[12.5px] leading-relaxed text-muted-foreground">{L('تفتح فوق أي تطبيق تستعمله، بعد إذنك في إعدادات الهاتف', 'They open over any app you are using, once you allow it in the phone’s settings')}</span></span><PhoneIncoming size={21} className="shrink-0 text-primary" /></a>}
       </Group>
       {store && <Group title={L('مساحتك', 'Your space')}>

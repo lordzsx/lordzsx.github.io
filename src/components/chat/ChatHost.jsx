@@ -1,17 +1,17 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { MonitorPlay, X } from 'lucide-react';
 import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
 import { at, isChatId, onChat } from '@/lib/chat/base';
-import { listenForCalls, openCall, useCall, hangUp, startCall } from '@/lib/chat/call';
+import { listenForCalls, openCall, useCall, hangUp, startCall, testCall } from '@/lib/chat/call';
 import { forgetDrafts, isQuiet, tellWorker } from '@/lib/chat/extras';
 import { errorText } from '@/lib/chat/format';
 import { forgetFriends, loadFriends } from '@/lib/chat/friends';
 import { startLive, stopLive, useLive } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
 import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
-import { clearPhone, lendColour, renewPush, showTalk, tellPhone } from '@/lib/chat/push';
+import { clearPhone, lendColour, renewPush, ringTest, showTalk, tellPhone } from '@/lib/chat/push';
 import { accentHex, useAppearance } from '@/lib/appearance';
 import { inAndroidApp } from '@/lib/installApp';
 import CallScreen from './CallScreen';
@@ -71,6 +71,20 @@ export default function ChatHost({ userId }) {
     return () => navigator.serviceWorker.removeEventListener('message', go);
   }, [joined, navigate, tell]);
 
+  // A trial call, from the chat settings or by its name in the browser's console: the whole of a call without another person.
+  const unheard = useRef('');
+  useEffect(() => {
+    if (!joined) return undefined;
+    const trial = async (kind) => {
+      const id = testCall(kind === 'video' ? 'video' : 'audio');
+      if (id && !await ringTest(id, L)) unheard.current = id;
+      return id;
+    };
+    const w = /** @type {any} */ (window);
+    w.triggerTestCall = trial;
+    return () => { delete w.triggerTestCall; };
+  }, [joined, L.lang]);
+
   // Opening a chat takes its notification off the phone.
   useEffect(() => { const id = pathname.split('/').find(isChatId); if (joined && onChat() && id) clearPhone(`chat-${id}`); }, [joined, pathname]);
 
@@ -99,6 +113,11 @@ export default function ChatHost({ userId }) {
   // The Android app shows the running call among the phone's notifications, as phones do.
   const call = useCall();
   const { phase } = call;
+  useEffect(() => { // said once the screen is clear again
+    if (!call.test || phase !== 'over' || unheard.current !== call.id) return;
+    unheard.current = '';
+    say(L('الإشعارات غير مسموحة هنا، فظهرت شاشة المكالمة وحدها', 'Notifications are not allowed here, so only the call screen appeared'));
+  }, [phase]);
   const look = useAppearance();
   const accent = accentHex(look);
   useEffect(() => { if (joined && inAndroidApp()) lendColour(accent); }, [joined, accent]);

@@ -4,6 +4,8 @@
 // so turning messages off only forgets it here and never cancels it.
 import * as api from './api';
 import { getLang } from '@/lib/i18n';
+import { inAndroidApp } from '@/lib/installApp';
+import { appLine, tellApp } from '@/lib/appLine';
 
 const FLAG = 'zord_chat_push:';
 const read = (id) => { try { return localStorage.getItem(FLAG + id) === '1'; } catch { return false; } };
@@ -21,11 +23,16 @@ export async function enablePush(me) {
   const has = sub?.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey);
   if (sub && has && has.join() !== want.join()) { await sub.unsubscribe(); sub = null; }
   if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: want });
-  await api.savePush(sub.toJSON(), getLang());
+  const line = inAndroidApp() ? appLine() : null;
+  if (line) await api.savePush({ endpoint: line.e, keys: { p256dh: line.p, auth: line.a } }, getLang());
+  // Once a word has reached the app by itself, the browser's copy would only repeat it.
+  if (line?.ok) await api.dropPush(sub.endpoint); else await api.savePush(sub.toJSON(), getLang());
   write(me, true);
 }
+const dropApp = async () => { const line = appLine(); if (line) await api.dropPush(line.e); };
 export async function disablePush(me) {
   write(me, false);
+  await dropApp();
   if (!pushSupported()) return;
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();
   if (sub) await api.dropPush(sub.endpoint);
@@ -33,6 +40,7 @@ export async function disablePush(me) {
 /** Signing out on this device: no more messages here, until the same member comes back. */
 export async function pausePush(me) {
   if (!pushOn(me)) return;
+  await dropApp();
   const sub = await (await navigator.serviceWorker.getRegistration())?.pushManager?.getSubscription();
   if (sub) await api.dropPush(sub.endpoint);
 }
@@ -44,6 +52,7 @@ export async function renewPush(me) {
 let dye = '';
 export async function lendColour(hex) {
   const n = parseInt(hex.replace('#', ''), 16);
+  tellApp({ colour: hex.replace('#', '') });
   dye = `\u2063${[...n.toString(4).padStart(12, '0')].map((d) => '\u200b\u200c\u200d\u2060'[Number(d)]).join('')}`;
   try { await (await caches.open('zord-chat')).put('/chat-app.json', new Response(JSON.stringify({ accent: hex.replace('#', '') }))); } catch { /* no cache here */ }
 }
@@ -66,7 +75,17 @@ export async function tellPhone({ title, body, tag, path, icon }) {
     return true;
   } catch { return false; }
 }
+/** The trial call rings as a real one: through the service worker, with its two buttons. False: notifications are not allowed. */
+export async function ringTest(id, L) {
+  try {
+    if (await Notification.requestPermission() !== 'granted') return false;
+    const reg = await navigator.serviceWorker.ready;
+    reg.active.postMessage({ type: 'call-test', id, lang: L.lang, title: 'My Zord', body: L('مكالمة تجريبية واردة', 'Incoming test call') });
+    return true;
+  } catch { return false; }
+}
 /** What was read leaves the phone's notifications too. */
 export async function clearPhone(tag) {
+  if (tag.startsWith('chat-')) tellApp({ read: tag });
   try { (await (await navigator.serviceWorker?.getRegistration())?.getNotifications({ tag }))?.forEach((n) => n.close()); } catch { /* nothing to clear */ }
 }
