@@ -3,7 +3,7 @@
 
 export const APK_URL = '/my-zord.apk';
 /** My Zord's own APK, served from this site. */
-export const SELF_APK_SIZE = 1033633;
+export const SELF_APK_SIZE = 1039289;
 export const SITE_URL = 'https://lordzsx.github.io';
 
 let offer = null;

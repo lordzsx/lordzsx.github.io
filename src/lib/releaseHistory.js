@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.10.2',
+    date: '2026-12-31',
+    summary: { ar: 'تطبيق أندرويد 1.5.0: الرد من الإشعار', en: 'Android app 1.5.0: reply from the notification' },
+    features: {
+      ar: ['في التطبيق: اكتب ردك من الإشعار نفسه أو علم الرسالة كمقروءة، وعاود الاتصال من إشعار المكالمة الفائتة', 'إشعار ثابت أثناء المكالمة فيه مدتها وزر لإنهائها'],
+      en: ['In the app: type your reply in the notification or mark the message as read, and call back from a missed call notification', 'A notification stays during a call, with its length and a button to end it'],
+    },
+    improvements: { ar: ['شاشة المكالمة الواردة في التطبيق بخلفية من صورة المتصل ولون حسابك، وفيها زر للرفض برسالة'], en: ['The app\'s incoming call screen takes its background from the caller\'s picture and your account\'s color, and has a button to decline with a message'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.10.1',
     date: '2026-12-31',
     summary: { ar: 'كل أغلفة العمل، والأحدث هو الأساسي', en: 'Every cover of a work, the newest one first' },
