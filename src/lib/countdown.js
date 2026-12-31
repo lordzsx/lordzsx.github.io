@@ -44,6 +44,21 @@ export function workMoment(item, bundle, now = Date.now()) {
   return releaseMoment(bundle, now) || (item ? releaseMoment(item, now) : null);
 }
 
+/**
+ * True until an unreleased work comes out. A date that has passed ends the wait
+ * even while the source still calls the work unreleased.
+ */
+export function isWaiting(item, bundle, now = Date.now()) {
+  if (!isNotStarted(bundle?.status ? { status: bundle.status } : item)) return false;
+  for (const work of [bundle, item]) {
+    const at = Number(work?.nextAiringEpisode?.airingAt) * 1000;
+    if (at) return at > now;
+    const day = work && knownDay(work);
+    if (day) return new Date(day.year, day.month - 1, day.day).getTime() > now;
+  }
+  return true;
+}
+
 /** Calendar days on the reader's clock: 0 is today, 1 is tomorrow. */
 export function daysUntil(moment, now = Date.now()) {
   const day = (ms) => { const d = new Date(ms); return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()); };

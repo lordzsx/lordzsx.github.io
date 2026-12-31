@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.3.3',
+    date: '2026-12-31',
+    summary: { ar: 'الفيلم القادم يفتح يوم صدوره', en: 'Upcoming films open on release day' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['زر «شاهد الفيلم» كان يعمل في أفلام لم تصدر، وصار مكانه «لم يصدر بعد» حتى موعد الصدور ثم يفتح وحده'],
+      en: ['The watch button worked for films that are not out; it now says "Not released yet" until the release, then opens by itself'],
+    },
+  },
+  {
     version: '3.3.2',
     date: '2026-12-31',
     summary: { ar: 'تذكير قبل عرض الحلقة', en: 'Reminder before an episode airs' },

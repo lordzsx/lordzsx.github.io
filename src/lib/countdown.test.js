@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { countdownParts, dayCountdown, releaseMoment, shortCountdown, workMoment } from './countdown.js';
+import { countdownParts, dayCountdown, isWaiting, releaseMoment, shortCountdown, workMoment } from './countdown.js';
 
 const now = new Date(2026, 11, 31, 12, 0, 0).getTime();
 const soon = { status: 'Not yet aired' };
@@ -51,4 +51,14 @@ test('the newer AniList record decides on a work page', () => {
   assert.equal(workMoment(item, { status: 'RELEASING' }, now), null);
   assert.equal(workMoment(item, null, now).exact, false);
   assert.equal(workMoment(item, { ...inSec(60), status: 'NOT_YET_RELEASED' }, now).exact, true);
+});
+
+test('a film stays closed until its day, then opens even if the source is late', () => {
+  const on = (day) => ({ status: 'NOT_YET_RELEASED', startDate: { year: 2026, month: 12, day } });
+  assert.equal(isWaiting(null, { ...on(31), nextAiringEpisode: { airingAt: now / 1000 + 60 } }, now), true);
+  assert.equal(isWaiting(null, on(31), now), false);
+  assert.equal(isWaiting(null, on(null), now), true);
+  assert.equal(isWaiting({ ...soon, aired: { from: '2027-04-09' } }, null, now), true);
+  assert.equal(isWaiting({ ...soon, aired: { from: '2027-04-09' } }, { status: 'FINISHED' }, now), false);
+  assert.equal(isWaiting({ status: 'Finished Airing' }, null, now), false);
 });

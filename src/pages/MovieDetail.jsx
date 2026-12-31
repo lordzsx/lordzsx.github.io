@@ -11,7 +11,8 @@ import { jikanGet } from '@/lib/jikan';
 import WorkStatusBadge from '@/components/work/WorkStatusBadge';
 import { resolveWorkStatus } from '@/lib/workStatus';
 import ReleaseCountdown from '@/components/media/Countdown';
-import { workMoment } from '@/lib/countdown';
+import { isWaiting, workMoment } from '@/lib/countdown';
+import { useCountdownText } from '@/hooks/useCountdown';
 import { getWorkBundle, getWorkStaff } from '@/lib/anilistWork';
 import { cachedSynopsisAr, getSynopsisAr } from '@/lib/synopsisAr';
 import { isBlocked, isAdultWork, sourceName } from '@/lib/contentFilter';
@@ -37,6 +38,25 @@ import TrailerModal from '@/components/TrailerModal';
 import { movieRuntime, movieStatusKey } from '@/lib/movieMeta';
 
 const yearOf = (value) => (value ? String(value).slice(0, 4) : '');
+
+/** Closed until the film is out; it opens by itself when the countdown ends. */
+function WatchFilm({ item, bundle, onWatch }) {
+  const { t } = useLang();
+  const waiting = useCountdownText(() => isWaiting(item, bundle));
+  if (waiting) {
+    return (
+      <button type="button" disabled className="soon-pill flex min-h-[46px] flex-1 items-center justify-center gap-2 !rounded-xl px-3 text-sm font-black">
+        <Clock3 size={17} /> {t('filter.status.upcoming')}
+      </button>
+    );
+  }
+  return (
+    <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={onWatch}
+      className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
+      <PlayCircle size={18} className="fill-white/15" /> {t('animeDetail.primary.watchMovie')}
+    </motion.button>
+  );
+}
 
 function Fact({ icon: Icon, label, value }) {
   if (!value) return null;
@@ -361,10 +381,7 @@ export default function MovieDetail() {
           <div className="work-hero-actions space-y-2">
             <ReleaseCountdown moment={workMoment(item, bundle)} kind="movie" />
             <div className="flex gap-2">
-              <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`, { state: { fromWork: true } })}
-                className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">
-                <PlayCircle size={18} className="fill-white/15" /> {t('animeDetail.primary.watchMovie')}
-              </motion.button>
+              <WatchFilm item={item} bundle={bundle} onWatch={() => navigate(`/watch/${id}/1`, { state: { fromWork: true } })} />
               <motion.button whileTap={{ scale: 0.88 }} type="button" onClick={handleFav} aria-label={t('movieDetail.favorite')}
                 className={`flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl border transition-all ${isFav ? 'border-red-500/30 bg-red-500/10 text-red-400' : 'border-white/10 bg-[#1c1c1c] text-white/60'}`}>
                 <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
