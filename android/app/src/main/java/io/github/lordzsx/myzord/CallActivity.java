@@ -1,7 +1,6 @@
 package io.github.lordzsx.myzord;
 
 import android.app.Activity;
-import android.app.ActivityOptions;
 import android.app.KeyguardManager;
 import android.app.PendingIntent;
 import android.content.Intent;
@@ -23,7 +22,7 @@ import android.widget.TextView;
 
 import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
-/** The incoming call over the whole screen, also when the phone is locked. */
+/** The incoming call over the whole screen: while the phone is locked or dark, or once its banner is pressed. */
 public class CallActivity extends Activity {
     private static CallActivity shown;
     private final Handler clock = new Handler(Looper.getMainLooper());
@@ -54,7 +53,7 @@ public class CallActivity extends Activity {
     protected void onNewIntent(Intent intent) { super.onNewIntent(intent); take(intent); }
 
     @Override
-    protected void onDestroy() { clock.removeCallbacksAndMessages(null); if (shown == this) shown = null; super.onDestroy(); }
+    protected void onDestroy() { clock.removeCallbacksAndMessages(null); if (hinting != null) hinting.cancel(); if (shown == this) shown = null; super.onDestroy(); }
 
     @Override
     public void onBackPressed() { moveTaskToBack(true); } // keeps ringing, as phones do
@@ -67,6 +66,7 @@ public class CallActivity extends Activity {
         shown = this;
         clock.removeCallbacksAndMessages(null);
         clock.postDelayed(this::finishAndRemoveTask, AlertService.RING_MS);
+        if (hinting != null) hinting.cancel();
         setContentView(draw());
     }
 
@@ -104,12 +104,7 @@ public class CallActivity extends Activity {
 
     private void decline() {
         PendingIntent no = Build.VERSION.SDK_INT >= 33 ? call.getParcelableExtra("decline", PendingIntent.class) : call.getParcelableExtra("decline");
-        try {
-            if (no != null && Build.VERSION.SDK_INT >= 34) {
-                Bundle o = ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle();
-                no.send(this, 0, null, null, null, null, o);
-            } else if (no != null) no.send();
-        } catch (PendingIntent.CanceledException gone) { /* it rings out for the caller */ }
+        AlertService.refuse(this, no);
         AlertService.settle(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
         finishAndRemoveTask();
     }
@@ -144,17 +139,23 @@ public class CallActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setGravity(Gravity.BOTTOM);
         boolean video = call.getBooleanExtra("video", false);
-        row.addView(button(R.drawable.ic_decline, R.drawable.round_red, R.string.decline, v -> decline()), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(button(R.drawable.ic_say, R.drawable.round_grey, R.string.say, v -> say()), new LinearLayout.LayoutParams(0, -2, 1));
-        row.addView(button(video ? R.drawable.ic_video : R.drawable.ic_answer, R.drawable.round_green, R.string.answer, v -> answer()), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(button(R.drawable.ic_decline, R.drawable.round_red, R.string.decline, v -> decline(), true), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(button(R.drawable.ic_say, R.drawable.round_grey, R.string.say, v -> say(), false), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(button(video ? R.drawable.ic_video : R.drawable.ic_answer, R.drawable.round_green, R.string.answer, v -> answer(), true), new LinearLayout.LayoutParams(0, -2, 1));
         FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         low.setMargins(dp(20), 0, dp(20), dp(56));
         page.addView(row, low);
+        row.setClipChildren(false); row.setClipToPadding(false); page.setClipChildren(false); // a pulled button rises above its row
+        TextView hint = line(getString(R.string.pull), 14, 0xB3FFFFFF, false);
+        FrameLayout.LayoutParams over = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
+        over.setMargins(dp(24), 0, dp(24), dp(56 + 72 + 34 + 26));
+        page.addView(hint, page.indexOfChild(row), over);
         // The picture runs under the phone's bars; the words and buttons keep clear of them.
         page.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
         page.setOnApplyWindowInsetsListener((v, in) -> {
             words.setPadding(0, in.getSystemWindowInsetTop(), 0, 0);
             row.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
+            hint.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
             return in;
         });
         return page;
@@ -168,12 +169,63 @@ public class CallActivity extends Activity {
         return t;
     }
 
-    private View button(int icon, int back, int label, View.OnClickListener act) {
+    /** Pulled up far enough, a button does what a press on it does; let go early, it falls back. */
+    @android.annotation.SuppressLint("ClickableViewAccessibility") // a press still goes through performClick
+    private void pull(View b) {
+        int far = dp(110), slop = android.view.ViewConfiguration.get(this).getScaledTouchSlop();
+        float[] from = new float[2];
+        boolean[] is = new boolean[2]; // moved, far enough
+        b.setOnTouchListener((v, e) -> {
+            float up = Math.max(0, from[1] - e.getRawY()), side = e.getRawX() - from[0];
+            switch (e.getActionMasked()) {
+                case android.view.MotionEvent.ACTION_DOWN:
+                    if (hinting != null) hinting.cancel();
+                    v.animate().cancel();
+                    from[0] = e.getRawX(); from[1] = e.getRawY();
+                    is[0] = is[1] = false;
+                    v.setPressed(true);
+                    return true;
+                case android.view.MotionEvent.ACTION_MOVE:
+                    if (!is[0] && Math.hypot(up, side) < slop) return true;
+                    is[0] = true;
+                    v.setPressed(false);
+                    v.setTranslationY(-Math.min(up, far * 1.4f));
+                    v.setTranslationX(side * 0.25f);
+                    float part = Math.min(1, up / far);
+                    v.setScaleX(1 + part * 0.22f); v.setScaleY(1 + part * 0.22f);
+                    if (up >= far != is[1]) { is[1] = up >= far; if (is[1]) v.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY); }
+                    return true;
+                case android.view.MotionEvent.ACTION_UP:
+                    v.setPressed(false);
+                    if (!is[0] || is[1]) { v.performClick(); return true; }
+                    // fall through: let go too early
+                default:
+                    v.setPressed(false);
+                    v.animate().translationX(0).translationY(0).scaleX(1).scaleY(1).setDuration(220).start();
+                    return true;
+            }
+        });
+    }
+
+    private android.animation.ObjectAnimator hinting;
+
+    /** Answer rises a little now and then, to show that it can be pulled. */
+    private void nudge(View b) {
+        hinting = android.animation.ObjectAnimator.ofFloat(b, View.TRANSLATION_Y, 0, -dp(14), 0, -dp(7), 0, 0, 0, 0);
+        hinting.setDuration(2200);
+        hinting.setRepeatCount(android.animation.ValueAnimator.INFINITE);
+        hinting.start();
+    }
+
+    private View button(int icon, int back, int label, View.OnClickListener act, boolean pulled) {
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageButton b = new ImageButton(this);
         b.setImageResource(icon); b.setBackgroundResource(back); b.setContentDescription(getString(label)); b.setOnClickListener(act);
+        if (pulled) pull(b);
+        if (pulled && label == R.string.answer) nudge(b);
+        box.setClipChildren(false);
         int size = dp(back == R.drawable.round_grey ? 56 : 72);
         box.addView(b, new ViewGroup.LayoutParams(size, size));
         box.addView(line(getString(label), 15, 0xFFFFFFFF, false));

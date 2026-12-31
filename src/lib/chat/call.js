@@ -540,12 +540,12 @@ export async function openCall(id, answer, say = false) {
 export const shrink = (small) => set({ small });
 
 /** An incoming call, from the live line or from opening its notification. */
-function incoming(call, small = /^\/(watch|read)\//.test(window.location.pathname)) {
+function incoming(call, small = true) {
   if (s?.test) finish('elsewhere'); // somebody is really calling
   if (s) return;
   if (Date.now() - Date.parse(call.created_at) > 55000) return;
   begin({ phase: 'ringing', id: call.id, chat: call.chat_id, kind: call.kind, other: call.from }, false);
-  set({ small }); // the whole screen, or a banner over an episode or a chapter
+  set({ small }); // a banner at the top of any page; the whole screen once pressed
   ring('in');
   const mine = s;
   // Be ready before the answer: it then connects at once, and the caller sees that it rings here.
@@ -556,7 +556,7 @@ function incoming(call, small = /^\/(watch|read)\//.test(window.location.pathnam
 }
 /* A call from nobody: it rings, opens and shrinks as a real one does, and reaches no server and no other person. */
 const isTest = (id) => /^test-/.test(id || '');
-export function testCall(kind = 'audio', id = `test-${Date.now()}`, name = 'My Zord', small = /^\/(watch|read)\//.test(window.location.pathname)) {
+export function testCall(kind = 'audio', id = `test-${Date.now()}`, name = 'My Zord', small = true) {
   if (s) return '';
   begin({ phase: 'ringing', id, chat: '', kind, other: { user_id: 'test', display_name: name, avatar_url: '/icon-512-v3.png' }, test: true }, false);
   set({ small });

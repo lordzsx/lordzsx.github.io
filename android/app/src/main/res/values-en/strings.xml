@@ -4,8 +4,8 @@
     <string name="messages_quiet">Muted chats</string>
     <string name="calls">Calls</string>
     <string name="calls_screen">Full-screen calls</string>
-    <string name="setup_title">Calls on the whole screen</string>
-    <string name="setup_about">When a friend calls, the call opens over whatever app you are using, with Answer and Decline. Your phone asks you to allow this in its settings.</string>
+    <string name="setup_title">Call setup</string>
+    <string name="setup_about">When a friend calls while you use the phone, the call shows at the top of the screen with Answer and Decline. When the phone is locked, the call fills the screen. Your phone asks you to allow this in its settings.</string>
     <string name="setup_alerts">My Zord notifications</string>
     <string name="setup_over">Display over other apps</string>
     <string name="setup_locked">Full screen while the phone is locked</string>
@@ -46,4 +46,5 @@
     <string name="direct_again">Try again</string>
     <string name="direct_none">No call or message has come this way yet</string>
     <string name="direct_last">Last arrival this way: %s</string>
+    <string name="pull">Swipe a button up, or tap it</string>
 </resources>

@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.13.1',
+    date: '2026-12-31',
+    summary: { ar: 'المكالمة الواردة إشعار أعلى الشاشة', en: 'Incoming calls show at the top of the screen' },
+    features: { ar: ['في شاشة المكالمة الواردة يمكن سحب زر الرد أو الرفض للأعلى'], en: ['On the incoming call screen, Answer and Decline can be swiped up'] },
+    improvements: {
+      ar: ['المكالمة الواردة تظهر إشعارا أعلى أي صفحة فيه الرد والرفض، والضغط عليه يفتح الشاشة كاملة', 'تطبيق Android 1.7.2: إشعار أعلى الشاشة والهاتف مفتوح، وشاشة كاملة وهو مقفل'],
+      en: ['An incoming call shows at the top of any page with Answer and Decline, and pressing it opens the whole screen', 'Android app 1.7.2: a banner while the phone is in use, the whole screen while it is locked'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.13.0',
     date: '2026-12-31',
     summary: { ar: 'تصميم جديد كامل للكمبيوتر واللابتوب', en: 'A new design for computers and laptops' },

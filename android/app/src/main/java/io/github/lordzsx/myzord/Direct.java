@@ -333,6 +333,12 @@ public class Direct extends BroadcastReceiver {
         return PendingIntent.getActivity(c, 0, to, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
+    /** Decline pressed in the banner: silence at once, then the caller hears. */
+    static PendingIntent decline(Context c, PendingIntent no, String tag, int id) {
+        Intent to = new Intent(c, Said.class).setData(Uri.parse("zord:no/" + Uri.encode(tag))).putExtra("action", "no").putExtra("no", no).putExtra("tag", tag).putExtra("id", id);
+        return PendingIntent.getBroadcast(c, 0, to, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
     private static PendingIntent post(Context c, JSONObject pass, String action, String tag, boolean en, boolean typed) {
         Intent to = new Intent(c, Said.class).setData(Uri.parse("zord:" + action + "/" + tag)).putExtra("pass", String.valueOf(pass)).putExtra("action", action).putExtra("tag", tag).putExtra("en", en);
         return PendingIntent.getBroadcast(c, 0, to, PendingIntent.FLAG_UPDATE_CURRENT | (typed ? (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0) : PendingIntent.FLAG_IMMUTABLE));
@@ -382,6 +388,11 @@ public class Direct extends BroadcastReceiver {
         @Override
         public void onReceive(Context c, Intent in) {
             String action = in.getStringExtra("action"), tag = in.getStringExtra("tag");
+            if ("no".equals(action)) {
+                AlertService.settle(c, tag, in.getIntExtra("id", 0));
+                AlertService.refuse(c, Build.VERSION.SDK_INT >= 33 ? in.getParcelableExtra("no", PendingIntent.class) : in.getParcelableExtra("no"));
+                return;
+            }
             boolean en = in.getBooleanExtra("en", false);
             Bundle typed = RemoteInput.getResultsFromIntent(in);
             String text = typed == null ? "" : String.valueOf(typed.getCharSequence("text")).trim();

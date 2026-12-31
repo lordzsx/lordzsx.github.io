@@ -6,8 +6,8 @@
     <string name="messages_quiet">رسائل المحادثات المكتومة</string>
     <string name="calls">المكالمات</string>
     <string name="calls_screen">المكالمات بشاشة كاملة</string>
-    <string name="setup_title">المكالمات على الشاشة كاملة</string>
-    <string name="setup_about">حين يتصل بك صديق تفتح شاشة المكالمة فوق أي تطبيق تستعمله، وفيها الرد والرفض. يحتاج هذا إلى إذن منك في إعدادات الهاتف.</string>
+    <string name="setup_title">إعداد المكالمات</string>
+    <string name="setup_about">حين يتصل بك صديق والهاتف مفتوح، يظهر إشعار المكالمة أعلى الشاشة وفيه الرد والرفض. وإذا كان الهاتف مقفلا، تملأ المكالمة الشاشة. يحتاج هذا إلى إذن منك في إعدادات الهاتف.</string>
     <string name="setup_alerts">إشعارات My Zord</string>
     <string name="setup_over">الظهور فوق التطبيقات الأخرى</string>
     <string name="setup_locked">شاشة كاملة والهاتف مقفل</string>
@@ -60,4 +60,5 @@
     <string name="direct_again">حاول مرة أخرى</string>
     <string name="direct_none">لم تصل أي مكالمة أو رسالة بهذا الطريق بعد</string>
     <string name="direct_last">آخر ما وصل بهذا الطريق: %s</string>
+    <string name="pull">اسحب الزر للأعلى أو اضغط عليه</string>
 </resources>

@@ -235,10 +235,11 @@ function Full({ c }) {
         {ringing ? (
           <>
             <AnimatePresence>{sheet === 'say' && <motion.div key="say" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="chat-island mb-3 p-2">{replies.map((r) => <button key={r} type="button" className={row} onClick={() => guard(declineWith(r))}>{r}</button>)}</motion.div>}</AnimatePresence>
+            {sheet !== 'say' && <p className="pb-5 text-center text-[13.5px] text-white/75">{L('اسحب الزر للأعلى أو اضغط عليه', 'Swipe a button up, or tap it')}</p>}
             <div className="flex items-end justify-between px-4 pb-4">
-              <Choice label={L('رفض', 'Decline')} look="!w-[4.6rem] bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={29} /></Choice>
+              <Choice pull label={L('رفض', 'Decline')} look="!w-[4.6rem] bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={29} /></Choice>
               <Choice small label={L('رسالة', 'Message')} aria-expanded={sheet === 'say'} look="bg-white/[0.16] text-white" onClick={() => setSheet(sheet ? '' : 'say')}><MessageSquareText size={22} /></Choice>
-              <Choice label={L('رد', 'Answer')} look="chat-answer bg-[#2fbf71] text-[#04150b]" ref={(el) => el?.focus({ preventScroll: true })} onClick={() => guard(answerCall())}>{c.kind === 'video' ? <Video size={31} /> : <Phone size={29} />}</Choice>
+              <Choice pull label={L('رد', 'Answer')} look="chat-answer bg-[#2fbf71] text-[#04150b]" ref={(el) => el?.focus({ preventScroll: true })} onClick={() => guard(answerCall())}>{c.kind === 'video' ? <Video size={31} /> : <Phone size={29} />}</Choice>
             </div>
           </>
         ) : c.phase === 'over' ? again && (
@@ -274,9 +275,28 @@ function Full({ c }) {
   );
 }
 /** A big round answer with its name under it, as an incoming call has. */
-const Choice = forwardRef(({ label, look, small, children, ...rest }, ref) => (
-  <button ref={ref} type="button" {...rest} className="flex w-[92px] flex-col items-center gap-2.5 text-[14px] font-bold outline-none">
-    <span className={`grid place-items-center rounded-full transition-transform active:scale-90 ${small ? 'h-[54px] w-[54px]' : 'h-[72px] w-[72px]'} ${look}`}>{children}</span>{label}
-  </button>
-));
+const Choice = forwardRef(({ label, look, small, pull, onClick, children, ...rest }, ref) => {
+  const face = useRef(null);
+  const from = useRef(null); // where the finger landed; `up` is how far it has pulled
+  const pulled = useRef(false);
+  // Plain pointer events: a framer drag here would keep the ended call's screen from ever leaving the page.
+  const grab = pull && {
+    onPointerDown: (e) => { from.current = { y: e.clientY, up: 0 }; pulled.current = false; face.current.style.transition = 'none'; e.currentTarget.setPointerCapture(e.pointerId); },
+    onPointerMove: (e) => {
+      if (!from.current) return;
+      const up = Math.min(150, Math.max(0, from.current.y - e.clientY));
+      from.current.up = up;
+      if (up > 8) pulled.current = true;
+      face.current.style.transform = pulled.current ? `translateY(${-up}px) scale(${1 + Math.min(1, up / 100) * 0.18})` : '';
+    },
+    onPointerUp: () => { const far = from.current?.up >= 100; drop(); if (far) onClick(); },
+    onPointerCancel: () => drop(),
+  };
+  const drop = () => { from.current = null; if (face.current) Object.assign(face.current.style, { transition: '', transform: '' }); };
+  return (
+    <button ref={ref} type="button" {...rest} {...grab} onClick={() => { if (pulled.current) pulled.current = false; else onClick(); }} className={`flex w-[92px] flex-col items-center gap-2.5 text-[14px] font-bold outline-none ${pull ? 'touch-none select-none' : ''}`}>
+      <span ref={face} className={`grid place-items-center rounded-full transition-transform duration-200 active:scale-90 ${small ? 'h-[54px] w-[54px]' : 'h-[72px] w-[72px]'} ${look}`}>{children}</span>{label}
+    </button>
+  );
+});
 Choice.displayName = 'Choice';

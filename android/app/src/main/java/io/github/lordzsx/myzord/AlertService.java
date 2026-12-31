@@ -1,5 +1,8 @@
 package io.github.lordzsx.myzord;
 
+import android.app.ActivityOptions;
+import android.app.KeyguardManager;
+import android.os.PowerManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -265,15 +268,16 @@ public class AlertService extends DelegationService {
 
     static void ring(Context c, String tag, int id, String call, Notification web) {
         if (web.extras == null || web.actions == null || web.actions.length < 2 || web.actions[1] == null) return;
-        PendingIntent decline = web.actions[1].actionIntent;
-        if (decline == null) return;
+        PendingIntent no = web.actions[1].actionIntent;
+        if (no == null) return;
+        PendingIntent decline = Direct.decline(c, no, tag, id);
         String name = name(c, web), text = text(web);
         boolean video = text.contains("فيديو") || text.toLowerCase().contains("video");
         Bitmap face = picture(c, web.getLargeIcon());
 
         Intent screen = new Intent(c, CallActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION)
                 .putExtra("tag", tag).putExtra("id", id).putExtra("call", call).putExtra("name", name)
-                .putExtra("text", text).putExtra("colour", colour(c, web)).putExtra("video", video).putExtra("decline", decline).putExtra("face", face);
+                .putExtra("text", text).putExtra("colour", colour(c, web)).putExtra("video", video).putExtra("decline", no).putExtra("face", face);
         int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent open = PendingIntent.getActivity(c, 1, screen, flags);
         PendingIntent answer = PendingIntent.getActivity(c, 2, new Intent(screen).putExtra("answer", true), flags);
@@ -297,9 +301,26 @@ public class AlertService extends DelegationService {
         if (manager == null) return;
         ringing = own(tag);
         since = SystemClock.elapsedRealtime();
-        if (!CallSetupActivity.mayFill(c)) { manager.notify(tag, id, insist(n)); return; }
+        // In use: a banner from the top with Answer and Decline, as the phone's own calls come. Pressed, it opens the whole screen.
+        if (inUse(c) || !CallSetupActivity.mayFill(c)) { manager.notify(tag, id, insist(n)); return; }
         try { c.startActivity(screen); } catch (RuntimeException refused) { /* the banner below */ }
         settleIn(manager, tag, id, n, 8);
+    }
+
+    /** The phone is open in someone's hand: lit, and past its lock. */
+    private static boolean inUse(Context c) {
+        PowerManager power = c.getSystemService(PowerManager.class);
+        KeyguardManager lock = c.getSystemService(KeyguardManager.class);
+        return power != null && power.isInteractive() && lock != null && !lock.isKeyguardLocked();
+    }
+
+    /** The site's own Decline, or the server's, whichever this call came with. */
+    static void refuse(Context c, PendingIntent no) {
+        try {
+            if (no != null && Build.VERSION.SDK_INT >= 34) {
+                no.send(c, 0, null, null, null, null, ActivityOptions.makeBasic().setPendingIntentBackgroundActivityStartMode(ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED).toBundle());
+            } else if (no != null) no.send();
+        } catch (PendingIntent.CanceledException gone) { /* it rings out for the caller */ }
     }
 
     /** Ring quietly under the call's screen once it is there; if the phone refused it, drop the banner instead. */

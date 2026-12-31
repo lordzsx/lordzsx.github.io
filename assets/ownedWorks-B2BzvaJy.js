@@ -1,0 +1,1 @@
+import{o as t}from"./index.source-Bqfqnvl7.js";const n=e=>String(e??"").replace(/^mal[:_]/,"");function d(e){const a=new Set(t(e).map(o=>n(o.malId??o.mal_id??o.workId)));return o=>a.has(n(o.workId||o.mal_id))}export{d as o};
