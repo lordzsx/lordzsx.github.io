@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CornerDownLeft, EyeOff, Flag, Heart, Loader2, Lock, MessageSquare, MessagesSquare, SendHorizontal, Trash2, X } from 'lucide-react';
 import BottomSheet from '@/components/ui/BottomSheet';
+import PlayerSheet from '@/components/player/Sheet';
+import { SplitContext } from '@/components/player/splitContext';
 import { Avatar } from '@/components/chat/ui';
 import Rich from '@/components/chat/Rich';
 import '@/components/chat/chat.css';
@@ -21,8 +23,9 @@ const small = 'inline-flex min-h-9 items-center gap-1.5 rounded-lg px-2 text-[12
 
 /** One discussion, with a strip to move to the others of the same work. */
 export default function TalkSheet({ start, open, onClose }) {
-  const { lang } = useLang();
+  const { lang, dir } = useLang();
   const L = (ar, en) => (lang === 'en' ? en : ar);
+  const docked = !!useContext(SplitContext)?.el;
   const { type, work, title, last = 0 } = start;
   const manga = type === 'manga';
   const [number, setNumber] = useState(start.number);
@@ -88,9 +91,12 @@ export default function TalkSheet({ start, open, onClose }) {
   const heading = manga ? L(`نقاش الفصل ${number}`, `Chapter ${number} discussion`) : L(`نقاش الحلقة ${number}`, `Episode ${number} discussion`);
   const actions = { like, remove, report, reply: setReplyTo, manager: !!talk?.manager, L, lang };
 
+  const Panel = docked ? PlayerSheet : BottomSheet;
+  /** @type {any} */
+  const shell = docked ? { dir, closeLabel: L('إغلاق', 'Close'), hint: title } : { tall: true, layer: 'z-[195]' };
   return (
-    <BottomSheet open={open} onClose={onClose} title={heading} tall layer="z-[195]">
-      {title && <p className="-mt-3 truncate px-5 text-[12.5px] text-muted-foreground"><bdi>{title}</bdi></p>}
+    <Panel {...shell} open={open} onClose={onClose} title={heading}>
+      {title && !docked && <p className="-mt-3 truncate px-5 text-[12.5px] text-muted-foreground"><bdi>{title}</bdi></p>}
       <Strip items={numberStrip(counts, number, reached, Number(last) || 0)} current={number} unit={unit} onPick={setNumber} L={L} />
       {failed ? (
         <Middle Icon={MessagesSquare} title={talkError(failed, lang)}>
@@ -121,7 +127,7 @@ export default function TalkSheet({ start, open, onClose }) {
             onSend={send} name={talk.comments.some((c) => c.mine) ? null : (talk.me?.display_name || L('عضو', 'Member'))} L={L} />
         </>
       )}
-    </BottomSheet>
+    </Panel>
   );
 }
 

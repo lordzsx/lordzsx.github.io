@@ -14,7 +14,7 @@ export default function PartyBar() {
   return (
     <>
       <Count n={party.count} L={L} />
-      <button type="button" onClick={() => setOpen(true)} className="fixed bottom-[calc(var(--safe-bottom)+18px)] left-3 z-[178] flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 font-cairo text-[13.5px] font-black text-primary-foreground shadow-2xl"><MonitorPlay size={18} />{L('المشاهدة معا', 'Together')}</button>
+      {!open && <button type="button" onClick={() => setOpen(true)} className="fixed bottom-[calc(var(--safe-bottom)+18px)] left-3 z-[178] flex min-h-11 items-center gap-2 rounded-full bg-primary px-4 font-cairo text-[13.5px] font-black text-primary-foreground shadow-2xl"><MonitorPlay size={18} />{L('المشاهدة معا', 'Together')}</button>}
       <PlayerSheet open={open} onClose={() => setOpen(false)} side={window.innerWidth > 900} dir={L.dir} closeLabel={L('إغلاق', 'Close')} title={L('المشاهدة معا', 'Watching together')} hint={party.title}><PartyPanel onClose={() => setOpen(false)} /></PlayerSheet>
     </>
   );

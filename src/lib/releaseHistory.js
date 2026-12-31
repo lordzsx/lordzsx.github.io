@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.8.1',
+    date: '2026-12-31',
+    summary: { ar: 'المحادثة تفتح بجانب الحلقة', en: 'Chat opens beside the episode' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['نقاش الحلقة يقسم الشاشة في المشغل: الحلقة كاملة والنقاش بجانبها أو تحتها', 'محادثة المشاهدة معا تقسم الشاشة أيضا حين لا تعمل الحلقة داخل التطبيق'],
+      en: ['An episode’s discussion splits the screen in the player: the whole picture, with the talk beside or below it', 'The watch-together chat also splits the screen when an episode cannot play inside the app'],
+    },
+  },
+  {
     version: '3.8.0',
     date: '2026-12-31',
     summary: { ar: 'إشعارات المحادثات من التطبيق نفسه', en: 'Chat notifications from the app itself' },

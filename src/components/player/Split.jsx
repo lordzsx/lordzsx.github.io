@@ -4,7 +4,7 @@
  * rest. Any player/Sheet opened inside <Split> docks here by itself.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { SplitContext } from './splitContext';
+import { SplitContext, setPlayingSplit } from './splitContext';
 import { useBox } from './Sheet';
 import { splitLayout, splitMode } from '@/lib/splitView';
 
@@ -66,8 +66,18 @@ export function useSplit(inline) {
   return { ctx, stageRef, setEl, open, expanded, beside, row, close, dock: layout.dock || 390, picture: layout.picture, keys };
 }
 
-/** Wrap everything that opens panels, so that they know where to dock. */
-export function SplitProvider({ split, children }) {
+/**
+ * Wrap everything that opens panels, so that they know where to dock.
+ * `episode`: an episode plays here, so panels from outside the player dock too.
+ * @param {{ split: any, episode?: boolean, children: import('react').ReactNode }} props
+ */
+export function SplitProvider({ split, episode = false, children }) {
+  const { ctx } = split;
+  useEffect(() => {
+    if (!episode) return undefined;
+    setPlayingSplit(ctx);
+    return () => setPlayingSplit(null, ctx);
+  }, [episode, ctx]);
   return <SplitContext.Provider value={split.ctx}>{children}</SplitContext.Provider>;
 }
 

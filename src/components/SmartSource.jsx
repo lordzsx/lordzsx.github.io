@@ -1582,7 +1582,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const episodeSubtitle = [official?.title, episodeName].filter(Boolean).join(' - ') || episodeLabel || '';
 
   return (
-    <SplitProvider split={split}>
+    <SplitProvider split={split} episode>
     <StageShell title={workTitle} subtitle={episodeSubtitle} onClose={onClose} onBack={null} forceLtr embedded={embedded}
       theater={theater || split.expanded} locked={locked} overlay bare={!error}
       onEscape={() => { if (panel) { setPanel(null); bumpHud(true); return; } if (locked) { setUnlockOpen(true); return; } onClose?.(); }}>
@@ -2258,7 +2258,7 @@ function SmartEmbed({ media, onClose, onBack, title, embedded = false, party = n
   const split = useSplit(embedded);
   useSourceNavigationGuard();
   return (
-    <SplitProvider split={split}>
+    <SplitProvider split={split} episode>
     <StageShell title={title} subtitle={t('smartSource.embedSubtitle')} onClose={onClose} onBack={null} embedded={embedded} theater={split.expanded}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.embedSubtitle') })) onClose?.(); }}>
       <Split split={split}>
@@ -2270,8 +2270,9 @@ function SmartEmbed({ media, onClose, onBack, title, embedded = false, party = n
   );
 }
 
-function SmartExternal({ media, onClose, onBack, title, target, sourceName = '', officialLinks = [], onRetry = null, embedded = false }) {
+function SmartExternal({ media, onClose, onBack, title, target, sourceName = '', officialLinks = [], onRetry = null, embedded = false, party = null }) {
   const { t } = useLang();
+  const split = useSplit(embedded);
   const fallbackKind = media?.searchFallback ? 'search' : 'episode';
   const sourceLabel = sourceName || t('smartSource.sourceWord');
   const primaryLabel = fallbackKind === 'search'
@@ -2280,9 +2281,10 @@ function SmartExternal({ media, onClose, onBack, title, target, sourceName = '',
   const official = (Array.isArray(officialLinks) ? officialLinks : []).filter((link) => link?.url).slice(0, 3);
   const youtubeQuery = encodeURIComponent(`${title || ''} ${target != null ? `episode ${target}` : ''}`.trim());
   return (
-    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={null} embedded={embedded}
+    <SplitProvider split={split}>
+    <StageShell title={title} subtitle={t('smartSource.cannotPlayInAppSubtitle')} onClose={onClose} onBack={null} embedded={embedded} theater={split.expanded}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.cannotPlayInAppSubtitle') })) onClose?.(); }}>
-      <div className="flex-1 flex items-center justify-center bg-black px-6">
+      <Split split={split} pictureClass={`flex justify-center overflow-y-auto px-6 ${split.open && !split.row ? 'items-start pb-4' : 'items-center'}`}>
         <div className="w-full max-w-sm text-center">
           <ExternalLink size={30} className="mx-auto mb-3 text-white/50" />
           <p className="text-sm font-black text-white">
@@ -2320,8 +2322,10 @@ function SmartExternal({ media, onClose, onBack, title, target, sourceName = '',
             ) : null}
           </div>
         </div>
-      </div>
+      </Split>
+      {party}
     </StageShell>
+    </SplitProvider>
   );
 }
 
@@ -2336,7 +2340,7 @@ function SmartFocus({ media, onClose, onBack, title, embedded = false, party = n
     return next;
   });
   return (
-    <SplitProvider split={split}>
+    <SplitProvider split={split} episode>
     <StageShell title={title} subtitle={t('smartSource.focusSubtitle')} onClose={onClose} onBack={null} embedded={embedded} theater={split.expanded}
       onMini={() => { if (openMiniScreen({ url: media.url, title, subtitle: t('smartSource.focusSubtitle') })) onClose?.(); }}>
       <Split split={split} pictureClass="overflow-hidden">
@@ -3023,11 +3027,11 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       return <SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} party={partyBar} />;
     }
     if (shownMedia.kind === 'external') {
-      return <><SmartExternal media={shownMedia} title={mediaTitle} target={target}
+      return <SmartExternal media={shownMedia} title={mediaTitle} target={target}
         sourceName={activeSource?.name || shownMedia.source || ''}
         officialLinks={officialLinks}
         onRetry={auto ? () => resolveAuto() : null}
-        onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
+        onBack={back} onClose={onClose} embedded={embedded} party={partyBar} />;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} showTitle={title} onBack={back} onClose={onClose} embedded={embedded}
       workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}
