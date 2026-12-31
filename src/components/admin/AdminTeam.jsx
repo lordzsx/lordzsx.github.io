@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ArrowRight, BookOpen, ChevronLeft, Minus, Plug, Plus, UserCheck } from 'lucide-react';
-import { useSearchParams } from 'react-router-dom';
+import { ArrowRight, BookOpen, ChevronLeft, Languages, Minus, Plug, Plus, UserCheck, Wrench } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useLang } from '@/lib/i18n';
 import { TEAM } from '@/lib/siteAgents';
 import { ActionCard, JobCard, TeamSettings } from '@/components/repair/AgentTeam';
@@ -13,6 +13,12 @@ import { Empty, Failed, Loading, counted, plate, quiet, useText } from './ui';
 const VIEWS = {
   skills: { ar: 'مهارات الفريق', en: 'Team skills', hintAr: 'اكتب مهارة أو حمّلها، ويختار الفريق المناسب لكل طلب', hintEn: 'Write or download skills. The team picks what fits', Icon: BookOpen, View: TeamSkills },
   connectors: { ar: 'الموصلات والصور', en: 'Connectors and pictures', hintAr: 'خدمات خارجية يستعين بها الفريق', hintEn: 'Outside services the team can use', Icon: Plug, View: TeamConnectors },
+};
+
+// Tools that live outside this page. They are not in the burger menu, so this is the way in.
+const ELSEWHERE = {
+  translate: { ar: 'فريق الترجمة', en: 'Translation team', hintAr: 'يترجم نصًا أو صفحة أو ملف ترجمة، ويعطي كل سطر درجة', hintEn: 'Translates text, pages or subtitle files and scores every line', Icon: Languages, path: '/translate' },
+  repair: { ar: 'فريق الإصلاح', en: 'Repair team', hintAr: 'محادثة فريق الموقع، وفحص هذا الجهاز وإصلاحه', hintEn: 'Chat with the site team, or check and fix this device', Icon: Wrench, event: 'zord-open-repair' },
 };
 
 function Stepper({ label, value, min, max, busy, onChange }) {
@@ -44,11 +50,18 @@ function Limits({ team }) {
 export default function AdminTeam({ team, requests, onOpen, onTalk }) {
   const { lang } = useLang();
   const L = useText();
+  const navigate = useNavigate();
   const [agent, setAgent] = useState('');
   const [all, setAll] = useState(false);
   const [params, setParams] = useSearchParams();
   const view = VIEWS[params.get('v')];
   const show = (v) => { setParams(v ? { s: 'team', v } : { s: 'team' }); window.scrollTo({ top: 0 }); };
+  const openTool = (id) => {
+    const tool = ELSEWHERE[id];
+    if (!tool) show(id);
+    else if (tool.path) navigate(tool.path);
+    else window.dispatchEvent(new CustomEvent(tool.event));
+  };
   const { jobs, actions, undone, busyIds, act, decide } = team;
 
   const review = jobs.filter((j) => j.status === 'review');
@@ -114,8 +127,8 @@ export default function AdminTeam({ team, requests, onOpen, onTalk }) {
       <section aria-labelledby="admin-tools">
         <h2 id="admin-tools" className="mb-2.5 text-[15px] font-black text-white">{L('أدوات الفريق', 'The team’s tools')}</h2>
         <div className={`${plate} divide-y divide-white/[0.06]`}>
-          {Object.entries(VIEWS).map(([id, v]) => (
-            <button key={id} type="button" onClick={() => show(id)} className="flex min-h-16 w-full items-center gap-3 px-3.5 text-start">
+          {Object.entries({ ...VIEWS, ...ELSEWHERE }).map(([id, v]) => (
+            <button key={id} type="button" onClick={() => openTool(id)} className="flex min-h-16 w-full items-center gap-3 px-3.5 text-start">
               <v.Icon size={17} className="shrink-0 text-[rgb(var(--team-ink))]" />
               <span className="min-w-0 flex-1"><span className="block text-[13px] font-bold text-white/90">{L(v.ar, v.en)}</span><span className="block text-[12px] text-white/60">{L(v.hintAr, v.hintEn)}</span></span>
               <ChevronLeft size={16} className="shrink-0 text-white/50 ltr:rotate-180" />

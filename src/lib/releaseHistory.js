@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.0.3',
+    date: '2026-12-31',
+    summary: { ar: 'قائمة أقصر', en: 'A shorter menu' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أزيل فريق الترجمة ومركز الإصلاح من القائمة الجانبية'], en: ['Translation team and Repair center are no longer in the side menu'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.0.2',
     date: '2026-12-30',
     summary: { ar: 'تطبيق أندرويد 1.1.0 يدعم الإشعارات على هواتف سامسونج', en: 'Android app 1.1.0 supports notifications on Samsung phones' },

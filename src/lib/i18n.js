@@ -985,7 +985,6 @@ export const STRINGS = {
 
     // System drawer (hamburger menu)
     'drawer.nav.settings': 'الإعدادات',
-    'drawer.nav.repair': 'مركز الإصلاح',
     'drawer.nav.install': 'تنزيل التطبيق',
     'drawer.nav.about': 'عن التطبيق والمساعدة',
 
@@ -3572,7 +3571,6 @@ export const STRINGS = {
     'notif.kind.digest': 'Weekly digest',
 
     'drawer.nav.settings': 'Settings',
-    'drawer.nav.repair': 'Repair center',
     'drawer.nav.install': 'Get the app',
     'drawer.nav.about': 'About & Help',
 
