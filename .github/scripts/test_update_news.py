@@ -39,10 +39,10 @@ class UpdateNewsTests(unittest.TestCase):
         with patch.object(update_news, "run_ai", side_effect=answer):
             result = update_news.run_ai_in_batches(items, ["old"])
 
-        self.assertEqual([len(ids) for ids, _ in asked], [6, 6, 2])
+        self.assertEqual([len(ids) for ids, _ in asked], [4, 4, 4, 2])
         self.assertEqual(asked[0][0][0], "x-13")
         self.assertEqual(asked[2][1], ["h x-13", "old"])
-        self.assertEqual([a["primary_id"] for a in result["articles"]], ["x-13", "x-1"])
+        self.assertEqual([a["primary_id"] for a in result["articles"]], ["x-13", "x-5", "x-1"])
 
     def test_batches_stop_when_the_providers_are_down(self):
         items = [{"id": str(n), "published_at": ""} for n in range(30)]

@@ -60,7 +60,7 @@ MAX_ARTICLES = 10000       # keep a deep archive; the UI reads it in small pages
 DEFAULT_PER_SOURCE = 15    # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request
-AI_BATCH = 6               # articles per request: an answer about more gets cut off
+AI_BATCH = 4               # articles per request: an answer about more gets cut off
 AI_SECONDS = 5 * 60        # no new request after this; the rest waits for the next run
 AI_TIMEOUT = 60            # seconds, per AI request
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b").strip()
@@ -424,7 +424,6 @@ def call_groq(system_prompt: str, user_prompt: str) -> str:
             messages=messages,
             temperature=0.2,
             max_tokens=4096,
-            reasoning_effort="low",  # thinking counts against max_tokens
             response_format={"type": "json_object"},
         )
         content = completion.choices[0].message.content
@@ -448,7 +447,6 @@ def call_groq_http(api_key: str, messages: list[dict[str, str]]) -> str:
             "messages": messages,
             "temperature": 0.2,
             "max_tokens": 4096,
-            "reasoning_effort": "low",
             "response_format": {"type": "json_object"},
         },
         timeout=AI_TIMEOUT,
