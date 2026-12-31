@@ -66,11 +66,12 @@ test('a chat notification opens the chat, whatever address the server wrote', as
   assert.deepEqual(sw.shown.map((n) => n.data.path), ['/chat/abc', '/chat/abc?call=1', '/chat/people', '/chat']);
 });
 
-test('quiet hours silence news but not chapters', async () => {
+test('quiet hours silence news and reminders but not chapters', async () => {
   const sw = await worker({ value: { seen: [], quiet: { on: true } } });
   await sw.push(news('a'));
   await sw.push({ title: 'One Piece', body: 'صدر الفصل 1', tag: 'manga_13_1', data: { path: '/' } });
-  assert.deepEqual(sw.shown.map((n) => n.silent), [true, false]);
+  await sw.push({ title: 'الحلقة 1 تبدأ بعد 15 دقيقة', body: 'Frieren', tag: 'reminder_1_1', data: { path: '/' } });
+  assert.deepEqual(sw.shown.map((n) => n.silent), [true, false, true]);
 });
 
 // Vite fills in the settings only where it reads the exact words import.meta.env.

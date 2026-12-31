@@ -3,16 +3,19 @@
  *
  * While the app is open, every library anime being watched whose next episode
  * (nextEpisodeAt, refreshed by libraryUpdater) airs within the next few hours
- * gets a timer that fires `leadMinutes` before it airs. Browsers can't wake a
- * closed web app on a timer, so reminders only fire while a tab/PWA is open.
+ * gets a timer that fires `leadMinutes` before it airs. A device registered with
+ * the server is rung by its push instead (push-check), also while the app is closed.
  * Each (work, episode) is reminded at most once. Quiet hours skip reminders.
  */
 
 import { getSection, addNotification, isNotifEnabled } from './storage';
 import { WATCHING_STATUSES } from './workState';
 import { showNotificationSW } from './notificationService';
-import { getNotifPrefs, isQuietNow, minutesAr } from './notifPrefs';
+import { getNotifPrefs, isQuietNow } from './notifPrefs';
 import { detailPathFor } from './workId';
+import { getLang } from './i18n';
+import { reminderText } from './releaseAlerts';
+import { isDevicePushOn } from './webPush';
 
 const SENT_KEY = 'zord_reminders_sent';
 const HORIZON_MS = 6 * 3600 * 1000;
@@ -32,14 +35,9 @@ export function reminderDelayMs(airingAtMs, leadMinutes, nowMs) {
   return Math.max(0, delay);
 }
 
-export function reminderText(title, episode, leadMinutes) {
-  return {
-    title: `الحلقة ${episode} تبدأ بعد ${minutesAr(leadMinutes)} ⏰`,
-    body: `${title} · جهّز نفسك 🍿`,
-  };
-}
+export { reminderText };
 
-function fire(item, key) {
+async function fire(item, key) {
   const sent = loadSent();
   if (sent[key]) return;
   const prefs = getNotifPrefs();
@@ -49,9 +47,10 @@ function fire(item, key) {
   Object.keys(sent).forEach((k) => { if (Date.now() - sent[k] > 14 * 86400000) delete sent[k]; });
   saveSent(sent);
 
-  const { title, body } = reminderText(item.title, item.nextEpisode, prefs.leadMinutes);
+  const { title, body } = reminderText(item.title, item.nextEpisode, prefs.leadMinutes, getLang());
   const path = detailPathFor('anime', item.malId);
   addNotification({ type: 'anime', malId: String(item.malId), title: item.title, imageUrl: item.imageUrl, number: item.nextEpisode, message: title, path });
+  if (await isDevicePushOn('remind')) return;
   showNotificationSW(title, {
     body,
     tag: `reminder_${item.malId}_${item.nextEpisode}`,

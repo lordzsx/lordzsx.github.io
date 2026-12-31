@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.3.1';
+export const APP_VERSION = '3.3.2';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'كل ما لم يصدر بعد صار بالبنفسجي في الموقع كله',
-  en: 'Everything not released yet is now purple across the site',
+  ar: 'تذكير قبل عرض حلقتك القادمة، حتى والتطبيق مغلق',
+  en: 'A reminder before your next episode airs, even with the app closed',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

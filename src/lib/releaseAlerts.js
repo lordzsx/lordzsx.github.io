@@ -31,3 +31,18 @@ export function releaseMessage(section, number, lang = 'ar') {
   if (lang === 'en') return `${section === 'anime' ? 'Episode' : 'Chapter'} ${number} is out`;
   return section === 'anime' ? `الحلقة ${number} متاحة الآن` : `الفصل ${number} متاح الآن`;
 }
+
+/** Arabic count phrase: 1 → "دقيقة", 2 → "دقيقتان", 3-10 → "N دقائق", else "N دقيقة". */
+export function minutesAr(n) {
+  if (n === 1) return 'دقيقة';
+  if (n === 2) return 'دقيقتين';
+  if (n >= 3 && n <= 10) return `${n} دقائق`;
+  if (n === 60) return 'ساعة';
+  return `${n} دقيقة`;
+}
+
+export function reminderText(title, episode, minutes, lang = 'ar') {
+  return lang === 'en'
+    ? { title: `Episode ${episode} starts in ${minutes === 60 ? 'an hour' : `${minutes} minute${minutes === 1 ? '' : 's'}`} ⏰`, body: `${title} · get ready 🍿` }
+    : { title: `الحلقة ${episode} تبدأ بعد ${minutesAr(minutes)} ⏰`, body: `${title} · جهّز نفسك 🍿` };
+}

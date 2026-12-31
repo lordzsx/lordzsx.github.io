@@ -5,7 +5,8 @@
 //  3. keep the newest number of each work in chapter_latest;
 //  4. push each new chapter, with the cover, to the devices that follow the work.
 // Before all that, it pushes the anime episodes that aired since the last runs
-// (AniList's airing schedule) to the devices that follow them.
+// (AniList's airing schedule) to the devices that follow them, and the reminders
+// for those about to air to the devices that asked for one.
 //
 // GET ?action=key returns the public VAPID key. A browser keeps one push
 // subscription per site, so this uses the key pair the site already has.
@@ -13,7 +14,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { isRise, newestByWork, pickSeries, pushPayload } from "./chapters.js";
-import { AIRED_QUERY, episodeKey, episodePayload, followKeys, newestEpisodes } from "./episodes.js";
+import { dueReminders, episodeKey, episodePayload, followKeys, LATEST_LEAD_SEC, newestEpisodes, reminderKey, reminderPayload, SCHEDULE_QUERY } from "./episodes.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const UA = { "User-Agent": "MyZord/2.8 (+https://lordzsx.github.io)", "Content-Type": "application/json" };
@@ -108,14 +109,14 @@ async function fromMangaUpdates(started: number, rises: Rise[]) {
 }
 
 /** Sends one alert to many devices, and forgets the devices that no longer exist. */
-async function pushAll(rows: any[], payloadFor: (row: any, lang: string) => unknown) {
+async function pushAll(rows: any[], payloadFor: (row: any, lang: string) => unknown, ttl = 24 * 3600) {
   let sent = 0, failed = 0;
   const gone = new Set<string>();
   for (let i = 0; i < rows.length; i += 20) {
     await Promise.all(rows.slice(i, i + 20).map(async (row: any) => {
       const { p256dh, auth, lang } = row.push_subscriptions;
       try {
-        await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(payloadFor(row, lang)), { TTL: 24 * 3600, urgency: "high", timeout: 10000 });
+        await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(payloadFor(row, lang)), { TTL: ttl, urgency: "high", timeout: 10000 });
         sent += 1;
       } catch (e) {
         if ([404, 410].includes((e as { statusCode?: number })?.statusCode || 0)) gone.add(row.endpoint);
@@ -127,36 +128,42 @@ async function pushAll(rows: any[], payloadFor: (row: any, lang: string) => unkn
   return { sent, failed, gone: gone.size };
 }
 
-/** Episodes that aired since the last runs, each told once to the devices that follow the work. */
+/** Pushes to the devices whose list has one of the keys, once per claim. */
+async function pushOnce(claim: string, works: string[], payloadFor: (row: any, lang: string) => unknown, report: { new: number; sent: number; failed: number }, ttl?: number) {
+  const { data: rows, error } = await SB.from("push_news").select("endpoint,push_subscriptions(p256dh,auth,lang)").overlaps("works", works).limit(1000);
+  if (error) throw error;
+  if (!rows?.length) return;
+  // Claimed first, so that a parallel run cannot send it too.
+  const { data: claimed, error: claimError } = await SB.from("news_pushed")
+    .upsert({ key: claim }, { onConflict: "key", ignoreDuplicates: true }).select("key");
+  if (claimError) throw claimError;
+  if (!claimed?.length) return;
+  const { sent, failed } = await pushAll(rows, payloadFor, ttl);
+  report.new += 1;
+  report.sent += sent;
+  report.failed += failed;
+}
+
+/** Episodes that aired since the last runs, and the reminders for the next ones. */
 async function announceEpisodes() {
   const now = Math.floor(Date.now() / 1000);
-  const aired: any[] = [];
+  const schedules: any[] = [];
   for (let page = 1; page <= 4; page++) {
     const r = await fetch("https://graphql.anilist.co", {
       method: "POST", headers: { ...UA, Accept: "application/json" }, signal: AbortSignal.timeout(10000),
-      body: JSON.stringify({ query: AIRED_QUERY, variables: { from: now - FEED_WINDOW_MS / 1000, to: now, page } }),
+      body: JSON.stringify({ query: SCHEDULE_QUERY, variables: { from: now - FEED_WINDOW_MS / 1000, to: now + LATEST_LEAD_SEC, page } }),
     });
     if (!r.ok) throw new Error(`AniList ${r.status}`);
     const list = (await r.json())?.data?.Page;
-    aired.push(...(list?.airingSchedules || []));
+    schedules.push(...(list?.airingSchedules || []));
     if (!list?.pageInfo?.hasNextPage) break;
   }
-  const episodes = newestEpisodes(aired);
-  const report = { aired: episodes.length, new: 0, sent: 0, failed: 0 };
-  for (const episode of episodes) {
-    const { data: rows, error } = await SB.from("push_news").select("endpoint,push_subscriptions(p256dh,auth,lang)").overlaps("works", followKeys(episode)).limit(1000);
-    if (error) throw error;
-    if (!rows?.length) continue;
-    // Claimed first, so that a parallel run cannot send it too.
-    const { data: claimed, error: claimError } = await SB.from("news_pushed")
-      .upsert({ key: episodeKey(episode) }, { onConflict: "key", ignoreDuplicates: true }).select("key");
-    if (claimError) throw claimError;
-    if (!claimed?.length) continue;
-    const { sent, failed } = await pushAll(rows, (_row, lang) => episodePayload(episode, lang));
-    report.new += 1;
-    report.sent += sent;
-    report.failed += failed;
-  }
+  const episodes = newestEpisodes(schedules.filter((x) => x.airingAt <= now));
+  const reminders = dueReminders(schedules, now);
+  const report = { aired: episodes.length, due: reminders.length, new: 0, sent: 0, failed: 0 };
+  for (const e of episodes) await pushOnce(episodeKey(e), followKeys(e), (_row, lang) => episodePayload(e, lang), report);
+  // A reminder that could not be delivered before the episode is worth nothing.
+  for (const r of reminders) await pushOnce(reminderKey(r), followKeys(r, `remind:${r.lead}`), (_row, lang) => reminderPayload(r, lang), report, r.minutes * 60);
   return report;
 }
 

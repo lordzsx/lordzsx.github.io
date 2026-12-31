@@ -44,7 +44,11 @@ const isSocial = (p) => !!(p.call || p.done || /^\/social(\/|$)/.test(p.path || 
 let newsTurn = Promise.resolve();
 async function pushedNews(p, path) {
   const key = /^news_(.+)$/.exec(p.tag || '')?.[1];
-  if (!key || !self.ZordNews) return { silent: false };
+  if (!self.ZordNews) return { silent: false };
+  if (!key) {
+    // A reminder is not worth waking anyone for; chapters and episodes ring as before.
+    try { return { silent: /^reminder_/.test(p.tag || '') && self.ZordNews.quietNow((await self.ZordNews.readNewsState()).quiet) }; } catch { return { silent: false }; }
+  }
   try {
     const { readNewsState, writeNewsState, quietNow } = self.ZordNews;
     const state = await readNewsState();

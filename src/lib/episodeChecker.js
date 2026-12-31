@@ -14,7 +14,7 @@ import { getSection, addNotification, isNotifEnabled } from './storage';
 import { WATCHING_STATUSES, isAiringNow } from './workState';
 import { followedManga } from './notifWatch';
 import { latestChapters } from './chapterFeed';
-import { isEpisodePushOn, isInstantPushOn } from './webPush';
+import { isDevicePushOn, isInstantPushOn } from './webPush';
 import { dispatch, wasSent } from './notificationService';
 import { airedEpisodes, newChapters, releaseMessage } from './releaseAlerts';
 import { scopedMigrate } from './accountScope';
@@ -63,7 +63,7 @@ async function recentChapters(keys) {
 export async function checkNewEpisodes() {
   if (!isEpisodesAlertsOn()) return;
   const aired = airedEpisodes(followed('anime'));
-  const episodesPushed = aired.length > 0 && await isEpisodePushOn();
+  const episodesPushed = aired.length > 0 && await isDevicePushOn('follow');
   aired.forEach((r) => alertRelease('anime', r, episodesPushed));
 
   const now = Date.now();

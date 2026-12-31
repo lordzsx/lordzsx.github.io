@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.3.2',
+    date: '2026-12-31',
+    summary: { ar: 'تذكير قبل عرض الحلقة', en: 'Reminder before an episode airs' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['التذكير قبل عرض الحلقة القادمة يصلك الآن حتى والتطبيق مغلق، بصورة الغلاف والوقت الباقي', 'التذكير يصل بلا صوت في ساعات الهدوء'],
+      en: ['The reminder before the next episode now arrives even with the app closed, with the cover and the time left', 'Reminders make no sound during quiet hours'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.3.1',
     date: '2026-12-31',
     summary: { ar: 'البنفسجي لكل عمل قادم', en: 'Purple for every upcoming work' },

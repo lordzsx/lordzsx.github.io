@@ -7,6 +7,8 @@
  */
 import { scopedMigrate } from './accountScope';
 
+export { minutesAr } from './releaseAlerts';
+
 const KEY = () => scopedMigrate('zord_notif_prefs_v1');
 
 export const LEAD_OPTIONS = [5, 15, 30, 60];
@@ -60,11 +62,3 @@ export const fromTimeInput = (value) => {
   return (h % 24) * 60 + (m % 60);
 };
 
-/** Arabic count phrase: 1 → "دقيقة", 2 → "دقيقتان", 3-10 → "N دقائق", else "N دقيقة". */
-export function minutesAr(n) {
-  if (n === 1) return 'دقيقة';
-  if (n === 2) return 'دقيقتين';
-  if (n >= 3 && n <= 10) return `${n} دقائق`;
-  if (n === 60) return 'ساعة';
-  return `${n} دقيقة`;
-}

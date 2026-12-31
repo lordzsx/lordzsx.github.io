@@ -18,7 +18,7 @@ function readerState() {
     lang: getLang(),
     mode: prefs.newsMode,
     // The followed anime go first: the server uses them for episodes, and cuts very long lists at the end.
-    works: [...(isEpisodesAlertsOn() ? followedAnimeKeys() : []), ...library.filter((i) => i.malId).map((i) => `${i.section}:${i.malId}`)],
+    works: [...(isEpisodesAlertsOn() ? followedAnimeKeys() : []), ...(prefs.reminders ? followedAnimeKeys(`remind:${prefs.leadMinutes}`) : []), ...library.filter((i) => i.malId).map((i) => `${i.section}:${i.malId}`)],
     titles: [...new Set(library.map((i) => i.title).filter(Boolean))],
     quiet: { on: prefs.quietOn, start: prefs.quietStart, end: prefs.quietEnd },
   };

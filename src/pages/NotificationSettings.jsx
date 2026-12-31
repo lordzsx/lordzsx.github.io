@@ -38,7 +38,7 @@ export default function NotificationSettings() {
   const setPref = (patch) => {
     setPrefs(prev => ({ ...prev, ...patch }));
     saveNotifPrefs(patch);
-    if ('quietOn' in patch || 'quietStart' in patch || 'quietEnd' in patch) saveNewsChoices();
+    if (['quietOn', 'quietStart', 'quietEnd', 'reminders', 'leadMinutes'].some((k) => k in patch)) saveNewsChoices();
     if ('reminders' in patch || 'leadMinutes' in patch) {
       if (patch.reminders === false) cancelAiringReminders();
       else scheduleAiringReminders();
