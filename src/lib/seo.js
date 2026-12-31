@@ -1,6 +1,8 @@
 // Search-engine text for every public page: one source for the published HTML
 // files (scripts/publish-pages.mjs), the sitemap and the running app.
-// Keep this file free of imports: Node reads it during the build.
+// Import nothing but brand.js: Node reads this file during the build.
+import { BRAND } from './brand.js';
+
 export const SITE_URL = 'https://lordzsx.github.io';
 
 const COMMON = 'My Zord, lordzsx, ماي زورد, أنمي, مانجا, anime, manga';
@@ -13,11 +15,11 @@ const COMMON = 'My Zord, lordzsx, ماي زورد, أنمي, مانجا, anime, 
 export const SEO_PAGES = [
   {
     path: '/',
-    title: 'My Zord | مكتبتك العربية للأنمي والمانجا - Anime & Manga',
-    description: 'My Zord (ماي زورد) موقع عربي لمتابعة الأنمي والمانجا: مكتبتك الشخصية، جدول الحلقات، أحدث الفصول والأخبار. Track anime and manga in Arabic and English.',
+    title: `My Zord | ${BRAND.ar.tagline}`,
+    description: 'My Zord (ماي زورد): تابع ما تشاهده وتقرؤه، واعرف جديد الحلقات والفصول، واقرأ أخبار الأنمي كل يوم. Anime and manga in one place.',
     keywords: 'متابعة الأنمي, مكتبة أنمي, مانهوا, جدول الأنمي, أخبار الأنمي, anime tracker, manga library, manhwa, anime news Arabic',
-    ar: 'My Zord (ماي زورد) موقع عربي لمتابعة الأنمي والمانجا والمانهوا والمانها: مكتبة شخصية تحفظ تقدّمك وتقييماتك، وجدول بث ومواسم، وأحدث الحلقات والفصول، وأخبار يومية بالعربية.',
-    en: 'My Zord is an Arabic-first site for tracking anime, manga, manhwa and manhua: a personal library with your progress and ratings, airing schedule and seasons, the latest episodes and chapters, and daily news.',
+    ar: BRAND.ar.intro,
+    en: BRAND.en.intro,
     name: { ar: 'الرئيسية', en: 'Home' },
   },
   {
@@ -130,8 +132,8 @@ export const SEO_PAGES = [
   },
   {
     path: '/about',
-    title: 'My Zord | عن الموقع والمساعدة - About & Help',
-    description: 'تعرّف على My Zord: الأسئلة الشائعة، شروط الاستخدام، سياسة الخصوصية، المصادر والحقوق، والتواصل. About My Zord: help, terms, privacy, sources and contact.',
+    title: 'My Zord | عن التطبيق - About',
+    description: 'ما يقدّمه My Zord، وآخر تحديثاته، والأسئلة الشائعة، والخصوصية، والتواصل. What My Zord offers, its latest updates, help, privacy and contact.',
     keywords: 'عن My Zord, سياسة الخصوصية, شروط الاستخدام, about My Zord, privacy policy, help',
     ar: 'نظرة عامة على My Zord، والأسئلة الشائعة، والشروط، والخصوصية، والمصادر والحقوق، والتواصل.',
     en: 'About My Zord, with help, terms, privacy, sources and contact details.',

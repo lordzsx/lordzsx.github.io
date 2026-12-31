@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { BookOpen, ChevronDown, Info, Loader2, Mail, Shield, Smartphone } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { useLang } from '@/lib/i18n';
+import { BRAND } from '@/lib/brand';
 import { APP_RELEASE_DATE, APP_VERSION } from '@/lib/releaseNotes';
 import { Group, LinkRow } from './ui';
 
@@ -39,7 +40,7 @@ function WhatsNew() {
 }
 
 export default function AboutSettings() {
-  const { t } = useLang();
+  const { lang, t } = useLang();
   const navigate = useNavigate();
   const facts = [
     ['settings.about.version', APP_VERSION],
@@ -57,7 +58,7 @@ export default function AboutSettings() {
         <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="zord-logo-img h-16 w-16 rounded-2xl" />
         <div>
           <p dir="ltr" className="text-lg font-black text-foreground rtl:text-right">My <span className="text-primary">Zord</span></p>
-          <p className="text-[13px] text-muted-foreground">{t('settings.about.tagline')}</p>
+          <p className="text-[13px] text-muted-foreground">{(BRAND[lang] || BRAND.ar).tagline}</p>
         </div>
       </div>
       <Group>

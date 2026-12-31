@@ -77,7 +77,7 @@ export default function GuestPage({ page }) {
       {about ? <InfoPages /> : <Login embedded />}
       <div className="mx-auto w-full max-w-2xl px-5 pb-16">
         {/* The introduction is always there in Arabic, whatever the device language. */}
-        {about && lang === 'en' && <AboutMyZord lang="ar" />}
+        {about && lang === 'en' && <AboutMyZord lang="ar" brief />}
         {!about && (
           <>
             <h1 className="text-xl font-black leading-9 text-foreground">{page.title}</h1>

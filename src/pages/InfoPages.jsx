@@ -2,11 +2,12 @@ import { Link, useLocation } from 'react-router-dom';
 import AboutMyZord from '@/components/AboutMyZord';
 import CommunityLinks from '@/components/community/CommunityLinks';
 import { useEffect, useMemo } from 'react';
-import { Archive, BookOpen, CheckCircle2, CircleHelp, ExternalLink, FileText,
-  Info, Mail, ShieldCheck, Sparkles,
+import { BookOpen, CheckCircle2, CircleHelp, ExternalLink, FileText,
+  Info, Mail, ShieldCheck,
 } from 'lucide-react';
 import { APP_RELEASE_DATE, APP_VERSION } from '@/lib/releaseNotes';
 import { useLang } from '@/lib/i18n';
+import { BRAND } from '@/lib/brand';
 import { getInfoPagesContent } from '@/lib/infoPagesContent';
 
 const UPDATED_AT_AR = '٨ ديسمبر ٢٠٢٦';
@@ -16,6 +17,7 @@ export default function InfoPages() {
   const { hash } = useLocation();
   const { t, dir, lang } = useLang();
   const PAGES = useMemo(() => getInfoPagesContent(lang), [lang]);
+  const brand = BRAND[lang] || BRAND.ar;
   const UPDATED_AT = lang === 'en' ? UPDATED_AT_EN : UPDATED_AT_AR;
 
   const PAGE_LINKS = [
@@ -43,23 +45,16 @@ export default function InfoPages() {
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
       <div className="max-w-3xl lg:max-w-5xl mx-auto px-5 pt-8">
-        <header className="relative overflow-hidden rounded-3xl border border-primary/20 bg-card p-5 sm:p-7">
-          <div className="absolute -left-12 -top-16 h-40 w-40 rounded-full bg-primary/10 blur-3xl" />
-          <div className="relative">
-            <div className="flex items-center gap-2 text-[11px] font-bold text-muted-foreground mb-4">
-              <Info size={15} className="text-primary" />
-              <span>{t('infoPages.headerEyebrow')}</span>
+        <header id="about" className="scroll-mt-24 px-1 pb-4 pt-2">
+          <div className="flex items-center gap-4">
+            <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="zord-logo-img h-16 w-16 rounded-2xl sm:h-20 sm:w-20" />
+            <div>
+              <h1 dir="ltr" className="text-2xl font-black leading-tight text-foreground rtl:text-right sm:text-3xl">My <span className="text-primary">Zord</span></h1>
+              <p className="mt-1 text-sm font-bold text-foreground/80 sm:text-base">{brand.tagline}</p>
             </div>
-            <h1 className="text-2xl sm:text-3xl font-black text-foreground leading-tight">
-              {t('infoPages.headerTitlePrefix')} <span className="text-primary">My Zord</span>
-            </h1>
-            <p className="mt-3 max-w-2xl text-sm leading-7 text-muted-foreground">
-              {t('infoPages.headerSubtitle')}
-            </p>
-            <p className="mt-4 text-[10px] font-bold text-muted-foreground/70">
-              {t('infoPages.updatedAt', { date: UPDATED_AT })}
-            </p>
           </div>
+          <p className="mt-5 max-w-2xl text-[15px] leading-8 text-muted-foreground">{brand.intro}</p>
+          <p className="mt-3 text-[13px] text-muted-foreground">{t('infoPages.about.version', { version: APP_VERSION, date: `\u2066${APP_RELEASE_DATE}\u2069` })}</p>
         </header>
 
         <nav aria-label={t('infoPages.navAriaLabel')} className="sticky top-header-safe z-20 -mx-5 px-5 py-2.5 mt-2 flex gap-2 overflow-x-auto scrollbar-hide bg-background/95">
@@ -79,36 +74,11 @@ export default function InfoPages() {
           })}
         </nav>
 
-        <section id="about" className="scroll-mt-24 mt-4 rounded-2xl border border-border/40 bg-card p-5">
-          <div className="flex items-center gap-3">
-            <img decoding="async" src="/my-zord-logo-160.jpg" alt="" className="zord-logo-img h-12 w-12 rounded-xl" />
-            <div>
-              <h2 className="text-sm font-black text-foreground">{t('infoPages.about.title')}</h2>
-              <p className="mt-1 text-[10px] font-bold text-muted-foreground">{t('infoPages.about.version', { version: APP_VERSION, date: APP_RELEASE_DATE })}</p>
-            </div>
-          </div>
-          <p className="mt-4 text-xs leading-7 text-muted-foreground">
-            {t('infoPages.about.p1')}
-          </p>
-          <p className="mt-3 text-xs leading-7 text-muted-foreground">
-            {t('infoPages.about.p2')}
-          </p>
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            {[
-              { icon: Sparkles, title: t('infoPages.about.feature.library.title'), text: t('infoPages.about.feature.library.text') },
-              { icon: ShieldCheck, title: t('infoPages.about.feature.data.title'), text: t('infoPages.about.feature.data.text') },
-              { icon: Archive, title: t('infoPages.about.feature.history.title'), text: t('infoPages.about.feature.history.text') },
-            ].map(({ icon: FeatureIcon, title, text }) => (
-              <div key={title} className="rounded-xl border border-border/30 bg-muted/15 p-3">
-                <FeatureIcon size={15} className="text-primary" />
-                <p className="mt-2 text-[11px] font-black text-foreground">{title}</p>
-                <p className="mt-1 text-[10px] leading-5 text-muted-foreground">{text}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
         <AboutMyZord lang={lang} />
+
+        <p className="mt-4 px-1 text-[13px] leading-6 text-muted-foreground">
+          {t('infoPages.about.p2')} {t('infoPages.updatedAt', { date: UPDATED_AT })}.
+        </p>
 
         <div className="mt-3 space-y-3">
           {Object.entries(PAGES).map(([path, page]) => {

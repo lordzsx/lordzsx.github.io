@@ -57,6 +57,10 @@ Owner: `lordzsx`. Arabic-first anime/manga site, English second.
 - The owner prefers short, plain explanations. Avoid jargon in anything he
   reads.
 
+- The app's description is short and plain, and lives in `src/lib/brand.js`
+  only. Each release that adds a feature must review the About text there and
+  set `ABOUT_REVIEWED` (a test checks it). The owner asked for this.
+
 ## Known state
 
 - The old site-team panel (`src/components/repair/TeamPanel.jsx`) is no longer

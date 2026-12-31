@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.11.1',
+    date: '2026-12-31',
+    summary: { ar: 'وصف أبسط، وصفحة جديدة عن التطبيق', en: 'A simpler description and a new About page' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['وصف My Zord صار قصيرا وموحدا في كل مكان', 'صفحة «عن التطبيق» بترتيب جديد، وتعرض آخر التحديثات تلقائيا مع كل إصدار'],
+      en: ['My Zord has one short description everywhere', 'The About page has a new layout and shows the latest updates by itself with each release'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.11.0',
     date: '2026-12-31',
     summary: { ar: 'مكالمة تجريبية، وشريط للمكالمة أعلى الشاشة', en: 'A test call, and a call bar at the top of the screen' },

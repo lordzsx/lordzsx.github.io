@@ -1,6 +1,6 @@
 # My Zord
 
-> My Zord (ماي زورد) هو موقع وتطبيق عربي لمتابعة الأنمي والمانجا والمانهوا والمانها: مكتبة شخصية، اكتشاف وبحث، جدول بث ومواسم، أحدث الحلقات والفصول، أخبار مترجمة، وقارئ ومشغّل بترجمة ذكية — بواجهة عربية (RTL) وإنجليزية. الموقع: https://lordzsx.github.io/
+> My Zord (ماي زورد) موقع وتطبيق: الأنمي والمانجا في مكان واحد. مكتبة شخصية، اكتشاف وبحث، جدول بث ومواسم، أحدث الحلقات والفصول، أخبار مترجمة، وقارئ ومشغّل بترجمة ذكية — بواجهة عربية (RTL) وإنجليزية. الموقع: https://lordzsx.github.io/
 
 My Zord is an Arabic-first web app (PWA + Android Trusted Web Activity) for tracking anime, manga, manhwa and manhua. It keeps a personal library, discovers titles, follows broadcast schedules and seasons, lists the latest episodes/chapters, reads Arabic news, and plays and reads media with smart translation. The interface is Arabic (RTL) by default with an English translation. The app is a client-side React single-page app; most sections require a signed-in account.
 
@@ -19,7 +19,7 @@ Start here: [Home](https://lordzsx.github.io/) · [News](https://lordzsx.github.
 
 ## فكرة المشروع (Idea)
 
-My Zord أرشيف شخصي عربي يجمع ما يتابعه المستخدم من أنمي ومانجا ومانهوا ومانها في مكان واحد. يحلّ مشكلة تشتّت الأعمال وتقدّم المشاهدة/القراءة بين مواقع عديدة، عبر:
+My Zord يجمع ما يتابعه المستخدم من أنمي ومانجا ومانهوا ومانها في مكان واحد. يحلّ مشكلة تشتّت الأعمال وتقدّم المشاهدة/القراءة بين مواقع عديدة، عبر:
 
 - مكتبة واحدة بحالات واضحة (أشاهد الآن، مكتمل، مشاهدة/قراءة لاحقة، معلّق، متروك) مع مفضلة وتقييمات وملاحظات.
 - حفظ تلقائي لتقدّم المشاهدة والقراءة، والعودة إلى نفس الحلقة أو الصفحة من حيث توقّف المستخدم.

@@ -1,4 +1,5 @@
 import { useLang } from '@/lib/i18n';
+import { BRAND } from '@/lib/brand';
 
 // The Zord sites, shown at the foot of the home and about pages. Keep it in
 // step with the JSON-LD block and the plain-text page in index.source.html.
@@ -6,8 +7,8 @@ const SITES = [
   {
     name: 'My Zord',
     url: 'https://lordzsx.github.io/',
-    ar: 'مكتبتك العربية لمتابعة الأنمي والمانجا وأخبارهما',
-    en: 'Arabic-first anime and manga tracker with daily news',
+    ar: BRAND.ar.tagline,
+    en: BRAND.en.tagline,
   },
   {
     name: 'Zord Browser',
