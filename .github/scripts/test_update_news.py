@@ -23,6 +23,34 @@ class UpdateNewsTests(unittest.TestCase):
         self.assertEqual(items, [])
         self.assertTrue(succeeded)
 
+    def test_batches_are_small_newest_first_and_survive_a_failure(self):
+        items = [
+            {"id": f"x-{n}", "published_at": f"2026-12-{n + 1:02d}T10:00:00+00:00"}
+            for n in range(14)
+        ]
+        asked = []
+
+        def answer(batch, titles):
+            asked.append(([i["id"] for i in batch], list(titles)))
+            if len(asked) == 2:
+                raise RuntimeError("cut off")
+            return {"articles": [{"primary_id": batch[0]["id"], "headline": f"h {batch[0]['id']}"}]}
+
+        with patch.object(update_news, "run_ai", side_effect=answer):
+            result = update_news.run_ai_in_batches(items, ["old"])
+
+        self.assertEqual([len(ids) for ids, _ in asked], [6, 6, 2])
+        self.assertEqual(asked[0][0][0], "x-13")
+        self.assertEqual(asked[2][1], ["h x-13", "old"])
+        self.assertEqual([a["primary_id"] for a in result["articles"]], ["x-13", "x-1"])
+
+    def test_batches_stop_when_the_providers_are_down(self):
+        items = [{"id": str(n), "published_at": ""} for n in range(30)]
+        with patch.object(update_news, "run_ai", side_effect=RuntimeError("down")) as ai:
+            with self.assertRaises(RuntimeError):
+                update_news.run_ai_in_batches(items, [])
+        self.assertEqual(ai.call_count, 2)
+
     def test_gemini_retries_after_invalid_json(self):
         def response_with_text(text):
             response = Mock(status_code=200)

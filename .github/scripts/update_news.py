@@ -60,6 +60,9 @@ MAX_ARTICLES = 10000       # keep a deep archive; the UI reads it in small pages
 DEFAULT_PER_SOURCE = 15    # newest items to read from each feed
 HISTORY_TITLES = 25        # how many published headlines the AI sees
 REQUEST_TIMEOUT = 30       # seconds, per HTTP request
+AI_BATCH = 6               # articles per request: an answer about more gets cut off
+AI_SECONDS = 5 * 60        # no new request after this; the rest waits for the next run
+AI_TIMEOUT = 60            # seconds, per AI request
 GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b").strip()
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash").strip()
 GEMINI_FALLBACK_MODELS = ("gemini-3.6-flash", "gemini-3.5-flash-lite")
@@ -265,6 +268,14 @@ def entry_date(entry: Any) -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat()
 
 
+def entry_time(value: str) -> float:
+    """Seconds for sorting: feeds use different time zones, so the text does not sort."""
+    try:
+        return datetime.fromisoformat(value.replace("Z", "+00:00")).timestamp()
+    except (AttributeError, ValueError):
+        return 0.0
+
+
 def url_key(url: str) -> str:
     """Normalised URL used for de-duplication (ignores query/fragment/slash)."""
     value = (url or "").strip().split("#", 1)[0]
@@ -407,12 +418,13 @@ def call_groq(system_prompt: str, user_prompt: str) -> str:
     try:
         from groq import Groq  # type: ignore
 
-        client = Groq(api_key=api_key, timeout=120.0, max_retries=2)
+        client = Groq(api_key=api_key, timeout=float(AI_TIMEOUT), max_retries=1)
         completion = client.chat.completions.create(
             model=GROQ_MODEL,
             messages=messages,
             temperature=0.2,
             max_tokens=4096,
+            reasoning_effort="low",  # thinking counts against max_tokens
             response_format={"type": "json_object"},
         )
         content = completion.choices[0].message.content
@@ -436,9 +448,10 @@ def call_groq_http(api_key: str, messages: list[dict[str, str]]) -> str:
             "messages": messages,
             "temperature": 0.2,
             "max_tokens": 4096,
+            "reasoning_effort": "low",
             "response_format": {"type": "json_object"},
         },
-        timeout=180,
+        timeout=AI_TIMEOUT,
     )
     response.raise_for_status()
     data = response.json()
@@ -486,7 +499,7 @@ def call_gemini(system_prompt: str, user_prompt: str) -> dict[str, Any]:
                 params={"key": api_key},
                 json=body,
                 headers={"Content-Type": "application/json"},
-                timeout=180,
+                timeout=AI_TIMEOUT,
             )
 
             if response.status_code in (400, 404, 429) or response.status_code >= 500:
@@ -584,6 +597,35 @@ def run_ai(items: list[dict[str, str]], titles: list[str]) -> dict[str, Any]:
             ) from exc
 
     raise RuntimeError(f"All AI providers failed (Groq: {groq_error}; Gemini: not configured)")
+
+
+def run_ai_in_batches(items: list[dict[str, str]], titles: list[str]) -> dict[str, Any]:
+    """Newest first, a few at a time: one bad answer loses its batch, not the run."""
+    items = sorted(items, key=lambda item: entry_time(item["published_at"]), reverse=True)
+    titles = list(titles)
+    articles: list[Any] = []
+    failures = 0
+    started = time.monotonic()
+    starts = range(0, len(items), AI_BATCH)
+    for number, start in enumerate(starts, 1):
+        if time.monotonic() - started > AI_SECONDS:
+            log(f"[info] out of time, {len(items) - start} item(s) wait for the next run")
+            break
+        try:
+            found = run_ai(items[start:start + AI_BATCH], titles)["articles"]
+        except Exception as exc:  # noqa: BLE001 - the other batches may still work
+            failures += 1
+            log(f"[warn] batch {number}/{len(starts)} failed: {exc}")
+            if failures >= 2 and not articles:
+                raise  # the providers are down, not the batch
+            continue
+        log(f"[ai] batch {number}/{len(starts)}: {len(found)} article(s)")
+        articles.extend(found)
+        # The next batch must not tell the same story again.
+        titles = [str(a.get("headline") or "") for a in found if isinstance(a, dict)] + titles
+    if failures and not articles:
+        raise RuntimeError("no batch gave an answer")
+    return {"articles": articles}
 
 
 # --------------------------------------------------------------------------- #
@@ -1154,7 +1196,7 @@ def main() -> int:
         return 1
 
     try:
-        ai_payload = run_ai(fresh, published_titles)
+        ai_payload = run_ai_in_batches(fresh, published_titles)
     except Exception as exc:  # noqa: BLE001
         log(f"[error] {exc}")
         return 1
