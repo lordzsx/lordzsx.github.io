@@ -37,6 +37,7 @@ import DesktopTools from './components/DesktopTools';
 import ChatGate from './components/chat/ChatGate';
 import { oldAddress } from './lib/chat/base';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
+import TalkHost from './components/talk/TalkHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
 import { scheduleAiringReminders } from './lib/airingReminders';
@@ -558,6 +559,7 @@ function App() {
             <MultiSelectBar />
             <SelectionGestures />
             <FranchiseAskHost />
+            <TalkHost />
             <ChatGate />
           </div>
         </PageTurnRouter>

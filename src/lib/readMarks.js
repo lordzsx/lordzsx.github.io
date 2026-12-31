@@ -80,6 +80,14 @@ async function drainQueue() {
   }
   pushing -= 1;
 }
+/** Sends one work's marks to the account now instead of in a moment. */
+export async function saveMarksNow(type, malId) {
+  const k = `${type}:${malId}`;
+  clearTimeout(saveTimers.get(k));
+  saveTimers.delete(k);
+  pushQueue.delete(k);
+  await pushCloud(type, malId, [...getMarks(type, malId)]);
+}
 /** How many works still wait to be saved to the account. */
 export const pendingMarks = () => saveTimers.size + pushQueue.size + pushing;
 

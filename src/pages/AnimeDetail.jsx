@@ -77,6 +77,7 @@ import { workMoment } from '@/lib/countdown';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
+import TalkCard from '../components/talk/TalkCard';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
 import WorkCovers from '../components/work/WorkCovers';
@@ -1875,6 +1876,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 )}
                 </div>
               </div>
+              <TalkCard type="anime" work={String(id)} title={getDisplayTitle(titleItem)} last={aired} />
               <aside className="min-w-0">
                 <EpisodeList malId={String(id)} workKey={String(id)} aired={aired} total={episodeTotal} poster={image} titles={episodeTitles(bundle)} labels={episodeLabels} current={curEp}
                   startDate={item?.aired?.from || (bundle?.startDate?.year ? `${bundle.startDate.year}-${String(bundle.startDate.month || 1).padStart(2, '0')}-${String(bundle.startDate.day || 1).padStart(2, '0')}` : '')}
@@ -1896,6 +1898,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         {/* ── CHAPTERS (Manga/Manhwa/Manhua) ── */}
         {activeTab === 'chapters' && !isAnime && (
           <div className="mb-8">
+            {!notReleased(item.status) && <TalkCard type="manga" work={String(id)} title={getDisplayTitle(titleItem)} last={latestCh || Number(readingList[readingList.length - 1]?.chapter) || 0} className="mb-3" />}
             {notReleased(item.status) ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="soon-text opacity-40 mb-3" />

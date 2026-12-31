@@ -37,6 +37,7 @@ import { getPref, setPref as setPrefLogical, getScopedPref, setScopedPref } from
 import { openMiniReader } from '@/lib/miniScreen';
 import { PLAYER_ACCENT, accentAlpha, HUD_EASE, PlayerLoader, ZordMark } from './player/PlayerChrome';
 import Sheet, { fromScreenEdge, useBox } from './player/Sheet';
+import TalkEndButton from './talk/TalkEndButton';
 import {
   X, ChevronLeft, ChevronRight, Rows3, BookOpen, Loader2, AlertCircle, Settings,
   Columns2, Square, MoveHorizontal, MoveVertical, Sun, Flame, Check,
@@ -1232,6 +1233,7 @@ export default function MangaReader({
         className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-[14px] font-black text-primary-foreground">
         {onNextChapter ? <>{t('mangaReader.nextChapter')} <NextIcon size={18} strokeWidth={2.6} /></> : t('mangaReader.workPage')}
       </motion.button>
+      <TalkEndButton type="manga" work={workKey || malId} number={chapterNumber} title={workTitle} last={Number(lastChapterNumber) || 0} light={light} />
       {paged && <button type="button" onClick={(e) => { e.stopPropagation(); setTurn(rtl ? 1 : -1); setAtEnd(false); }} className={`mt-2 h-11 px-4 text-[13px] font-bold ${light ? 'text-black/60' : 'text-white/65'}`}>{t('mangaReader.backToLastPage')}</button>}
       {credit && (
         attribution?.url

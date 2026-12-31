@@ -34,6 +34,7 @@ import { buildChapterLabels, buildEpisodeLabels, hasSequelRelation, resolveSeaso
 import { resolveWorkStatus, latestReleaseTimestamp } from '../lib/workStatus';
 import ChapterPanel from '../components/work/ChapterPanel';
 import EpisodeList from '../components/work/EpisodeList';
+import TalkCard from '../components/talk/TalkCard';
 import WorkTitles from '../components/work/WorkTitles';
 import LoadFailed from '@/components/media/LoadFailed';
 import ReportProblem from '@/components/work/ReportProblem';
@@ -560,6 +561,8 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           loading={readerLoading}
           error={readerError}
           externalUrl={readerExternal}
+          workKey={workId}
+          workTitle={title}
           chapterNumber={readingList?.[readerIdx]?.chapter ?? readingList?.[readerIdx]?.num ?? ''}
           chapters={readingList.map(c => ({ key: c.id, number: c.chapter ?? c.num, title: c.title || '' }))}
           currentChapter={readerIdx + 1}
@@ -765,6 +768,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
         {activeTab === 'chapters' && isManga && (
           <div className="mb-8">
+            {!notReleased && <TalkCard type="manga" work={workId} title={title} last={Number(latestNumber) || 0} className="mb-3" />}
             {notReleased ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
                 <BookOpen size={36} className="soon-text opacity-40 mb-3" />
@@ -827,6 +831,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               </div>
             ) : (
               <>
+                <TalkCard type="anime" work={workId} title={title} last={epAired} />
                 <EpisodeList
                   malId={workId}
                   workKey={workId}

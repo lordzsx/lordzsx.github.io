@@ -41,6 +41,7 @@ import { grabFrame, readFrameText } from '../lib/frameOcr';
 import { frameName, saveFrame } from '../lib/frameShot';
 import { useOnline } from '../lib/online';
 import PlaybackHelp from './player/PlaybackHelp';
+import TalkEndButton from './talk/TalkEndButton';
 import { boxPrint, toGray } from '../lib/textRegions';
 import AutoRetry from './AutoRetry';
 import ErrorDetails from './diagnostics/ErrorDetails';
@@ -545,7 +546,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   // 10-second next-episode prompt. Auto advances only when the viewer has the
   // existing Auto setting on; otherwise Play now / Cancel are explicit.
   useEffect(() => {
-    if (!endCard?.next || !autoNext || sleep === 'episode' || !onNextEpisode) return undefined;
+    if (!endCard?.next || endCard.hold || !autoNext || sleep === 'episode' || !onNextEpisode) return undefined;
     if (endCountdown <= 0) { onNextEpisode(); setEndCard(null); return undefined; }
     const timer = setTimeout(() => setEndCountdown((n) => n - 1), 1000);
     return () => clearTimeout(timer);
@@ -2164,10 +2165,10 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                   <div className="w-full max-w-sm text-center duration-300 animate-in zoom-in-95 motion-reduce:animate-none" dir="auto">
                     {endCard.next ? (
                       <>
-                        {autoNext && <CountdownRing left={endCountdown} total={10} />}
+                        {autoNext && !endCard.hold && <CountdownRing left={endCountdown} total={10} />}
                         <p className="mt-3 text-[13px] font-bold text-white/70">{t('smartSource.upNext')}</p>
                         <p className="mt-0.5 text-xl font-black text-white">{t('episodeList.episodeLabel', { n: Number(episodeNumber) + 1 })}</p>
-                        {autoNext ? <p className="mt-1 text-[11px] font-bold text-white/55">{t('smartSource.autoNextIn', { n: endCountdown })}</p> : null}
+                        {autoNext && !endCard.hold ? <p className="mt-1 text-[11px] font-bold text-white/55">{t('smartSource.autoNextIn', { n: endCountdown })}</p> : null}
                         {hasPostCredits && (
                           <button type="button"
                             onClick={() => { setEndCard(null); seekTo(postCreditsAt); ref.current?.play?.().catch(() => {}); }}
@@ -2197,6 +2198,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                         </button>
                       </>
                     )}
+                    <TalkEndButton type="anime" work={malId} number={episodeNumber} title={showTitle || title} onOpen={() => setEndCard((card) => card && { ...card, hold: true })} />
                   </div>
                 </div>
               )}

@@ -39,5 +39,7 @@ export default function BottomSheet({ open, onClose, title, children, tall = fal
           </motion.section>
         </div>
       )}
-    </AnimatePresence>, document.body);
+    </AnimatePresence>,
+    // Over a player or reader that fills the screen, only what sits inside it shows.
+    document.fullscreenElement || document.body);
 }
