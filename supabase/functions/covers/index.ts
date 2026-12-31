@@ -149,7 +149,8 @@ async function matchMangaDex(work: Work) {
   const { malId, alId, mdId } = readKey(work.work_key)!;
   if (mdId) {
     const entry = (await getJson(`${MD}/manga/${mdId}`))?.data;
-    return entry ? { id: entry.id, lang: entry.attributes?.originalLanguage || null } : null;
+    const shown = ["safe", "suggestive"].includes(entry?.attributes?.contentRating);
+    return shown ? { id: entry.id, lang: entry.attributes?.originalLanguage || null } : null;
   }
   for (const title of work.titles.slice(0, 3)) {
     const q = new URLSearchParams({ title, limit: "100", "order[relevance]": "desc" });
