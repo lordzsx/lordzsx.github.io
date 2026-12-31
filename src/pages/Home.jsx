@@ -78,7 +78,7 @@ export default function Home() {
           <DiscoverSection mode="trending" title={t('home.section.trendingManga')}    type="manga" />
           <DiscoverSection mode="recommended" title={t('home.section.recommended')}    type="anime" />
           <DiscoverSection mode="gems" title={t('home.section.gems')}    type="anime" />
-          <DiscoverSection mode="upcoming" title={t('home.section.upcoming')}        type="anime" />
+          <DiscoverSection mode="upcoming" title={<span className="soon-text">{t('home.section.upcoming')}</span>} type="anime" />
         </div>
         <ZordEcosystem />
       </div>

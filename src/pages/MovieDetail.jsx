@@ -8,6 +8,8 @@ import {
   PlayCircle, Share2, ShieldHalf, Star, Trophy, Users,
 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
+import WorkStatusBadge from '@/components/work/WorkStatusBadge';
+import { resolveWorkStatus } from '@/lib/workStatus';
 import ReleaseCountdown from '@/components/media/Countdown';
 import { workMoment } from '@/lib/countdown';
 import { getWorkBundle, getWorkStaff } from '@/lib/anilistWork';
@@ -274,9 +276,11 @@ export default function MovieDetail() {
   };
 
   const statusKey = movieStatusKey(item.status);
+  const status = resolveWorkStatus(/** @type {any} */ ({ type: 'anime', item, bundle }));
+  const soon = status?.code === 'UPCOMING';
   const facts = [
     { icon: Clapperboard, label: t('movieDetail.facts.format'), value: 'Movie' },
-    { icon: ShieldHalf, label: t('movieDetail.facts.status'), value: statusKey ? t(statusKey) : item.status },
+    { icon: ShieldHalf, label: t('movieDetail.facts.status'), value: soon ? <span className="soon-text">{t(status.labelKey)}</span> : statusKey ? t(statusKey) : item.status },
     { icon: CalendarDays, label: t('movieDetail.facts.release'), value: releaseDate || year },
     { icon: Clock3, label: t('movieDetail.facts.runtime'), value: runtime },
     { icon: Clapperboard, label: t('movieDetail.facts.studio'), value: studios.join(', ') },
@@ -334,6 +338,7 @@ export default function MovieDetail() {
             </motion.div>
 
             <div className="work-hero-info min-w-0 flex-1 pt-1 lg:mb-2">
+              {soon ? <div className="mb-1.5"><WorkStatusBadge status={status} /></div> : null}
               <WorkTitles item={titleItem} type="anime" titleClassName="text-xl lg:text-[34px] lg:!leading-tight" />
               <div className="mt-3 flex flex-wrap items-center gap-1.5">
                 {item.score ? (

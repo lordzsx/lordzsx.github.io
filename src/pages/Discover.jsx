@@ -116,7 +116,7 @@ export default function Discover() {
   const presets = type === 'anime' ? [
     { emoji: '🏆', label: t('discover.preset.topRatedAnime'), apply: { sort: 'rating' } },
     { emoji: '🟢', label: t('discover.preset.airingNow'), apply: { status: 'airing' } },
-    { emoji: '⏳', label: t('discover.preset.upcomingSoon'), apply: { status: 'upcoming' } },
+    { emoji: '🟣', label: t('discover.preset.upcomingSoon'), apply: { status: 'upcoming' } },
     { emoji: '🍿', label: t('discover.preset.bingeComplete'), apply: { status: 'complete', length: 'short', sort: 'rating' } },
     { emoji: '📅', label: t('discover.preset.seasonYear', { year: YEAR }), apply: { year: YEAR } },
     { emoji: '🌀', label: t('discover.preset.isekai'), apply: { genres: [62] } },

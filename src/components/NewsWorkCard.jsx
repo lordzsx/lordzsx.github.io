@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { isNotStarted } from '@/lib/smartStatus';
 import WorkVolume from '@/components/media/WorkVolume';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, User, Building2, Layers, BookOpen, ArrowLeft, Link2 } from 'lucide-react';
@@ -92,7 +93,7 @@ export default function NewsWorkCard({ work }) {
     [Calendar, t('newsWorkCard.fact.endedOn'), end],
     [isAnime ? Building2 : User, isAnime ? t('newsWorkCard.fact.studio') : t('newsWorkCard.fact.author'), maker],
     [Layers, isAnime ? t('newsWorkCard.fact.episodeCount') : t('newsWorkCard.fact.chapterCount'), count ? String(count) : null],
-    [BookOpen, t('newsWorkCard.fact.status'), statusLabel(d.status, t)],
+    [BookOpen, t('newsWorkCard.fact.status'), statusLabel(d.status, t), isNotStarted(d)],
   ].filter(f => f[2]);
 
   const RelRow = ({ label, list }) => list.length ? (
@@ -110,7 +111,7 @@ export default function NewsWorkCard({ work }) {
   return (
     <section className="slip mt-8">
       <div className="flex gap-3.5 p-4">
-        {cover && <WorkVolume section={type} workId={work.malId} className="w-28 flex-shrink-0 self-start" image={cover} title={d.title} tab={typeLabelAr(d, lang)} score={d.score} />}
+        {cover && <WorkVolume section={type} workId={work.malId} className="w-28 flex-shrink-0 self-start" image={cover} title={d.title} tab={typeLabelAr(d, lang)} score={d.score} soon={isNotStarted(d)} />}
         <div className="min-w-0 flex-1">
           <p className="text-[11.5px] font-bold text-primary mb-0.5">{isAnime ? t('newsWorkCard.aboutAnime') : t('newsWorkCard.aboutManga')}</p>
           <h3 className="text-[17px] font-black text-foreground leading-snug" dir="auto">{getDisplayTitle(d)}</h3>
@@ -129,10 +130,10 @@ export default function NewsWorkCard({ work }) {
 
       {facts.length > 0 && (
         <dl className="px-4 pb-3 grid grid-cols-2 gap-x-3 gap-y-2.5">
-          {facts.map(([Icon, k, v]) => (
+          {facts.map(([Icon, k, v, soon]) => (
             <div key={k} className={`flex items-start gap-2 ${String(v).length > 28 ? 'col-span-2' : ''}`}>
               <Icon size={13} className="text-white/40 mt-0.5 flex-shrink-0" />
-              <div className="min-w-0"><dt className="text-[10px] text-white/40">{k}</dt><dd className="text-[12px] font-bold text-white/90" dir="auto">{v}</dd></div>
+              <div className="min-w-0"><dt className="text-[10px] text-white/40">{k}</dt><dd className={`text-[12px] font-bold ${soon ? 'soon-text' : 'text-white/90'}`} dir="auto">{v}</dd></div>
             </div>
           ))}
         </dl>

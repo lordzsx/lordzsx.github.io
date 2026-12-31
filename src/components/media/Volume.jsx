@@ -38,12 +38,13 @@ export function Score({ value, size = 10 }) {
  * score at the spine side, one main fact at the other end.
  *
  * tone      library colour; the band and the tab take it
+ * soon      not released yet; the band is purple whatever the list
  * live      airing right now; the band takes the accent colour
  * progress  0–100; the band fills up
  */
 export default function Volume({
   image, title = '', tab, tabIcon: TabIcon, tabAccent = false, corner, score, main,
-  tone, live = false, progress = null, portrait = false, onError, className = '', children,
+  tone, soon = false, live = false, progress = null, portrait = false, onError, className = '', children,
 }) {
   const [broken, setBroken] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -57,6 +58,7 @@ export default function Volume({
     <span
       className={`vol ${portrait ? 'vol--portrait' : ''} ${className}`}
       data-tone={tone ? '' : undefined}
+      data-soon={soon ? '' : undefined}
       data-live={live ? '' : undefined}
       data-progress={hasProgress ? '' : undefined}
       style={tone ? { '--tone': tone } : undefined}

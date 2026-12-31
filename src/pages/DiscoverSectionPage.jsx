@@ -102,7 +102,7 @@ export default function DiscoverSectionPage() {
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
       <div className="page-x" style={{ paddingTop: 'calc(var(--safe-top) + 16px)' }}>
         <PageHead
-          title={TITLES[mode] || t('discoverSectionPage.title.default')}
+          title={mode === 'upcoming' ? <span className="soon-text">{TITLES.upcoming}</span> : TITLES[mode] || t('discoverSectionPage.title.default')}
           side={(
             <button type="button" onClick={() => navigate(-1)} className="page-icon" aria-label={t('backButton.back')}>
               <ChevronLeft size={20} strokeWidth={2.4} className={dir === 'ltr' ? 'rotate-180' : ''} />

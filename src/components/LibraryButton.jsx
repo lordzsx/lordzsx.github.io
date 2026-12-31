@@ -28,6 +28,7 @@ const STATUS_COLOR = {
   'مشاهدة لاحقاً':  'text-blue-400',
   'قراءة لاحقاً':   'text-blue-400',
   'معلّق':          'text-orange-400',
+  'قريباً':         'soon-text',
   'متروك':          'text-gray-500',
 };
 
@@ -41,6 +42,7 @@ function statusValueLabel(value, t) {
     'مشاهدة لاحقاً': t('library.status.planToWatch'),
     'قراءة لاحقاً': t('library.status.planToRead'),
     'معلّق': t('library.status.onHold'),
+    'قريباً': t('library.status.comingSoon'),
     'متروك': t('library.status.dropped'),
   };
   return map[value] || value;

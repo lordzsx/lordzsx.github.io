@@ -420,7 +420,11 @@ export default function Library() {
               key={s}
               onClick={() => setActiveStatus(s)}
               className="flex-shrink-0 px-3 py-1.5 rounded-xl text-[11px] font-bold border transition-all"
-              style={activeTab === s ? {
+              style={s === 'قريباً' ? {
+                background: `rgb(var(--soon-rgb) / ${activeTab === s ? 0.24 : 0.07})`,
+                borderColor: `rgb(var(--soon-rgb) / ${activeTab === s ? 0.65 : 0.25})`,
+                color: 'var(--soon)',
+              } : activeTab === s ? {
                 background: 'rgb(var(--neon-rgb) / 0.15)',
                 borderColor: 'rgb(var(--neon-rgb) / 0.5)',
                 color: 'rgb(var(--neon-rgb))',

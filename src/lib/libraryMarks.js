@@ -8,6 +8,7 @@
 import { useSyncExternalStore } from 'react';
 import { getSection } from './storage';
 import { findLibraryEntry, libraryKey } from './libraryKey.js';
+import { UPCOMING_COLOR, UPCOMING_LABEL, isNotStarted } from './smartStatus.js';
 
 export { libraryKey };
 
@@ -19,6 +20,7 @@ export const LIBRARY_MARK_META = {
   'قراءة لاحقاً':   { short: 'لاحقاً', color: '#3b82f6', icon: 'clock' },
   'معلّق':          { short: 'معلّق',  color: '#f97316', icon: 'pause' },
   'متروك':          { short: 'متروك',  color: '#6b7280', icon: 'x' },
+  [UPCOMING_LABEL]:  { short: UPCOMING_LABEL, color: UPCOMING_COLOR, icon: 'clock' },
   // legacy labels kept for older backups
   'يُشاهد حالياً':   { short: 'أشاهد',  color: '#22c55e', icon: 'eye' },
   'يُقرأ حالياً':    { short: 'أقرأ',   color: '#22c55e', icon: 'eye' },
@@ -36,8 +38,10 @@ function buildIndex() {
     for (const item of getSection(section)) {
       const key = libraryKey(section, item?.malId ?? item?.mal_id ?? item?.id);
       if (!key || index.has(key)) continue;
-      const meta = LIBRARY_MARK_META[item?.status] || FALLBACK;
-      index.set(key, { ...meta, status: item?.status || '', section });
+      // As on the Library page: until a work starts it is «قريباً», whatever its list.
+      const soon = isNotStarted({ airingStatus: item?.airingStatus });
+      const meta = LIBRARY_MARK_META[soon ? UPCOMING_LABEL : item?.status] || FALLBACK;
+      index.set(key, { ...meta, status: item?.status || '', soon, section });
     }
   }
   return index;

@@ -101,6 +101,7 @@ export default function SelectableItemCard({
         image={item.imageUrl || comixInfoFor(item.id)?.cover || ''}
         title={item.title}
         tone={statusColor}
+        soon={publication?.code === 'UPCOMING'}
         tab={selecting ? null : statusLabel}
         score={item.score}
         main={main}

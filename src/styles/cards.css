@@ -421,10 +421,19 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
 .fs-book:not([data-open]) > .cover-initial { color: transparent; }
 .sched-next-thumb > .cover-initial { font-size: 22px; }
 
+/* Everything that says "coming soon" or "not released yet" is purple, whatever
+   the account colour. Same colour as UPCOMING_COLOR in lib/smartStatus.js. */
+:root { --soon: #c084fc; --soon-rgb: 168 85 247; --soon-band: #6d28d9; }
+.soon-text, .fs-next.soon-text { color: var(--soon); }
+.soon-dot { background: rgb(var(--soon-rgb)); }
+.soon-pill { border: 1px solid rgb(var(--soon-rgb) / .42); border-radius: 999px; background: rgb(var(--soon-rgb) / .16); color: var(--soon); }
+.vol[data-soon], .vol[data-soon][data-tone] { --obi: var(--soon-band); --obi-ink: #fff; }
+.vol-card:hover .vol[data-soon]:not([data-tone]):not([data-progress]) .obi { background: #7c3aed; color: #fff; }
+
 /* Time left before an unreleased work starts: on a card, and on its page. */
 .countdown-text { font-variant-numeric: tabular-nums; }
-.countdown { padding: 12px 14px; border: 1px solid rgb(var(--neon-rgb) / .3); border-radius: 14px; background: rgb(var(--neon-rgb) / .08); }
-.countdown-title { display: flex; align-items: center; gap: 6px; color: rgb(var(--neon-rgb)); font-size: 12.5px; font-weight: 800; }
+.countdown { padding: 12px 14px; border: 1px solid rgb(var(--soon-rgb) / .4); border-radius: 14px; background: rgb(var(--soon-rgb) / .12); }
+.countdown-title { display: flex; align-items: center; gap: 6px; color: var(--soon); font-size: 12.5px; font-weight: 800; }
 .countdown-units { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
 .countdown-unit { display: flex; flex-direction: column; align-items: center; padding: 8px 2px 7px; border-radius: 10px; background: rgb(0 0 0 / .38); }
 .countdown-unit b { color: #fff; font-size: 24px; font-weight: 900; line-height: 1.15; font-variant-numeric: tabular-nums; }

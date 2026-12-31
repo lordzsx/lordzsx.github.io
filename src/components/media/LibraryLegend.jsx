@@ -1,4 +1,5 @@
 import { useLibraryIndex } from '@/lib/libraryMarks';
+import { UPCOMING_COLOR } from '@/lib/smartStatus';
 import { useLang } from '@/lib/i18n';
 
 function legendItems(t) {
@@ -6,6 +7,7 @@ function legendItems(t) {
     { label: t('libraryLegend.watchingReading'), color: '#22c55e' },
     { label: t('libraryLegend.completed'), color: '#DC143C' },
     { label: t('libraryLegend.planned'), color: '#3b82f6' },
+    { label: t('library.status.comingSoon'), color: UPCOMING_COLOR },
     { label: t('libraryLegend.onHold'), color: '#f97316' },
     { label: t('libraryLegend.dropped'), color: '#6b7280' },
   ];

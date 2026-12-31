@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.3.0';
+export const APP_VERSION = '3.3.1';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'محادثات بتصميم جديد: بحث، ألبومات، حرق مخفي، ومظهر تختاره',
-  en: 'Chats redesigned: search, albums, hidden spoilers and a look you choose',
+  ar: 'كل ما لم يصدر بعد صار بالبنفسجي في الموقع كله',
+  en: 'Everything not released yet is now purple across the site',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

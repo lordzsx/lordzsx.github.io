@@ -147,6 +147,7 @@ function WorkCard({
           title={label}
           onError={onImageError}
           tone={markEntry?.color}
+          soon={airingStatus?.code === 'UPCOMING'}
           tab={selecting || row ? null : markEntry ? libraryLabel(markEntry, lang, t) : null}
           tabIcon={markEntry ? LIBRARY_ICONS[markEntry.icon] : undefined}
           corner={row ? null : topRight}
@@ -186,7 +187,7 @@ function WorkCard({
             <WorkBadges status={airingStatus} type={type} item={menuItem} section={cardSection} />
             <span className="work-row-facts">
               <Score value={score} size={11} />
-              {moment ? <span className="text-primary"><CountdownText moment={moment} /></span> : null}
+              {moment ? <span className="soon-text"><CountdownText moment={moment} /></span> : null}
               {row.facts?.filter(Boolean).map((fact) => <bdi key={fact}>{fact}</bdi>)}
             </span>
             {row.note ? <span className="work-row-note" dir="auto">{row.note}</span> : null}

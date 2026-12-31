@@ -128,7 +128,7 @@ export default function ChronoDrop() {
         {groups.map(g => (
           <section key={g.key} className="mb-5">
             <div className="flex items-center gap-2 mb-2.5 sticky z-20 py-1" style={{ top: 'calc(var(--header-offset) + 62px)' }}>
-              <span className={`w-2 h-2 rounded-full ${g.key === 'upcoming' ? 'bg-amber-400' : 'bg-neon'}`} />
+              <span className={`w-2 h-2 rounded-full ${g.key === 'upcoming' ? 'soon-dot' : 'bg-neon'}`} />
               <h3 className="text-sm font-black text-foreground">{g.label}</h3>
               <span className="text-[10px] text-muted-foreground">{g.items.length}</span>
               <span className="flex-1 h-px bg-border/40" />
@@ -183,6 +183,8 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   const dateLabel = formatReleaseDate(d, lang) || t('chrono.dateUnknown');
   const lp = useLongPress(() => openQuickActions(item, section));
   const kind = typeLabelAr(item, lang);
+  const status = resolveWorkStatus({ type: section, item });
+  const soon = status?.code === 'UPCOMING';
   const count = section === 'manga' ? (item.chapters ? t('chrono.chapters', { n: item.chapters }) : '') : (item.episodes ? t('chrono.episodes', { n: item.episodes }) : '');
   const enSyn = (item.synopsis || '').replace(/\[Written by MAL Rewrite\]/g, '').trim();
   const [arSyn, setArSyn] = useState(() => (item.mal_id ? cachedSynopsisAr(section, item.mal_id) : null));
@@ -212,11 +214,11 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
       <WorkVolume section={section} workId={item.mal_id} item={item} className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
-        tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} />
+        tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} soon={soon} />
       <div className="relative flex-1 min-w-0 flex flex-col">
-        <p className="text-[11.5px] font-extrabold text-neon">{dateLabel}</p>
+        <p className={`text-[11.5px] font-extrabold ${soon ? 'soon-text' : 'text-neon'}`}>{dateLabel}</p>
         <h3 className="zord-title text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>
-        <WorkBadges status={resolveWorkStatus({ type: section, item })} type={kind} item={item} section={section} />
+        <WorkBadges status={status} type={kind} item={item} section={section} />
         {synopsis && <p className={`zord-title text-[11px] leading-relaxed line-clamp-3 mt-1.5 ${arSyn ? 'text-muted-foreground' : 'text-muted-foreground/60'}`} dir="auto">{synopsis}</p>}
         {item.genres?.length > 0 && (
           <p className="text-[10px] text-muted-foreground/70 mt-auto pt-1.5 truncate">{item.genres.slice(0, 3).map(g => g.name).join('، ')}</p>

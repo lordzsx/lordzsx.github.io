@@ -9,6 +9,8 @@
  * "قادم قريباً" is fully automatic — users cannot select it manually.
  */
 
+// The one colour for "coming soon / not released yet" everywhere (Khaled's
+// choice). CSS has it as --soon, --soon-rgb and --soon-band in cards.css.
 export const UPCOMING_COLOR = '#7C3AED';
 export const UPCOMING_LABEL = 'قريباً';
 

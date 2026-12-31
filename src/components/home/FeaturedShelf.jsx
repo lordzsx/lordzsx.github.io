@@ -13,6 +13,7 @@ import { libraryKey, useLibraryIndex } from '@/lib/libraryMarks';
 import { libraryLabel } from '@/components/media/LibraryMark';
 import { openQuickActions } from '@/lib/quickActions';
 import { prefetchDetail } from '@/lib/prefetch';
+import { isNotStarted } from '@/lib/smartStatus';
 import { nextAiring } from '@/lib/featured';
 import './featured-shelf.css';
 
@@ -190,7 +191,7 @@ export default function FeaturedShelf({ items }) {
             {it.score ? <span data-score className="fs-score" dir="ltr"><Star size={13} fill="currentColor" />{Number(it.score).toFixed(1)}</span> : null}
             {line.map((fact) => <bdi key={fact}>{fact}</bdi>)}
           </p>
-          {next ? <p className="fs-next">{t(`home.nextIn.${next.unit}`, { episode: next.episode, n: next.n })}</p> : null}
+          {next ? <p className={isNotStarted(it) ? 'fs-next soon-text' : 'fs-next'}>{t(`home.nextIn.${next.unit}`, { episode: next.episode, n: next.n })}</p> : null}
           {synopsis ? <p className="fs-synopsis" dir="auto">{synopsis}</p> : null}
 
           <div className="fs-actions">

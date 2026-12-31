@@ -11,7 +11,7 @@ export const TYPE_EMOJI = {
   tv: '📺', movie: '🎬', ova: '📀', ona: '🌐', special: '🎁', music: '🎵',
   manga: '📖', manhwa: '📱', manhua: '🐼', oneshot: '1️⃣', doujinshi: '✏️', oel: '📘',
 };
-export const STATUS_EMOJI = { airing: '🟢', complete: '✅', upcoming: '⏳', hiatus: '⏸️', cancelled: '⛔' };
+export const STATUS_EMOJI = { airing: '🟢', complete: '✅', upcoming: '🟣', hiatus: '⏸️', cancelled: '⛔' };
 export const RATING_EMOJI = { g: '👨‍👩‍👧', pg: '🧒', pg13: '🧑', r17: '🧔' };
 export const LENGTH_EMOJI = { short: '🐇', medium: '🐈', long: '🐎', epic: '🐋' };
 export const SORT_EMOJI = {

@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.3.1',
+    date: '2026-12-31',
+    summary: { ar: 'البنفسجي لكل عمل قادم', en: 'Purple for every upcoming work' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['كل علامة تقول إن العمل قريب أو لم يصدر بعد صارت بالبنفسجي: الشارات والعد التنازلي وشريط البطاقة وتبويب «قريباً» في المكتبة', 'صفحة الفيلم القادم تعرض شارة «قريباً»'],
+      en: ['Every mark that says a work is coming soon or not released is now purple: badges, countdowns, the card band and the "Coming Soon" tab in the Library', 'The page of an upcoming film shows the "Coming soon" badge'],
+    },
+    fixes: {
+      ar: ['العمل القادم المحفوظ في مكتبتك كان يظهر بعلامة حمراء «بالداخل» في بعض الصفحات، وصار يظهر «قريباً»'],
+      en: ['An upcoming work saved in your library showed a red mark on some pages; it now says "Coming Soon"'],
+    },
+  },
+  {
     version: '3.3.0',
     date: '2026-12-31',
     summary: { ar: 'المحادثات بتصميم جديد', en: 'Chats, redesigned' },

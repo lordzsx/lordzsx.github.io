@@ -12,7 +12,7 @@ import { getSection, addItem, updateItem, deleteItem, toggleFavorite, getFavorit
 import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
-import { isNotStarted, getDisplayStatus, UPCOMING_LABEL } from '../lib/smartStatus';
+import { isNotStarted, getDisplayStatus } from '../lib/smartStatus';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
 import { normalizeWorkType, typeNameIn } from '../lib/workKind';
@@ -266,8 +266,8 @@ export default function QuickActionsHost() {
               <div className="mb-2 flex items-center justify-between gap-2">
                 <p className="text-[10px] font-black uppercase tracking-[0.12em] text-white/35">{t('quickActionsHost.status')}</p>
                 {locked ? (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-sky-300/20 bg-sky-400/10 px-2 py-0.5 text-[8.5px] font-black text-sky-200">
-                    <Clock3 size={9} /> {UPCOMING_LABEL}
+                  <span className="inline-flex items-center gap-1 rounded-full soon-pill px-2 py-0.5 text-[8.5px] font-black">
+                    <Clock3 size={9} /> {t('library.status.comingSoon')}
                   </span>
                 ) : null}
               </div>

@@ -406,7 +406,7 @@ export default function EpisodeList({
           {labelBadge(n)}
           {fillerSet.has(n) && noteBadge(t('episodeList.filler'))}
           {a?.state === 'official' && <span className="min-w-0 truncate rounded-md bg-blue-500/15 px-1.5 py-0.5 text-[10.5px] font-bold text-blue-300">{a.officialLabel || t('episodeList.official')}</span>}
-          {a?.state === 'unavailable' && noteBadge(t('episodeList.notAvailableYet'))}
+          {a?.state === 'unavailable' && <span className="soon-pill min-w-0 truncate px-1.5 py-0.5 text-[10.5px] font-bold">{t('episodeList.notAvailableYet')}</span>}
           {packBadge(n)}
         </>
       ),

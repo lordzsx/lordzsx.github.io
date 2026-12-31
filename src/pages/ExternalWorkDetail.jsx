@@ -767,8 +767,8 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           <div className="mb-8">
             {notReleased ? (
               <div className="flex flex-col items-center justify-center py-16 text-center">
-                <BookOpen size={36} className="text-muted-foreground/20 mb-3" />
-                <p className="text-muted-foreground text-sm">{t('animeDetail.chapters.notYetShown')}</p>
+                <BookOpen size={36} className="soon-text opacity-40 mb-3" />
+                <p className="soon-text text-sm font-bold">{t('animeDetail.chapters.notYetShown')}</p>
               </div>
             ) : chaptersLoading && !chapters?.length ? (
               <ChapterRowsSkeleton label={t('animeDetail.chapters.searchingMangaDex')} />

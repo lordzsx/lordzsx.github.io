@@ -25,7 +25,7 @@ export const LIBRARY_STATUS_KEYS = {
 /** Short list name for a card: "أشاهد" in Arabic, "Watching" in English. */
 export function libraryLabel(entry, lang, t) {
   if (lang !== 'en') return entry.short;
-  const key = LIBRARY_STATUS_KEYS[entry.status];
+  const key = entry.soon ? 'library.status.comingSoon' : LIBRARY_STATUS_KEYS[entry.status];
   return key ? t(key) : t('library.inLibrary');
 }
 
