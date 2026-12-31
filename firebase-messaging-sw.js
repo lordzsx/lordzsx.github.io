@@ -18,12 +18,31 @@ async function ringCall(p, options) {
     await new Promise((resolve) => { setTimeout(resolve, 5000); });
   }
 }
+/**
+ * The Android app paints its own notifications and call screen in the member's colour. A web notification
+ * has no field for one, so it travels behind the text as characters nobody sees (AlertService.java reads
+ * them, lib/chat/push.js writes the same). Browsers get the plain text.
+ */
+async function dyed(text) {
+  try {
+    const { accent } = await (await (await caches.open('zord-chat')).match('/chat-app.json')).json();
+    return `${text || ''}\u2063${[...parseInt(accent, 16).toString(4).padStart(12, '0')].map((d) => '\u200b\u200c\u200d\u2060'[d]).join('')}`;
+  } catch { return text; }
+}
 /** Close a call's notification, now that it is settled. */
 async function settle(tag) {
   settled.add(tag);
   (await self.registration.getNotifications({ tag })).forEach((n) => n.close());
 }
 /** The caller hears about it at once, without opening anything here. */
+const tell = (d, more) => fetch(d.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ user: d.user, chat: d.chat, until: d.until, token: d.token, ...more }) }).then((r) => r.ok, () => false);
+/** Written in the notification itself; `id` lets a second try arrive once. */
+async function replyTo(d, text, note) {
+  const id = crypto.randomUUID();
+  const send = () => tell(d, { action: 'reply', id, text: text.slice(0, 4000) });
+  if (await send() || await send()) return;
+  await self.registration.showNotification(note.title, { body: await dyed(d.lang === 'en' ? 'Your reply was not sent. Press to try again.' : 'لم يصل ردك. اضغط للمحاولة مرة أخرى.'), tag: note.tag, icon: note.icon, badge: '/badge-96.png', data: { path: note.data.path } });
+}
 const decline = (d) => (d ? fetch(d.url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'decline', call: d.call, token: d.token }) }).catch(() => {}) : null);
 self.addEventListener('message', (event) => { if (event.data?.type === 'call-over' && event.data.id) event.waitUntil(settle(`call-${event.data.id}`)); });
 self.addEventListener('notificationclose', (event) => { if (event.notification.data?.tag) settled.add(event.notification.data.tag); });
@@ -86,12 +105,20 @@ self.addEventListener('push', (event) => {
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (tabs.some((c) => c.visibilityState === 'visible')) return;
     const path = chatPath(p.path);
-    const options = { body: p.body, tag: p.tag, renotify: !!p.tag, icon: /^https:\/\//.test(p.icon || '') ? p.icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], data: { path } };
+    const options = { body: await dyed(p.body), tag: p.tag, renotify: !!p.tag, icon: /^https:\/\//.test(p.icon || '') ? p.icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], data: { path } };
     if (p.done) { // answered or declined on another device: say so for a moment, then leave
       await self.registration.showNotification(p.title, { ...options, silent: true, renotify: false, vibrate: undefined });
       await new Promise((resolve) => { setTimeout(resolve, 2500); });
       await settle(p.tag);
       return;
+    }
+    const en = p.lang === 'en';
+    if (p.msg) { // the chat can be answered from here
+      options.data.msg = { ...p.msg, lang: p.lang };
+      options.actions = [{ action: 'reply', type: 'text', title: en ? 'Reply' : 'رد', placeholder: en ? 'Message' : 'رسالة' }, { action: 'read', title: en ? 'Mark as read' : 'تمييز كمقروءة' }];
+    } else if (!p.call && /^call-/.test(p.tag || '')) { // missed
+      options.actions = [{ action: 'again', title: en ? 'Call back' : 'معاودة الاتصال' }, { action: 'chat', title: en ? 'Message' : 'رسالة' }];
+      options.data.actions = { again: `${path}?start=${p.kind === 'video' ? 'video' : 'audio'}`, chat: path };
     }
     if (!p.call && await isQuiet(p.tag)) { options.silent = true; options.renotify = false; delete options.vibrate; }
     await (p.call ? ringCall(p, options) : self.registration.showNotification(p.title, options));
@@ -112,6 +139,9 @@ self.addEventListener('notificationclick', (event) => {
   const data = event.notification.data || {};
   if (data.tag) settled.add(data.tag);
   if (event.action === 'decline') { event.waitUntil(Promise.resolve(decline(data.decline))); return; }
+  if (event.action === 'read' && data.msg) { event.waitUntil(tell(data.msg, { action: 'read' })); return; }
+  if (event.action === 'reply' && data.msg && event.reply?.trim()) { event.waitUntil(replyTo(data.msg, event.reply.trim(), event.notification)); return; }
+  if (event.action === 'hangup') { event.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((all) => all.forEach((c) => c.postMessage({ type: 'zord-hangup' })))); return; }
   // Each button may carry its own page; the notification itself opens `path`.
   const target = inside(data.actions?.[event.action]) || inside(data.path) || inside(data.url) || '/';
   const path = `${target}${event.action === 'answer' ? '&answer=1' : ''}`;

@@ -40,13 +40,29 @@ export async function pausePush(me) {
 export async function renewPush(me) {
   if (pushOn(me)) await enablePush(me).catch(() => {});
 }
+/** What the Android app's notifications need from the page: the member's colour. The service worker reads it from here. */
+let dye = '';
+export async function lendColour(hex) {
+  const n = parseInt(hex.replace('#', ''), 16);
+  dye = `\u2063${[...n.toString(4).padStart(12, '0')].map((d) => '\u200b\u200c\u200d\u2060'[Number(d)]).join('')}`;
+  try { await (await caches.open('zord-chat')).put('/chat-app.json', new Response(JSON.stringify({ accent: hex.replace('#', '') }))); } catch { /* no cache here */ }
+}
+/** The running call stays among the phone's notifications, with its time and a way to end it. */
+export async function showTalk(call, L) {
+  try {
+    const reg = await navigator.serviceWorker?.getRegistration();
+    if (!reg || Notification.permission !== 'granted') return;
+    await reg.showNotification(call.other.display_name, /** @type {any} */ ({ body: (call.kind === 'video' ? L('مكالمة فيديو جارية', 'Ongoing video call') : L('مكالمة صوتية جارية', 'Ongoing voice call')) + dye, tag: `talk-${call.id}`, silent: true, timestamp: call.since,
+      icon: /^https:\/\//.test(call.other.avatar_url || '') ? call.other.avatar_url : '/icon-192-v3.png', badge: '/badge-96.png', actions: [{ action: 'hangup', title: L('إنهاء المكالمة', 'Hang up') }], data: { path: `/chat?call=${call.id}` } }));
+  } catch { /* the call goes on without it */ }
+}
 /** While the app is open the page knows the message itself, so the phone's own notification can show it. False: not allowed here. */
 export async function tellPhone({ title, body, tag, path, icon }) {
   if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return false;
   try {
     const reg = await navigator.serviceWorker.getRegistration();
     if (!reg?.showNotification) return false;
-    await reg.showNotification(title, /** @type {any} */ ({ body, tag, renotify: true, icon: /^https:\/\//.test(icon || '') ? icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], timestamp: Date.now(), data: { path } }));
+    await reg.showNotification(title, /** @type {any} */ ({ body: body + dye, tag, renotify: true, icon: /^https:\/\//.test(icon || '') ? icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], timestamp: Date.now(), data: { path } }));
     return true;
   } catch { return false; }
 }

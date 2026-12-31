@@ -2,6 +2,7 @@
 //   ice   signed-in member   servers that help two devices find each other for a call
 //   key   signed-in member   the public key a browser needs to receive notifications
 //   decline  whoever holds the notification of that call: the signature in it proves so
+//   reply, read  whoever holds the notification of that chat: signed for one member, one chat, two days
 //   push  the database only  (x-cron-secret) notify a member's devices
 // verify_jwt is off because each action proves its caller itself.
 //
@@ -87,12 +88,67 @@ const TEXT: Record<string, [string, string]> = {
   comment: ["علّق على منشورك", "commented on your post"],
 };
 
-/** A signature only this server can make, good for declining one call. */
-async function signCall(id: string, secret: string) {
+/** A signature only this server can make. */
+async function sign(what: string, secret: string) {
   const enc = new TextEncoder();
   const key = await crypto.subtle.importKey("raw", enc.encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(`decline:${id}`)));
+  const sig = new Uint8Array(await crypto.subtle.sign("HMAC", key, enc.encode(what)));
   return Array.from(sig, (x) => x.toString(16).padStart(2, "0")).join("");
+}
+function same(given: string, right: string) {
+  let diff = given.length ^ right.length;
+  for (let i = 0; i < right.length; i++) diff |= right.charCodeAt(i) ^ given.charCodeAt(i);
+  return diff === 0;
+}
+const signCall = (id: string, secret: string) => sign(`decline:${id}`, secret);
+const CHAT = /^chat-([0-9a-f-]{36})$/;
+/** Lets one member answer one chat, or mark it as read, from its notification. */
+async function chatPass(b: any, secret: string) {
+  const chat = CHAT.exec(String(b.tag))?.[1];
+  if (!chat || b.what === "dm_request") return undefined; // a stranger is accepted in the app first
+  const until = Date.now() + 2 * 86400_000;
+  return { url: `${URL_}/functions/v1/social`, user: b.user_id, chat, until, token: await sign(`chat:${b.user_id}:${chat}:${until}`, secret) };
+}
+/** The member's open pages drop the number, and the other side sees that it was read, unless the member hides that. */
+async function tellRead(user: string, chat: string, other: string | null, at: string) {
+  try {
+    const [s] = other ? await rows(`social_settings?user_id=eq.${user}&select=show_read`) : [];
+    const messages = [{ topic: `user:${user}`, event: "read_self", payload: { chat_id: chat }, private: true }];
+    if (other && s?.show_read) messages.push({ topic: `user:${other}`, event: "read", payload: { chat_id: chat, at } as any, private: true });
+    await fetch(`${URL_}/realtime/v1/api/broadcast`, { method: "POST", headers: { apikey: SRK, Authorization: `Bearer ${SRK}`, "Content-Type": "application/json" }, body: JSON.stringify({ messages }) });
+  } catch { /* they see it on the next visit */ }
+}
+/** The same rules as social_send and social_read, for the member the notification was made for. */
+async function fromNotice(b: any) {
+  const user = String(b.user), chat = String(b.chat), until = Number(b.until);
+  if (!UUID.test(user) || !UUID.test(chat) || !(until > Date.now())) return json({ error: "bad" }, 400);
+  if (!same(String(b.token), await sign(`chat:${user}:${chat}:${until}`, (await vapid()).privateKey))) return json({ error: "denied" }, 403);
+  const [c] = await rows(`social_chats?id=eq.${chat}&select=user_a,user_b,status,ttl_hours`);
+  if (!c || c.status !== "open") return json({ error: "denied" }, 403);
+  const side = c.user_a === user ? "read_a" : c.user_b === user ? "read_b" : null;
+  if (side) {
+    const other = side === "read_a" ? c.user_b : c.user_a;
+    const cut = await rows(`social_blocks?blocker_id=in.(${user},${other})&blocked_id=in.(${user},${other})&select=blocker_id&limit=1`);
+    if (cut.length) return json({ error: "denied" }, 403);
+  } else if (!(await rows(`social_members?chat_id=eq.${chat}&user_id=eq.${user}&select=user_id`)).length) return json({ error: "denied" }, 403);
+  const now = new Date().toISOString();
+  if (b.action === "read") {
+    const r = side ? await db(`social_chats?id=eq.${chat}`, { method: "PATCH", body: JSON.stringify({ [side]: now }) })
+      : await db(`social_members?chat_id=eq.${chat}&user_id=eq.${user}`, { method: "PATCH", body: JSON.stringify({ read_at: now }) });
+    if (r.ok) await tellRead(user, chat, side && (side === "read_a" ? c.user_b : c.user_a), now);
+    return json({ ok: r.ok }, r.ok ? 200 : 500);
+  }
+  const id = String(b.id), text = String(b.text || "").trim();
+  if (!UUID.test(id) || !text || text.length > 4000) return json({ error: "bad" }, 400);
+  const lately = await rows(`social_messages?sender_id=eq.${user}&created_at=gt.${new Date(Date.now() - 60_000).toISOString()}&select=id&limit=60`);
+  if (lately.length >= 60) return json({ error: "too_fast" }, 429);
+  // The table's own trigger tells everyone in the chat and moves what the sender has read.
+  const r = await db("social_messages", { method: "POST", body: JSON.stringify({ id, chat_id: chat, sender_id: user, kind: "text", body: text, created_at: now, expires_at: c.ttl_hours ? new Date(Date.now() + c.ttl_hours * 3600_000).toISOString() : null }) });
+  if (r.status === 409) { // a second try of one that did arrive
+    const [m] = await rows(`social_messages?id=eq.${id}&select=sender_id`);
+    return m?.sender_id === user ? json({ ok: true }) : json({ error: "denied" }, 403);
+  }
+  return json({ ok: r.ok }, r.ok ? 200 : 500);
 }
 /** The caller's picture, and a way to decline without opening the app. */
 async function callExtras(id: string, secret: string) {
@@ -103,20 +159,26 @@ async function callExtras(id: string, secret: string) {
     return { icon: who?.avatar_url || undefined, decline: { url: `${URL_}/functions/v1/social`, call: id, token: await signCall(id, secret) } };
   } catch { return {}; }
 }
+/** Who called in vain, and how: their picture, and the same kind of call to give back. */
+async function missedCall(id: string) {
+  if (!UUID.test(id)) return {};
+  try {
+    const [k] = await rows(`social_calls?id=eq.${id}&select=caller_id,kind`);
+    const [who] = k ? await rows(`social_profiles?user_id=eq.${k.caller_id}&select=avatar_url`) : [];
+    return { icon: who?.avatar_url || undefined, kind: k?.kind };
+  } catch { return {}; }
+}
 async function decline(b: any) {
   const id = String(b.call), given = String(b.token);
   if (!UUID.test(id)) return json({ error: "bad" }, 400);
-  const right = await signCall(id, (await vapid()).privateKey);
-  let diff = given.length ^ right.length;
-  for (let i = 0; i < right.length; i++) diff |= right.charCodeAt(i) ^ given.charCodeAt(i);
-  if (diff) return json({ error: "denied" }, 403);
+  if (!same(given, await signCall(id, (await vapid()).privateKey))) return json({ error: "denied" }, 403);
   const r = await db("rpc/social_call_decline", { method: "POST", body: JSON.stringify({ p_call: id }) });
   return json({ ok: r.ok }, r.ok ? 200 : 500);
 }
 
 /** What a new message says, and its sender's picture. A stranger's request shows no text; a spoiler stays hidden. */
 async function words(b: any) {
-  const chat = /^chat-([0-9a-f-]{36})$/.exec(String(b.tag))?.[1];
+  const chat = CHAT.exec(String(b.tag))?.[1];
   if (!chat || b.what === "dm_request" || !TEXT[b.what]) return null;
   try {
     const [m] = await rows(`social_messages?chat_id=eq.${chat}&sender_id=neq.${b.user_id}&kind=eq.${b.what}&deleted_at=is.null&select=body,media,sender_id&order=created_at.desc&limit=1`);
@@ -141,9 +203,11 @@ async function push(b: any) {
   const done = b.what === "answered" || b.what === "declined"; // stop ringing here too
   const ringing = call ? await callExtras(String(b.tag).slice(5), keys.privateKey) : {};
   const said = await words(b);
+  const msg = TEXT[b.what] ? await chatPass(b, keys.privateKey) : undefined;
+  const missed = b.what === "missed_call" ? await missedCall(String(b.tag).slice(5)) : {};
   let sent = 0;
   await Promise.all(devices.map(async (d: any) => {
-    const payload = JSON.stringify({ title: said && b.group ? b.group : (b.name || "My Zord") + (b.group ? ` · ${b.group}` : ""), body: said?.line(d.lang === "en") || text[d.lang === "en" ? 1 : 0], icon: said?.icon, path: b.path, tag: b.tag, call, done, lang: d.lang, ...ringing });
+    const payload = JSON.stringify({ title: said && b.group ? b.group : (b.name || "My Zord") + (b.group ? ` · ${b.group}` : ""), body: said?.line(d.lang === "en") || text[d.lang === "en" ? 1 : 0], icon: said?.icon, path: b.path, tag: b.tag, call, done, lang: d.lang, msg, ...ringing, ...missed });
     try {
       await webpush.sendNotification({ endpoint: d.endpoint, keys: { p256dh: d.p256dh, auth: d.auth } }, payload, {
         vapidDetails: { subject: ORIGINS[0], ...keys }, TTL: call || done ? 40 : 86400, urgency: call || done || String(b.tag).startsWith("chat-") ? "high" : "normal", timeout: 8000 });
@@ -188,6 +252,7 @@ async function answer(req: Request): Promise<Response> {
       return await push(b);
     }
     if (b.action === "decline") return await decline(b);
+    if (b.action === "reply" || b.action === "read") return await fromNotice(b);
     if (!(await member(req))) return json({ error: "denied" }, 401);
     if (b.action === "ice") return await ice();
     if (b.action === "key") return json({ publicKey: (await vapid()).publicKey });

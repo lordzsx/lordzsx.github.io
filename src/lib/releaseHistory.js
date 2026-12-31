@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.9.0',
+    date: '2026-12-31',
+    summary: { ar: 'شاشة مكالمات جديدة، والرد من الإشعار', en: 'New call screen, and replies from the notification' },
+    features: {
+      ar: ['اكتب ردك على الرسالة من الإشعار نفسه، أو علمها كمقروءة، دون فتح المحادثة', 'إشعار المكالمة الفائتة فيه زر لمعاودة الاتصال', 'ارفض المكالمة برسالة جاهزة، وإذا لم يُجب الطرف الآخر فاتصل مجددا من الشاشة نفسها', 'التبديل بين مكبر الصوت وسماعة الأذن أثناء المكالمة، في الأجهزة التي تتيحه'],
+      en: ['Type your reply to a message in the notification itself, or mark it as read, without opening the chat', 'A missed call notification has a button to call back', 'Decline a call with a ready message, and if nobody answers, call again from the same screen', 'Switch between the speaker and the earpiece during a call, on devices that allow it'],
+    },
+    improvements: { ar: ['شاشة المكالمة: الخلفية من صورة الطرف الآخر، والأزرار بلون حسابك في شريط واحد أسفل الشاشة'], en: ['The call screen: its background comes from the other person\'s picture, and the buttons sit in one bar at the bottom in your account\'s color'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.8.2',
     date: '2026-12-31',
     summary: { ar: 'المكالمات تفتح على الشاشة كاملة', en: 'Calls open on the whole screen' },

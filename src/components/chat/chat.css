@@ -71,18 +71,12 @@
 .chat-send:active { transform: scale(.92); }
 .chat-send:disabled { opacity: .45; }
 
-/* The call: light that breathes, and rises with the other voice (--voice, 0..1). */
+/* The call: the other person's picture behind it, the viewer's own colour on it, and rings that rise with the voice (--voice, 0..1). */
 .chat-call { --voice: 0; background: #0b0709; }
-.chat-aura { position: absolute; inset: -25%; transition: opacity .6s, transform .6s; opacity: .75; }
-.chat-aura i { position: absolute; inset: 0; animation: chat-drift 17s linear infinite; }
-.chat-aura i::before { content: ''; position: absolute; width: 78vmax; height: 78vmax; border-radius: 50%; left: 6%; top: 0; background: radial-gradient(closest-side, rgb(var(--neon-rgb) / .5), transparent); transform: scale(calc(.82 + var(--voice) * .5)); }
-.chat-aura i:nth-child(2) { animation-duration: 23s; animation-direction: reverse; }
-.chat-aura i:nth-child(2)::before { left: 38%; top: 34%; background: radial-gradient(closest-side, rgb(122 18 44 / .75), transparent); }
-.chat-aura i:nth-child(3) { animation-duration: 31s; }
-.chat-aura i:nth-child(3)::before { left: -12%; top: 46%; background: radial-gradient(closest-side, rgb(70 14 34 / .9), transparent); }
-.chat-call.is-live .chat-aura { opacity: 1; }
-.chat-call.is-over .chat-aura { opacity: .15; transform: scale(.6); }
-@keyframes chat-drift { to { transform: rotate(360deg); } }
+.chat-behind { position: absolute; inset: 0; overflow: hidden; }
+.chat-behind img { position: absolute; inset: -12%; width: 124%; height: 124%; max-width: none; object-fit: cover; filter: blur(34px) saturate(1.25); }
+.chat-behind::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(0 0 0 / .5), rgb(0 0 0 / .36) 40%, rgb(0 0 0 / .66)); }
+.chat-island { overflow: hidden; border-radius: 32px; background: rgb(20 18 21 / .86); box-shadow: 0 14px 44px rgb(0 0 0 / .45), inset 0 0 0 1px rgb(255 255 255 / .08); }
 
 .chat-caller { position: relative; display: grid; place-items: center; border-radius: 999px; }
 .chat-caller > i { position: absolute; inset: 0; border-radius: 999px; background: rgb(var(--neon-rgb) / .24); transform: scale(calc(1 + var(--voice) * .42)); }
@@ -97,10 +91,8 @@
 .chat-fly { position: absolute; bottom: 14%; font-size: 46px; line-height: 1; animation: chat-fly 2.5s cubic-bezier(.25, .6, .4, 1) both; }
 @keyframes chat-fly { 0% { opacity: 0; transform: translate(0, 40px) scale(.3) rotate(-12deg); } 14% { opacity: 1; transform: translate(0, 0) scale(1.25); } 60% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--sway), -62vh) scale(1) rotate(14deg); } }
 
-/* The incoming banner: dark glass with a light that keeps circling its edge. */
+/* The incoming banner: the caller's picture behind it, as on the whole screen. */
 .chat-incoming { background: #131013; box-shadow: 0 22px 60px rgb(0 0 0 / .65), 0 0 44px rgb(var(--neon-rgb) / .28); isolation: isolate; }
-.chat-incoming::before { content: ''; position: absolute; z-index: -2; left: 50%; top: 50%; width: 560px; height: 560px; margin: -280px; background: conic-gradient(transparent 55%, rgb(var(--neon-rgb)) 88%, #ff9aa8 97%, transparent); animation: chat-drift 2.6s linear infinite; }
-.chat-incoming::after { content: ''; position: absolute; z-index: -1; inset: 1.5px; border-radius: 28.5px; background: radial-gradient(120% 130% at 12% 0, rgb(var(--neon-rgb) / .3), transparent 60%), #131013; }
 .chat-incoming .chat-caller > i { background: rgb(var(--neon-rgb) / .5); }
 
 /* On a phone a chat slides in over the list. */
@@ -123,5 +115,5 @@
 @keyframes chat-found { 0%, 45% { background: rgb(var(--neon-rgb) / .28); } }
 .chat-react { animation: chat-pop .42s cubic-bezier(.2, 1.7, .4, 1) both; }
 @keyframes chat-pop { from { transform: scale(0) rotate(-25deg); } }
-@media (prefers-reduced-motion: reduce) { .chat-call *, .chat-incoming *, .chat-incoming::before, .chat-screen, .chat-new, .chat-spoiler, .chat-react, .chat-dots i { animation: none !important; } .chat-fly { animation: chat-fade 2.5s both !important; } }
+@media (prefers-reduced-motion: reduce) { .chat-call *, .chat-incoming *, .chat-screen, .chat-new, .chat-spoiler, .chat-react, .chat-dots i { animation: none !important; } .chat-fly { animation: chat-fade 2.5s both !important; } }
 @keyframes chat-fade { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }

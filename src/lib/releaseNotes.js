@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.8.2';
+export const APP_VERSION = '3.9.0';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'المكالمات تفتح على الشاشة كاملة',
-  en: 'Calls open on the whole screen',
+  ar: 'شاشة مكالمات جديدة، والرد من الإشعار',
+  en: 'New call screen, and replies from the notification',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

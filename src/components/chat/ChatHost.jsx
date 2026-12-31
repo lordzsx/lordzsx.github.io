@@ -4,14 +4,16 @@ import { MonitorPlay, X } from 'lucide-react';
 import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
 import { at, isChatId, onChat } from '@/lib/chat/base';
-import { listenForCalls, openCall, useCall } from '@/lib/chat/call';
+import { listenForCalls, openCall, useCall, hangUp, startCall } from '@/lib/chat/call';
 import { forgetDrafts, isQuiet, tellWorker } from '@/lib/chat/extras';
 import { errorText } from '@/lib/chat/format';
 import { forgetFriends, loadFriends } from '@/lib/chat/friends';
 import { startLive, stopLive, useLive } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
 import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
-import { clearPhone, renewPush, tellPhone } from '@/lib/chat/push';
+import { clearPhone, lendColour, renewPush, showTalk, tellPhone } from '@/lib/chat/push';
+import { accentHex, useAppearance } from '@/lib/appearance';
+import { inAndroidApp } from '@/lib/installApp';
 import CallScreen from './CallScreen';
 import { forgetMessages } from './Chat';
 import { forgetChats, lastLine, loadChats } from './Chats';
@@ -59,6 +61,7 @@ export default function ChatHost({ userId }) {
   useEffect(() => {
     if (!joined || !('serviceWorker' in navigator)) return undefined;
     const go = ({ data, ports }) => {
+      if (data?.type === 'zord-hangup') { hangUp(); return; }
       if (data?.type !== 'zord-go' || !/^\/chat([/?]|$)/.test(data.path)) return;
       ports[0]?.postMessage(true);
       const q = new URL(data.path, window.location.origin).searchParams;
@@ -85,8 +88,29 @@ export default function ChatHost({ userId }) {
     if (chat && partyChat() !== chat) joinParty(chat, me, { work: decodeURIComponent(work || ''), ep: Number(ep) || 1 }).catch(tell);
   }, [joined, me === null, pathname, search]);
 
+  // «Call back» on a missed call's notification.
+  useEffect(() => {
+    const kind = new URLSearchParams(search).get('start'); const id = pathname.split('/').find(isChatId);
+    if (!joined || !onChat() || !id || !['audio', 'video'].includes(kind)) return;
+    navigate(pathname, { replace: true });
+    loadChats().then((all) => { const chat = all?.find((k) => k.id === id); return chat && !chat.other.members ? startCall(id, chat.other, kind) : null; }).catch(tell);
+  }, [joined, pathname, search]);
+
+  // The Android app shows the running call among the phone's notifications, as phones do.
+  const call = useCall();
+  const { phase } = call;
+  const look = useAppearance();
+  const accent = accentHex(look);
+  useEffect(() => { if (joined && inAndroidApp()) lendColour(accent); }, [joined, accent]);
+  useEffect(() => {
+    if (phase !== 'live' || !inAndroidApp()) return undefined;
+    const show = () => showTalk(call, L);
+    show();
+    const again = setInterval(show, 45000); // the app drops it when the page is gone and no longer says so
+    return () => { clearInterval(again); clearPhone(`talk-${call.id}`); };
+  }, [phase, call.id]);
+
   // The call's window opens over the page, which a full screen player would hide.
-  const { phase } = useCall();
   useEffect(() => { if (phase === 'ringing' && document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {}); }, [phase]);
 
   useLive('alert', async (a) => {

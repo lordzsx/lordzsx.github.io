@@ -200,6 +200,33 @@ function guardMic() {
   };
   track.onended = lost;
 }
+/* A phone's browser offers its loudspeaker and its earpiece as two microphones; the sound follows the one in use. */
+const LOUD = /speaker ?phone/i; const EAR = /earpiece/i;
+async function findSpeaker() {
+  const mine = s;
+  const all = await navigator.mediaDevices.enumerateDevices().catch(() => []);
+  if (s !== mine || !mine) return;
+  const mics = all.filter((d) => d.kind === 'audioinput');
+  mine.loud = mics.find((d) => LOUD.test(d.label)); mine.ear = mics.find((d) => EAR.test(d.label));
+  if (mine.loud && mine.ear) set({ speaker: !EAR.test(mine.stream?.getAudioTracks()[0]?.label || '') });
+}
+/** Loudspeaker, or the phone held to the ear. */
+export async function toggleSpeaker() {
+  const mine = s;
+  if (!mine?.stream || state.speaker === null) return;
+  const to = state.speaker ? mine.ear : mine.loud;
+  const [old] = mine.stream.getAudioTracks();
+  const fresh = await navigator.mediaDevices.getUserMedia({ audio: { ...SOUND, deviceId: { exact: to.deviceId } } }).catch(() => null);
+  if (!fresh) return; // the sound stays where it was
+  if (s !== mine) { fresh.getTracks().forEach((t) => t.stop()); return; }
+  const [next] = fresh.getAudioTracks();
+  next.enabled = state.mic;
+  if (old) { old.onended = null; mine.stream.removeTrack(old); old.stop(); }
+  mine.stream.addTrack(next);
+  await mine.audio?.sender.replaceTrack(next);
+  guardMic();
+  set({ speaker: to === mine.loud });
+}
 function steady() { clearTimeout(s.lost); s.lost = null; clearInterval(s.again); s.again = null; }
 /** Look for a new path and keep trying: a phone that leaves Wi-Fi needs a fresh one. */
 function reconnect(after = 0) {
@@ -322,10 +349,16 @@ async function hear(p) {
 }
 
 function begin(patch, caller) {
+  clearTimeout(overTimer);
   s = /** @type {any} */ ({ caller, waiting: [], id: patch.id });
   s.ready = new Promise((resolve) => { s.isReady = resolve; });
-  set({ ...patch, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
+  set({ ...patch, caller, speaker: null, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
 }
+let overTimer = null;
+export const canCallAgain = () => state.phase === 'over' && !!state.caller && ['no_answer', 'declined', 'unreached'].includes(state.ended);
+/** Take the ended call off the screen. */
+export function dismissCall() { if (!s && state.phase === 'over') set(IDLE); }
+export function callAgain() { const { chat, other, kind } = state; return canCallAgain() ? startCall(chat, other, kind) : undefined; }
 /** Leave the call on this device. `why` shows for a moment. */
 function finish(why = 'over') {
   if (!s) return;
@@ -344,7 +377,9 @@ function finish(why = 'over') {
   old.line?.close();
   if (old.id && !old.closed) api.callSet(old.id, 'end', DEVICE).catch(() => {});
   set({ phase: 'over', ended: why, remote: null, local: null });
-  setTimeout(() => { if (!s && state.phase === 'over') set(IDLE); }, ['no_way', 'unreached'].includes(why) ? 4500 : 1800);
+  // Nobody took it: the screen stays a while to offer calling again.
+  clearTimeout(overTimer);
+  overTimer = setTimeout(dismissCall, canCallAgain() ? 12000 : why === 'no_way' ? 4500 : 1800);
 }
 /** Answered, yet no sound could pass: say why, and leave a note for the site's own error list (no addresses in it). */
 function noWay() {
@@ -353,6 +388,13 @@ function noWay() {
   finish('no_way');
 }
 export const hangUp = () => finish('over');
+/** Cannot talk now: decline, and say why in the chat. */
+export async function declineWith(body) {
+  if (state.phase !== 'ringing') return;
+  const { chat } = state;
+  finish('over');
+  await api.send({ id: crypto.randomUUID(), chat_id: chat, kind: 'text', body });
+}
 
 export async function startCall(chat, other, kind) {
   if (s) return;
@@ -369,7 +411,7 @@ export async function startCall(chat, other, kind) {
     mine.patience = setTimeout(() => { if (state.phase === 'calling') finish(state.rings ? 'no_answer' : 'unreached'); }, 42000);
     const [servers] = await Promise.all([iceServers(), openLine(chat, call.id)]);
     if (s !== mine) return;
-    makePeer(servers, mine.stream); guardMic();
+    makePeer(servers, mine.stream); guardMic(); findSpeaker();
     mine.isReady();
   } catch (e) {
     if (s === mine) { finish('failed'); set(IDLE); }
@@ -388,7 +430,7 @@ export async function answerCall() {
     await api.callSet(mine.id, 'accept', DEVICE);
     const [servers] = await Promise.all([iceServers(), mine.line ? mine.line.whenUp() : openLine(state.chat, mine.id)]);
     if (s !== mine) return;
-    makePeer(servers, mine.stream); guardMic();
+    makePeer(servers, mine.stream); guardMic(); findSpeaker();
     mine.isReady();
     say({ ready: true }); longWaySoon();
     mine.knock = setInterval(() => say({ ready: true }), 1500); // until the offer arrives
@@ -484,7 +526,8 @@ export async function openCall(id, answer) {
   try {
     if (!s) { const k = await api.callRinging(); if (k) incoming(k, false); }
     if (!s) throw new Error('call_over');
-    if (state.phase !== 'ringing' || (id && s.id !== id)) return;
+    if (id && s.id !== id) return;
+    if (state.phase !== 'ringing') { set({ small: false }); return; } // the call that is already running
     set({ small: false });
     if (answer) await answerCall();
   } finally { pressed = null; }

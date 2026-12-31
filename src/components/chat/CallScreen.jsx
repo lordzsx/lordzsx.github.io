@@ -2,9 +2,10 @@ import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState }
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
-import { Maximize2, MessageCircle, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, Smile, SwitchCamera, Video, VideoOff } from 'lucide-react';
-import { CALL_EMOJI, answerCall, canShareScreen, flipCam, hangUp, hearNow, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, useCall } from '@/lib/chat/call';
+import { ChevronDown, Ear, Ellipsis, Maximize2, MessageCircle, MessageSquareText, Mic, MicOff, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, SwitchCamera, Video, VideoOff, Volume2, X } from 'lucide-react';
+import { CALL_EMOJI, answerCall, callAgain, canCallAgain, canShareScreen, declineWith, dismissCall, flipCam, hangUp, hearNow, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, toggleSpeaker, useCall } from '@/lib/chat/call';
 import { at } from '@/lib/chat/base';
+import { hueOf } from '@/lib/chat/extras';
 import { clock, errorText } from '@/lib/chat/format';
 import { Avatar, say, useText } from './ui';
 
@@ -57,7 +58,7 @@ function useVoice(stream, box) {
 const pop = { initial: { scale: 0, opacity: 0 }, animate: { scale: 1, opacity: 1 }, exit: { scale: 0, opacity: 0 }, transition: { type: 'spring', stiffness: 460, damping: 26 } };
 const Round = forwardRef(({ label, on, look = '', children, ...rest }, ref) => (
   <motion.button ref={ref} type="button" aria-label={label} title={label} whileTap={{ scale: 0.86 }} {...pop} {...rest}
-    className={`grid h-[58px] w-[58px] shrink-0 place-items-center rounded-full ${look || (on ? 'bg-white text-black' : 'bg-white/[0.17] text-white')}`}>{children}</motion.button>
+    className={`grid h-[54px] w-[54px] shrink-0 place-items-center rounded-full ${look || (on ? 'bg-primary text-primary-foreground' : 'bg-white/[0.14] text-white')}`}>{children}</motion.button>
 ));
 Round.displayName = 'Round';
 
@@ -91,6 +92,16 @@ function Flying({ all }) {
   return <div aria-hidden="true" className="pointer-events-none absolute inset-0 z-30 overflow-hidden">{all.map((f) => <span key={f.id} className="chat-fly" style={{ insetInlineStart: `${(f.own ? 8 : 52) + f.x * 36}%`, '--sway': `${(f.x - 0.5) * 90}px` }}>{f.emoji}</span>)}</div>;
 }
 
+/** Behind the call: the other person's own picture, soft and dark; their colour when they have none. */
+function Backdrop({ person }) {
+  const [broken, setBroken] = useState(false);
+  const hue = hueOf(person);
+  return (
+    <span aria-hidden="true" className="chat-behind" style={{ background: `linear-gradient(160deg, hsl(${hue} 58% 30%), hsl(${hue} 64% 9%))` }}>
+      {person?.avatar_url && !broken && <img src={person.avatar_url} alt="" onError={() => setBroken(true)} />}
+    </span>
+  );
+}
 /** Ringing, talking and ended, over whatever page is open. */
 export default function CallScreen() {
   const c = useCall();
@@ -115,6 +126,7 @@ function Incoming({ c }) {
   return (
     <motion.section data-zord-call role="alertdialog" aria-label={L(`${c.other.display_name} يتصل بك`, `${c.other.display_name} is calling`)} dir={L.dir} initial={{ y: -190, scale: 0.9 }} animate={{ y: 0, scale: 1 }} exit={{ y: -210, opacity: 0 }} transition={{ type: 'spring', stiffness: 330, damping: 27 }}
       className="chat-incoming on-dark fixed inset-x-2.5 z-[91] mx-auto max-w-[430px] overflow-hidden rounded-[30px] p-3.5 font-cairo text-white" style={{ top: 'calc(var(--safe-top) + 10px)' }}>
+      <Backdrop person={c.other} />
       <button type="button" onClick={() => shrink(false)} aria-label={L('عرض المكالمة كاملة', 'Open the call')} className="relative flex w-full items-center gap-4 text-start">
         <span className="chat-caller is-ringing m-1"><i /><i /><i /><Avatar person={c.other} size={56} /></span>
         <span className="min-w-0 flex-1"><b dir="auto" className="block truncate text-start text-[18px] font-black leading-snug">{c.other.display_name}</b><span className="flex items-center gap-1.5 text-[13.5px] text-white/80">{video ? <Video size={15} /> : <Phone size={14} />}{video ? L('مكالمة فيديو واردة', 'Incoming video call') : L('مكالمة صوتية واردة', 'Incoming voice call')}</span></span>
@@ -150,80 +162,114 @@ function Full({ c }) {
   const big = useRef(null);
   const navigate = useNavigate();
   const [swap, setSwap] = useState(false);
-  const [emoji, setEmoji] = useState(false);
+  const [sheet, setSheet] = useState(''); // '', 'more' or 'say'
   const [quiet, setQuiet] = useState(false); // controls out of the way
   const guard = (p) => Promise.resolve(p).catch((e) => say(errorText(e, L.lang)));
   const live = c.phase === 'live';
+  const ringing = c.phase === 'ringing';
   const talking = ['live', 'joining', 'calling'].includes(c.phase);
   const theirs = live && c.theirCam && c.remote?.getVideoTracks().length > 0;
   const mine = c.local && c.cam && c.phase !== 'over';
   const swapped = swap && theirs && mine;
+  const again = canCallAgain();
   useVoice(live && !theirs ? c.remote : null, box);
+  useEffect(() => { setSheet(''); }, [c.phase]);
 
   // While watching, the buttons leave after a few seconds and come back on touch.
   const idle = useRef(null);
   const wake = useCallback(() => { setQuiet(false); clearTimeout(idle.current); idle.current = setTimeout(() => setQuiet(true), 4500); }, []);
   useEffect(() => { if (!theirs) { clearTimeout(idle.current); setQuiet(false); return undefined; } wake(); return () => clearTimeout(idle.current); }, [theirs, wake]);
-  const away = quiet && theirs && !emoji;
+  const away = quiet && theirs && !sheet;
   const me = (cls) => <Stream key={c.tick} stream={c.local} muted mirror={c.facing === 'user'} className={cls} />;
   const inset = document.pictureInPictureEnabled && theirs && !swapped;
   const float = () => (document.pictureInPictureElement ? document.exitPictureInPicture() : big.current?.requestPictureInPicture())?.catch(() => {});
+  const chat = () => { shrink(true); navigate(at(`/${c.chat}`)); };
+  const row = 'flex min-h-[52px] w-full items-center gap-4 rounded-2xl px-4 text-start text-[15.5px] font-bold active:bg-white/10';
+  const replies = [L('لا أستطيع الرد الآن. ما الأمر؟', 'Can’t talk now. What’s up?'), L('سأتصل بك بعد قليل', 'I’ll call you soon'), L('سأتصل بك لاحقا', 'I’ll call you later'), L('أرسل لي رسالة', 'Send me a message')];
 
   return (
     <motion.div ref={box} data-zord-call data-zord-overlay dir={L.dir} role="dialog" aria-modal="true" aria-label={L(`مكالمة مع ${c.other.display_name}`, `Call with ${c.other.display_name}`)}
-      initial={{ opacity: 0, scale: 1.06 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.92 }} transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+      initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 60 }} transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
       onPointerMove={(e) => { if (theirs && e.pointerType === 'mouse') wake(); }} onKeyDown={theirs ? wake : undefined}
-      className={`chat-call on-dark fixed inset-0 z-[90] flex flex-col overflow-clip text-white ${live ? 'is-live' : ''} ${c.phase === 'over' ? 'is-over' : ''}`}>
-      {!theirs && <div aria-hidden="true" className="chat-aura"><i /><i /><i /></div>}
-      {!theirs && mine && ['calling', 'joining'].includes(c.phase) && <div className="absolute inset-0 opacity-45">{me('h-full w-full object-cover')}</div>}
+      className={`chat-call on-dark fixed inset-0 z-[90] flex flex-col overflow-clip font-cairo text-white ${live ? 'is-live' : ''} ${c.phase === 'over' ? 'is-over' : ''}`}>
+      {!theirs && <Backdrop person={c.other} />}
+      {!theirs && mine && ['calling', 'joining'].includes(c.phase) && <div className="absolute inset-0 opacity-60">{me('h-full w-full object-cover')}</div>}
       {theirs ? (
-        <motion.div initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 bg-black" onClick={() => (away ? wake() : setQuiet(true))}>
+        <motion.div initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 bg-black" onClick={() => { if (sheet) setSheet(''); else if (away) wake(); else setQuiet(true); }}>
           {swapped ? me('h-full w-full object-cover') : <Stream videoRef={big} stream={c.remote} muted className="h-full w-full object-contain" />}
         </motion.div>
       ) : null}
 
-      <motion.header animate={{ y: away ? -90 : 0, opacity: away ? 0 : 1 }} className={`relative z-10 flex items-start p-3 ${theirs ? 'bg-gradient-to-b from-black/75 to-transparent pb-10' : ''}`} style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
-        <div className="min-w-0 flex-1 px-2">{theirs && <><b dir="auto" className="block truncate text-start text-[17px]">{c.other.display_name}</b><span className="flex items-center gap-2 text-[13px] text-white/85">{status}<Signal level={c.signal} L={L} />{!c.theirMic && <MicOff size={14} aria-label={L('الميكروفون مكتوم عنده', 'Their microphone is off')} />}</span></>}</div>
-        {inset && <button type="button" onClick={float} aria-label={L('نافذة عائمة', 'Floating window')} className="me-2 grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><PictureInPicture2 size={19} /></button>}
-        {talking && c.chat && <button type="button" onClick={() => { shrink(true); navigate(at(`/${c.chat}`)); }} aria-label={L('فتح المحادثة', 'Open the chat')} className="me-2 grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><MessageCircle size={19} /></button>}
-        {talking && <button type="button" onClick={() => shrink(true)} aria-label={L('تصغير المكالمة', 'Minimise call')} className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><Minimize2 size={19} /></button>}
+      <motion.header animate={{ y: away ? -110 : 0, opacity: away ? 0 : 1 }} className={`relative z-10 flex items-start gap-2 px-3 ${theirs ? 'bg-gradient-to-b from-black/75 to-transparent pb-10' : ''}`} style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
+        {talking ? <button type="button" onClick={() => shrink(true)} aria-label={L('تصغير المكالمة', 'Minimise call')} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/[0.13]"><ChevronDown size={24} /></button> : <span className="h-12 w-12 shrink-0" />}
+        <div className="min-w-0 flex-1 pt-0.5 text-center">
+          <p dir="auto" className={`truncate text-center font-black leading-tight ${theirs ? 'text-[18px]' : 'text-[25px]'}`}>{c.other.display_name}</p>
+          <AnimatePresence mode="wait"><motion.p key={c.phase + c.weak} aria-live="polite" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} className="mt-1 flex items-center justify-center gap-2 text-[14.5px] text-white/90">{status}{live && <Signal level={c.signal} L={L} />}</motion.p></AnimatePresence>
+        </div>
+        {talking && c.chat ? <button type="button" onClick={chat} aria-label={L('فتح المحادثة', 'Open the chat')} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-white/[0.13]"><MessageCircle size={20} /></button> : <span className="h-12 w-12 shrink-0" />}
       </motion.header>
 
       {!theirs && (
-        <div className="relative z-10 flex flex-1 flex-col items-center justify-center gap-7 px-6 pb-28 text-center">
-          <motion.span initial={{ scale: 0.3, rotate: -14 }} animate={{ scale: c.phase === 'over' ? 0.84 : 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 17 }} className={`chat-caller ${['ringing', 'calling', 'joining'].includes(c.phase) ? 'is-ringing' : ''}`}><i /><i /><i /><Avatar person={c.other} size={138} /></motion.span>
-          <div><p dir="auto" className="text-[28px] font-black leading-tight">{c.other.display_name}</p>
-            <AnimatePresence mode="wait"><motion.p key={c.phase + c.weak} aria-live="polite" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.18 }} className="mt-2 flex items-center justify-center gap-2.5 text-[16px] text-white/85">{status}{live && <Signal level={c.signal} L={L} />}</motion.p></AnimatePresence>
-            {live && !c.theirMic && <p className="mt-3 inline-flex items-center gap-1.5 text-[13.5px] text-white/80"><MicOff size={15} />{L('الميكروفون مكتوم عنده', 'Their microphone is off')}</p>}
-            {live && c.signal === 1 && <p className="mt-3 text-[13.5px] text-white/80">{L('الشبكة ضعيفة، نقدّم الصوت على الصورة', 'Weak network: voice comes before picture')}</p>}</div>
+        <div className="relative z-10 flex min-h-0 flex-1 flex-col items-center justify-center gap-6 px-6 pb-40 text-center">
+          <motion.span initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: c.phase === 'over' ? 0.9 : 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 260, damping: 22 }} className={`chat-caller ${['ringing', 'calling', 'joining'].includes(c.phase) ? 'is-ringing' : ''}`}><i /><i /><i /><Avatar person={c.other} size={168} /></motion.span>
+          {live && <div className="flex min-h-8 flex-col items-center gap-2 text-[13.5px]">
+            {!c.theirMic && <p className="inline-flex items-center gap-2 rounded-full bg-black/45 px-3.5 py-1.5"><MicOff size={15} />{L(`${c.other.display_name} كتم الميكروفون`, `${c.other.display_name} is muted`)}</p>}
+            {c.signal === 1 && <p className="rounded-full bg-black/45 px-3.5 py-1.5">{L('الشبكة ضعيفة، نقدّم الصوت على الصورة', 'Weak network: voice comes before picture')}</p>}</div>}
         </div>
       )}
+      {theirs && !c.theirMic && <p className="absolute inset-x-0 z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 76px)' }}><MicOff size={14} />{L('الميكروفون مكتوم عنده', 'Their microphone is off')}</p>}
       <AnimatePresence>{mine && (theirs || live) && <Mine key="mine" c={c} area={box} L={L} onSwap={() => theirs && setSwap((v) => !v)}>{swapped ? <Stream stream={c.remote} muted className="pointer-events-none h-full w-full object-cover" /> : me('pointer-events-none h-full w-full object-cover')}</Mine>}</AnimatePresence>
-      {c.screen && <p className="absolute inset-x-0 z-10 mx-auto w-fit rounded-full bg-black/60 px-4 py-2 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 72px)' }}>{L('شاشتك ظاهرة له الآن', 'They can see your screen')}</p>}
-      {live && c.hushed && <button type="button" onClick={hearNow} className="absolute inset-x-0 z-20 mx-auto min-h-12 w-fit rounded-full bg-primary px-6 text-[15px] font-black text-primary-foreground" style={{ bottom: 'calc(var(--safe-bottom) + 118px)' }}>{L('اضغط لتسمع الصوت', 'Press to hear')}</button>}
+      {c.screen && <p className="absolute inset-x-0 z-10 mx-auto w-fit rounded-full bg-black/60 px-4 py-2 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 116px)' }}>{L('شاشتك ظاهرة له الآن', 'They can see your screen')}</p>}
+      {live && c.hushed && <button type="button" onClick={hearNow} className="absolute inset-x-0 z-20 mx-auto min-h-12 w-fit rounded-full bg-primary px-6 text-[15px] font-black text-primary-foreground" style={{ bottom: 'calc(var(--safe-bottom) + 128px)' }}>{L('اضغط لتسمع الصوت', 'Press to hear')}</button>}
       <Flying all={c.flying || []} />
+      {sheet && <button type="button" tabIndex={-1} aria-label={L('إغلاق القائمة', 'Close the menu')} onClick={() => setSheet('')} className="absolute inset-0 z-[19]" />}
 
-      {c.phase !== 'over' && (
-        <motion.footer initial={{ y: 120 }} animate={{ y: away ? 170 : 0 }} transition={{ type: 'spring', stiffness: 340, damping: 34 }} className={`absolute inset-x-0 bottom-0 z-20 flex flex-col items-center gap-3 px-3 pt-12 ${theirs ? 'bg-gradient-to-t from-black/80 to-transparent' : ''}`} style={{ paddingBottom: 'calc(var(--safe-bottom) + 26px)' }}>
-          <AnimatePresence>{emoji && live && <motion.div initial={{ opacity: 0, y: 18, scale: 0.8 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: 12, scale: 0.85 }} transition={{ type: 'spring', stiffness: 480, damping: 30 }} className="flex rounded-full bg-black/60 px-2">{CALL_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => { sendEmoji(e); wake(); }} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[25px]">{e}</motion.button>)}</motion.div>}</AnimatePresence>
-          <div className="flex justify-center gap-2.5 sm:gap-4">
-            <AnimatePresence initial={false}>
-              {c.phase === 'ringing' ? [
-                <Round key="no" label={L('رفض', 'Decline')} look="bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={25} /></Round>,
-                <span key="gap" className="w-24" />,
-                <Round key="yes" ref={(el) => el?.focus({ preventScroll: true })} label={L('رد', 'Answer')} look="chat-answer bg-[#2fbf71] text-[#04150b]" onClick={() => guard(answerCall())}>{c.kind === 'video' ? <Video size={27} /> : <Phone size={25} />}</Round>,
-              ] : [
-                <Round key="mic" label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} aria-pressed={!c.mic} on={!c.mic} onClick={toggleMic}>{c.mic ? <Mic size={23} /> : <MicOff size={23} />}</Round>,
-                !c.screen && <Round key="cam" label={c.cam ? L('إيقاف الكاميرا', 'Turn camera off') : L('تشغيل الكاميرا', 'Turn camera on')} aria-pressed={c.cam} on={!c.cam && c.kind === 'video'} onClick={() => guard(toggleCam())}>{c.cam ? <Video size={24} /> : <VideoOff size={24} />}</Round>,
-                c.cam && !c.screen && !canShareScreen() && <Round key="flip" label={L('تبديل الكاميرا', 'Switch camera')} onClick={() => guard(flipCam())}><SwitchCamera size={23} /></Round>,
-                live && canShareScreen() && <Round key="screen" label={c.screen ? L('إيقاف مشاركة الشاشة', 'Stop sharing') : L('مشاركة الشاشة', 'Share screen')} aria-pressed={c.screen} on={c.screen} onClick={() => guard(toggleScreen())}>{c.screen ? <MonitorOff size={23} /> : <MonitorUp size={23} />}</Round>,
-                live && <Round key="emoji" label={L('إرسال تفاعل', 'Send a reaction')} aria-expanded={emoji} on={emoji} onClick={() => setEmoji(!emoji)}><Smile size={24} /></Round>,
-                <Round key="end" label={L('إنهاء المكالمة', 'End call')} look="bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={25} /></Round>,
-              ].filter(Boolean)}
-            </AnimatePresence>
+      <motion.footer initial={{ y: 140 }} animate={{ y: away ? 240 : 0 }} transition={{ type: 'spring', stiffness: 340, damping: 34 }} className="absolute inset-x-0 bottom-0 z-20 mx-auto w-full max-w-[460px] px-3" style={{ paddingBottom: 'calc(var(--safe-bottom) + 18px)' }}>
+        {ringing ? (
+          <>
+            <AnimatePresence>{sheet === 'say' && <motion.div key="say" initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 12 }} className="chat-island mb-3 p-2">{replies.map((r) => <button key={r} type="button" className={row} onClick={() => guard(declineWith(r))}>{r}</button>)}</motion.div>}</AnimatePresence>
+            <div className="flex items-end justify-between px-4 pb-4">
+              <Choice label={L('رفض', 'Decline')} look="!w-[4.6rem] bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={29} /></Choice>
+              <Choice small label={L('رسالة', 'Message')} aria-expanded={sheet === 'say'} look="bg-white/[0.16] text-white" onClick={() => setSheet(sheet ? '' : 'say')}><MessageSquareText size={22} /></Choice>
+              <Choice label={L('رد', 'Answer')} look="chat-answer bg-[#2fbf71] text-[#04150b]" ref={(el) => el?.focus({ preventScroll: true })} onClick={() => guard(answerCall())}>{c.kind === 'video' ? <Video size={31} /> : <Phone size={29} />}</Choice>
+            </div>
+          </>
+        ) : c.phase === 'over' ? again && (
+          <div className="flex items-end justify-around px-4 pb-4">
+            <Choice label={L('إغلاق', 'Close')} look="bg-white/[0.16] text-white" onClick={dismissCall}><X size={29} /></Choice>
+            <Choice label={L('رسالة', 'Message')} look="bg-white/[0.16] text-white" onClick={() => { dismissCall(); navigate(at(`/${c.chat}`)); }}><MessageCircle size={27} /></Choice>
+            <Choice label={L('اتصال مجددا', 'Call again')} look="bg-[#2fbf71] text-[#04150b]" onClick={() => guard(callAgain())}>{c.kind === 'video' ? <Video size={31} /> : <Phone size={29} />}</Choice>
           </div>
-        </motion.footer>
-      )}
+        ) : (
+          <div className="chat-island">
+            <AnimatePresence initial={false}>{sheet === 'more' && (
+              <motion.div key="more" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
+                <div className="p-2 pb-0">
+                  {live && <div className="flex justify-between px-1 pb-1">{CALL_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => { sendEmoji(e); wake(); }} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[26px]">{e}</motion.button>)}</div>}
+                  {live && canShareScreen() && <button type="button" className={row} aria-pressed={c.screen} onClick={() => { setSheet(''); guard(toggleScreen()); }}>{c.screen ? <MonitorOff size={21} /> : <MonitorUp size={21} />}{c.screen ? L('إيقاف مشاركة الشاشة', 'Stop sharing') : L('مشاركة الشاشة', 'Share screen')}</button>}
+                  {inset && <button type="button" className={row} onClick={() => { setSheet(''); float(); }}><PictureInPicture2 size={21} />{L('نافذة عائمة', 'Floating window')}</button>}
+                  <button type="button" className={row} onClick={chat}><MessageCircle size={21} />{L('إرسال رسالة', 'Send a message')}</button>
+                </div>
+              </motion.div>
+            )}</AnimatePresence>
+            <div className="flex items-center justify-between p-3">
+              <Round label={L('المزيد', 'More')} aria-expanded={sheet === 'more'} on={sheet === 'more'} onClick={() => setSheet(sheet ? '' : 'more')}><Ellipsis size={25} /></Round>
+              {!c.screen && <Round label={c.cam ? L('إيقاف الكاميرا', 'Turn camera off') : L('تشغيل الكاميرا', 'Turn camera on')} aria-pressed={c.cam} on={c.cam} onClick={() => guard(toggleCam())}>{c.cam ? <Video size={24} /> : <VideoOff size={24} />}</Round>}
+              {c.cam && !c.screen && !canShareScreen() && <Round label={L('تبديل الكاميرا', 'Switch camera')} onClick={() => guard(flipCam())}><SwitchCamera size={23} /></Round>}
+              {c.speaker !== null && !c.cam && <Round label={c.speaker ? L('الصوت من سماعة الأذن', 'Use the earpiece') : L('مكبر الصوت', 'Speaker')} aria-pressed={c.speaker} on={c.speaker} onClick={() => guard(toggleSpeaker())}>{c.speaker ? <Volume2 size={24} /> : <Ear size={23} />}</Round>}
+              <Round label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} aria-pressed={!c.mic} on={!c.mic} onClick={toggleMic}>{c.mic ? <Mic size={23} /> : <MicOff size={23} />}</Round>
+              <Round label={L('إنهاء المكالمة', 'End call')} look="!w-[4.6rem] bg-[#d92f45] text-white" onClick={hangUp}><PhoneOff size={25} /></Round>
+            </div>
+          </div>
+        )}
+      </motion.footer>
     </motion.div>
   );
 }
+/** A big round answer with its name under it, as an incoming call has. */
+const Choice = forwardRef(({ label, look, small, children, ...rest }, ref) => (
+  <button ref={ref} type="button" {...rest} className="flex w-[92px] flex-col items-center gap-2.5 text-[14px] font-bold outline-none">
+    <span className={`grid place-items-center rounded-full transition-transform active:scale-90 ${small ? 'h-[54px] w-[54px]' : 'h-[72px] w-[72px]'} ${look}`}>{children}</span>{label}
+  </button>
+));
+Choice.displayName = 'Choice';
