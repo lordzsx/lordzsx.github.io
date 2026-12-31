@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.12.1',
+    date: '2026-12-31',
+    summary: { ar: 'أعمال «قريباً» تنتقل إلى «لاحقاً» فور صدورها', en: 'Coming soon works move to your plan list once they are out' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['العمل في «قريباً» ينتقل وحده إلى «مشاهدة لاحقاً» أو «قراءة لاحقاً» مع أول حلقة أو يوم صدور الفيلم أو أول فصل، حتى لو تأخر المصدر في تحديث حالته'],
+      en: ['A coming soon work moves by itself to plan to watch or read with its first episode, the film’s release day or the first chapter, even when the source is late to update its state'],
+    },
+    fixes: { ar: ['في المكتبات الكبيرة بقيت أعمال في «قريباً» بعد صدورها، لأن التحديث كان يصل إلى أول 150 عملاً فقط'], en: ['In large libraries some works stayed in coming soon after they were out, because the refresh only reached the first 150 works'] },
+  },
+  {
     version: '3.12.0',
     date: '2026-12-31',
     summary: { ar: 'تطبيق أندرويد 1.6.0: المكالمات تصل إليه مباشرة', en: 'Android app 1.6.0: calls reach it directly' },

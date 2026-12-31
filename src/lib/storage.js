@@ -241,9 +241,12 @@ export async function syncSectionFromCloud(section) {
     if (storageKey() !== account) return; // switched accounts meanwhile
     const data = loadLocalData();
     // A local status tap is newer than the row this read may have fetched.
+    // The account has no column for these, so they stay from this device's copy.
+    const before = new Map((data[section] || []).map((item) => [item.id, item]));
     data[section] = items.map((item) => {
+      const { lastUpdated, nextEpisode, nextEpisodeAt } = before.get(item.id) || {};
       const status = pendingStatusFor(section, item);
-      return status ? { ...item, status } : item;
+      return { ...item, ...(lastUpdated ? { lastUpdated, nextEpisode, nextEpisodeAt } : {}), ...(status ? { status } : {}) };
     });
     saveData(data);
     flushStatusPending(section);

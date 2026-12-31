@@ -41,6 +41,7 @@ import FranchiseAskHost from './components/work/FranchiseAskHost';
 import TalkHost from './components/talk/TalkHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
+import { watchPremieres } from './lib/premiereWatch';
 import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 import { keepRecap } from './lib/recap';
@@ -408,6 +409,9 @@ function App() {
       window.removeEventListener('zord_data_changed', rerun);
     };
   }, []);
+
+  // Works in «قريباً» move to watch/read later the moment they come out.
+  useEffect(() => watchPremieres(), []);
 
   // Episode alerts: check library vs today's airing schedule after idle + every 30 min
   useEffect(() => {

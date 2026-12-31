@@ -16,8 +16,9 @@
 
 import { getSection, updateItemsBatch, addNotification, isNotifEnabled } from './storage';
 import { nextAutoLibraryStatus } from './smartStatus';
+import { hasPremiered, refreshOrder, savedStatusFor } from './premiere.js';
 import { checkNewEpisodes } from './episodeChecker';
-import { isMalWorkId, parseWorkId, aniListWorkId, detailPathFor } from './workId';
+import { parseWorkId, aniListWorkId, detailPathFor } from './workId';
 import { getMangaDexMangaMany } from './mangadex';
 import { latestComixChapter, selectComixCandidates } from './comix.js';
 import { releaseMessage } from './releaseAlerts';
@@ -29,15 +30,7 @@ const STALE_MS = 60 * 60 * 1000;            // 1 hour
 const RUN_THROTTLE = 30 * 60 * 1000;        // min 30 min between full runs
 const RUN_KEY = 'zord_libup_last_run';
 
-const FIELDS = `id status episodes chapters volumes averageScore nextAiringEpisode{ episode airingAt }`;
-
-const STATUS_MAP = {
-  RELEASING: 'Currently Airing',
-  FINISHED: 'Finished Airing',
-  NOT_YET_RELEASED: 'Not yet aired',
-  CANCELLED: 'Cancelled',
-  HIATUS: 'On hiatus',
-};
+const FIELDS = `id status episodes chapters volumes averageScore startDate{ year month day } nextAiringEpisode{ episode airingAt }`;
 
 // ── Automatic On-Hiatus system (Sections 29–33) ────────────────────────────────
 // When the source reports a work as On Hiatus, restorable user statuses are
@@ -91,6 +84,37 @@ async function fetchAniListBatchByAlId(aniListIds, type) {
   const out = new Map();
   for (const m of j.data?.Page?.media || []) if (m?.id) out.set(aniListWorkId(m.id), m);
   return out;
+}
+
+/**
+ * What AniList says now about the given library works, keyed by item.malId.
+ * A group that could not be read is left out, so its works keep their data.
+ */
+export async function fetchLibraryMedia(section, items) {
+  const type = section === 'anime' ? 'ANIME' : 'MANGA';
+  const media = new Map();
+  const read = async (source, fetchBatch) => {
+    const ids = [...new Set(items.filter((it) => parseWorkId(it.malId).source === source)
+      .map((it) => Number(parseWorkId(it.malId).id)))].filter(Boolean);
+    for (let i = 0; i < ids.length; i += BATCH_SIZE) {
+      try {
+        (await fetchBatch(ids.slice(i, i + BATCH_SIZE), type)).forEach((m, k) => media.set(k, m));
+      } catch {
+        // keep existing data for this group
+      }
+    }
+  };
+  await read('mal', fetchAniListBatch);
+  await read('al', fetchAniListBatchByAlId);
+  return media;
+}
+
+/** Chapters already out of manga that the source still calls unreleased. */
+export async function chaptersOut(section, media) {
+  if (section !== 'manga') return new Map();
+  const keys = [...media].filter(([, m]) => m.status && !hasPremiered(m)).map(([key]) => key);
+  if (!keys.length) return new Map();
+  return latestChapters(keys).catch(() => new Map());
 }
 
 const COMIX_SEEN_KEY = 'zord_comix_lib_seen';
@@ -314,46 +338,18 @@ export async function updateLibraryOnce() {
   // Pace the refresh: a bounded number of stale items per run, fetched in
   // batches of 50 per AniList request (the rest refresh on later opens).
   const MAX_PER_RUN = 150;
-  let processed = 0;
+  const queue = refreshOrder(['anime', 'manga'].flatMap((section) => getSection(section)
+    .filter((item) => item.malId).map((item) => ({ section, item }))), now, STALE_MS, MAX_PER_RUN);
 
   for (const section of ['anime', 'manga']) {
-    const type = section === 'anime' ? 'ANIME' : 'MANGA';
-    const stale = [];
-    for (const item of getSection(section)) {
-      if (!item.malId) continue;
-      const last = item.lastUpdated ? new Date(item.lastUpdated).getTime() : 0;
-      if (now - last < STALE_MS) continue;
-      if (processed >= MAX_PER_RUN) break;
-      processed++;
-      stale.push(item);
-    }
+    const stale = queue.filter((row) => row.section === section).map((row) => row.item);
     // Three lookups: a numeric malId refreshes by MAL id (the ~100% existing
     // case), an al:<id> item (no MAL page -- see workId.js) refreshes by
     // AniList's own id, and an md:<uuid> item (MangaDex-only) refreshes from
     // MangaDex's chapter count. All populate the same `media` map, keyed by
     // item.malId either way, so every line below this is unaware of the split.
-    const malItems = stale.filter(it => isMalWorkId(it.malId));
-    const alItems = stale.filter(it => parseWorkId(it.malId).source === 'al');
     const mdItems = stale.filter(it => parseWorkId(it.malId).source === 'md');
-    const media = new Map();
-    for (let i = 0; i < malItems.length; i += BATCH_SIZE) {
-      const chunk = malItems.slice(i, i + BATCH_SIZE);
-      try {
-        const got = await fetchAniListBatch([...new Set(chunk.map((it) => Number(it.malId)))], type);
-        got.forEach((m, k) => media.set(k, m));
-      } catch {
-        // keep existing data for this chunk
-      }
-    }
-    for (let i = 0; i < alItems.length; i += BATCH_SIZE) {
-      const chunk = alItems.slice(i, i + BATCH_SIZE);
-      try {
-        const got = await fetchAniListBatchByAlId([...new Set(chunk.map((it) => Number(parseWorkId(it.malId).id)))], type);
-        got.forEach((m, k) => media.set(k, m));
-      } catch {
-        // keep existing data for this chunk
-      }
-    }
+    const media = await fetchLibraryMedia(section, stale);
     if (mdItems.length) {
       try {
         const got = await getMangaDexMangaMany(mdItems.map((it) => parseWorkId(it.malId).id));
@@ -366,13 +362,14 @@ export async function updateLibraryOnce() {
         // keep existing data for md items
       }
     }
+    const out = await chaptersOut(section, media);
     const pending = new Map();
     for (const item of stale) {
       try {
         const m = media.get(String(item.malId));
         if (!m) continue;
         const updates = {};
-        const airingStatus = STATUS_MAP[m.status] || item.airingStatus;
+        const airingStatus = savedStatusFor(item, m, Date.now(), out.get(String(item.malId))?.number);
         if (airingStatus !== item.airingStatus) updates.airingStatus = airingStatus;
 
         // ── Automatic On-Hiatus handling ──────────────────────────────────────
