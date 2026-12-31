@@ -20,6 +20,9 @@
     <string name="you">أنت</string>
     <string name="answer">رد</string>
     <string name="decline">رفض</string>
+    <string name="updates">تحديثات التطبيق</string>
+    <string name="update_ready">تحديث My Zord جاهز</string>
+    <string name="update_tap">اضغط لتثبيته</string>
     <string name="shortcut_discover">استكشاف</string>
     <string name="shortcut_latest">آخر الإصدارات</string>
     <string name="shortcut_library">مكتبتي</string>

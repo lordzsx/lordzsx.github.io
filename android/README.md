@@ -8,8 +8,12 @@ APK is only needed when something in this folder changes.
   is missing or wrong, the app opens with a browser bar on top.
 - The signing key is **not** in this repository. Every update must be signed
   with the same key, or phones refuse to install it over the old version.
-- To release: raise `versionCode` and `versionName` in `app/build.gradle`, then
-  `MYZORD_KEYSTORE_PROPERTIES=/path/to/keystore.properties ./gradlew assembleRelease`
+- To release: raise `versionCode` and `versionName` in `app/build.gradle`, run
+  `MYZORD_KEYSTORE_PROPERTIES=/path/to/keystore.properties ./gradlew assembleRelease`,
+  then `node scripts/release-apk.mjs` from the repository root, and commit
+  `my-zord.apk` and `my-zord.json` together. Installed apps (1.4.0 and later) read
+  that file a few times a day and update themselves (`UpdateJob.java`): silently
+  while the screen is off on Android 12 and later, or after a tap on a notification.
 
 The app runs on the phone's default browser engine, except when that engine
 cannot show an app's notifications (Samsung Internet, Firefox, Edge): then it

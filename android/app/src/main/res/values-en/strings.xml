@@ -18,6 +18,9 @@
     <string name="you">You</string>
     <string name="answer">Answer</string>
     <string name="decline">Decline</string>
+    <string name="updates">App updates</string>
+    <string name="update_ready">A My Zord update is ready</string>
+    <string name="update_tap">Tap to install it</string>
     <string name="shortcut_discover">Discover</string>
     <string name="shortcut_latest">Latest</string>
     <string name="shortcut_library">My library</string>
