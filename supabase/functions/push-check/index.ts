@@ -1,9 +1,11 @@
-// My Zord chapter check. Runs from pg_cron every 10 minutes with the
+// My Zord chapter and episode check. Runs from pg_cron every 10 minutes with the
 // x-cron-secret header (see 20261230160000_chapter_watch.sql):
 //  1. read the chapters MangaDex published since the last runs;
 //  2. ask MangaUpdates about the library works that have waited longest;
 //  3. keep the newest number of each work in chapter_latest;
 //  4. push each new chapter, with the cover, to the devices that follow the work.
+// Before all that, it pushes the anime episodes that aired since the last runs
+// (AniList's airing schedule) to the devices that follow them.
 //
 // GET ?action=key returns the public VAPID key. A browser keeps one push
 // subscription per site, so this uses the key pair the site already has.
@@ -11,6 +13,7 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import webpush from "npm:web-push@3.6.7";
 import { isRise, newestByWork, pickSeries, pushPayload } from "./chapters.js";
+import { AIRED_QUERY, episodeKey, episodePayload, followKeys, newestEpisodes } from "./episodes.js";
 
 const SB = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
 const UA = { "User-Agent": "MyZord/2.8 (+https://lordzsx.github.io)", "Content-Type": "application/json" };
@@ -104,30 +107,73 @@ async function fromMangaUpdates(started: number, rises: Rise[]) {
   return asked;
 }
 
-async function announce(rises: Rise[]) {
-  let sent = 0;
+/** Sends one alert to many devices, and forgets the devices that no longer exist. */
+async function pushAll(rows: any[], payloadFor: (row: any, lang: string) => unknown) {
+  let sent = 0, failed = 0;
   const gone = new Set<string>();
+  for (let i = 0; i < rows.length; i += 20) {
+    await Promise.all(rows.slice(i, i + 20).map(async (row: any) => {
+      const { p256dh, auth, lang } = row.push_subscriptions;
+      try {
+        await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(payloadFor(row, lang)), { TTL: 24 * 3600, urgency: "high", timeout: 10000 });
+        sent += 1;
+      } catch (e) {
+        if ([404, 410].includes((e as { statusCode?: number })?.statusCode || 0)) gone.add(row.endpoint);
+        else failed += 1;
+      }
+    }));
+  }
+  if (gone.size) await SB.from("push_subscriptions").delete().in("endpoint", [...gone]);
+  return { sent, failed, gone: gone.size };
+}
+
+/** Episodes that aired since the last runs, each told once to the devices that follow the work. */
+async function announceEpisodes() {
+  const now = Math.floor(Date.now() / 1000);
+  const aired: any[] = [];
+  for (let page = 1; page <= 4; page++) {
+    const r = await fetch("https://graphql.anilist.co", {
+      method: "POST", headers: { ...UA, Accept: "application/json" }, signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({ query: AIRED_QUERY, variables: { from: now - FEED_WINDOW_MS / 1000, to: now, page } }),
+    });
+    if (!r.ok) throw new Error(`AniList ${r.status}`);
+    const list = (await r.json())?.data?.Page;
+    aired.push(...(list?.airingSchedules || []));
+    if (!list?.pageInfo?.hasNextPage) break;
+  }
+  const episodes = newestEpisodes(aired);
+  const report = { aired: episodes.length, new: 0, sent: 0, failed: 0 };
+  for (const episode of episodes) {
+    const { data: rows, error } = await SB.from("push_news").select("endpoint,push_subscriptions(p256dh,auth,lang)").overlaps("works", followKeys(episode)).limit(1000);
+    if (error) throw error;
+    if (!rows?.length) continue;
+    // Claimed first, so that a parallel run cannot send it too.
+    const { data: claimed, error: claimError } = await SB.from("news_pushed")
+      .upsert({ key: episodeKey(episode) }, { onConflict: "key", ignoreDuplicates: true }).select("key");
+    if (claimError) throw claimError;
+    if (!claimed?.length) continue;
+    const { sent, failed } = await pushAll(rows, (_row, lang) => episodePayload(episode, lang));
+    report.new += 1;
+    report.sent += sent;
+    report.failed += failed;
+  }
+  return report;
+}
+
+async function announce(rises: Rise[]) {
+  const total = { sent: 0, failed: 0, gone: 0 };
   // The same work can rise twice in one run: tell the last number only.
   for (const [key, number] of new Map(rises.map((r) => [r.key, r.number]))) {
     const { data, error } = await SB.from("push_watch")
       .select("endpoint,work_key,title,cover,path,push_subscriptions(p256dh,auth,lang)").eq("work_key", key).lt("chapters", number).limit(1000);
     if (error) throw error;
-    const rows = data || [];
-    for (let i = 0; i < rows.length; i += 20) {
-      await Promise.all(rows.slice(i, i + 20).map(async (row: any) => {
-        const { p256dh, auth, lang } = row.push_subscriptions;
-        try {
-          await webpush.sendNotification({ endpoint: row.endpoint, keys: { p256dh, auth } }, JSON.stringify(pushPayload(row, number, lang)), { TTL: 24 * 3600, urgency: "high", timeout: 10000 });
-          sent += 1;
-        } catch (e) {
-          if ([404, 410].includes((e as { statusCode?: number })?.statusCode || 0)) gone.add(row.endpoint);
-        }
-      }));
-    }
+    const result = await pushAll(data || [], (row, lang) => pushPayload(row, number, lang));
+    total.sent += result.sent;
+    total.failed += result.failed;
+    total.gone += result.gone;
     await SB.from("push_watch").update({ chapters: number }).eq("work_key", key).lt("chapters", number);
   }
-  if (gone.size) await SB.from("push_subscriptions").delete().in("endpoint", [...gone]);
-  return { sent, gone: gone.size };
+  return total;
 }
 
 Deno.serve(async (req) => {
@@ -143,15 +189,16 @@ Deno.serve(async (req) => {
   const started = Date.now();
   const rises: Rise[] = [];
   const report: Record<string, unknown> = {};
-  const { error } = await SB.rpc("chapter_latest_seed");
-  if (error) report.seed = error.message;
-  // One source being down must not stop the other, nor the alerts.
-  try { report.mangadex = await fromMangaDex(rises); } catch (e) { report.mangadex = String(e); }
-  try { report.mangaupdates = await fromMangaUpdates(started, rises); } catch (e) { report.mangaupdates = String(e); }
+  // One source being down must not stop the others, nor the alerts.
   try {
     webpush.setVapidDetails("mailto:lordzsx@users.noreply.github.com", s.social_vapid_public, s.social_vapid_private);
-    report.push = await announce(rises);
-  } catch (e) { report.push = String(e); }
+    report.episodes = await announceEpisodes();
+  } catch (e) { report.episodes = String((e as Error)?.message || JSON.stringify(e)); }
+  const { error } = await SB.rpc("chapter_latest_seed");
+  if (error) report.seed = error.message;
+  try { report.mangadex = await fromMangaDex(rises); } catch (e) { report.mangadex = String(e); }
+  try { report.mangaupdates = await fromMangaUpdates(started, rises); } catch (e) { report.mangaupdates = String(e); }
+  try { report.push = await announce(rises); } catch (e) { report.push = String(e); }
   report.new = rises.length;
   console.log("chapters", JSON.stringify(report));
   return json({ ok: true, ...report });

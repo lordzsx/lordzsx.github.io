@@ -101,7 +101,7 @@ export default function NotificationSettings() {
 
       <Group title={t('notifSettings.newEpisodes.title')} note={t('notifSettings.newEpisodes.note')}>
         <Row icon={Bell} label={t('notifSettings.newEpisodes.toggle')}>
-          <Toggle value={epsAlerts} onChange={(v) => { setEpsAlerts(v); setEpisodesAlertsOn(v); }} />
+          <Toggle value={epsAlerts} onChange={(v) => { setEpsAlerts(v); setEpisodesAlertsOn(v); saveNewsChoices(); }} />
         </Row>
       </Group>
 

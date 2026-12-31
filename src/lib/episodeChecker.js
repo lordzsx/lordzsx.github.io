@@ -5,7 +5,8 @@
  *   - episodes whose air time has passed (nextEpisodeAt, refreshed from AniList
  *     by libraryUpdater), so an alert never comes before the episode does;
  *   - chapters found by the server (chapter_latest, or release_events).
- * Each release alerts once: in the bell, and on the device when allowed.
+ * Each release alerts once: in the bell, and on the device when allowed. A
+ * device registered with the server is rung by its push instead (webPush.js).
  * Gated by the "تنبيهات الحلقات الجديدة" toggle (default on).
  */
 
@@ -13,7 +14,7 @@ import { getSection, addNotification, isNotifEnabled } from './storage';
 import { WATCHING_STATUSES, isAiringNow } from './workState';
 import { followedManga } from './notifWatch';
 import { latestChapters } from './chapterFeed';
-import { isInstantPushOn } from './webPush';
+import { isEpisodePushOn, isInstantPushOn } from './webPush';
 import { dispatch, wasSent } from './notificationService';
 import { airedEpisodes, newChapters, releaseMessage } from './releaseAlerts';
 import { scopedMigrate } from './accountScope';
@@ -61,7 +62,9 @@ async function recentChapters(keys) {
 
 export async function checkNewEpisodes() {
   if (!isEpisodesAlertsOn()) return;
-  airedEpisodes(followed('anime')).forEach((r) => alertRelease('anime', r));
+  const aired = airedEpisodes(followed('anime'));
+  const episodesPushed = aired.length > 0 && await isEpisodePushOn();
+  aired.forEach((r) => alertRelease('anime', r, episodesPushed));
 
   const now = Date.now();
   if (now - parseInt(localStorage.getItem(LAST_RUN) || '0') < 15 * 60 * 1000) return; // throttle the request

@@ -1,9 +1,9 @@
 /**
- * webPush — the instant path for chapter and news alerts.
+ * webPush — the instant path for chapter, episode and news alerts.
  *
  * The phone subscribes once to the browser's push service; the poller on the
  * server (supabase/functions/push-check) looks for new chapters every ten
- * minutes and pushes them with the cover, and supabase/functions/news-push does
+ * minutes, and for aired episodes, and pushes them with the cover; supabase/functions/news-push does
  * the same for news. Nothing here polls: it only registers, and keeps the
  * watched list and the news choice in step with the library.
  *
@@ -16,6 +16,7 @@ const SB_URL = env.VITE_SUPABASE_URL;
 const SB_ANON = env.VITE_SUPABASE_ANON_KEY;
 const FN = SB_URL ? `${SB_URL}/functions/v1/push-check` : '';
 const DEVICE_KEY = 'zord_device_id';
+const EPISODES_KEY = 'zord_episode_push'; // the server knows which anime this device follows
 const OFF_KEY = 'zord_instant_push_off'; // set once the user turns it off here
 let lastWatch = '';
 let lastNews = '';
@@ -95,10 +96,21 @@ function turnedOff() {
   try { return allOff() || Boolean(localStorage.getItem(OFF_KEY)); } catch { return false; }
 }
 
+function markEpisodes(on) {
+  try { if (on) localStorage.setItem(EPISODES_KEY, '1'); else localStorage.removeItem(EPISODES_KEY); } catch { /* storage blocked */ }
+}
+
 export async function isInstantPushOn() {
   if (!pushSupported()) return false;
   const sub = await currentSubscription();
   return Boolean(sub && Notification.permission === 'granted' && !turnedOff());
+}
+
+/** True when the server rings this device for new episodes, so the app need not. */
+export async function isEpisodePushOn() {
+  if (!pushSupported() || Notification.permission !== 'granted' || allOff()) return false;
+  try { if (!localStorage.getItem(EPISODES_KEY)) return false; } catch { return false; }
+  return Boolean(await currentSubscription());
 }
 
 let registering = null;
@@ -201,28 +213,31 @@ export async function refreshInstantWatch(items = [], lang = 'ar') {
   if (!pushSupported() || Notification.permission !== 'granted') return false;
   if (allOff()) {
     const sub = await currentSubscription();
-    if (sub && lastWatch !== 'off') await callRpc('push_disable', { p_endpoint: sub.endpoint }).then(() => { lastWatch = 'off'; lastNews = ''; });
+    if (sub && lastWatch !== 'off') await callRpc('push_disable', { p_endpoint: sub.endpoint }).then(() => { lastWatch = 'off'; lastNews = ''; markEpisodes(false); });
     return false;
   }
   if (turnedOff()) {
     if (lastWatch !== '[]') await replaceInstantWatch([]);
     return false;
   }
-  if (!lastWatch || lastWatch === 'off') return items.length ? enableInstantPush(items, lang) : false;
+  if (!lastWatch || lastWatch === 'off') return items.length ? enableInstantPush(items, lang) : replaceInstantWatch([]);
   return replaceInstantWatch(items);
 }
 
 /**
  * Tell the server which news this device wants: the reader's choice, and the
- * works it should recognise. Never asks for permission.
+ * works it should recognise, with the anime it follows ("anime:follow:<id>")
+ * for episode alerts. Never asks for permission.
  */
 export async function refreshInstantNews({ mode, works = [], titles = [], lang = 'ar' }) {
   if (!pushSupported() || Notification.permission !== 'granted' || allOff()) return false;
   const signature = JSON.stringify([mode, lang, works, titles]);
   if (signature === lastNews) return true;
-  const sub = mode === 'off' ? await currentSubscription() : await registerDevice(lang);
+  const follows = works.some((w) => w.startsWith('anime:follow:'));
+  const sub = mode === 'off' && !follows ? await currentSubscription() : await registerDevice(lang);
   if (!sub) return false;
   await callRpc('push_news_save', { p_endpoint: sub.endpoint, p_mode: mode, p_works: works, p_titles: titles });
   lastNews = signature;
+  markEpisodes(follows);
   return true;
 }

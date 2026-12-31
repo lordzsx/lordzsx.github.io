@@ -11,6 +11,12 @@ export function followedManga() {
     && !ENDED.test(item.airingStatus || '') && isNotifEnabled(`mal_${item.malId}`, 'manga'));
 }
 
+/** Anime being watched now with its bell on, as the server's episode check knows them. */
+export function followedAnimeKeys(limit = MAX_WATCHED) {
+  return getSection('anime').filter((item) => item?.malId && WATCHING_STATUSES.includes(item.status)
+    && isNotifEnabled(`mal_${item.malId}`, 'anime')).slice(0, limit).map((item) => `anime:follow:${item.malId}`);
+}
+
 /** The works a phone should be woken up for. */
 export function buildWatchList(limit = MAX_WATCHED) {
   return followedManga()

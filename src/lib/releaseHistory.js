@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.1.1',
+    date: '2026-12-31',
+    summary: { ar: 'إشعارات الحلقات الجديدة', en: 'New episode alerts' },
+    features: {
+      ar: ['إشعار على هاتفك عند نزول حلقة جديدة من أنمي تشاهده حالياً، بصورة الغلاف، حتى والتطبيق مغلق', 'الضغط على الإشعار يفتح الحلقة مباشرة'],
+      en: ['An alert on your phone when an anime you are watching gets a new episode, with its cover, even with the app closed', 'Tapping the alert opens the episode'],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: {
+      ar: ['إيقاف تنبيهات الحلقات والفصول من الإعدادات يوقف إشعارات الفصول على الهاتف أيضاً'],
+      en: ['Turning off episode and chapter alerts in Settings now also stops chapter alerts on the phone'],
+    },
+  },
+  {
     version: '3.1.0',
     date: '2026-12-31',
     summary: { ar: 'المحادثات والمشاهدة معا', en: 'Chats and watching together' },

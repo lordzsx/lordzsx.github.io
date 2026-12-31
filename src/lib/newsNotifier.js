@@ -1,4 +1,4 @@
-// News alerts on this device: hands the reader's choices and library to
+// News and episode alerts on this device: hands the reader's choices and library to
 // newsAlerts.js, and puts what it finds in the bell and on the phone.
 import { getSection, addNotification } from './storage';
 import { showNotificationSW } from './notificationService';
@@ -6,6 +6,8 @@ import { getNotifPrefs } from './notifPrefs';
 import { getLang } from './i18n';
 import { checkNews, readNewsState, writeNewsState } from './newsAlerts';
 import { refreshInstantNews } from './webPush';
+import { followedAnimeKeys } from './notifWatch';
+import { isEpisodesAlertsOn } from './episodeChecker';
 
 const TAG = 'zord-news';
 
@@ -15,7 +17,8 @@ function readerState() {
   return {
     lang: getLang(),
     mode: prefs.newsMode,
-    works: library.filter((i) => i.malId).map((i) => `${i.section}:${i.malId}`),
+    // The followed anime go first: the server uses them for episodes, and cuts very long lists at the end.
+    works: [...(isEpisodesAlertsOn() ? followedAnimeKeys() : []), ...library.filter((i) => i.malId).map((i) => `${i.section}:${i.malId}`)],
     titles: [...new Set(library.map((i) => i.title).filter(Boolean))],
     quiet: { on: prefs.quietOn, start: prefs.quietStart, end: prefs.quietEnd },
   };
@@ -41,6 +44,9 @@ export async function saveNewsChoices() {
   refreshInstantNews(reader).catch(() => { /* next launch */ });
   wakeForNews(getNotifPrefs().newsMode !== 'off');
 }
+
+/** Keeps the server's copy of this device's choices current while the app is open. */
+export const syncAlertChoices = () => refreshInstantNews(readerState());
 
 export async function checkNewsForLibrary() {
   try {
