@@ -446,3 +446,14 @@ html.reduce-motion .vol-card:hover .vol, html.reduce-motion .vol-press:active .v
 .countdown-day { margin-top: 6px; color: #fff; font-size: 24px; font-weight: 900; line-height: 1.3; }
 .countdown-date { display: flex; flex-wrap: wrap; gap: 0 8px; margin-top: 9px; color: rgb(255 255 255 / .82); font-size: 12px; font-weight: 600; line-height: 1.7; }
 .countdown-date span { color: rgb(255 255 255 / .58); }
+
+/* Grids of works on computers: as many columns as the page has room for, so a
+   card keeps its size whether the menu beside it is wide or narrow. */
+@media (min-width: 1024px) {
+  .card-grid { --card: 158px; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card)), 1fr)); column-gap: 16px; row-gap: 22px; }
+  .card-grid.is-small { --card: 122px; column-gap: 12px; }
+  .card-grid.is-large { --card: 200px; column-gap: 20px; }
+  .vol-title { font-size: 13.5px; }
+  .vol-meta { font-size: 12px; }
+}
+@media (min-width: 1800px) { .card-grid:not(.is-small, .is-large) { --card: 176px; } }

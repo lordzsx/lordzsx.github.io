@@ -99,7 +99,7 @@ export default function ChronoDrop() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="px-4 pt-4 max-w-3xl lg:max-w-5xl mx-auto">
+      <div className="mx-auto max-w-3xl px-4 pt-4 lg:max-w-[1680px] lg:px-6 lg:pt-6">
         <PageHead
           title="Chrono Drop"
           note={t('chrono.subtitle')}
@@ -110,8 +110,8 @@ export default function ChronoDrop() {
           )}
         />
       </div>
-      <div className="sticky top-header-safe z-30 px-4 py-2 border-b border-border/30" style={{ background: 'hsl(var(--background) / 0.98)' }}>
-        <div className="mx-auto flex max-w-3xl rounded-2xl p-1 bg-muted/25 border border-border/40 lg:max-w-5xl">
+      <div className="sticky top-header-safe z-30 px-4 py-2 border-b lg:px-6 border-border/30" style={{ background: 'hsl(var(--background) / 0.98)' }}>
+        <div className="mx-auto flex max-w-3xl rounded-2xl p-1 bg-muted/25 border border-border/40 lg:mx-0 lg:max-w-[340px]">
           {[['anime', t('chrono.tab.anime')], ['manga', t('chrono.tab.manga')]].map(([tabKey, l]) => (
             <button key={tabKey} onClick={() => setTab(tabKey)}
               className={`flex-1 h-9 rounded-xl text-xs font-black transition-all ${tab === tabKey ? 'bg-neon text-primary-foreground' : 'text-muted-foreground'}`}>
@@ -121,7 +121,7 @@ export default function ChronoDrop() {
         </div>
       </div>
 
-      <div className="px-4 py-3 max-w-3xl lg:max-w-5xl mx-auto">
+      <div className="mx-auto max-w-3xl px-4 py-3 lg:max-w-[1680px] lg:px-6">
         {loading && items.length === 0 && (
           <div className="space-y-3">
             {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-44 rounded-3xl shimmer" />)}
@@ -136,7 +136,7 @@ export default function ChronoDrop() {
               <span className="text-[10px] text-muted-foreground">{g.items.length}</span>
               <span className="flex-1 h-px bg-border/40" />
             </div>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
               {g.items.map(({ item, i }) => (
                 <ChronoCard key={`${item.mal_id}-${i}`} item={item} i={i} section={tab} lang={lang} t={t} onClick={() => navigate(`/discover/${tab}/${item.mal_id}`)} />
               ))}

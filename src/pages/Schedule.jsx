@@ -279,6 +279,8 @@ export default function Schedule() {
         title={t('schedule.title')}
         note={`${fullDate(activeDate, isEn)}${isEn ? ', KSA time' : '، بتوقيت مكة'}`}
         side={(
+          <div className="flex items-center gap-2">
+          <span className="hidden lg:block"><FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} /></span>
           <button
             type="button"
             onClick={() => loadDay(activeDay, { force: true })}
@@ -289,6 +291,7 @@ export default function Schedule() {
           >
             <RefreshCw size={17} className={refreshing ? 'animate-spin' : ''} />
           </button>
+          </div>
         )}
       />
 
@@ -322,7 +325,7 @@ export default function Schedule() {
         })}
       </div>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
+      <div className="mb-3 flex flex-wrap items-center gap-2 lg:hidden">
         <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
       </div>
 
@@ -380,7 +383,7 @@ export default function Schedule() {
       )}
 
       {refreshing && items.length > 0 && (
-        <div className="pointer-events-none fixed bottom-20 left-1/2 z-20 -translate-x-1/2 rounded-full border border-white/10 bg-black/80 px-3 py-1.5 text-[10px] font-black text-white/70 backdrop-blur">
+        <div className="pointer-events-none fixed bottom-20 left-1/2 z-20 lg:bottom-6 -translate-x-1/2 rounded-full border border-white/10 bg-black/80 px-3 py-1.5 text-[10px] font-black text-white/70 backdrop-blur">
           <RefreshCw size={11} className="mr-1 inline animate-spin" /> {isEn ? 'Updating…' : 'جارٍ التحديث…'}
         </div>
       )}

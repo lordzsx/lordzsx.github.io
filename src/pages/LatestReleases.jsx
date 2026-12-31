@@ -71,13 +71,14 @@ export default function LatestReleases() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="mx-auto w-full max-w-[1680px] px-4 pt-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 pt-4 sm:px-6 lg:pt-6 lg:px-6">
         <PageHead title={t('latest.title')} note={t(DESCRIPTIONS[tab][type])} />
       </div>
 
       {/* Only the choice of list stays on screen while scrolling. */}
       <div className="sticky top-header-safe z-30 sticky-bar border-b border-white/[0.05] bg-background/92 backdrop-blur-xl">
-        <div className="mx-auto flex w-full max-w-[1680px] items-center gap-1.5 overflow-x-auto px-4 pt-2 scrollbar-hide sm:gap-2 sm:px-6 lg:px-8">
+        <div className="lg:mx-auto lg:flex lg:max-w-[1680px] lg:items-center">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center gap-1.5 overflow-x-auto px-4 pt-2 scrollbar-hide sm:gap-2 sm:px-6 lg:mx-0 lg:w-auto lg:pb-2 lg:pe-2 lg:ps-6">
           {TABS.map(({ key, labelKey, Icon }) => {
             const active = tab === key;
             return (
@@ -102,7 +103,7 @@ export default function LatestReleases() {
           })}
         </div>
 
-        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:px-8">
+        <div className="mx-auto flex w-full max-w-[1680px] items-center justify-between gap-2 px-4 py-2 sm:px-6 lg:mx-0 lg:min-w-0 lg:flex-1 lg:pe-6 lg:ps-2">
           <div className="flex bg-[#141414] rounded-xl p-0.5 border border-border/30">
             {[
               { key: 'anime', labelKey: 'discover.type.anime', Icon: Tv },
@@ -132,9 +133,10 @@ export default function LatestReleases() {
             <FilterTrigger value={value} onOpen={() => setFilterOpen(true)} defaultSort="newest" />
           </div>
         </div>
+        </div>
       </div>
 
-      <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-8">
+      <div className="mx-auto w-full max-w-[1680px] px-4 py-4 sm:px-6 lg:px-6">
         {tab === 'episodes' && <LatestEpisodesPage mediaType={epsType} filter={active} freshness={freshness} sort={sort} />}
         {tab === 'new' && <NewWorksPage mediaType={newType} filter={active} freshness={freshness} sort={sort} />}
         {tab === 'following' && <FollowingPage mediaType={followType} filter={active} freshness={freshness} sort={sort} />}

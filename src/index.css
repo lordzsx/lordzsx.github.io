@@ -260,6 +260,7 @@
 /* On desktop there is no bottom nav — drop the clearance */
 @media (min-width: 1024px) {
   .pb-nav-safe { padding-bottom: 0; }
+  :root { --header-h: 68px; }
 }
 
 /* ── Shared layout + state utilities ────────────────────────────────────── */

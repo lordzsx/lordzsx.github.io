@@ -1,0 +1,190 @@
+/* ── The computer layout ───────────────────────────────────────────────────
+   From 1024px up a menu stands beside the page and the top bar belongs to the
+   page only. `--rail-w` is the width it takes; it lives on the app's own box
+   (Layout.jsx), so pages can stay clear of it and phones never see it. */
+.zord-app { --rail-w: 0px; }
+.desk-rail { display: none; }
+
+@media (min-width: 1024px) {
+  .zord-app { --rail-w: 76px; }
+  .zord-app[data-rail="full"] { --rail-w: 236px; }
+  .zord-app[data-rail="none"] { --rail-w: 0px; }
+  .zord-app > main { padding-right: var(--rail-w); }
+  .zord-app .zord-header { right: var(--rail-w); }
+
+  .desk-rail {
+    position: fixed; inset-block: 0; right: 0; z-index: 51;
+    display: flex; width: var(--rail-w); flex-direction: column;
+    padding-top: var(--safe-top); padding-right: var(--safe-right);
+    border-left: 1px solid hsl(var(--border));
+    background: hsl(var(--background));
+    color: hsl(var(--foreground));
+  }
+}
+@media (min-width: 1280px) {
+  .zord-app[data-rail="auto"] { --rail-w: 236px; }
+}
+html[data-turn] .desk-rail { view-transition-name: zord-rail; }
+::view-transition-group(zord-rail) { z-index: 11; }
+
+.rail-top { display: flex; height: var(--header-h); flex: none; align-items: center; gap: 6px; padding-inline: 16px 10px; }
+.rail-brand { display: flex; min-width: 0; flex: 1; align-items: center; }
+.rail-size {
+  display: grid; width: 34px; height: 34px; flex: none; place-items: center;
+  border-radius: 10px; color: hsl(var(--muted-foreground)); transition: color .15s ease, background-color .15s ease;
+}
+.rail-size:hover { background: hsl(var(--foreground) / .08); color: hsl(var(--foreground)); }
+
+.rail-scroll { min-height: 0; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 6px 12px 12px; scrollbar-width: none; }
+.rail-scroll::-webkit-scrollbar { display: none; }
+.rail-group + .rail-group, .rail-resume { margin-top: 14px; }
+.rail-title { padding: 0 12px 4px; color: hsl(var(--muted-foreground)); font-size: 12px; font-weight: 700; }
+
+.rail-item {
+  position: relative; display: flex; height: 40px; align-items: center; gap: 12px; padding-inline: 10px 12px;
+  border-radius: 10px; color: hsl(var(--foreground) / .72); font-size: 14px; font-weight: 700; white-space: nowrap;
+  transition: color .15s ease, background-color .15s ease;
+}
+.rail-item:hover { background: hsl(var(--foreground) / .07); color: hsl(var(--foreground)); }
+.rail-icon { position: relative; display: grid; width: 34px; height: 28px; flex: none; place-items: center; }
+.rail-icon > svg { position: relative; }
+/* Where you are: the account colour, cut on the slant of the Z in the logo. */
+.rail-icon::before {
+  content: ''; position: absolute; inset: 0; background: rgb(var(--neon-rgb));
+  clip-path: polygon(8px 0, 100% 0, calc(100% - 8px) 100%, 0 100%); transform: scaleX(0); transition: transform .22s cubic-bezier(.22, 1, .36, 1);
+}
+.rail-item[aria-current] { color: hsl(var(--foreground)); font-weight: 900; }
+.rail-item[aria-current] .rail-icon { color: hsl(var(--primary-foreground)); }
+.rail-item[aria-current] .rail-icon::before { transform: none; }
+.rail-label { min-width: 0; flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.rail-badge {
+  display: grid; height: 20px; min-width: 20px; place-items: center; padding-inline: 5px; border-radius: 999px;
+  background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); font-size: 11.5px; font-weight: 900;
+}
+
+.rail-resume { display: none; padding-top: 14px; border-top: 1px solid hsl(var(--border)); }
+.rail-work { display: flex; align-items: center; gap: 11px; padding: 6px 10px; border-radius: 10px; }
+.rail-work:hover { background: hsl(var(--foreground) / .07); }
+.rail-cover { position: relative; width: 34px; height: 48px; flex: none; overflow: hidden; border-radius: 5px; background: hsl(var(--muted)); }
+.rail-cover img { width: 100%; height: 100%; object-fit: cover; }
+.rail-cover .cover-initial { font-size: 18px; }
+
+.rail-foot { flex: none; padding: 8px 12px calc(var(--safe-bottom) + 10px); border-top: 1px solid hsl(var(--border)); }
+.rail-me { display: flex; align-items: center; gap: 4px; margin-top: 4px; }
+.rail-profile { display: flex; min-width: 0; height: 44px; flex: 1; align-items: center; gap: 12px; padding-inline: 10px 6px; border-radius: 10px; font-size: 13.5px; font-weight: 800; }
+.rail-profile:hover { background: hsl(var(--foreground) / .07); }
+.rail-avatar { display: grid; width: 34px; height: 34px; flex: none; overflow: hidden; place-items: center; border-radius: 999px; background: rgb(var(--avatar)); color: rgb(var(--avatar-ink)); font-size: 14px; font-weight: 900; }
+.rail-avatar img { width: 100%; height: 100%; object-fit: cover; }
+
+/* Icons only. Written once for the choice and once for a small window. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .zord-app[data-rail="auto"] :is(.rail-word, .rail-label, .rail-title) { display: none; }
+  .zord-app[data-rail="auto"] :is(.rail-top, .rail-me) { height: auto; flex-direction: column; gap: 2px; padding: 11px 0 4px; }
+  .zord-app[data-rail="auto"] .rail-group + .rail-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid hsl(var(--border)); }
+  .zord-app[data-rail="auto"] :is(.rail-item, .rail-profile) { justify-content: center; padding-inline: 0; }
+  .zord-app[data-rail="auto"] .rail-badge { position: absolute; top: 1px; inset-inline-end: 1px; height: 17px; min-width: 17px; font-size: 10px; }
+}
+@media (min-width: 1024px) {
+  .zord-app[data-rail="mini"] :is(.rail-word, .rail-label, .rail-title) { display: none; }
+  .zord-app[data-rail="mini"] :is(.rail-top, .rail-me) { height: auto; flex-direction: column; gap: 2px; padding: 11px 0 4px; }
+  .zord-app[data-rail="mini"] .rail-group + .rail-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid hsl(var(--border)); }
+  .zord-app[data-rail="mini"] :is(.rail-item, .rail-profile) { justify-content: center; padding-inline: 0; }
+  .zord-app[data-rail="mini"] .rail-badge { position: absolute; top: 1px; inset-inline-end: 1px; height: 17px; min-width: 17px; font-size: 10px; }
+}
+/* The works in progress only where there is height to spare for them. */
+@media (min-height: 960px) {
+  .zord-app[data-rail="full"] .rail-resume { display: block; }
+}
+@media (min-height: 960px) and (min-width: 1280px) {
+  .zord-app[data-rail="auto"] .rail-resume { display: block; }
+}
+@media (max-height: 740px) {
+  .rail-item { height: 35px; }
+  .rail-group + .rail-group { margin-top: 8px; }
+}
+
+/* ── Top bar on computers ── */
+.desk-back { display: none; }
+@media (min-width: 1024px) {
+  .desk-back { display: inline-flex; }
+  .zord-app .zord-header { flex-direction: row-reverse; padding-inline: 24px !important; }
+  .zord-app .zord-header::before { display: none; }
+  .zord-app .zord-search-pill { height: 42px; max-width: 520px; margin-inline: 0; }
+  .zord-app .zord-header { background: hsl(var(--background) / .94); border-bottom-color: hsl(var(--border)); box-shadow: none; }
+  /* Over the artwork at the top of a work's page, until the page moves. */
+  .zord-app .zord-header.is-over:not(.is-scrolled) { background: none; border-color: transparent; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .zord-app .zord-header.is-over:not(.is-scrolled) :is(.zord-search-pill, .zord-icon-btn, .zord-nova-btn) { background: rgb(8 8 10 / .62); }
+}
+.notif-panel { right: calc(var(--safe-right) + 8px); }
+@media (min-width: 1024px) { .notif-panel { right: auto; left: 24px; } }
+
+/* ── Pages on computers ── */
+.home-top > .today { display: none; }
+@media (min-width: 1360px) {
+  .home-top:has(> .today) { display: grid; grid-template-columns: minmax(0, 1fr) 350px; gap: 28px; margin-bottom: 26px; }
+  .home-top:has(> .home-main:empty) { grid-template-columns: minmax(0, 1fr); }
+  .home-top:has(> .today) > .home-main > div > section:last-child { margin-bottom: 0; }
+  /* As tall as the rows beside it; the rest of the day scrolls inside. */
+  .home-top > .today { position: relative; display: block; min-height: 330px; border: 1px solid hsl(var(--border)); border-radius: 16px; background: hsl(var(--card)); }
+  .today-list { position: absolute; inset: 56px 0 0; overflow-y: auto; padding: 0 8px 10px; scrollbar-width: thin; }
+  .home-main:empty + .today { min-height: 0; }
+  .home-main:empty + .today .today-list { position: static; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); padding-top: 8px; }
+}
+.today-row { display: flex; width: 100%; align-items: center; gap: 12px; padding: 7px 8px; border-radius: 10px; text-align: start; }
+.today-row:hover { background: hsl(var(--foreground) / .06); }
+.today-time { width: 62px; flex: none; color: hsl(var(--foreground)); font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.today-row[data-state="live"] .today-time { color: hsl(var(--primary)); }
+.today-row[data-state="done"] { opacity: .55; }
+.today-cover { position: relative; width: 42px; height: 58px; flex: none; overflow: hidden; border-radius: 6px; background: hsl(var(--muted)); }
+.today-cover img { width: 100%; height: 100%; object-fit: cover; }
+.today-cover .cover-initial { font-size: 20px; }
+li[data-selected] .today-cover { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 1px; }
+
+@media (min-width: 1024px) {
+  .work-hero { grid-template-columns: 236px minmax(0, 1fr); column-gap: 40px; padding: calc(var(--header-offset) + 28px) 32px 36px; }
+  .work-share { position: absolute; top: calc(var(--header-offset) + 20px) !important; left: 24px; display: grid; width: 44px; height: 44px; place-items: center; padding: 0; border: 1px solid rgb(255 255 255 / .16); border-radius: 13px; background: rgb(8 8 10 / .5); }
+  .work-share:hover { background: rgb(255 255 255 / .12); }
+  .work-facts > .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* The facts of a work stand beside its story, the episodes beside the player. */
+@media (min-width: 1280px) {
+  .work-overview { display: grid; grid-template-columns: minmax(0, 1fr) 330px; grid-template-rows: repeat(12, auto) 1fr; column-gap: 28px; align-items: start; }
+  .work-overview > * { grid-column: 1; min-width: 0; }
+  .work-overview > .work-facts { grid-column: 2; grid-row: 1 / -1; margin-top: 0; }
+  .work-facts > .grid { grid-template-columns: minmax(0, 1fr); }
+  .work-episodes { display: grid; grid-template-columns: minmax(0, 1fr) 390px; grid-template-rows: auto 1fr; gap: 16px 24px; align-items: start; }
+  .work-episodes > * { margin-top: 0 !important; min-width: 0; }
+  .work-episodes > .work-player { height: auto !important; aspect-ratio: 16 / 9; }
+  .work-episodes > aside { position: sticky; top: calc(var(--header-offset) + 16px); grid-column: 2; grid-row: 1 / -1; max-height: calc(100dvh - var(--header-offset) - 32px); overflow-y: auto; overscroll-behavior: contain; padding-inline-end: 6px; }
+  .work-episodes > aside > section { margin-top: 0; }
+}
+
+/* ── Rows of works: arrows a mouse can hit without aiming ── */
+.row-arrow { display: none; }
+@media (min-width: 1024px) and (hover: hover) {
+  .row-arrow {
+    position: absolute; top: 0; bottom: 58px; z-index: 10; display: grid; width: 56px; place-items: center;
+    color: #fff; opacity: 0; pointer-events: none; transition: opacity .16s ease;
+  }
+  .row-arrow.is-left { left: 0; background: linear-gradient(to right, hsl(var(--background) / .92), transparent); }
+  .row-arrow.is-right { right: 0; background: linear-gradient(to left, hsl(var(--background) / .92), transparent); }
+  [data-more-left]:hover > .row-arrow.is-left, [data-more-right]:hover > .row-arrow.is-right { opacity: 1; pointer-events: auto; }
+  .row-arrow > svg { box-sizing: content-box; padding: 9px; border-radius: 999px; background: rgb(8 8 10 / .86); box-shadow: 0 0 0 1px rgb(255 255 255 / .18); transition: background-color .15s ease, color .15s ease; }
+  .row-arrow:hover > svg { background: rgb(var(--neon-rgb)); color: hsl(var(--primary-foreground)); }
+}
+
+/* ── A scroll bar wide enough to hold ── */
+@media (min-width: 1024px) and (pointer: fine) {
+  ::-webkit-scrollbar { width: 11px; height: 11px; }
+  ::-webkit-scrollbar-thumb { border: 3px solid transparent; background: hsl(var(--foreground) / .26); background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: rgb(var(--neon-rgb)); background-clip: padding-box; }
+}
+
+@media (min-width: 1360px) { * + .home-top:has(> .today) { margin-top: 24px; } }
+
+/* ── The installed app: our own colour behind the window's buttons ── */
+.window-drag { display: none; }
+@media (display-mode: window-controls-overlay) {
+  :root { --safe-top: env(titlebar-area-height, 0px); }
+  .window-drag { position: fixed; top: 0; left: env(titlebar-area-x, 0); z-index: 400; display: block; width: env(titlebar-area-width, 100%); height: env(titlebar-area-height, 0px); -webkit-app-region: drag; app-region: drag; }
+}

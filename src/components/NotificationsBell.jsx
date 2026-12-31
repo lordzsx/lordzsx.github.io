@@ -126,11 +126,10 @@ export default function NotificationsBell() {
             exit={{ opacity: 0, y: -8, scale: 0.99 }}
             transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.6 }}
             dir={dir}
-            className="z-[60] overflow-hidden rounded-[22px] border border-white/10 shadow-2xl"
+            className="notif-panel z-[60] overflow-hidden rounded-[22px] border border-white/10 shadow-2xl"
             style={{
               position: 'fixed',
               top: 'calc(var(--header-offset) + 7px)',
-              right: 'calc(var(--safe-right) + 8px)',
               width: 'min(380px, calc(100vw - 16px))',
               maxHeight: 'calc(100dvh - var(--header-offset) - 18px)',
               background: 'linear-gradient(180deg, rgba(16,16,18,0.99), rgba(5,5,7,0.995))',

@@ -326,6 +326,12 @@ export const STRINGS = {
     'nav.moreHint': 'كل الأقسام في مكان واحد',
     'nav.close': 'إغلاق',
     'nav.primary': 'التنقل الرئيسي',
+    'rail.browse': 'التصفح',
+    'home.today': 'حلقات اليوم',
+    'rail.mine': 'مكتبتي',
+    'rail.resume': 'أكمل من حيث توقفت',
+    'rail.shrink': 'تصغير القائمة',
+    'rail.grow': 'توسيع القائمة',
 
     // Settings — page chrome
     'settings.group.look': 'الشكل والتصفح',
@@ -2959,6 +2965,12 @@ export const STRINGS = {
     'nav.moreHint': 'Every section, one tap away',
     'nav.close': 'Close',
     'nav.primary': 'Main navigation',
+    'rail.browse': 'Browse',
+    'home.today': 'Airing today',
+    'rail.mine': 'Mine',
+    'rail.resume': 'Pick up where you left off',
+    'rail.shrink': 'Make the menu smaller',
+    'rail.grow': 'Make the menu wider',
 
     'settings.group.look': 'Look & browsing',
     'settings.group.watch': 'Watching & reading',

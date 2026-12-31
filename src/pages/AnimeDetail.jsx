@@ -1448,7 +1448,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const inlinePlayer = !immersive && isAnime && activeTab === 'episodes' && hasOpenSource;
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-10">
+    <div className="relative min-h-dvh pb-28 lg:pb-10">
       <TopShade />
       <button
         onClick={() => {
@@ -1460,7 +1460,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           });
         }}
         aria-label={t('animeDetail.aria.share')}
-        className="fixed left-4 z-50 p-2"
+        className="work-share fixed left-4 z-50 p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
@@ -1471,7 +1471,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
         }}
         aria-label={t('animeDetail.back')}
-        className="fixed right-4 z-[75] p-2"
+        className="fixed right-4 z-[75] p-2 lg:hidden"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
@@ -1488,7 +1488,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         )}
         {!image && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
+        <div className="relative z-10 max-w-3xl lg:max-w-[1500px] mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
           {/* Poster + Info side by side */}
           <div className="work-hero-top flex gap-4 items-start mb-4">
             {/* Poster */}
@@ -1610,7 +1610,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         </div>
       </div>
 
-      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
+      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-[1500px] mx-auto" dir={dir}>
 
         {/* ── Tabs ── */}
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
@@ -1635,7 +1635,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
         {/* ── OVERVIEW ── */}
         {activeTab === 'overview' && (
-          <div dir={dir} className="space-y-5">
+          <div dir={dir} className="work-overview space-y-5">
 
             {/* 1. Synopsis */}
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
@@ -1701,7 +1701,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                   <Film size={13} /> {t('animeDetail.trailer.title')}
                 </p>
                 <button type="button" onClick={() => setTrailerOpen(true)}
-                  className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
+                  className="group relative w-full max-w-[620px] overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
                   <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
                     className="aspect-video w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
                   <span className="absolute inset-0 flex items-center justify-center">
@@ -1743,7 +1743,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
             )}
 
             {/* 2. Information */}
-            <div>
+            <div className="work-facts">
               <p className="text-xs font-bold text-primary mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {(isMovie ? [
@@ -1804,8 +1804,8 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
         {activeTab === 'episodes' && isAnime && (() => {
           const aired = airedCount;
           return (
-            <div className="mb-8 space-y-4" dir={dir}>
-              <div id="zord-player-anchor" className="relative w-full min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_70px_-36px_rgba(0,0,0,0.95)]" style={{ height: 'min(78dvh, 56.25vw)', minHeight: 280 }}>
+            <div className="work-episodes mb-8 space-y-4" dir={dir}>
+              <div id="zord-player-anchor" className="work-player relative w-full min-w-0 overflow-hidden rounded-3xl border border-white/10 bg-black shadow-[0_24px_70px_-36px_rgba(0,0,0,0.95)]" style={{ height: 'min(78dvh, 56.25vw)', minHeight: 280 }}>
                 <div className="h-full min-h-0">
                 {inlinePlayer && sourceOpen ? (
                   <Suspense fallback={<PlayerFallback />}>

@@ -6,6 +6,7 @@ import ForYou from '@/components/discover/ForYou';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
 import { getBestImage } from '@/lib/imageUtils';
 import { featuredItems } from '@/lib/featured';
+import TodayPanel from '@/components/home/TodayPanel';
 import RecapTeaser from '@/components/home/RecapTeaser';
 import { releaseLabel } from '@/components/media/Volume';
 import FeaturedShelf from '@/components/home/FeaturedShelf';
@@ -71,7 +72,10 @@ export default function Home() {
       <div className="page-x relative z-10 pt-4">
         <RecapTeaser seasonal />
         <NewForYou />
-        <ContinueRow />
+        <div className="home-top">
+          <div className="home-main"><ContinueRow /></div>
+          <TodayPanel />
+        </div>
         <div className="mt-4">
           <ForYou />
           <DiscoverSection mode="trending" title={t('home.section.trendingNow')}   type="anime" />

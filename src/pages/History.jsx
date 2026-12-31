@@ -113,7 +113,7 @@ export default function History() {
                 <h2 className="text-sm font-black text-white">{t('continue.watchingAnime')}</h2>
                 <span className="text-[10px] font-bold text-white/35">{anime.length}</span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              <div className="card-grid grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                 {anime.map((item) => (
                   <HistoryCard key={item.key || `${item.type}:${item.malId}`} item={item} lang={lang}
                     t={t} onOpen={() => navigate(openPath(item))}
@@ -129,7 +129,7 @@ export default function History() {
                 <h2 className="text-sm font-black text-white">{t('continue.readingManga')}</h2>
                 <span className="text-[10px] font-bold text-white/35">{manga.length}</span>
               </div>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+              <div className="card-grid grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4">
                 {manga.map((item) => (
                   <HistoryCard key={item.key || `${item.type}:${item.malId}`} item={item} lang={lang}
                     t={t} onOpen={() => navigate(openPath(item))}

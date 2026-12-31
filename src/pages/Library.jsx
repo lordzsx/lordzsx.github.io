@@ -380,10 +380,10 @@ export default function Library() {
         animate={{ y: headerVisible ? 0 : -160, opacity: headerVisible ? 1 : 0 }}
         transition={{ duration: 0.25, ease: 'easeOut' }}
         style={{ pointerEvents: headerVisible ? undefined : 'none' }}
-        className="sticky top-header-safe z-30 bg-background/95 border-b border-border/20 px-4 pt-3 pb-2"
+        className="sticky top-header-safe z-30 bg-background/95 border-b border-border/20 px-4 pt-3 pb-2 lg:flex lg:flex-wrap lg:items-center lg:gap-x-4 lg:gap-y-3 lg:px-6 lg:pt-5"
       >
         {/* Unified section switch: All / Anime / Manga */}
-        <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1">
+        <div className="flex bg-[#121212] rounded-2xl p-1 border border-border/30 mb-3 gap-1 lg:mb-0 lg:w-[320px]">
           {[
             { key: 'anime', label: t('library.tab.anime'), icon: Tv, count: animeItems.length + favoriteOnly.anime.length },
             { key: 'manga', label: t('library.tab.manga'), icon: BookOpen, count: mangaItems.length + favoriteOnly.manga.length },
@@ -404,11 +404,11 @@ export default function Library() {
           })}
         </div>
 
-        {section === 'manga' && <ChapterMaintenanceCard />}
+        {section === 'manga' && <div className="lg:order-last lg:w-full"><ChapterMaintenanceCard /></div>}
 
         {/* Search + Advanced Filter button */}
-        <div className="flex gap-2 mb-2">
-          <div className="relative flex-1">
+        <div className="flex gap-2 mb-2 lg:mb-0 lg:min-w-0 lg:flex-1">
+          <div className="relative flex-1 lg:max-w-[560px]">
             <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground/50" />
             <input
               value={search}
@@ -430,7 +430,7 @@ export default function Library() {
 
 
         {/* Sticky status bar with live counts */}
-        <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4" style={{ scrollbarWidth: 'none' }}>
+        <div className="flex gap-1.5 pb-1 overflow-x-auto -mx-4 px-4 lg:mx-0 lg:w-full lg:px-0" style={{ scrollbarWidth: 'none' }}>
           {statuses.map(s => (
             <button
               key={s}
@@ -459,7 +459,7 @@ export default function Library() {
         </div>
       </motion.div>
 
-      <div className="p-4">
+      <div className="p-4 lg:px-6">
         <h1 className="sr-only">{t('profile.library')}</h1>
         {/* Result count */}
         <div className="flex items-center gap-2 mb-3">
@@ -514,7 +514,7 @@ export default function Library() {
           /* One flat grid: each franchise folder is a single cell, exactly like a
              standalone work, so every row keeps the same level top and bottom and
              a newly added work fills the next cell from the right. */
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
+          <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 lg:gap-3 items-stretch">
             {visibleGroups.map((group, gi) => {
               if (!shows(gi)) return <CardSpace key={`space-${gi}`} />;
               const groupSection = group[0].section || 'anime';

@@ -135,7 +135,7 @@ export default function Manga() {
           : <ListEmpty message={t('library.emptyHint')} actionLabel={t('library.exploreWorks')} onAction={() => navigate('/discover?type=manga')} />
       ) : (
         /* One flat grid: a franchise folder is one cell, exactly like a single work */
-        <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
+        <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2 lg:gap-3 items-stretch">
           {grouped.map((group, gi) => (
             group.length > 1 ? (
               <FranchiseFolder

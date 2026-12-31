@@ -134,7 +134,7 @@ export default function Discover() {
   return (
     <div className="page-x py-4 lg:py-6">
       {/* Hero header */}
-      <PageHead title={t('discover.title')} note={t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })} side={(
+      <PageHead title={t('discover.title')} note={t('discover.subtitle', { kind: type === 'anime' ? t('discover.subtitle.anime') : t('discover.subtitle.manga') })} filter={<FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40 lg:min-w-28" />} side={(
           <div className="flex bg-background/60 rounded-2xl p-1 border border-border/40 flex-shrink-0">
             {TYPES.map(ty => (
               <button
@@ -181,10 +181,6 @@ export default function Discover() {
         <LibraryLegend className="mt-2 px-1" />
       </PageHead>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40" />
-      </div>
-
       <CatalogList
         id={`discover:${type}`}
         list={list} items={items}
@@ -201,7 +197,7 @@ export default function Discover() {
             initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             aria-label={t('discover.backToTop')}
-            className="fixed left-4 z-30 w-11 h-11 rounded-full bg-neon text-primary-foreground flex items-center justify-center shadow-lg"
+            className="fixed left-4 z-30 lg:hidden w-11 h-11 rounded-full bg-neon text-primary-foreground flex items-center justify-center shadow-lg"
             style={{ bottom: 'calc(var(--bottomnav-offset) + 14px)' }}
           >
             <ArrowUp size={18} />

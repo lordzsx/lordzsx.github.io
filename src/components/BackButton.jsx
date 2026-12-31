@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import { useLang } from '../lib/i18n';
+import { useGoBack } from '../hooks/useGoBack';
 
 const HOME_PATHS = ['/', '/index.html'];
 
@@ -12,26 +13,16 @@ const HOME_PATHS = ['/', '/index.html'];
  * control: the pages that already draw their own header arrow opt out through
  * pageLayouts.js (`showBackButton: false`) to avoid two of them on screen.
  *
+ * Computers have the arrow in the top bar instead (ZordHeader).
+ *
  * Behaviour: go back in history when there is somewhere to go back to,
  * otherwise land on the home screen instead of leaving the app.
  */
 export default function BackButton() {
   const { t } = useLang();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
 
-  const goBack = useCallback(() => {
-    let canGoBack = false;
-    try {
-      // React Router keeps its own index; history.length alone is unreliable
-      // when the app was opened directly on a deep link.
-      canGoBack = (window.history.state?.idx ?? 0) > 0;
-    } catch {
-      canGoBack = false;
-    }
-    if (canGoBack) navigate(-1);
-    else navigate('/', { replace: true });
-  }, [navigate]);
+  const goBack = useGoBack();
 
   // The arrow floats over the page, so it steps aside while the reader moves
   // down through the cards and comes back with the first move up.
@@ -57,7 +48,7 @@ export default function BackButton() {
       onClick={goBack}
       aria-label={t('backButton.back')}
       title={t('backButton.back')}
-      className={`fixed z-[75] grid place-items-center w-14 h-14 rounded-full text-white
+      className={`fixed z-[75] grid lg:hidden place-items-center w-14 h-14 rounded-full text-white
                  touch-manipulation group/back transition-opacity duration-200 focus-visible:opacity-100
                  ${away ? 'pointer-events-none opacity-0' : ''}`}
       style={{

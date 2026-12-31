@@ -9,6 +9,7 @@ import { detailPathFor } from '@/lib/workId';
 import { believableTotal } from '@/lib/cardFacts';
 import { VolumeText } from '@/components/media/Volume';
 import WorkVolume from '@/components/media/WorkVolume';
+import HScrollRow from '@/components/media/HScrollRow';
 import SelectMark from '@/components/media/SelectMark';
 import { savedWork, useSelectable } from '@/lib/multiSelect';
 
@@ -16,7 +17,7 @@ function ContinueCard({ item, main, progress, onOpen, onRemove }) {
   const { t } = useLang();
   const pick = useSelectable([{ item: savedWork(item), section: item.type }]);
   return (
-    <div {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} className="vol-card group relative w-[150px] flex-shrink-0">
+    <div {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} className="vol-card group relative w-[150px] flex-shrink-0 2xl:w-[172px]">
       <button onClick={(e) => { if (!pick.press(e)) onOpen(); }} className="vol-press block w-full text-start">
         <WorkVolume section={item.type} workId={item.malId} image={item.imageUrl} title={item.title} main={main} progress={progress}>
           <SelectMark pick={pick} />
@@ -41,7 +42,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
         <h3 className="section-title flex items-center gap-2">{icon} {title}</h3>
         {trailing}
       </div>
-      <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1 pt-1.5 -mx-1 px-1">
+      <HScrollRow>
         {items.slice(0, 12).map(it => {
           const isEpisode = it.unit === 'episode';
           const total = totalFor(it);
@@ -61,7 +62,7 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
               onRemove={() => onRemove(it.key || `${it.type}:${it.malId}`)} />
           );
         })}
-      </div>
+      </HScrollRow>
     </section>
   );
 }

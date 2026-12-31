@@ -139,9 +139,9 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="px-3.5 pt-4 max-w-3xl lg:max-w-5xl mx-auto space-y-2.5">
+      <div className="px-3.5 pt-4 max-w-3xl mx-auto space-y-2.5 lg:grid lg:max-w-[1300px] lg:grid-cols-2 lg:items-stretch lg:gap-4 lg:space-y-0 lg:px-6 lg:pt-6">
 
-        <PageHead title={t('dashboard.title')} note={t('dashboard.subtitle')} />
+        <PageHead title={t('dashboard.title')} note={t('dashboard.subtitle')} className="lg:col-span-2 lg:!mb-0" />
 
         {/* المستوى والرتبة (منقول من الملف الشخصي) */}
         <RankProgress
@@ -177,7 +177,7 @@ export default function Dashboard() {
         </motion.div>
 
         {/* المؤشرات */}
-        <div className="grid grid-cols-2 gap-2.5">
+        <div className="grid grid-cols-2 gap-2.5 lg:col-span-2 lg:grid-cols-4 lg:gap-4">
           {kpis.map((k, i) => (
             <motion.div
               key={k.label}
@@ -212,7 +212,7 @@ export default function Dashboard() {
         {/* مقارنة الحالات */}
         <div className="rounded-2xl p-3.5 border border-border bg-card">
           <p className="text-[11px] font-black text-foreground mb-2">{t('dashboard.statusDistribution')}</p>
-          <div className="h-40">
+          <div className="h-40 lg:h-52">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={statusData} margin={{ top: 4, right: 0, left: -22, bottom: 0 }} barGap={3}>
                 <XAxis dataKey="name" tick={{ fontSize: 9, fill: '#9a9a9f' }} axisLine={false} tickLine={false} />
@@ -232,14 +232,14 @@ export default function Dashboard() {
 
         {/* أكثر التصنيفات */}
         {stats.genres.length > 0 && (
-          <div className="rounded-2xl p-4 border border-border bg-card">
+          <div className="rounded-2xl p-4 border border-border bg-card lg:col-span-2">
             <p className="text-[11px] font-black text-foreground mb-3">{t('dashboard.topGenres')}</p>
-            <div className="space-y-2">
+            <div className="space-y-2 lg:grid lg:grid-cols-2 lg:gap-x-10 lg:gap-y-2 lg:space-y-0">
               {stats.genres.map((g, i) => (
                 <div key={g.name} className="flex items-center gap-2">
                   <span className="text-[9.5px] text-muted-foreground w-3 tabular-nums">{i + 1}</span>
                   <span className="text-[10.5px] text-foreground flex-1 truncate">{genreNameIn(g.name, lang)}</span>
-                  <div className="w-20 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.07)' }}>
+                  <div className="w-20 h-1 rounded-full lg:w-44" style={{ background: 'rgba(255,255,255,0.07)' }}>
                     <div className="h-full rounded-full" style={{ width: `${(g.value / stats.genres[0].value) * 100}%`, background: 'rgb(var(--neon-rgb))' }} />
                   </div>
                   <span className="text-[9.5px] font-bold text-neon w-4 text-left tabular-nums">{g.value}</span>

@@ -112,7 +112,7 @@ export default function Profile() {
         uploadingPhoto={uploadingPhoto}
       />
 
-      <div className="px-3.5 pt-4 max-w-xl mx-auto space-y-3">
+      <div className="px-3.5 pt-4 max-w-xl mx-auto space-y-3 lg:max-w-[1300px] lg:px-6">
         <RecapTeaser />
         <ProfileStats {...stats} />
         <div className="flex items-center justify-between px-1 pt-0.5">

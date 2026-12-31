@@ -14,6 +14,10 @@ import { matchPath } from 'react-router-dom';
  *  - useSafeArea         : respect system safe-area insets
  *  - hasCustomScroll      : page manages its own scroll container
  *  - showBackButton      : render the global floating back arrow (default on)
+ *  - desk                : the menu and top bar of computers on a page that is
+ *                          full screen on phones: 'over' (the bar floats on the
+ *                          artwork), 'bar' (above the page), 'side' (menu only)
+ *                          or '' (none, the page keeps the whole screen)
  *
  * To add a new page with custom chrome, just append an entry below.
  */
@@ -24,6 +28,7 @@ export const DEFAULT_LAYOUT = {
   useSafeArea: true,
   hasCustomScroll: false,
   showBackButton: true,
+  desk: '',
 };
 
 const PAGE_LAYOUTS = [
@@ -36,18 +41,18 @@ const PAGE_LAYOUTS = [
   { pattern: '/chat', layout: { showBackButton: false } },
   { pattern: '/chat/people', layout: { showBackButton: false } },
   { pattern: '/chat/settings', layout: {} },
-  { pattern: '/chat/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+  { pattern: '/chat/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'side' } },
 
   // Detail / immersive pages — own back button, no global header or bottom nav
-  { pattern: '/discover/:type/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+  { pattern: '/discover/:type/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'over' } },
   { pattern: '/read/:id/:chapter', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/watch/:id/:episode', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/discover/:type/al/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/discover/:type/md/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/character/:id',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/movies/:id',         layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/seasons/years',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
-  { pattern: '/news/:key',          layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+  { pattern: '/discover/:type/al/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'over' } },
+  { pattern: '/discover/:type/md/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'over' } },
+  { pattern: '/character/:id',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'over' } },
+  { pattern: '/movies/:id',         layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'over' } },
+  { pattern: '/seasons/years',      layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'bar' } },
+  { pattern: '/news/:key',          layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false, desk: 'bar' } },
   { pattern: '/discover/section/:mode', layout: { showBackButton: false } },
   // A main tab: the bar below leads everywhere, and the arrow would sit on the cards.
   { pattern: '/library',            layout: { showBackButton: false } },

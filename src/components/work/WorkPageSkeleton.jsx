@@ -10,10 +10,10 @@ export default function WorkPageSkeleton() {
   const { t, dir } = useLang();
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" role="status" aria-busy="true" aria-label={t('animeDetail.loading')}>
-      <button type="button" onClick={() => navigate(-1)} aria-label={t('animeDetail.back')} className="fixed right-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+      <button type="button" onClick={() => navigate(-1)} aria-label={t('animeDetail.back')} className="fixed right-4 z-50 p-2 lg:hidden" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <ArrowRight size={26} className="text-white" strokeWidth={2.5} />
       </button>
-      <div className="mx-auto max-w-3xl px-4 pb-6 pt-14 lg:max-w-6xl work-hero" dir={dir}>
+      <div className="mx-auto max-w-3xl px-4 pb-6 pt-14 lg:max-w-[1500px] work-hero" dir={dir}>
         <div className="work-hero-top mb-4 flex items-start gap-4">
           <span className="block work-hero-cover aspect-[2/3] w-[132px] shrink-0 rounded-2xl shimmer" />
           <div className="work-hero-info min-w-0 flex-1 pt-1">
@@ -32,7 +32,7 @@ export default function WorkPageSkeleton() {
         <span className="mt-2 block h-11 rounded-xl shimmer" />
         </div>
       </div>
-      <div className="mx-auto max-w-3xl px-4 lg:max-w-6xl lg:px-8" dir={dir}>
+      <div className="mx-auto max-w-3xl px-4 lg:max-w-[1500px] lg:px-8" dir={dir}>
         <span className="mb-5 block h-12 rounded-2xl shimmer" />
         <div className="space-y-3 rounded-2xl border border-white/5 bg-[#161616] p-4">
           <Bar className="h-3.5 w-24" />

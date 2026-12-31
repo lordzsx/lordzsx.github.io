@@ -29,15 +29,15 @@ export default function SeasonYearPicker() {
   return (
     <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
       {/* Standard back button — returns to "other seasons", keeps previous year if nothing picked */}
-      <div className="px-4 pb-2 flex items-center" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
-        <button onClick={goBack} aria-label={lang === 'en' ? 'Back' : 'رجوع'} className="p-2 -mr-2">
+      <div className="page-x flex items-center pb-2" style={{ paddingTop: 'calc(var(--safe-top) + 12px)' }}>
+        <button onClick={goBack} aria-label={lang === 'en' ? 'Back' : 'رجوع'} className="p-2 -mr-2 lg:hidden">
           <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
         </button>
-        <h1 className="text-base font-bold text-foreground mr-2">{t('seasonYearPicker.chooseYear')}</h1>
+        <h1 className="text-base font-bold text-foreground mr-2 lg:mr-0 lg:text-[32px] lg:font-black">{t('seasonYearPicker.chooseYear')}</h1>
       </div>
 
-      <div className="px-4 pb-4">
-        <div className="grid grid-cols-3 gap-2">
+      <div className="page-x pb-4">
+        <div className="grid grid-cols-3 gap-2 lg:grid-cols-8 lg:gap-3">
           {YEARS.map(y => (
             <button
               key={y}

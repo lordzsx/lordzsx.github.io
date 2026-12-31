@@ -112,11 +112,11 @@ export default function NewsArticle() {
 
   return (
     <div className="min-h-dvh bg-background pb-24" dir={dir}>
-      <div className="sticky top-0 z-30 border-b border-border/60 bg-background/95" style={{ paddingTop: 'var(--safe-top)' }}>
+      <div className="sticky top-0 z-30 border-b lg:top-[var(--header-offset)] lg:border-0 lg:bg-transparent lg:pointer-events-none border-border/60 bg-background/95" style={{ paddingTop: 'var(--safe-top)' }}>
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-2 sm:px-4">
-          <button type="button" onClick={back} aria-label={t('newsArticle.back')} className="grid h-11 w-11 place-items-center text-foreground"><ArrowRight size={22} /></button>
-          <Link to="/news" className="flex min-h-11 items-center px-3 text-[15px] font-black text-foreground">{t('newsArticle.news')}</Link>
-          <button type="button" onClick={share} disabled={!article} aria-label={t('newsArticle.share')} className="grid h-11 w-11 place-items-center text-foreground/80 disabled:opacity-30"><Share2 size={19} /></button>
+          <button type="button" onClick={back} aria-label={t('newsArticle.back')} className="grid h-11 w-11 place-items-center text-foreground lg:invisible"><ArrowRight size={22} /></button>
+          <Link to="/news" className="flex min-h-11 items-center px-3 text-[15px] font-black text-foreground lg:hidden">{t('newsArticle.news')}</Link>
+          <button type="button" onClick={share} disabled={!article} aria-label={t('newsArticle.share')} className="grid h-11 w-11 place-items-center text-foreground/80 disabled:opacity-30 lg:pointer-events-auto lg:rounded-xl lg:border lg:border-border lg:bg-background/90"><Share2 size={19} /></button>
         </div>
       </div>
       {article && <Story key={key} article={article} all={articles} />}

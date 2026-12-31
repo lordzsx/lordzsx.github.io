@@ -39,7 +39,7 @@ export default function ProfileHeader({
         }}
       />
 
-      <div className="relative px-4 pt-6 pb-4 max-w-xl mx-auto">
+      <div className="relative px-4 pt-6 pb-4 max-w-xl mx-auto lg:max-w-[1300px] lg:px-6">
         <div className="flex items-center gap-4">
           {/* الصورة الشخصية */}
           <div className="relative flex-shrink-0">

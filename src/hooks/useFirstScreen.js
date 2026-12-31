@@ -10,7 +10,8 @@ function opensFurtherDown() {
   } catch { return false; }
 }
 
-const columns = () => { const w = window.innerWidth; return w < 640 ? 3 : w < 768 ? 4 : w < 1024 ? 5 : w < 1280 ? 6 : w < 1536 ? 7 : 8; };
+// Computers fill the row with cards of about 170px (`.card-grid`), beside the menu.
+const columns = () => { const w = window.innerWidth; return w < 640 ? 3 : w < 768 ? 4 : w < 1024 ? 5 : Math.min(12, Math.ceil((w - 90) / 172)); };
 const inGrid = () => columns() * Math.max(3, Math.ceil((window.innerHeight - 140) / (window.innerWidth / columns() * 1.7)));
 const inRow = () => Math.ceil(window.innerWidth / 110) + 1;
 

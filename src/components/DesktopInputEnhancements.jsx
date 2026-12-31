@@ -1,9 +1,13 @@
 import { useEffect } from 'react';
 
+const CARD = '.vol-card, .sched-card, .slip, .work-row';
+
 /**
  * Mouse/trackpad polish that the touch UI never needed:
- * - Shift + wheel scrolls a horizontal rail instead of the page.
+ * - The wheel always moves the page; Shift + wheel moves a horizontal rail,
+ *   which browsers do by themselves.
  * - Click-drag on a horizontal rail scrolls it (with click suppression).
+ * - The arrow keys move between the works of a list once one has the focus.
  * Touch scrolling and the existing arrow buttons keep working as before.
  */
 export default function DesktopInputEnhancements() {
@@ -12,23 +16,6 @@ export default function DesktopInputEnhancements() {
 
     const findRail = (target) => target?.closest?.('.overflow-x-auto:not([data-no-drag]):not([data-hscroll]), [data-hscroll]:not([data-hscroll="1"])');
     const canScroll = (rail) => rail && rail.scrollWidth > rail.clientWidth + 2;
-
-    const onWheel = (event) => {
-      if (event.ctrlKey || event.metaKey) return;
-      const dx = event.deltaX || 0;
-      const dy = event.deltaY || 0;
-      // A trackpad's horizontal gesture already scrolls the rail natively.
-      if (Math.abs(dx) > Math.abs(dy)) return;
-      const rail = findRail(event.target);
-      if (!canScroll(rail)) return;
-      const limit = Math.max(0, rail.scrollWidth - rail.clientWidth);
-      const atStart = Math.abs(rail.scrollLeft) <= 2;
-      const atEnd = Math.abs(rail.scrollLeft) >= limit - 2;
-      if ((dy > 0 && atEnd) || (dy < 0 && atStart)) return;
-      event.preventDefault();
-      const rtl = getComputedStyle(rail).direction === 'rtl';
-      rail.scrollLeft += dy * (rtl ? -1 : 1);
-    };
 
     let drag = null;
     let suppressClick = false;
@@ -72,14 +59,42 @@ export default function DesktopInputEnhancements() {
       event.stopPropagation();
     };
 
-    document.addEventListener('wheel', onWheel, { passive: false });
+    // The nearest work in the direction of the arrow, by where it stands on the screen.
+    const onArrow = (event) => {
+      if (!/^Arrow/.test(event.key) || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey || event.defaultPrevented) return;
+      const from = document.activeElement?.closest?.(CARD);
+      const list = from?.closest('.grid, [data-hscroll]');
+      if (!list) return;
+      const [dx, dy] = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[event.key];
+      const here = from.getBoundingClientRect();
+      let best = null;
+      let distance = Infinity;
+      for (const card of (dy ? document : list).querySelectorAll(CARD)) {
+        if (card === from) continue;
+        const box = card.getBoundingClientRect();
+        if (!box.width) continue;
+        const x = (box.left + box.width / 2) - (here.left + here.width / 2);
+        const y = (box.top + box.height / 2) - (here.top + here.height / 2);
+        const ahead = x * dx + y * dy;
+        const aside = Math.abs(dx ? y : x);
+        if (ahead < 12 || (dx && aside > here.height / 2)) continue;
+        if (ahead + aside * 2 < distance) { distance = ahead + aside * 2; best = card; }
+      }
+      if (!best) return;
+      event.preventDefault();
+      const target = best.matches('button, a, [tabindex]') ? best : best.querySelector('button, a, [tabindex]');
+      target?.focus({ preventScroll: true });
+      best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+    };
+
+    document.addEventListener('keydown', onArrow);
     document.addEventListener('pointerdown', onPointerDown, true);
     document.addEventListener('pointermove', onPointerMove, { passive: false });
     document.addEventListener('pointerup', endDrag, true);
     document.addEventListener('pointercancel', endDrag, true);
     document.addEventListener('click', onClick, true);
     return () => {
-      document.removeEventListener('wheel', onWheel);
+      document.removeEventListener('keydown', onArrow);
       document.removeEventListener('pointerdown', onPointerDown, true);
       document.removeEventListener('pointermove', onPointerMove);
       document.removeEventListener('pointerup', endDrag, true);

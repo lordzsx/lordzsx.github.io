@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, MessageCircle, Search, Zap } from 'lucide-react';
+import { ArrowRight, Menu, MessageCircle, Search } from 'lucide-react';
 import OrionMark from './orion/OrionMark';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
@@ -14,19 +14,8 @@ const InstallSheet = lazy(() => import('./InstallSheet'));
 import { useBadge } from '@/lib/chat/live';
 import { useAuth } from '@/lib/AuthContext';
 import { currentManager } from '@/lib/siteAgents';
+import { useGoBack } from '@/hooks/useGoBack';
 import { useLang } from '@/lib/i18n';
-
-const DESKTOP_NAV = [
-  { path: '/latest', key: 'nav.latest', Icon: Zap },
-  { path: '/library', key: 'nav.library', Icon: BookOpen },
-  { path: '/', key: 'nav.home', Icon: HomeIcon },
-  { path: '/schedule', key: 'nav.schedule', Icon: CalendarDays },
-  { path: '/seasons', key: 'nav.seasons', Icon: Layers },
-];
-
-function navActive(pathname, path) {
-  return pathname === path || (path !== '/' && pathname.startsWith(path + '/'));
-}
 
 export function isNewKSA(dateStr) {
   if (!dateStr) return false;
@@ -40,14 +29,16 @@ function ChatButton({ label }) {
   const { chats, asks } = useBadge();
   const n = chats + asks;
   return (
-    <Link to="/chat" className="zord-icon-btn relative" aria-label={n ? `${label} (${n})` : label} title={label}>
+    <Link to="/chat" className="zord-icon-btn relative lg:hidden" aria-label={n ? `${label} (${n})` : label} title={label}>
       <MessageCircle size={18} />
       {n > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-primary px-1 text-[10px] font-black text-primary-foreground">{n > 99 ? '99+' : n}</span>}
     </Link>
   );
 }
 
-export default function ZordHeader() {
+/** `over`: the bar floats on the artwork at the top of a work's page (computers). */
+export default function ZordHeader({ over = false }) {
+  const goBack = useGoBack();
   const { t, dir, lang } = useLang();
   const { user } = useAuth();
   const location = useLocation();
@@ -82,6 +73,7 @@ export default function ZordHeader() {
   useEffect(() => {
     const open = () => setNovaOpen(true);
     const openInstall = () => setInstallOpen(true);
+    const openMenu = () => setDrawerOpen(true);
     const openRepair = (event) => {
       setRepairIssue(String(event?.detail?.issue || ''));
       setRepairOpen(true);
@@ -90,11 +82,13 @@ export default function ZordHeader() {
     window.addEventListener('zord-open-search', openSearch);
     window.addEventListener('zord-open-repair', openRepair);
     window.addEventListener('zord-open-install', openInstall);
+    window.addEventListener('zord-open-menu', openMenu);
     return () => {
       window.removeEventListener('zord_open_nova', open);
       window.removeEventListener('zord-open-search', openSearch);
       window.removeEventListener('zord-open-repair', openRepair);
       window.removeEventListener('zord-open-install', openInstall);
+      window.removeEventListener('zord-open-menu', openMenu);
     };
   }, [location.pathname]);
 
@@ -129,9 +123,10 @@ export default function ZordHeader() {
 
   return (
     <>
-      {/* Fixed left-to-right order: the mark on the left, the actions on the right. */}
+      {/* Fixed order: the mark on the left and the actions on the right; on computers
+          the menu holds the mark, and search starts from its side. */}
       <header
-        className={`zord-header fixed top-0 left-0 right-0 z-50 flex items-center ${scrolled ? 'is-scrolled' : ''}`}
+        className={`zord-header fixed top-0 left-0 right-0 z-50 flex items-center ${scrolled ? 'is-scrolled' : ''} ${over ? 'is-over' : ''}`}
         style={{
           direction: 'ltr',
           paddingTop: 'var(--safe-top)',
@@ -140,10 +135,13 @@ export default function ZordHeader() {
           height: 'calc(var(--header-h) + var(--safe-top))',
         }}
       >
-        <div className="flex min-w-0 flex-1 items-center gap-2">
+        <div className="flex min-w-0 flex-1 items-center gap-2 lg:flex-row-reverse lg:gap-3">
+          {location.pathname !== '/' && (
+            <button type="button" onClick={goBack} aria-label={t('backButton.back')} title={t('backButton.back')} className="zord-icon-btn desk-back"><ArrowRight size={19} /></button>
+          )}
           <Link
             to="/"
-            className="zord-brand flex items-center gap-2 select-none"
+            className="zord-brand flex items-center lg:hidden gap-2 select-none"
             draggable={false}
             onContextMenu={(e) => e.preventDefault()}
           >
@@ -161,33 +159,13 @@ export default function ZordHeader() {
             aria-label={t('header.searchAria')}
           >
             <Search size={15} className="shrink-0" style={{ color: 'rgb(var(--neon-rgb) / 0.8)' }} />
-            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50" dir={dir}>
+            <span className="min-w-0 flex-1 truncate text-start text-[11.5px] font-bold text-white/50 lg:text-[14px]" dir={dir}>
               {t('header.searchPlaceholder')}
             </span>
             <kbd className="zord-kbd zord-mouse-only shrink-0">⌘K</kbd>
           </button>
         </div>
 
-  
-        <nav className="me-1 hidden items-center gap-0.5 lg:flex" aria-label={t('nav.primary')}>
-            {[...DESKTOP_NAV].reverse().map(({ path, key, Icon }) => {
-              const active = navActive(location.pathname, path);
-              return (
-                <Link key={path} to={path} title={t(key)} aria-label={t(key)}
-                  className={`relative flex h-10 items-center gap-1.5 rounded-xl px-2.5 text-[10.5px] font-black transition-colors ${
-                    active ? 'text-white' : 'text-white/50 hover:bg-white/[0.06] hover:text-white'
-                  }`}
-                  style={active ? {
-                    background: 'linear-gradient(145deg, rgb(var(--neon-rgb) / 0.18), rgb(var(--neon-rgb) / 0.035))',
-                    border: '1px solid rgb(var(--neon-rgb) / 0.38)',
-                    boxShadow: '0 8px 20px -14px rgb(var(--neon-rgb) / 0.9)',
-                  } : undefined}>
-                  <Icon size={15} strokeWidth={active ? 2.3 : 1.8} style={{ color: active ? 'rgb(var(--neon-rgb))' : undefined }} />
-                  <span className="hidden lg:inline">{t(key)}</span>
-                </Link>
-              );
-            })}
-          </nav>
         <div className="ms-2 flex shrink-0 items-center gap-1.5">
           <button type="button" onClick={openSearch} className="zord-icon-btn md:hidden" aria-label={t('header.searchAria')}>
             <Search size={18} />
@@ -210,7 +188,7 @@ export default function ZordHeader() {
             <span className="hidden lg:inline">{manager ? 'Orion' : 'Nova'}</span>
           </button>
 
-          <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
+          <button type="button" onClick={() => setDrawerOpen(true)} className="zord-icon-btn lg:hidden" aria-label={t('nav.moreTitle')} aria-expanded={drawerOpen} aria-controls="zord-system-drawer">
             <Menu size={18} />
           </button>
         </div>

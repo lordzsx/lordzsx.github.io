@@ -22,7 +22,7 @@ export function RowSkeleton({ count = 6 }) {
 
 export function GridSkeleton({ count = 12 }) {
   return (
-    <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+    <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
       {Array.from({ length: count }).map((_, i) => (
         <VolumeSkeleton key={i} />
       ))}

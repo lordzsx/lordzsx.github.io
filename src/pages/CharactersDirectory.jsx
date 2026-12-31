@@ -76,7 +76,7 @@ function CharacterCard({ character, index, onOpen }) {
 
 function SkeletonGrid() {
   return (
-    <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
+    <div className="card-grid grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
       {Array.from({ length: 18 }).map((_, i) => (
         <VolumeSkeleton key={i} portrait />
       ))}
@@ -332,7 +332,25 @@ export default function CharactersDirectory() {
 
   return (
     <div className="page-x py-4 lg:py-6" dir={dir}>
-      <PageHead title={t('charactersDirectory.title')} note={t('charactersDirectory.subtitle')} side={<span className="page-count">{t('charactersDirectory.total', { n: total > 0 ? totalLabel : '…' })}</span>}>
+      <PageHead title={t('charactersDirectory.title')} note={t('charactersDirectory.subtitle')} side={<span className="page-count">{t('charactersDirectory.total', { n: total > 0 ? totalLabel : '…' })}</span>} filter={<>
+        <button type="button" onClick={() => setFiltersOpen(true)} aria-label={t('charactersDirectory.filterAria')}
+          className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border sm:flex-none sm:px-6 text-xs font-bold transition-colors ${
+            activeFilters ? 'border-neon/40 bg-neon/10 text-neon' : 'border-border/40 bg-muted/20 text-muted-foreground'
+          }`}>
+          <SlidersHorizontal size={14} /> {t('charactersDirectory.filter')}
+          {activeFilters > 0 && (
+            <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-neon px-1 text-[10px] font-black text-primary-foreground">
+              {activeFilters}
+            </span>
+          )}
+        </button>
+        {(q || activeFilters > 0) && (
+          <button type="button" onClick={clearAll}
+            className="h-10 rounded-xl border border-border/40 bg-muted/20 px-3 text-[11px] font-bold text-muted-foreground">
+            {t('charactersDirectory.reset')}
+          </button>
+        )}
+      </>}>
         <form onSubmit={(event) => {
           event.preventDefault();
           const next = new URLSearchParams(params);
@@ -362,26 +380,6 @@ export default function CharactersDirectory() {
         </form>
       </PageHead>
 
-      <div className="mb-3 flex items-center gap-2">
-        <button type="button" onClick={() => setFiltersOpen(true)} aria-label={t('charactersDirectory.filterAria')}
-          className={`flex h-10 flex-1 items-center justify-center gap-2 rounded-xl border sm:flex-none sm:px-6 text-xs font-bold transition-colors ${
-            activeFilters ? 'border-neon/40 bg-neon/10 text-neon' : 'border-border/40 bg-muted/20 text-muted-foreground'
-          }`}>
-          <SlidersHorizontal size={14} /> {t('charactersDirectory.filter')}
-          {activeFilters > 0 && (
-            <span className="flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-neon px-1 text-[10px] font-black text-primary-foreground">
-              {activeFilters}
-            </span>
-          )}
-        </button>
-        {(q || activeFilters > 0) && (
-          <button type="button" onClick={clearAll}
-            className="h-10 rounded-xl border border-border/40 bg-muted/20 px-3 text-[11px] font-bold text-muted-foreground">
-            {t('charactersDirectory.reset')}
-          </button>
-        )}
-      </div>
-
       {loading && items.length === 0 ? (
         <SkeletonGrid />
       ) : error ? (
@@ -410,7 +408,7 @@ export default function CharactersDirectory() {
               {gender ? t(hasMore ? 'filter.countSoFar' : 'filter.countAll', { n: visible.length }) : t('charactersDirectory.shownOf', { shown: visible.length, total: total > 0 ? totalLabel : '…' })}
             </p>
           </div>
-          <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
+          <div className="card-grid grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5">
             {visible.map((character, index) => (!shows(index) ? <CardSpace key={`space-${index}`} /> :
               <CharacterCard key={character.alId} character={character} index={index} onOpen={openCharacter} />
             ))}
@@ -437,7 +435,7 @@ export default function CharactersDirectory() {
           <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
             type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             aria-label={t('charactersDirectory.backToTop')}
-            className="fixed start-4 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-neon text-primary-foreground shadow-lg"
+            className="fixed start-4 z-30 lg:hidden flex h-11 w-11 items-center justify-center rounded-full bg-neon text-primary-foreground shadow-lg"
             style={{ bottom: 'calc(var(--bottomnav-offset) + 14px)' }}>
             <ArrowUp size={18} />
           </motion.button>

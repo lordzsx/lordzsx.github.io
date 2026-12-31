@@ -105,12 +105,12 @@ function ChatScreen({ id, wide, me }) {
   useLayoutEffect(() => { if (list.current) list.current.scrollTop = listTop; }, [wide]);
   const icon = 'relative grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-ink/[0.08]';
   return (
-    <div ref={box} dir={L.dir} className={`chat-screen fixed inset-x-0 top-0 flex h-dvh bg-background font-cairo text-foreground ${wide ? 'z-[60]' : 'z-[30]'}`} style={{ paddingTop: 'var(--safe-top)' }}>
+    <div ref={box} dir={L.dir} className={`chat-screen fixed left-0 right-[var(--rail-w)] top-0 flex h-dvh bg-background font-cairo text-foreground ${wide ? 'z-[60]' : 'z-[30]'}`} style={{ paddingTop: 'var(--safe-top)' }}>
       {wide && (
         <aside className="flex w-[370px] shrink-0 flex-col border-e border-ink/[0.09]">
           <div className="flex min-h-[60px] items-center gap-0.5 px-2">
-            <button type="button" onClick={() => navigate('/')} aria-label={L('العودة إلى الموقع', 'Back to the site')} title={L('العودة إلى الموقع', 'Back to the site')} className={icon}><ArrowRight size={21} className="ltr:rotate-180" /></button>
-            <h1 className="flex-1 px-1 text-[20px] font-black">{L('المحادثات', 'Chats')}</h1>
+            <button type="button" onClick={() => navigate('/')} aria-label={L('العودة إلى الموقع', 'Back to the site')} title={L('العودة إلى الموقع', 'Back to the site')} className={`${icon} lg:hidden`}><ArrowRight size={21} className="ltr:rotate-180" /></button>
+            <h1 className="flex-1 px-1 text-[20px] font-black lg:px-3">{L('المحادثات', 'Chats')}</h1>
             <Link to={at('/people')} aria-label={L('الأصدقاء', 'Friends')} title={L('الأصدقاء', 'Friends')} className={icon}><Users size={20} />{badge.asks > 0 && <span className="absolute end-0 top-0"><Dot n={badge.asks} /></span>}</Link>
             <Link to={at('/settings')} aria-label={L('إعدادات المحادثات', 'Chat settings')} title={L('إعدادات المحادثات', 'Chat settings')} className={icon}><Settings size={20} /></Link>
             <Link to={at(`/u/${me.handle}`)} aria-label={L('حسابي', 'My account')} className="ms-1"><Avatar person={me} size={36} /></Link>

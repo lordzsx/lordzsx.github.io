@@ -72,21 +72,16 @@ export default function Favorites() {
   }));
 
   return (
-    <div className="p-4 lg:p-6">
+    <div className="page-x py-4 lg:py-6">
       <PageHead
         title={t('favorites.title')}
         side={items.length > 0 ? <span className="page-count">{t('favorites.count', { n: items.length })}</span> : null}
-      />
+        filter={items.length > 0 ? <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} /> : null}
+      >
+        {items.length > 0 ? <StatusTabs tabs={tabsWithCount} active={typeFilter} onChange={changeTab} /> : null}
+      </PageHead>
 
-      {items.length > 0 && (
-        <div className="mb-3">
-          <StatusTabs tabs={tabsWithCount} active={typeFilter} onChange={changeTab} />
-          <div className="mt-3 flex flex-wrap items-center gap-2">
-            <FilterTrigger value={filter} onOpen={() => setFilterOpen(true)} />
-          </div>
-          {!!pending && narrows(filter) && <p className="mt-2 text-[11.5px] text-muted-foreground" role="status">{t('filter.factsLoading', { n: pending })}</p>}
-        </div>
-      )}
+      {!!pending && narrows(filter) && <p className="mb-3 text-[11.5px] text-muted-foreground" role="status">{t('filter.factsLoading', { n: pending })}</p>}
 
       {filtered.length === 0 ? (
         narrows(filter)

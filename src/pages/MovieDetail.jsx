@@ -320,17 +320,17 @@ export default function MovieDetail() {
   const maxScoreAmount = Math.max(1, ...scoreDistribution.map((row) => row.amount));
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-10" dir={dir}>
+    <div className="relative min-h-dvh pb-28 lg:pb-10" dir={dir}>
       <TopShade />
       <button type="button" onClick={() => shareWorkWith({ type: 'movie', id, title: getDisplayTitle(titleItem), cover: image }, handleShare)} aria-label={t('movieDetail.share')}
-        className="fixed left-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+        className="work-share fixed left-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
       </button>
       <button type="button" onClick={() => {
         const idx = Number(window.history.state?.idx) || 0;
         navigate(idx > 0 ? -1 : '/movies', idx > 0 ? undefined : { replace: true });
       }} aria-label={t('movieDetail.back')}
-        className="fixed right-4 z-[75] p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+        className="fixed right-4 z-[75] p-2 lg:hidden" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
       </button>
 
@@ -342,7 +342,7 @@ export default function MovieDetail() {
             <div className="absolute inset-0 bg-gradient-to-b from-primary/[0.07] to-transparent" />
           </>
         )}
-        <div className="relative z-10 mx-auto max-w-3xl lg:max-w-6xl px-4 pb-6 pt-16 work-hero">
+        <div className="relative z-10 mx-auto max-w-3xl lg:max-w-[1500px] px-4 pb-6 pt-16 work-hero">
           <span className="work-hero-label mb-4 inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[10px] font-black text-primary">
             <Clapperboard size={11} /> {t('movieDetail.pageLabel')}
           </span>
@@ -402,7 +402,7 @@ export default function MovieDetail() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl lg:max-w-6xl space-y-5 px-4 lg:px-8" dir={dir}>
+      <main className="work-overview mx-auto max-w-3xl lg:max-w-[1500px] space-y-5 px-4 lg:px-8" dir={dir}>
         <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Info size={13} /> {t('movieDetail.story')}</p>
           {synopsisWaitingAr ? (
@@ -438,7 +438,7 @@ export default function MovieDetail() {
           <section className="rounded-2xl border border-white/5 bg-[#161616] p-4">
             <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary"><Clapperboard size={13} /> {t('animeDetail.trailer.title')}</p>
             <button type="button" onClick={() => setTrailerOpen(true)}
-              className="group relative w-full overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
+              className="group relative w-full max-w-[620px] overflow-hidden rounded-xl border border-white/10 bg-black text-start active:scale-[0.99]">
               <img src={`https://i.ytimg.com/vi/${bundle.trailer.id}/hqdefault.jpg`} alt="" loading="lazy"
                 className="aspect-video w-full object-cover opacity-80 transition-opacity group-hover:opacity-100" />
               <span className="absolute inset-0 flex items-center justify-center">
@@ -473,7 +473,7 @@ export default function MovieDetail() {
           </section>
         )}
 
-        <section id="movie-data" className="rounded-2xl border border-white/5 bg-[#161616] p-4">
+        <section id="movie-data" className="work-facts rounded-2xl border border-white/5 bg-[#161616] p-4">
           <p className="mb-3 flex items-center gap-1.5 text-xs font-bold text-primary">
             <Info size={13} /> {t('movieDetail.facts.title')}
           </p>

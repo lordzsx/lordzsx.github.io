@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.13.0',
+    date: '2026-12-31',
+    summary: { ar: 'تصميم جديد كامل للكمبيوتر واللابتوب', en: 'A new design for computers and laptops' },
+    features: {
+      ar: ['قائمة ثابتة على يمين الشاشة فيها كل الصفحات وآخر ما توقفت عنده، ويمكن تصغيرها', 'في صفحة العمل تظهر قائمة الحلقات بجانب المشغل، والمعلومات بجانب الملخص', 'حلقات اليوم بجانب «تابع المشاهدة» في الرئيسية على الشاشات العريضة', 'التنقل بين الأعمال بأسهم لوحة المفاتيح'],
+      en: ['A fixed menu on the right with every page and what you left unfinished, and it can be made smaller', 'On a work page the episode list sits beside the player, and the facts beside the story', 'Today\'s episodes sit beside "Continue watching" on Home on wide screens', 'Move between works with the arrow keys'],
+    },
+    improvements: {
+      ar: ['الصفحات تملأ عرض الشاشة، وعدد البطاقات يتغير مع مقاسها', 'البحث والفلترة والأقسام في سطر واحد بدل عدة أسطر', 'أسهم أكبر لتحريك صفوف الأعمال، وشريط تمرير أوضح'],
+      en: ['Pages fill the width of the screen, and the number of cards follows its size', 'Search, filter and sections share one line instead of several', 'Larger arrows for rows of works, and a clearer scroll bar'],
+    },
+    fixes: { ar: ['عجلة الفأرة كانت تحرك صف الأعمال بدل الصفحة عند المرور فوقه'], en: ['The mouse wheel moved a row of works instead of the page when it was over one'] },
+  },
+  {
     version: '3.12.1',
     date: '2026-12-31',
     summary: { ar: 'أعمال «قريباً» تنتقل إلى «لاحقاً» فور صدورها', en: 'Coming soon works move to your plan list once they are out' },

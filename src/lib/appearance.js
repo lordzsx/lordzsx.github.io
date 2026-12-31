@@ -202,7 +202,7 @@ export function useAppearance() {
 
 /** Responsive grid columns for poster grids, following the card-size setting. */
 export function gridColsClass(size) {
-  if (size === 'small') return 'grid-cols-4 sm:grid-cols-5 md:grid-cols-6 lg:grid-cols-7 xl:grid-cols-9';
-  if (size === 'large') return 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6';
-  return 'grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7';
+  if (size === 'small') return 'card-grid is-small grid-cols-4 sm:grid-cols-5 md:grid-cols-6';
+  if (size === 'large') return 'card-grid is-large grid-cols-2 sm:grid-cols-3 md:grid-cols-4';
+  return 'card-grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5';
 }

@@ -293,9 +293,9 @@ export default function Seasons() {
 
   return (
     <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
-      <div className="sticky top-header-safe z-30 sticky-bar">
+      <div className="sticky top-header-safe z-30 sticky-bar lg:flex lg:flex-wrap lg:items-center lg:px-3">
         {/* Navigator: previous season ← [label] → next season */}
-        <div className="flex items-center gap-2 px-3 pt-2.5 pb-2">
+        <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 lg:w-[360px] lg:py-3">
           <button
             onClick={() => step(1)}
             aria-label={t('seasons.nextSeason')}
@@ -333,7 +333,7 @@ export default function Seasons() {
               animate={{ height: 'auto', opacity: 1 }}
               exit={{ height: 0, opacity: 0 }}
               transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
-              className="overflow-hidden border-t border-white/[0.07] bg-[#08090b]/98"
+              className="overflow-hidden border-t border-white/[0.07] bg-[#08090b]/98 lg:order-last lg:-mx-3 lg:w-[calc(100%+1.5rem)]"
             >
               <div className="mx-auto w-full max-w-5xl px-3 pb-3 pt-3">
                 <div className="mb-3 flex items-center justify-between gap-2">
@@ -412,8 +412,8 @@ export default function Seasons() {
         </AnimatePresence>
 
         {/* Search + refresh */}
-        <div className="border-t border-border/20 px-3 py-2.5 flex items-center gap-2">
-          <div className="flex-1 flex items-center gap-2 rounded-xl bg-muted/15 px-3 py-2">
+        <div className="border-t border-border/20 px-3 py-2.5 flex items-center gap-2 lg:min-w-0 lg:flex-1 lg:border-0">
+          <div className="flex-1 flex items-center gap-2 rounded-xl bg-muted/15 px-3 py-2 lg:me-auto lg:h-11 lg:max-w-[460px]">
             <Search size={14} className="text-muted-foreground" />
             <input
               value={searchQuery}
@@ -465,7 +465,7 @@ export default function Seasons() {
         )}
 
         {loading && items.length === 0 ? (
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+          <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
             {Array.from({ length: 12 }).map((_, i) => (
               <VolumeSkeleton key={i} />
             ))}
@@ -512,7 +512,7 @@ export default function Seasons() {
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
+            <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
               {displayed.map((item, i) => (!shows(i) ? <CardSpace key={`space-${i}`} /> :
                 <SeasonCard
                   key={`${item.mal_id}-${i}`}

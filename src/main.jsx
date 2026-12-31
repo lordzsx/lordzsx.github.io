@@ -6,6 +6,7 @@ import '@/styles/cards.css'
 import '@/styles/news.css'
 import '@/styles/motion.css'
 import '@/styles/type.css'
+import '@/styles/desk.css'
 
 import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'

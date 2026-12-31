@@ -17,7 +17,7 @@ import { useLang } from '@/lib/i18n';
 
 const KINDS = ['movie'];
 const STATUSES = statusOptions('anime', { all: false });
-const GRID = 'grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8';
+const GRID = 'card-grid grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5';
 
 /** The anime film catalogue: the same engine and filter as Explore, films only. */
 export default function Movies() {
@@ -73,7 +73,8 @@ export default function Movies() {
 
   return (
     <div className="page-x py-4 lg:py-6">
-      <PageHead title={t('movies.title')} note={t('movies.subtitle')}>
+      <PageHead title={t('movies.title')} note={t('movies.subtitle')}
+        filter={<FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40 lg:min-w-28" />}>
         <form onSubmit={(event) => { event.preventDefault(); search(typed); }} className="flex gap-2">
           <div className="flex h-11 flex-1 items-center gap-2 rounded-2xl border border-border/50 bg-background/70 px-3.5 transition-colors focus-within:border-neon/50">
             <Search size={16} className="flex-shrink-0 text-muted-foreground/60" />
@@ -97,10 +98,6 @@ export default function Movies() {
         </form>
       </PageHead>
 
-      <div className="mb-3 flex flex-wrap items-center gap-2">
-        <FilterTrigger value={value} onOpen={() => setShowFilters(true)} defaultSort={defaultSort} className="w-full sm:w-auto sm:min-w-40" />
-      </div>
-
       <CatalogList
         id="movies" list={list} items={items} gridClass={GRID} Icon={Clapperboard}
         heading={q ? t('movies.resultsFor', { q }) : narrows(filter) ? t('filter.matching') : t('movies.allMovies')}
@@ -114,7 +111,7 @@ export default function Movies() {
           <motion.button initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.8 }}
             type="button" onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             aria-label={t('movies.backToTop')}
-            className="fixed start-4 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-neon text-primary-foreground shadow-lg"
+            className="fixed start-4 z-30 lg:hidden flex h-11 w-11 items-center justify-center rounded-full bg-neon text-primary-foreground shadow-lg"
             style={{ bottom: 'calc(var(--bottomnav-offset) + 14px)' }}>
             <ArrowUp size={18} />
           </motion.button>

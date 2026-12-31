@@ -29,7 +29,7 @@ export default function AccountHub() {
   return (
     <div dir={dir}>
       <div className="sticky top-header-safe z-30 sticky-bar">
-        <div className="page-x grid grid-cols-3 gap-1.5 py-2.5">
+        <div className="page-x grid grid-cols-3 gap-1.5 py-2.5 lg:flex lg:[&>button]:px-6">
           {TABS.map(({ path, label, Icon }) => {
             const on = active.path === path;
             return (

@@ -585,17 +585,17 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }
 
   return (
-    <div className="min-h-dvh pb-28 lg:pb-10">
+    <div className="relative min-h-dvh pb-28 lg:pb-10">
       <TopShade />
       <button
         onClick={() => shareWorkWith({ type, id, source, title: workTitle(bundle), cover: bundle.coverImage?.extraLarge || bundle.coverImage?.large }, handleShare)}
         aria-label={t('animeDetail.aria.share')}
-        className="fixed left-4 z-50 p-2"
+        className="work-share fixed left-4 z-50 p-2"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <Share2 size={22} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.4} />
       </button>
-      <button onClick={() => navigate(-1)} className="fixed right-4 z-50 p-2" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
+      <button onClick={() => navigate(-1)} className="fixed right-4 z-50 p-2 lg:hidden" style={{ top: 'calc(var(--safe-top) + 12px)' }}>
         <ArrowRight size={26} className="text-white drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]" strokeWidth={2.5} />
       </button>
 
@@ -609,7 +609,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         )}
         {!cover && <div className="absolute inset-0 bg-background" />}
 
-        <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
+        <div className="relative z-10 max-w-3xl lg:max-w-[1500px] mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
           <div className="work-hero-top flex gap-4 items-start mb-4">
             <div className="work-hero-cover w-[132px] flex-shrink-0">
             <motion.button
@@ -689,7 +689,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         </div>
       </div>
 
-      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-6xl mx-auto" dir={dir}>
+      <div className="px-4 lg:px-8 max-w-3xl lg:max-w-[1500px] mx-auto" dir={dir}>
         <div className="relative flex bg-[#161616] border border-white/5 rounded-2xl p-1 mb-5 gap-1 overflow-x-auto">
           {TABS.map((tab) => {
             const Icon = tab.icon;
@@ -711,7 +711,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         </div>
 
         {activeTab === 'overview' && (
-          <div className="space-y-5">
+          <div className="work-overview space-y-5">
             <div className="rounded-2xl bg-[#161616] border border-white/5 p-4">
               <p className="flex items-center gap-1.5 text-xs font-bold text-primary mb-3">
                 <Info size={13} /> {t('animeDetail.synopsis.title')}
@@ -740,7 +740,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
               )}
             </div>
 
-            <div>
+            <div className="work-facts">
               <p className="text-xs font-bold text-primary mb-3">{t('animeDetail.info.title')}</p>
               <div className="grid grid-cols-2 gap-2">
                 {infoRows.map((row, i) => {

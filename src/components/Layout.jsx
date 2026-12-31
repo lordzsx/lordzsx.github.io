@@ -4,7 +4,9 @@ import ZordHeader from './ZordHeader';
 import ContentNav from './ContentNav';
 import PageErrorBoundary from './PageErrorBoundary';
 import BackButton from './BackButton';
+import DeskRail from './desk/DeskRail';
 import { getLayout } from '@/lib/pageLayouts';
+import { useDesktop, useRail } from '@/lib/deskRail';
 import RouteFallback from './RouteFallback';
 import FloatingMiniScreen from './FloatingMiniScreen';
 import { pageTurnsOn } from './PageTurnRouter';
@@ -21,6 +23,8 @@ export default function Layout() {
   const { pathname } = location;
   const navigationType = useNavigationType();
   const layout = getLayout(pathname);
+  const desktop = useDesktop();
+  const rail = useRail();
   // Bottom-nav taps carry a nonce so the outlet remounts even when the target
   // is the page already on screen. The nav itself lives outside this keyed
   // wrapper, so it stays mounted as a fixed layer above the page.
@@ -35,13 +39,18 @@ export default function Layout() {
 
   // Fullscreen pages own the entire screen (no global chrome, no safe-area
   // padding from Layout — the page handles its own back button + insets).
+  // On a computer the menu and the top bar stay, so nobody has to go back first.
+  const hasRail = desktop && (!layout.isFullscreen || !!layout.desk);
+  const hasHeader = layout.showGlobalHeader || (desktop && (layout.desk === 'over' || layout.desk === 'bar'));
   const mainClass = layout.isFullscreen
-    ? 'min-h-dvh'
+    ? `min-h-dvh ${layout.desk === 'bar' ? 'lg:pt-[var(--header-offset)]' : ''}`
     : 'min-h-dvh pt-header-safe pb-nav-safe';
 
   return (
-    <div className="min-h-dvh bg-background font-cairo">
-      {layout.showGlobalHeader && <ZordHeader />}
+    <div className="zord-app min-h-dvh bg-background font-cairo" data-rail={hasRail ? rail : 'none'}>
+      <span className="window-drag" aria-hidden="true" />
+      {hasRail && <DeskRail />}
+      {hasHeader && <ZordHeader over={layout.desk === 'over'} />}
       {layout.showBottomNavigation && <ContentNav />}
       <FloatingMiniScreen />
       <Suspense fallback={null}><AchievementToasts /></Suspense>

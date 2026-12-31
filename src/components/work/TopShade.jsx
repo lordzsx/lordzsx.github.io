@@ -13,7 +13,7 @@ export default function TopShade() {
   return (
     <div
       aria-hidden="true"
-      className={`pointer-events-none fixed inset-x-0 top-0 z-40 transition-opacity duration-200 ${on ? 'opacity-100' : 'opacity-0'}`}
+      className={`pointer-events-none fixed lg:hidden inset-x-0 top-0 z-40 transition-opacity duration-200 ${on ? 'opacity-100' : 'opacity-0'}`}
       style={{
         height: 'calc(var(--safe-top) + 84px)',
         background: 'linear-gradient(hsl(var(--background)) 62%, transparent)',

@@ -6,54 +6,33 @@ import { useLang } from '@/lib/i18n';
 export const ROW_ITEM = 'w-[116px] sm:w-[132px] lg:w-[146px] xl:w-[158px] 2xl:w-[172px] shrink-0';
 
 /**
- * Horizontal row of posters. Mouse users cannot drag a scroll container, so
- * on desktop two arrows step through it; touch scrolls as usual.
+ * Horizontal row of posters. On computers two arrows step through it, and it
+ * can be dragged; the wheel always moves the page (Shift + wheel moves the row,
+ * as browsers do by themselves). Touch scrolls as usual.
  */
 export default function HScrollRow({ children, className = '' }) {
   const ref = useRef(null);
   const zoneRef = useRef(null);
   const { t } = useLang();
 
-  // A mouse wheel is vertical, but these rows are horizontal. The listener is
-  // on the whole row zone (not just the 1px scroll box), so the pointer only
-  // has to be near the row. Scrolling is eased with rAF instead of jumping by
-  // raw wheel deltas, and lets the page scroll again at either edge.
+  // Which end the row stands at, so an arrow that leads nowhere is not shown.
   useEffect(() => {
     const el = ref.current;
     const zone = zoneRef.current;
     if (!el || !zone) return undefined;
-    let target = null;
-    let raf = 0;
-    const max = () => Math.max(0, el.scrollWidth - el.clientWidth);
-    const tick = () => {
-      if (target == null) return;
-      const current = el.scrollLeft;
-      const diff = target - current;
-      if (Math.abs(diff) < 0.5) { el.scrollLeft = target; target = null; return; }
-      el.scrollLeft = current + diff * 0.22;
-      raf = requestAnimationFrame(tick);
+    const read = () => {
+      const room = el.scrollWidth - el.clientWidth;
+      const at = Math.abs(el.scrollLeft);
+      const rtl = getComputedStyle(el).direction === 'rtl';
+      const start = at > 4;
+      const end = at < room - 4;
+      zone.toggleAttribute('data-more-left', rtl ? end : start);
+      zone.toggleAttribute('data-more-right', rtl ? start : end);
     };
-    const onWheel = (event) => {
-      if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
-      const limit = max();
-      if (limit <= 2) return;
-      const pos = Math.abs(el.scrollLeft);
-      const atStart = pos <= 2;
-      const atEnd = pos >= limit - 2;
-      const next = event.deltaY > 0;
-      if ((next && atEnd) || (!next && atStart)) return;
-      event.preventDefault();
-      const sign = getComputedStyle(el).direction === 'rtl' ? -1 : 1;
-      const base = target == null ? el.scrollLeft : target;
-      target = Math.max(0, Math.min(limit, base + event.deltaY * 1.55 * sign));
-      cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(tick);
-    };
-    zone.addEventListener('wheel', onWheel, { passive: false });
-    return () => {
-      zone.removeEventListener('wheel', onWheel);
-      cancelAnimationFrame(raf);
-    };
+    read();
+    el.addEventListener('scroll', read, { passive: true });
+    zone.addEventListener('pointerenter', read);
+    return () => { el.removeEventListener('scroll', read); zone.removeEventListener('pointerenter', read); };
   }, []);
 
   // Mouse users cannot drag a scroll container. Dragging the row works too,
@@ -115,17 +94,17 @@ export default function HScrollRow({ children, className = '' }) {
         type="button"
         aria-label={t("list.next")}
         onClick={() => scroll(-1)}
-        className="zord-mouse-only absolute left-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white/80 opacity-0 pointer-events-none transition-opacity hover:text-white group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:flex"
+        className="row-arrow is-left zord-mouse-only"
       >
-        <ChevronLeft size={16} />
+        <ChevronLeft size={24} />
       </button>
       <button
         type="button"
         aria-label={t("list.previous")}
         onClick={() => scroll(1)}
-        className="zord-mouse-only absolute right-0 top-1/2 z-10 hidden h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/80 text-white/80 opacity-0 pointer-events-none transition-opacity hover:text-white group-hover/row:pointer-events-auto group-hover/row:opacity-100 focus-visible:pointer-events-auto focus-visible:opacity-100 lg:flex"
+        className="row-arrow is-right zord-mouse-only"
       >
-        <ChevronRight size={16} />
+        <ChevronRight size={24} />
       </button>
     </div>
   );

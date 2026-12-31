@@ -2,7 +2,7 @@ import { motion } from 'framer-motion';
 
 export default function StatusTabs({ tabs, active, onChange }) {
   return (
-    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide">
+    <div className="flex gap-2 overflow-x-auto pb-2 mb-4 scrollbar-hide lg:mb-0 lg:pb-0">
       {tabs.map((tab) => (
         <button
           key={tab.value}

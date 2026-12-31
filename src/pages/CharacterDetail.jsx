@@ -77,7 +77,7 @@ export default function CharacterDetail() {
 
   if (loading) return (
     <div className="min-h-dvh" role="status" aria-busy="true" dir={dir}>
-      <div className="mx-auto flex max-w-xl items-end gap-4 px-4 pb-6 pt-16">
+      <div className="mx-auto flex max-w-xl items-end gap-4 px-4 pb-6 pt-16 lg:max-w-[1100px] lg:pt-[calc(var(--header-offset)+36px)]">
         <div className="min-w-0 flex-1 space-y-2.5">
           <span className="block h-7 w-4/5 rounded-lg shimmer" />
           <span className="block h-4 w-2/5 rounded shimmer" />
@@ -85,7 +85,7 @@ export default function CharacterDetail() {
         </div>
         <span className="block h-44 w-32 shrink-0 rounded-2xl shimmer" />
       </div>
-      <div className="mx-auto max-w-xl space-y-3 px-4">
+      <div className="mx-auto max-w-xl space-y-3 px-4 lg:max-w-[1100px]">
         <span className="block h-20 rounded-2xl shimmer" />
         <span className="block h-44 rounded-2xl shimmer" />
       </div>
@@ -124,7 +124,7 @@ export default function CharacterDetail() {
           navigate(idx > 0 ? -1 : '/', idx > 0 ? undefined : { replace: true });
         }}
         aria-label={t('characterDetail.back')}
-        className="fixed right-4 z-[75] w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/50"
+        className="lg:hidden fixed right-4 z-[75] w-11 h-11 rounded-full bg-primary flex items-center justify-center shadow-lg shadow-primary/50"
         style={{ top: 'calc(var(--safe-top) + 12px)' }}
       >
         <ArrowRight size={20} className="text-primary-foreground" />
@@ -138,10 +138,10 @@ export default function CharacterDetail() {
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/70 to-background" />
           </>
         )}
-        <div className="relative z-10 flex items-end gap-4 px-4 pt-16 pb-6 max-w-xl mx-auto">
+        <div className="relative z-10 flex items-end gap-4 px-4 pt-16 pb-6 max-w-xl mx-auto lg:max-w-[1100px] lg:gap-10 lg:pt-[calc(var(--header-offset)+36px)]">
           {/* Text */}
           <div className="flex-1 min-w-0">
-            <h1 className="text-2xl font-black text-white leading-tight mb-0.5">{nameEn}</h1>
+            <h1 className="text-2xl font-black text-white leading-tight mb-0.5 lg:text-[40px]">{nameEn}</h1>
             {nameJa && <p className="text-sm text-white/50 mb-2">{nameJa}</p>}
             {role && (
               <span className="inline-block text-xs font-bold px-3 py-1 rounded-full bg-primary/30 text-primary border border-primary/30">
@@ -152,7 +152,7 @@ export default function CharacterDetail() {
           {/* Poster */}
           {image && (
             <button onClick={() => setViewer(true)} aria-label={t('characterDetail.viewPhotos')}
-              className="relative w-24 h-36 flex-shrink-0 rounded-2xl overflow-hidden border-2 border-primary shadow-2xl shadow-primary/50 active:scale-95 transition-transform">
+              className="relative w-24 h-36 flex-shrink-0 lg:h-72 lg:w-48 rounded-2xl overflow-hidden border-2 border-primary shadow-2xl shadow-primary/50 active:scale-95 transition-transform">
               <img decoding="async" src={image} alt={nameEn} className="w-full h-full object-cover" />
               {pics.length > 1 && <span className="absolute bottom-1 left-1 px-1.5 rounded-md bg-black/70 text-white text-[9px] font-black">{t('characterDetail.photosCount', { n: pics.length })}</span>}
             </button>
@@ -160,7 +160,7 @@ export default function CharacterDetail() {
         </div>
       </div>
 
-      <div className="px-4 max-w-xl mx-auto space-y-4 mt-2">
+      <div className="mx-auto mt-2 max-w-xl space-y-4 px-4 lg:max-w-[1100px] lg:columns-2 lg:gap-5 lg:space-y-0 lg:[&>*]:mb-5 lg:[&>*]:break-inside-avoid">
 
         {/* Favorites count */}
         {char.favorites > 0 && (

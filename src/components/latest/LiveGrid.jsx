@@ -442,7 +442,7 @@ export default function LiveGrid({
       {groups.map((group) => (
         <section key={group.key} className={group.kind ? 'pb-6' : ''}>
           {group.kind && <DayHead group={group} side={group === groups[0] ? controls : null} />}
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-x-3 gap-y-4">
+          <div className="card-grid grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-x-3 gap-y-4">
             {group.items.map((item) => { const at = index++; return shows(at) ? renderCard(item, at) : <CardSpace key={`space-${at}`} />; })}
           </div>
         </section>
