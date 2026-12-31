@@ -12,7 +12,9 @@ test('every public page exists in the app and has its own text', () => {
   for (const p of SEO_PAGES) {
     if (p.path !== '/') assert.ok(pageKeyFor(p.path), p.path);
     assert.ok(p.title.startsWith('My Zord'), p.title);
-    assert.ok(/[\u0600-\u06ff]/.test(p.description) && /[a-z]{4}/.test(p.description), p.path);
+    // One language: mixed Arabic and English looks broken in search results.
+    assert.ok(/[\u0600-\u06ff]/.test(p.description) && !/[a-z]/i.test(p.description), p.path);
+    assert.ok(!/[a-z]/i.test(p.title.replace('My Zord', '').replace('Chrono Drop', '')), p.title);
   }
   for (const key of ['title', 'description']) assert.equal(new Set(SEO_PAGES.map((p) => p[key])).size, SEO_PAGES.length);
 });
@@ -26,7 +28,8 @@ test('published pages carry matching tags; site data stays on the home page', ()
     assert.equal(html.includes('application/ld+json'), p.path === '/');
   }
   const data = JSON.parse(pick(files['index.html'], /<script type="application\/ld\+json">([\s\S]*?)<\/script>/));
-  const site = data['@graph'][0];
+  const site = data;
+  assert.equal(files['index.html'].match(/"@type": "WebSite"/g).length, 1);
   assert.equal(site['@type'], 'WebSite');
   assert.equal(site.name, 'My Zord');
   assert.equal(site.url, 'https://lordzsx.github.io/');

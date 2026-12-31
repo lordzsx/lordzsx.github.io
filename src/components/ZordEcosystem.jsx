@@ -2,7 +2,7 @@ import { useLang } from '@/lib/i18n';
 import { BRAND } from '@/lib/brand';
 
 // The Zord sites, shown at the foot of the home and about pages. Keep it in
-// step with the JSON-LD block and the plain-text page in index.source.html.
+// step with the plain-text page in index.source.html.
 const SITES = [
   {
     name: 'My Zord',

@@ -10,6 +10,7 @@ import path from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { articleKey } from '../src/lib/whatsappFormat.js'
 import { hasBlockedText, isRestrictedWork, isTextBook } from '../src/lib/contentFilter.js'
+import { BRAND } from '../src/lib/brand.js'
 import { SEO_PAGES, SITE_URL } from '../src/lib/seo.js'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
@@ -57,7 +58,7 @@ function page({ address, title, description, image, type, data, body }) {
 <main>
 ${body}
 </main>
-<footer><nav>${SEO_PAGES.filter((p) => ['/', '/news', '/discover', '/schedule', '/about'].includes(p.path)).map((p) => `<a href="${p.path}">${p.name.ar}</a>`).join('')}</nav>My Zord (ماي زورد): متابعة الأنمي والمانجا وأخبارهما بالعربية.</footer>
+<footer><nav>${SEO_PAGES.filter((p) => ['/', '/news', '/discover', '/schedule', '/about'].includes(p.path)).map((p) => `<a href="${p.path}">${p.name.ar}</a>`).join('')}</nav>My Zord: ${BRAND.ar.tagline}</footer>
 </div>
 </body>
 </html>
