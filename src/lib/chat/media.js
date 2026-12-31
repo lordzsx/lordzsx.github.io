@@ -101,6 +101,22 @@ async function put(path, blob, type) {
   return path;
 }
 
+/** Send a message again to another chat. Its file is copied, because each chat keeps its own. */
+export async function forward(m, chat, me) {
+  let media = m.media;
+  if (['image', 'video', 'audio', 'file'].includes(m.kind)) {
+    const copy = async (path) => {
+      const r = await fetch(await api.fileUrl(path));
+      if (!r.ok) throw new Error('not_found');
+      const to = `chat/${chat}/${me}/${newId()}.${path.split('.').pop()}`;
+      const blob = await r.blob();
+      return put(to, blob, m.kind === 'file' ? 'application/octet-stream' : blob.type);
+    };
+    media = { ...m.media, path: await copy(m.media.path), ...(m.media.poster ? { poster: await copy(m.media.poster) } : {}) };
+  }
+  return api.send({ id: newId(), chat_id: chat, kind: m.kind, body: m.body, media });
+}
+
 /** Hold-free voice notes: start, watch the level, then finish or cancel. */
 export async function recordVoice(onLevel) {
   let stream;

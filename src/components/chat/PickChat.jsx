@@ -5,7 +5,7 @@ import { loadChats, useChats } from './Chats';
 import { Avatar, Busy, Empty, Sheet, plain, solid, useText, useTry } from './ui';
 
 /** My open chats, one button each. `only` narrows them. */
-export default function PickChat({ open, onClose, title, act, done = '', only = () => true, onPick, children = null, layer = undefined }) {
+export default function PickChat({ open, onClose, title, act, done = '', only = (_chat) => true, onPick, children = null, layer = undefined }) {
   const L = useText();
   const navigate = useNavigate();
   const [run, busy] = useTry();

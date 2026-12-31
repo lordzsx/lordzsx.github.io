@@ -45,7 +45,7 @@ export default function People() {
     <div className="mx-auto max-w-[620px]">
       <div className="relative">
         <Search size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-ink/50" />
-        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" placeholder={L('ابحث بالاسم أو المعرّف', 'Search by name or handle')} aria-label={L('ابحث عن أشخاص', 'Search for people')} className={`${field} h-12 ps-11 pe-11`} />
+        <input ref={input} value={q} onChange={(e) => setQ(e.target.value)} type="text" inputMode="search" enterKeyHint="search" placeholder={L('ابحث بالاسم أو المعرّف', 'Search by name or handle')} aria-label={L('ابحث عن أشخاص', 'Search for people')} className={`${field} h-12 ps-11 pe-11`} />
         {q && <button type="button" onClick={() => { setQ(''); input.current?.focus(); }} aria-label={L('مسح', 'Clear')} className="absolute inset-y-0 end-0 grid w-11 place-items-center text-ink/60"><X size={17} /></button>}
       </div>
       <div className="mt-4">

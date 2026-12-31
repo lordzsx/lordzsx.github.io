@@ -1,24 +1,23 @@
 // Shared pieces of the chat pages.
 import { at } from '@/lib/chat/base';
 import { useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
-import { Loader2, Users, X } from 'lucide-react';
+import { Loader2, Users } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { toast } from '@/components/ui/use-toast';
 import Sheet from '@/components/ui/BottomSheet';
-import { useBackClose } from '@/hooks/useBackClose';
 import * as api from '@/lib/chat/api';
+import { hueOf } from '@/lib/chat/extras';
 import { errorText } from '@/lib/chat/format';
 
 export { Sheet };
 
 /** Inline bilingual text: L('عربي', 'English'). L.lang and L.dir come along. */
+const texts = {}; // the same function for the same language, so rows that take it need not draw again
 export function useText() {
   const { lang, dir } = useLang();
-  const L = (ar, en) => (lang === 'en' ? en : ar);
-  L.lang = lang; L.dir = dir;
-  return L;
+  if (!texts[lang]) { const L = (ar, en) => (lang === 'en' ? en : ar); L.lang = lang; L.dir = dir; texts[lang] = L; }
+  return texts[lang];
 }
 export const say = (title) => toast({ title });
 /**
@@ -63,10 +62,10 @@ export function Avatar({ person, size = 48, online = false }) {
   const letter = String(person?.display_name || '?').trim().charAt(0).toUpperCase();
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
-      <span className="grid h-full w-full place-items-center overflow-hidden rounded-full bg-avatar font-black text-avatar-ink" style={{ fontSize: size * 0.4 }}>
+      <span className="grid h-full w-full place-items-center overflow-hidden rounded-full font-black text-white" style={{ fontSize: size * 0.4, background: `linear-gradient(145deg, hsl(${hueOf(person)} 62% 44%), hsl(${hueOf(person)} 66% 25%))` }}>
         {person?.avatar_url && !broken ? <img src={person.avatar_url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : person?.members ? <Users size={size * 0.44} strokeWidth={2} /> : letter}
       </span>
-      {online && <span className="absolute bottom-0 end-0 rounded-full bg-primary ring-[3px] ring-background" style={{ width: Math.max(10, size * 0.24), height: Math.max(10, size * 0.24) }} />}
+      {online && <span className="absolute bottom-0 end-0 rounded-full bg-[#2fbf71] ring-[3px] ring-background" style={{ width: Math.max(10, size * 0.24), height: Math.max(10, size * 0.24) }} />}
     </span>
   );
 }
@@ -101,6 +100,33 @@ export function ActionSheet({ open, onClose, title, actions, head = null }) {
       </ul>
     </Sheet>
   );
+}
+
+/** The finger that held is still down: letting go must not press what appeared under it. */
+function eatRelease() {
+  const off = () => { window.removeEventListener('click', eat, true); window.removeEventListener('pointerdown', off, true); };
+  const eat = (e) => { if (!e.detail) return; e.preventDefault(); e.stopPropagation(); off(); };
+  window.addEventListener('click', eat, true);
+  window.addEventListener('pointerdown', off, true);
+}
+/**
+ * Hold a finger, or press the other mouse button, for more. The press that
+ * opened it does not also count as a click.
+ */
+export function useHold(onHold) {
+  const t = useRef(null); const from = useRef(null); const held = useRef(false);
+  const latest = useRef(onHold); latest.current = onHold;
+  const stop = () => { clearTimeout(t.current); from.current = null; };
+  useEffect(() => stop, []);
+  if (!onHold) return {};
+  const go = (el) => { stop(); held.current = true; eatRelease(); navigator.vibrate?.(14); latest.current(el); };
+  return {
+    onPointerDown: (e) => { held.current = false; if (e.pointerType === 'mouse') return; const el = e.currentTarget; from.current = { x: e.clientX, y: e.clientY }; clearTimeout(t.current); t.current = setTimeout(() => go(el), 380); },
+    onPointerMove: (e) => { const f = from.current; if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 9) stop(); },
+    onPointerUp: stop, onPointerCancel: stop, onPointerLeave: stop,
+    onContextMenu: (e) => { if (e.target.closest?.('a')) return; e.preventDefault(); if (!held.current) go(e.currentTarget); },
+    onClickCapture: (e) => { if (held.current) { held.current = false; e.preventDefault(); e.stopPropagation(); } },
+  };
 }
 
 /** The private link of a stored file. */
@@ -141,23 +167,6 @@ export function Clip({ item, className = '' }) {
     </button>
   );
 }
-export function Viewer({ url, onClose }) {
-  const L = useText();
-  useBackClose(!!url, onClose);
-  useEffect(() => {
-    if (!url) return undefined;
-    const onKey = (e) => { if (e.key === 'Escape') { e.stopPropagation(); onClose(); } };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, [url, onClose]);
-  if (!url) return null;
-  return createPortal(
-    <div data-zord-overlay role="dialog" aria-modal="true" aria-label={L('صورة', 'Photo')} className="fixed inset-0 z-[84] grid place-items-center bg-black/95" onClick={onClose}>
-      <img src={url} alt="" className="max-h-dvh max-w-full object-contain" />
-      <button type="button" aria-label={L('إغلاق', 'Close')} className="absolute end-2 grid h-12 w-12 place-items-center rounded-full bg-black/60 text-white" style={{ top: 'calc(var(--safe-top) + 8px)' }}><X size={22} /></button>
-    </div>, document.body);
-}
-
 const REASONS = [
   ['spam', 'إزعاج أو إعلان', 'Spam or advertising'],
   ['abuse', 'إساءة أو تهديد', 'Abuse or threats'],

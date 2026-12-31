@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { at, isChatId, oldAddress } from './chat/base.js';
 import { mergeMessages } from './chat/format.js';
+import { firstUnread, layoutDays, plainText, richParts, textDir } from './chat/rich.js';
 import { settled, sortLinks, standing } from './chat/links.js';
 import { allReady, inviteLink, leaderOf, newer, place, readInvite, steer } from './chat/partySync.js';
 import { toWorks } from './chat/works.js';
@@ -76,4 +77,49 @@ test('search keeps only titles the site can open', () => {
 test('the saved message replaces the one being sent', () => {
   const now = mergeMessages([{ id: 'a', created_at: '2', local: 'sending' }], [{ id: 'a', created_at: '2' }, { id: 'b', created_at: '1' }]);
   assert.deepEqual(now.map((m) => [m.id, m.local]), [['b', undefined], ['a', undefined]]);
+});
+
+const flat = (parts) => parts.map((p) => (p.parts ? `${p.kind}(${flat(p.parts)})` : p.kind === 'text' ? p.text : `${p.kind}<${p.text}>`)).join('');
+
+test('finds links without the sentence\'s own marks', () => {
+  assert.equal(flat(richParts('شاهد https://a.com/x?y=1، ثم (https://b.com).')), 'شاهد link<https://a.com/x?y=1>، ثم (link<https://b.com>).');
+});
+
+test('reads bold, struck, code and hidden parts, also inside each other', () => {
+  assert.equal(flat(richParts('كانت *صادمة* و~عادية~ `a*b*`')), 'كانت bold(صادمة) و~عادية~ code<a*b*>');
+  assert.equal(flat(richParts('||مات *البطل*||!')), 'spoiler(مات bold(البطل))!');
+  assert.equal(flat(richParts('2*3*4 a || b || c')), '2*3*4 a || b || c');
+});
+
+test('never shows a spoiler in a list, also when the text was cut inside it', () => {
+  assert.equal(plainText('النهاية ||مات البطل|| *جدا*'), 'النهاية ▒▒▒▒ جدا');
+  assert.ok(!plainText(`${'ا'.repeat(95)} ||مات البطل`).includes('مات'));
+});
+
+test('knows which way a text runs', () => {
+  assert.equal(textDir('Watch مرحبا'), 'ltr');
+  assert.equal(textDir('https://a.com مرحبا'), 'rtl');
+  assert.equal(textDir('123', 'ltr'), 'ltr');
+});
+
+const T = Date.parse('2026-12-30T12:00:00Z');
+const m = (id, s, more = {}) => ({ id, sender_id: 'a', kind: 'text', body: id, created_at: new Date(T + s * 1000).toISOString(), ...more });
+const pic = (id, s, more = {}) => m(id, s, { kind: 'image', body: null, media: {}, ...more });
+
+test('puts pictures sent together in one block under the first one\'s words', () => {
+  const [{ blocks }] = layoutDays([m('1', 0), pic('2', 1, { body: 'رحلة' }), pic('3', 2), pic('4', 3), pic('5', 4, { body: 'أخرى' }), pic('6', 5, { sender_id: 'b' })]);
+  assert.deepEqual(blocks.map((b) => b.all.map((x) => x.id).join('')), ['1', '234', '5', '6']);
+  assert.deepEqual(blocks.map((b) => b.joined), [false, true, true, false]);
+  assert.deepEqual(blocks.map((b) => b.last), [false, false, true, true]);
+});
+
+test('starts again on a new day, and leaves deleted and failed pictures alone', () => {
+  assert.equal(layoutDays([m('1', 0), m('2', 90000)]).length, 2);
+  assert.equal(layoutDays([pic('1', 0), pic('2', 1, { deleted_at: 'x' }), pic('3', 2, { local: 'failed' })])[0].blocks.length, 3);
+});
+
+test('finds where the unread ones start', () => {
+  const all = [m('1', 0, { sender_id: 'b' }), m('2', 1), m('3', 2, { sender_id: 'b' }), m('4', 3, { sender_id: 'b' })];
+  assert.equal(firstUnread(all, 'a', 2), '3');
+  assert.equal(firstUnread(all, 'a', 0), null);
 });

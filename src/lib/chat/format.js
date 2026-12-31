@@ -42,18 +42,6 @@ export function mergeMessages(current, incoming) {
   return [...byId.values()].sort((a, b) => (a.created_at < b.created_at ? -1 : a.created_at > b.created_at ? 1 : 0));
 }
 
-/** Rows with what the bubble needs: a new day above it, and whether it continues the one before. */
-export function layoutMessages(messages) {
-  return messages.map((m, i) => {
-    const before = messages[i - 1];
-    const day = new Date(m.created_at).toDateString();
-    const newDay = !before || new Date(before.created_at).toDateString() !== day;
-    const joined = !newDay && before.sender_id === m.sender_id && before.kind !== 'call' && m.kind !== 'call'
-      && Date.parse(m.created_at) - Date.parse(before.created_at) < 180000;
-    return { m, newDay, joined };
-  });
-}
-
 /** One to three emoji and nothing else: shown large. */
 export const onlyEmoji = (text) => /^(?:\p{Extended_Pictographic}(?:\uFE0F|\u200D\p{Extended_Pictographic}|\p{Emoji_Modifier})*\s*){1,3}$/u.test(String(text || '').trim());
 
@@ -70,12 +58,6 @@ export function toBars(levels, count = 40) {
   }
   const max = Math.max(...out, 0.05);
   return out.map((v) => Math.round(Math.max(0.12, v / max) * 100) / 100);
-}
-
-const LINK = /(https?:\/\/[^\s<>"']+)/g;
-/** Text split into plain parts and links. */
-export function linkParts(text) {
-  return String(text || '').split(LINK).filter(Boolean).map((part) => (/^https?:\/\//.test(part) ? { href: part } : { text: part }));
 }
 
 const ERRORS = {

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Palette } from 'lucide-react';
 import * as api from '@/lib/chat/api';
 import { forgetMine, patchMine, useMine } from '@/lib/chat/me';
 import { myLink } from '@/lib/chat/base';
@@ -11,6 +12,8 @@ import { useAdminAccess } from '@/hooks/useAdminAccess';
 import { useAuth } from '@/lib/AuthContext';
 import { isSiteManager } from '@/lib/adminAccess';
 import { forgetMessages } from './Chat';
+import { Choice } from './Choice';
+import LookSheet from './LookSheet';
 import { forgetChats } from './Chats';
 import { Avatar, Busy, Empty, PersonRow, Sheet, field, plain, say, solid, useText, useTry } from './ui';
 
@@ -27,6 +30,7 @@ export default function SettingsView() {
   const [blocked, setBlocked] = useState(null);
   const [reports, setReports] = useState(null);
   const [leaving, setLeaving] = useState(false);
+  const [looking, setLooking] = useState(false);
   const { me: staff } = useAdminAccess(true);
   const manager = isSiteManager(staff);
   const s = me.settings || {};
@@ -46,6 +50,8 @@ export default function SettingsView() {
         <button type="button" disabled={!changed || busy} className={solid} onClick={() => profile({ display_name: name.trim(), bio: bio.trim() }, L('حُفظ', 'Saved'))}>{L('حفظ', 'Save')}</button>
       </section>
       <ShareLink link={myLink(me.handle)} name={me.display_name} />
+      <button type="button" onClick={() => setLooking(true)} className="flex min-h-[64px] w-full items-center gap-4 rounded-2xl bg-ink/[0.05] px-4 text-start"><Palette size={21} className="text-primary" /><span className="flex-1"><b className="block text-[14.5px]">{L('مظهر المحادثات', 'Chat look')}</b><span className="block text-[12.5px] text-muted-foreground">{L('الخلفية ولون رسائلك وحجم النص', 'Background, your messages, text size')}</span></span></button>
+      <LookSheet open={looking} onClose={() => setLooking(false)} />
       <Group title={L('الخصوصية', 'Privacy')}>
         <Choice title={L('من يراسلني', 'Who can message me')} value={s.dm_from} onChange={(v) => setting({ dm_from: v })} options={[['everyone', L('الجميع', 'Everyone')], ['friends', L('الأصدقاء', 'Friends')], ['none', L('لا أحد', 'Nobody')]]} note={L('من ليس صديقك يرسل طلبًا واحدًا أولًا', 'People who are not friends send one request first')} />
         <Switch on={s.calls} onChange={(v) => setting({ calls: v })} title={L('استقبال المكالمات', 'Receive calls')} note={L('من الأصدقاء فقط. المكالمات والمشاهدة معا تنتقل مباشرة بين الأجهزة، فقد يُعرف عنوان شبكتك.', 'From friends only. Calls and watching together go straight between devices, so your network address may be visible.')} />
@@ -103,7 +109,4 @@ function Snapshot({ data }) {
 function Switch({ on, onChange, title, note = '' }) {
   return <button type="button" role="switch" aria-checked={!!on} onClick={() => onChange(!on)} className="flex min-h-[60px] w-full items-center gap-4 py-3 text-start"><span className="min-w-0 flex-1"><span className="block text-[14.5px] font-bold">{title}</span>{note && <span className="block text-[12.5px] leading-relaxed text-muted-foreground">{note}</span>}</span>
     <span aria-hidden="true" className={`flex h-[30px] w-[50px] shrink-0 items-center rounded-full p-[3px] transition-colors ${on ? 'justify-end bg-primary' : 'justify-start bg-ink/[0.2]'}`}><span className="h-6 w-6 rounded-full bg-white" /></span></button>;
-}
-export function Choice({ title, note, value, onChange, options }) {
-  return <div className="py-3"><p className="text-[14.5px] font-bold">{title}</p>{note && <p className="text-[12.5px] text-muted-foreground">{note}</p>}<div role="radiogroup" aria-label={title} className="mt-2 flex rounded-xl bg-ink/[0.07] p-1">{options.map(([id, text]) => <button key={id} type="button" role="radio" aria-checked={value === id} onClick={() => onChange(id)} className={`h-10 flex-1 rounded-lg text-[13px] font-black ${value === id ? 'bg-primary text-primary-foreground' : 'text-muted-foreground'}`}>{text}</button>)}</div></div>;
 }

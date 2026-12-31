@@ -32,6 +32,8 @@ self.addEventListener('notificationclose', (event) => { if (event.notification.d
 const inside = (path) => (/^\/(?!\/)/.test(path || '') ? path : '');
 /** The server still writes the old section's addresses (/social/chat/<id>); the chats now live under /chat. */
 const chatPath = (path) => { const m = /^\/social\/chat(\/.*)$/.exec(path || ''); return m ? `/chat${m[1]}` : /^\/social\/(alerts|people|u\/)/.test(path || '') ? '/chat/people' : `/chat${/\?.*$/.exec(path || '')?.[0] || ''}`; };
+/** Chats the member turned quiet (lib/chat/extras.js keeps the list): they arrive without a sound. */
+const isQuiet = async (tag) => { try { const r = await (await caches.open('zord-chat')).match('/chat-quiet.json'); return !!r && (await r.json()).some((id) => tag === `chat-${id}`); } catch { return false; } };
 const isSocial = (p) => !!(p.call || p.done || /^\/social(\/|$)/.test(p.path || ''));
 
 /**
@@ -87,6 +89,7 @@ self.addEventListener('push', (event) => {
       await settle(p.tag);
       return;
     }
+    if (!p.call && await isQuiet(p.tag)) { options.silent = true; options.renotify = false; delete options.vibrate; }
     await (p.call ? ringCall(p, options) : self.registration.showNotification(p.title, options));
   })());
 });

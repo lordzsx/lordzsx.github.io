@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { MessageCircle, Settings, Users } from 'lucide-react';
+import { ArrowRight, Lock, MessageCircle, Settings, Users } from 'lucide-react';
 import PageHead from '@/components/PageHead';
 import ChatView from '@/components/chat/Chat';
 import Chats from '@/components/chat/Chats';
@@ -12,6 +12,7 @@ import SettingsView from '@/components/chat/SettingsView';
 import { Avatar, Busy, Empty, Failed, solid, useText } from '@/components/chat/ui';
 import { useAuth } from '@/lib/AuthContext';
 import { at, isChatId } from '@/lib/chat/base';
+import { useLook } from '@/lib/chat/extras';
 import { shortNumber } from '@/lib/chat/format';
 import { useBadge } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
@@ -32,7 +33,8 @@ export default function Chat() {
   const known = me && me.user_id === user?.id;
   const title = { people: L('الأصدقاء', 'Friends'), settings: L('إعدادات المحادثات', 'Chat settings'), u: L('الحساب', 'Account') }[view] || L('المحادثات', 'Chats');
 
-  if (known && isChatId(view)) return <ChatScreen id={view} />;
+  const wide = useWide();
+  if (known && (isChatId(view) || (wide && !view && me))) return <ChatScreen id={isChatId(view) ? view : ''} wide={wide} me={me} />;
   return (
     <div dir={L.dir} className="mx-auto min-h-[70dvh] max-w-[1100px] px-4 pb-10 pt-4 font-cairo text-foreground md:px-6">
       {!known ? <>
@@ -48,7 +50,7 @@ export default function Chat() {
   );
 }
 
-const Dot = ({ n }) => (n > 0 ? <span className="absolute -end-1 -top-1 grid h-[19px] min-w-[19px] place-items-center rounded-full bg-primary px-1 text-[11px] font-black text-primary-foreground">{shortNumber(n)}</span> : null);
+const Dot = ({ n }) => (n > 0 ? <span className="grid h-[19px] min-w-[19px] place-items-center rounded-full bg-primary px-1 text-[11px] font-black text-primary-foreground">{shortNumber(n)}</span> : null);
 function Top({ view, title, me }) {
   const L = useText();
   const badge = useBadge();
@@ -62,29 +64,35 @@ function Top({ view, title, me }) {
         <Link to={at('/settings')} aria-label={L('إعدادات المحادثات', 'Chat settings')} className={`page-icon ${view === 'settings' ? '!border-primary !text-primary' : ''}`}><Settings size={19} /></Link>
         <Link to={at(`/u/${me.handle}`)} aria-label={L('حسابي', 'My account')}><Avatar person={me} size={42} /></Link>
       </div>)}>
-      <nav aria-label={L('أقسام المحادثات', 'Chat sections')} className="mx-auto grid w-full max-w-[620px] grid-cols-2 gap-2">
+      <nav aria-label={L('أقسام المحادثات', 'Chat sections')} className="mx-auto grid w-full max-w-[620px] grid-cols-2 rounded-full bg-ink/[0.06] p-1">
         {tabs.map(({ to, on, Icon, text, n }) => (
-          <Link key={to} to={to} aria-current={on ? 'page' : undefined} className={`relative flex min-h-12 items-center justify-center gap-2 rounded-2xl text-[14px] font-black ${on ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.06] text-foreground'}`}><Icon size={18} />{text}{!on && <Dot n={n} />}</Link>
+          <Link key={to} to={to} aria-current={on ? 'page' : undefined} className={`relative flex min-h-11 items-center justify-center gap-2 rounded-full text-[14px] font-black ${on ? 'bg-primary text-primary-foreground' : 'text-foreground'}`}><Icon size={18} />{text}{!on && <Dot n={n} />}</Link>
         ))}
       </nav>
     </PageHead>
   );
 }
 
-let listTop = 0; // the list keeps its place while chats change beside it
-/** A chat fills the phone; on a wide screen the list stays beside it. */
-function ChatScreen({ id }) {
-  const L = useText();
-  const navigate = useNavigate();
-  const [wide, setWide] = useState(() => window.matchMedia('(min-width: 900px)').matches);
-  const box = useRef(null);
-  const list = useRef(null);
+const WIDE = '(min-width: 900px)';
+function useWide() {
+  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
   useEffect(() => {
-    const m = window.matchMedia('(min-width: 900px)');
+    const m = window.matchMedia(WIDE);
     const f = () => setWide(m.matches);
     m.addEventListener('change', f);
     return () => m.removeEventListener('change', f);
   }, []);
+  return wide;
+}
+
+let listTop = 0; // the list keeps its place while chats change beside it
+/** A chat fills the phone; on a wide screen the list stays beside it, also when none is open yet. */
+function ChatScreen({ id, wide, me }) {
+  const L = useText();
+  const navigate = useNavigate();
+  const badge = useBadge();
+  const box = useRef(null);
+  const list = useRef(null);
   // The keyboard covers the page without resizing it on iOS; follow what is visible.
   useLayoutEffect(() => {
     const vv = window.visualViewport;
@@ -95,15 +103,36 @@ function ChatScreen({ id }) {
     return () => { vv.removeEventListener('resize', fit); vv.removeEventListener('scroll', fit); };
   }, []);
   useLayoutEffect(() => { if (list.current) list.current.scrollTop = listTop; }, [wide]);
+  const icon = 'relative grid h-11 w-11 place-items-center rounded-full text-ink/80 hover:bg-ink/[0.08]';
   return (
-    <div ref={box} dir={L.dir} className="chat-screen fixed inset-x-0 top-0 z-[30] flex h-dvh bg-background font-cairo text-foreground" style={{ paddingTop: 'var(--safe-top)' }}>
+    <div ref={box} dir={L.dir} className={`chat-screen fixed inset-x-0 top-0 flex h-dvh bg-background font-cairo text-foreground ${wide ? 'z-[60]' : 'z-[30]'}`} style={{ paddingTop: 'var(--safe-top)' }}>
       {wide && (
-        <aside className="flex w-[340px] shrink-0 flex-col border-e border-ink/[0.09]">
-          <div className="flex items-center justify-between px-4 py-3"><h1 className="text-[20px] font-black">{L('المحادثات', 'Chats')}</h1><button type="button" onClick={() => navigate(at())} className="min-h-11 text-[13.5px] font-bold text-primary">{L('رجوع', 'Back')}</button></div>
-          <div ref={list} onScroll={(e) => { listTop = e.currentTarget.scrollTop; }} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4"><Chats active={id} /></div>
+        <aside className="flex w-[370px] shrink-0 flex-col border-e border-ink/[0.09]">
+          <div className="flex min-h-[60px] items-center gap-0.5 px-2">
+            <button type="button" onClick={() => navigate('/')} aria-label={L('العودة إلى الموقع', 'Back to the site')} title={L('العودة إلى الموقع', 'Back to the site')} className={icon}><ArrowRight size={21} className="ltr:rotate-180" /></button>
+            <h1 className="flex-1 px-1 text-[20px] font-black">{L('المحادثات', 'Chats')}</h1>
+            <Link to={at('/people')} aria-label={L('الأصدقاء', 'Friends')} title={L('الأصدقاء', 'Friends')} className={icon}><Users size={20} />{badge.asks > 0 && <span className="absolute end-0 top-0"><Dot n={badge.asks} /></span>}</Link>
+            <Link to={at('/settings')} aria-label={L('إعدادات المحادثات', 'Chat settings')} title={L('إعدادات المحادثات', 'Chat settings')} className={icon}><Settings size={20} /></Link>
+            <Link to={at(`/u/${me.handle}`)} aria-label={L('حسابي', 'My account')} className="ms-1"><Avatar person={me} size={36} /></Link>
+          </div>
+          <div ref={list} onScroll={(e) => { listTop = e.currentTarget.scrollTop; }} className="min-h-0 flex-1 overflow-y-auto px-2 pb-4 pt-1"><RingOffer /><Chats active={id} /></div>
         </aside>
       )}
-      <div className="min-w-0 flex-1"><ChatView key={id} id={id} split={wide} /></div>
+      <div className="min-w-0 flex-1">{id ? <ChatView key={id} id={id} split={wide} /> : <Welcome />}</div>
+    </div>
+  );
+}
+function Welcome() {
+  const L = useText();
+  const look = useLook();
+  return (
+    <div className="chat-room grid h-full place-items-center" data-wall={look.wall}>
+      <div className="flex max-w-[36ch] flex-col items-center text-center">
+        <span className="grid h-24 w-24 place-items-center rounded-full bg-primary/20 text-primary"><MessageCircle size={42} strokeWidth={1.7} /></span>
+        <h2 className="mt-5 text-[22px] font-black">{L('اختر محادثة', 'Pick a chat')}</h2>
+        <p className="mt-1.5 text-[14.5px] leading-relaxed text-muted-foreground">{L('أو ابدأ واحدة جديدة من القلم أعلى القائمة.', 'Or start a new one with the pen above the list.')}</p>
+        <p className="mt-6 inline-flex items-center gap-2 text-[12.5px] text-muted-foreground"><Lock size={14} />{L('لا يرى محادثاتك أي عضو آخر', 'No other member can see your chats')}</p>
+      </div>
     </div>
   );
 }

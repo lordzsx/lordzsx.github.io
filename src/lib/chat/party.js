@@ -1,6 +1,7 @@
 // Watching together. Everyone plays the episode in their own player, from
 // wherever that player gets it; only "play", "stop", "go to 12:40" travels
 // between the devices, straight over WebRTC. No picture is ever sent.
+import { plainText } from './rich';
 import { useSyncExternalStore } from 'react';
 import * as api from './api';
 import { openMesh } from './peer';
@@ -209,11 +210,11 @@ function fly(emoji, name) {
 }
 export function sendFly(emoji) { if (!p) return; fly(emoji); p.mesh.send({ k: 'fly', emoji }); }
 /** A chat message arrived while watching: show it over the picture. */
-export function partyHeard(m, name) { if (p && m.chat_id === p.chat && m.kind === 'text') say({ name, text: String(m.body || '').slice(0, 160) }); }
+export function partyHeard(m, name) { if (p && m.chat_id === p.chat && m.kind === 'text') say({ name, text: plainText(m.body).slice(0, 160) }); }
 export async function partySay(text) {
   if (!p) return;
   const m = await api.send({ id: crypto.randomUUID(), chat_id: p.chat, kind: 'text', body: text });
-  if (view.on) say({ name: '', text });
+  if (view.on) say({ name: '', text: plainText(text) });
   return m;
 }
 

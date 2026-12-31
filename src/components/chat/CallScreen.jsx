@@ -1,8 +1,10 @@
 import { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
-import { Maximize2, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, Smile, SwitchCamera, Video, VideoOff } from 'lucide-react';
+import { Maximize2, MessageCircle, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, Smile, SwitchCamera, Video, VideoOff } from 'lucide-react';
 import { CALL_EMOJI, answerCall, canShareScreen, flipCam, hangUp, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, useCall } from '@/lib/chat/call';
+import { at } from '@/lib/chat/base';
 import { clock, errorText } from '@/lib/chat/format';
 import { Avatar, say, useText } from './ui';
 
@@ -93,7 +95,7 @@ function Flying({ all }) {
 export default function CallScreen() {
   const c = useCall();
   const shown = c.phase !== 'idle' && !!c.other;
-  const small = c.small && ['live', 'joining', 'calling'].includes(c.phase);
+  const small = c.small && ['live', 'joining', 'calling', 'over'].includes(c.phase);
   const ringing = c.small && c.phase === 'ringing';
   return createPortal(<AnimatePresence>{shown && (ringing ? <Incoming key="in" c={c} /> : small ? <Pill key="small" c={c} /> : <Full key="full" c={c} />)}</AnimatePresence>, document.body);
 }
@@ -136,8 +138,8 @@ function Pill({ c }) {
         <span className="min-w-0 flex-1"><b dir="auto" className="block truncate text-start text-[14px]">{c.other.display_name}</b><span className="flex items-center gap-2 text-[12px] text-white/75">{status}{c.phase === 'live' && <Signal level={c.signal} L={L} />}</span></span>
         <Maximize2 size={17} />
       </button>
-      <button type="button" onClick={toggleMic} aria-pressed={!c.mic} aria-label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} className="grid h-11 w-11 place-items-center rounded-full">{c.mic ? <Mic size={18} /> : <MicOff size={18} />}</button>
-      <button type="button" onClick={hangUp} aria-label={L('إنهاء المكالمة', 'End call')} className="grid h-11 w-11 place-items-center rounded-full bg-[#d92f45]"><PhoneOff size={18} /></button>
+      {c.phase !== 'over' && <><button type="button" onClick={toggleMic} aria-pressed={!c.mic} aria-label={c.mic ? L('كتم الميكروفون', 'Mute') : L('تشغيل الميكروفون', 'Unmute')} className="grid h-11 w-11 place-items-center rounded-full">{c.mic ? <Mic size={18} /> : <MicOff size={18} />}</button>
+      <button type="button" onClick={hangUp} aria-label={L('إنهاء المكالمة', 'End call')} className="grid h-11 w-11 place-items-center rounded-full bg-[#d92f45]"><PhoneOff size={18} /></button></>}
     </motion.div>
   );
 }
@@ -146,6 +148,7 @@ function Full({ c }) {
   const status = useStatus(c, L);
   const box = useRef(null);
   const big = useRef(null);
+  const navigate = useNavigate();
   const [swap, setSwap] = useState(false);
   const [emoji, setEmoji] = useState(false);
   const [quiet, setQuiet] = useState(false); // controls out of the way
@@ -182,6 +185,7 @@ function Full({ c }) {
       <motion.header animate={{ y: away ? -90 : 0, opacity: away ? 0 : 1 }} className={`relative z-10 flex items-start p-3 ${theirs ? 'bg-gradient-to-b from-black/75 to-transparent pb-10' : ''}`} style={{ paddingTop: 'calc(var(--safe-top) + 10px)' }}>
         <div className="min-w-0 flex-1 px-2">{theirs && <><b dir="auto" className="block truncate text-start text-[17px]">{c.other.display_name}</b><span className="flex items-center gap-2 text-[13px] text-white/85">{status}<Signal level={c.signal} L={L} />{!c.theirMic && <MicOff size={14} aria-label={L('الميكروفون مكتوم عنده', 'Their microphone is off')} />}</span></>}</div>
         {inset && <button type="button" onClick={float} aria-label={L('نافذة عائمة', 'Floating window')} className="me-2 grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><PictureInPicture2 size={19} /></button>}
+        {talking && c.chat && <button type="button" onClick={() => { shrink(true); navigate(at(`/${c.chat}`)); }} aria-label={L('فتح المحادثة', 'Open the chat')} className="me-2 grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><MessageCircle size={19} /></button>}
         {talking && <button type="button" onClick={() => shrink(true)} aria-label={L('تصغير المكالمة', 'Minimise call')} className="grid h-12 w-12 place-items-center rounded-full bg-white/[0.13]"><Minimize2 size={19} /></button>}
       </motion.header>
 

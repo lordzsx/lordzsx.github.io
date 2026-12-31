@@ -49,10 +49,25 @@ export const blocked = async () => out(await table('blocks').select(`person:soci
 /* chat */
 export const chatList = () => rpc('chat_list');
 export const openChat = (id) => rpc('open_chat', { p_user: id });
-export const messages = async (chat, before) => {
-  let q = table('messages').select('*').eq('chat_id', chat).order('created_at', { ascending: false }).limit(40);
+export const messages = async (chat, before, limit = 40) => {
+  let q = table('messages').select('*').eq('chat_id', chat).order('created_at', { ascending: false }).limit(limit);
   if (before) q = q.lt('created_at', before);
   return out(await q).reverse();
+};
+/** Words in my messages. The chats are named so that the database can use its index. */
+export const findMessages = async (q, chats, limit = 40) => {
+  const words = q.replace(/[%_\\*]/g, ' ').trim();
+  if (words.length < 2 || !chats.length) return [];
+  return out(await table('messages').select('id, chat_id, sender_id, body, created_at').in('chat_id', chats.slice(0, 60)).is('deleted_at', null).ilike('body', `%${words}%`)
+    .order('created_at', { ascending: false }).limit(limit));
+};
+export const messageTime = async (id) => out(await table('messages').select('created_at').eq('id', id).maybeSingle())?.created_at;
+/** Pictures, files or links of a chat, newest first. */
+export const shared = async (chat, what, before) => {
+  let q = table('messages').select('*').eq('chat_id', chat).is('deleted_at', null).order('created_at', { ascending: false }).limit(60);
+  q = what === 'links' ? q.eq('kind', 'text').ilike('body', '%http%://%') : q.in('kind', what === 'files' ? ['file'] : ['image', 'video']);
+  if (before) q = q.lt('created_at', before);
+  return out(await q);
 };
 export const send = (m) => rpc('send', { p_id: m.id, p_chat: m.chat_id, p_kind: m.kind, p_body: m.body || null, p_media: m.media || null, p_reply: m.reply_to || null });
 export const unsend = (id) => rpc('unsend', { p_id: id });

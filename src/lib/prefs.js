@@ -69,6 +69,9 @@ export const LEGACY_KEYS = {
   zord_reader_vzoom: 'zord_reader_vzoom',
   zord_tr_plate: 'zord_tr_plate',
   zord_tr_view: 'zord_tr_view',
+  chat_pins: 'chat_pins',
+  chat_quiet: 'chat_quiet',
+  chat_look: 'chat_look',
 };
 
 // Choices made on this device whose upload has not finished. The background

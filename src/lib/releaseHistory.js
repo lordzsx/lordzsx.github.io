@@ -11,6 +11,23 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.3.0',
+    date: '2026-12-31',
+    summary: { ar: 'المحادثات بتصميم جديد', en: 'Chats, redesigned' },
+    features: {
+      ar: ['بحث في كل المحادثات والرسائل، وينقلك إلى الرسالة نفسها', 'نص مخفي للحرق: لا يظهر إلا لمن يضغط عليه', 'عدة صور ترسل معا كألبوم مع تعليق، ومعاينة قبل الإرسال', 'إعادة إرسال رسالة إلى محادثة أخرى، وتحديد عدة رسائل', 'تثبيت المحادثات وكتمها', 'مظهر تختاره: خمس خلفيات، ولون الرسائل، وحجم النص', 'صفحة لكل محادثة فيها الصور والملفات والروابط', 'مشاركة أنمي أو مانجا داخل المحادثة'],
+      en: ['Search all chats and messages, and jump to the message itself', 'Hidden text for spoilers: shown only to those who press it', 'Send several photos as one album with a caption, after a preview', 'Forward a message to another chat, and select several', 'Pin and mute chats', 'A look you choose: five backgrounds, message colour and text size', 'A page for each chat with its photos, files and links', 'Share an anime or manga inside a chat'],
+    },
+    improvements: {
+      ar: ['اضغط مطولا على الرسالة لتظهر التفاعلات والخيارات حولها', 'الرسائل الصوتية تتابع وحدها، بسرعة 1 أو 1.5 أو 2', 'رسائل المحادثة تظهر داخل المشاهدة معا، ويمكن فتح المحادثة أثناء المكالمة', 'خط يبين أين تبدأ الرسائل الجديدة، ومسودة تبقى حين تخرج', 'ما لم يرسل لانقطاع الشبكة يرسل وحده حين تعود'],
+      en: ['Hold a message and its reactions and options appear around it', 'Voice messages follow one another, at 1, 1.5 or 2 times the speed', 'The chat shows inside watching together, and opens during a call', 'A line shows where new messages start, and drafts stay when you leave', 'What could not be sent goes by itself once the network is back'],
+    },
+    fixes: {
+      ar: ['الصور المختارة معا تصل بترتيبها'],
+      en: ['Photos chosen together arrive in their order'],
+    },
+  },
+  {
     version: '3.2.0',
     date: '2026-12-31',
     summary: { ar: 'عد تنازلي للأعمال القادمة', en: 'A countdown for upcoming works' },

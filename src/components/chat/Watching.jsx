@@ -57,7 +57,7 @@ export function InviteCard({ chat, invite }) {
       <span className="flex items-center gap-2 text-[12.5px] font-bold opacity-80"><MonitorPlay size={16} />{L('دعوة للمشاهدة معا', 'Invitation to watch together')}</span>
       <b className="mt-1 line-clamp-2 text-[14.5px] leading-snug"><bdi>{invite.title || L('حلقة', 'Episode')}</bdi></b>
       <span className="block text-[12.5px] opacity-80">{L(`الحلقة ${invite.ep}`, `Episode ${invite.ep}`)}</span>
-      <button type="button" disabled={busy} onClick={() => run(() => joinParty(chat, me, { work: invite.work, ep: invite.ep, title: invite.title }))} className="mt-2 min-h-11 w-full rounded-xl bg-black/25 text-[13.5px] font-black text-inherit active:scale-[.98]">{L('انضم', 'Join')}</button>
+      <button type="button" disabled={busy} onClick={() => run(() => joinParty(chat, me, { work: invite.work, ep: invite.ep, title: invite.title }))} className="mt-2 min-h-11 w-full rounded-xl bg-primary text-[13.5px] font-black text-primary-foreground active:scale-[.98]">{L('انضم', 'Join')}</button>
     </span>
   );
 }

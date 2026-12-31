@@ -58,7 +58,7 @@ export default function WatchPick({ open, chat, onClose }) {
         ) : <>
           <div className="relative mb-3">
             <Search size={18} className="pointer-events-none absolute inset-y-0 start-3.5 my-auto text-ink/50" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} type="search" enterKeyHint="search" placeholder={L('ابحث عن أنمي بالإنجليزية', 'Search for an anime')} aria-label={L('ابحث عن أنمي', 'Search for an anime')} className={`${field} h-12 ps-11`} />
+            <input value={q} onChange={(e) => setQ(e.target.value)} type="text" inputMode="search" enterKeyHint="search" placeholder={L('ابحث عن أنمي بالإنجليزية', 'Search for an anime')} aria-label={L('ابحث عن أنمي', 'Search for an anime')} className={`${field} h-12 ps-11`} />
           </div>
           {ask.length < 2 && rows.length > 0 && <h3 className="mb-1 text-[13px] font-black text-muted-foreground">{L('تتابعه الآن', 'You are watching')}</h3>}
           {ask.length >= 2 && failed ? <Failed onRetry={() => setAgain((n) => n + 1)} /> : !rows ? <Busy />
@@ -69,7 +69,7 @@ export default function WatchPick({ open, chat, onClose }) {
     </Sheet>
   );
 }
-function Row({ w }) {
+export function Row({ w }) {
   const L = useText();
   return (
     <span className="flex min-h-[72px] items-center gap-3 py-1.5">

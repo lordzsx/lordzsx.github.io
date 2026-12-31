@@ -5,6 +5,7 @@ import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
 import { at, isChatId, onChat } from '@/lib/chat/base';
 import { listenForCalls, openCall, useCall } from '@/lib/chat/call';
+import { forgetDrafts, isQuiet, tellWorker } from '@/lib/chat/extras';
 import { errorText } from '@/lib/chat/format';
 import { forgetFriends, loadFriends } from '@/lib/chat/friends';
 import { startLive, stopLive, useLive } from '@/lib/chat/live';
@@ -25,11 +26,12 @@ export default function ChatHost({ userId }) {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   const joined = !!me && me.user_id === userId;
-  useEffect(() => { loadMine(userId).catch(() => {}); return () => { leaveParty(); stopLive(); forgetMessages(); forgetChats(); forgetFriends(); }; }, [userId]);
+  useEffect(() => { loadMine(userId).catch(() => {}); return () => { leaveParty(); stopLive(); forgetMessages(); forgetChats(); forgetFriends(); forgetDrafts(); }; }, [userId]);
   useEffect(() => {
     if (!joined) return undefined;
     startLive(userId);
     renewPush(userId);
+    tellWorker();
     const off = listenForCalls(userId);
     const friends = () => loadFriends(userId).catch(() => {});
     friends();
@@ -78,7 +80,7 @@ export default function ChatHost({ userId }) {
     const chat = all?.find((c) => c.id === m.chat_id);
     if (!chat || chat.blocked) return;
     if (watching && pathname.split('/')[1] === 'watch') { partyHeard(m, chat.last?.from || chat.other.display_name); return; }
-    if (onChat()) return;
+    if (onChat() || isQuiet(chat.id)) return;
     const open = () => navigate(at(`/${chat.id}`));
     toast({ title: chat.other.display_name, description: lastLine(chat.last?.id === m.id ? chat.last : m, false, L), action: <ToastAction altText={L('فتح المحادثة', 'Open chat')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
   });
