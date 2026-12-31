@@ -4,6 +4,8 @@ import { useNavigate } from 'react-router-dom';
 import { base44 } from '@/api/base44Client';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { unitsOf } from '@/lib/libraryStats';
+import { useRatings } from '@/lib/ratings';
+import { averageOf } from '@/lib/ratingsCore';
 import { getMarks } from '@/lib/readMarks';
 import { workKey } from '@/lib/sameWork';
 import { calcXP, getRankInfo } from '@/lib/ranks';
@@ -30,6 +32,7 @@ export default function Profile() {
   const libVersion = useLibraryVersion();
   const anime = useMemo(() => getSection('anime'), [libVersion]);
   const manga = useMemo(() => getSection('manga'), [libVersion]);
+  const ratings = useRatings();
 
   useEffect(() => {
     base44.auth.me()
@@ -48,19 +51,18 @@ export default function Profile() {
     const doneManga = manga.filter(m => m.status === 'مكتمل');
     const watchedEpisodes = unitsOf(anime, 'episodes', (i) => getMarks('anime', workKey(i)).size);
     const totalChapters = unitsOf(manga, 'chapters', (i) => getMarks('manga', workKey(i)).size);
-    const scored = [...anime, ...manga].filter(i => i.score);
     const totalWorks = anime.length + manga.length;
     const completedWorks = doneAnime.length + doneManga.length;
     return {
       watchHours: Math.round((watchedEpisodes * 24) / 60),
-      avgScore: scored.length ? (scored.reduce((sum, i) => sum + i.score, 0) / scored.length).toFixed(1) : '–',
+      avgScore: averageOf(ratings) || '–',
       watchedEpisodes,
       totalChapters,
       totalWorks,
       completedWorks,
       completionPct: totalWorks ? Math.round((completedWorks / totalWorks) * 100) : 0,
     };
-  }, [anime, manga]);
+  }, [anime, manga, ratings]);
 
   // ─── إجراءات الحساب ────────────────────────────────────────────────────────
   const handleRename = async (name) => {

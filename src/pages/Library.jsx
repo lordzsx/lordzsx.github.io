@@ -15,6 +15,8 @@ import { presentTypes, statusOptions } from '../lib/filterOptions';
 import { presentGenreIds } from '../lib/genres';
 import { useFilterable } from '../hooks/useFilterable';
 import { getFavorites } from '../lib/storage';
+import { useRatings } from '../lib/ratings';
+import { libraryKey } from '../lib/libraryKey';
 import { getWorkNotifState, isComingSoon } from '../lib/workState';
 import { nextAutoLibraryStatus } from '../lib/smartStatus';
 import { motion } from 'framer-motion';
@@ -78,6 +80,7 @@ const SORTS = [
   { key: 'oldest', labelKey: 'library.sort.oldest' },
   { key: 'az', labelKey: 'filter.sort.az' },
   { key: 'za', labelKey: 'filter.sort.za' },
+  { key: 'mine', labelKey: 'rating.yours' },
   { key: 'rating', labelKey: 'library.sort.rating' },
   { key: 'popularity', labelKey: 'library.sort.popularity' },
 ];
@@ -311,22 +314,25 @@ export default function Library() {
   const filtered = useMemo(() => candidates.filter((r) => matchesFilter(r.work, filter)).map((r) => r.item), [candidates, filter]);
   const countFor = (draft) => candidates.reduce((n, r) => n + (matchesFilter(r.work, draft) ? 1 : 0), 0);
 
+  const ratings = useRatings();
   const sortedFiltered = useMemo(() => {
     const a = [...filtered];
     const addedAt = (it) => { const t = new Date(it.createdAt || it.id || 0).getTime(); return isNaN(t) ? 0 : t; };
     const name = (it) => getDisplayTitle(it) || it.title || '';
+    const mine = (it) => ratings[libraryKey(it.section || section, it.malId)]?.s || 0;
     const pop = (it) => it.members || it.popularity || 0;
     switch (sortBy) {
       case 'type':       a.sort((x, y) => typeRank(x.type) - typeRank(y.type) || name(x).localeCompare(name(y), 'en')); break;
       case 'oldest':     a.sort((x, y) => addedAt(x) - addedAt(y)); break;
       case 'az':         a.sort((x, y) => name(x).localeCompare(name(y), 'en')); break;
       case 'za':         a.sort((x, y) => name(y).localeCompare(name(x), 'en')); break;
+      case 'mine':       a.sort((x, y) => mine(y) - mine(x) || name(x).localeCompare(name(y), 'en')); break;
       case 'rating':     a.sort((x, y) => (y.score || 0) - (x.score || 0) || pop(y) - pop(x) || name(x).localeCompare(name(y), 'en')); break;
       case 'popularity': a.sort((x, y) => pop(y) - pop(x) || (y.score || 0) - (x.score || 0) || name(x).localeCompare(name(y), 'en')); break;
       default:           a.sort((x, y) => addedAt(y) - addedAt(x));
     }
     return a;
-  }, [filtered, sortBy]);
+  }, [filtered, sortBy, ratings]);
   const grouped = useMemo(() => groupByFranchise(sortedFiltered), [sortedFiltered]);
   const visibleGroups = grouped.slice(0, visibleCount);
 

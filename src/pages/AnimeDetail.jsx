@@ -2,6 +2,7 @@ import { genreNameIn } from '@/lib/genres';
 import { scopedMigrate } from '@/lib/accountScope';
 import TopShade from '@/components/work/TopShade';
 import { useMemo, useState, useEffect, useCallback, useRef, lazy, Suspense } from 'react';
+import RateWork from '../components/rating/RateWork';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import RelatedSections from '../components/RelatedSections';
@@ -1602,16 +1603,19 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
               </motion.button>
             </div>
-            <LibraryButton
-              selectedStatus={currentStatus}
-              section={isAnime ? 'anime' : 'manga'}
-              onSelect={handleAddToList}
-              onRemove={() => {
-                const section = isAnime ? 'anime' : 'manga';
-                const existing = getSection(section).find(i => i.malId === String(id));
-                if (existing) deleteItem(section, existing.id);
-              }}
-            />
+            <RateWork work={{ section: isAnime ? 'anime' : 'manga', id: String(id), title: getDisplayTitle(titleItem), image, genres: (item.genres || []).map((g) => g.name).join(', ') }}
+              finished={currentStatus === 'مكتمل'} released={!notReleased(item.status)}>
+              <LibraryButton
+                selectedStatus={currentStatus}
+                section={isAnime ? 'anime' : 'manga'}
+                onSelect={handleAddToList}
+                onRemove={() => {
+                  const section = isAnime ? 'anime' : 'manga';
+                  const existing = getSection(section).find(i => i.malId === String(id));
+                  if (existing) deleteItem(section, existing.id);
+                }}
+              />
+            </RateWork>
             {notifOn && !notifEligible && (
               <p className={`text-[11px] leading-relaxed ${workComingSoon ? 'soon-text' : 'text-white/60'}`}>
                 {workComingSoon ? t('animeDetail.notifHint.comingSoon') : workFinished ? t('animeDetail.notifHint.finished') : t(isAnime ? 'animeDetail.notifHint.eligible' : 'animeDetail.notifHint.eligibleManga')}

@@ -15,6 +15,6 @@ export const STATUS_EMOJI = { airing: '🟢', complete: '✅', upcoming: '🟣',
 export const RATING_EMOJI = { g: '👨‍👩‍👧', pg: '🧒', pg13: '🧑', r17: '🧔' };
 export const LENGTH_EMOJI = { short: '🐇', medium: '🐈', long: '🐎', epic: '🐋' };
 export const SORT_EMOJI = {
-  popularity: '👥', trending: '🔥', rating: '⭐', score: '⭐', favorites: '❤️', relevance: '🎯', type: '🗂️',
+  popularity: '👥', trending: '🔥', rating: '⭐', score: '⭐', favorites: '❤️', relevance: '🎯', type: '🗂️', mine: '💯',
   added_desc: '🆕', newest: '🆕', added_asc: '🕰️', oldest: '🕰️', az: '🔤', za: '🔤', title: '🔤',
 };

@@ -7,6 +7,7 @@ import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavo
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
 import { hydrateLangFromAccount } from '@/lib/i18n';
 import { hydrateMarksFromAccount } from '@/lib/readMarks';
+import { hydrateRatings } from '@/lib/ratings';
 import { hydratePrefsFromAccount } from '@/lib/prefs';
 import { applyAppearance, getAppearance } from '@/lib/appearance';
 import { readBootUser, saveBootUser } from '@/lib/bootUser';
@@ -88,6 +89,7 @@ export const AuthProvider = ({ children }) => {
         hydrateContinueFromCloud(),
         hydrateLangFromAccount(),
         hydrateMarksFromAccount(),
+        hydrateRatings(),
       ]).catch(() => {});
     };
     try {

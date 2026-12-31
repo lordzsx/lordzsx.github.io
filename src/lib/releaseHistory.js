@@ -11,6 +11,23 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.5.0',
+    date: '2026-12-31',
+    summary: { ar: 'تقييمك الخاص واقتراحات من ذوقك', en: 'Your own ratings, and suggestions from your taste' },
+    features: {
+      ar: ['قيّم أي عمل من 10 واكتب ملاحظة عنه، من صفحته أو بالضغط المطوّل على بطاقته', 'صفحة «تقييماتي» تجمع ما قيّمته من الأعلى إلى الأقل، وتجدها في حسابك', '«مُقترح لك» صار من تقييماتك ومفضلتك ومكتبتك، وتحت كل عمل سبب اقتراحه'],
+      en: ['Rate any work out of 10 and write a note about it, from its page or by holding its card', 'The My ratings page gathers what you rated, best first; find it in your profile', 'Recommended for you now comes from your ratings, favorites and library, with the reason under each work'],
+    },
+    improvements: {
+      ar: ['رتّب مكتبتك حسب تقييمك', 'استيراد القوائم من MyAnimeList وAniList يجلب تقييماتك معها'],
+      en: ['Sort your library by your own rating', 'Importing a MyAnimeList or AniList list brings your ratings with it'],
+    },
+    fixes: {
+      ar: ['متوسط التقييم في حسابك كان يُحسب من تقييم الجمهور، وصار من تقييماتك أنت'],
+      en: ['The average rating in your profile came from public scores; it now comes from your own ratings'],
+    },
+  },
+  {
     version: '3.4.0',
     date: '2026-12-31',
     summary: { ar: 'نقاش بلا حرق لكل حلقة وفصل', en: 'Spoiler-free discussions' },

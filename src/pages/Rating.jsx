@@ -1,91 +1,56 @@
-import { useState } from 'react';
-import { Star, Tv, BookOpen } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { getSection, useLibraryVersion } from '../lib/storage';
-import SearchBar from '../components/SearchBar';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Pencil, Star } from 'lucide-react';
 import EmptyState from '../components/EmptyState';
+import PageHead from '../components/PageHead';
+import SearchBar from '../components/SearchBar';
+import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+import { countOf } from '../lib/arCount';
 import { useLang } from '../lib/i18n';
+import { openRating, useRatings } from '../lib/ratings';
+import { averageOf, groupByScore } from '../lib/ratingsCore';
+import { detailPathFor } from '../lib/workId';
 
-const SCORE_COLORS = {
-  10: 'border-neon/30 from-neon/20', 9: 'border-green-500/20 from-green-500/15',
-  8: 'border-blue-400/20 from-blue-400/15', 7: 'border-cyan-400/20 from-cyan-400/15',
-  6: 'border-yellow-400/20 from-yellow-400/15', 5: 'border-orange-400/20 from-orange-400/10',
-  4: 'border-orange-500/20 from-orange-500/10', 3: 'border-red-400/20 from-red-400/10',
-  2: 'border-red-500/20 from-red-500/10', 1: 'border-crimson/20 from-crimson/10',
-};
-
+/** Every work the reader rated, best first, with their notes. */
 export default function Rating() {
-  const { t } = useLang();
+  const { t, lang, dir } = useLang();
+  const navigate = useNavigate();
+  useScrollRestoration('ratings');
   const [search, setSearch] = useState('');
-  // Re-render on any library change -- a score/status edited elsewhere while
-  // this page stays open (e.g. a quick-actions sheet) used to need a full
-  // reload before it showed up here.
-  useLibraryVersion();
-
-  const anime = getSection('anime').filter(i => i.score);
-  const manga = getSection('manga').filter(i => i.score);
-  const allItems = [
-    ...anime.map(i => ({ ...i, itemType: 'anime' })),
-    ...manga.map(i => ({ ...i, itemType: 'manga' })),
-  ].sort((a, b) => b.score - a.score);
-
-  const filtered = allItems.filter(item =>
-    !search || item.title?.toLowerCase().includes(search.toLowerCase())
-  );
-
-  const grouped = {};
-  for (let s = 10; s >= 1; s--) {
-    const items = filtered.filter(i => Math.floor(i.score) === s);
-    if (items.length > 0) grouped[s] = items;
-  }
+  const ratings = useRatings();
+  const groups = useMemo(() => groupByScore(ratings), [ratings]);
+  const total = groups.reduce((n, [, list]) => n + list.length, 0);
+  const q = search.trim().toLowerCase();
+  const shown = groups.map(([s, list]) => [s, q ? list.filter((w) => `${w.t} ${w.n}`.toLowerCase().includes(q)) : list]).filter(([, list]) => list.length);
+  const average = averageOf(ratings);
 
   return (
-    <div className="p-4 lg:p-6">
-      <div className="flex items-center justify-between mb-4">
-        <h2 className="text-lg font-bold text-foreground">{t('rating.title')}</h2>
-        {allItems.length > 0 && <span className="text-xs text-muted-foreground">{t('rating.count', { n: allItems.length })}</span>}
-      </div>
-
-      <SearchBar value={search} onChange={setSearch} placeholder={t('rating.searchPlaceholder')} />
-
-      {Object.keys(grouped).length === 0 ? (
-        <EmptyState icon={Star} title={t('rating.empty.title')} subtitle={t('rating.empty.subtitle')} />
-      ) : (
-        <div className="mt-5 space-y-4">
-          {Object.entries(grouped).map(([score, items]) => (
-            <motion.div
-              key={score}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              className={`rounded-xl border bg-gradient-to-l to-transparent p-4 ${SCORE_COLORS[score] || 'border-border'}`}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Star size={16} className="text-yellow-400" fill="currentColor" />
-                <span className="text-lg font-black text-foreground">{score}</span>
-                <span className="text-xs text-muted-foreground">{t(`rating.score.${score}`)}</span>
-                <span className="text-[10px] text-muted-foreground/50 mr-auto">({items.length})</span>
-              </div>
-              <div className="flex flex-wrap gap-2">
-                {items.map(item => (
-                  <div key={item.id} className="flex items-center gap-2 bg-black/35 border border-white/10 rounded-lg px-2 py-1.5">
-                    {item.imageUrl ? (
-                      <img loading="lazy" decoding="async" src={item.imageUrl} alt="" className="w-7 h-9 rounded object-cover flex-shrink-0" />
-                    ) : (
-                      <div className="w-7 h-9 rounded bg-muted/50 flex items-center justify-center flex-shrink-0">
-                        {item.itemType === 'anime' ? <Tv size={10} className="text-muted-foreground" /> : <BookOpen size={10} className="text-muted-foreground" />}
-                      </div>
-                    )}
-                    <div>
-                      <p className="text-xs font-medium text-foreground line-clamp-1 max-w-[90px]">{item.title}</p>
-                      <p className="text-[9px] text-muted-foreground">{item.score}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </motion.div>
-          ))}
-        </div>
-      )}
+    <div className="page-x pb-28 pt-4 lg:pb-12 lg:pt-6" dir={dir}>
+      <PageHead title={t('rating.title')} note={total ? `${countOf(total, 'work', lang)}${average ? ` · ${t('rating.average', { n: average })}` : ''}` : undefined} />
+      {total > 8 && <SearchBar value={search} onChange={setSearch} placeholder={t('rating.searchPlaceholder')} />}
+      {!shown.length && <EmptyState icon={Star} title={q ? t('rating.none') : t('rating.empty.title')} subtitle={q ? '' : t('rating.empty.subtitle')} />}
+      {shown.map(([score, works]) => (
+        <section key={score || 'note'} className="mt-6">
+          <h2 className="mb-1 flex items-baseline gap-2">
+            {score ? <b className="text-[26px] font-black leading-none tabular-nums text-primary">{score}</b> : null}
+            <span className="text-[15px] font-black text-foreground">{score ? t(`rating.score.${score}`) : t('rating.onlyNote')}</span>
+          </h2>
+          <ul className="gap-x-10 lg:grid lg:grid-cols-2">
+            {works.map((w) => (
+              <li key={w.key} className="flex items-center gap-1 border-b border-border">
+                <button type="button" data-route={detailPathFor(w.section, w.id)} onClick={() => navigate(detailPathFor(w.section, w.id))} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-start">
+                  {w.i ? <img src={w.i} alt="" loading="lazy" decoding="async" className="h-16 w-11 shrink-0 rounded-lg bg-white/5 object-cover" /> : <span className="h-16 w-11 shrink-0 rounded-lg bg-white/5" />}
+                  <span className="min-w-0">
+                    <span dir="auto" className="line-clamp-1 text-right text-[14.5px] font-bold text-foreground">{w.t || w.id}</span>
+                    {w.n ? <span dir="auto" className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{w.n}</span> : null}
+                  </span>
+                </button>
+                <button type="button" aria-label={t('rating.edit')} onClick={() => openRating({ section: w.section, id: w.id, title: w.t, image: w.i, genres: w.g })} className="grid h-12 w-12 shrink-0 place-items-center text-muted-foreground hover:text-foreground"><Pencil size={17} /></button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </div>
   );
 }

@@ -28,6 +28,7 @@ export const pages = {
   NewsArticle: lazyPage(() => import('../pages/NewsArticle')),
   WeeklyDigest: lazyPage(() => import('../pages/WeeklyDigest')),
   Recap: lazyPage(() => import('../pages/Recap')),
+  Rating: lazyPage(() => import('../pages/Rating')),
   ImportList: lazyPage(() => import('../pages/ImportList')),
   Library: lazyPage(() => import('../pages/Library')),
   Settings: lazyPage(() => import('../pages/Settings')),

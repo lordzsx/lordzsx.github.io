@@ -1,6 +1,6 @@
 /**
  * Reading a MyAnimeList export or an AniList list. Both become the same plain
- * entries: { section, malId, alId, title, status, progress, day }.
+ * entries: { section, malId, alId, title, group, progress, score (0 = not rated), day }.
  */
 const STATUS = {
   current: ['يشاهد حالياً', 'يقرأ حالياً'],
@@ -43,6 +43,7 @@ export function readMalExport(xml) {
       section, malId, alId: '', group,
       title: field(block, anime ? 'series_title' : 'manga_title'),
       progress: Number(field(block, anime ? 'my_watched_episodes' : 'my_read_chapters')) || 0,
+      score: Number(field(block, 'my_score')) || 0,
       day: realDay(field(block, 'my_finish_date')) || realDay(field(block, 'my_start_date')),
     });
   }
@@ -57,7 +58,7 @@ export function readAniListEntry(entry, section) {
   const c = entry.completedAt;
   const day = c?.year ? `${c.year}-${pad(c.month)}-${pad(c.day)}`
     : entry.updatedAt ? new Date(entry.updatedAt * 1000).toISOString().slice(0, 10) : '';
-  return { section, malId: media.idMal ? String(media.idMal) : '', alId: String(media.id), group, title: media.title?.romaji || '', progress: Number(entry.progress) || 0, day };
+  return { section, malId: media.idMal ? String(media.idMal) : '', alId: String(media.id), group, title: media.title?.romaji || '', progress: Number(entry.progress) || 0, score: Number(entry.score) || 0, day };
 }
 
 /** A work can sit in several lists; the first is kept. */

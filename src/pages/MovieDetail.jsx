@@ -26,6 +26,7 @@ import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { useLang } from '@/lib/i18n';
 import { isBootPath } from '@/lib/bootPath';
 import { toast } from '@/components/ui/use-toast';
+import RateWork from '@/components/rating/RateWork';
 import LibraryButton from '@/components/LibraryButton';
 import WorkTitles from '@/components/work/WorkTitles';
 import CharactersTab from '@/components/work/CharactersTab';
@@ -387,8 +388,10 @@ export default function MovieDetail() {
                 <Heart size={17} className={isFav ? 'fill-red-400' : ''} />
               </motion.button>
             </div>
-            <LibraryButton selectedStatus={currentStatus} section="anime" onSelect={handleAdd}
-              onRemove={() => { if (libItem) deleteItem('anime', libItem.id); }} />
+            <RateWork work={{ section: 'anime', id: String(id), title: getDisplayTitle(titleItem), image, genres: (item.genres || []).map((g) => g.name).join(', ') }} finished={currentStatus === 'مكتمل'} released={!soon}>
+              <LibraryButton selectedStatus={currentStatus} section="anime" onSelect={handleAdd}
+                onRemove={() => { if (libItem) deleteItem('anime', libItem.id); }} />
+            </RateWork>
             <ReportProblem type="anime" id={id} title={getDisplayTitle(titleItem)} film />
           </div>
         </div>

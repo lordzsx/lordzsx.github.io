@@ -22,23 +22,22 @@ export default function WorkStats({ type, malId, item }) {
       const lists = [['plan', sum('مشاهدة لاحقاً', 'قراءة لاحقاً')], ['completed', sum('مكتمل')], ['current', sum('يشاهد حالياً', 'يقرأ حالياً')], ['paused', sum('معلّق')], ['dropped', sum('متروك')]];
       if (on) { setData({ scores, lists, favorites: null, source: sourceLabel }); setState('ok'); }
     };
+    // Library rows hold the public score, so scores are shown only once the
+    // server counts the members' own ratings (`own`, see 20261231080000).
     // Non-MAL works use ids such as al:116353 / md:<uuid>, which the
     // numeric-only aggregate RPC cannot take; read the visible rows instead.
     const fromRows = async () => {
       const { data: rows, error } = await supabase
         .from('user_library')
-        .select('status,score')
+        .select('status')
         .eq('section', type)
         .eq('mal_id', String(malId));
       if (error) throw error;
       const st = {};
-      const scores = Array(10).fill(0);
       for (const row of rows || []) {
         if (row.status) st[row.status] = (st[row.status] || 0) + 1;
-        const s = Math.round(Number(row.score));
-        if (s >= 1 && s <= 10) scores[s - 1] += 1;
       }
-      applyStats(st, scores);
+      applyStats(st, Array(10).fill(0));
     };
     (async () => {
       // Statistics of this app's own users (aggregated on the server, no personal data)
@@ -46,7 +45,7 @@ export default function WorkStats({ type, malId, item }) {
         if (!/^\d+$/.test(String(malId))) { applyStats({}, Array(10).fill(0)); return; }
         const { data: r, error } = await supabase.rpc('work_stats', { p_section: type, p_mal_id: String(malId) });
         if (error) throw error;
-        applyStats(r?.status || {}, Array.from({ length: 10 }, (_, k) => Number(r?.scores?.[k]) || 0));
+        applyStats(r?.status || {}, Array.from({ length: 10 }, (_, k) => (r?.own && Number(r.scores?.[k])) || 0));
       } catch {
         try { await fromRows(); } catch { if (on) setState('error'); }
       }
@@ -75,7 +74,7 @@ export default function WorkStats({ type, malId, item }) {
   return (
     <div className="space-y-4" dir={dir}>
       {/* Rating distribution */}
-      <section className="rounded-3xl bg-[#13161b] border border-white/[0.06] p-5">
+      {total > 0 && <section className="rounded-3xl bg-[#13161b] border border-white/[0.06] p-5">
         <h3 className="text-white text-base font-black mb-5">{t('workStats.ratingDistribution')}</h3>
         <div dir="ltr">
           <div className="flex items-end gap-1.5 h-44 border-b border-white/10 pb-0.5">
@@ -102,7 +101,7 @@ export default function WorkStats({ type, malId, item }) {
           )}
         </div>
         <p className="text-sm text-white/60 mt-2"><b className="text-white text-base">{avg.toFixed(2)}</b> {t('workStats.average')} · {t('workStats.ratingsCount', { n: fmt(total) })}</p>
-      </section>
+      </section>}
 
       {/* User lists */}
       {listTotal > 0 && (

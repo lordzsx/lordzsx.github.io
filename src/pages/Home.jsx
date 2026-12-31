@@ -2,6 +2,7 @@ import NewForYou from '@/components/NewForYou';
 import ZordEcosystem from '@/components/ZordEcosystem';
 import { useState, useEffect } from 'react';
 import { Play } from 'lucide-react';
+import ForYou from '@/components/discover/ForYou';
 import { discoverFeed, recentAiredEpisodes } from '@/lib/anilist';
 import { getBestImage } from '@/lib/imageUtils';
 import { featuredItems } from '@/lib/featured';
@@ -70,13 +71,13 @@ export default function Home() {
         <RecapTeaser seasonal />
         <NewForYou />
         <ContinueRow />
-        <div className="mt-1">
+        <div className="mt-4">
+          <ForYou />
           <DiscoverSection mode="trending" title={t('home.section.trendingNow')}   type="anime" />
           <HomeRow title={t('home.section.newReleases')} items={newEps} section="anime" badgeFn={epBadge} badgeKeyFn={epBadgeKey}
             loading={epsLoading} error={epsError} onRetry={() => { setEpsLoading(true); setEpsTick(n => n + 1); }} />
           <DiscoverSection mode="airing" title={t('home.section.airingNow')}     type="anime" />
           <DiscoverSection mode="trending" title={t('home.section.trendingManga')}    type="manga" />
-          <DiscoverSection mode="recommended" title={t('home.section.recommended')}    type="anime" />
           <DiscoverSection mode="gems" title={t('home.section.gems')}    type="anime" />
           <DiscoverSection mode="upcoming" title={<span className="soon-text">{t('home.section.upcoming')}</span>} type="anime" />
         </div>

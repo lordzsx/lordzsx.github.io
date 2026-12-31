@@ -1,6 +1,6 @@
 import LibraryMark from '@/components/media/LibraryMark';
 import { useNavigate } from 'react-router-dom';
-import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass } from 'lucide-react';
+import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass, Star } from 'lucide-react';
 import { getFavorites } from '@/lib/storage';
 import { isBlockedStorageItem } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
@@ -100,6 +100,7 @@ export default function ProfileShelves({ anime, manga }) {
   const links = [
     { icon: Library, label: t('profile.link.library'), path: '/library' },
     { icon: Heart, label: t('profile.link.favorites'), path: '/favorites' },
+    { icon: Star, label: t('profile.link.ratings'), path: '/ratings' },
     { icon: History, label: t('profile.link.activityLog'), path: '/activity' },
     { icon: Settings, label: t('profile.link.settings'), path: '/settings' },
   ];
@@ -110,7 +111,7 @@ export default function ProfileShelves({ anime, manga }) {
       <div className="px-1">
         <h3 className="text-[11px] font-black text-muted-foreground">{t('profile.quickLinks')}</h3>
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-5 gap-1.5">
         {links.map(({ icon: Icon, label, path }) => (
           <button key={path} onClick={() => navigate(path)}
             className="flex flex-col items-center gap-1.5 rounded-2xl border border-border/40 bg-card/70 py-3 transition-all hover:border-neon/35 hover:bg-neon/[0.04] active:scale-95">

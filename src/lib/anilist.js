@@ -163,7 +163,7 @@ const isTransient = (err) =>
   err?.name === 'TypeError' || err?.name === 'AbortError' ||
   /failed to fetch|networkerror|load failed/i.test(String(err?.message || ''));
 
-async function gql(query, variables = null, { signal = null, timeoutMs = 9000, retries = MAX_RETRIES } = {}){
+export async function gql(query, variables = null, { signal = null, timeoutMs = 9000, retries = MAX_RETRIES } = {}){
   return scheduleQuery(async () => {
     for (let attempt = 0; ; attempt++) {
       // Never let a stalled AniList response hang a feed forever.

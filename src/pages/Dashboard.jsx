@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Clock, Trophy, Layers, Star, Tv, BookOpen, TrendingUp } from 'lucide-react';
 import { getSection, useLibraryVersion } from '@/lib/storage';
 import { unitsOf } from '@/lib/libraryStats';
+import { useRatings } from '@/lib/ratings';
+import { averageOf } from '@/lib/ratingsCore';
 import { getMarks } from '@/lib/readMarks';
 import { workKey } from '@/lib/sameWork';
 import { genreNameIn } from '@/lib/genres';
@@ -71,6 +73,7 @@ export default function Dashboard() {
   const libVersion = useLibraryVersion();
   const anime = useMemo(() => getSection('anime'), [libVersion]);
   const manga = useMemo(() => getSection('manga'), [libVersion]);
+  const ratings = useRatings();
   const favorites = useMemo(() => getSection('favorites'), [libVersion]);
 
   const stats = useMemo(() => {
@@ -89,8 +92,7 @@ export default function Dashboard() {
 
     const readChapters = unitsOf(manga, 'chapters', (i) => getMarks('manga', workKey(i)).size);
 
-    const scored = [...anime, ...manga].filter(i => i.score);
-    const avgScore = scored.length ? (scored.reduce((s, i) => s + i.score, 0) / scored.length).toFixed(1) : '–';
+    const avgScore = averageOf(ratings) || '–';
 
     const genreMap = {};
     [...anime, ...manga].forEach(item => {
@@ -112,7 +114,7 @@ export default function Dashboard() {
       totalWorks: anime.length + manga.length,
       completedWorks: doneAnime.length + doneManga.length,
     };
-  }, [anime, manga, favorites]);
+  }, [anime, manga, favorites, ratings]);
 
   const animePct = pct(stats.doneAnime, stats.totalAnime);
   const mangaPct = pct(stats.doneManga, stats.totalManga);

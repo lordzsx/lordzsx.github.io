@@ -9,6 +9,8 @@ import { isAdultWork, isBlocked, isTextBook, withSection } from './contentFilter
 import { getBestImage } from './imageUtils';
 import { addImportedDates } from './importedDates';
 import { dropRepeats, readAniListEntry, readMalExport, statusWord, unitsDone } from './listImportCore';
+import { getRating, saveRatings } from './ratings';
+import { cleanScore } from './ratingsCore';
 import { markMany, pendingMarks } from './readMarks';
 import { isPlanned, workKey } from './sameWork';
 import { addItemsBatch, getSection } from './storage';
@@ -52,7 +54,7 @@ function sort(pairs) {
   return { works, blocked };
 }
 
-const LIST_QUERY = `query($name:String,$type:MediaType,$chunk:Int){ MediaListCollection(userName:$name, type:$type, chunk:$chunk, perChunk:500){ hasNextChunk lists{ entries{ status progress updatedAt completedAt{ year month day } media{ ${MEDIA_FIELDS} } } } } }`;
+const LIST_QUERY = `query($name:String,$type:MediaType,$chunk:Int){ MediaListCollection(userName:$name, type:$type, chunk:$chunk, perChunk:500){ hasNextChunk lists{ entries{ status score(format: POINT_10) progress updatedAt completedAt{ year month day } media{ ${MEDIA_FIELDS} } } } } }`;
 
 export async function readAniList(name, onStep = (_n) => {}) {
   const pairs = [];
@@ -136,6 +138,9 @@ export async function saveImport(works, onStep = (_n, _all) => {}) {
         const units = unitsDone(w.entry, section === 'manga' ? w.item.chapters : w.item.episodes);
         if (units.length) markMany(section, w.id, units);
       }
+      // A rating given here is the reader's latest word; the list only fills gaps.
+      saveRatings(part.filter((w) => cleanScore(w.entry.score) && !getRating(section, w.id))
+        .map((w) => { const row = rowFor(w); return { section, id: w.id, title: row.title, image: row.imageUrl, genres: row.genre, score: w.entry.score, note: '' }; }));
       await addItemsBatch(section, part.map(rowFor));
       done += part.length;
       onStep(done, works.length);

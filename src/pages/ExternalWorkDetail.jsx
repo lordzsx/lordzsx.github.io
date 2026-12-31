@@ -26,6 +26,7 @@ import {
   toggleFavorite, isFavorite, isNotifEnabled, toggleNotifEnabled, addNotification, useLibraryVersion,
 } from '../lib/storage';
 import { isBlocked, isAdultWork } from '../lib/contentFilter';
+import RateWork from '../components/rating/RateWork';
 import LibraryButton from '../components/LibraryButton';
 import ImageViewer from '../components/ImageViewer';
 import { ensureContinue, saveContinue, getContinueFor } from '../lib/continueStore';
@@ -672,7 +673,9 @@ export default function ExternalWorkDetail({ source = 'al' }) {
                 <Bell size={17} className={notifOn ? 'fill-primary' : ''} />
               </motion.button>
             </div>
-            <LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} />
+            <RateWork work={{ section, id: workId, title, image: cover, genres: (bundle.genres || []).join(', ') }} finished={currentStatus === 'مكتمل'} released={!notReleased}>
+              <LibraryButton selectedStatus={currentStatus} section={section} onSelect={handleAddToList} onRemove={handleRemove} />
+            </RateWork>
             <ReportProblem type={type} id={id} source={source} title={title} number={progressChapter ?? null} />
           </div>
         </div>

@@ -26,6 +26,7 @@ const hasUnseenVersion = () => { try { return localStorage.getItem('zord_seen_ve
 import ForceUpdate from './components/ForceUpdate';
 import ChapterRefresher from './components/ChapterRefresher';
 import QuickActionsHost from './components/QuickActionsHost';
+import RatingHost from './components/rating/RatingHost';
 import GlobalErrorToast from './components/diagnostics/GlobalErrorToast';
 import OfflineBar from './components/OfflineBar';
 import MultiSelectBar from './components/MultiSelectBar';
@@ -60,7 +61,7 @@ import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
 const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
-  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Recap, ImportList, Library, Settings,
+  MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Recap, Rating, ImportList, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam, Chat,
 } = pages;
 const GuestPage = lazy(() => import('./components/GuestPage'));
@@ -278,6 +279,7 @@ const AuthenticatedApp = () => {
           <Route path="/news.html" element={<Navigate to="/news" replace />} />
           <Route path="/week" element={<WeeklyDigest />} />
           <Route path="/recap" element={<Recap />} />
+          <Route path="/ratings" element={<Rating />} />
           <Route path="/import" element={<ImportList />} />
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
@@ -555,6 +557,7 @@ function App() {
           <div style={{ visibility: (!pinUnlocked && isPinEnabled()) ? 'hidden' : 'visible' }}>
             <AuthenticatedApp />
             <QuickActionsHost />
+            <RatingHost />
             <DesktopContextMenu />
             <MultiSelectBar />
             <SelectionGestures />

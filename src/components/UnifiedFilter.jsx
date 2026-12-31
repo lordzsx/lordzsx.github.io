@@ -34,7 +34,7 @@ const SECTIONS = [
   { key: 'mine', emoji: '🏠', facets: ['mine'] },
 ];
 const SECTION_OF = { ...Object.fromEntries(SECTIONS.flatMap(({ key, facets }) => facets.map((f) => [f, key]))), g: 'story', x: 'story' };
-const SORT_HINTS = new Set(['popularity', 'trending', 'rating', 'score', 'favorites', 'relevance', 'added_desc', 'added_asc', 'newest', 'oldest', 'az', 'za', 'title', 'type']);
+const SORT_HINTS = new Set(['mine', 'popularity', 'trending', 'rating', 'score', 'favorites', 'relevance', 'added_desc', 'added_asc', 'newest', 'oldest', 'az', 'za', 'title', 'type']);
 
 const YEAR_NOW = new Date().getFullYear();
 const YEARS = Array.from({ length: YEAR_NOW + 1 - 1959 }, (_, i) => String(YEAR_NOW + 1 - i));

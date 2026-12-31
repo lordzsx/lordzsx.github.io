@@ -13,6 +13,7 @@ import { isAdultWork } from '../lib/contentFilter';
 import { getBestImage } from '../lib/imageUtils';
 import { getDisplayTitle } from '../lib/titleSystem';
 import { isNotStarted, getDisplayStatus } from '../lib/smartStatus';
+import { getRating, openRating } from '@/lib/ratings';
 import { useLang } from '../lib/i18n';
 import { detailPathFor } from '../lib/workId';
 import { normalizeWorkType, typeNameIn } from '../lib/workKind';
@@ -199,6 +200,12 @@ export default function QuickActionsHost() {
     setOpen(false);
   };
 
+  const mine = getRating(section, norm.malId);
+  const doRate = () => {
+    setOpen(false);
+    openRating({ section, id: norm.malId, title: norm.title, image: norm.imageUrl, genres: norm.genre });
+  };
+
   const doDetails = () => {
     setOpen(false);
     if (norm.malId) navigate(detailPathFor(section, norm.malId));
@@ -318,7 +325,14 @@ export default function QuickActionsHost() {
                   label={isFav ? t('quickActionsHost.removeFromFavorites') : t('quickActionsHost.addToFavorites')}
                   onClick={doFavorite}
                 />
-                <ActionRow icon={<ExternalLink size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} />
+                {!locked ? (
+                  <ActionRow
+                    icon={<Star size={16} className={mine?.s ? 'text-primary' : 'text-white/65'} fill={mine?.s ? 'currentColor' : 'none'} />}
+                    label={mine?.s ? `${t('rating.yours')}: ${mine.s}` : t('rating.rate')}
+                    onClick={doRate}
+                  />
+                ) : null}
+                <div className={locked ? '' : 'col-span-2 grid'}><ActionRow icon={<ExternalLink size={16} className="text-primary" />} label={t('quickActionsHost.goToDetails')} onClick={doDetails} /></div>
               </div>
 
               <button

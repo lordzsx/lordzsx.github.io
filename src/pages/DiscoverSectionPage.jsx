@@ -6,17 +6,19 @@ import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { Loader2, ChevronLeft } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
-import { getSection } from '@/lib/storage';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import PageHead from '@/components/PageHead';
+import { Suggestion } from '@/components/discover/ForYou';
+import { ListError } from '@/components/media/ListStates';
+import { useSuggestions } from '@/hooks/useSuggestions';
 import AutoRetry from '@/components/AutoRetry';
 
 function sectionTitles(t) {
   return {
     trending: t('discoverSectionPage.title.trending'),
-    recommended: t('discoverSectionPage.title.recommended'),
+    recommended: t('forYou.startTitle'),
     gems: t('discoverSectionPage.title.gems'),
     airing: t('discoverSectionPage.title.airing'),
     upcoming: t('discoverSectionPage.title.upcoming'),
@@ -25,15 +27,48 @@ function sectionTitles(t) {
   };
 }
 
-function topGenre(items) {
-  const m = {};
-  items.forEach(it => (it.genre || '').split(',').map(g => g.trim()).filter(Boolean).forEach(g => { m[g] = (m[g] || 0) + 1; }));
-  const top = Object.entries(m).sort((a, b) => b[1] - a[1])[0];
-  return top ? top[0] : null;
+function ForYouGrid({ list, state, retry }) {
+  const { t } = useLang();
+  const appearance = useAppearance();
+  const grid = `grid ${gridColsClass(appearance.cardSize)} gap-x-2.5 gap-y-4 lg:gap-x-3.5`;
+  if (state === 'error') return <ListError message={undefined} onRetry={retry} retryId="for-you:page" />;
+  if (!list.length && state === 'ok') return <p className="py-24 text-center text-sm text-muted-foreground">{t('discoverSectionPage.noResults')}</p>;
+  return (
+    <div className={grid}>
+      {list.length ? list.map((entry, i) => <Suggestion key={`${entry.section}:${entry.item.mal_id}`} entry={entry} index={i} />)
+        : Array.from({ length: 12 }).map((_, i) => <VolumeSkeleton key={i} />)}
+    </div>
+  );
+}
+
+export default function DiscoverSectionPage() {
+  const { mode } = useParams();
+  return mode === 'recommended' ? <ForYouPage /> : <SectionPage />;
+}
+
+/** «مُقترح لك» in full; a reader with nothing rated or finished yet gets well-known works. */
+function ForYouPage() {
+  const { t, dir } = useLang();
+  const navigate = useNavigate();
+  useScrollRestoration('discover_section_foryou');
+  const found = useSuggestions();
+  if (found.state === 'empty') return <SectionPage />;
+  return (
+    <div className="min-h-screen pb-28 lg:pb-10" dir={dir}>
+      <div className="page-x" style={{ paddingTop: 'calc(var(--safe-top) + 16px)' }}>
+        <PageHead title={t('home.section.recommended')} note={t('forYou.note')} side={(
+          <button type="button" onClick={() => navigate(-1)} className="page-icon" aria-label={t('backButton.back')}>
+            <ChevronLeft size={20} strokeWidth={2.4} className={dir === 'ltr' ? 'rotate-180' : ''} />
+          </button>
+        )} />
+      </div>
+      <div className="page-x py-4"><ForYouGrid {...found} /></div>
+    </div>
+  );
 }
 
 /** Full-page view for a Discover curated section ("عرض الكل") — same ranking. */
-export default function DiscoverSectionPage() {
+function SectionPage() {
   const { t, dir } = useLang();
   const TITLES = sectionTitles(t);
   const appearance = useAppearance();
@@ -53,19 +88,13 @@ export default function DiscoverSectionPage() {
   const loaderRef = useRef(null);
   const seen = useRef(new Set());
 
-  const buildOpts = useCallback(() => {
-    if (mode !== 'recommended') return { type };
-    const all = [...getSection('anime'), ...getSection('manga')];
-    return { type, excludeIds: new Set(all.map(i => String(i.malId)).filter(Boolean)), genre: topGenre(all) };
-  }, [mode, type]);
-
   useEffect(() => {
     setLoading(true);
     seen.current = new Set();
     setItems([]);
     setPage(1);
     setHasMore(true);
-    discoverFeed(mode, 1, 24, buildOpts())
+    discoverFeed(mode, 1, 24, { type })
       .then(r => {
         const uni = filterItems(r.items).filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
         setItems(uni);
@@ -74,21 +103,21 @@ export default function DiscoverSectionPage() {
         setLoading(false);
       })
       .catch(() => setLoading(false));
-  }, [mode, type, buildOpts]);
+  }, [mode, type]);
 
   const [moreFailed, setMoreFailed] = useState(false);
   const loadMore = useCallback(async (force = false) => {
     if (loadingMore || (!force && (!hasMore || moreFailed))) return false;
     setLoadingMore(true);
     try {
-      const r = await discoverFeed(mode, page, 24, buildOpts());
+      const r = await discoverFeed(mode, page, 24, { type });
       const uni = filterItems(r.items).filter(it => { const k = String(it.mal_id); if (seen.current.has(k)) return false; seen.current.add(k); return true; });
       setItems(prev => [...prev, ...uni]);
       setHasMore(r.hasNext);
       setPage(p => p + 1);
       return true;
     } catch { setMoreFailed(true); return false; } finally { setLoadingMore(false); }
-  }, [mode, page, hasMore, loadingMore, buildOpts, moreFailed]);
+  }, [mode, page, hasMore, loadingMore, type, moreFailed]);
 
   useEffect(() => {
     const el = loaderRef.current;

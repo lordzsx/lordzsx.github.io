@@ -27,6 +27,7 @@ const MATCHERS = [
   [/^\/news\/[^/]+$/, 'NewsArticle'],
   [/^\/week$/, 'WeeklyDigest'],
   [/^\/recap$/, 'Recap'],
+  [/^\/ratings$/, 'Rating'],
   [/^\/import$/, 'ImportList'],
   [/^\/library$/, 'Library'],
   [/^\/notifications$/, 'NotificationSettings'],
@@ -50,5 +51,5 @@ export const IDLE_ORDER = [
   'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'WeeklyDigest', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
   'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam',
-  'Recap', 'ImportList', 'Chat',
+  'Recap', 'ImportList', 'Chat', 'Rating',
 ];

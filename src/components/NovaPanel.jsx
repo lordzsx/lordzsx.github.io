@@ -6,6 +6,8 @@ import { X, Send, Sparkles, Trash2, ShieldCheck, BarChart3, MessageCircle, Copy,
 import { supabase } from '@/api/base44Client';
 import { getSection, getFavorites } from '@/lib/storage';
 import { useLang } from '../lib/i18n';
+import { getRating, getRatings } from '@/lib/ratings';
+import { averageOf } from '@/lib/ratingsCore';
 import { useBackClose } from '@/hooks/useBackClose';
 
 /**
@@ -44,14 +46,14 @@ function libraryStats() {
   const by = (list, s) => list.filter((i) => i.status === s).length;
   const genres = {};
   all.forEach((i) => String(i.genre || '').split(/[,،]/).map((g) => g.trim()).filter(Boolean).forEach((g) => { genres[g] = (genres[g] || 0) + 1; }));
-  const scored = all.filter((i) => Number(i.score) > 0);
+  const avgScore = averageOf(getRatings());
   return {
     anime: anime.length, manga: manga.length,
     watching: by(anime, 'يشاهد حالياً'), reading: by(manga, 'يقرأ حالياً'),
     completed: all.filter((i) => i.status === 'مكتمل').length,
     dropped: all.filter((i) => i.status === 'متروك').length,
     favorites: (getFavorites() || []).length,
-    avgScore: scored.length ? (scored.reduce((a, i) => a + Number(i.score), 0) / scored.length).toFixed(1) : null,
+    avgScore,
     topGenres: Object.entries(genres).sort((a, b) => b[1] - a[1]).slice(0, 6),
   };
 }
@@ -59,9 +61,9 @@ function libraryStats() {
 function librarySnapshot(mode) {
   if (mode === 'none') return '';
   const s = libraryStats();
-  const head = `Anime: ${s.anime}, Manga/Manhwa/Manhua: ${s.manga}, watching: ${s.watching}, reading: ${s.reading}, completed: ${s.completed}, dropped: ${s.dropped}, favorites: ${s.favorites}, average score: ${s.avgScore ?? 'n/a'}. Top genres: ${s.topGenres.map(([g, n]) => `${g} (${n})`).join(', ')}.`;
+  const head = `Anime: ${s.anime}, Manga/Manhwa/Manhua: ${s.manga}, watching: ${s.watching}, reading: ${s.reading}, completed: ${s.completed}, dropped: ${s.dropped}, favorites: ${s.favorites}, the user's own average rating: ${s.avgScore ?? 'n/a'}. Top genres: ${s.topGenres.map(([g, n]) => `${g} (${n})`).join(', ')}.`;
   if (mode === 'summary') return head;
-  const line = (i, sec) => `- [${sec}] ${i.title} | ${i.type || ''} | ${i.status || ''}${i.score ? ` | score ${i.score}` : ''}`;
+  const line = (i, sec) => `- [${sec}] ${i.title} | ${i.type || ''} | ${i.status || ''}${i.score ? ` | public score ${i.score}` : ''}${getRating(sec, i.malId)?.s ? ` | user's own rating ${getRating(sec, i.malId).s}/10` : ''}`;
   const rows = [...(getSection('anime') || []).map((i) => line(i, 'anime')), ...(getSection('manga') || []).map((i) => line(i, 'manga'))];
   return `${head}\n${rows.slice(0, 300).join('\n')}`;
 }

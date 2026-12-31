@@ -19,6 +19,7 @@ import { scoped, scopedMigrate } from './accountScope';
 import { getContinue } from './continueStore';
 import { dedupeNotifications } from './notificationDedupe';
 import { safeSetItem, compactLibraryPayload } from './safeStorage';
+import { getRatings, restoreRatings } from './ratings';
 import { noteFinished } from './dayLog';
 import { nextAutoLibraryStatus } from './smartStatus';
 import { collapseSameWork, isPlanned, withTwins, workKey } from './sameWork';
@@ -605,6 +606,7 @@ export function exportData() {
   for (const k of EXTRA_KEYS) { const v = localStorage.getItem(k); if (v != null) data._device[k] = v; }
   // A signed-in account keeps this list under its own key.
   data._device.zord_continue = JSON.stringify(getContinue());
+  data._ratings = getRatings();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -621,7 +623,8 @@ export function importData(file) {
       try {
         const parsed = JSON.parse(e.target.result);
         if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('bad backup');
-        const { _device, ...rest } = parsed;
+        const { _device, _ratings, ...rest } = parsed;
+        restoreRatings(_ratings);
         if (_device && typeof _device === 'object') {
           for (const k of EXTRA_KEYS) if (typeof _device[k] === 'string') localStorage.setItem(k, _device[k]);
           window.dispatchEvent(new Event('zord_continue_changed'));

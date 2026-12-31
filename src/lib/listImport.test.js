@@ -13,7 +13,7 @@ const XML = `<?xml version="1.0" encoding="UTF-8" ?><myanimelist>
 test('a MyAnimeList export is read, with its dates and titles', () => {
   const [a, b, ...rest] = readMalExport(XML);
   assert.deepEqual(rest, []);
-  assert.deepEqual(a, { section: 'anime', malId: '21', alId: '', group: 'current', title: 'One Piece & <friends>', progress: 1100, day: '2020-01-05' });
+  assert.deepEqual(a, { section: 'anime', malId: '21', alId: '', group: 'current', title: 'One Piece & <friends>', progress: 1100, score: 0, day: '2020-01-05' });
   assert.deepEqual([b.title, b.group, b.day], ['Cowboy & Bebop', 'completed', '2019-01-01']);
 });
 
@@ -43,4 +43,11 @@ test('the summary counts lists and what is here already', () => {
   const works = [{ id: '1', entry: { section: 'anime', group: 'completed' } }, { id: '2', entry: { section: 'anime', group: 'planning' } }];
   const s = summarize(works, (_section, id) => id === '1');
   assert.deepEqual([s.anime.total, s.anime.known, s.anime.groups.completed, s.manga.total], [2, 1, 1, 0]);
+});
+
+test('a rating travels with its work, and "not rated" stays 0', () => {
+  const [m] = readMalExport('<myanimelist><anime><series_animedb_id>1</series_animedb_id><my_score>9</my_score><my_status>Completed</my_status></anime></myanimelist>');
+  assert.equal(m.score, 9);
+  assert.equal(readAniListEntry({ status: 'COMPLETED', score: 8, media: { id: 7 } }, 'anime').score, 8);
+  assert.equal(readAniListEntry({ status: 'COMPLETED', media: { id: 7 } }, 'anime').score, 0);
 });
