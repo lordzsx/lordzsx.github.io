@@ -6,6 +6,7 @@ import { announcedWorks } from '@/lib/announced';
 import { matchesFilter } from '@/lib/filterMatch';
 import { filterItems } from '@/lib/contentFilter';
 import { cardFacts } from '@/lib/cardFacts';
+import { momentDate, releaseMoment } from '@/lib/countdown';
 import { useLang } from '../../lib/i18n';
 import { sortLatest, startTime, withinFreshness } from '@/lib/latestFilters';
 
@@ -73,6 +74,7 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
   }, [mediaType, t]);
 
   const renderCard = (item, i) => {
+    const moment = releaseMoment(item);
     return (
       <ReleaseCard
         key={String(item.workId ?? item.mal_id)}
@@ -80,7 +82,7 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
         index={i}
         section={mediaType}
         main={startTime(item) ? cardFacts(item, 'upcoming', lang).main : null}
-        meta={startYear(item)}
+        meta={moment ? momentDate(moment, lang) : startYear(item)}
       />
     );
   };
@@ -88,7 +90,7 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
   return (
     <LiveGrid
       key={`new-${mediaType}`}
-      cacheKey={`latest:new6:${mediaType}`}
+      cacheKey={`latest:new7:${mediaType}`}
       section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}

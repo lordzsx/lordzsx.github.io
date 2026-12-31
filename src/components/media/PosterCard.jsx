@@ -12,6 +12,8 @@ import { detailPathFor, moviePathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
 import { movieRuntime } from '@/lib/movieMeta';
 import { resolveWorkStatus } from '@/lib/workStatus';
+import { releaseMoment } from '@/lib/countdown';
+import { CountdownText } from './Countdown';
 
 /**
  * THE work card used on every page (Home rows, Discover, sections, Seasons,
@@ -97,9 +99,11 @@ function WorkCard({
   };
 
   const unit = cardSection === 'manga' ? 'chapter' : 'episode';
+  // Whatever the page, an unreleased work with an announced day counts down to it.
+  const moment = hasReleaseNumber ? null : releaseMoment(menuItem);
   const main = hasReleaseNumber
     ? releaseLabel(release.number, unit, lang)
-    : bottomRight || movieDuration || (autoLatest
+    : moment ? <CountdownText moment={moment} /> : bottomRight || movieDuration || (autoLatest
       ? (autoLatest.isTotal ? countLabel : releaseLabel)(autoLatest.number, autoLatest.kind === 'manga' ? 'chapter' : 'episode', lang)
       : null);
   const { selecting } = pick;
@@ -182,6 +186,7 @@ function WorkCard({
             <WorkBadges status={airingStatus} type={type} item={menuItem} section={cardSection} />
             <span className="work-row-facts">
               <Score value={score} size={11} />
+              {moment ? <span className="text-primary"><CountdownText moment={moment} /></span> : null}
               {row.facts?.filter(Boolean).map((fact) => <bdi key={fact}>{fact}</bdi>)}
             </span>
             {row.note ? <span className="work-row-note" dir="auto">{row.note}</span> : null}

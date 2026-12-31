@@ -111,6 +111,7 @@ export function normalizeMedia(m){
     filterIds: idsFromAniList(m.genres, m.tags),
     // Without a day and month the date above is a guess, never a season.
     startMonth: m.startDate?.month || null,
+    startDay: m.startDate?.day || null,
     trending: m.trending || 0,
     explicit_genres: romanceBans(m.tags), themes: [], demographics: [],
     studios: (m.studios?.nodes || []).map(s => ({ mal_id: s.id, name: s.name })),
@@ -483,14 +484,34 @@ async function recentList() {
 // toggle. Recommended excludes works already in the user's library (Part 24)
 // and is personalized by the user's top library genre. All reuse the same
 // normalization so existing card rendering works unchanged.
+// "Coming soon": first the works whose first episode has a date, nearest first,
+// then the most awaited ones without. Sorting by start date alone led with
+// works announced decades ago that never got a date.
+let premierePages = Infinity;
+async function upcomingFeed(page, perPage) {
+  const schedule = page <= premierePages
+    ? `soon: Page(page:${page}, perPage:${perPage}){ pageInfo{ hasNextPage } airingSchedules(notYetAired: true, episode: 1, sort: TIME){ media{ ${MEDIA_FIELDS} } } }` : '';
+  const later = (p) => `later: Page(page:${p}, perPage:${perPage}){ pageInfo{ hasNextPage } media(type: ANIME, isAdult: false, status: NOT_YET_RELEASED, sort: POPULARITY_DESC){ ${MEDIA_FIELDS} } }`;
+  const d = await gql(`{ ${schedule || later(page - premierePages + 1)} }`);
+  let works = (d.soon?.airingSchedules || []).map((s) => s.media).filter((m) => m && !m.isAdult && m.status === 'NOT_YET_RELEASED');
+  let rest = d.later;
+  if (schedule && !d.soon?.pageInfo?.hasNextPage) {
+    premierePages = page;
+    rest = (await gql(`{ ${later(1)} }`)).later;
+  }
+  const seen = new Set(works.map((m) => m.id));
+  works = works.concat((rest?.media || []).filter((m) => !seen.has(m.id)));
+  return { items: works.map(normalizeMedia).filter((it) => it?.mal_id), hasNext: rest ? !!rest.pageInfo?.hasNextPage : true };
+}
+
 export async function discoverFeed(mode, page = 1, perPage = 12, opts = {}) {
+  if (mode === 'upcoming') return upcomingFeed(page, perPage);
   const isManga = opts.type === 'manga';
-  const type = (mode === 'airing' || mode === 'upcoming') ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
+  const type = mode === 'airing' ? 'ANIME' : (isManga ? 'MANGA' : 'ANIME');
   const args = [`type: ${type}`, 'isAdult: false', ...(type === 'MANGA' ? ['format_not: NOVEL'] : [])];
   if (mode === 'trending')        args.push('sort: TRENDING_DESC');
   else if (mode === 'airing')      args.push('status: RELEASING', 'sort: POPULARITY_DESC');
   else if (mode === 'gems')       args.push('averageScore_greater: 75', 'popularity_lesser: 45000', 'sort: SCORE_DESC');
-  else if (mode === 'upcoming')    args.push('status: NOT_YET_RELEASED', 'sort: START_DATE');
   else if (mode === 'recommended') {
     args.push('sort: POPULARITY_DESC');
     if (opts.genre) args.push(`genre: "${String(opts.genre).replace(/["\\\n]/g, '')}"`);

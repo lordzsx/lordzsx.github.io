@@ -4,7 +4,7 @@ import { idsFromAniList } from './genres';
 import { aniListWorkId } from './workId';
 
 const Q = `query($t:MediaType,$p:Int){ Page(page:$p, perPage:18){ pageInfo{ hasNextPage } media(type:$t, status:NOT_YET_RELEASED, format_not:NOVEL, sort:ID_DESC, isAdult:false){
-  idMal id format countryOfOrigin genres tags{ name rank } season seasonYear averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } } } }`;
+  idMal id format countryOfOrigin genres tags{ name rank } season seasonYear averageScore title{ romaji english } coverImage{ extraLarge large } startDate{ year month day } nextAiringEpisode{ episode airingAt } } } }`;
 
 const FORMAT = { TV: 'TV', TV_SHORT: 'TV', MOVIE: 'Movie', OVA: 'OVA', ONA: 'ONA', SPECIAL: 'Special', MANGA: 'Manga', ONE_SHOT: 'One-shot' };
 
@@ -28,7 +28,7 @@ export async function announcedWorks(type, page = 1) {
       aired: { from }, published: { from },
       genres: (m.genres || []).map((name) => ({ mal_id: idsFromAniList([name])[0] || 0, name })),
       filterIds: idsFromAniList(m.genres, m.tags),
-      season: String(m.season || '').toLowerCase(), startMonth: sd.month || null,
+      season: String(m.season || '').toLowerCase(), startMonth: sd.month || null, startDay: sd.day || null, nextAiringEpisode: m.nextAiringEpisode || null,
       _announced: true,
     };
   });

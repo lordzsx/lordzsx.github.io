@@ -72,6 +72,8 @@ import { chapterLang, chapterLangPref } from '../lib/chapterLang';
 import { getPref, setPref } from '../lib/prefs';
 import { useAuth } from '../lib/AuthContext';
 import WorkStats from '../components/work/WorkStats';
+import ReleaseCountdown from '@/components/media/Countdown';
+import { workMoment } from '@/lib/countdown';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import EpisodeList from '../components/work/EpisodeList';
@@ -1573,6 +1575,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
           </div>
           {/* Actions: full width so the status button always shows completely */}
           <div className="work-hero-actions space-y-2">
+            <ReleaseCountdown moment={workMoment(item, bundle)} kind={isMovie ? 'movie' : isAnime ? 'anime' : 'manga'} />
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={onPrimary}

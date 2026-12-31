@@ -39,6 +39,8 @@ import LoadFailed from '@/components/media/LoadFailed';
 import ReportProblem from '@/components/work/ReportProblem';
 import WorkPageSkeleton, { ChapterRowsSkeleton } from '@/components/work/WorkPageSkeleton';
 import WorkStats from '../components/work/WorkStats';
+import ReleaseCountdown from '@/components/media/Countdown';
+import { workMoment } from '@/lib/countdown';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import { useBackClose } from '@/hooks/useBackClose';
@@ -637,6 +639,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
           </div>
 
           <div className="work-hero-actions space-y-2">
+            <ReleaseCountdown moment={workMoment(null, bundle)} kind={isManga ? 'manga' : bundle.format === 'MOVIE' ? 'movie' : 'anime'} />
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }}
                 onClick={handlePrimary}

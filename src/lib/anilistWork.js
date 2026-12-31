@@ -117,7 +117,7 @@ function writeCache(key, data) {
 const WORK_FIELDS = `
   id idMal type format status(version: 2) episodes chapters volumes countryOfOrigin isAdult
   title{ romaji english native } synonyms description(asHtml:false) genres
-  startDate{ year } coverImage{ extraLarge large color } bannerImage
+  startDate{ year month day } coverImage{ extraLarge large color } bannerImage
   averageScore meanScore popularity favourites
   nextAiringEpisode{ episode airingAt }
   trailer{ id site thumbnail }
@@ -427,7 +427,7 @@ export function cachedCover(type, malId) {
 
 // ── Search across every official name ────────────────────────────────────
 const SEARCH_Q = `query($q:String,$type:MediaType,$page:Int,$perPage:Int){ Page(page:$page, perPage:$perPage){ pageInfo{ hasNextPage total } media(search:$q, type:$type, format_not:NOVEL, isAdult:false, sort:[SEARCH_MATCH, POPULARITY_DESC]){
-  id idMal type format status(version: 2) isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year } episodes chapters
+  id idMal type format status(version: 2) isAdult countryOfOrigin title{ romaji english native } synonyms coverImage{ large } averageScore startDate{ year month day } episodes chapters nextAiringEpisode{ episode airingAt }
 } } }`;
 
 function mapSearchMedia(m) {
@@ -452,6 +452,8 @@ function mapSearchMedia(m) {
       : m.format ? m.format.charAt(0) + m.format.slice(1).toLowerCase().replace('_', ' ') : null,
     score: m.averageScore ? +(m.averageScore / 10).toFixed(2) : null,
     year: m.startDate?.year || null,
+    // Enough for the card of an unreleased work to count down to its start.
+    ...(m.status === 'NOT_YET_RELEASED' ? { status: 'Not yet aired', startDate: m.startDate, nextAiringEpisode: m.nextAiringEpisode } : null),
     episodes: m.episodes, chapters: m.chapters,
     images: { jpg: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large }, webp: { image_url: m.coverImage?.large, large_image_url: m.coverImage?.large } },
   };

@@ -2,6 +2,7 @@
 // next episode airs, when a new work starts, who makes this season's shows.
 import { GENRES, genreLabel } from './genres.js';
 import { nextAiring } from './featured.js';
+import { momentDate, releaseMoment } from './countdown.js';
 
 const byName = new Map(GENRES.map((g) => [g.en.toLowerCase(), g]));
 
@@ -21,6 +22,8 @@ export function shortWait(next, lang = 'ar') {
 }
 
 function startDate(item, lang) {
+  const moment = releaseMoment(item);
+  if (moment) return momentDate(moment, lang);
   const raw = item?.aired?.from || item?.published?.from;
   const date = raw ? new Date(raw) : null;
   if (!date || Number.isNaN(date.getTime())) return '';
@@ -61,13 +64,15 @@ export function cardFacts(item, context, lang = 'ar') {
       return { main: shortWait(next, lang), meta: lang === 'en' ? `Episode ${next.episode}` : `الحلقة ${next.episode}` };
     }
     case 'upcoming':
-      return { main: startDate(item, lang) || year || null, meta: joined([studio || genre], lang) };
+      // With a day announced the band counts down to it (PosterCard) and the
+      // date moves under the title.
+      return { main: startDate(item, lang) || year || null, meta: joined([releaseMoment(item) && startDate(item, lang), studio || genre], lang) };
     case 'season': {
       const next = nextAiring(item);
       const unstarted = /not yet/i.test(item?.status || '');
       return {
         main: unstarted ? startDate(item, lang) || null : next ? shortWait(next, lang) : null,
-        meta: joined([studio || genre], lang),
+        meta: joined([releaseMoment(item) && startDate(item, lang), studio || genre], lang),
       };
     }
     case 'browse':

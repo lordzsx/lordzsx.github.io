@@ -8,6 +8,8 @@ import {
   PlayCircle, Share2, ShieldHalf, Star, Trophy, Users,
 } from 'lucide-react';
 import { jikanGet } from '@/lib/jikan';
+import ReleaseCountdown from '@/components/media/Countdown';
+import { workMoment } from '@/lib/countdown';
 import { getWorkBundle, getWorkStaff } from '@/lib/anilistWork';
 import { cachedSynopsisAr, getSynopsisAr } from '@/lib/synopsisAr';
 import { isBlocked, isAdultWork, sourceName } from '@/lib/contentFilter';
@@ -352,6 +354,7 @@ export default function MovieDetail() {
           </div>
 
           <div className="work-hero-actions space-y-2">
+            <ReleaseCountdown moment={workMoment(item, bundle)} kind="movie" />
             <div className="flex gap-2">
               <motion.button whileTap={{ scale: 0.97 }} type="button" onClick={() => navigate(`/watch/${id}/1`, { state: { fromWork: true } })}
                 className="flex min-h-[46px] flex-1 items-center justify-center gap-2 rounded-xl bg-gradient-to-l from-primary to-primary/80 px-3 text-sm font-black text-primary-foreground shadow-[0_8px_24px_-8px_rgb(var(--neon-rgb)/0.65)]">

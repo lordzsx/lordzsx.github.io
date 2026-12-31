@@ -14,6 +14,8 @@ import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
 import { comixInfoFor } from '../lib/libraryUpdater';
 import { typeLabelAr } from '../lib/workKind';
+import { releaseMoment } from '../lib/countdown';
+import { CountdownText } from './media/Countdown';
 
 export default function SelectableItemCard({
   item, index = 0, isFav, onClick, onFavorite,
@@ -43,7 +45,8 @@ export default function SelectableItemCard({
   const at = Number(place?.number) || 0;
   const showPlace = at > 0 && display.label !== 'مكتمل';
   const outOf = showPlace ? believableTotal(at, total, place.episodesTotal, place.chaptersTotal) : null;
-  const main = showPlace
+  const moment = showPlace ? null : releaseMoment(item);
+  const main = moment ? <CountdownText moment={moment} /> : showPlace
     ? (outOf ? <span dir="ltr" className="obi-place">{at} / {outOf}</span> : <span className="obi-place">{releaseLabel(at, unit, lang)}</span>)
     : total ? countLabel(total, unit, lang) : null;
 

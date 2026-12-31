@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.1.1';
+export const APP_VERSION = '3.2.0';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'إشعار بصورة الغلاف عند نزول حلقة جديدة من أنمي تتابعه، حتى والتطبيق مغلق',
-  en: 'An alert with the cover when an anime you follow gets a new episode, even with the app closed',
+  ar: 'عد تنازلي للأعمال القادمة على بطاقاتها وفي صفحاتها',
+  en: 'A countdown for upcoming works, on their cards and on their pages',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

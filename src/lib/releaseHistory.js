@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.2.0',
+    date: '2026-12-31',
+    summary: { ar: 'عد تنازلي للأعمال القادمة', en: 'A countdown for upcoming works' },
+    features: {
+      ar: ['بطاقة كل عمل قادم أُعلن يوم صدوره تعرض الوقت المتبقي، وفي اليوم الأخير تعد بالثواني', 'صفحة العمل القادم فيها عد تنازلي بالأيام والساعات والدقائق والثواني، مع الموعد بتوقيت جهازك'],
+      en: ['The card of every upcoming work with an announced day shows the time left, down to the second on the last day', 'The page of an upcoming work counts down the days, hours, minutes and seconds, with the date in your local time'],
+    },
+    improvements: {
+      ar: ['قسم «قريباً» يبدأ بأقرب الأعمال صدوراً، بدل أعمال قديمة لم يُحدد لها موعد'],
+      en: ['"Coming soon" now starts with the nearest works, not old ones that never got a date'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.1.1',
     date: '2026-12-31',
     summary: { ar: 'إشعارات الحلقات الجديدة', en: 'New episode alerts' },
