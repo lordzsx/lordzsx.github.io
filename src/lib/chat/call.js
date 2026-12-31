@@ -1,11 +1,14 @@
 // One voice or video call. Sound and picture go straight between the two
 // devices over WebRTC, encrypted by the browsers; the server only rings, and
-// the private chat:<id> channel carries the handshake.
+// the private chat:<id> channel carries the handshake. When no direct way opens,
+// the call itself moves onto that channel (wire.js) until one does.
 import { useSyncExternalStore } from 'react';
 import * as api from './api';
 import { iceServers } from './ice';
 import { on } from './live';
+import { reportError } from '@/lib/errorMonitor';
 import { openRoom } from './room';
+import { openWire, smallVoice } from './wire';
 
 const DEVICE = Math.random().toString(36).slice(2, 10);
 const IDLE = { phase: 'idle' };
@@ -51,8 +54,9 @@ function ring(kind) {
 function stopRing() { ringing?.(); ringing = null; }
 
 const camera = (facing = 'user') => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
+const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
 async function getMedia(kind) {
-  const audio = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+  const audio = SOUND;
   try {
     return await navigator.mediaDevices.getUserMedia({ audio, video: kind === 'video' ? camera() : false });
   } catch (e) {
@@ -68,8 +72,68 @@ const say = (data) => s?.line?.send('rtc', { call: s.id, from: DEVICE, ...data }
 function openLine(chat, id) {
   const line = openRoom(chat, myId);
   s.line = line;
-  line.on('rtc', (p) => { if (s && p.call === id && p.from !== DEVICE) hear(p).catch(() => {}); });
+  line.on('rtc', (p) => { if (!s || p.call !== id || p.from === DEVICE) return; const mine = s; mine.turnstile = (mine.turnstile || Promise.resolve()).then(() => (s === mine ? hear(p) : null)).catch(() => {}); }); // one after the other: two halves of a handshake must not overlap
+  line.on('air', (p) => { if (!s || p.call !== id || p.from === DEVICE) return; s.heard = Date.now(); s.wire?.take(p); });
   return line.whenUp();
+}
+/** No direct way after a few seconds: talk over the chat's own line, and keep looking for the direct one. */
+const PATIENCE = 4500;
+function longWaySoon() {
+  const mine = s;
+  if (mine.soon) return;
+  mine.soon = setTimeout(() => { mine.soon = null; if (s === mine && mine.pc?.connectionState !== 'connected') longWay(); }, PATIENCE);
+}
+async function longWay() {
+  const mine = s;
+  if (!mine?.stream || mine.wire || mine.wiring) return;
+  mine.wiring = true;
+  mine.opus ??= await smallVoice();
+  let asks = 0;
+  const ask = () => {
+    if (s !== mine || mine.theirWay || mine.pc?.connectionState === 'connected') { clearInterval(mine.asking); return; }
+    asks += 1;
+    if (asks > 16 && !state.since) noWay(); else say({ way: 1, opus: mine.opus });
+  };
+  clearInterval(mine.asking); ask(); mine.asking = setInterval(ask, 1500);
+  if (!mine.theirWay) { mine.wiring = false; return; } // it opens once the other side agrees: an older version never does
+  try {
+    const wire = await openWire({
+      opus: mine.opus && mine.theirWay.opus,
+      tracks: () => ({ audio: mine.stream.getAudioTracks()[0], video: (mine.screen || mine.stream).getVideoTracks()[0] }),
+      send: (m) => { if (s === mine) mine.line.send('air', { call: mine.id, from: DEVICE, ...m }); },
+      onVoice: (t) => { if (s === mine) speak(t); },
+      onPicture: (t) => { if (s !== mine) return; set({ remote: new MediaStream([t]), tick: Date.now() }); },
+    });
+    if (s !== mine || mine.pc?.connectionState === 'connected') { wire.close(); mine.wiring = false; return; }
+    mine.wire = wire; mine.wiring = false; mine.heard = Date.now();
+    steady(); clearTimeout(mine.patience); clearInterval(mine.knock);
+    joined(2);
+    clearInterval(mine.pulse);
+    mine.pulse = setInterval(() => { // the other side speaks at least every three seconds
+      if (s !== mine || !mine.wire) { clearInterval(mine.pulse); return; }
+      const still = Date.now() - mine.heard;
+      if (still > 45000) finish('lost'); else if ((still > 9000) !== !!state.weak) set({ weak: still > 9000 });
+    }, 2000);
+    mine.look = setInterval(() => { // a network may change during the call
+      mine.looks = (mine.looks || 0) + 1;
+      if (s !== mine || !mine.wire || mine.looks > 6) { clearInterval(mine.look); return; }
+      if (mine.caller) offer(true).catch(() => {});
+    }, 20000);
+  } catch { mine.wiring = false; mine.noWire = true; if (!state.since) noWay(); }
+}
+function dropWire() {
+  const old = s?.wire;
+  clearInterval(s.asking); clearTimeout(s.soon); s.soon = null; clearInterval(s.look); clearInterval(s.pulse); s.theirWay = null;
+  if (!old) return;
+  s.wire = null; old.close();
+  const track = s.audio?.receiver.track;
+  if (track) speak(track);
+  set({ remote: s.remote, tick: Date.now() });
+}
+function joined(signal) {
+  if (!state.since) { blip([523, 784]); navigator.vibrate?.(40); }
+  set({ phase: 'live', weak: false, signal, since: state.since || Date.now() });
+  stayAwake();
 }
 
 function makePeer(servers, stream) {
@@ -80,27 +144,61 @@ function makePeer(servers, stream) {
   if (s.caller) {
     s.audio = pc.addTransceiver('audio', { direction: 'sendrecv', streams: [stream] });
     s.video = pc.addTransceiver('video', { direction: 'sendrecv', streams: [stream] });
+    sturdy(s.audio);
   }
-  pc.ontrack = ({ track }) => { remote.addTrack(track); if (track.kind === 'audio') speak(track); set({ remote, tick: Date.now() }); };
-  pc.onicecandidate = ({ candidate }) => { if (candidate) say({ ice: candidate.toJSON() }); };
+  pc.ontrack = ({ track }) => { remote.addTrack(track); if (s?.wire) return; if (track.kind === 'audio') speak(track); set({ remote, tick: Date.now() }); };
+  // Each address goes at once, and all of them again when the list is full: one lost on the way must not cost the call.
+  s.ways = [];
+  pc.onicecandidate = ({ candidate }) => { if (!s || s.pc !== pc) return; if (candidate) { s.ways.push(candidate.toJSON()); say({ ice: candidate.toJSON() }); } else if (s.ways.length) say({ ices: s.ways.slice(-40) }); };
   pc.onconnectionstatechange = () => {
     if (!s || s.pc !== pc) return;
     if (pc.connectionState === 'connected') {
-      steady();
-      if (!state.since) { blip([523, 784]); navigator.vibrate?.(40); }
-      set({ phase: 'live', weak: false, since: state.since || Date.now() });
+      steady(); dropWire(); joined(3); s.fails = 0;
       if (!s.gauge) s.gauge = setInterval(() => measure().catch(() => {}), 2000);
-      stayAwake();
-    } else if (['disconnected', 'failed'].includes(pc.connectionState)) reconnect(pc.connectionState === 'failed' ? 0 : 2000);
+    } else if (s.wire) { /* the talk goes on over the other way */ } else if (state.since) { if (['disconnected', 'failed'].includes(pc.connectionState)) reconnect(pc.connectionState === 'failed' ? 0 : 2000); } else if (pc.connectionState === 'failed') {
+      // No way through yet: look again, a phone's network often opens on the second try.
+      s.fails = (s.fails || 0) + 1;
+      if (s.fails > 1) longWay(); else if (s.caller) offer(true).catch(() => {}); else say({ again: true });
+    }
   };
+}
+/** Send every sound twice in small packets when the browsers can: the voice survives a line that drops some. */
+function sturdy(lane) {
+  try {
+    const all = RTCRtpReceiver.getCapabilities('audio').codecs;
+    const red = all.filter((c) => /\/red$/i.test(c.mimeType));
+    if (red.length) lane.setCodecPreferences([...red, ...all.filter((c) => !red.includes(c))]);
+  } catch { /* the plain voice */ }
 }
 /** The voice has a player of its own: one shared with the picture stays silent until a first picture comes. */
 function speak(track) {
   const voice = new Audio();
   voice.autoplay = true;
   voice.srcObject = new MediaStream([track]);
-  voice.play().catch(() => {});
+  s.voice?.pause();
   s.voice = voice;
+  // A browser may refuse sound until the page is touched (a call answered from its notification).
+  voice.play().then(() => set({ hushed: false }), (e) => { if (e?.name === 'NotAllowedError' && s?.voice === voice) set({ hushed: true }); });
+}
+export function hearNow() { s?.wire?.ctx.resume().catch(() => {}); s?.voice?.play().then(() => set({ hushed: false }), () => {}); }
+/** Another app or a phone call can take the microphone away; take it back when it is free. */
+function guardMic() {
+  const mine = s;
+  const [track] = mine.stream.getAudioTracks();
+  if (!track) return;
+  const lost = async () => {
+    if (s !== mine || !mine.stream.getAudioTracks().includes(track)) return;
+    const fresh = await navigator.mediaDevices.getUserMedia({ audio: SOUND }).catch(() => null);
+    if (s !== mine) { fresh?.getTracks().forEach((t) => t.stop()); return; }
+    if (!fresh) { set({ mic: false }); say({ mic: false }); mine.micGone = lost; return; }
+    mine.micGone = null;
+    const [next] = fresh.getAudioTracks();
+    next.enabled = state.mic;
+    mine.stream.removeTrack(track); mine.stream.addTrack(next);
+    await mine.audio?.sender.replaceTrack(next);
+    guardMic();
+  };
+  track.onended = lost;
 }
 function steady() { clearTimeout(s.lost); s.lost = null; clearInterval(s.again); s.again = null; }
 /** Look for a new path and keep trying: a phone that leaves Wi-Fi needs a fresh one. */
@@ -111,6 +209,7 @@ function reconnect(after = 0) {
   if (s.again) return;
   const mine = s;
   mine.shaky = Date.now();
+  longWaySoon();
   const tryIt = () => { if (s !== mine) return; if (s.caller) offer(true).catch(() => {}); else say({ again: true }); };
   s.again = setInterval(tryIt, 5000);
   setTimeout(() => { if (s === mine && mine.again) tryIt(); }, after);
@@ -140,7 +239,7 @@ async function tune() {
 /** Every two seconds: how good is the line? 3 good, 2 fair, 1 poor. */
 async function measure() {
   const mine = s;
-  if (!mine?.pc) return;
+  if (!mine?.pc || mine.wire) return;
   // The line may have held all along: no event says so.
   if (state.weak && mine.pc.connectionState === 'connected' && Date.now() - mine.shaky > 4000) { steady(); set({ weak: false }); }
   let rtt = 0; let lost = 0; let got = 0; let theirLoss = 0;
@@ -167,22 +266,45 @@ async function fill() {
   await tune();
 }
 async function offer(restart = false) {
-  s.asked = Date.now();
-  await s.pc.setLocalDescription(await s.pc.createOffer({ iceRestart: restart }));
-  say({ sdp: s.pc.localDescription.toJSON(), ...flags() });
+  const { pc } = s;
+  s.asked = Date.now(); s.turn = (s.turn || 0) + 1;
+  await pc.setLocalDescription(await pc.createOffer({ iceRestart: restart }));
+  tellOffer();
+  insist();
 }
+/** Anything said over the server's line can be lost on the way: until the two are joined, both keep saying where they stand. */
+function insist() {
+  const mine = s; let left = 15;
+  clearInterval(mine.repeat);
+  mine.repeat = setInterval(() => {
+    const pc = mine.pc; left -= 1;
+    if (s !== mine || left < 0 || (pc.connectionState === 'connected' && pc.signalingState === 'stable')) { clearInterval(mine.repeat); return; }
+    if (mine.caller) { if (pc.signalingState === 'have-local-offer') tellOffer(); } else if (pc.localDescription) say({ sdp: pc.localDescription.toJSON(), turn: mine.turn, ...flags() });
+    if (mine.ways.length) say({ ices: mine.ways.slice(-40) });
+  }, 2000);
+}
+const tellOffer = () => { if (s?.pc?.localDescription) say({ sdp: s.pc.localDescription.toJSON(), turn: s.turn, ...flags() }); };
 const flags = () => ({ cam: state.cam || !!state.screen, mic: state.mic, screen: !!state.screen });
 async function hear(p) {
   if (p.emoji) { fly(p.emoji, false); return; }
-  if (p.again && s.caller) { if (state.since && Date.now() - (s.asked || 0) > 3000) await offer(true); return; }
+  if (p.rings && s.caller) { if (state.phase === 'calling' && !state.rings) set({ rings: true }); return; }
+  if (p.again && s.caller) { if (Date.now() - (s.asked || 0) > 3000) await offer(true); return; }
+  if (p.way) {
+    s.theirWay = { opus: !!p.opus };
+    if (s.pc?.connectionState === 'connected' || s.noWire) return;
+    if (p.way === 1) { s.opus ??= await smallVoice(); say({ way: 2, opus: s.opus }); } // 2: an answer, which needs none
+    if (s && !s.wire) longWay();
+    return;
+  }
   if (p.ready && s.caller) { // the other side is listening now
-    if (!s.offered) { s.offered = true; await s.ready; await fill(); await offer(); } else if (s.pc?.localDescription) say({ sdp: s.pc.localDescription.toJSON(), ...flags() });
+    longWaySoon();
+    if (!s.offered) { s.offered = true; await s.ready; await fill(); await offer(); } else tellOffer();
     return;
   }
   if ('cam' in p || 'mic' in p) set({ ...('cam' in p ? { theirCam: p.cam } : {}), ...('mic' in p ? { theirMic: p.mic } : {}), ...('screen' in p ? { theirScreen: p.screen } : {}) });
   if (p.sdp) {
     await s.ready;
-    if (p.sdp.type === 'answer' && s.pc.signalingState !== 'have-local-offer') return;
+    if (p.sdp.type === 'answer' && (s.pc.signalingState !== 'have-local-offer' || (p.turn && p.turn !== s.turn))) return;
     await s.pc.setRemoteDescription(p.sdp);
     if (p.sdp.type === 'offer') {
       clearInterval(s.knock);
@@ -191,17 +313,18 @@ async function hear(p) {
       s.audio.direction = 'sendrecv'; s.video.direction = 'sendrecv';
       await fill();
       await s.pc.setLocalDescription(await s.pc.createAnswer());
-      say({ sdp: s.pc.localDescription.toJSON(), ...flags() });
+      say({ sdp: s.pc.localDescription.toJSON(), turn: p.turn, ...flags() });
+      s.turn = p.turn; insist();
     }
     for (const c of s.waiting.splice(0)) await s.pc.addIceCandidate(c).catch(() => {});
   }
-  if (p.ice) { if (s.pc?.remoteDescription) await s.pc.addIceCandidate(p.ice).catch(() => {}); else s.waiting.push(p.ice); }
+  for (const c of p.ice ? [p.ice] : Array.isArray(p.ices) ? p.ices.slice(0, 40) : []) { if (s?.pc?.remoteDescription) await s.pc.addIceCandidate(c).catch(() => {}); else s?.waiting.push(c); }
 }
 
 function begin(patch, caller) {
   s = /** @type {any} */ ({ caller, waiting: [], id: patch.id });
   s.ready = new Promise((resolve) => { s.isReady = resolve; });
-  set({ ...patch, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '' });
+  set({ ...patch, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
 }
 /** Leave the call on this device. `why` shows for a moment. */
 function finish(why = 'over') {
@@ -211,8 +334,9 @@ function finish(why = 'over') {
   stopRing(); quietNotice(old.id);
   if (state.since && why !== 'elsewhere') blip([523, 392]);
   clearInterval(old.again); clearInterval(old.gauge); old.lock?.release().catch(() => {});
+  clearInterval(old.asking); clearTimeout(old.soon); clearInterval(old.look); clearInterval(old.pulse); old.wire?.close();
   old.screen?.getTracks().forEach((t) => t.stop());
-  clearTimeout(old.lost); clearTimeout(old.patience); clearInterval(old.knock);
+  clearTimeout(old.lost); clearTimeout(old.patience); clearInterval(old.knock); clearInterval(old.repeat); clearInterval(old.bell);
   old.isReady();
   old.stream?.getTracks().forEach((t) => t.stop());
   old.pc?.close();
@@ -220,7 +344,13 @@ function finish(why = 'over') {
   old.line?.close();
   if (old.id && !old.closed) api.callSet(old.id, 'end', DEVICE).catch(() => {});
   set({ phase: 'over', ended: why, remote: null, local: null });
-  setTimeout(() => { if (!s && state.phase === 'over') set(IDLE); }, 1800);
+  setTimeout(() => { if (!s && state.phase === 'over') set(IDLE); }, ['no_way', 'unreached'].includes(why) ? 4500 : 1800);
+}
+/** Answered, yet no sound could pass: say why, and leave a note for the site's own error list (no addresses in it). */
+function noWay() {
+  const kinds = [...new Set((s?.ways || []).map((w) => / typ (\w+)/.exec(w.candidate)?.[1]).filter(Boolean))].join(',');
+  reportError(/** @type {any} */ ({ error: new Error('Chat call: no direct way between the two networks'), source: 'chat-call', context: { operation: 'connect', state: s?.pc?.iceConnectionState || 'none', kinds }, notify: false }));
+  finish('no_way');
 }
 export const hangUp = () => finish('over');
 
@@ -236,10 +366,10 @@ export async function startCall(chat, other, kind) {
     mine.id = call.id;
     if (s !== mine) { api.callSet(call.id, 'end', DEVICE).catch(() => {}); return; }
     ring('out');
-    mine.patience = setTimeout(() => { if (state.phase === 'calling') finish('no_answer'); }, 42000);
+    mine.patience = setTimeout(() => { if (state.phase === 'calling') finish(state.rings ? 'no_answer' : 'unreached'); }, 42000);
     const [servers] = await Promise.all([iceServers(), openLine(chat, call.id)]);
     if (s !== mine) return;
-    makePeer(servers, mine.stream);
+    makePeer(servers, mine.stream); guardMic();
     mine.isReady();
   } catch (e) {
     if (s === mine) { finish('failed'); set(IDLE); }
@@ -256,13 +386,13 @@ export async function answerCall() {
     if (s !== mine) { mine.stream.getTracks().forEach((t) => t.stop()); return; }
     set({ local: mine.stream, cam: mine.stream.getVideoTracks().length > 0 });
     await api.callSet(mine.id, 'accept', DEVICE);
-    const [servers] = await Promise.all([iceServers(), openLine(state.chat, mine.id)]);
+    const [servers] = await Promise.all([iceServers(), mine.line ? mine.line.whenUp() : openLine(state.chat, mine.id)]);
     if (s !== mine) return;
-    makePeer(servers, mine.stream);
+    makePeer(servers, mine.stream); guardMic();
     mine.isReady();
-    say({ ready: true });
+    say({ ready: true }); longWaySoon();
     mine.knock = setInterval(() => say({ ready: true }), 1500); // until the offer arrives
-    mine.patience = setTimeout(() => { if (s === mine && state.phase !== 'live') finish('lost'); }, 30000);
+    mine.patience = setTimeout(() => { if (s === mine && state.phase !== 'live') noWay(); }, 32000);
   } catch (e) {
     if (s === mine) finish(e.message === 'call_over' ? 'over' : 'failed');
     throw e;
@@ -368,6 +498,10 @@ function incoming(call, small = true) {
   set({ small }); // a banner over the page, as phones do; whole when its notification was pressed
   ring('in');
   const mine = s;
+  // Be ready before the answer: it then connects at once, and the caller sees that it rings here.
+  iceServers();
+  openLine(call.chat_id, call.id).catch(() => {});
+  mine.bell = setInterval(() => { if (s === mine && state.phase === 'ringing') say({ rings: true }); else clearInterval(mine.bell); }, 1200);
   mine.patience = setTimeout(() => { if (s === mine && state.phase === 'ringing') { mine.closed = true; finish('no_answer'); } }, 45000);
 }
 export function listenForCalls(me) {
@@ -377,7 +511,7 @@ export function listenForCalls(me) {
     if (!s || s.id !== k.id) return;
     if (k.status === 'active') {
       if (k.callee_id === myId && k.device !== DEVICE) { s.closed = true; finish('elsewhere'); }
-      else if (s.caller) { stopRing(); clearTimeout(s.patience); set({ phase: 'joining' }); s.patience = setTimeout(() => { if (state.phase === 'joining') finish('lost'); }, 30000); }
+      else if (s.caller) { stopRing(); clearTimeout(s.patience); set({ phase: 'joining' }); s.patience = setTimeout(() => { if (state.phase === 'joining') noWay(); }, 32000); }
     } else if (k.status !== 'ringing') { s.closed = true; finish(k.status === 'declined' && s.caller ? 'declined' : 'over'); }
   });
   const check = () => api.callRinging().then((k) => k && incoming(k, !pressed)).catch(() => {});
@@ -388,7 +522,7 @@ export function listenForCalls(me) {
   const leaving = () => { if (s?.id && !s.closed) { s.closed = true; api.callEndNow(s.id, DEVICE); } bye(); };
   window.addEventListener('pagehide', leaving);
   const moved = () => { if (state.phase === 'live') reconnect(); }; // Wi-Fi to mobile data, or back online
-  const back = () => { if (document.visibilityState === 'visible' && state.phase === 'live') stayAwake(); };
+  const back = () => { if (document.visibilityState === 'visible' && state.phase === 'live') { stayAwake(); s?.micGone?.(); if (s?.voice?.paused) hearNow(); } };
   window.addEventListener('online', moved);
   document.addEventListener('visibilitychange', back);
   return () => { offCall(); offState(); offSync(); window.removeEventListener('pagehide', leaving); window.removeEventListener('online', moved); document.removeEventListener('visibilitychange', back); bye(); };

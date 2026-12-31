@@ -11,6 +11,23 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.7.0',
+    date: '2026-12-31',
+    summary: { ar: 'مكالمات أثبت ومشاهدة معا أفضل', en: 'Steadier calls and better watching together' },
+    features: {
+      ar: ['المكالمات تعمل على أي شبكة: إذا منعت الشبكة الاتصال المباشر انتقل الصوت والكاميرا وحدهما إلى خط المحادثة', 'في المشاهدة معا ترى من أوقف أو شغّل أو قدّم الحلقة', 'عد تنازلي لتبدؤوا معا حين تكون الحلقة في مشغل موقع آخر', 'قدّم صورتك أو أخّرها نصف ثانية حتى تطابق صديقك'],
+      en: ['Calls work on any network: when it blocks a direct call, the voice and camera move to the chat’s own line by themselves', 'While watching together you see who paused, played or skipped', 'A countdown to start together when the episode is in another site’s player', 'Move your picture half a second forward or back until it matches your friend'],
+    },
+    improvements: {
+      ar: ['المكالمة تعيد محاولة الوصل وحدها حين تضعف الشبكة', 'تعرف هل يرن الجهاز عند صديقك أم لم يصله الاتصال', 'رسائل المحادثات تظهر في إشعارات جهازك حتى والتطبيق مفتوح', 'زر «ابدأ دون انتظار» إذا تأخر أحد'],
+      en: ['A call keeps trying to connect by itself on a weak network', 'You can tell whether it is ringing for your friend or never reached them', 'Chat messages show in your device’s notifications even while the app is open', 'A Start without waiting button when someone is late'],
+    },
+    fixes: {
+      ar: ['مكالمات كانت تُجاب بلا صوت ولا صورة ثم تنقطع', 'الصوت يعود وحده إذا أخذ تطبيق آخر الميكروفون'],
+      en: ['Calls that were answered with no sound or picture and then dropped', 'Sound comes back by itself after another app takes the microphone'],
+    },
+  },
+  {
     version: '3.6.1',
     date: '2026-12-31',
     summary: { ar: 'تحديد الأعمال من زاوية الغلاف', en: 'Select works from the corner of the cover' },

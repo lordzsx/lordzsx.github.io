@@ -11,7 +11,7 @@ import { forgetFriends, loadFriends } from '@/lib/chat/friends';
 import { startLive, stopLive, useLive } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
 import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyHeard, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
-import { renewPush } from '@/lib/chat/push';
+import { clearPhone, renewPush, tellPhone } from '@/lib/chat/push';
 import CallScreen from './CallScreen';
 import { forgetMessages } from './Chat';
 import { forgetChats, lastLine, loadChats } from './Chats';
@@ -48,6 +48,9 @@ export default function ChatHost({ userId }) {
     openCall(q.get('call'), q.has('answer')).catch(tell);
   }, [joined, pathname, search]);
 
+  // Opening a chat takes its notification off the phone.
+  useEffect(() => { const id = pathname.split('/').find(isChatId); if (joined && onChat() && id) clearPhone(`chat-${id}`); }, [joined, pathname]);
+
   /* watching together */
   useEffect(() => { setPartyNavigator(navigate); }, [navigate]);
   useEffect(() => { partyRoute(pathname); }, [pathname]);
@@ -70,19 +73,26 @@ export default function ChatHost({ userId }) {
     loadFriends(userId).catch(() => {});
     if (onChat() || document.visibilityState !== 'visible' || !['request', 'accepted'].includes(a?.type)) return;
     const open = () => navigate(at('/people'));
-    toast({ title: L('الأصدقاء', 'Friends'), description: a.type === 'request' ? L('شخص يريد إضافتك', 'Someone wants to add you') : L('قُبل طلب إضافتك', 'Your request was accepted'), action: <ToastAction altText={L('فتح', 'Open')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
+    const title = L('الأصدقاء', 'Friends'); const body = a.type === 'request' ? L('شخص يريد إضافتك', 'Someone wants to add you') : L('قُبل طلب إضافتك', 'Your request was accepted');
+    if (await tellPhone({ title, body, tag: 'chat-friends', path: at('/people') })) return;
+    toast({ title, description: body, action: <ToastAction altText={L('فتح', 'Open')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
   });
   useLive('message', async (m) => {
     if (m.sender_id === userId || m.kind === 'call') return;
     const watching = partyChat() === m.chat_id;
-    if (!watching && (onChat() || document.visibilityState !== 'visible')) return;
+    if (document.visibilityState !== 'visible' && !watching) return; // the server's push speaks then
+    const reading = () => pathname === at() || pathname === at(`/${m.chat_id}`);
+    if (!watching && reading()) return;
     const all = await loadChats().catch(() => null);
     const chat = all?.find((c) => c.id === m.chat_id);
     if (!chat || chat.blocked) return;
     if (watching && pathname.split('/')[1] === 'watch') { partyHeard(m, chat.last?.from || chat.other.display_name); return; }
-    if (onChat() || isQuiet(chat.id)) return;
+    if (reading() || isQuiet(chat.id)) return;
     const open = () => navigate(at(`/${chat.id}`));
-    toast({ title: chat.other.display_name, description: lastLine(chat.last?.id === m.id ? chat.last : m, false, L), action: <ToastAction altText={L('فتح المحادثة', 'Open chat')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
+    const body = lastLine(chat.last?.id === m.id ? chat.last : m, false, L);
+    if (await tellPhone({ title: chat.other.display_name, body, tag: `chat-${chat.id}`, path: at(`/${chat.id}`), icon: chat.other.avatar_url })) return;
+    if (onChat()) return; // the list beside it already shows it
+    toast({ title: chat.other.display_name, description: body, action: <ToastAction altText={L('فتح المحادثة', 'Open chat')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
   });
   return joined ? <><CallScreen /><WorkShare /><BackToWatching here={pathname} /></> : null;
 }

@@ -61,12 +61,52 @@ function take(state, from) {
     return;
   }
   const before = keyOf(p.state);
+  if (from) tellDeed(p.state, clean, pos);
   if (clean.wait && !p.state?.wait) p.waitedFrom = now();
   p.state = clean; p.base = { pos, t: now() };
   show({ work: clean.work, ep: clean.ep, title: clean.title, playing: clean.playing, wait: clean.wait });
   if (keyOf(clean) !== before) { p.waitedFrom = now(); p.ready = false; follow(); }
   drive();
   drawMembers();
+}
+/** Who did what, in a short line over the picture. */
+function tellDeed(old, next, pos) {
+  if (!old || keyOf(old) !== keyOf(next) || next.wait || old.wait) return;
+  const name = p.members.get(next.by)?.who.name;
+  if (!name) return;
+  const far = Math.abs(pos - place(old, p.base, now())) > 3;
+  if (far) say({ name, did: 'seek', at: pos }); else if (old.playing !== next.playing) say({ name, did: next.playing ? 'play' : 'pause' });
+}
+/** My picture may start a little later or earlier than theirs (another source, another opening): seconds, only here. */
+export function shiftMine(by) {
+  if (!p) return;
+  p.shift = Math.max(-90, Math.min(90, Math.round((p.shift + by) * 10) / 10));
+  show({ shift: p.shift });
+  drive(true);
+}
+/** Do not wait any longer for those still loading. */
+export function startNow() { if (p?.state?.wait) publish({ playing: true, wait: false }); }
+/* Players of other sites cannot be steered, so everybody presses play on the same count. */
+const COUNT = 5;
+function countDown(left) {
+  if (!p) return;
+  clearInterval(p.count);
+  const run = p; const end = now() + left * 1000;
+  const draw = () => {
+    if (p !== run) { clearInterval(run.count); return; }
+    const n = Math.ceil((end - now()) / 1000);
+    if (n !== view.count) show({ count: n > 0 ? n : 0 });
+    if (n <= 0) { clearInterval(run.count); setTimeout(() => { if (p === run) show({ count: null }); }, 1600); }
+  };
+  run.count = setInterval(draw, 100); draw();
+}
+export function countTogether() {
+  if (!p) return;
+  const run = p;
+  countDown(COUNT);
+  p.members.forEach((_, id) => p.mesh.send({ k: 'count', left: Math.max(1, COUNT - p.mesh.delay(id)) }, id));
+  // Those whose player does listen start on the same beat.
+  if (p.state && !p.state.playing) setTimeout(() => { if (p === run && !p.state.playing) publish({ playing: true, wait: false }); }, COUNT * 1000);
 }
 /** Something changed on this device: everyone else follows. */
 function publish(patch) {
@@ -119,16 +159,17 @@ export function watchScreen(el) {
   screen = v;
   const live = () => p && p.follow && p.state && shelfKey() === keyOf(p.state) && v.settled;
   const own = () => now() > v.quiet && !document.hidden && !el.ended && el.readyState >= 2;
+  const here = () => Math.max(0, el.currentTime - p.shift); // in the time everybody shares
   const ear = {
     emptied: () => { v.settled = false; setReady(false); },
-    play: () => { if (live() && !p.state.playing && own()) publish({ playing: true, wait: false, pos: el.currentTime }); },
-    pause: () => { if (live() && p.state.playing && own() && !el.seeking) publish({ playing: false, wait: false, pos: el.currentTime }); },
+    play: () => { if (live() && !p.state.playing && own()) publish({ playing: true, wait: false, pos: here() }); },
+    pause: () => { if (live() && p.state.playing && own() && !el.seeking) publish({ playing: false, wait: false, pos: here() }); },
     seeking: () => {
       if (!live() || document.hidden) return;
       const to = el.currentTime;
       if (v.jump !== null && Math.abs(to - v.jump) < 0.6) return;
-      if (Math.abs(to - place(p.state, p.base, now())) < 0.5) return;
-      publish({ pos: to });
+      if (Math.abs(here() - place(p.state, p.base, now())) < 0.5) return;
+      publish({ pos: here() });
     },
     seeked: () => { v.jump = null; drive(); },
     ratechange: () => { if (live() && el.playbackRate !== v.rate) { v.rate = el.playbackRate; publish({ rate: el.playbackRate }); } },
@@ -143,19 +184,20 @@ function setReady(ready) { if (p && p.ready !== ready) { p.ready = ready; tellCa
 const tellCard = () => { if (p) p.mesh.send({ k: 'card', ...card() }); };
 
 /** Bring this device's player to where the party is. Runs on every change and four times a second. */
-function drive() {
+function drive(exact = false) {
   if (!p?.state) return;
   const v = screen;
   if (!v || !p.follow || shelfKey() !== keyOf(p.state)) return;
   const { el } = v;
   if (el.readyState < 1) return;
   const { playing } = p.state;
-  let want = place(p.state, p.base, now());
+  let want = Math.max(0, place(p.state, p.base, now()) + p.shift);
   if (Number.isFinite(el.duration) && el.duration > 1) want = Math.min(want, el.duration - 0.05);
   const jump = (to) => { v.jump = to; v.quiet = now() + 600; el.currentTime = to; };
   const over = el.ended || (Number.isFinite(el.duration) && want >= el.duration - 0.1);
   const move = steer({ at: el.currentTime, want, playing, rate: p.state.rate });
-  if (!el.seeking && move.seek !== null && !(over && el.ended)) jump(Math.min(want + (playing ? 0.12 : 0), el.duration || want));
+  if (exact) move.seek = want;
+  if ((exact || !el.seeking) && move.seek !== null && !(over && el.ended)) jump(Math.min(want + (playing ? 0.12 : 0), el.duration || want));
   if (el.playbackRate !== move.rate) { v.rate = move.rate; el.playbackRate = move.rate; }
   if (playing && el.paused && !over && !document.hidden) {
     v.quiet = now() + 600;
@@ -167,7 +209,7 @@ function drive() {
   // Someone's picture stopped to load: wait for them, once in a while.
   if (playing && v.settled && !fine && !over && !document.hidden && !el.paused) {
     v.stall ||= now();
-    if (now() - v.stall > 1300 && v.good > 12) { v.good = 0; v.stall = 0; publish({ playing: false, wait: true, pos: el.currentTime }); }
+    if (now() - v.stall > 1300 && v.good > 12) { v.good = 0; v.stall = 0; publish({ playing: false, wait: true, pos: Math.max(0, el.currentTime - p.shift) }); }
   } else { v.stall = 0; if (playing && fine) v.good += 1; }
 }
 function tick() {
@@ -223,6 +265,7 @@ function hear(from, m) {
   if (!p || !m) return;
   if (m.k === 'card') { meet(from, m); if (m.state) take(m.state, from); }
   if (m.k === 'fly' && p.members.has(from)) fly(m.emoji, p.members.get(from).who.name);
+  if (m.k === 'count' && p.members.has(from)) countDown(Math.max(1, Math.min(10, Number(m.left) || COUNT)));
   if (m.k === 'bye') part(from);
 }
 /**
@@ -236,7 +279,7 @@ export async function joinParty(chat, me, first, { start = false } = {}) {
   const id = crypto.randomUUID().slice(0, 12);
   const room = openRoom(chat, me.user_id);
   p = /** @type {any} */ ({
-    chat, id, room, members: new Map(), state: null, base: { pos: 0, t: now() }, ready: false, blind: pendingBlind, follow: true, going: '', waitedFrom: now(), told: 0, greeted: false,
+    chat, id, room, members: new Map(), state: null, base: { pos: 0, t: now() }, ready: false, blind: pendingBlind, follow: true, going: '', waitedFrom: now(), told: 0, greeted: false, shift: 0, count: 0,
     who: { user: me.user_id, name: me.display_name, avatar: me.avatar_url || null },
   });
   const run = p;
@@ -249,7 +292,7 @@ export async function joinParty(chat, me, first, { start = false } = {}) {
     if (isNew) p.mesh.send({ k: 'card', ...card() }, d.from);
   });
   show(NONE);
-  show({ on: true, chat, members: [], lines: [], flying: [], work: first?.work, ep: first?.ep, title: first?.title, playing: false, wait: true, away: false, tap: false, blind: pendingBlind });
+  show({ on: true, chat, members: [], lines: [], flying: [], work: first?.work, ep: first?.ep, title: first?.title, playing: false, wait: true, away: false, tap: false, blind: pendingBlind, shift: 0, count: null });
   drawMembers();
   try { sessionStorage.setItem(KEPT, chat); } catch { /* this page only */ }
   p.clock = setInterval(tick, 250);
@@ -271,7 +314,7 @@ export function leaveParty() {
   old.room.send('party', { k: 'bye', from: old.id });
   if (screen?.settled && old.follow && old.state) { screen.rate = old.state.rate; screen.el.playbackRate = old.state.rate; }
   p = null;
-  clearInterval(old.clock);
+  clearInterval(old.clock); clearInterval(old.count);
   try { sessionStorage.removeItem(KEPT); } catch { /* nothing kept */ }
   setTimeout(() => { old.mesh.close(); old.room.close(); }, 200); // let the goodbye out
   show(NONE);

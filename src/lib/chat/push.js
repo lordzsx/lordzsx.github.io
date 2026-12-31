@@ -40,3 +40,17 @@ export async function pausePush(me) {
 export async function renewPush(me) {
   if (pushOn(me)) await enablePush(me).catch(() => {});
 }
+/** While the app is open the page knows the message itself, so the phone's own notification can show it. False: not allowed here. */
+export async function tellPhone({ title, body, tag, path, icon }) {
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || Notification.permission !== 'granted') return false;
+  try {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg?.showNotification) return false;
+    await reg.showNotification(title, /** @type {any} */ ({ body, tag, renotify: true, icon: /^https:\/\//.test(icon || '') ? icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], timestamp: Date.now(), data: { path } }));
+    return true;
+  } catch { return false; }
+}
+/** What was read leaves the phone's notifications too. */
+export async function clearPhone(tag) {
+  try { (await (await navigator.serviceWorker?.getRegistration())?.getNotifications({ tag }))?.forEach((n) => n.close()); } catch { /* nothing to clear */ }
+}

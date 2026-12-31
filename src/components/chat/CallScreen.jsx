@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import { Maximize2, MessageCircle, Mic, MicOff, Minimize2, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, Smile, SwitchCamera, Video, VideoOff } from 'lucide-react';
-import { CALL_EMOJI, answerCall, canShareScreen, flipCam, hangUp, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, useCall } from '@/lib/chat/call';
+import { CALL_EMOJI, answerCall, canShareScreen, flipCam, hangUp, hearNow, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, useCall } from '@/lib/chat/call';
 import { at } from '@/lib/chat/base';
 import { clock, errorText } from '@/lib/chat/format';
 import { Avatar, say, useText } from './ui';
@@ -101,9 +101,9 @@ export default function CallScreen() {
 }
 function useStatus(c, L) {
   if (c.phase === 'ringing') return c.kind === 'video' ? L('يتصل بك بالفيديو', 'is video calling you') : L('يتصل بك', 'is calling you');
-  if (c.phase === 'calling') return L('يرن…', 'Ringing…');
+  if (c.phase === 'calling') return c.rings ? L('يرن عنده…', 'Ringing…') : L('جارٍ الاتصال…', 'Calling…');
   if (c.phase === 'joining') return L('جارٍ الوصل…', 'Connecting…');
-  if (c.phase === 'over') return { declined: L('رفض المكالمة', 'Declined'), no_answer: L('لم يُجب', 'No answer'), lost: L('انقطع الاتصال', 'Connection lost'), elsewhere: L('أُجيب من جهاز آخر', 'Answered on another device') }[c.ended] || L('انتهت المكالمة', 'Call ended');
+  if (c.phase === 'over') return { declined: L('رفض المكالمة', 'Declined'), no_answer: L('لم يُجب', 'No answer'), lost: L('انقطع الاتصال', 'Connection lost'), unreached: L('لم يصله الاتصال، الموقع مغلق عنده', 'It did not reach them, their site is closed'), no_way: L('شبكتاكما لا تسمحان بالاتصال المباشر، جربا شبكة أخرى', 'Your networks do not allow a direct call, try another one'), elsewhere: L('أُجيب من جهاز آخر', 'Answered on another device') }[c.ended] || L('انتهت المكالمة', 'Call ended');
   return c.weak ? L('انقطعت الشبكة، نعيد الوصل…', 'Network dropped, reconnecting…') : <Timer since={c.since} />;
 }
 /** Someone is calling: a banner from the top, as the phone's own calls look, in Zord's light. */
@@ -200,6 +200,7 @@ function Full({ c }) {
       )}
       <AnimatePresence>{mine && (theirs || live) && <Mine key="mine" c={c} area={box} L={L} onSwap={() => theirs && setSwap((v) => !v)}>{swapped ? <Stream stream={c.remote} muted className="pointer-events-none h-full w-full object-cover" /> : me('pointer-events-none h-full w-full object-cover')}</Mine>}</AnimatePresence>
       {c.screen && <p className="absolute inset-x-0 z-10 mx-auto w-fit rounded-full bg-black/60 px-4 py-2 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 72px)' }}>{L('شاشتك ظاهرة له الآن', 'They can see your screen')}</p>}
+      {live && c.hushed && <button type="button" onClick={hearNow} className="absolute inset-x-0 z-20 mx-auto min-h-12 w-fit rounded-full bg-primary px-6 text-[15px] font-black text-primary-foreground" style={{ bottom: 'calc(var(--safe-bottom) + 118px)' }}>{L('اضغط لتسمع الصوت', 'Press to hear')}</button>}
       <Flying all={c.flying || []} />
 
       {c.phase !== 'over' && (
