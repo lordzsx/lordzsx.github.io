@@ -407,6 +407,7 @@ export async function startCall(chat, other, kind) {
     const call = await api.callStart(chat, kind);
     mine.id = call.id;
     if (s !== mine) { api.callSet(call.id, 'end', DEVICE).catch(() => {}); return; }
+    api.fn('ring', { call: call.id }).catch(() => {}); // the database rings them too, sometimes late
     ring('out');
     mine.patience = setTimeout(() => { if (state.phase === 'calling') finish(state.rings ? 'no_answer' : 'unreached'); }, 42000);
     const [servers] = await Promise.all([iceServers(), openLine(chat, call.id)]);

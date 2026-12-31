@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.10.3',
+    date: '2026-12-31',
+    summary: { ar: 'المكالمات والرسائل تصل فورا', en: 'Calls and messages arrive at once' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['إشعار المكالمة أو الرسالة كان يتأخر أحيانا أكثر من دقيقة، فتنتهي المكالمة قبل أن يصل'], en: ['A call or message notification could be more than a minute late, so a call ended before it arrived'] },
+  },
+  {
     version: '3.10.2',
     date: '2026-12-31',
     summary: { ar: 'تطبيق أندرويد 1.5.0: الرد من الإشعار', en: 'Android app 1.5.0: reply from the notification' },

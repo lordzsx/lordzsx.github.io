@@ -286,6 +286,13 @@ Deno.serve(async (req) => {
 
   const secret = must(await SB.from("app_secrets").select("value").eq("name", "cron_secret").limit(1))?.[0]?.value;
   if (!secret || req.headers.get("x-cron-secret") !== secret) return json({ error: "forbidden" }, 403);
+  // The database sends every request through one queue and waits for the slowest before it takes the next,
+  // so a chat message or a call would wait for this whole round. Answer now, work on after it.
+  EdgeRuntime.waitUntil(round());
+  return json({ ok: true, started: true });
+});
+
+async function round() {
   const started = Date.now();
   const report: any = { published: 0, anilist: 0, mangadex: 0, gallery: 0, changed: 0, errors: [] };
   const { error } = await SB.rpc("cover_works_seed");
@@ -294,5 +301,4 @@ Deno.serve(async (req) => {
   const results = await Promise.allSettled([fromAniList(report), fromMangaDex(started, report), fromGallery(started, report)]);
   for (const r of results) if (r.status === "rejected") report.errors.push(String(r.reason?.message || r.reason));
   console.log("covers", JSON.stringify(report));
-  return json({ ok: true, ...report });
-});
+}

@@ -3,6 +3,7 @@
 //   key   signed-in member   the public key a browser needs to receive notifications
 //   decline  whoever holds the notification of that call: the signature in it proves so
 //   reply, read  whoever holds the notification of that chat: signed for one member, one chat, two days
+//   ring  the caller         ring the other side's devices now, without the database's queue
 //   push  the database only  (x-cron-secret) notify a member's devices
 // verify_jwt is off because each action proves its caller itself.
 //
@@ -38,6 +39,15 @@ async function rows(path: string) {
 async function secrets(...names: string[]): Promise<Record<string, string>> {
   const list = await rows(`app_secrets?name=in.(${names.join(",")})&select=name,value`);
   return Object.fromEntries(list.map((r: any) => [r.name, r.value]));
+}
+
+/** The database sends its requests in turn, and a slow one can hold a call back until it is over. So the caller's page asks too. */
+async function ringNow(caller: string, id: string) {
+  if (!UUID.test(id)) return json({ error: "bad" }, 400);
+  const [k] = await rows(`social_calls?id=eq.${id}&caller_id=eq.${caller}&status=eq.ringing&select=chat_id,callee_id,kind`);
+  if (!k) return json({ error: "denied" }, 403);
+  const [who] = await rows(`social_profiles?user_id=eq.${caller}&select=display_name`);
+  return await push({ user_id: k.callee_id, what: `call_${k.kind}`, path: `/social/chat/${k.chat_id}?call=${id}`, tag: `call-${id}`, name: who?.display_name });
 }
 
 /** The member behind the request, or null. */
@@ -196,15 +206,15 @@ async function words(b: any) {
 async function push(b: any) {
   const text = TEXT[b.what];
   if (!text || !UUID.test(String(b.user_id))) return json({ error: "bad" }, 400);
-  const devices = await rows(`social_push?user_id=eq.${b.user_id}&select=endpoint,p256dh,auth,lang`);
-  if (!devices.length) return json({ sent: 0 });
-  const keys = await vapid();
-  const call = b.what.startsWith("call_");
+  const call = b.what.startsWith("call_"), callId = String(b.tag).slice(5);
+  const [devices, keys, [live]] = await Promise.all([
+    rows(`social_push?user_id=eq.${b.user_id}&select=endpoint,p256dh,auth,lang`), vapid(),
+    call && UUID.test(callId) ? rows(`social_calls?id=eq.${callId}&select=status`) : [{ status: "ringing" }]]);
+  // A word that comes too late must not make a phone ring for a call that is over.
+  if (!devices.length || live?.status !== "ringing") return json({ sent: 0 });
   const done = b.what === "answered" || b.what === "declined"; // stop ringing here too
-  const ringing = call ? await callExtras(String(b.tag).slice(5), keys.privateKey) : {};
-  const said = await words(b);
-  const msg = TEXT[b.what] ? await chatPass(b, keys.privateKey) : undefined;
-  const missed = b.what === "missed_call" ? await missedCall(String(b.tag).slice(5)) : {};
+  const [ringing, said, msg, missed] = await Promise.all([
+    call ? callExtras(callId, keys.privateKey) : {}, words(b), chatPass(b, keys.privateKey), b.what === "missed_call" ? missedCall(callId) : {}]);
   let sent = 0;
   await Promise.all(devices.map(async (d: any) => {
     const payload = JSON.stringify({ title: said && b.group ? b.group : (b.name || "My Zord") + (b.group ? ` · ${b.group}` : ""), body: said?.line(d.lang === "en") || text[d.lang === "en" ? 1 : 0], icon: said?.icon, path: b.path, tag: b.tag, call, done, lang: d.lang, msg, ...ringing, ...missed });
@@ -253,7 +263,9 @@ async function answer(req: Request): Promise<Response> {
     }
     if (b.action === "decline") return await decline(b);
     if (b.action === "reply" || b.action === "read") return await fromNotice(b);
-    if (!(await member(req))) return json({ error: "denied" }, 401);
+    const me = await member(req);
+    if (!me) return json({ error: "denied" }, 401);
+    if (b.action === "ring") return await ringNow(me, String(b.call));
     if (b.action === "ice") return await ice();
     if (b.action === "key") return json({ publicKey: (await vapid()).publicKey });
     return json({ error: "bad" }, 400);

@@ -6,9 +6,11 @@ self.addEventListener('activate', (e) => e.waitUntil(self.clients.claim()));
 
 /* A call rings again every few seconds until it is answered, declined or given up. */
 const settled = new Set();
+const ringing = new Set();
 async function ringCall(p, options) {
   const en = p.lang === 'en';
-  settled.delete(p.tag);
+  if (ringing.has(p.tag) || settled.has(p.tag)) return; // the server may say it twice
+  ringing.add(p.tag);
   for (let i = 0; i < 8 && !settled.has(p.tag); i += 1) {
     await self.registration.showNotification(p.title, {
       ...options, renotify: true, requireInteraction: true, vibrate: [500, 200, 500, 200, 500],

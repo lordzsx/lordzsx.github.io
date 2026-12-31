@@ -193,6 +193,13 @@ Deno.serve(async (req) => {
   const s = await secrets(names);
   if (!s.cron_secret || req.headers.get("x-cron-secret") !== s.cron_secret) return json({ error: "forbidden" }, 403);
 
+  // The database sends every request through one queue and waits for the slowest before it takes the next,
+  // so a chat message or a call would wait for this whole round. Answer now, work on after it.
+  EdgeRuntime.waitUntil(round(s));
+  return json({ ok: true, started: true });
+});
+
+async function round(s: Record<string, string>) {
   const started = Date.now();
   const rises: Rise[] = [];
   const report: Record<string, unknown> = {};
@@ -208,5 +215,4 @@ Deno.serve(async (req) => {
   try { report.push = await announce(rises); } catch (e) { report.push = String(e); }
   report.new = rises.length;
   console.log("chapters", JSON.stringify(report));
-  return json({ ok: true, ...report });
-});
+}
