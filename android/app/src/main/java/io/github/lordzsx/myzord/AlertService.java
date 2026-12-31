@@ -22,14 +22,21 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.service.notification.StatusBarNotification;
+import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.Person;
+import androidx.core.content.LocusIdCompat;
+import androidx.core.content.pm.ShortcutInfoCompat;
+import androidx.core.content.pm.ShortcutManagerCompat;
 import androidx.core.graphics.drawable.IconCompat;
 
 import com.google.androidbrowserhelper.trusted.DelegationService;
+import com.google.androidbrowserhelper.trusted.LauncherActivity;
 
 import java.util.Arrays;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -41,9 +48,9 @@ import java.util.regex.Pattern;
  */
 public class AlertService extends DelegationService {
     static final long RING_MS = 45_000;
-    private static final String CHANNEL = "calls";
+    private static final String CHANNEL = "calls_ring";
     /** Rings the same, without a banner: the call's own screen is already open. */
-    private static final String SCREEN = "calls_screen";
+    private static final String SCREEN = "calls_screen_ring";
     private static final String MESSAGES = "messages";
     private static final String QUIET = "messages_quiet";
     private static final String MISSED = "calls_missed";
@@ -54,6 +61,8 @@ public class AlertService extends DelegationService {
     /** The member's own colour, which the site sends unseen at the end of the text: 12 digits of base 4. */
     private static final String DIGITS = "\u200b\u200c\u200d\u2060";
     private static final Pattern COLOUR = Pattern.compile("\u2063([" + DIGITS + "]{12})$");
+    /** The browser puts its own mark and the site's address before the site's tag: p#https://site#1chat-7. */
+    private static final Pattern KIND = Pattern.compile("(?:^|#[01]?)(chat|talk|call)-");
     private static final Pattern CALL = Pattern.compile("call-([0-9a-fA-F-]{36})");
     /** Which of the two, the open page or the server, told the last message. */
     private static final String TOLD = "zord.told";
@@ -65,40 +74,66 @@ public class AlertService extends DelegationService {
     @Override
     public boolean onNotifyNotificationWithChannel(String tag, int id, Notification web, String channelName) {
         if (web == null) return false;
-        if (tag != null && tag.startsWith("chat-")) {
-            if (!onAreNotificationsEnabled(channelName)) return false;
-            try { message(this, tag, id, web); return true; }
-            catch (RuntimeException broken) { return super.onNotifyNotificationWithChannel(tag, id, web, channelName); }
-        }
-        if (tag != null && tag.startsWith("talk-")) {
-            if (!onAreNotificationsEnabled(channelName)) return false;
-            try { talk(this, tag, id, web); return true; }
-            catch (RuntimeException broken) { return super.onNotifyNotificationWithChannel(tag, id, web, channelName); }
-        }
-        Matcher m = CALL.matcher(tag == null ? "" : tag);
-        if (!m.find()) return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
-        if (!rings(web)) { // missed, or settled elsewhere
-            stop(this, tag, id);
-            if (!onAreNotificationsEnabled(channelName)) return false;
-            try { missed(this, tag, id, web); return true; } catch (RuntimeException broken) { /* as the browser would show it */ }
-            return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
-        }
-        if (!onAreNotificationsEnabled(channelName)) return false;
-        if (tag.equals(settled)) return true; // answered here a moment ago, while the site was still opening
+        if (own(tag).equals("app-note")) { Direct.heard(this, text(web)); return true; } // the page speaks to the app
+        if (kind(tag).isEmpty()) return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
+        if (!onAreNotificationsEnabled(channelName)) { if (!rings(web)) stop(this, tag, id); return false; }
+        String own = own(tag);
         // The site repeats a call for browsers that cannot ring; here it already does.
-        if (tag.equals(ringing) && SystemClock.elapsedRealtime() - since < RING_MS) return true;
-        try {
-            ring(this, tag, id, m.group(1), web);
-        } catch (RuntimeException broken) {
-            // A malformed web notification must never take the whole app down.
-            return super.onNotifyNotificationWithChannel(tag, id, web, channelName);
+        if (rings(web) && (own.equals(settled) || own.equals(ringing) && SystemClock.elapsedRealtime() - since < RING_MS)) return true;
+        if (actions(web) > 0 && !rings(web) && !kind(tag).equals("talk") && twice("browser", tag, text(web))) return true;
+        // A malformed web notification must never take the whole app down.
+        return alert(this, tag, id, web) || super.onNotifyNotificationWithChannel(tag, id, web, channelName);
+    }
+
+    /** What the notification is about: chat, talk, call or nothing of ours. */
+    static String kind(String tag) {
+        Matcher m = KIND.matcher(tag == null ? "" : tag);
+        return m.find() ? m.group(1) : "";
+    }
+
+    /** The site's own tag, without what the browser wrote before it. */
+    static String own(String tag) {
+        Matcher m = KIND.matcher(tag == null ? "" : tag);
+        return m.find() ? tag.substring(m.start(1)) : tag == null ? "" : tag.endsWith("app-note") ? "app-note" : tag;
+    }
+
+    private static final Map<String, Long> SAID = new HashMap<>();
+
+    /** The same word already came the other way, straight from the server or through the browser, a moment ago. */
+    static boolean twice(String way, String tag, String text) {
+        synchronized (SAID) {
+            long now = SystemClock.elapsedRealtime();
+            SAID.values().removeIf(at -> now - at > 60_000);
+            String word = own(tag) + " " + text;
+            if (SAID.remove((way.equals("direct") ? "browser " : "direct ") + word) != null) return true;
+            SAID.put(way + " " + word, now);
+            return false;
         }
-        return true;
+    }
+
+    /** Shows it in the app's own way. False: it could not be shown at all. */
+    static boolean alert(Context c, String tag, int id, Notification web) {
+        try {
+            String kind = kind(tag), own = own(tag);
+            if (kind.equals("chat")) message(c, tag, id, web);
+            else if (kind.equals("talk")) talk(c, tag, id, web);
+            else if (!rings(web)) { stop(c, tag, id); missed(c, tag, id, web); } // missed, or settled elsewhere
+            else if (!own.equals(settled) && !(own.equals(ringing) && SystemClock.elapsedRealtime() - since < RING_MS)) {
+                Matcher m = CALL.matcher(own);
+                if (!m.find()) return false;
+                ring(c, tag, id, m.group(1), web);
+            }
+            return true;
+        } catch (RuntimeException broken) {
+            Log.w("MyZord", "plain notification", broken);
+            Direct.trouble(c, kind(tag) + ": " + broken);
+            return false;
+        }
     }
 
     @Override
     public void onCancelNotification(String tag, int id) {
-        if (tag != null && tag.equals(ringing)) stop(this, tag, id);
+        if (own(tag).equals(ringing)) stop(this, tag, id);
         super.onCancelNotification(tag, id);
     }
 
@@ -107,16 +142,20 @@ public class AlertService extends DelegationService {
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
         String name = name(c, web), text = text(web);
-        // The site marks a muted chat's message as silent: no sound and no buzz.
-        boolean quiet = web.defaults == 0 && (web.vibrate == null || web.vibrate.length == 0);
+        // Asked of the app's own list: what a browser builds for a channel carries no sound or buzz to tell by.
+        boolean quiet = Direct.quiet(c, own(tag));
         channels(c);
         Bitmap face = round(picture(c, web.getLargeIcon()));
         Person.Builder who = new Person.Builder().setName(name).setKey(tag);
         if (face != null) who.setIcon(IconCompat.createWithBitmap(face));
         NotificationCompat.MessagingStyle talk = null;
         Notification before = null;
+        StatusBarNotification other = null;
         for (StatusBarNotification old : manager.getActiveNotifications()) { // go on from what is still unread
-            if (tag.equals(old.getTag()) && old.getId() == id) { before = old.getNotification(); talk = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(before); }
+            if (!own(tag).equals(own(old.getTag()))) continue;
+            before = old.getNotification();
+            talk = NotificationCompat.MessagingStyle.extractMessagingStyleFromNotification(before);
+            if (!tag.equals(old.getTag()) || old.getId() != id) other = old; // it came the other way
         }
         if (talk == null) talk = new NotificationCompat.MessagingStyle(new Person.Builder().setName(c.getString(R.string.you)).build());
         // The page and the server may both speak of one message.
@@ -140,6 +179,7 @@ public class AlertService extends DelegationService {
                 .setAutoCancel(true)
                 .setContentIntent(web.contentIntent).setDeleteIntent(web.deleteIntent)
                 .setStyle(talk);
+        if (own(tag).length() == 41) known(c, own(tag), name, face, who.build(), n);
         n.getExtras().putString(TOLD, repeated ? "both" : from.equals("page") ? "server" : "page");
         for (int i = 0; i < actions(able); i++) {
             NotificationCompat.Action a = NotificationCompat.getAction(able, i);
@@ -149,7 +189,19 @@ public class AlertService extends DelegationService {
                     .setSemanticAction(reply ? NotificationCompat.Action.SEMANTIC_ACTION_REPLY : NotificationCompat.Action.SEMANTIC_ACTION_MARK_AS_READ)
                     .setShowsUserInterface(false).build());
         }
+        if (other != null) manager.cancel(other.getTag(), other.getId());
         manager.notify(tag, id, n.build());
+    }
+
+    /** The phone treats a chat it knows by name as a conversation: the sender's round picture stands first, as in other chat apps. */
+    private static void known(Context c, String chat, String name, Bitmap face, Person who, NotificationCompat.Builder n) {
+        try {
+            Intent open = new Intent(Intent.ACTION_VIEW, Uri.parse(c.getString(R.string.launch_url) + "chat/" + chat.substring(5)), c, LauncherActivity.class);
+            ShortcutInfoCompat.Builder s = new ShortcutInfoCompat.Builder(c, chat).setShortLabel(name).setLongLived(true).setPerson(who).setIntent(open).setLocusId(new LocusIdCompat(chat));
+            if (face != null) s.setIcon(IconCompat.createWithBitmap(face));
+            ShortcutManagerCompat.pushDynamicShortcut(c, s.build());
+            n.setShortcutId(chat).setLocusId(new LocusIdCompat(chat));
+        } catch (RuntimeException full) { Log.w("MyZord", "no shortcut", full); }
     }
 
     /** A missed call, with the caller's picture and the site's two buttons: call back, message. */
@@ -205,7 +257,7 @@ public class AlertService extends DelegationService {
     private static int colour(Context c, Notification web) {
         CharSequence text = web.extras.getCharSequence(Notification.EXTRA_TEXT);
         Matcher m = COLOUR.matcher(text == null ? "" : text);
-        if (!m.find()) return c.getColor(R.color.zord);
+        if (!m.find()) return Direct.kept(c).getInt("colour", c.getColor(R.color.zord));
         int out = 0;
         for (char digit : m.group(1).toCharArray()) out = out * 4 + DIGITS.indexOf(digit);
         return 0xFF000000 | out;
@@ -238,12 +290,12 @@ public class AlertService extends DelegationService {
                 .setPriority(NotificationCompat.PRIORITY_MAX)
                 .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
                 .setOngoing(true).setAutoCancel(false).setTimeoutAfter(RING_MS)
-                .setSound(tune(c), AudioManager.STREAM_RING).setVibrate(BUZZ)
+                .setSound(tune(), AudioManager.STREAM_RING).setVibrate(BUZZ)
                 .setContentIntent(open).setFullScreenIntent(open, true)
                 .setStyle(NotificationCompat.CallStyle.forIncomingCall(who.build(), decline, answer).setIsVideo(video));
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
-        ringing = tag;
+        ringing = own(tag);
         since = SystemClock.elapsedRealtime();
         if (!CallSetupActivity.mayFill(c)) { manager.notify(tag, id, insist(n)); return; }
         try { c.startActivity(screen); } catch (RuntimeException refused) { /* the banner below */ }
@@ -253,7 +305,7 @@ public class AlertService extends DelegationService {
     /** Ring quietly under the call's screen once it is there; if the phone refused it, drop the banner instead. */
     private static void settleIn(NotificationManager manager, String tag, int id, NotificationCompat.Builder n, int tries) {
         LATER.postDelayed(() -> {
-            if (!tag.equals(ringing)) return; // settled meanwhile
+            if (!own(tag).equals(ringing)) return; // settled meanwhile
             boolean open = CallActivity.shows(tag);
             if (!open && tries > 0) { settleIn(manager, tag, id, n, tries - 1); return; }
             manager.notify(tag, id, insist(open ? n.setChannelId(SCREEN) : n));
@@ -268,7 +320,9 @@ public class AlertService extends DelegationService {
     }
 
     /** Answered or declined on this phone: the site may repeat the call once more before it hears. */
-    static void settle(Context context, String tag, int id) { settled = tag; stop(context, tag, id); }
+    static void settle(Context context, String tag, int id) { settled = own(tag); stop(context, tag, id); }
+
+    static void forget() { settled = null; }
 
     /** Only a ringing call carries the site's two buttons, Answer then Decline. */
     private static boolean rings(Notification web) {
@@ -281,22 +335,26 @@ public class AlertService extends DelegationService {
     /** The call is settled: silence, and the full screen leaves too. */
     static void stop(Context context, String tag, int id) {
         if (tag == null) return;
-        ringing = null;
+        if (own(tag).equals(ringing)) ringing = null;
         CallActivity.close(tag);
         NotificationManager manager = context.getSystemService(NotificationManager.class);
-        if (manager != null) manager.cancel(tag, id);
+        if (manager == null) return;
+        manager.cancel(tag, id);
+        for (StatusBarNotification old : manager.getActiveNotifications()) if (own(tag).equals(own(old.getTag()))) manager.cancel(old.getTag(), old.getId());
     }
 
-    /** By name: the phone remembers this address, and numbers change between versions. */
-    private static Uri tune(Context c) { return Uri.parse("android.resource://" + c.getPackageName() + "/raw/" + c.getResources().getResourceEntryName(R.raw.zord_ring)); }
+    /** The ringtone the owner chose for the phone's own calls. */
+    private static Uri tune() { return android.provider.Settings.System.DEFAULT_RINGTONE_URI; }
 
     /** The names people see in the phone's own settings for My Zord, each with its own switch and sound. */
     static void channels(Context c) {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager manager = c.getSystemService(NotificationManager.class);
         if (manager == null) return;
+        // A channel keeps its first sound for ever: these two rang with Zord's own tune until 1.6.0.
+        manager.deleteNotificationChannel("calls"); manager.deleteNotificationChannel("calls_screen");
         NotificationChannel calls = new NotificationChannel(CHANNEL, c.getString(R.string.calls), NotificationManager.IMPORTANCE_HIGH);
-        calls.setSound(tune(c), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        calls.setSound(tune(), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
         calls.enableVibration(true);
         calls.setVibrationPattern(BUZZ);
         calls.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);

@@ -5,6 +5,8 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.net.Uri;
+import io.github.lordzsx.myzord.Direct;
+import io.github.lordzsx.myzord.Twin;
 import io.github.lordzsx.myzord.UpdateJob;
 import java.util.Arrays;
 import java.util.List;
@@ -23,6 +25,8 @@ public class MyZordApp extends Application {
     public void onCreate() {
         super.onCreate();
         UpdateJob.start(this);
+        Twin.warn(this);
+        Direct.start(this);
         PackageManager pm = getPackageManager();
         TwaProviderPicker.Action usual = TwaProviderPicker.pickProvider(pm);
         if (usual.launchMode == TwaProviderPicker.LaunchMode.TRUSTED_WEB_ACTIVITY && CAN_NOTIFY.contains(usual.provider)) return;

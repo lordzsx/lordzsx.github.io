@@ -27,4 +27,14 @@
     <string name="shortcut_discover">Discover</string>
     <string name="shortcut_latest">Latest</string>
     <string name="shortcut_library">My library</string>
+    <string name="setup">Call setup</string>
+    <string name="twin_title">There are two My Zords on this phone</string>
+    <string name="twin_about">A copy added from the browser takes the notifications, so calls cannot ring here. Remove it; this app and your account stay as they are.</string>
+    <string name="twin_remove">Remove the browser copy</string>
+    <string name="trial">Try an incoming call</string>
+    <string name="trial_about">Press the button, then leave the app or lock the screen. A trial call arrives after 5 seconds.</string>
+    <string name="trial_soon">The trial call comes in 5 seconds</string>
+    <string name="trial_text">Incoming voice call (trial)</string>
+    <string name="direct_on">Calls reach the app directly</string>
+    <string name="direct_off">Calls arrive through the browser</string>
 </resources>

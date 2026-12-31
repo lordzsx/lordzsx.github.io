@@ -32,7 +32,7 @@ function blip(notes) {
     setTimeout(() => ctx.close().catch(() => {}), 900);
   } catch { /* silent */ }
 }
-/* Zord's own ring, made here so nothing is downloaded. The Android app plays the same tune. */
+/* Zord's own ring, made here so nothing is downloaded. */
 export const TUNE = [[0, 659, 0.32], [0.16, 988, 0.32], [0.32, 1319, 0.7], [0.72, 988, 0.32], [0.88, 1175, 0.9]];
 let ringing = null;
 function ring(kind) {

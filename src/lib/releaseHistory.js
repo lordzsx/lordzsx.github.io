@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.12.0',
+    date: '2026-12-31',
+    summary: { ar: 'تطبيق أندرويد 1.6.0: المكالمات تصل إليه مباشرة', en: 'Android app 1.6.0: calls reach it directly' },
+    features: {
+      ar: ['التطبيق يستقبل الرسائل والمكالمات بنفسه دون المرور بالمتصفح', 'زر في صفحة إعداد المكالمات يجرب مكالمة واردة على هاتفك، والرد عليها يفتح شاشة المكالمة', 'المكالمة ترن بنغمة هاتفك'],
+      en: ['The app receives messages and calls by itself, without the browser in between', 'A button on the call setup page tries an incoming call on your phone, and answering it opens the call screen', 'Calls ring with your phone\'s ringtone'],
+    },
+    improvements: { ar: ['إشعار الرسالة يظهر كمحادثة، وصورة المرسل في أوله'], en: ['A message notification looks like a conversation, with the sender\'s picture first'] },
+    fixes: { ar: ['إشعار الرسالة كان يظهر في التطبيق كسطر عادي وعليه عنوان الموقع', 'التطبيق لم يكن يحدّث نفسه على أندرويد 14 وما بعده'], en: ['In the app, a message notification showed as a plain line with the site\'s address', 'The app did not update itself on Android 14 and later'] },
+  },
+  {
     version: '3.11.1',
     date: '2026-12-31',
     summary: { ar: 'وصف أبسط، وصفحة جديدة عن التطبيق', en: 'A simpler description and a new About page' },

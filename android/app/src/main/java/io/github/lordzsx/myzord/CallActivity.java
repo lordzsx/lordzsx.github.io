@@ -32,13 +32,13 @@ public class CallActivity extends Activity {
     /** Close the screen if it shows this call. */
     static void close(String tag) {
         CallActivity a = shown;
-        if (a != null && tag.equals(a.call.getStringExtra("tag"))) a.runOnUiThread(a::finishAndRemoveTask);
+        if (a != null && AlertService.own(tag).equals(AlertService.own(a.call.getStringExtra("tag")))) a.runOnUiThread(a::finishAndRemoveTask);
     }
 
     /** Whether this call's screen is really open. */
     static boolean shows(String tag) {
         CallActivity a = shown;
-        return a != null && tag.equals(a.call.getStringExtra("tag"));
+        return a != null && AlertService.own(tag).equals(AlertService.own(a.call.getStringExtra("tag")));
     }
 
     @Override
@@ -94,8 +94,10 @@ public class CallActivity extends Activity {
 
     /** The site answers once it opens on this address. */
     private void enter(String how) {
+        // The site plays a trial call by itself when its name starts so (lib/chat/call.js).
+        String id = Direct.TRIAL.equals(call.getStringExtra("call")) ? "test-" + System.currentTimeMillis() : call.getStringExtra("call");
         Uri to = Uri.parse(getString(R.string.launch_url)).buildUpon().path("/chat")
-                .appendQueryParameter("call", call.getStringExtra("call")).appendQueryParameter(how, "1").build();
+                .appendQueryParameter("call", id).appendQueryParameter(how, "1").build();
         startActivity(new Intent(Intent.ACTION_VIEW, to, this, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finishAndRemoveTask();
     }

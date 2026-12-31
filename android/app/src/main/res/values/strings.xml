@@ -30,4 +30,14 @@
     <string name="shortcut_latest">آخر الإصدارات</string>
     <string name="shortcut_library">مكتبتي</string>
     <string name="asset_statements" translatable="false">[{\"relation\":[\"delegate_permission/common.handle_all_urls\"],\"target\":{\"namespace\":\"web\",\"site\":\"https://lordzsx.github.io\"}}]</string>
+    <string name="setup">إعداد المكالمات</string>
+    <string name="twin_title">على هاتفك نسختان من My Zord</string>
+    <string name="twin_about">نسخة أضيفت من المتصفح تأخذ الإشعارات، فلا ترن المكالمات هنا. احذفها ويبقى هذا التطبيق وحسابك كما هما.</string>
+    <string name="twin_remove">حذف نسخة المتصفح</string>
+    <string name="trial">جرّب مكالمة واردة</string>
+    <string name="trial_about">اضغط الزر ثم اخرج من التطبيق أو أقفل الشاشة. ستصلك مكالمة تجريبية بعد 5 ثوان.</string>
+    <string name="trial_soon">المكالمة التجريبية بعد 5 ثوان</string>
+    <string name="trial_text">مكالمة صوتية واردة (تجربة)</string>
+    <string name="direct_on">المكالمات تصل إلى التطبيق مباشرة</string>
+    <string name="direct_off">المكالمات تصل عن طريق المتصفح</string>
 </resources>

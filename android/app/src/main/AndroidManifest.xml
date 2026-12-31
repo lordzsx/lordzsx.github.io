@@ -2,9 +2,13 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- UpdateJob waits for a connection; since Android 14 the job is refused without this. -->
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
+    <uses-permission android:name="android.permission.WAKE_LOCK" />
     <!-- Lets an incoming call open its own screen over the app in use; the owner of the phone switches it on -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <!-- The app installs its own newer versions (UpdateJob) -->
@@ -12,9 +16,22 @@
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Offers to remove the browser's own copy of My Zord, which takes the notifications (Twin) -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+    <queries>
+        <package android:name="com.google.android.gms" />
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <category android:name="android.intent.category.BROWSABLE" />
+            <data android:scheme="https" android:host="lordzsx.github.io" />
+        </intent>
+    </queries>
+
     <application
         android:name="com.google.androidbrowserhelper.trusted.MyZordApp"
         android:allowBackup="true"
+        android:dataExtractionRules="@xml/backup_new"
+        android:fullBackupContent="@xml/backup_old"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:manageSpaceActivity="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity"
@@ -94,6 +111,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.MyZord.Call"
             android:turnScreenOn="true" />
+        <!-- Messages and calls straight from the server; only the phone's Google services may speak here -->
+        <receiver
+            android:name="io.github.lordzsx.myzord.Direct"
+            android:exported="true"
+            android:permission="com.google.android.c2dm.permission.SEND">
+            <intent-filter>
+                <action android:name="com.google.android.c2dm.intent.RECEIVE" />
+                <action android:name="com.google.android.c2dm.intent.REGISTRATION" />
+            </intent-filter>
+        </receiver>
+        <receiver android:name="io.github.lordzsx.myzord.Direct$Said" android:exported="false" />
         <!-- Opened by the site's chats, and safe for anyone to open: it only leads to the phone's settings -->
         <activity
             android:name="io.github.lordzsx.myzord.CallSetupActivity"

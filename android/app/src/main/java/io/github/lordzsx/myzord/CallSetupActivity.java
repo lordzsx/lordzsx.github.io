@@ -49,6 +49,14 @@ public class CallSetupActivity extends Activity {
         page.addView(text(R.string.setup_title, 26, 0xFFFFFFFF, true));
         page.addView(text(R.string.setup_about, 16, 0xCCFFFFFF, false));
         boolean heard = getSystemService(NotificationManager.class).areNotificationsEnabled();
+        String copy = Twin.find(this);
+        if (copy != null) { // first: with it, nothing below helps
+            TextView t = text(R.string.twin_title, 18, 0xFFFFFFFF, true);
+            t.setPadding(0, dp(26), 0, dp(6));
+            page.addView(t);
+            page.addView(text(R.string.twin_about, 15, 0xCCFFFFFF, false));
+            page.addView(button(R.string.twin_remove, true, v -> open(Twin.remove(copy))));
+        }
         step(page, R.string.setup_alerts, heard, v -> open(new Intent(Build.VERSION.SDK_INT >= 26 ? Settings.ACTION_APP_NOTIFICATION_SETTINGS : Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                 .putExtra("android.provider.extra.APP_PACKAGE", getPackageName()).setData(Build.VERSION.SDK_INT >= 26 ? null : self())));
         boolean over = mayFill(this);
@@ -61,8 +69,22 @@ public class CallSetupActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 34) step(page, R.string.setup_locked, locked, v -> open(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, self())));
         View gap = new View(this);
         page.addView(gap, new LinearLayout.LayoutParams(-1, dp(28)));
-        if (heard && over && locked) page.addView(text(R.string.setup_ready, 17, 0xFF2FBF71, true));
-        page.addView(button(R.string.setup_back, heard && over && locked, v -> finish()));
+        if (copy == null && heard && over && locked) page.addView(text(R.string.setup_ready, 17, 0xFF2FBF71, true));
+        page.addView(text(R.string.trial_about, 15, 0xCCFFFFFF, false));
+        page.addView(button(R.string.trial, false, v -> {
+            v.setEnabled(false);
+            android.widget.Toast.makeText(this, R.string.trial_soon, android.widget.Toast.LENGTH_LONG).show();
+            android.content.Context app = getApplicationContext();
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Direct.trial(app), 5000);
+        }));
+        String trouble = Direct.kept(this).getString("trouble", null);
+        page.addView(text(Direct.kept(this).contains("token") ? R.string.direct_on : R.string.direct_off, 14, 0x99FFFFFF, false));
+        if (trouble != null) {
+            TextView t = text(R.string.app_name, 12, 0x99FFFFFF, false);
+            t.setText(trouble); t.setTextIsSelectable(true);
+            page.addView(t);
+        }
+        page.addView(button(R.string.setup_back, copy == null && heard && over && locked, v -> finish()));
         ScrollView all = new ScrollView(this);
         all.setBackgroundColor(getColor(R.color.brand));
         all.setFillViewport(true);
