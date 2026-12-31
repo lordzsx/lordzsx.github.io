@@ -1,10 +1,11 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { VolumeSkeleton } from '@/components/media/Volume';
+import { CardSpace, VolumeSkeleton } from '@/components/media/Volume';
 import { SECTION_CONTEXT } from '@/components/discover/DiscoverSection';
 import WorkPoster from '@/components/media/WorkPoster';
 import { useAppearance, gridColsClass } from '@/lib/appearance';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
-import { Loader2, ChevronLeft } from 'lucide-react';
+import { ChevronLeft } from 'lucide-react';
 import { discoverFeed } from '@/lib/anilist';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { filterItems } from '@/lib/contentFilter';
@@ -14,6 +15,7 @@ import { Suggestion } from '@/components/discover/ForYou';
 import { ListError } from '@/components/media/ListStates';
 import { useSuggestions } from '@/hooks/useSuggestions';
 import AutoRetry from '@/components/AutoRetry';
+import { ZSpinner } from '@/components/LogoLoader';
 
 function sectionTitles(t) {
   return {
@@ -69,6 +71,7 @@ function ForYouPage() {
 
 /** Full-page view for a Discover curated section ("عرض الكل") — same ranking. */
 function SectionPage() {
+  const shows = useFirstScreen();
   const { t, dir } = useLang();
   const TITLES = sectionTitles(t);
   const appearance = useAppearance();
@@ -154,12 +157,12 @@ function SectionPage() {
         ) : (
           <>
             <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
-              {items.map((it, i) => (
+              {items.map((it, i) => (!shows(i) ? <CardSpace key={`space-${i}`} /> :
                 <WorkPoster key={`${it.mal_id || it._anilist_id || i}`} item={it} section={navType} index={i} context={SECTION_CONTEXT[mode]} rank={mode === 'trending' ? i + 1 : undefined} />
               ))}
             </div>
             <div ref={loaderRef} className="h-12 flex items-center justify-center mt-2">
-              {loadingMore && <Loader2 size={18} className="text-primary animate-spin" />}
+              {loadingMore && <ZSpinner />}
               {moreFailed && !loadingMore && (
                 <AutoRetry
                   compact

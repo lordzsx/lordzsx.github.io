@@ -9,6 +9,7 @@ import Sheet from '@/components/ui/BottomSheet';
 import * as api from '@/lib/chat/api';
 import { hueOf } from '@/lib/chat/extras';
 import { errorText } from '@/lib/chat/format';
+import { ZSpinner } from '@/components/LogoLoader';
 
 export { Sheet };
 
@@ -41,7 +42,7 @@ export const plain = 'inline-flex min-h-11 items-center justify-center gap-2 rou
 export const iconBtn = 'grid h-11 w-11 shrink-0 place-items-center rounded-full text-ink/85 transition-colors hover:bg-ink/[0.08] active:bg-ink/[0.12] disabled:opacity-40';
 export const field = 'w-full rounded-xl border border-ink/[0.14] bg-ink/[0.05] px-3.5 text-[16px] text-foreground outline-none placeholder:text-muted-foreground focus:border-primary';
 
-export const Busy = ({ className = 'py-16' }) => <div role="status" className={`flex justify-center ${className}`}><Loader2 className="animate-spin text-ink/45" size={24} /></div>;
+export const Busy = ({ className = 'py-16' }) => <div role="status" className={`flex justify-center ${className}`}><ZSpinner size={28} /></div>;
 export function Empty({ Icon = null, title, note = '', children = null }) {
   return (
     <div className="flex flex-col items-center px-6 py-14 text-center">

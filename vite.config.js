@@ -22,6 +22,26 @@ function versionFile() {
   }
 }
 
+// The launch screen is part of the page itself: logo, style and script are
+// written into it, so it shows before anything else is downloaded.
+function bootScreen() {
+  const file = (name) => path.resolve(__dirname, 'src/boot', name)
+  const read = (name) => fs.readFileSync(file(name), 'utf8')
+  return {
+    name: 'zord-boot-screen',
+    transformIndexHtml: {
+      order: 'pre',
+      handler(html) {
+        const logo = `data:image/webp;base64,${fs.readFileSync(file('logo.webp')).toString('base64')}`
+        const css = read('boot.css').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\s*\n\s*/g, ' ').trim().replace('__LOGO__', logo)
+        const js = read('boot.js').replace(/^\s*\/\/.*$/gm, '').replace(/\n\s*/g, '\n').trim()
+        if (!html.includes('<!-- zord:boot -->')) throw new Error('index.source.html lost its <!-- zord:boot --> mark')
+        return html.replace('<!-- zord:boot -->', () => read('boot.html').replace('__CSS__', () => css).replace('__JS__', () => js))
+      },
+    },
+  }
+}
+
 export default defineConfig(({ command, mode }) => {
   // A production build must never ship the local dev proxy as the backend URL:
   // that silently breaks login for every user ("could not reach the server").
@@ -34,7 +54,7 @@ export default defineConfig(({ command, mode }) => {
   }
   return {
   logLevel: 'error',
-  plugins: [react(), versionFile()],
+  plugins: [react(), versionFile(), bootScreen()],
   define: { __APP_BUILD__: JSON.stringify(BUILD_ID) },
   server: { allowedHosts: ['.prod-runtime.all-hands.dev', 'localhost'] },
   resolve: { alias: { '@': path.resolve(__dirname, 'src') } },

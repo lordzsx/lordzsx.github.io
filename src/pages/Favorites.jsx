@@ -1,3 +1,5 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import PageHead from '@/components/PageHead';
 import { useMemo, useState } from 'react';
 import PosterCard from '@/components/media/PosterCard';
@@ -25,6 +27,7 @@ const FACETS = ['type', 'status', 'year', 'season', 'length', 'score', 'genres']
 const SHARED = ['type', 'status', 'year', 'score', 'genres']; // what anime and manga both have
 
 export default function Favorites() {
+  const shows = useFirstScreen();
   const { t } = useLang();
   const TYPE_TABS = [
     { value: 'all', label: t('favorites.tab.all') },
@@ -90,7 +93,7 @@ export default function Favorites() {
           : <EmptyState icon={Heart} title={t('favorites.empty.title')} subtitle={t('favorites.empty.subtitle')} />
       ) : (
         <div className={`grid ${gridColsClass(appearance.cardSize)} gap-2.5 lg:gap-3.5`}>
-          {filtered.map((item, i) => (
+          {filtered.map((item, i) => (!shows(i) ? <CardSpace key={`space-${i}`} /> :
             <FavCard key={item.id} item={item} i={i} t={t} onClick={() => navigate(detailPathFor(item.type || 'anime', String(item.originalId || '').replace(/^mal_/, '')))} />
           ))}
         </div>

@@ -5,7 +5,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { shareWorkWith } from '@/lib/share';
 import {
-  Loader2, ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
+  ArrowRight, BookOpen, Heart, Bell, ExternalLink, Info, Film, Users,
   BarChart3, PlayCircle, Star, Tag, CalendarDays, Hash,
   MessageCircle, ChevronDown, ChevronUp, Share2, ShieldHalf,
 } from 'lucide-react';
@@ -46,6 +46,7 @@ import { workMoment } from '@/lib/countdown';
 import WorkStatusBadge, { WorkTypeBadge } from '../components/work/WorkStatusBadge';
 import CharactersTab from '../components/work/CharactersTab';
 import { useBackClose } from '@/hooks/useBackClose';
+import LogoLoader from '@/components/LogoLoader';
 
 const MangaReader = lazy(() => import('../components/MangaReader'));
 
@@ -556,7 +557,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
   if (readerOpen) {
     return (
-      <Suspense fallback={<div className="min-h-dvh flex items-center justify-center bg-background"><Loader2 className="animate-spin text-white/40" size={28} /></div>}>
+      <Suspense fallback={<LogoLoader />}>
         <MangaReader
           pages={readerPages}
           loading={readerLoading}

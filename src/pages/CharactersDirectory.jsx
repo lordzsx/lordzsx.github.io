@@ -1,3 +1,5 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import { sheetTransition } from '@/lib/motion';
 import PageHead from '@/components/PageHead';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -5,12 +7,13 @@ import Volume, { VolumeSkeleton } from '@/components/media/Volume';
 import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { ArrowUp, Check, Clock, Flame, Heart, Loader2, Search, SlidersHorizontal, Users, X } from 'lucide-react';
+import { ArrowUp, Check, Clock, Flame, Heart, Search, SlidersHorizontal, Users, X } from 'lucide-react';
 import { anilistCharactersDirectory } from '@/lib/anilist';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
 import { ListError } from '@/components/media/ListStates';
 import { useLang } from '@/lib/i18n';
 import { useBackClose } from '@/hooks/useBackClose';
+import { ZSpinner } from '@/components/LogoLoader';
 
 const PAGE_SIZE = 50;
 // AniList cannot filter characters by gender, so pages are read until enough
@@ -171,6 +174,7 @@ function FilterSheet({ open, onClose, sort, onSort, gender, onGender, onReset, c
  * a responsive poster grid and infinite scrolling.
  */
 export default function CharactersDirectory() {
+  const shows = useFirstScreen();
   const { t, dir } = useLang();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
@@ -407,7 +411,7 @@ export default function CharactersDirectory() {
             </p>
           </div>
           <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-            {visible.map((character, index) => (
+            {visible.map((character, index) => (!shows(index) ? <CardSpace key={`space-${index}`} /> :
               <CharacterCard key={character.alId} character={character} index={index} onOpen={openCharacter} />
             ))}
           </div>
@@ -415,7 +419,7 @@ export default function CharactersDirectory() {
       )}
 
       <div ref={loaderRef} className="mt-3 flex min-h-[52px] items-center justify-center">
-        {loadingMore && <Loader2 size={19} className="animate-spin text-neon" />}
+        {loadingMore && <ZSpinner />}
         {stillLooking && !loading && !loadingMore && (
           <button type="button" onClick={() => { autoPages.current = 0; loadMore(); }}
             className="h-11 rounded-xl border border-border/50 px-5 text-[12.5px] font-bold text-foreground/80">{t('filter.keepLookingBtn')}</button>

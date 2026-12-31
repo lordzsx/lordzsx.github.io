@@ -1,18 +1,20 @@
 /* ── Moving between pages ─────────────────────────────────────────────────
-   Opening something turns a page over the old one, cut on the slant of the Z
-   in the logo; going back turns it away. Main pages slide a little along the
-   order of the bar. The header and the bar stay still.
-   The kind of move is on <html data-turn> (see PageTurnRouter.jsx).         */
+   Every kind of page arrives in its own way and leaves the same way, faster.
+   Main pages slide a little along the order of the bar. The header and the bar
+   stay still. The kind of move is on <html data-turn>, the kind of page on
+   <html data-page> (PageTurnRouter.jsx, lib/pageMotion.js).
+   Only transform, opacity and clip-path move: they stay smooth on a busy phone. */
 html[data-turn] .zord-header { view-transition-name: zord-header; }
 html[data-turn] .zord-bottom-nav { view-transition-name: zord-nav; }
-::view-transition { pointer-events: none; }
+::view-transition { pointer-events: none; background: hsl(var(--background)); }
 ::view-transition-group(zord-header), ::view-transition-group(zord-nav) { z-index: 10; }
-::view-transition-group(work-cover) { z-index: 5; animation-duration: .36s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
+::view-transition-group(work-cover) { z-index: 5; animation-duration: .34s; animation-timing-function: cubic-bezier(.3, .9, .3, 1); }
 ::view-transition-old(work-cover), ::view-transition-new(work-cover) { height: 100%; width: 100%; object-fit: cover; animation-duration: .2s; }
 ::view-transition-old(root), ::view-transition-new(root) { mix-blend-mode: normal; }
 ::view-transition-image-pair(root) { isolation: auto; }
 
-/* Arabic pages are turned from the left edge to the right, English the other way. */
+/* work: turned over the old page, cut on the slant of the Z in the logo.
+   Arabic pages are turned from the left edge to the right, English the other way. */
 @keyframes turn-in-rtl {
   from { clip-path: polygon(-30% 0, 0 0, -30% 100%, -30% 100%); }
   to { clip-path: polygon(-30% 0, 130% 0, 100% 100%, -30% 100%); }
@@ -21,24 +23,45 @@ html[data-turn] .zord-bottom-nav { view-transition-name: zord-nav; }
   from { clip-path: polygon(130% 0, 100% 0, 130% 100%, 130% 100%); }
   to { clip-path: polygon(130% 0, -30% 0, 0 100%, 130% 100%); }
 }
-@keyframes turn-under { to { transform: translateX(var(--turn-shift)) scale(.985); filter: brightness(.45); } }
-@keyframes turn-uncover { from { transform: translateX(var(--turn-shift)) scale(.985); filter: brightness(.45); } }
-html[data-turn][dir="rtl"] { --turn-shift: 5%; --turn-in: turn-in-rtl; --tab: -1; }
-html[data-turn] { --turn-shift: -5%; --turn-in: turn-in-ltr; --tab: 1; }
+@keyframes page-rise { from { opacity: 0; transform: translateY(44px); } }
+@keyframes page-slide { from { transform: translateX(calc(var(--tab) * 100%)); } }
+@keyframes page-lay { from { transform: translateY(72%) rotate(calc(var(--tab) * 3deg)); opacity: 0; } 45% { opacity: 1; } }
+@keyframes page-drop { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
+@keyframes page-screen { from { clip-path: inset(49.7% 0); } to { clip-path: inset(0); } }
+@keyframes page-spine { from { clip-path: inset(0 50%); transform: scaleX(.9); } to { clip-path: inset(0); } }
+@keyframes page-corner { from { clip-path: circle(0 at var(--corner) 92vh); } to { clip-path: circle(150vmax at var(--corner) 92vh); } }
+@keyframes page-pop { from { opacity: 0; transform: scale(.86); } 60% { opacity: 1; } }
+@keyframes turn-under { to { opacity: .35; transform: translateX(var(--turn-shift)) scale(.985); } }
+@keyframes turn-uncover { from { opacity: .35; transform: translateX(var(--turn-shift)) scale(.985); } }
+@keyframes turn-fade { to { opacity: 0; transform: scale(.985); } }
+@keyframes turn-back { from { opacity: 0; transform: scale(.985); } }
 
-html[data-turn="open"]::view-transition-new(root) { animation: var(--turn-in) .36s cubic-bezier(.3, .9, .3, 1) both; }
-html[data-turn="open"]::view-transition-old(root) { animation: turn-under .36s cubic-bezier(.3, .9, .3, 1) both; }
-html[data-turn="back"]::view-transition-old(root) { z-index: 1; animation: var(--turn-in) .26s cubic-bezier(.5, 0, .4, 1) reverse both; }
-html[data-turn="back"]::view-transition-new(root) { animation: turn-uncover .26s cubic-bezier(.3, .9, .3, 1) both; }
+/* Set on the picture of the turn, never on <html>: a variable there is inherited
+   by every element, and the browser would restyle the whole page twice a turn. */
+html[data-turn]::view-transition { --tab: 1; --corner: 88vw; --turn-shift: -5%; --turn-in: turn-in-ltr; --turn-time: .32s; --turn-ease: cubic-bezier(.3, .9, .3, 1); --under: turn-under; --uncover: turn-uncover; }
+html[data-turn][dir="rtl"]::view-transition { --tab: -1; --corner: 12vw; --turn-shift: 5%; --turn-in: turn-in-rtl; }
+html[data-turn][data-page="list"]::view-transition { --turn-in: page-rise; --turn-time: .26s; --under: turn-fade; --uncover: turn-back; }
+html[data-turn][data-page="panel"]::view-transition { --turn-in: page-slide; --turn-time: .3s; }
+html[data-turn][data-page="paper"]::view-transition { --turn-in: page-lay; --turn-shift: 0%; }
+html[data-turn][data-page="search"]::view-transition { --turn-in: page-drop; --turn-time: .26s; --turn-shift: 0%; }
+html[data-turn][data-page="screen"]::view-transition { --turn-in: page-screen; --turn-time: .28s; --turn-shift: 0%; }
+html[data-turn][data-page="book"]::view-transition { --turn-in: page-spine; --turn-time: .3s; --turn-shift: 0%; }
+html[data-turn][data-page="chat"]::view-transition { --turn-in: page-corner; --turn-ease: cubic-bezier(.45, 0, .35, 1); --turn-shift: 0%; }
+html[data-turn][data-page="stage"]::view-transition { --turn-in: page-pop; --turn-ease: cubic-bezier(.2, 1.25, .4, 1); --under: turn-fade; --uncover: turn-back; }
+
+html[data-turn="open"]::view-transition-new(root) { animation: var(--turn-in) var(--turn-time) var(--turn-ease) both; }
+html[data-turn="open"]::view-transition-old(root) { animation: var(--under) var(--turn-time) cubic-bezier(.3, .9, .3, 1) both; }
+html[data-turn="back"]::view-transition-old(root) { z-index: 1; animation: var(--turn-in) .22s cubic-bezier(.5, 0, .4, 1) reverse both; }
+html[data-turn="back"]::view-transition-new(root) { animation: var(--uncover) .22s cubic-bezier(.3, .9, .3, 1) both; }
 
 @keyframes tab-out { to { opacity: 0; transform: translateX(calc(var(--from) * -1)); } }
 @keyframes tab-in { from { opacity: 0; transform: translateX(var(--from)); } }
-html[data-turn="next"] { --from: calc(var(--tab) * 28px); }
-html[data-turn="prev"] { --from: calc(var(--tab) * -28px); }
-html[data-turn="next"]::view-transition-old(root), html[data-turn="prev"]::view-transition-old(root) { animation: tab-out .12s ease-in both; }
-html[data-turn="next"]::view-transition-new(root), html[data-turn="prev"]::view-transition-new(root) { animation: tab-in .24s .07s cubic-bezier(.22, 1, .36, 1) both; }
+html[data-turn="next"]::view-transition { --from: calc(var(--tab) * 28px); }
+html[data-turn="prev"]::view-transition { --from: calc(var(--tab) * -28px); }
+html[data-turn="next"]::view-transition-old(root), html[data-turn="prev"]::view-transition-old(root) { animation: tab-out .1s ease-in both; }
+html[data-turn="next"]::view-transition-new(root), html[data-turn="prev"]::view-transition-new(root) { animation: tab-in .22s .05s cubic-bezier(.22, 1, .36, 1) both; }
 
-/* A page the reader already knows comes back whole, not card by card. */
+/* A page arrives whole, not card by card. */
 .page-return .zord-card-in, .page-return .zord-card-fade { animation: none; }
 
 /* Bottom sheets belong to phones. With room to spare they become a panel that
@@ -68,3 +91,31 @@ html[data-turn="next"]::view-transition-new(root), html[data-turn="prev"]::view-
 @keyframes zord-toast-in { from { opacity: 0; transform: translateY(-14px); } }
 @media (min-width: 640px) { .zord-toast { animation-name: zord-offline-in; } }
 @media (prefers-reduced-motion: reduce) { .zord-toast { animation: none; } }
+
+/* The place of a card that is drawn once its page has arrived. */
+.card-space { display: block; min-width: 0; }
+.card-space::before { content: ''; display: block; aspect-ratio: 7 / 10; border-radius: 6px; background: hsl(0 0% 100% / .035); }
+.card-space::after { content: ''; display: block; height: 58px; }
+
+/* A cover on its way carries the Z, barely visible. */
+.vol-wait { position: absolute; inset: 0; margin: auto; width: 34%; aspect-ratio: 1; background: rgb(var(--neon-rgb) / .16);
+  clip-path: polygon(15.6% 0, 100% 0, 40.7% 84.3%, 76.3% 84.3%, 96% 68.5%, 88.8% 100%, 0 100%, 62.7% 15.4%, 36.6% 15.4%, 25.4% 18.9%, 7.1% 35.3%); }
+
+/* The Z of the logo, light running through it: a part of a page on its way. */
+.z-spin {
+  position: relative; display: inline-block; flex: none; overflow: hidden; vertical-align: middle;
+  background: rgb(var(--neon-rgb) / .34);
+  clip-path: polygon(15.6% 0, 100% 0, 40.7% 84.3%, 76.3% 84.3%, 96% 68.5%, 88.8% 100%, 0 100%, 62.7% 15.4%, 36.6% 15.4%, 25.4% 18.9%, 7.1% 35.3%);
+}
+.z-spin::after {
+  content: ''; position: absolute; inset: -20% 0;
+  background: linear-gradient(115deg, transparent 12%, rgb(var(--neon-rgb)) 40%, rgb(var(--neon-rgb)) 60%, transparent 88%);
+  animation: z-spin 1.05s cubic-bezier(.45, 0, .35, 1) infinite;
+}
+@keyframes z-spin { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+@media (prefers-reduced-motion: reduce) { .z-spin::after { animation: z-spin-calm 1.6s ease-in-out infinite alternate; } }
+html.reduce-motion .z-spin::after { animation: z-spin-calm 1.6s ease-in-out infinite alternate !important; }
+@keyframes z-spin-calm { from { opacity: .2; } to { opacity: 1; } }
+
+/* A row of Home below the screen costs nothing until it is near. */
+.row-later { content-visibility: auto; contain-intrinsic-size: auto 268px; }

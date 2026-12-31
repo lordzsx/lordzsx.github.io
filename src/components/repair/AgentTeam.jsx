@@ -11,6 +11,7 @@ import { TEAM, callTeam, loadTeam } from '@/lib/siteAgents';
 import { ACCEPT, MAX_FILES, uploadFile } from '@/lib/teamWorkspace';
 import ConversationBar from './ConversationBar';
 import { FileList } from './ChatFiles';
+import { ZSpinner } from '@/components/LogoLoader';
 
 /** Copies one message, the admin's own or an agent's. */
 function CopyButton({ text, className = '' }) {
@@ -437,7 +438,7 @@ export function TeamChat({ team, initialText = '', suggestions = null, autoFocus
       {/* Pictures arrive after the text: stay at the end unless the admin scrolled up. */}
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain px-4 py-4"
         onLoadCapture={(e) => { const box = e.currentTarget; if (box.scrollHeight - box.scrollTop - box.clientHeight < 480) box.scrollTop = box.scrollHeight; }}>
-        {(loading || opening) && <div className="flex justify-center py-10"><Loader2 size={22} className="animate-spin text-[rgb(var(--team-ink))]" /></div>}
+        {(loading || opening) && <div className="flex justify-center py-10"><ZSpinner size={26} /></div>}
         {!loading && !opening && feed.length === 0 && !pendingText && (
           <div className="flex flex-col items-center gap-2 py-8 text-center">
             <Bot size={30} className="text-[rgb(var(--team-ink)/0.6)]" />

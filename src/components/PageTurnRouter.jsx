@@ -3,7 +3,8 @@ import { flushSync } from 'react-dom';
 import { Router } from 'react-router-dom';
 import { createBrowserHistory } from '@remix-run/router';
 import { isEco } from '@/lib/ecoMode';
-import { isWorkPage, motionFor } from '@/lib/pageMotion';
+import { isWorkPage, motionFor, pageFamily } from '@/lib/pageMotion';
+import { setTurn } from '@/lib/turnState';
 import { backStack, parentOf } from '@/lib/backStack';
 
 const root = document.documentElement;
@@ -70,6 +71,7 @@ function turn(kind, from, to, commit) {
   }
 
   root.dataset.turn = kind;
+  root.dataset.page = pageFamily(kind === 'back' ? from : to);
   const transition = document.startViewTransition(async () => {
     release();
     if (kind !== 'back') window.scrollTo(0, 0);
@@ -82,6 +84,7 @@ function turn(kind, from, to, commit) {
       name(originCover(origin));
     }
   });
+  setTurn(transition.finished);
   // A newer navigation may already own the attribute by the time this one ends.
   const token = String(performance.now());
   root.dataset.turnId = token;
@@ -89,6 +92,7 @@ function turn(kind, from, to, commit) {
     release();
     if (root.dataset.turnId !== token) return;
     delete root.dataset.turn;
+    delete root.dataset.page;
     delete root.dataset.turnId;
   });
   transition.ready.catch(() => {});

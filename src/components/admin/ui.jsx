@@ -1,7 +1,8 @@
 // Small shared pieces of the admin page.
 import { useEffect, useState } from 'react';
-import { AlertTriangle, Loader2, RefreshCw } from 'lucide-react';
+import { AlertTriangle, RefreshCw } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
+import { ZSpinner } from '@/components/LogoLoader';
 
 /** Inline bilingual text: const L = useText(); L('عربي', 'English'). */
 export function useText() {
@@ -35,7 +36,7 @@ export const field = 'h-11 min-w-0 rounded-xl border border-white/[0.12] bg-blac
 export const quiet = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border border-white/[0.12] bg-white/[0.04] px-3.5 text-[12.5px] font-bold text-white/80 disabled:opacity-40';
 export const strong = 'inline-flex h-11 items-center justify-center gap-1.5 rounded-xl bg-[rgb(var(--team))] px-4 text-[12.5px] font-black text-primary-foreground disabled:opacity-40';
 
-export const Loading = () => <div className="flex justify-center py-16"><Loader2 size={24} className="animate-spin text-white/50" /></div>;
+export const Loading = () => <div className="flex justify-center py-16"><ZSpinner size={28} /></div>;
 
 export function Failed({ onRetry }) {
   const L = useText();

@@ -5,6 +5,9 @@
  * real content on the first frame — no skeletons on repeat visits — and the
  * feed is refreshed silently in the background only when it is older than the TTL.
  */
+import { isStale } from './bootPlan.js';
+import { openedAt } from './bootState.js';
+
 const PREFIX = 'zord_feed:';
 const MAX_ENTRIES = 48;
 const PRUNE_EVERY_MS = 30000;
@@ -64,7 +67,7 @@ export function writeFeed(key, data) {
  */
 export function swrFeed(key, fetcher, ttlMs = 5 * 60 * 1000) {
   const cached = readFeed(key);
-  const fresh = !!cached && Date.now() - cached.ts < ttlMs;
+  const fresh = !!cached && !isStale(cached.ts, ttlMs, openedAt);
   const promise = fresh
     ? Promise.resolve(cached.data)
     : Promise.resolve()

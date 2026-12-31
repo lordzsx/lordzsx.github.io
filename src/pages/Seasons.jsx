@@ -1,5 +1,6 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { VolumeSkeleton } from '@/components/media/Volume';
+import { CardSpace, VolumeSkeleton } from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -25,6 +26,7 @@ import { loadPageState, savePageState } from '@/lib/pageState';
 import { useFilterable } from '@/hooks/useFilterable';
 import AutoRetry from '@/components/AutoRetry';
 import ErrorDetails from '@/components/diagnostics/ErrorDetails';
+import { ZSpinner } from '@/components/LogoLoader';
 
 // 'winter'/'spring'/... are the API's own season keys (also used for
 // indexOf-based stepping below) -- not translated. Display label comes
@@ -61,6 +63,7 @@ const clean = (raw) => {
 };
 
 export default function Seasons() {
+  const shows = useFirstScreen();
   const { t, lang, dir } = useLang();
   const isEn = lang === 'en';
   const navigate = useNavigate();
@@ -510,7 +513,7 @@ export default function Seasons() {
         ) : (
           <>
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
-              {displayed.map((item, i) => (
+              {displayed.map((item, i) => (!shows(i) ? <CardSpace key={`space-${i}`} /> :
                 <SeasonCard
                   key={`${item.mal_id}-${i}`}
                   item={item}
@@ -536,7 +539,7 @@ export default function Seasons() {
                   <p className="text-[11px] text-muted-foreground/60">{t('seasons.searchedWholeSeason')}</p>
                 )
               ) : loadingMore ? (
-                <Loader2 size={18} className="text-neon animate-spin" />
+                <ZSpinner />
               ) : hasMore ? (
                 <button
                   onClick={loadMore}

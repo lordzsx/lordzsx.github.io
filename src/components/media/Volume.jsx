@@ -128,7 +128,7 @@ export function VolumeText({ title, status, type, item, section, meta, children 
 export function VolumeSkeleton({ className = '', portrait = false }) {
   return (
     <div className={className} aria-hidden="true">
-      <span className={`vol ${portrait ? 'vol--portrait' : ''}`}><span className="shimmer !absolute inset-0" /></span>
+      <span className={`vol ${portrait ? 'vol--portrait' : ''}`}><span className="shimmer !absolute inset-0" /><span className="vol-wait" /></span>
       <span className="mt-2.5 block h-2.5 w-4/5 rounded-sm shimmer" />
       <span className="mt-2 block h-2 w-1/2 rounded-sm shimmer" />
     </div>
@@ -140,7 +140,7 @@ export function RowCardSkeleton() {
   return (
     <div className="work-row" aria-hidden="true">
       <div className="vol-press">
-        <span className="vol"><span className="shimmer !absolute inset-0" /></span>
+        <span className="vol"><span className="shimmer !absolute inset-0" /><span className="vol-wait" /></span>
         <span className="work-row-text">
           <span className="block h-3.5 w-3/4 rounded-sm shimmer" />
           <span className="block h-2.5 w-1/2 rounded-sm shimmer" />
@@ -149,3 +149,7 @@ export function RowCardSkeleton() {
     </div>
   );
 }
+
+
+/** Keeps the place of a card that is drawn right after the page arrives (hooks/useFirstScreen.js). */
+export const CardSpace = ({ className = '' }) => <span aria-hidden="true" className={`card-space ${className}`} />;

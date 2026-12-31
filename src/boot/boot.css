@@ -1,0 +1,49 @@
+/* The logo loading screen. This file is written into the page itself (see
+   vite.config.js), so the launch screen paints before any script arrives.
+   components/LogoLoader.jsx uses the same classes inside the app.
+   Everything that moves is a transform or an opacity: it keeps moving while
+   the phone is busy starting the app. */
+.zl { --zl-ink: rgb(var(--neon-rgb, 232 32 58)); position: relative; width: var(--zl-size, min(54vw, 232px)); aspect-ratio: 1; isolation: isolate; }
+.zl-pic { position: absolute; inset: 0; background: center/100% 100% no-repeat url(__LOGO__);
+  -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+html.logo-tinted .zl-pic { filter: url(#zord-logo-tint); }
+.zl-dim { opacity: .2; }
+/* The picture is drawn on black: added as light, it leaves the glow whole. */
+.zl-dim, .zl-lit { mix-blend-mode: screen; }
+/* Lit from the foot of the Z to its head, along the slant of its cut. */
+.zl-lit { position: absolute; inset: 0; clip-path: polygon(0 calc(122% - var(--zl-p, 100) * 1.44%), 100% calc(100% - var(--zl-p, 100) * 1.44%), 100% 100%, 0 100%); transition: clip-path .55s cubic-bezier(.3, .8, .3, 1); }
+.zl-glow { position: absolute; inset: -38%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--neon-rgb, 232 32 58) / .34), transparent); animation: zl-breathe 2.4s ease-in-out infinite; }
+/* Overlay leaves black alone, so the light only runs over the letter. */
+.zl-ray { position: absolute; inset: 0; overflow: hidden; mix-blend-mode: overlay; }
+.zl-ray::after { content: ''; position: absolute; inset: -25% 0; background: linear-gradient(112deg, transparent 38%, rgb(255 240 225 / .95) 50%, transparent 62%); transform: translateX(-100%); animation: zl-ray 1.9s cubic-bezier(.5, 0, .3, 1) infinite; }
+@keyframes zl-breathe { 0%, 100% { opacity: .45; transform: scale(.9); } 50% { opacity: 1; transform: scale(1.05); } }
+@keyframes zl-ray { 0%, 12% { transform: translateX(-100%); } 78%, 100% { transform: translateX(100%); } }
+.zl-text { min-height: 1.7em; margin: 0; padding: 0 24px; text-align: center; font: 700 14px/1.7 Cairo, system-ui, "Segoe UI", sans-serif; color: rgb(255 255 255 / .74); }
+.zl-text[data-swap] { animation: zl-word .3s cubic-bezier(.22, 1, .36, 1); }
+@keyframes zl-word { from { opacity: 0; transform: translateY(7px); } }
+
+#zboot { position: fixed; inset: 0; z-index: 2147483000; display: none; overflow: hidden; direction: rtl; -webkit-user-select: none; user-select: none; touch-action: none; }
+#zboot.on { display: block; }
+#zboot .zb-in { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px; padding-bottom: 4vh; box-sizing: border-box; }
+#zboot .zb-in .zl { animation: zb-rise .5s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes zb-rise { from { opacity: 0; transform: scale(.9); } }
+/* Two black leaves that meet on the slant of the Z and part along it. */
+#zboot .zb-leaf { position: absolute; inset: 0; background: #000; }
+#zboot .zb-a { clip-path: polygon(0 0, 78% 0, 22% 100%, 0 100%); }
+#zboot .zb-b { clip-path: polygon(77.7% 0, 100% 0, 100% 100%, 21.7% 100%); }
+#zboot.out { pointer-events: none; }
+#zboot.out .zb-a { transform: translate(-80%, 0); transition: transform .5s cubic-bezier(.6, 0, .25, 1) .08s; }
+#zboot.out .zb-b { transform: translate(80%, 0); transition: transform .5s cubic-bezier(.6, 0, .25, 1) .08s; }
+#zboot.out .zb-in { opacity: 0; transform: scale(1.12); transition: opacity .24s ease-in, transform .3s ease-in; }
+/* Coming back to a page that is only being redrawn: nothing shows unless it takes long. */
+#zboot.quick { animation: zb-late .2s .45s both; }
+@keyframes zb-late { from { opacity: 0; } }
+#zboot.quick.out { opacity: 0; transition: opacity .16s; animation: none; }
+#zboot.quick.out .zb-leaf { transform: none; transition: none; }
+@media (max-height: 460px) { #zboot .zb-in { gap: 12px; padding-bottom: 0; } #zboot .zl { --zl-size: 46vh; } }
+@media (prefers-reduced-motion: reduce) {
+  .zl-glow, .zl-ray::after, #zboot .zb-in .zl { animation: none; }
+  #zboot.out { opacity: 0; transition: opacity .2s; }
+  #zboot.out .zb-leaf, #zboot.out .zb-in { transform: none; transition: none; }
+}
+html.reduce-motion .zl-glow, html.reduce-motion .zl-ray::after, .eco .zl-ray::after { animation: none !important; }

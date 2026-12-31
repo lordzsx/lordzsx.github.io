@@ -6,6 +6,9 @@
  * screen, paints cached data instantly, and only fetches what is missing.
  */
 
+import { isStale } from './bootPlan.js';
+import { openedAt } from './bootState.js';
+
 const CACHE_KEY = 'zord_schedule_cache_v2';
 const TTL = 20 * 60 * 1000;
 
@@ -17,7 +20,7 @@ export function readScheduleCache(day) {
   try {
     const entry = readAll()[day];
     if (!entry || !Array.isArray(entry.items)) return null;
-    return { ...entry, stale: Date.now() - (entry.at || 0) > TTL };
+    return { ...entry, stale: isStale(entry.at, TTL, openedAt) };
   } catch { return null; }
 }
 
@@ -33,16 +36,17 @@ export function writeScheduleCache(day, items) {
   } catch { /* quota/private mode */ }
 }
 
-export async function fetchScheduleDay(day, { signal } = {}) {
+/** @param {string} day @param {{ signal?: AbortSignal, fresh?: boolean }} [options] */
+export async function fetchScheduleDay(day, { signal, fresh = false } = {}) {
   const { jikanGet } = await import('./jikan');
   const pages = [];
-  const first = await jikanGet(`/schedules?filter=${day}&limit=25&page=1`, { signal });
+  const first = await jikanGet(`/schedules?filter=${day}&limit=25&page=1`, { signal, allowCache: !fresh });
   pages.push(first);
   if (first.pagination?.has_next_page && !signal?.aborted) {
     // Two remaining pages in parallel: fewer round trips without hammering
     // Jikan's rate limit, and every result still goes through its cache.
     const rest = await Promise.all([2, 3].map(page => (
-      jikanGet(`/schedules?filter=${day}&limit=25&page=${page}`, { signal }).catch(() => null)
+      jikanGet(`/schedules?filter=${day}&limit=25&page=${page}`, { signal, allowCache: !fresh }).catch(() => null)
     )));
     for (const result of rest) if (result) pages.push(result);
   }

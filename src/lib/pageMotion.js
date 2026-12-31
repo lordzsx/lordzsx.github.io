@@ -11,6 +11,29 @@ export function primaryIndex(pathname) {
 export const isWorkPage = (pathname) =>
   /^\/(?:movies\/[^/]+|discover\/(?!section\/)[^/]+\/.+)$/.test(pathname);
 
+// How a page arrives says what it is. First match wins; everything else is a list.
+const FAMILIES = [
+  ['screen', /^\/watch\//],
+  ['book', /^\/read\//],
+  ['work', /^\/(?:anime|manga|character)\/[^/]+$/],
+  ['chat', /^\/chat(?:\/|$)/],
+  ['search', /^\/search$/],
+  ['paper', /^\/(?:news(?:\/|$)|week$)/],
+  ['stage', /^\/(?:recap|achievements)$/],
+  ['panel', /^\/(?:settings|notifications|about|contact|terms|privacy|help|sources|dashboard|profile|import|translate|admin)$/],
+];
+
+/**
+ * work: a page turned on the slant of the Z · screen: a screen lighting up ·
+ * book: opened from its spine · chat: grows out of the corner · search: drops
+ * from the top · paper: laid on the table · stage: steps forward · panel:
+ * slides in from the side · list: rises.
+ */
+export function pageFamily(pathname) {
+  if (isWorkPage(pathname)) return 'work';
+  return FAMILIES.find(([, pattern]) => pattern.test(pathname))?.[0] || 'list';
+}
+
 /**
  * 'open'  going deeper: the new page is turned over the old one
  * 'back'  returning: the page is turned away again, faster

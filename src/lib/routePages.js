@@ -59,6 +59,10 @@ const slowConnection = () => {
   return !!conn && (conn.saveData || /2g/.test(conn.effectiveType || ''));
 };
 
+/** The main pages and the work page, ready before the app's screen opens. */
+export const preloadFirstPages = () =>
+  (slowConnection() ? Promise.resolve() : Promise.all(IDLE_ORDER.slice(0, 9).map(preloadPage)));
+
 /** Download the remaining pages in the background. */
 export async function preloadAllPages() {
   if (slowConnection()) return;

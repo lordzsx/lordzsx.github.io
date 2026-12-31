@@ -60,7 +60,8 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       }).catch(() => hit || new Response('API Error', { status: 500 }));
-      if (hit) {
+      // 'reload' asks for today's answer; the kept one is only the fallback.
+      if (hit && req.cache !== 'reload') {
         event.waitUntil(network.catch(() => undefined));
         return hit;
       }

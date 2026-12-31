@@ -3,13 +3,14 @@ import { RefreshCw } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { useAdminAccess } from '@/hooks/useAdminAccess';
 import PageNotFound from '@/lib/PageNotFound';
+import { ZSpinner } from '@/components/LogoLoader';
 
 // Downloaded only after the account has been checked.
 const AdminConsole = lazy(() => import('@/components/admin/AdminConsole'));
 
 function Checking() {
   const { t } = useLang();
-  return <div role="status" aria-label={t('admin.checking')} className="flex justify-center py-24"><div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" /></div>;
+  return <div role="status" aria-label={t('admin.checking')} className="flex justify-center py-24"><ZSpinner size={34} /></div>;
 }
 
 /** The gate. Accounts without access get the ordinary "page not found". */

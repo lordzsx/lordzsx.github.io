@@ -58,7 +58,20 @@ const POPULAR_TITLE_OVERRIDES = {
   'return of the blossoming blade': 'Return of the Mount Hua Sect',
 };
 
-const normalizeTitleKey = (s = '') => String(s)
+// The same names are cleaned on every card of every page, so each is done once.
+const cleaned = new Map();
+const normalizeTitleKey = (s = '') => {
+  const text = String(s);
+  let key = cleaned.get(text);
+  if (key === undefined) {
+    if (cleaned.size > 6000) cleaned.clear();
+    key = cleanTitle(text);
+    cleaned.set(text, key);
+  }
+  return key;
+};
+
+const cleanTitle = (text) => text
   .toLowerCase()
   .normalize('NFKD')
   .replace(/[\u0300-\u036f]/g, '')

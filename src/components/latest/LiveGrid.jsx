@@ -1,6 +1,8 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GridSkeleton } from '@/components/media/ListStates';
-import { Loader2, AlertTriangle, ArrowUp, RefreshCw } from 'lucide-react';
+import { AlertTriangle, ArrowUp, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
@@ -11,6 +13,7 @@ import { normalizeForSearch } from '@/lib/titleSystem';
 import { countOf } from '@/lib/arCount';
 import { useOnline } from '@/lib/online';
 import { useFilterable } from '@/hooks/useFilterable';
+import { ZSpinner } from '@/components/LogoLoader';
 
 // Pages a filter may read by itself without finding anything new.
 const AUTO_PAGES = 10;
@@ -142,6 +145,7 @@ export default function LiveGrid({
 }) {
   const { t, lang } = useLang();
   const online = useOnline();
+  const shows = useFirstScreen();
   const [libVersion, setLibVersion] = useState(0);
   useEffect(() => {
     if (!refreshOnLibrary) return undefined;
@@ -439,7 +443,7 @@ export default function LiveGrid({
         <section key={group.key} className={group.kind ? 'pb-6' : ''}>
           {group.kind && <DayHead group={group} side={group === groups[0] ? controls : null} />}
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-x-3 gap-y-4">
-            {group.items.map((item) => renderCard(item, index++))}
+            {group.items.map((item) => { const at = index++; return shows(at) ? renderCard(item, at) : <CardSpace key={`space-${at}`} />; })}
           </div>
         </section>
       ))}
@@ -461,7 +465,7 @@ export default function LiveGrid({
 
       <div ref={loaderRef} className="mt-3 min-h-[48px] flex items-center justify-center">
         {loadingMore ? (
-          <Loader2 size={18} className="text-primary animate-spin" />
+          <ZSpinner />
         ) : hasMore ? (
           <button
             onClick={loadMore}

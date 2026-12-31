@@ -11,6 +11,8 @@
 
 import { anilistFallback } from './anilist';
 import { isBlocked, withSection } from './contentFilter';
+import { isStale } from './bootPlan.js';
+import { openedAt } from './bootState.js';
 
 const JIKAN_BASE = 'https://api.jikan.moe/v4';
 const MAX_ATTEMPTS = 2;        // interactive requests: two tries, never more
@@ -120,7 +122,7 @@ const wirePath = (path) => (/[?&]order_by=popularity(&|$)/.test(path) && /[?&]so
   ? path.replace('order_by=popularity', 'order_by=members') : path);
 
 /** Jikan only: retries transient failures; 429 gives up at once. */
-async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs = ATTEMPT_TIMEOUT } = {}) {
+async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs = ATTEMPT_TIMEOUT, fresh = false } = {}) {
   let lastErr;
   for (let attempt = 0; attempt < maxAttempts; attempt++) {
     if (signal?.aborted) throw abortError();
@@ -128,7 +130,7 @@ async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs 
     let retryAfterMs = 0;
     let stop = false;
     try {
-      const res = await fetch(`${JIKAN_BASE}${wirePath(path)}`, { signal: link.signal });
+      const res = await fetch(`${JIKAN_BASE}${wirePath(path)}`, { signal: link.signal, ...(fresh ? { cache: 'reload' } : {}) });
       if (res.ok) return await res.json();
       if (res.status === 429) {
         lastErr = new Error('Jikan HTTP 429');
@@ -162,7 +164,7 @@ async function fetchJikan(path, signal, { maxAttempts = MAX_ATTEMPTS, timeoutMs 
  * Live fetch: Jikan first; AniList backup races in after hedgeDelay() or as
  * soon as Jikan fails. First good answer wins and is cached.
  */
-function fetchLive(path, { signal, allowFallback = true, timeoutMs, maxAttempts } = {}) {
+function fetchLive(path, { signal, allowFallback = true, timeoutMs, maxAttempts, fresh = false } = {}) {
   return new Promise((resolve, reject) => {
     let settled = false;
     let jikanErr = null;
@@ -198,7 +200,7 @@ function fetchLive(path, { signal, allowFallback = true, timeoutMs, maxAttempts 
     const delay = hedgeDelay();
     if (delay === 0) startFallback(); else hedgeTimer = setTimeout(startFallback, delay);
     const t0 = Date.now();
-    fetchJikan(path, signal, { timeoutMs, maxAttempts })
+    fetchJikan(path, signal, { timeoutMs, maxAttempts, fresh })
       .then(json => {
         jikanDone = true;
         noteJikanOk(Date.now() - t0);
@@ -219,7 +221,8 @@ function fetchLive(path, { signal, allowFallback = true, timeoutMs, maxAttempts 
 
 function refreshInBackground(path) {
   // fire-and-forget; never throw into the UI
-  schedule(() => fetchLive(path)).catch(() => {});
+  // `fresh`: past the browser's and the service worker's own older copies.
+  schedule(() => fetchLive(path, { fresh: true })).catch(() => {});
 }
 
 // ── Request coordination ──────────────────────────────────────────────────────
@@ -284,8 +287,7 @@ async function requestJikan(path, { signal, allowCache = true, allowFallback = t
   if (allowCache) {
     const cached = readCache(path);
     if (cached) {
-      const age = Date.now() - (cached.ts || 0);
-      if (age >= CACHE_TTL) refreshInBackground(path); // stale → refresh silently
+      if (isStale(cached.ts, CACHE_TTL, openedAt)) refreshInBackground(path); // stale → refresh silently
       return { data: cached.data, pagination: cached.pagination };
     }
   }
@@ -294,7 +296,7 @@ async function requestJikan(path, { signal, allowCache = true, allowFallback = t
   // reject another caller's request.)
   if (!signal && inflight.has(path)) return inflight.get(path);
   const high = priority ?? isDetailPath(path);
-  const p = schedule(() => fetchLive(path, { signal, allowFallback, timeoutMs, maxAttempts }), high, signal);
+  const p = schedule(() => fetchLive(path, { signal, allowFallback, timeoutMs, maxAttempts, fresh: !allowCache }), high, signal);
   if (signal) return p;
   const shared = p.finally(() => inflight.delete(path));
   inflight.set(path, shared);

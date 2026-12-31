@@ -1,3 +1,5 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import { mergeSeasonGroups, seriesFamily, uniqueParts } from '@/lib/partOrder';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { normalizeTitle } from '../lib/franchise';
@@ -162,7 +164,11 @@ function useSmartSearch(section, searchQuery) {
   return { apiResults, searching };
 }
 
+// One comparer for the whole list: localeCompare builds a new one for every pair.
+const byName = new Intl.Collator('en').compare;
+
 export default function Library() {
+  const shows = useFirstScreen();
   const libVersion = useLibraryVersion(); // re-render when cloud sync refreshes the cache
   const navigate = useNavigate();
   const { t, dir, lang } = useLang();
@@ -318,17 +324,21 @@ export default function Library() {
   const sortedFiltered = useMemo(() => {
     const a = [...filtered];
     const addedAt = (it) => { const t = new Date(it.createdAt || it.id || 0).getTime(); return isNaN(t) ? 0 : t; };
-    const name = (it) => getDisplayTitle(it) || it.title || '';
+    const names = new Map(); // a name is compared many times and built once
+    const name = (it) => {
+      if (!names.has(it)) names.set(it, getDisplayTitle(it) || it.title || '');
+      return names.get(it);
+    };
     const mine = (it) => ratings[libraryKey(it.section || section, it.malId)]?.s || 0;
     const pop = (it) => it.members || it.popularity || 0;
     switch (sortBy) {
-      case 'type':       a.sort((x, y) => typeRank(x.type) - typeRank(y.type) || name(x).localeCompare(name(y), 'en')); break;
+      case 'type':       a.sort((x, y) => typeRank(x.type) - typeRank(y.type) || byName(name(x), name(y))); break;
       case 'oldest':     a.sort((x, y) => addedAt(x) - addedAt(y)); break;
-      case 'az':         a.sort((x, y) => name(x).localeCompare(name(y), 'en')); break;
-      case 'za':         a.sort((x, y) => name(y).localeCompare(name(x), 'en')); break;
-      case 'mine':       a.sort((x, y) => mine(y) - mine(x) || name(x).localeCompare(name(y), 'en')); break;
-      case 'rating':     a.sort((x, y) => (y.score || 0) - (x.score || 0) || pop(y) - pop(x) || name(x).localeCompare(name(y), 'en')); break;
-      case 'popularity': a.sort((x, y) => pop(y) - pop(x) || (y.score || 0) - (x.score || 0) || name(x).localeCompare(name(y), 'en')); break;
+      case 'az':         a.sort((x, y) => byName(name(x), name(y))); break;
+      case 'za':         a.sort((x, y) => byName(name(y), name(x))); break;
+      case 'mine':       a.sort((x, y) => mine(y) - mine(x) || byName(name(x), name(y))); break;
+      case 'rating':     a.sort((x, y) => (y.score || 0) - (x.score || 0) || pop(y) - pop(x) || byName(name(x), name(y))); break;
+      case 'popularity': a.sort((x, y) => pop(y) - pop(x) || (y.score || 0) - (x.score || 0) || byName(name(x), name(y))); break;
       default:           a.sort((x, y) => addedAt(y) - addedAt(x));
     }
     return a;
@@ -506,6 +516,7 @@ export default function Library() {
              a newly added work fills the next cell from the right. */
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-2 lg:gap-3 items-stretch">
             {visibleGroups.map((group, gi) => {
+              if (!shows(gi)) return <CardSpace key={`space-${gi}`} />;
               const groupSection = group[0].section || 'anime';
               if (group.length > 1) {
                 return (

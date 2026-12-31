@@ -128,11 +128,20 @@ export function paintAccent(accent) {
   tintLogo(accent.rgb);
 }
 
+/** What the launch screen needs before any script has arrived (src/boot/boot.js). */
+function keepBootLook(rgb) {
+  try {
+    localStorage.setItem('zord_boot_look', JSON.stringify({ rgb, matrix: rgb === ACCENTS[0].rgb ? null : logoTintMatrix(rgb) }));
+  } catch { /* storage blocked */ }
+}
+
 export function applyAppearance(a = getAppearance()) {
   const root = document.documentElement;
   const s = root.style;
   const custom = a.accent === 'custom' && normalizeHex(a.customAccent);
-  paintAccent(custom ? accentFromHex(custom) : ACCENTS.find(x => x.id === a.accent) || ACCENTS[0]);
+  const accent = custom ? accentFromHex(custom) : ACCENTS.find(x => x.id === a.accent) || ACCENTS[0];
+  paintAccent(accent);
+  keepBootLook(accent.rgb);
   root.classList.toggle('dim', a.background === 'dim');
   root.classList.toggle('midnight', a.background === 'midnight');
   root.classList.toggle('amoled', a.background === 'amoled');

@@ -7,6 +7,7 @@
  */
 
 import { jikanGet } from './jikan';
+import { fetchScheduleDay, readScheduleCache, writeScheduleCache } from './scheduleData';
 
 function currentSeason() {
   const m = new Date().getMonth() + 1;
@@ -29,8 +30,13 @@ const ENDPOINTS = () => {
   ];
 };
 
+const DAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'];
+
 export function prefetchCommon() {
   (async () => {
+    const today = DAYS[new Date().getDay()];
+    const kept = readScheduleCache(today);
+    if (!kept || kept.stale) await fetchScheduleDay(today, { fresh: true }).then((list) => writeScheduleCache(today, list)).catch(() => {});
     for (const p of ENDPOINTS()) {
       try { await jikanGet(p); } catch { /* ignore — best-effort warm */ }
       await new Promise(r => setTimeout(r, 150));

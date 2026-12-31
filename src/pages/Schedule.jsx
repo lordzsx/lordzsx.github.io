@@ -110,6 +110,10 @@ export default function Schedule() {
   const [error, setError] = useState('');
   const [updatedAt, setUpdatedAt] = useState(0);
 
+  // The first day comes with the page; only a change of day moves its cards.
+  const dayMoved = useRef(false);
+  const [dayAtOpen] = useState(activeDay);
+  if (activeDay !== dayAtOpen) dayMoved.current = true;
   const abortRef = useRef(null);
   const prevTodayRef = useRef(todayKey);
   const weekDates = getWeekDates(now);
@@ -158,7 +162,7 @@ export default function Schedule() {
     setRefreshing(true);
     setError('');
     try {
-      const fresh = await fetchScheduleDay(day, { signal: ctrl.signal });
+      const fresh = await fetchScheduleDay(day, { signal: ctrl.signal, fresh: !!cached });
       if (ctrl.signal.aborted) return;
       const filtered = filterItems(fresh);
       setItems(filtered);
@@ -184,7 +188,7 @@ export default function Schedule() {
       for (const day of neighbours) {
         const cached = readScheduleCache(day);
         if (cached && !cached.stale) continue;
-        fetchScheduleDay(day)
+        fetchScheduleDay(day, { fresh: !!cached })
           .then(list => writeScheduleCache(day, list))
           .catch(() => {});
       }
@@ -332,7 +336,7 @@ export default function Schedule() {
           {items.length > 0 && <button type="button" onClick={() => setFilter(EMPTY_FILTER)} className="mt-4 h-11 rounded-xl border border-primary/30 px-5 text-[12.5px] font-bold text-primary active:scale-[.97]">{t('filter.clearAll')}</button>}
         </div>
       ) : (
-        <motion.div key={activeDay} className="sched-grid" initial="hide" animate="show"
+        <motion.div key={activeDay} className="sched-grid" initial={dayMoved.current ? 'hide' : false} animate="show"
           variants={{ show: { transition: { staggerChildren: 0.02, delayChildren: 0.18 } } }}>
           {cards.map(({ anime, state, time }) => (
             <motion.button

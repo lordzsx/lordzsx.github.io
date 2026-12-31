@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { RefreshCw } from 'lucide-react';
+import LogoLoader from '@/components/LogoLoader';
 import { useLang } from '@/lib/i18n';
+import { holdBootForUpdate, isBooting, isFullBoot, trackBoot } from '@/lib/boot';
 
 /* global __APP_BUILD__ */
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
@@ -26,7 +27,8 @@ function clearCaches() {
 
 /**
  * Checks the deployed build every few seconds. When a newer build appears it
- * shows a compact update screen and applies it automatically after 3 seconds.
+ * shows the logo screen and applies it by itself after 3 seconds; found while
+ * the app is still opening, it is applied at once behind the launch screen.
  * Auth and scroll keys survive the reload; only transient session caches are
  * cleared so the new bundle is actually used.
  */
@@ -45,18 +47,19 @@ export default function ForceUpdate() {
     }
   }, []);
 
-  const applyUpdate = () => {
+  const applyUpdate = (found = target) => {
     if (busy.current) return;
     busy.current = true;
     try {
       Object.keys(sessionStorage).forEach((key) => {
-        if (!/^sb-.*-auth-token$/i.test(key)) sessionStorage.removeItem(key);
+        // zord_alive: a running app comes back to the page it is on.
+        if (key !== 'zord_alive' && !/^sb-.*-auth-token$/i.test(key)) sessionStorage.removeItem(key);
       });
     } catch { /* ignore */ }
-    try { sessionStorage.setItem(`zord_update_seen_${target?.build}`, '1'); } catch { /* ignore */ }
+    try { sessionStorage.setItem(`zord_update_seen_${found?.build}`, '1'); } catch { /* ignore */ }
     clearCaches();
     const url = new URL(window.location.href);
-    if (target?.build) url.searchParams.set('v', target.build);
+    if (found?.build) url.searchParams.set('v', found.build);
     window.location.replace(url.toString());
   };
   applyRef.current = applyUpdate;
@@ -72,10 +75,12 @@ export default function ForceUpdate() {
         let seen = '';
         try { seen = sessionStorage.getItem(`zord_update_seen_${v.build}`) || ''; } catch { /* ignore */ }
         if (seen) return;
+        if (isFullBoot && isBooting() && holdBootForUpdate()) { applyRef.current?.(v); return; }
         setTarget(v);
       } catch { /* offline — try later */ }
     };
-    const first = setTimeout(check, 1000);
+    if (isFullBoot) trackBoot('version', check());
+    const first = isFullBoot ? 0 : setTimeout(check, 1000);
     // Also after a long absence; a quick app switch never reloads.
     let hiddenAt = 0;
     const onVisibility = () => {
@@ -105,40 +110,20 @@ export default function ForceUpdate() {
 
   if (!target) return null;
 
+  const en = lang === 'en';
   return (
-    <div className="fixed inset-0 z-[400] flex items-center justify-center bg-black/90 px-5 backdrop-blur-xl" dir={dir}>
-      <div className="w-full max-w-sm overflow-hidden rounded-3xl border border-primary/35 bg-[#08090b] shadow-[0_30px_100px_-20px_rgba(0,0,0,0.95)]">
-        <div className="relative p-5">
-          <div className="pointer-events-none absolute -right-10 -top-12 h-32 w-32 rounded-full bg-primary/20 blur-3xl" />
-          <div className="relative flex items-center gap-3">
-            <span className="grid h-11 w-11 place-items-center rounded-2xl border border-primary/30 bg-primary/15">
-              <RefreshCw size={19} className="animate-spin text-primary" style={{ animationDuration: '1.6s' }} />
-            </span>
-            <div className="min-w-0">
-              <p className="text-[14px] font-black text-white">
-                {lang === 'en' ? 'Applying the new update' : 'جارٍ تطبيق التحديث الجديد'}
-              </p>
-              <p className="mt-0.5 text-[10.5px] font-bold text-white/45">
-                {lang === 'en' ? 'The improved screen loads automatically' : 'يتم تحميل الواجهة المحسّنة تلقائياً'}
-              </p>
-            </div>
-          </div>
-
-          <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-white/[0.07]">
-            <div className="h-full rounded-full bg-gradient-to-r from-primary to-primary/70 transition-[width] duration-200"
-              style={{ width: `${Math.min(100, ((3 - remaining) / 3) * 100 + 8)}%` }} />
-          </div>
-          <div className="mt-2 flex items-center justify-between text-[9.5px] font-bold text-white/35">
-            <span>{target.version ? `v${target.version}` : (lang === 'en' ? 'New build' : 'إصدار جديد')}</span>
-            <span>{remaining > 0 ? `${remaining}s` : (lang === 'en' ? 'Applying…' : 'تطبيق…')}</span>
-          </div>
-
-          <button type="button" onClick={() => applyRef.current?.()}
-            className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-primary py-2.5 text-[11.5px] font-black text-primary-foreground active:scale-[0.99]">
-            <RefreshCw size={13} /> {lang === 'en' ? 'Update now' : 'تحديث الآن'}
-          </button>
-        </div>
-      </div>
+    <div className="fixed inset-0 z-[400] bg-black" dir={dir}>
+      <LogoLoader
+        fill="box"
+        percent={Math.min(100, ((3 - remaining) / 3) * 100 + 12)}
+        label={en ? 'Installing the new update' : 'نثبّت التحديث الجديد'}
+        note={target.version ? (en ? `Version ${target.version}` : `الإصدار ${target.version}`) : ''}
+      >
+        <button type="button" onClick={() => applyRef.current?.()}
+          className="mt-1 h-11 rounded-xl bg-primary px-6 text-[13px] font-black text-primary-foreground active:scale-[0.98]">
+          {en ? 'Update now' : 'حدّث الآن'}
+        </button>
+      </LogoLoader>
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import { useNavigate } from 'react-router-dom';
 import PosterCard from '@/components/media/PosterCard';
 import SectionHeader from '@/components/media/SectionHeader';
@@ -24,6 +26,7 @@ export default function HomeRow({
 }) {
   const navigate = useNavigate();
   const { t, lang, dir } = useLang();
+  const shows = useFirstScreen('row');
   const list = items || [];
   const typeOf = (it) => section || (MANGA_TYPES.includes(it.type) ? 'manga' : 'anime');
 
@@ -49,6 +52,7 @@ export default function HomeRow({
     return (
       <HScrollRow>
         {list.map((it, i) => {
+          if (!shows(i)) return <CardSpace key={`space-${i}`} className={ROW_ITEM} />;
           const mid = it.workId || it.mal_id || it.malId;
           return (
             <PosterCard
@@ -78,7 +82,7 @@ export default function HomeRow({
   };
 
   return (
-    <section className="mb-6" dir={dir}>
+    <section className="row-later mb-6" dir={dir}>
       <SectionHeader title={title} subtitle={subtitle} onViewAll={onViewAll} />
       {body()}
     </section>

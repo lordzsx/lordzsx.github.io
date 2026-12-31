@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isWorkPage, motionFor } from './pageMotion.js';
+import { isWorkPage, motionFor, pageFamily } from './pageMotion.js';
 
 test('going deeper turns the page, going back turns it away', () => {
   assert.equal(motionFor('/', '/discover/anime/5', 'PUSH'), 'open');
@@ -24,4 +24,13 @@ test('only pages of one work receive its cover', () => {
   assert.ok(isWorkPage('/movies/5'));
   assert.ok(!isWorkPage('/movies'));
   assert.ok(!isWorkPage('/discover/section/trending'));
+});
+
+test('each kind of page has its own way of arriving', () => {
+  const expected = {
+    '/discover/anime/5': 'work', '/movies/5': 'work', '/character/9': 'work', '/watch/5/1': 'screen', '/read/5/1': 'book',
+    '/chat': 'chat', '/chat/ab': 'chat', '/search': 'search', '/news': 'paper', '/news/x': 'paper', '/week': 'paper',
+    '/recap': 'stage', '/settings': 'panel', '/profile': 'panel', '/favorites': 'list', '/discover': 'list', '/discover/section/trending': 'list', '/movies': 'list',
+  };
+  for (const [path, family] of Object.entries(expected)) assert.equal(pageFamily(path), family, path);
 });

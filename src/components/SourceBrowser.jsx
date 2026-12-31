@@ -10,7 +10,8 @@
  */
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { X, ExternalLink, Loader2, ShieldAlert, ChevronDown } from 'lucide-react';
+import { X, ExternalLink, ShieldAlert, ChevronDown } from 'lucide-react';
+import LogoLoader from '@/components/LogoLoader';
 
 export default function SourceBrowser({ open, sources = [], title = '', initialKey, extra = '', onClose }) {
   const [key, setKey] = useState(initialKey || sources[0]?.key);
@@ -67,10 +68,7 @@ export default function SourceBrowser({ open, sources = [], title = '', initialK
 
       <div className="flex-1 relative min-h-0 bg-[#0b0b0b]">
         {phase === 'loading' && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 text-white/50 z-10 bg-[#0b0b0b]">
-            <Loader2 size={20} className="animate-spin text-neon" />
-            <p className="text-[11px]">جارٍ فتح {active.name}…</p>
-          </div>
+          <LogoLoader fill="box" size={132} label={`جارٍ فتح ${active.name}…`} className="z-10" />
         )}
 
         <iframe

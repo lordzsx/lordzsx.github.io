@@ -10,6 +10,7 @@ import { cachedCharacterAr, translateCharacterSession } from '@/lib/synopsisAr';
 import { normalizeForSearch } from '@/lib/titleSystem';
 import { useLang } from '../../lib/i18n';
 import { useBackClose } from '@/hooks/useBackClose';
+import { ZSpinner } from '@/components/LogoLoader';
 
 const PAGE_SIZE = 25;
 const SKELETON_COUNT = 9;
@@ -415,7 +416,7 @@ export default function CharactersTab({ type = 'anime', kind = type, malId, anil
               {total > 0 ? t('charactersTab.total', { n: total }) : t('charactersTab.loading')}
             </p>
           </div>
-          {loading && items.length > 0 && <Loader2 size={15} className="animate-spin text-white/30" />}
+          {loading && items.length > 0 && <ZSpinner size={18} />}
         </div>
       )}
 

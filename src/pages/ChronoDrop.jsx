@@ -17,6 +17,7 @@ import { useLongPress } from '../hooks/useLongPress';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
 import { useLang } from '../lib/i18n';
+import { ZSpinner } from '@/components/LogoLoader';
 
 // KSA = UTC+3
 function isNewInKSA(dateStr) {
@@ -142,7 +143,7 @@ export default function ChronoDrop() {
         ))}
 
         <div ref={loaderRef} className="flex items-center justify-center py-6">
-          {loading && items.length > 0 && <RefreshCw size={18} className="animate-spin text-neon" />}
+          {loading && items.length > 0 && <ZSpinner />}
           {!hasMore && items.length > 0 && <p className="text-xs text-muted-foreground">{t('chrono.allShown')}</p>}
           {!loading && items.length === 0 && <p className="text-xs text-muted-foreground">{t('chrono.noResults')}</p>}
         </div>

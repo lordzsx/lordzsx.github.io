@@ -1,8 +1,9 @@
 import { Component, useEffect } from 'react';
-import { AlertTriangle, Loader2, RotateCcw, X } from 'lucide-react';
+import { AlertTriangle, RotateCcw, X } from 'lucide-react';
 import { getLang, dirFor, STRINGS, useLang } from '../lib/i18n';
 import ErrorDetails from './diagnostics/ErrorDetails';
 import { reportError } from '../lib/errorMonitor';
+import LogoLoader from './LogoLoader';
 
 const tx = (key) => {
   const dict = STRINGS[getLang()] || STRINGS.ar;
@@ -25,12 +26,8 @@ export function OverlayLoading({ onClose, label }) {
           className="w-10 h-10 rounded-full bg-white/15 border border-white/15 flex items-center justify-center text-white flex-shrink-0 active:scale-95">
           <X size={19} />
         </button>
-        <p className="text-white/70 text-xs font-bold">{label || t('overlay.loading')}</p>
-      </div>
-      <div className="flex-1 flex flex-col items-center justify-center gap-3 text-white/55">
-        <Loader2 size={26} className="animate-spin text-primary" />
-        <p className="text-xs">{label || t('overlay.loading')}</p>
-      </div>
+              </div>
+      <LogoLoader fill="" size={168} label={label || t('overlay.loading')} className="flex-1" />
     </div>
   );
 }

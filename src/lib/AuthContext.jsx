@@ -11,6 +11,7 @@ import { hydrateRatings } from '@/lib/ratings';
 import { hydratePrefsFromAccount } from '@/lib/prefs';
 import { applyAppearance, getAppearance } from '@/lib/appearance';
 import { readBootUser, saveBootUser } from '@/lib/bootUser';
+import { isFullBoot, skipBoot, trackBoot } from '@/lib/boot';
 
 const AuthContext = createContext();
 
@@ -82,7 +83,8 @@ export const AuthProvider = ({ children }) => {
         shownIdRef.current = currentUser?.id || null;
         setIsAuthenticated(true);
       }
-      Promise.all([
+      trackBoot('library', Promise.all([
+        prefs,
         syncSectionFromCloud('anime'),
         syncSectionFromCloud('manga'),
         syncFavoritesFromCloud(),
@@ -90,7 +92,7 @@ export const AuthProvider = ({ children }) => {
         hydrateLangFromAccount(),
         hydrateMarksFromAccount(),
         hydrateRatings(),
-      ]).catch(() => {});
+      ])).catch(() => {});
     };
     try {
       if (!shownIdRef.current) setIsLoadingAuth(true);
@@ -119,6 +121,7 @@ export const AuthProvider = ({ children }) => {
       } else if (typeof navigator !== 'undefined' && navigator.onLine === false && hadUserRef.current) {
         // Offline resume: keep the last signed-in UI instead of bouncing to
         // /login because a network call could not run.
+        skipBoot('library');
         setAuthError(null);
       } else {
         shownIdRef.current = null;
@@ -170,7 +173,10 @@ export const AuthProvider = ({ children }) => {
   }, [user?.id]);
 
   useEffect(() => {
-    checkUserAuth();
+    // A link or a reload opens on the account kept on this device at once; only
+    // a full opening waits for the server's word.
+    if (!isFullBoot && shownIdRef.current) skipBoot('account');
+    trackBoot('account', checkUserAuth());
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
       // Supabase can emit SIGNED_OUT while a token refresh is racing a
       // resume. Re-read the persisted session once before treating it as a

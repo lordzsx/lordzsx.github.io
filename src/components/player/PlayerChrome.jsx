@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowLeft, Camera, ChevronLeft, ChevronRight, List, Maximize, Minimize, Pause, Play, Settings, SkipBack, SkipForward } from 'lucide-react';
+import { ZSpinner } from '@/components/LogoLoader';
 
 export const PLAYER_ACCENT = 'hsl(var(--primary))';
 export const accentAlpha = (alpha) => `hsl(var(--primary) / ${alpha})`;
@@ -213,15 +214,6 @@ export function LevelMeter({ hud, icon: Icon }) {
   );
 }
 
-function Ring({ size = 60 }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 48 48" className="animate-spin text-primary [animation-duration:900ms]" aria-hidden="true">
-      <circle cx="24" cy="24" r="20" fill="none" stroke="#888" strokeOpacity=".35" strokeWidth="4" />
-      <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeDasharray="38 126" />
-    </svg>
-  );
-}
-
 /** `text` while an episode opens; a bare ring while it only catches up. */
 export function PlayerLoader({ text = '', note = '', poster = '', dir, light = false }) {
   // A short pause to refill should not flash a spinner.
@@ -235,7 +227,7 @@ export function PlayerLoader({ text = '', note = '', poster = '', dir, light = f
   return (
     <div className={`pointer-events-none absolute inset-0 z-[11] flex flex-col items-center justify-center gap-4 ${text && !light ? 'bg-black' : ''}`} role="status" dir={dir}>
       {text && poster && <img src={poster} alt="" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-30 blur-xl" />}
-      <span className="relative"><Ring /></span>
+      <span className="relative"><ZSpinner size={text ? 58 : 46} /></span>
       {text && <p className={`relative text-[13px] font-bold ${light ? 'text-black/70' : 'text-white/85'}`}>{text}</p>}
       {note && <p className="relative max-w-[80%] rounded-full bg-black/70 px-4 py-2 text-center text-[13px] font-bold text-white">{note}</p>}
     </div>

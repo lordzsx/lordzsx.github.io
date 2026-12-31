@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
-  ChevronLeft, ChevronRight, ExternalLink, Loader2, PictureInPicture2, TriangleAlert, X,
+  ChevronLeft, ChevronRight, ExternalLink, PictureInPicture2, TriangleAlert, X,
 } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { exitMiniScreenFullscreen, miniScreenOrigin, onMiniScreenOpen } from '@/lib/miniScreen';
@@ -11,6 +11,7 @@ import ErrorDetails from '@/components/diagnostics/ErrorDetails';
 import { reportError } from '@/lib/errorMonitor';
 import FramedIframe from '@/components/player/FramedIframe';
 import { useBackClose } from '@/hooks/useBackClose';
+import { ZSpinner } from '@/components/LogoLoader';
 
 /** Native video/HLS surface: no iframe, no site chrome, one decode pipeline. */
 function MiniVideo({ panel, videoRef }) {
@@ -161,7 +162,7 @@ function MiniReader({ panel }) {
       />
       {!ready ? (
         <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60">
-          <Loader2 size={20} className="animate-spin text-white/70" />
+          <ZSpinner size={26} />
         </div>
       ) : null}
 
@@ -273,7 +274,7 @@ export default function FloatingMiniScreen() {
           <>
             {!loaded && !blocked && (
               <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center gap-2 bg-black text-white/55">
-                <span className="h-6 w-6 animate-spin rounded-full border-2 border-white/20 border-t-white/80" />
+                <ZSpinner size={26} />
                 <p className="text-[10px]">{t('miniScreen.loading')}</p>
               </div>
             )}

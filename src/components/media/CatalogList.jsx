@@ -1,9 +1,11 @@
 import { useEffect, useRef } from 'react';
-import { Loader2, Search } from 'lucide-react';
-import { VolumeSkeleton } from '@/components/media/Volume';
+import { Search } from 'lucide-react';
+import { CardSpace, VolumeSkeleton } from '@/components/media/Volume';
 import { ListError } from '@/components/media/ListStates';
 import AutoRetry from '@/components/AutoRetry';
 import { useLang } from '@/lib/i18n';
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { ZSpinner } from '@/components/LogoLoader';
 
 /**
  * The result list of a filtered catalogue (see hooks/useCatalog.js) with every
@@ -13,6 +15,7 @@ export default function CatalogList({ list, items = list.items, renderItem, grid
   const { t } = useLang();
   const { loading, failed, done, note, more, retry } = list;
   const loader = useRef(null);
+  const shows = useFirstScreen();
   const canLoad = !loading && !failed && !done && items.length > 0;
 
   useEffect(() => {
@@ -55,9 +58,9 @@ export default function CatalogList({ list, items = list.items, renderItem, grid
         </p>
       </div>
       {note === 'chronological' && <p className="mb-3 text-[11.5px] leading-relaxed text-muted-foreground">{t('filter.note.chronological')}</p>}
-      <div className={gridClass}>{items.map(renderItem)}</div>
+      <div className={gridClass}>{items.map((item, index) => (skeleton || shows(index) ? renderItem(item, index) : <CardSpace key={`space-${index}`} />))}</div>
       <div ref={loader} className="flex min-h-16 items-center justify-center pt-3">
-        {loading && !failed && <Loader2 size={20} className="animate-spin text-primary" />}
+        {loading && !failed && <ZSpinner />}
         {failed && <AutoRetry compact id={`${id}:more`} onRetry={retry} reason={t('autoRetry.reasonNetwork')} maxAttempts={3} />}
         {done && !loading && <p className="text-xs text-muted-foreground">{endText || t('discover.endOfResults')}</p>}
         {canLoad && <button type="button" onClick={more} className="h-11 rounded-xl border border-border/50 px-5 text-[12.5px] font-bold text-muted-foreground">{t('filter.keepLookingBtn')}</button>}

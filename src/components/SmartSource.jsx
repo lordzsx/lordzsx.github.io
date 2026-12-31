@@ -54,6 +54,7 @@ import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
 import { useBackClose } from '@/hooks/useBackClose';
+import LogoLoader, { ZSpinner } from '@/components/LogoLoader';
 
 const PartyInvite = lazy(() => import('./chat/PartyInvite'));
 const PartyBar = lazy(() => import('./chat/PartyBar'));
@@ -2244,10 +2245,7 @@ function PlayerFrame({ src, title, className, style }) {
         className="w-full h-full"
       />
       {!loaded && !timedOut && (
-        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black text-white/60 pointer-events-none">
-          <Loader2 size={24} className="animate-spin" style={{ color: ACCENT }} />
-          <p className="text-xs">{t('smartSource.startingPlayer')}</p>
-        </div>
+        <LogoLoader fill="box" size={120} label={t('smartSource.startingPlayer')} className="pointer-events-none" />
       )}
       {!loaded && timedOut && (
         <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black px-6 text-center text-white/70">
@@ -3087,7 +3085,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       <div className="flex-1 overflow-y-auto min-h-0 p-3">
         {(loading || autoLoading) && (
           <div className="h-full flex flex-col items-center justify-center gap-3 text-white/55">
-            <Loader2 size={24} className="animate-spin" style={{ color: ACCENT }} />
+            <ZSpinner size={36} />
             <p className="text-xs">{autoLoading ? autoStatus : t('smartSource.readingPageExtracting', { what: isManga ? t('smartSource.chapterPages') : t('smartSource.playerWord') })}</p>
             <p className="text-[10px] text-white/25">{t('smartSource.searchingBestVersion')}</p>
           </div>

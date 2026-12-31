@@ -16,6 +16,7 @@ import { readFeed, writeFeed } from '@/lib/feedCache';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
 import { useScrollRestoration } from '@/hooks/useScrollRestoration';
+import { trackBoot } from '@/lib/boot';
 
 const hasCover = (it) => !!getBestImage(it.images);
 const forShelf = (items) => featuredItems(filterItems(items), hasCover);
@@ -35,7 +36,7 @@ export default function Home() {
     let alive = true;
     const cached = readFeed('home:featured');
     if (cached?.data?.length) setHeroItems(forShelf(cached.data));
-    discoverFeed('trending', 1, 10).then(r => {
+    trackBoot('featured', discoverFeed('trending', 1, 10)).then(r => {
       const ranked = r.items.map((it, i) => ({ ...it, trendingRank: i + 1 }));
       writeFeed('home:featured', ranked);
       if (alive) setHeroItems(forShelf(ranked));
@@ -49,7 +50,7 @@ export default function Home() {
     const cached = readFeed('home:eps');
     if (cached?.data?.length) { setNewEps(filterItems(cached.data)); setEpsLoading(false); }
     setEpsError(false);
-    recentAiredEpisodes(18, 1).then(r => {
+    trackBoot('episodes', recentAiredEpisodes(18, 1)).then(r => {
       writeFeed('home:eps', r.items);
       if (alive) { setNewEps(filterItems(r.items)); setEpsLoading(false); setEpsError(false); }
     }).catch(() => { if (alive) { setEpsLoading(false); setEpsError(true); } });

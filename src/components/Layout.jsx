@@ -30,7 +30,8 @@ export default function Layout() {
   // lag. Forward navigation ("PUSH") keeps the normal entrance animation.
   const isBack = navigationType === 'POP';
   // The page turn already brings the page in; the CSS entrance is for browsers without it.
-  const enter = isBack ? 'page-return' : pageTurnsOn() ? '' : 'page-enter';
+  // Its cards come with it, not one by one after it.
+  const enter = isBack || pageTurnsOn() ? 'page-return' : 'page-enter';
 
   // Fullscreen pages own the entire screen (no global chrome, no safe-area
   // padding from Layout — the page handles its own back button + insets).

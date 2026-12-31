@@ -7,6 +7,7 @@ import { enterToSend } from '@/lib/enterToSend';
 import { callOrion, askOrion } from '@/lib/orion';
 import { useLang } from '@/lib/i18n';
 import { useBackClose } from '@/hooks/useBackClose';
+import { ZSpinner } from '@/components/LogoLoader';
 
 /**
  * Orion — the manager's workshop. A message here becomes a GitHub issue; the
@@ -285,7 +286,7 @@ export default function OrionPanel({ open, onClose }) {
                     </div>
                   )}
 
-                  {loading && <div className="flex justify-center py-6"><Loader2 size={18} className="animate-spin text-violet-300" /></div>}
+                  {loading && <div className="flex justify-center py-6"><ZSpinner /></div>}
 
                   {messages.map((m) => (
                     <div key={m.id} className={`flex ${m.mine ? 'justify-start' : 'justify-end'}`}>

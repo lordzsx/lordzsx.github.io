@@ -1,3 +1,5 @@
+import { useFirstScreen } from '@/hooks/useFirstScreen';
+import { CardSpace } from '@/components/media/Volume';
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { discoverFeed } from '@/lib/anilist';
@@ -8,6 +10,8 @@ import HScrollRow, { ROW_ITEM } from '@/components/media/HScrollRow';
 import { RowSkeleton, ListEmpty, ListError } from '@/components/media/ListStates';
 import { filterItems } from '@/lib/contentFilter';
 import { useLang } from '@/lib/i18n';
+import { afterBoot, isFullBoot, openedAt } from '@/lib/boot';
+import { isStale } from '@/lib/bootPlan';
 
 /** Rows that answer a question about time say so on their cards. */
 export const SECTION_CONTEXT = { airing: 'airing', upcoming: 'upcoming', gems: 'browse', recommended: 'browse' };
@@ -22,6 +26,7 @@ const TTL = 5 * 60 * 1000;
 export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts }) {
   const navigate = useNavigate();
   const { t, dir } = useLang();
+  const shows = useFirstScreen('row');
   const optsKey = JSON.stringify(fetchOpts || {});
   const cacheKey = `discover:${mode}:${type || 'anime'}:${optsKey}`;
   const navType = mode === 'airing' ? 'anime' : (type || 'anime');
@@ -48,12 +53,20 @@ export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts
     return () => io.disconnect();
   }, [near]);
 
+  // After a full opening every row is brought up to date, seen or not.
+  useEffect(() => {
+    if (!isFullBoot) return undefined;
+    let timer = 0;
+    const stop = afterBoot(() => { timer = setTimeout(() => setNear(true), 1500); });
+    return () => { stop(); clearTimeout(timer); };
+  }, []);
+
   useEffect(() => {
     let alive = true;
     const cached = readFeed(cacheKey);
     if (cached?.data?.length) { setItems(cached.data); setLoading(false); }
     if (!near) return () => { alive = false; };
-    if (cached && Date.now() - cached.ts < TTL && reload === 0) return () => { alive = false; };
+    if (cached && !isStale(cached.ts, TTL, openedAt) && reload === 0) return () => { alive = false; };
 
     discoverFeed(mode, 1, 12, { type, ...(fetchOpts || {}) })
       .then(r => {
@@ -77,7 +90,7 @@ export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts
       <HScrollRow>
         {visible.map((it, i) => (
           <div key={`${it.mal_id || it._anilist_id || i}`} className={ROW_ITEM}>
-            <WorkPoster item={it} section={navType} index={i} context={SECTION_CONTEXT[mode]} rank={mode === 'trending' ? i + 1 : undefined} />
+            {shows(i) ? <WorkPoster item={it} section={navType} index={i} context={SECTION_CONTEXT[mode]} rank={mode === 'trending' ? i + 1 : undefined} /> : <CardSpace />}
           </div>
         ))}
       </HScrollRow>
@@ -85,7 +98,7 @@ export default function DiscoverSection({ mode, title, subtitle, type, fetchOpts
   };
 
   return (
-    <section ref={sectionRef} className="mb-6" dir={dir}>
+    <section ref={sectionRef} className="row-later mb-6" dir={dir}>
       <SectionHeader
         title={title}
         subtitle={subtitle}

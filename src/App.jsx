@@ -45,16 +45,17 @@ import { scheduleAiringReminders } from './lib/airingReminders';
 import { maybeShowWeeklyDigest } from './lib/weeklyDigest';
 import { keepRecap } from './lib/recap';
 import { checkNewsForLibrary } from './lib/newsNotifier';
-import { isBlocked } from './lib/contentFilter';
 import { isBootPath } from './lib/bootPath';
-import { LAST_ROUTE_KEY, restorableRoute, saveLastRoute, isColdStartEntry } from './lib/lastRoute';
+import { isColdStartEntry } from './lib/lastRoute';
+import { afterBoot, endBoot, isColdBoot, isFullBoot, skipBoot, trackBoot } from './lib/boot';
+import LogoLoader from './components/LogoLoader';
 import { classifyMissingLibraryRows, scheduleLibraryClassification } from './lib/libraryClassifier';
 import { initSilentCache } from './lib/media/silentCache';
 import { base44 } from '@/api/base44Client';
 import { rememberAccount } from '@/lib/accountsStore';
 import Home from './pages/Home';
 import { applySeo, seoFor } from './lib/seo';
-import { pages, preloadAllPages, installIntentPreload } from './lib/routePages';
+import { pages, preloadAllPages, preloadFirstPages, installIntentPreload } from './lib/routePages';
 
 // Every other page is code-split and downloaded ahead of the tap; see
 // lib/routePages.js.
@@ -64,8 +65,10 @@ const {
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Recap, Rating, ImportList, Library, Settings,
   NotificationSettings, Admin, About, TranslateTeam, Chat,
 } = pages;
-const GuestPage = lazy(() => import('./components/GuestPage'));
-const Login = lazy(() => import('./pages/Login'));
+const loadGuestPage = () => import('./components/GuestPage');
+const loadLogin = () => import('./pages/Login');
+const GuestPage = lazy(loadGuestPage);
+const Login = lazy(loadLogin);
 const Register = lazy(() => import('./pages/Register'));
 const ForgotPassword = lazy(() => import('./pages/ForgotPassword'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
@@ -75,21 +78,6 @@ const INTRO_SEEN_KEY = 'zord_intro_seen';
 
 const AUTH_PATHS = ['/login', '/register', '/forgot-password', '/reset-password'];
 
-const Spinner = () => (
-  <div className="fixed inset-0 z-[240] flex flex-col items-center justify-center gap-3 bg-[#050506]" role="status" aria-live="polite">
-    <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_50%_42%,rgb(var(--neon-rgb)/.12),transparent_58%)]" />
-    <div className="relative flex h-12 w-12 items-center justify-center">
-      <span className="absolute inset-0 rounded-full border-2 border-white/10" />
-      <span className="absolute inset-0 animate-spin rounded-full border-2 border-transparent" style={{ borderTopColor: 'rgb(var(--neon-rgb))' }} />
-      <span className="text-sm font-black tracking-tight text-white/85">Z</span>
-    </div>
-    <p className="text-[13px] font-black tracking-[0.24em] text-white">MY ZORD</p>
-    <div className="relative h-1 w-36 overflow-hidden rounded-full bg-white/10">
-      <span className="absolute inset-y-0 w-1/2 animate-pulse rounded-full" style={{ background: 'linear-gradient(90deg, transparent, rgb(var(--neon-rgb)), transparent)' }} />
-    </div>
-  </div>
-);
-
 function AuthPages() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
   const { pathname } = useLocation();
@@ -98,7 +86,7 @@ function AuthPages() {
     const dest = new URLSearchParams(window.location.search).get('from_url') || '/';
     return <Navigate to={dest} replace />;
   }
-  if (isLoadingAuth) return <Spinner />;
+  if (isLoadingAuth) return <LogoLoader />;
   // already signed in: login/register send you home (reset-password still works)
   const params = new URLSearchParams(window.location.search);
   const adding = params.get('add') === '1';
@@ -114,7 +102,7 @@ function AuthPages() {
     return null;
   }
   return (
-    <Suspense fallback={<Spinner />}>
+    <Suspense fallback={<LogoLoader />}>
       <Routes>
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
@@ -125,67 +113,27 @@ function AuthPages() {
   );
 }
 
-// Restores the last page on a cold launch, then falls back to the page chosen
-// in Settings. If the app is only backgrounded, React Router keeps the current
-// page mounted, so the reader returns exactly where they were.
+const START_PATHS = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
+
+// The app opens on Home, or on the page chosen in Settings. Links and alerts
+// keep their own destination, and an app that was only left never comes here:
+// its page is still mounted.
 function StartPage() {
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
   useEffect(() => {
-    try {
-      // Deep links and PWA shortcuts keep their destination; only the app's
-      // own "/" entry point restores the last page (then the configured start
-      // page when there is no saved page yet).
-      if (!isColdStartEntry(pathname, search)) return;
-      const rawLast = localStorage.getItem(LAST_ROUTE_KEY);
-      const last = restorableRoute(rawLast);
-      if (rawLast !== null && last) {
-        // The reader's last page was Home; stay there instead of treating it
-        // as "no page" and jumping to the start page chosen in Settings.
-        if (last === '/') return;
-        // A remembered restricted work stays in zord_blocked_ids. If the last
-        // page was one of them, restore the app on Home instead of reopening
-        // the dead "hidden work" screen on every launch.
-        const blockedWork = /^\/(?:discover\/)?(anime|manga)\/(\d+)/.exec(last)
-          || /^\/movies\/(\d+)/.exec(last);
-        const blockedKey = blockedWork
-          ? { mal_id: blockedWork[2] || blockedWork[1], section: blockedWork[2] ? blockedWork[1] : 'anime' }
-          : null;
-        if (blockedKey && isBlocked(blockedKey)) {
-          localStorage.removeItem(LAST_ROUTE_KEY);
-          return;
-        }
-        // Other blocked works (genre/title rules) are caught once their data
-        // arrives. Mark the navigation so the detail page sends the user home.
-        navigate(last, { replace: true, state: { restoredRoute: true } });
-        return;
-      }
-      const start = getAppearance().startPage;
-      const map = { news: '/news', discover: '/discover', library: '/library', latest: '/latest', seasons: '/seasons' };
-      if (map[start]) navigate(map[start], { replace: true });
-    } catch { /* ignore */ }
+    if (!isColdBoot || !isColdStartEntry(pathname, search)) return;
+    const start = START_PATHS[getAppearance().startPage];
+    if (!start) return;
+    skipBoot('featured', 'episodes'); // Home's own rows
+    navigate(start, { replace: true });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
 function RouteWatcher({ onChange }) {
-  const { pathname, search } = useLocation();
-  const first = useRef(true);
-  useEffect(() => { applySeo(pathname); }, [pathname]);
-  useEffect(() => {
-    onChange(pathname);
-    // The first pass may be the cold-launch entry URL ("/"). Saving that
-    // before StartPage reads the saved route would erase the page we want to
-    // restore; a real deep-link entry, however, should become the new last
-    // route immediately.
-    const route = restorableRoute(`${pathname}${search}`);
-    if (first.current) {
-      first.current = false;
-      if (pathname !== '/' && route) saveLastRoute(route);
-      return;
-    }
-    if (route) saveLastRoute(route);
-  }, [pathname, search, onChange]);
+  const { pathname } = useLocation();
+  useEffect(() => { applySeo(pathname); onChange(pathname); }, [pathname, onChange]);
   return null;
 }
 
@@ -208,12 +156,18 @@ function OldSocialAddress() {
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
-  if (AUTH_PATHS.includes(pathname)) return <AuthPages />;
+  const onAuthPage = AUTH_PATHS.includes(pathname);
+  // Nobody is signed in: there is no account to prepare, only this page's code.
+  const guest = onAuthPage || (!isLoadingAuth && !!authError);
+  useEffect(() => {
+    if (guest) (onAuthPage || !seoFor(pathname) ? loadLogin() : loadGuestPage()).catch(() => {}).finally(endBoot);
+  }, [guest]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (onAuthPage) return <AuthPages />;
 
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <Spinner />
+      <LogoLoader />
     );
   }
 
@@ -227,10 +181,10 @@ const AuthenticatedApp = () => {
       // Public pages keep their address and offer sign-in there, so search
       // engines can read them. Everything else goes to the login page.
       const page = seoFor(pathname);
-      if (page) return <Suspense fallback={<Spinner />}><GuestPage page={page} /></Suspense>;
+      if (page) return <Suspense fallback={<LogoLoader />}><GuestPage page={page} /></Suspense>;
       // A news link from an alert or a channel opens the article itself.
       if (matchPath('/news/:key', pathname)) {
-        return <Suspense fallback={<Spinner />}><Routes><Route path="/news/:key" element={<NewsArticle />} /></Routes></Suspense>;
+        return <Suspense fallback={<LogoLoader />}><Routes><Route path="/news/:key" element={<NewsArticle />} /></Routes></Suspense>;
       }
       navigateToLogin();
       return null;
@@ -240,7 +194,7 @@ const AuthenticatedApp = () => {
   // Render the main app
   return (
     <Suspense
-      fallback={<Spinner />}
+      fallback={<LogoLoader />}
     >
       <Routes>
         <Route element={<Layout />}>
@@ -310,9 +264,14 @@ function App() {
     const stop = installIntentPreload();
     // Right after the first screen has painted, not when the browser is idle:
     // a slow phone may stay busy for seconds and the first tap comes sooner.
+    // A full opening does it behind the logo, so the first taps wait for nothing.
+    if (isFullBoot) trackBoot('pages', preloadFirstPages());
     const timer = setTimeout(preloadAllPages, 250);
     return () => { clearTimeout(timer); stop(); };
   }, []);
+  // Windows that open by themselves wait until the page can be seen.
+  const [opened, setOpened] = useState(false);
+  useEffect(() => afterBoot(() => setOpened(true)), []);
   const [showWelcome, setShowWelcome] = useState(false);
   const welcomeUid = useRef('guest');
   const startPathRef = useRef(null);        // route the app opened on
@@ -357,7 +316,7 @@ function App() {
         if (seenBefore) localStorage.setItem(INTRO_SEEN_KEY, '1');
       } catch { /* ignore */ }
       if (localStorage.getItem(INTRO_SEEN_KEY) === '1') return;
-      setTimeout(() => {
+      afterBoot(() => {
         // If the user already moved (e.g. opened a card from Seasons), the
         // intro stays out of the way instead of interrupting them.
         if (welcomeCancelledRef.current) return;
@@ -366,7 +325,7 @@ function App() {
         // app halfway through never brings it back.
         try { localStorage.setItem(INTRO_SEEN_KEY, '1'); } catch { /* ignore */ }
         setShowWelcome(true);
-      }, 60);
+      });
     })();
   }, []);
 
@@ -578,7 +537,7 @@ function App() {
         )}
 
         {/* Update popup — shown once after a new confirmed version, before the main app */}
-        {(!isPinEnabled() || pinUnlocked) && !showWelcome && hasUnseenVersion() && (
+        {(!isPinEnabled() || pinUnlocked) && !showWelcome && opened && hasUnseenVersion() && (
           <Suspense fallback={null}><UpdatePopup /></Suspense>
         )}
 

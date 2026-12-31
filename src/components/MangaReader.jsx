@@ -43,6 +43,7 @@ import {
   Columns2, Square, MoveHorizontal, MoveVertical, Sun, Flame, Check,
   List, Play, Pause, Minus, Plus, Search, ArrowUpDown, ExternalLink, Languages, Expand, Hourglass, Sparkles,
 } from 'lucide-react';
+import { ZSpinner } from '@/components/LogoLoader';
 
 const ACCENT = PLAYER_ACCENT;
 const PREF_ALIASES = {
@@ -108,7 +109,7 @@ function PageImg({ src, alt, style, className, eager, light, crop }) {
         }} />
       {state !== 'ok' && (
         <div className={`absolute inset-0 flex items-center justify-center text-xs pointer-events-none ${light ? 'text-black/40' : 'text-white/30'}`}>
-          {state === 'failed' ? t('mangaReader.pageLoadFailed') : <span className={`w-7 h-7 rounded-full border-2 animate-spin ${light ? 'border-black/15' : 'border-white/15'} !border-t-primary`} />}
+          {state === 'failed' ? t('mangaReader.pageLoadFailed') : <ZSpinner size={34} />}
         </div>
       )}
     </div>
@@ -1463,7 +1464,7 @@ export default function MangaReader({
                     )}
                   </div>
                 )
-                : <div style={{ height: heights.current.get(r.src) || '60vh' }} className={`flex w-full items-center justify-center ${light ? 'bg-neutral-100' : 'bg-neutral-900'}`}><span className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" /></div>}
+                : <div style={{ height: heights.current.get(r.src) || '60vh' }} className={`flex w-full items-center justify-center ${light ? 'bg-neutral-100' : 'bg-neutral-900'}`}><ZSpinner size={34} /></div>}
             </div>
           ))}
         </div>

@@ -147,13 +147,9 @@ export function useScrollRestoration(key) {
       const fallback = leavePosition ?? (lastKnown || saved);
       saveAt(current === 0 && fallback > 0 ? fallback : current);
     };
-    const saveOnLeave = () => {
-      const current = Math.round(window.scrollY || 0);
-      const fallback = leavePosition ?? (lastKnown || saved);
-      // A route change can reset the window to 0 before cleanup. Prefer the
-      // pinned/last position unless the reader actually left at the top.
-      saveAt(current === 0 && fallback > 0 ? fallback : (leavePosition ?? (lastKnown || current)));
-    };
+    // The next page is already in place here: asking the window for its position
+    // would make the browser lay the whole new page out in the middle of the turn.
+    const saveOnLeave = () => saveAt(leavePosition ?? (lastKnown || saved));
     window.addEventListener('scroll', onScroll, { passive: true });
     document.addEventListener('pointerdown', onPointerDown, true);
     // Keyboard activation and programmatic clicks have no pointerdown; pin

@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.6.0',
+    date: '2026-12-31',
+    summary: { ar: 'شاشات تحميل جديدة وصفحات أسرع', en: 'New loading screens and faster pages' },
+    features: {
+      ar: ['شاشات تحميل جديدة بشعار My Zord، وتأخذ لون حسابك', 'فتح التطبيق بعد إغلاقه يبدأ من الرئيسية ويحدّث حسابك ومكتبتك وكل القوائم', 'لكل نوع من الصفحات حركة فتح خاصة: العمل والمشغل والقارئ والأخبار والبحث والإعدادات والمحادثات'],
+      en: ['New loading screens with the My Zord logo, in the colour of your account', 'Opening the app after closing it starts on Home and updates your account, library and lists', 'Each kind of page opens in its own way: works, the player, the reader, news, search, settings and chats'],
+    },
+    improvements: {
+      ar: ['الصفحات تفتح أسرع وبتعليق أقل، وأوضحها المكتبة والاستكشاف والإعدادات والرئيسية'],
+      en: ['Pages open faster and freeze less, most of all Library, Discover, Settings and Home'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.5.0',
     date: '2026-12-31',
     summary: { ar: 'تقييمك الخاص واقتراحات من ذوقك', en: 'Your own ratings, and suggestions from your taste' },

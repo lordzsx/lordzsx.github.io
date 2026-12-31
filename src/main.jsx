@@ -10,7 +10,8 @@ import '@/styles/type.css'
 import { applyAppearance } from '@/lib/appearance'
 import { applyLang } from '@/lib/i18n'
 import { clearRemovedFeature } from '@/lib/removedFeature'
-import { restoreColdStartRoute, installRoutePersistence } from '@/lib/lastRoute'
+import { startFresh } from '@/lib/lastRoute'
+import { isFullBoot } from '@/lib/boot'
 import { installGlobalErrorHandlers } from '@/lib/errorMonitor'
 import { watchInstall } from '@/lib/installApp'
 import { isPreloading } from '@/lib/routePages'
@@ -25,8 +26,9 @@ try {
   const short = window.location.pathname.replace(/\/index\.html$/, '/').replace(/\.html$/, '')
   if (short !== window.location.pathname && seoFor(short)) window.history.replaceState(window.history.state, '', short + window.location.search + window.location.hash)
 } catch { /* ignore */ }
-try { restoreColdStartRoute() } catch { /* ignore */ }
-try { installRoutePersistence() } catch { /* ignore */ }
+// Pages put the reader back where they were by themselves.
+try { window.history.scrollRestoration = 'manual' } catch { /* ignore */ }
+if (isFullBoot) startFresh()
 try { installGlobalErrorHandlers() } catch { /* ignore */ }
 try { watchInstall() } catch { /* ignore */ }
 
