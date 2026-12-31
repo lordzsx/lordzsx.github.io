@@ -10,7 +10,7 @@ import { errorText } from '@/lib/chat/format';
 import { forgetFriends, loadFriends } from '@/lib/chat/friends';
 import { startLive, stopLive, useLive } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
-import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyHeard, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
+import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
 import { clearPhone, renewPush, tellPhone } from '@/lib/chat/push';
 import CallScreen from './CallScreen';
 import { forgetMessages } from './Chat';
@@ -79,14 +79,12 @@ export default function ChatHost({ userId }) {
   });
   useLive('message', async (m) => {
     if (m.sender_id === userId || m.kind === 'call') return;
-    const watching = partyChat() === m.chat_id;
-    if (document.visibilityState !== 'visible' && !watching) return; // the server's push speaks then
+    if (document.visibilityState !== 'visible') return; // the server's push speaks then
     const reading = () => pathname === at() || pathname === at(`/${m.chat_id}`);
-    if (!watching && reading()) return;
+    if (reading()) return;
     const all = await loadChats().catch(() => null);
     const chat = all?.find((c) => c.id === m.chat_id);
     if (!chat || chat.blocked) return;
-    if (watching && pathname.split('/')[1] === 'watch') { partyHeard(m, chat.last?.from || chat.other.display_name); return; }
     if (reading() || isQuiet(chat.id)) return;
     const open = () => navigate(at(`/${chat.id}`));
     const body = lastLine(chat.last?.id === m.id ? chat.last : m, false, L);

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="messages">Messages</string>
+    <string name="messages_quiet">Muted chats</string>
+    <string name="calls">Calls</string>
+    <string name="you">You</string>
+    <string name="answer">Answer</string>
+    <string name="decline">Decline</string>
+    <string name="shortcut_discover">Discover</string>
+    <string name="shortcut_latest">Latest</string>
+    <string name="shortcut_library">My library</string>
+</resources>

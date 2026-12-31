@@ -11,7 +11,7 @@ async function ringCall(p, options) {
   settled.delete(p.tag);
   for (let i = 0; i < 8 && !settled.has(p.tag); i += 1) {
     await self.registration.showNotification(p.title, {
-      ...options, icon: /^https:\/\//.test(p.icon || '') ? p.icon : options.icon, renotify: true, requireInteraction: true, vibrate: [500, 200, 500, 200, 500],
+      ...options, renotify: true, requireInteraction: true, vibrate: [500, 200, 500, 200, 500],
       actions: [{ action: 'answer', title: en ? 'Answer' : 'رد' }, { action: 'decline', title: en ? 'Decline' : 'رفض' }],
       data: { ...options.data, tag: p.tag, decline: p.decline },
     });
@@ -86,7 +86,7 @@ self.addEventListener('push', (event) => {
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (tabs.some((c) => c.visibilityState === 'visible')) return;
     const path = chatPath(p.path);
-    const options = { body: p.body, tag: p.tag, renotify: !!p.tag, icon: '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], data: { path } };
+    const options = { body: p.body, tag: p.tag, renotify: !!p.tag, icon: /^https:\/\//.test(p.icon || '') ? p.icon : '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], data: { path } };
     if (p.done) { // answered or declined on another device: say so for a moment, then leave
       await self.registration.showNotification(p.title, { ...options, silent: true, renotify: false, vibrate: undefined });
       await new Promise((resolve) => { setTimeout(resolve, 2500); });

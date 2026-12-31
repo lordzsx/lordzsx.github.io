@@ -1,5 +1,5 @@
-// Notifications while the site is closed (Web Push). The server never puts
-// message text in them, only who and what. The phone has one subscription for
+// Notifications while the site is closed (Web Push). They show the
+// text (Khaled's choice, 2026-12-31) with spoilers hidden. The phone has one subscription for
 // everything, shared with chapters and news (lib/webPush.js, same server key),
 // so turning messages off only forgets it here and never cancels it.
 import * as api from './api';

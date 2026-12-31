@@ -2,6 +2,12 @@
 <resources>
     <string name="app_name" translatable="false">My Zord</string>
     <string name="launch_url" translatable="false">https://lordzsx.github.io/</string>
+    <string name="messages">الرسائل</string>
+    <string name="messages_quiet">رسائل المحادثات المكتومة</string>
+    <string name="calls">المكالمات</string>
+    <string name="you">أنت</string>
+    <string name="answer">رد</string>
+    <string name="decline">رفض</string>
     <string name="shortcut_discover">استكشاف</string>
     <string name="shortcut_latest">آخر الإصدارات</string>
     <string name="shortcut_library">مكتبتي</string>

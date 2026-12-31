@@ -14,3 +14,8 @@ APK is only needed when something in this folder changes.
 The app runs on the phone's default browser engine, except when that engine
 cannot show an app's notifications (Samsung Internet, Firefox, Edge): then it
 uses Chrome if the phone has it (`MyZordApp.java`).
+
+Notifications (`AlertService.java`): the site's web notifications arrive here
+through the browser. Tags `chat-…` become the app's own message notifications,
+tags `call-…` with two buttons ring as a phone call (`CallActivity.java`), and
+everything else shows as the browser made it.

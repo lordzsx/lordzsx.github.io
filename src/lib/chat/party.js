@@ -251,13 +251,26 @@ function fly(emoji, name) {
   setTimeout(() => { if (view.on) show({ flying: view.flying.filter((f) => f.id !== id) }); }, 2600);
 }
 export function sendFly(emoji) { if (!p) return; fly(emoji); p.mesh.send({ k: 'fly', emoji }); }
-/** A chat message arrived while watching: show it over the picture. */
-export function partyHeard(m, name) { if (p && m.chat_id === p.chat && m.kind === 'text') say({ name, text: plainText(m.body).slice(0, 160) }); }
-export async function partySay(text) {
+/**
+ * What is said while watching lives only here, in the memory of those watching: it never enters
+ * the members' own chat, and it is gone once they leave. Somebody who comes later is told it.
+ */
+const KEEP = 60;
+function note(rows, aloud) {
+  const known = new Set(p.talk.map((m) => m.id));
+  const fresh = rows.filter((m) => m && typeof m.text === 'string' && m.text.trim() && typeof m.id === 'string' && !known.has(m.id))
+    .map((m) => ({ id: m.id.slice(0, 40), user: String(m.user || ''), name: String(m.name || '').slice(0, 40), text: m.text.slice(0, 1000), at: now() - Math.max(0, Number(m.ago) || 0) }));
+  if (!fresh.length) return;
+  p.talk = [...p.talk, ...fresh].sort((x, y) => x.at - y.at).slice(-KEEP);
+  show({ talk: p.talk });
+  if (aloud) fresh.forEach((m) => say({ name: m.user === p.who.user ? '' : m.name, text: plainText(m.text).slice(0, 160) }));
+}
+const recall = (id) => { if (p.talk.length) p.mesh.send({ k: 'talk', rows: p.talk.slice(-40).map(({ at, ...m }) => ({ ...m, ago: Math.round(now() - at) })) }, id); };
+export function partySay(text) {
   if (!p) return;
-  const m = await api.send({ id: crypto.randomUUID(), chat_id: p.chat, kind: 'text', body: text });
-  if (view.on) say({ name: '', text: plainText(text) });
-  return m;
+  const m = { id: crypto.randomUUID(), text };
+  note([{ ...m, user: p.who.user, name: p.who.name }], true);
+  p.mesh.send({ k: 'say', ...m });
 }
 
 /* ---- coming and going ---- */
@@ -265,6 +278,8 @@ function hear(from, m) {
   if (!p || !m) return;
   if (m.k === 'card') { meet(from, m); if (m.state) take(m.state, from); }
   if (m.k === 'fly' && p.members.has(from)) fly(m.emoji, p.members.get(from).who.name);
+  if (m.k === 'say' && p.members.has(from)) { const { user, name } = p.members.get(from).who; note([{ id: m.id, text: m.text, user, name }], true); }
+  if (m.k === 'talk' && p.members.has(from) && Array.isArray(m.rows)) note(m.rows.slice(0, 40), false);
   if (m.k === 'count' && p.members.has(from)) countDown(Math.max(1, Math.min(10, Number(m.left) || COUNT)));
   if (m.k === 'bye') part(from);
 }
@@ -279,7 +294,7 @@ export async function joinParty(chat, me, first, { start = false } = {}) {
   const id = crypto.randomUUID().slice(0, 12);
   const room = openRoom(chat, me.user_id);
   p = /** @type {any} */ ({
-    chat, id, room, members: new Map(), state: null, base: { pos: 0, t: now() }, ready: false, blind: pendingBlind, follow: true, going: '', waitedFrom: now(), told: 0, greeted: false, shift: 0, count: 0,
+    chat, id, room, members: new Map(), state: null, base: { pos: 0, t: now() }, ready: false, blind: pendingBlind, follow: true, going: '', waitedFrom: now(), told: 0, greeted: false, shift: 0, count: 0, talk: [],
     who: { user: me.user_id, name: me.display_name, avatar: me.avatar_url || null },
   });
   const run = p;
@@ -289,10 +304,10 @@ export async function joinParty(chat, me, first, { start = false } = {}) {
     if (d.k === 'bye') { part(d.from); return; }
     const isNew = !p.members.has(d.from);
     meet(d.from, d);
-    if (isNew) p.mesh.send({ k: 'card', ...card() }, d.from);
+    if (isNew) { p.mesh.send({ k: 'card', ...card() }, d.from); recall(d.from); }
   });
   show(NONE);
-  show({ on: true, chat, members: [], lines: [], flying: [], work: first?.work, ep: first?.ep, title: first?.title, playing: false, wait: true, away: false, tap: false, blind: pendingBlind, shift: 0, count: null });
+  show({ on: true, chat, members: [], lines: [], talk: [], flying: [], work: first?.work, ep: first?.ep, title: first?.title, playing: false, wait: true, away: false, tap: false, blind: pendingBlind, shift: 0, count: null });
   drawMembers();
   try { sessionStorage.setItem(KEPT, chat); } catch { /* this page only */ }
   p.clock = setInterval(tick, 250);

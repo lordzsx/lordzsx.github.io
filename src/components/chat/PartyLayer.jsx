@@ -1,17 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Check, Loader2, LogOut, Minus, MonitorPlay, Phone, Play, Plus, Send, Timer, Users } from 'lucide-react';
 import PlayerSheet from '@/components/player/Sheet';
 import { useMine } from '@/lib/chat/me';
 import { shrink, startCall, useCall } from '@/lib/chat/call';
-import { readInvite } from '@/lib/chat/partySync';
 import { PARTY_EMOJI, countTogether, leaveParty, partySay, sendFly, shiftMine, startNow, useParty } from '@/lib/chat/party';
-import * as api from '@/lib/chat/api';
-import { clock, mergeMessages } from '@/lib/chat/format';
-import { useLive } from '@/lib/chat/live';
+import { clock } from '@/lib/chat/format';
 import { enterToSend } from '@/lib/enterToSend';
-import { quoteText } from './Bubble';
 import { useChats } from './Chats';
 import Rich from './Rich';
 import { Avatar, useText, useTry } from './ui';
@@ -61,20 +57,15 @@ export default function PartyLayer({ party, videoRef, quiet, low }) {
   );
 }
 
-/** The last words of the chat, so that nobody leaves the episode to read them. */
-function Talk({ chat, names, sent, L }) {
-  const [rows, setRows] = useState([]);
-  useEffect(() => { let live = true; api.messages(chat, undefined, 30).then((all) => live && setRows(all), () => {}); return () => { live = false; }; }, [chat]);
-  useLive('message', (m) => { if (m.chat_id === chat) setRows((now) => mergeMessages(now, [m])); });
-  useLive('unsent', (u) => setRows((now) => now.filter((m) => m.id !== u.id)));
-  useLive('edited', (e) => setRows((now) => now.map((m) => (m.id === e.id ? { ...m, body: e.body } : m))));
-  const all = useMemo(() => mergeMessages(rows, sent).filter((m) => !m.deleted_at && m.kind !== 'call').slice(-40), [rows, sent]);
+/** What was said while watching. It is not the members' own chat, and it goes when they leave. */
+function Talk({ rows, me, L }) {
   return (
     <ul role="log" aria-label={L('الرسائل', 'Messages')} className="flex min-h-0 flex-1 flex-col-reverse gap-2 overflow-y-auto overscroll-contain px-4 py-3">
-      {[...all].reverse().map((m) => {
-        const name = names.get(m.sender_id);
-        return <li key={m.id} className="text-[14.5px] leading-snug [overflow-wrap:anywhere]"><b className={`me-1.5 ${name?.me ? 'text-white/65' : 'text-primary'}`}><bdi>{name?.me ? L('أنت', 'You') : name?.name || L('عضو', 'Member')}</bdi></b><bdi>{m.kind === 'text' ? <Rich text={readInvite(m.body) ? quoteText(m, L) : m.body} /> : quoteText(m, L)}</bdi></li>;
+      {[...rows].reverse().map((m) => {
+        const own = m.user === me;
+        return <li key={m.id} className="text-[14.5px] leading-snug [overflow-wrap:anywhere]"><b className={`me-1.5 ${own ? 'text-white/65' : 'text-primary'}`}><bdi>{own ? L('أنت', 'You') : m.name || L('عضو', 'Member')}</bdi></b><bdi><Rich text={m.text} /></bdi></li>;
       })}
+      <li className="pb-1 text-[12.5px] leading-relaxed text-white/60">{L('الكلام هنا مؤقت: يختفي حين تنتهي المشاهدة، ولا يظهر في محادثتكم.', 'What you say here is temporary: it goes when you stop watching, and never shows in your chat.')}</li>
     </ul>
   );
 }
@@ -88,12 +79,10 @@ export function PartyPanel({ onClose }) {
   const [more, setMore] = useState(false);
   const [run, busy] = useTry();
   const chat = useChats()?.find((c) => c.id === party.chat);
-  const [sent, setSent] = useState([]);
   const me = useMine();
-  const names = useMemo(() => new Map([...(chat?.other?.user_id ? [[chat.other.user_id, { name: chat.other.display_name }]] : []), ...(party.members || []).map((m) => [m.user, { name: m.name }]), [me?.user_id, { me: true }]]), [party.members, chat, me]);
   const { phase } = useCall();
   if (!party.on) return null;
-  const send = () => { const body = text.trim(); if (!body) return; setText(''); run(() => partySay(body.slice(0, 1000)).then((m) => { if (m) setSent((now) => [...now.slice(-20), m]); }).catch((e) => { setText(body); throw e; })); };
+  const send = () => { const body = text.trim(); if (!body) return; setText(''); partySay(body.slice(0, 1000)); };
   const call = () => run(async () => { onClose(); await startCall(party.chat, chat.other, 'audio'); shrink(true); });
   const state = (m) => (m.blind ? L('يشاهد من مشغل آخر، بلا مزامنة', 'In another player, not in step') : m.ready ? L('جاهز', 'Ready') : L('يحمل الحلقة', 'Loading the episode'));
   return (
@@ -118,11 +107,11 @@ export function PartyPanel({ onClose }) {
           <bdi dir="ltr" aria-live="polite" className="w-12 text-center text-[13.5px] font-bold tabular-nums">{party.shift > 0 ? '+' : ''}{party.shift || 0}</bdi>
           <button type="button" onClick={() => shiftMine(0.5)} aria-label={L('قدّم صورتي نصف ثانية', 'Move mine ahead half a second')} className={`${small} w-11 !px-0`}><Plus size={17} /></button></div>
       )}
-      <div className={`flex min-h-0 flex-1 flex-col ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}><Talk chat={party.chat} names={names} sent={sent} L={L} /></div>
+      <div className={`flex min-h-0 flex-1 flex-col ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}><Talk rows={party.talk || []} me={me?.user_id} L={L} /></div>
       <div className={`flex shrink-0 justify-between px-3 py-1 [@container_dock_(max-height:240px)]:hidden ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}>{PARTY_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => sendFly(e)} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[25px]">{e}</motion.button>)}</div>
       <div className={`flex shrink-0 items-center gap-2 px-4 py-2 ${more ? '[@container_dock_(max-height:400px)]:hidden' : ''}`}>
         <input value={text} onChange={(e) => setText(e.target.value)} onKeyDown={enterToSend(send)} dir="auto" maxLength={1000} placeholder={L('اكتب رسالة', 'Message')} aria-label={L('اكتب رسالة', 'Message')} className="h-11 min-w-0 flex-1 rounded-full bg-white/10 px-4 text-[16px] text-white outline-none placeholder:text-white/50 focus:ring-2 focus:ring-primary" />
-        <button type="button" disabled={!text.trim() || busy} onClick={send} aria-label={L('إرسال', 'Send')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-45"><Send size={18} className="rtl:-scale-x-100" /></button>
+        <button type="button" disabled={!text.trim()} onClick={send} aria-label={L('إرسال', 'Send')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground disabled:opacity-45"><Send size={18} className="rtl:-scale-x-100" /></button>
       </div>
       <div className={`flex shrink-0 gap-2 px-4 pb-4 pt-1 ${more ? '' : '[@container_dock_(max-height:400px)]:hidden'}`}>
         {chat?.friend && !chat.group && phase === 'idle' && <button type="button" disabled={busy} onClick={call} className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white/10 text-[13.5px] font-bold"><Phone size={17} />{L('مكالمة صوتية', 'Voice call')}</button>}

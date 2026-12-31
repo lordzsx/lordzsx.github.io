@@ -3,6 +3,8 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
         android:name="com.google.androidbrowserhelper.trusted.MyZordApp"
@@ -56,6 +58,7 @@
                 <data android:pathPrefix="/seasons" />
                 <data android:pathPrefix="/search" />
                 <data android:pathPrefix="/library" />
+                <data android:pathPrefix="/chat" />
             </intent-filter>
         </activity>
 
@@ -65,9 +68,9 @@
         </activity>
         <activity android:name="com.google.androidbrowserhelper.trusted.FocusActivity" />
 
-        <!-- Site notifications show under My Zord's name and icon -->
+        <!-- Site notifications show under My Zord's name and icon, messages drop down and calls ring like a phone -->
         <service
-            android:name="com.google.androidbrowserhelper.trusted.DelegationService"
+            android:name="io.github.lordzsx.myzord.AlertService"
             android:enabled="true"
             android:exported="true">
             <meta-data android:name="android.support.customtabs.trusted.SMALL_ICON" android:resource="@drawable/ic_notification" />
@@ -76,6 +79,15 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </service>
+        <activity
+            android:name="io.github.lordzsx.myzord.CallActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:launchMode="singleInstance"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.MyZord.Call"
+            android:turnScreenOn="true" />
         <activity android:name="com.google.androidbrowserhelper.trusted.NotificationPermissionRequestActivity" android:exported="false" />
 
         <provider

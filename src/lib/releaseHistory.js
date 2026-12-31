@@ -11,6 +11,20 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.8.0',
+    date: '2026-12-31',
+    summary: { ar: 'إشعارات المحادثات من التطبيق نفسه', en: 'Chat notifications from the app itself' },
+    features: {
+      ar: ['تطبيق أندرويد 1.2.0: المكالمة ترن بشاشة كاملة فيها رد ورفض، حتى والهاتف مقفل. نزّله من «تنزيل التطبيق» في القائمة', 'رسائل كل محادثة تجتمع في إشعار واحد ينزل من أعلى الشاشة باسم المرسل وصورته', 'للرسائل والمكالمات والمحادثات المكتومة مفتاح خاص لكل منها في إعدادات إشعارات الهاتف'],
+      en: ['Android app 1.2.0: a call rings with a full screen to answer or decline, also when the phone is locked. Get it from Download the app in the menu', 'Each chat gathers its messages in one notification that drops from the top with the sender’s name and picture', 'Messages, calls and muted chats each have their own switch in the phone’s notification settings'],
+    },
+    improvements: {
+      ar: ['إشعار الرسالة يعرض نصها ويصل فورا، والنص المخفي يبقى مخفيا', 'الكلام أثناء المشاهدة معا مؤقت: يختفي حين تنتهي المشاهدة ولا يدخل محادثتكم'],
+      en: ['A message’s notification shows its text and arrives at once; hidden text stays hidden', 'What you say while watching together is temporary: it goes when you stop, and never enters your chat'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.7.1',
     date: '2026-12-31',
     summary: { ar: 'تقسيم الشاشة في المشغل', en: 'Split screen in the player' },

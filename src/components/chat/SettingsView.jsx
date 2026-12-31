@@ -59,14 +59,14 @@ export default function SettingsView() {
         <Switch on={s.show_read} onChange={(v) => setting({ show_read: v })} title={L('إظهار أني قرأت الرسائل', 'Show when I have read messages')} />
       </Group>
       <Group title={L('الإشعارات', 'Notifications')}>
-        {pushSupported() ? <Switch on={push} onChange={(v) => run(async () => { await (v ? enablePush(me.user_id) : disablePush(me.user_id)); setPush(v); })} title={L('إشعارات والموقع مغلق', 'Notify me when the site is closed')} note={L('تذكر المرسل ونوع الرسالة، ولا تعرض نصها', 'They say who and what, never the message text')} />
+        {pushSupported() ? <Switch on={push} onChange={(v) => run(async () => { await (v ? enablePush(me.user_id) : disablePush(me.user_id)); setPush(v); })} title={L('إشعارات والموقع مغلق', 'Notify me when the site is closed')} note={L('تعرض المرسل ونص الرسالة، ويبقى النص المخفي مخفيا', 'They show who wrote and what, and hidden text stays hidden')} />
           : <p className="py-3 text-[13.5px] leading-relaxed text-muted-foreground">{L('متصفحك لا يدعمها هنا. على الآيفون أضف الموقع إلى الشاشة الرئيسية ثم افتحه منها.', 'Not available in this browser. On iPhone, add the site to your Home Screen and open it from there.')}</p>}
       </Group>
       {store && <Group title={L('مساحتك', 'Your space')}>
         <div className="py-3"><div className="h-2 overflow-hidden rounded-full bg-ink/[0.12]"><span className="block h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (store.used / store.limit) * 100)}%` }} /></div><p className="mt-2 text-[13px] text-muted-foreground">{L(`${fileSize(store.used)} من ${fileSize(store.limit)}. احذف رسائل فيها ملفات لتوفير مساحة.`, `${fileSize(store.used)} of ${fileSize(store.limit)}. Delete messages with files to free space.`)}</p></div>
       </Group>}
       <Group title={L('الحساب', 'Account')}>
-        <p className="py-3 text-[13.5px] leading-relaxed text-muted-foreground">{L('المحادثات محفوظة على خادم الموقع ولا يراها إلا أطرافها، لكنها ليست مشفّرة من طرف إلى طرف. المكالمات مشفّرة ولا نسجّلها.', 'Chats are kept on the site’s server and no other member can see them, but they are not end-to-end encrypted. Calls are encrypted and never recorded.')}</p>
+        <p className="py-3 text-[13.5px] leading-relaxed text-muted-foreground">{L('المحادثات محفوظة على خادم الموقع ولا يراها إلا أطرافها، لكنها ليست مشفّرة من طرف إلى طرف. المكالمات مشفّرة ولا نسجّلها، وقد تمر عبر خادم الموقع حين تمنع الشبكة الاتصال المباشر.', 'Chats are kept on the site’s server and no other member can see them, but they are not end-to-end encrypted. Calls are encrypted on the way and never recorded; they may pass through the site’s server when a network blocks a direct call.')}</p>
         <div className="flex flex-wrap gap-2 pt-1">
           <button type="button" className={plain} onClick={() => run(async () => setBlocked(await api.blocked()))}>{L('الحسابات المحظورة', 'Blocked accounts')}</button>
           {manager && <button type="button" className={plain} onClick={() => run(async () => setReports(await api.openReports()))}>{L('بلاغات الأعضاء', 'Member reports')}</button>}
