@@ -24,6 +24,10 @@
     <string name="updates">App updates</string>
     <string name="update_ready">A My Zord update is ready</string>
     <string name="update_tap">Tap to install it</string>
+    <string name="updates_progress">Update downloads</string>
+    <string name="update_done">My Zord is updated</string>
+    <string name="update_open">Tap to open it</string>
+    <string name="update_loading">Downloading the update %1$d%%</string>
     <string name="shortcut_discover">Discover</string>
     <string name="shortcut_latest">Latest</string>
     <string name="shortcut_library">My library</string>

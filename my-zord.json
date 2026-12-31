@@ -1,6 +1,13 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6.0",
-  "size": 1044873,
-  "sha256": "307a976d01544779cb5954b4974804bf6935c39b87de6c0be093d1a54cec9f5d"
+  "versionCode": 8,
+  "versionName": "1.7.0",
+  "apkUrl": "https://lordzsx.github.io/my-zord.apk",
+  "size": 1056169,
+  "sha256": "af4defcaf1f9810dc3525234ed8ff1031f0f147ca05654234fe0374787464bf4",
+  "forceUpdate": false,
+  "releaseNotes": [
+    "نافذة تحديث داخل التطبيق تعرض الإصدار الجديد ومميزاته",
+    "زر «تحديث الآن» يحمّل التحديث ويثبّته مع نسبة التحميل",
+    "حسابك وبياناتك تبقى كما هي بعد كل تحديث"
+  ]
 }

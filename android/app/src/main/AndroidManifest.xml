@@ -42,8 +42,8 @@
         <meta-data android:name="asset_statements" android:resource="@string/asset_statements" />
 
         <activity
-            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
-            android:exported="true">
+            android:name="io.github.lordzsx.myzord.StartActivity"
+            android:exported="false">
             <meta-data android:name="android.support.customtabs.trusted.DEFAULT_URL" android:value="@string/launch_url" />
             <meta-data android:name="android.support.customtabs.trusted.STATUS_BAR_COLOR" android:resource="@color/brand" />
             <meta-data android:name="android.support.customtabs.trusted.NAVIGATION_BAR_COLOR" android:resource="@color/brand" />
@@ -55,8 +55,13 @@
             <meta-data android:name="android.support.customtabs.trusted.DISPLAY_MODE" android:value="immersive" />
             <!-- A web view would block Google sign-in, so fall back to a browser tab -->
             <meta-data android:name="android.support.customtabs.trusted.FALLBACK_STRATEGY" android:value="customtabs" />
+        </activity>
+        <!-- The name the app has always opened by: home-screen icons, shortcuts and links keep working -->
+        <activity-alias
+            android:name="com.google.androidbrowserhelper.trusted.LauncherActivity"
+            android:exported="true"
+            android:targetActivity="io.github.lordzsx.myzord.StartActivity">
             <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
-
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -83,7 +88,12 @@
                 <data android:pathPrefix="/library" />
                 <data android:pathPrefix="/chat" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity
+            android:name="io.github.lordzsx.myzord.UpdateActivity"
+            android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboardHidden|uiMode"
+            android:exported="false"
+            android:theme="@style/Theme.MyZord.Window" />
 
         <!-- The launcher switches these on at start and crashes if they are not declared -->
         <activity android:name="com.google.androidbrowserhelper.trusted.ManageDataLauncherActivity">
