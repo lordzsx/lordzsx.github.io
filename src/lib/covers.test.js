@@ -37,7 +37,7 @@ test('covers of the original edition only, or every edition when it has none', (
 
 test('one key for a work, whatever the page calls it', () => {
   assert.equal(coverKey('manhwa', 'mal:5114'), 'manga:5114');
-  assert.equal(coverKey('anime', 'al-123'), '');
+  assert.equal(coverKey('anime', 'al-123'), 'anime:al:123');
   assert.deepEqual(readKey('manga:al:7'), { type: 'manga', malId: null, alId: 7, mdId: null });
   assert.equal(readKey('manga:md:x'), null);
 });

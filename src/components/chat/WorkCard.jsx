@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import { Link } from 'react-router-dom';
 import { isBlocked } from '@/lib/contentFilter';
 import { useText } from './ui';
@@ -10,7 +11,7 @@ export default function WorkCard({ work, large = false }) {
   // The site's 18+ rules hold here too.
   if (isBlocked({ type: work.type, section: work.type, mal_id: work.id, title: work.title })) return <p className="py-1 text-[13.5px] opacity-70">{L('هذا العمل محجوب', 'This title is hidden')}</p>;
   const inside = <>
-    {work.cover && <img src={work.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className={`shrink-0 rounded-lg object-cover ${large ? 'h-[104px] w-[72px]' : 'h-[76px] w-[53px]'}`} />}
+    {work.cover && <WorkThumb section={work.type} workId={work.source ? `${work.source}:${work.id}` : work.id} src={work.cover} referrerPolicy="no-referrer" className={`shrink-0 rounded-lg object-cover ${large ? 'h-[104px] w-[72px]' : 'h-[76px] w-[53px]'}`} />}
     <span className="min-w-0 flex-1"><b className="line-clamp-2 text-[14.5px] leading-snug"><bdi>{work.title}</bdi></b>
       <span className="mt-1 block text-[12.5px] opacity-80">{{ anime: L('أنمي', 'Anime'), manga: L('مانجا', 'Manga'), movie: L('فيلم', 'Film') }[work.type]}</span></span>
   </>;

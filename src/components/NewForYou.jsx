@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import LibraryMark from '@/components/media/LibraryMark';
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -33,7 +34,7 @@ export default function NewForYou() {
         {items.map((it) => (
           <button key={it.key} type="button" onClick={() => navigate(detailPathFor(it.type, it.malId))}
             className="flex w-56 flex-shrink-0 items-center gap-2 rounded-xl border border-border bg-card p-2 text-start">
-            {it.imageUrl && <img loading="lazy" decoding="async" src={it.imageUrl} alt="" className="h-16 w-11 rounded-md object-cover" />}
+            {it.imageUrl && <WorkThumb section={it.type} workId={it.malId} src={it.imageUrl} className="h-16 w-11 rounded-md object-cover" />}
             <span className="min-w-0">
               <bdi className="block truncate text-[13px] font-bold">{it.title}</bdi>
               <span className="text-[12px] font-bold text-primary">

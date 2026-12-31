@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import LibraryMark from '@/components/media/LibraryMark';
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,7 +22,7 @@ function WorkRow({ work, when = '' }) {
   return (
     <article className="flex gap-3.5 py-3.5">
       <Link to={base} tabIndex={-1} aria-hidden="true" className="h-[96px] w-[66px] shrink-0 overflow-hidden rounded-md bg-muted">
-        {work.imageUrl && <img src={work.imageUrl} alt="" loading="lazy" decoding="async" className="h-full w-full object-cover" />}
+        {work.imageUrl && <WorkThumb section={work.section} workId={work.malId} src={work.imageUrl} className="h-full w-full object-cover" />}
       </Link>
       <div className="min-w-0 flex-1">
         <h3 className="text-[15px] font-black leading-[1.55] text-foreground line-clamp-2"><Link to={base} className="block"><bdi>{work.title}</bdi></Link></h3>

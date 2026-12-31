@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import { useEffect, useRef, useState } from 'react';
 import { Minus, Plus, Search } from 'lucide-react';
 import { isBlocked } from '@/lib/contentFilter';
@@ -73,7 +74,7 @@ export function Row({ w }) {
   const L = useText();
   return (
     <span className="flex min-h-[72px] items-center gap-3 py-1.5">
-      {w.cover ? <img src={w.cover} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" className="h-[62px] w-11 shrink-0 rounded-lg object-cover" /> : <span className="h-[62px] w-11 shrink-0 rounded-lg bg-ink/[0.08]" />}
+      {w.cover ? <WorkThumb workId={w.work} src={w.cover} referrerPolicy="no-referrer" className="h-[62px] w-11 shrink-0 rounded-lg object-cover" /> : <span className="h-[62px] w-11 shrink-0 rounded-lg bg-ink/[0.08]" />}
       <span className="min-w-0 flex-1"><b className="line-clamp-2 text-[14.5px] leading-snug"><bdi>{w.title}</bdi></b>
         <span className="mt-0.5 block text-[12.5px] text-muted-foreground">{w.at ? L(`الحلقة ${w.at}`, `Episode ${w.at}`) : w.film ? L('فيلم', 'Film') : [w.year, w.episodes && L(`الحلقات: ${w.episodes}`, `${w.episodes} episodes`)].filter(Boolean).join(' · ')}</span></span>
     </span>

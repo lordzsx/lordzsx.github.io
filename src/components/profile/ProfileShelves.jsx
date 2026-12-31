@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import LibraryMark from '@/components/media/LibraryMark';
 import { useNavigate } from 'react-router-dom';
 import { Play, BookOpen, Heart, History, Library, Settings, ChevronLeft, Compass, Star } from 'lucide-react';
@@ -157,7 +158,7 @@ export default function ProfileShelves({ anime, manga }) {
             <button key={a.id} onClick={() => a.malId && navigate(workPath(a.section, a.malId))}
               className="w-full flex items-center gap-3 rounded-xl px-1.5 py-1.5 hover:bg-white/[0.03] text-right">
               <div className="w-9 h-12 rounded-lg overflow-hidden bg-muted/30 flex-shrink-0">
-                {a.imageUrl && <img decoding="async" src={a.imageUrl} alt="" className="w-full h-full object-cover" loading="lazy" />}
+                {a.imageUrl && <WorkThumb section={a.section} workId={a.malId} src={a.imageUrl} className="w-full h-full object-cover" />}
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-bold text-foreground truncate" dir="auto">{a.title}</p>

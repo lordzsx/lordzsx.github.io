@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Pencil, Star } from 'lucide-react';
@@ -39,7 +40,7 @@ export default function Rating() {
             {works.map((w) => (
               <li key={w.key} className="flex items-center gap-1 border-b border-border">
                 <button type="button" data-route={detailPathFor(w.section, w.id)} onClick={() => navigate(detailPathFor(w.section, w.id))} className="flex min-w-0 flex-1 items-center gap-3 py-2.5 text-start">
-                  {w.i ? <img src={w.i} alt="" loading="lazy" decoding="async" className="h-16 w-11 shrink-0 rounded-lg bg-white/5 object-cover" /> : <span className="h-16 w-11 shrink-0 rounded-lg bg-white/5" />}
+                  {w.i ? <WorkThumb section={w.section} workId={w.id} src={w.i} className="h-16 w-11 shrink-0 rounded-lg bg-white/5 object-cover" /> : <span className="h-16 w-11 shrink-0 rounded-lg bg-white/5" />}
                   <span className="min-w-0">
                     <span dir="auto" className="line-clamp-1 text-right text-[14.5px] font-bold text-foreground">{w.t || w.id}</span>
                     {w.n ? <span dir="auto" className="mt-0.5 line-clamp-2 text-[13px] leading-relaxed text-muted-foreground">{w.n}</span> : null}

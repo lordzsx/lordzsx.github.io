@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import { askFranchise } from '@/lib/franchiseSync';
 import { useRef, useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -237,7 +238,7 @@ export default function QuickActionsHost() {
               <div className="flex items-start gap-3">
                 <div className="h-16 w-11 flex-shrink-0 overflow-hidden rounded-xl border border-white/10 bg-white/5">
                   {norm.imageUrl
-                    ? <img decoding="async" src={norm.imageUrl} alt="" className="h-full w-full object-cover" />
+                    ? <WorkThumb section={section} workId={norm.malId} src={norm.imageUrl} className="h-full w-full object-cover" />
                     : <div className="flex h-full w-full items-center justify-center text-lg font-black text-white/20">{norm.title?.charAt(0)}</div>}
                 </div>
                 <div className="min-w-0 flex-1">

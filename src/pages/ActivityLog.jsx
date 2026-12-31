@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import LibraryMark from '@/components/media/LibraryMark';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -134,7 +135,7 @@ export default function ActivityLog() {
               {/* Poster */}
               <div className="vol-mini w-14">
                 {item.imageUrl ? (
-                  <img decoding="async" src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" loading="lazy" />
+                  <WorkThumb section={item.section} workId={item.malId} src={item.imageUrl} alt={item.title} className="w-full h-full object-cover" />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center">
                     {item.section === 'manga' ? <BookOpen size={18} className="text-muted-foreground/30" /> : <Tv size={18} className="text-muted-foreground/30" />}

@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import LibraryMark from '@/components/media/LibraryMark';
 import { scopedMigrate } from '@/lib/accountScope';
 import { useEffect, useRef, useState } from 'react';
@@ -44,7 +45,7 @@ function ResultRow({ item, type, onPick, lang }) {
       className="flex w-full min-w-0 items-center gap-3 rounded-2xl px-2.5 py-2.5 text-start transition-colors hover:bg-white/[0.06] active:bg-white/[0.09]"
     >
       <span className="vol-mini w-10">
-        {image ? <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" /> : null}
+        {image ? <WorkThumb section={type} workId={workId} src={image} className="h-full w-full object-cover" /> : null}
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-[12.5px] font-black text-white/90" dir="auto">{getDisplayTitle(item)}</span>

@@ -1,3 +1,4 @@
+import WorkThumb from '@/components/media/WorkThumb';
 import { useEffect, useState } from 'react';
 import { VolumeText } from '@/components/media/Volume';
 import WorkVolume from '@/components/media/WorkVolume';
@@ -274,7 +275,7 @@ export function FranchiseAddDialog({ type, malId, addedStatus, onClose }) {
                     return (
                       <button key={k} disabled={have} onClick={() => toggle(k)}
                         className={`w-full flex items-center gap-3 p-2 rounded-xl border text-right transition-colors ${on ? 'border-primary/40 bg-primary/[0.07]' : 'border-white/5 bg-white/[0.03]'} disabled:opacity-60`}>
-                        <span className="vol-mini w-10">{e.cover && <img decoding="async" src={e.cover} alt="" className="w-full h-full object-cover" loading="lazy" />}</span>
+                        <span className="vol-mini w-10">{e.cover && <WorkThumb section={e.type} workId={e.malId} src={e.cover} className="w-full h-full object-cover" />}</span>
                         <span className="flex-1 min-w-0">
                           <span className="block text-[12.5px] font-bold text-white truncate" dir="auto">{e.title}</span>
                           <span className="block text-[10.5px] text-white/50">{formatLabel(e.format, lang)}{e.year ? ` • ${e.year}` : ''}{have ? ` • ${t('franchise.inYourLibrary')}` : ''}</span>

@@ -2,7 +2,8 @@ import { libraryKey } from './libraryKey.js';
 
 /** "anime:52991", "manga:al:123", or '' for something the cover system does not know. */
 export function coverKey(section, id) {
-  const key = libraryKey(section, id);
+  // Some saved rows write an AniList number as "al-123".
+  const key = libraryKey(section, id).replace(/:al-(?=\d)/, ':al:');
   return /^(anime|manga):(\d{1,9}|al:\d{1,9}|md:[0-9a-f-]{36})$/.test(key) ? key : '';
 }
 

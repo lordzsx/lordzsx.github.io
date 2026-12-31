@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.10.1',
+    date: '2026-12-31',
+    summary: { ar: 'كل أغلفة العمل، والأحدث هو الأساسي', en: 'Every cover of a work, the newest one first' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['الصور المصغرة تتبع الغلاف الأساسي أيضا: نتائج البحث، القائمة السريعة، التقييمات، سجل النشاط، ملخص الأسبوع، الأعمال المشتركة في المحادثات'],
+      en: ['Small pictures follow the main cover too: search results, quick actions, ratings, activity, the weekly digest and works shared in chats'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.10.0',
     date: '2026-12-31',
     summary: { ar: 'كل أغلفة العمل، والأحدث هو الأساسي', en: 'Every cover of a work, the newest one first' },
