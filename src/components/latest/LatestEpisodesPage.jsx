@@ -23,21 +23,13 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
 
   const fetchFn = useCallback(async (page) => {
     if (isAnime) return recentAiredEpisodes(48, page);
-    const comixPromise = page === 1 ? recentComixUpdates(32).then((rows) => onlyAllowedTitles(rows, 'manga')).catch(() => []) : Promise.resolve([]);
-    const [md, cx] = await Promise.allSettled([
-      recentMangaChapters(48, page).catch(() => ({ items: [], hasNext: false })),
-      page === 1
-        ? Promise.race([
-            comixPromise,
-            new Promise((resolve) => setTimeout(() => resolve([]), 9000)),
-          ])
-        : Promise.resolve([]),
-    ]);
-    let mdItems = md.status === 'fulfilled' ? (md.value?.items || []) : [];
-    let cxItems = cx.status === 'fulfilled' ? (cx.value || []) : [];
-    // MangaDex can be empty/blocked while Comix is merely slow. Wait for the
-    // real Comix result only in that case, so a working MangaDex feed never
-    // sits behind the slower reader fallback.
+    // MangaDex is drawn as soon as it answers. Comix is slower and joins the
+    // list when it comes (`more`); it is only waited for when nothing else came.
+    const comixPromise = page === 1 ? recentComixUpdates(32).then((rows) => onlyAllowedTitles(rows, 'manga')).catch(() => []) : null;
+    let failure = null;
+    const md = await recentMangaChapters(48, page).catch((err) => { failure = err; return { items: [], hasNext: false }; });
+    if (failure && page > 1) throw failure;
+    let mdItems = md.items || [];
     if (page === 1 && mdItems.length < 12) {
       const fill = await recentMangaUpdates(48).then((r) => r.items || []).catch(() => []);
       const known = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));
@@ -46,43 +38,24 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
         return key && !known.has(key);
       })];
     }
-    if (page === 1 && mdItems.length === 0 && cxItems.length === 0) {
-      cxItems = await comixPromise.catch(() => []);
+    if (page === 1 && !mdItems.length) {
+      const items = await comixPromise;
+      if (!items.length && failure) throw failure;
+      return { items, hasNext: !!md.hasNext };
     }
-    // MangaDex is the preferred record (it has a MAL id and a reader), so a
-    // Comix row only fills a gap when the same work is not already present.
-    if (!mdItems.length && !cxItems.length && md.status === 'rejected') throw md.reason;
-    const seen = new Set(mdItems.map((it) => normalizeForSearch(it.title || '')));
-    const merged = [
-      ...mdItems,
-      ...cxItems.filter((it) => {
-        const k = normalizeForSearch(it.title || '');
-        return k && !seen.has(k);
-      }),
-    ];
-    const ts = (v) => (typeof v === 'number' ? v : (Date.parse(v || '') || 0));
-    merged.sort((a, b) => ts(b.releasedAt) - ts(a.releasedAt));
-    return { items: merged, hasNext: md.status === 'fulfilled' ? !!md.value?.hasNext : false };
+    return { items: mdItems, hasNext: !!md.hasNext, more: comixPromise };
   }, [isAnime]);
 
   const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
 
   const renderCard = (item, i) => {
-    const num = isAnime
-      ? (item.nextEpisode ?? null)
-      : (item.latestChapter ?? item.releaseChapter ?? null);
     const workKey = item.workId || item.mal_id || item.malId || item.id;
-    const released = item.releasedAt || item.publishAt || item.readableAt || item.airedAt;
-    const releasedMs = typeof released === 'number' ? released : (Date.parse(released || '') || 0);
-    const fresh = releasedMs > 0 && Date.now() - releasedMs < 6 * 60 * 60 * 1000;
     return (
       <ReleaseCard
         key={String(workKey)}
         item={item}
         index={i}
         section={mediaType}
-        badgeKey={isAnime ? `ep_${workKey}_${num || 0}` : `ch_${workKey}_${num || 0}`}
-        badge={fresh ? <span className="hidden rounded-full bg-primary sm:inline-block px-1.5 py-0.5 text-[8px] font-black text-primary-foreground">NEW</span> : null}
         onClick={item._source === 'comix' ? () => navigate(`/discover?type=manga&q=${encodeURIComponent(item.title || '')}`) : undefined}
       />
     );
@@ -94,9 +67,10 @@ export default function LatestEpisodesPage({ mediaType, filter, freshness = 'all
       section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
-      cacheKey={`latest:eps:${mediaType}:v9`}
+      cacheKey={`latest:eps:${mediaType}:v10`}
+      days
       fetchFn={fetchFn}
-      refreshMs={60000}
+      refreshMs={isAnime ? 60000 : 120000}
       renderCard={renderCard}
       emptyTitle={isAnime ? t('latestEpisodesPage.noNewEpisodes') : t('latestEpisodesPage.noNewChapters')}
       emptyHint={t('latestEpisodesPage.autoUpdateHint')}

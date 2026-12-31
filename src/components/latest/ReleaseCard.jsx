@@ -22,8 +22,8 @@ async function anilistCoverFor(item, section) {
   ]);
   const res = await searchAllNamesIncludingNonMal(title, section, 5, 1);
   const target = normalizeForSearch(title);
-  const hit = (res?.items || []).find(it => collectSearchTitles(it).some(t => normalizeForSearch(t) === target))
-    || res?.items?.[0];
+  // Only the same title: the nearest result is another work, with another cover.
+  const hit = (res?.items || []).find(it => collectSearchTitles(it).some(t => normalizeForSearch(t) === target));
   return getBestImage(hit?.images)
     || (typeof hit?.cover === 'string' ? hit.cover : null)
     || null;
@@ -35,9 +35,9 @@ async function anilistCoverFor(item, section) {
  * with the latest chapter/episode number stamped on the cover and the release
  * date + age under the title.
  */
-export default function ReleaseCard({ item, section = 'anime', badge = null, badgeKey, index = 0, onClick }) {
+export default function ReleaseCard({ item, section = 'anime', index = 0, onClick, main = null, meta: ownMeta = undefined, badge = null }) {
   const navigate = useNavigate();
-  const { lang } = useLang();
+  const { t, lang } = useLang();
   const workId = item.workId || item.mal_id || item.malId;
   const image = getBestImage(item.images) || item.imageUrl;
   // MangaDex's image host sometimes refuses the request (or the feed row has
@@ -117,9 +117,10 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     try {
       const title = getDisplayTitle(item) || (typeof item.title === 'string' ? item.title : '');
       if (title) {
-        const { searchKitsuPage } = await import('@/lib/kitsu');
+        const [{ searchKitsuPage }, { collectSearchTitles, normalizeForSearch }] = await Promise.all([import('@/lib/kitsu'), import('@/lib/titleSystem')]);
         const k = await searchKitsuPage(title, section, 1, 5);
-        const hit = (k?.items || [])[0];
+        const target = normalizeForSearch(title);
+        const hit = (k?.items || []).find((it) => collectSearchTitles(it).some((name) => normalizeForSearch(name) === target));
         if (accept(getBestImage(hit?.images) || hit?.images?.jpg?.large_image_url)) return;
       }
     } catch { /* keep placeholder */ }
@@ -128,13 +129,6 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
   useEffect(() => {
     if (!image) tryFallback();
   }, [image, tryFallback]);
-
-  // "3 hours ago" would otherwise freeze until some unrelated state change.
-  const [, setMinuteTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setMinuteTick((v) => v + 1), 60000);
-    return () => clearInterval(id);
-  }, []);
 
   const open = () => {
     if (onClick) return onClick(item);
@@ -145,7 +139,6 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     }
   };
 
-  const meta = [item.year, item._source === 'comix' ? (lang === 'en' ? 'Comix' : 'كوميكس') : null].filter(Boolean).join(' • ');
   const releasedAt = item.releasedAt
     || item.publishAt
     || item.readableAt
@@ -181,8 +174,15 @@ export default function ReleaseCard({ item, section = 'anime', badge = null, bad
     }
     : (releasedAt ? { date: formatReleaseDate(releasedAt, lang), relative: formatRelativeTime(releasedAt, lang) } : null);
 
+  // One line under the title: what is special about this release, else the year.
+  const meta = ownMeta ?? (release?.label
+    || (section === 'manga' && item.chapterLang === 'ar' ? t('latest.inArabic') : '')
+    || (item._source === 'comix' ? (lang === 'en' ? 'Comix' : 'كوميكس') : '')
+    || item.year || '');
+
   return (
     <PosterCard
+      bottomRight={main}
       index={index}
       image={imgSrc}
       onImageError={tryFallback}

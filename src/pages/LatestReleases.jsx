@@ -15,7 +15,7 @@ import { narrows, normalizeFilter } from '@/lib/filterSpec';
 
 // Four main pages, each with its own anime / manga section.
 const TABS = [
-  { key: 'episodes', labelKey: 'latest.tab.episodes', Icon: Play },
+  { key: 'episodes', Icon: Play },
   { key: 'new', labelKey: 'latest.tab.new', Icon: Sparkles },
   { key: 'following', labelKey: 'latest.tab.following', Icon: Users },
   { key: 'favorites', labelKey: 'latest.tab.favorites', Icon: Heart },
@@ -96,7 +96,7 @@ export default function LatestReleases() {
                   />
                 )}
                 <Icon size={13} className="relative hidden flex-shrink-0 sm:block" />
-                <span className="relative text-[11px] font-black whitespace-nowrap">{t(labelKey)}</span>
+                <span className="relative text-[11px] font-black whitespace-nowrap">{t(labelKey || `latest.tab.episodes.${epsType}`)}</span>
               </button>
             );
           })}

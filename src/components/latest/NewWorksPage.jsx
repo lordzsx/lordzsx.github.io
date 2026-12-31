@@ -5,8 +5,9 @@ import { jikanList } from '@/lib/jikan';
 import { announcedWorks } from '@/lib/announced';
 import { matchesFilter } from '@/lib/filterMatch';
 import { filterItems } from '@/lib/contentFilter';
+import { cardFacts } from '@/lib/cardFacts';
 import { useLang } from '../../lib/i18n';
-import { withinFreshness } from '@/lib/latestFilters';
+import { sortLatest, startTime, withinFreshness } from '@/lib/latestFilters';
 
 // Each feed is capped, so one slow endpoint can never hold the whole page on
 // skeletons — whatever arrived is shown, the rest is skipped.
@@ -16,14 +17,20 @@ const capFeed = (p) => Promise.race([
   new Promise((resolve) => setTimeout(() => resolve(null), FEED_CAP_MS)),
 ]);
 
+// "Newest first" is the order of the feeds: latest announcements, then what is
+// coming, then the latest additions. The other orders go by the start date.
+const order = (items, sort) => (sort === 'newest' ? items : sortLatest(items, sort, startTime));
+
+const startYear = (item) => String(item.aired?.from || item.published?.from || item.year || '').slice(0, 4);
+
 /**
  * Page 2 — every work that is new to the database or not released yet.
- * Upcoming titles (nearest first) lead the list, then the newest ids.
+ * Each card says when the work starts.
  * One card per work; scrolling keeps loading until both feeds are exhausted.
  */
 export default function NewWorksPage({ mediaType, filter, freshness = 'all', sort = 'newest' }) {
-  const { t } = useLang();
-  const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness), [filter, freshness]);
+  const { t, lang } = useLang();
+  const clientFilter = useCallback((it) => matchesFilter(it, filter) && withinFreshness(it, freshness, Date.now(), startTime), [filter, freshness]);
   const fetchFn = useCallback(async (page) => {
     const isAnime = mediaType === 'anime';
     const upcomingPath = isAnime
@@ -72,6 +79,8 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
         item={item}
         index={i}
         section={mediaType}
+        main={startTime(item) ? cardFacts(item, 'upcoming', lang).main : null}
+        meta={startYear(item)}
       />
     );
   };
@@ -79,10 +88,11 @@ export default function NewWorksPage({ mediaType, filter, freshness = 'all', sor
   return (
     <LiveGrid
       key={`new-${mediaType}`}
-      cacheKey={`latest:new5:${mediaType}`}
+      cacheKey={`latest:new6:${mediaType}`}
       section={mediaType}
       clientFilter={filter || freshness !== 'all' ? clientFilter : undefined}
       sort={sort}
+      order={order}
       fetchFn={fetchFn}
       refreshMs={180000}
       renderCard={renderCard}

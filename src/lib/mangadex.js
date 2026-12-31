@@ -67,14 +67,13 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
   // windows until a readable chapter whose release time has passed appears;
   // otherwise Latest > Manga looks permanently empty.
   const limit = 100; // MangaDex's maximum for chapter feeds
-  // Page steps by the caller's page size, not by the wide window, otherwise
-  // works between perPage and limit would never appear on page 2.
-  const pageSize = Math.max(1, Number(perPage) || limit);
+  // A page is one whole window of chapters, and every work in it is returned:
+  // the next page starts exactly where this one stopped.
   // Once page 1 has skipped over the scheduled-chapter block, later pages can
   // start near that boundary instead of re-walking it on every request.
   const offset = page <= 1
     ? 0
-    : pastWindowStart + (page - 1) * pageSize;
+    : pastWindowStart + (page - 1) * limit;
   // Arabic readers are the primary audience: an English-only feed made
   // Arabic scanlation releases invisible on the Latest page.
   const feedUrl = (langs, at = offset) => {
@@ -109,7 +108,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
       if (!hasNext) break;
       cursor += limit;
     }
-    pastWindowStart = cursor;
+    if (page <= 1) pastWindowStart = cursor;
   } catch {
     throw new Error('تعذّر تحميل الفصول من MangaDex — تحقق من الاتصال ثم أعد المحاولة');
   }
@@ -135,7 +134,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
     // The card is a release event, so its number must be the chapter that was
     // actually uploaded — `lastChapter` can run ahead of translated releases.
     const knownLast = Number(attrs.lastChapter);
-    const latestChapter = a.chapter || (Number.isFinite(knownLast) && knownLast > 0 ? String(attrs.lastChapter) : null);
+    const latestChapter = a.chapter || null;
     meta.set(mangaId, {
       malId,
       title: titles.primary,
@@ -153,15 +152,15 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
       description: attrs.description?.en || Object.values(attrs.description || {})[0] || null,
     });
     order.push(mangaId);
-    if (order.length >= perPage) break;
   }
 
   // Batch-fetch covers through /manga?ids[]=...&includes[]=cover_art.
   // The dedicated /cover endpoint silently truncates large manga[] lists,
   // which left most Latest chapter cards as letter placeholders.
   const coverMap = new Map();
-  for (let i = 0; i < order.length; i += 50) {
-    const chunk = order.slice(i, i + 50);
+  const chunks = [];
+  for (let i = 0; i < order.length; i += 50) chunks.push(order.slice(i, i + 50));
+  await Promise.all(chunks.map(async (chunk) => {
     try {
       const coverUrl = `${BASE}/manga?limit=100&includes[]=cover_art&${chunk.map(id => `ids[]=${id}`).join('&')}`;
       const cjson = await mdFetchJson(coverUrl);
@@ -170,7 +169,7 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
         if (file) coverMap.set(m.id, file);
       }
     } catch { /* keep placeholders for this chunk */ }
-  }
+  }));
 
   const items = order.map(mangaId => {
     const m = meta.get(mangaId);
@@ -213,8 +212,9 @@ export async function recentMangaChapters(perPage = 24, page = 1) {
 /**
  * Last-resort Latest feed: MangaDex manga ordered by its last uploaded
  * chapter. The chapter feed above is more precise, but if it is blocked,
- * rate-limited or empty this still gives every update a real cover, a latest
- * chapter number and an update date instead of an empty page.
+ * rate-limited or empty this still fills the page. The number and the date come
+ * from the uploaded chapter itself: the manga record only knows its last volume
+ * and when somebody edited it.
  */
 export async function recentMangaUpdates(perPage = 48) {
   const p = new URLSearchParams({
@@ -227,15 +227,22 @@ export async function recentMangaUpdates(perPage = 48) {
   const json = await mdFetchJson(`${BASE}/manga?${p.toString()}`);
   const now = Date.now();
   const items = [];
+  const ids = (json?.data || []).map((m) => m.attributes?.latestUploadedChapter).filter(Boolean);
+  if (!ids.length) return { items, hasNext: false };
+  const q = new URLSearchParams({ limit: '100', 'contentRating[]': 'safe' });
+  q.append('contentRating[]', 'suggestive');
+  for (const id of ids) q.append('ids[]', id);
+  const uploaded = new Map(((await mdFetchJson(`${BASE}/chapter?${q.toString()}`))?.data || []).map((ch) => [ch.id, ch.attributes || {}]));
   for (const m of (json?.data || [])) {
     const a = m.attributes || {};
     const file = (m.relationships || []).find(r => r.type === 'cover_art')?.attributes?.fileName;
     const titles = mangaTitles(a);
     const malId = a.links?.mal ? String(a.links.mal) : null;
     const workId = malId || mangaDexWorkId(m.id);
-    const updated = a.updatedAt || a.createdAt || null;
-    const updatedMs = updated ? new Date(updated).getTime() : 0;
-    if (updatedMs > now + 24 * 60 * 60 * 1000) continue;
+    const chapter = uploaded.get(a.latestUploadedChapter);
+    if (!chapter || !['ar', 'en'].includes(chapter.translatedLanguage)) continue;
+    const updated = chapter.readableAt || chapter.publishAt || null;
+    if (!updated || new Date(updated).getTime() > now) continue;
     const originalLanguage = a.originalLanguage || null;
     const last = Number(a.lastChapter);
     items.push({
@@ -250,8 +257,10 @@ export async function recentMangaUpdates(perPage = 48) {
         const url = mdCoverUrl(m.id, file);
         return { jpg: { large_image_url: url, image_url: url }, webp: { large_image_url: url, image_url: url } };
       })() : { jpg: {}, webp: {} },
-      latestChapter: Number.isFinite(last) && last > 0 ? String(last) : null,
-      releaseChapter: Number.isFinite(last) && last > 0 ? String(last) : null,
+      latestChapter: chapter.chapter || null,
+      releaseChapter: chapter.chapter || null,
+      chapterTitle: chapter.title || '',
+      chapterLang: chapter.translatedLanguage,
       chapters: Number.isFinite(last) && last > 0 ? last : null,
       releasedAt: updated,
       year: a.year || null,

@@ -11,6 +11,23 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.0.4',
+    date: '2026-12-31',
+    summary: { ar: 'صفحة الأحدث مرتبة يوماً بيوم، وأدق وأسرع', en: 'Latest, day by day, more accurate and faster' },
+    features: {
+      ar: ['صفحة الأحدث مقسمة حسب الأيام: اليوم، أمس، ثم كل يوم باسمه', 'زر «إصدارات جديدة» يظهر حين يصدر جديد وأنت تتصفح، فلا تتحرك القائمة من تحتك', 'بطاقات الأعمال الجديدة تعرض موعد البداية'],
+      en: ['Latest is split into days: today, yesterday, then each day by name', 'A "New releases" button appears when something comes out while you browse, so the list never moves under you', 'Cards of new works show when they start'],
+    },
+    improvements: {
+      ar: ['الفصول تظهر دون انتظار المصدر الأبطأ', 'ما تتابعه ومفضلاتك تظهر فوراً من جهازك ثم تكتمل'],
+      en: ['Chapters show without waiting for the slower source', 'What you follow and your favourites show at once from your device'],
+    },
+    fixes: {
+      ar: ['القائمة كانت تتوقف عند أول دفعة ولا تكمل مع التمرير', 'أعمالك كانت تعرض رقم الحلقة القادمة كأنها صدرت', 'فلتر الفترة في الأعمال الجديدة كان يخفي كل شيء', 'أغلفة لا تخص العمل كانت تظهر أحياناً'],
+      en: ['The list stopped at its first batch and did not go on while scrolling', 'Your works showed the next episode as if it were out', 'The period filter emptied the new works list', 'Some works could show another work\u2019s cover'],
+    },
+  },
+  {
     version: '3.0.3',
     date: '2026-12-31',
     summary: { ar: 'قائمة أقصر', en: 'A shorter menu' },

@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { GridSkeleton } from '@/components/media/ListStates';
-import { Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Loader2, AlertTriangle, ArrowUp, RefreshCw } from 'lucide-react';
 import { filterItems } from '@/lib/contentFilter';
 import { readFeed, writeFeed } from '@/lib/feedCache';
 import { useLang } from '../../lib/i18n';
 import AutoRetry from '@/components/AutoRetry';
 import { formatRelativeTime } from '@/lib/relativeTime';
-import { sortLatest } from '@/lib/latestFilters';
+import { groupByDay, releaseTime, sortLatest } from '@/lib/latestFilters';
+import { normalizeForSearch } from '@/lib/titleSystem';
+import { countOf } from '@/lib/arCount';
 import { useOnline } from '@/lib/online';
 import { useFilterable } from '@/hooks/useFilterable';
 
@@ -17,11 +19,52 @@ const keyOf = (it) => String(it.workId ?? it.mal_id ?? it.malId ?? it.id);
 // The release number a card is showing (episode for anime, chapter for manga).
 const relNum = (it) =>
   Number(it.nextEpisode ?? it.latestChapter ?? it.releaseChapter ?? 0) || 0;
-const relTime = (it) => {
-  const value = it.releasedAt || it.publishAt || it.readableAt || it.airedAt
-    || (it._airedAt ? it._airedAt * 1000 : 0);
-  return typeof value === 'number' ? value : (Date.parse(value || '') || 0);
+const relTime = releaseTime;
+
+const oncePerWork = (list) => {
+  const seen = new Set();
+  return list.filter((it) => {
+    const k = keyOf(it);
+    if (!k || k === 'undefined' || seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
 };
+
+// Comix rows carry a title and no id, so the same work can also arrive with one.
+function withoutDoubles(list) {
+  if (!list.some((it) => it._source === 'comix')) return list;
+  const named = new Set(list.filter((it) => it._source !== 'comix').map((it) => normalizeForSearch(it.title || '')));
+  return list.filter((it) => it._source !== 'comix' || !named.has(normalizeForSearch(it.title || '')));
+}
+
+// Leaving the tab and coming back fires both focus and visibilitychange.
+const REFRESH_GAP_MS = 20000;
+// Further down than this the reader is in the list: nothing may move it.
+const TOP_PX = 160;
+
+const DAY_NAMES = { today: 'latest.fresh.today', yesterday: 'latest.day.yesterday', older: 'latest.day.older', undated: 'latest.day.undated' };
+
+/** "Today, Thursday 31 December" above the releases of one day. */
+function DayHead({ group, side }) {
+  const { t, lang } = useLang();
+  const format = (options) => new Intl.DateTimeFormat(lang === 'en' ? 'en-GB' : 'ar-u-nu-latn', options).format(group.day);
+  const weekday = group.kind === 'day';
+  const dated = weekday || group.kind === 'today' || group.kind === 'yesterday';
+  return (
+    <div className="mb-3 flex min-h-10 items-center justify-between gap-3">
+    <h2 className="flex min-w-0 flex-wrap items-baseline gap-x-2.5">
+      <span className="section-title">{weekday ? format({ weekday: 'long' }) : t(DAY_NAMES[group.kind])}</span>
+      {dated && (
+        <span className="text-[12.5px] font-bold text-muted-foreground">
+          {format(weekday ? { day: 'numeric', month: 'long' } : { weekday: 'long', day: 'numeric', month: 'long' })}
+        </span>
+      )}
+    </h2>
+    {side}
+    </div>
+  );
+}
 
 // A grid must never sit on skeletons longer than this.
 const SKELETON_TIMEOUT = 10000;
@@ -76,6 +119,10 @@ function mergeRelease(prev, fresh, { reorder = true } = {}) {
  * - refreshes automatically (interval + on focus) without losing cards
  * - a failed refresh keeps the cards and offers a small retry bar
  * - loads every page through infinite scroll, with an explicit fallback button
+ * - while the reader is down the list, new releases wait behind a button
+ * `seed()` gives cards that are already on the device, drawn at once.
+ * `days` cuts the list into days; `order` replaces the sorting by release.
+ * A page may carry `more`, a promise of works from a slower source.
  */
 export default function LiveGrid({
   fetchFn,
@@ -89,6 +136,9 @@ export default function LiveGrid({
   section = 'anime',
   sort = 'newest',
   refreshOnLibrary = false,
+  seed = null,
+  days = false,
+  order = sortLatest,
 }) {
   const { t, lang } = useLang();
   const online = useOnline();
@@ -111,7 +161,7 @@ export default function LiveGrid({
   // every library/scroll render was pure waste.
   const [initialItems] = useState(() => {
     const cached = cacheKey ? readFeed(cacheKey)?.data : null;
-    return Array.isArray(cached) ? filterItems(cached) : [];
+    return oncePerWork(filterItems(Array.isArray(cached) ? cached : seed?.() || []));
   });
   const [items, setItems] = useState(initialItems);
   const [loading, setLoading] = useState(!initialItems.length);
@@ -121,6 +171,14 @@ export default function LiveGrid({
   const [errorDetail, setErrorDetail] = useState('');
   const [refreshError, setRefreshError] = useState(false);
   const [lastUpdated, setLastUpdated] = useState(null);
+  // A refresh that brought news while the reader was down the list.
+  const [held, setHeld] = useState(null);
+  // "3 hours ago" and the day headings follow the clock.
+  const [, setMinute] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setMinute((n) => n + 1), 60000);
+    return () => clearInterval(id);
+  }, []);
 
   const pageRef = useRef(1);
   const seenRef = useRef(new Set(initialItems.map(keyOf)));
@@ -131,10 +189,38 @@ export default function LiveGrid({
   const autoPages = useRef(0);
   const itemsRef = useRef(items);
   itemsRef.current = items;
+  const plainRef = useRef(true);
+  plainRef.current = !clientFilter && sort === 'newest' && !refreshOnLibrary;
+  const lastTry = useRef(0);
+  const firstDone = useRef(false);
+  const alive = useRef(true);
+  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
+
+  const place = useCallback((fresh, { wait = false } = {}) => {
+    const known = new Map(itemsRef.current.map((it) => [keyOf(it), it]));
+    const news = fresh.some((it) => {
+      const old = known.get(keyOf(it));
+      return !old || relTime(it) > relTime(old);
+    });
+    if (wait && news && known.size && plainRef.current && window.scrollY >= TOP_PX) {
+      setHeld((prev) => mergeRelease(prev || [], fresh));
+      return;
+    }
+    // A list drawn from the library also drops what was removed from it.
+    const listed = refreshOnLibrary ? new Set(fresh.map(keyOf)) : null;
+    setItems((prev) => mergeRelease(listed ? prev.filter((it) => listed.has(keyOf(it))) : prev, fresh, { reorder: window.scrollY < TOP_PX }));
+  }, [refreshOnLibrary]);
+
+  const showHeld = () => {
+    setItems((prev) => mergeRelease(prev, held || []));
+    setHeld(null);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  };
 
   const loadFirst = useCallback(async ({ refresh = false } = {}) => {
     if (busyRef.current) return false;
     busyRef.current = true;
+    lastTry.current = Date.now();
     try {
       let res;
       try {
@@ -147,13 +233,15 @@ export default function LiveGrid({
           throw secondErr || firstErr;
         }
       }
-      const fresh = filterItems(res.items || []).filter((it) => it.workId || it.mal_id || it.malId || it.id);
+      const fresh = oncePerWork(filterItems(res.items || []));
       fresh.forEach((it) => seenRef.current.add(keyOf(it)));
-      // A list drawn from the library also drops what was removed from it.
-      const listed = refreshOnLibrary ? new Set(fresh.map(keyOf)) : null;
-      setItems((prev) => mergeRelease(listed ? prev.filter((it) => listed.has(keyOf(it))) : prev, fresh, { reorder: window.scrollY < 160 }));
-      setHasMore(!!res.hasNext);
-      pageRef.current = 2;
+      place(fresh, { wait: refresh });
+      // A refresh only looks at the top; the pages already read stay read.
+      if (!firstDone.current) {
+        firstDone.current = true;
+        setHasMore(!!res.hasNext);
+        pageRef.current = 2;
+      }
       setError(null);
       setErrorDetail('');
       setRefreshError(false);
@@ -162,6 +250,13 @@ export default function LiveGrid({
       // MangaDex window or a slow Comix fallback must not turn Latest into
       // "no new chapters" until the next successful refresh.
       if (cacheKey && fresh.length) writeFeed(cacheKey, fresh);
+      res.more?.then((late) => {
+        const extra = oncePerWork(filterItems(late || []));
+        if (!alive.current || !extra.length) return;
+        extra.forEach((it) => seenRef.current.add(keyOf(it)));
+        place(extra, { wait: true });
+        if (cacheKey) writeFeed(cacheKey, oncePerWork([...fresh, ...extra]));
+      }).catch(() => {});
       return true;
     } catch (err) {
       // Never throw away cards that are already on screen: a background
@@ -176,16 +271,14 @@ export default function LiveGrid({
       setLoading(false);
       busyRef.current = false;
     }
-  }, [cacheKey, refreshOnLibrary, t]);
+  }, [cacheKey, place, t]);
 
   const loadMore = useCallback(async () => {
     if (busyRef.current || loadingMore || !hasMore) return;
     setLoadingMore(true);
     try {
       const res = await fetchRef.current(pageRef.current);
-      const more = filterItems(res.items || []).filter(
-        (it) => (it.workId || it.mal_id || it.malId || it.id) && !seenRef.current.has(keyOf(it)),
-      );
+      const more = oncePerWork(filterItems(res.items || [])).filter((it) => !seenRef.current.has(keyOf(it)));
       more.forEach((it) => seenRef.current.add(keyOf(it)));
       if (more.length) setItems((prev) => [...prev, ...more]);
       setHasMore(!!res.hasNext);
@@ -234,13 +327,14 @@ export default function LiveGrid({
     }, { rootMargin: '500px' });
     obs.observe(el);
     return () => obs.disconnect();
-  }, [loadMore]);
+    // The loader is only drawn once there are cards.
+  }, [loadMore, items.length > 0]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // live refresh: keeps the grid as-is and only moves genuinely new releases up
   useEffect(() => {
     if (!refreshMs) return;
     const tick = () => {
-      if (document.visibilityState === 'visible') loadFirst({ refresh: true });
+      if (document.visibilityState === 'visible' && Date.now() - lastTry.current > REFRESH_GAP_MS) loadFirst({ refresh: true });
     };
     const timer = setInterval(tick, refreshMs);
     document.addEventListener('visibilitychange', tick);
@@ -263,9 +357,11 @@ export default function LiveGrid({
   // cache completes each work before it is tested.
   const { rows } = useFilterable(items, section, !!clientFilter);
   const shown = useMemo(
-    () => sortLatest(clientFilter ? rows.filter((r) => clientFilter(r.work)).map((r) => r.item) : items, sort),
-    [items, rows, clientFilter, sort],
+    () => order(withoutDoubles(clientFilter ? rows.filter((r) => clientFilter(r.work)).map((r) => r.item) : items), sort),
+    [items, rows, clientFilter, sort, order],
   );
+  const groups = days && sort !== 'title' ? groupByDay(shown) : [{ key: 'all', kind: '', items: shown }];
+  let index = 0;
   useEffect(() => { autoPages.current = 0; }, [clientFilter, shown.length]);
 
   // Nothing to show yet
@@ -302,28 +398,28 @@ export default function LiveGrid({
     );
   }
 
+  const controls = (
+    <div className="flex shrink-0 items-center gap-2.5 text-[12px] font-bold text-muted-foreground">
+      {/* The total is only true once the whole list is in. */}
+      {!hasMore && <span>{countOf(shown.length, 'work', lang)}</span>}
+      {lastUpdated && (
+        <span className="max-sm:hidden">{t('latest.updatedAt', { time: formatRelativeTime(lastUpdated, lang) })}</span>
+      )}
+      <button
+        type="button"
+        onClick={() => loadFirst({ refresh: true })}
+        aria-label={t('latest.refresh')}
+        title={t('latest.refresh')}
+        className="flex h-10 w-10 items-center justify-center rounded-xl border border-border/50 bg-muted/20 text-foreground/75 active:scale-95"
+      >
+        <RefreshCw size={15} aria-hidden="true" />
+      </button>
+    </div>
+  );
+
   return (
     <>
-      <div className="flex items-center justify-between gap-2 mb-2">
-        <span className="text-[10.5px] font-bold text-muted-foreground/70">
-          {t('latest.worksCount', { n: shown.length })}
-        </span>
-        <div className="flex items-center gap-2">
-          {lastUpdated && (
-            <span className="text-[10px] text-muted-foreground/55">
-              {t('latest.updatedAt', { time: formatRelativeTime(lastUpdated, lang) })}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => loadFirst({ refresh: true })}
-            aria-label={t('latest.refresh')}
-            className="w-7 h-7 rounded-lg border border-white/10 bg-white/[0.03] text-white/55 flex items-center justify-center active:scale-95"
-          >
-            <RefreshCw size={12} />
-          </button>
-        </div>
-      </div>
+      {!groups[0]?.kind && <div className="mb-2 flex justify-end">{controls}</div>}
 
       {refreshError && online && (
         <div className="w-full mb-2 flex items-center justify-center px-3 py-2 rounded-xl border border-primary/30"
@@ -339,9 +435,26 @@ export default function LiveGrid({
         </div>
       )}
 
-      <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-3">
-        {shown.map((item, i) => renderCard(item, i))}
-      </div>
+      {groups.map((group) => (
+        <section key={group.key} className={group.kind ? 'pb-6' : ''}>
+          {group.kind && <DayHead group={group} side={group === groups[0] ? controls : null} />}
+          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8 gap-x-3 gap-y-4">
+            {group.items.map((item) => renderCard(item, index++))}
+          </div>
+        </section>
+      ))}
+      {held && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-[calc(104px+env(safe-area-inset-bottom))] z-30 flex justify-center lg:bottom-8">
+          <button
+            type="button"
+            onClick={showHeld}
+            className="pointer-events-auto flex min-h-11 items-center gap-2 rounded-full bg-primary px-5 text-[13px] font-black text-primary-foreground shadow-lg shadow-black/50 active:scale-95"
+          >
+            <ArrowUp size={16} aria-hidden="true" />
+            {t('latest.newReleases')}
+          </button>
+        </div>
+      )}
       {clientFilter && shown.length === 0 && (
         <p className="text-center text-xs text-muted-foreground py-8">{hasMore ? t('liveGrid.searchingFilterMatches') : t('liveGrid.noFilterMatches')}</p>
       )}

@@ -381,7 +381,8 @@ async function detailPath(base){
 // the OLDEST 50 airings of the window, which made Latest look days stale and
 // left only a handful of works after deduplication. Cache one card per work
 // and slice by page; the episode number always comes from airingSchedule.
-let _recentCache = null; // { items, ts }
+let _recentCache = null; // { items, ts, rest }: `rest` settles once the whole window is in
+let _recentBuild = null;
 const RECENT_WINDOW_DAYS = 14;
 const RECENT_CACHE_TTL = 3 * 60 * 1000; // 3 min — keeps «الأحدث» near real-time
 const RECENT_PAGE_CAP = 8;              // safety cap (~400 episodes)
@@ -430,11 +431,11 @@ async function buildRecentList() {
   // Page 1 alone fills the visible feed — return it immediately.
   const first = await fetchRecentWindow(1, since, nowSec);
   const all = [...first.batch];
-  const cache = { items: recentItemsFrom(all), ts: Date.now() };
+  const cache = { items: recentItemsFrom(all), ts: Date.now(), rest: null };
 
   // The remaining pages keep streaming in behind it.
   if (first.hasNext) {
-    (async () => {
+    cache.rest = (async () => {
       for (let pg = 2; pg <= RECENT_PAGE_CAP; pg++) {
         try {
           const next = await fetchRecentWindow(pg, since, nowSec);
@@ -442,22 +443,38 @@ async function buildRecentList() {
           all.push(...next.batch);
           cache.items = recentItemsFrom(all);
           cache.ts = Date.now();
-          _recentCache = cache;
           if (!next.hasNext) break;
         } catch { break; }
       }
+      cache.rest = null;
     })();
   }
   return cache;
 }
 
 export async function recentAiredEpisodes(perPage = 24, page = 1) {
-  if (!_recentCache || Date.now() - _recentCache.ts > RECENT_CACHE_TTL) {
-    _recentCache = await buildRecentList();
-  }
-  const start = (page - 1) * perPage;
-  const slice = _recentCache.items.slice(start, start + perPage);
-  return { items: slice, hasNext: start + perPage < _recentCache.items.length };
+  const cache = await recentList();
+  if (page > 1) await cache.rest;
+  // The first answer can hold fewer works than a page. Page 2 therefore starts
+  // over from the top (the list skips what it already shows), so none is lost.
+  const start = page === 2 ? 0 : (page - 1) * perPage;
+  const end = page * perPage;
+  return { items: cache.items.slice(start, end), hasNext: !!cache.rest || end < cache.items.length };
+}
+
+/** Every work with an episode in the past two weeks, once the whole window is in. */
+export async function allRecentEpisodes() {
+  const cache = await recentList();
+  await cache.rest;
+  return cache.items;
+}
+
+async function recentList() {
+  if (_recentCache && Date.now() - _recentCache.ts <= RECENT_CACHE_TTL) return _recentCache;
+  _recentBuild ||= buildRecentList()
+    .then((cache) => { _recentCache = cache; return cache; })
+    .finally(() => { _recentBuild = null; });
+  return _recentBuild;
 }
 
 // ─── Discover curated sections (Parts 21–30) ───────────────────────────────────
