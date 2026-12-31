@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.4.0',
+    date: '2026-12-31',
+    summary: { ar: 'نقاش بلا حرق لكل حلقة وفصل', en: 'Spoiler-free discussions' },
+    features: {
+      ar: ['نقاش لكل حلقة وفصل، يبقى مقفلا حتى تشاهدها أو تقرأه، وتجده فوق القائمة وفي نهاية الحلقة أو الفصل', 'إعجاب وردود ونص مخفي، وتنبيه إذا ذكر تعليقك حلقة لاحقة'],
+      en: ['A discussion for every episode and chapter, locked until you have watched or read it. Find it above the list and at the end of an episode or chapter', 'Likes, replies and hidden text, and a notice when your comment names a later episode'],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.3.3',
     date: '2026-12-31',
     summary: { ar: 'الفيلم القادم يفتح يوم صدوره', en: 'Upcoming films open on release day' },
