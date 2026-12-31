@@ -1,6 +1,6 @@
 {
-  "last_updated": "2026-12-31T10:55:37+03:00",
-  "last_checked": "2026-12-31T10:55:37+03:00",
+  "last_updated": "2026-12-31T11:06:07+03:00",
+  "last_checked": "2026-12-31T11:06:07+03:00",
   "articles": [
     {
       "headline": "BanG Dream! MyGO!!!!!: عرض فيديو عدّ تنازلي يضم نيامو يوتينجي",
@@ -6695,6 +6695,49 @@
       "official_url": "https://dsloogs.com/",
       "image_w": 554,
       "image_h": 1024
+    },
+    {
+      "headline": "لقاء مع الفنان دوغ ماهنكي ورئيس CGC Comics مات نيلسون في NYCC",
+      "summary": "في معرض NYCC، اجتمع الفنان دوغ ماهنكي، المعروف بأعماله في عالم الرسوم المتحركة، مع رئيس CGC Comics مات نيلسون. تحدثوا عن مستقبل صناعة الكوميكس وأهمية الابتكار في القصص المصورة، كما أشاروا إلى أهمية التعاون بين الفنانين والناشرين لتقديم محتوى متميز.",
+      "headline_en": "Meeting with Artist Doug Mahnke and CGC Comics President Matt Nelson at NYCC",
+      "summary_en": "At NYCC, artist Doug Mahnke, known for his work in the animation world, met with CGC Comics President Matt Nelson. They discussed the future of comic book creation and the importance of innovation in illustrated storytelling, emphasizing collaboration between creators and publishers to deliver outstanding content.",
+      "category": "أفلام",
+      "source_name": "Anime Herald",
+      "source_url": "https://animeherald.com/2026/12/01/meeting-artist-doug-mahnke-and-cgc-comics-president-matt-nelson-at-nycc/?utm_source=rss&utm_medium=rss&utm_campaign=meeting-artist-doug-mahnke-and-cgc-comics-president-matt-nelson-at-nycc",
+      "image_url": "https://www-animeherald-com.exactdn.com/wp-content/uploads/2026/12/Doug-Mahnke-Headshot-001-20261201-872x1024.jpg?strip=all",
+      "published_at": "2026-12-02T01:32:18+00:00",
+      "image_w": 872,
+      "image_h": 1024
+    },
+    {
+      "headline": "مقابلة مع الملحن إيد جولدفارب حول بوكيمون والمزيد",
+      "summary": "أجرى الملحن إيد جولدفارب مقابلة حول مسيرته في صناعة الموسيقى، مع التركيز على عمله في سلسلة بوكيمون. يوضح جولدفارب كيف أن الموسيقى تلعب دوراً حاسماً في تعزيز تجربة المشاهد، وأنه يطمح إلى استكشاف أساليب جديدة في التلحين.",
+      "headline_en": "Interview with Composer Ed Goldfarb About Pokémon and More",
+      "summary_en": "Composer Ed Goldfarb discussed his career in music production, focusing on his work for the Pokémon series. He explained how music plays a crucial role in enhancing the viewer's experience and expressed his ambition to explore new compositional techniques.",
+      "category": "أنمي",
+      "source_name": "Anime Herald",
+      "source_url": "https://animeherald.com/2026/11/21/talking-pokemon-and-more-with-composer-ed-goldfarb/?utm_source=rss&utm_medium=rss&utm_campaign=talking-pokemon-and-more-with-composer-ed-goldfarb",
+      "image_url": "https://www-animeherald-com.exactdn.com/wp-content/uploads/2026/11/Ed-Goldfarb-001-20261121.jpg?strip=all",
+      "published_at": "2026-11-22T00:41:31+00:00",
+      "trailer": {
+        "id": "uVkyNbpLr4Q",
+        "site": "youtube"
+      },
+      "image_w": 600,
+      "image_h": 600
+    },
+    {
+      "headline": "فشل فاميكون: قصة فشل فاميكون في إطلاق أنمي كلاسيكي",
+      "summary": "تُعرض في هذا المقال تفاصيل فشل فاميكون في إطلاق أنمي كلاسيكي بعنوان 'City Adventure Touch: Mystery of Triangle'. يوضح المقال كيف أن الإطلاق في 14 مارس 1987 لم يحقق التوقعات، وأنه كان من الضروري الحفاظ على حماس الجمهور حتى صدور الجزء التالي.",
+      "headline_en": "Famicom Fumble: The Failure of a Classic Anime Launch",
+      "summary_en": "This article details Famicom's failure to launch the classic anime 'City Adventure Touch: Mystery of Triangle' on March 14, 1987. It explains how the release fell short of expectations and the necessity of maintaining audience hype until the next installment.",
+      "category": "أنمي",
+      "source_name": "Anime Herald",
+      "source_url": "https://animeherald.com/2026/11/20/out-of-touch-the-famicom-fumble-of-an-anime-classic/?utm_source=rss&utm_medium=rss&utm_campaign=out-of-touch-the-famicom-fumble-of-an-anime-classic",
+      "image_url": "https://www-animeherald-com.exactdn.com/wp-content/uploads/2026/11/City-Adventure-Touch-Mystery-of-Triangle-001-20261120-1024x894.jpg?strip=all",
+      "published_at": "2026-11-21T00:38:32+00:00",
+      "image_w": 1024,
+      "image_h": 894
     }
   ]
 }
