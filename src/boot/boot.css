@@ -4,12 +4,13 @@
    Everything that moves is a transform or an opacity: it keeps moving while
    the phone is busy starting the app. */
 .zl { --zl-ink: rgb(var(--neon-rgb, 232 32 58)); position: relative; width: var(--zl-size, min(54vw, 232px)); aspect-ratio: 1; isolation: isolate; }
-.zl-pic { position: absolute; inset: 0; background: center/100% 100% no-repeat url(__LOGO__);
-  -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
+.zl-pic { position: absolute; inset: 0; background: center/100% 100% no-repeat url(__LOGO__); }
 html.logo-tinted .zl-pic { filter: url(#zord-logo-tint); }
 .zl-dim { opacity: .2; }
-/* The picture is drawn on black: added as light, it leaves the glow whole. */
-.zl-dim, .zl-lit { mix-blend-mode: screen; }
+/* The picture is drawn on black: added as light, it leaves the glow whole;
+   its edge fades, with the light already on it. */
+.zl-dim, .zl-lit { mix-blend-mode: screen;
+  -webkit-mask: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent), linear-gradient(transparent, #000 4%, #000 96%, transparent); -webkit-mask-composite: source-in; mask-composite: intersect; }
 /* Lit from the foot of the Z to its head, along the slant of its cut. */
 .zl-lit { position: absolute; inset: 0; clip-path: polygon(0 calc(122% - var(--zl-p, 100) * 1.44%), 100% calc(100% - var(--zl-p, 100) * 1.44%), 100% 100%, 0 100%); transition: clip-path .55s cubic-bezier(.3, .8, .3, 1); }
 .zl-glow { position: absolute; inset: -38%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgb(var(--neon-rgb, 232 32 58) / .34), transparent); animation: zl-breathe 2.4s ease-in-out infinite; }
