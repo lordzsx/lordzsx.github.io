@@ -72,23 +72,30 @@ public class CallActivity extends Activity {
 
     private void answer() {
         // The ringing stops, but this screen stays until the phone is unlocked: only a visible one may open the site.
+        leaveFor("answer");
+    }
+
+    /** Decline with a message: the site rings on, with its ready replies open. */
+    private void say() { leaveFor("say"); }
+
+    private void leaveFor(String how) {
         if (shown == this) shown = null;
         clock.removeCallbacksAndMessages(null);
         AlertService.settle(this, call.getStringExtra("tag"), call.getIntExtra("id", 0));
         KeyguardManager lock = getSystemService(KeyguardManager.class);
         if (Build.VERSION.SDK_INT >= 26 && lock != null && lock.isKeyguardLocked()) {
             lock.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
-                @Override public void onDismissSucceeded() { enter(); }
-                @Override public void onDismissCancelled() { enter(); } // it waits behind the lock screen, for when the phone is opened
-                @Override public void onDismissError() { enter(); }
+                @Override public void onDismissSucceeded() { enter(how); }
+                @Override public void onDismissCancelled() { enter(how); } // it waits behind the lock screen, for when the phone is opened
+                @Override public void onDismissError() { enter(how); }
             });
-        } else enter();
+        } else enter(how);
     }
 
     /** The site answers once it opens on this address. */
-    private void enter() {
+    private void enter(String how) {
         Uri to = Uri.parse(getString(R.string.launch_url)).buildUpon().path("/chat")
-                .appendQueryParameter("call", call.getStringExtra("call")).appendQueryParameter("answer", "1").build();
+                .appendQueryParameter("call", call.getStringExtra("call")).appendQueryParameter(how, "1").build();
         startActivity(new Intent(Intent.ACTION_VIEW, to, this, LauncherActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
         finishAndRemoveTask();
     }
@@ -105,34 +112,49 @@ public class CallActivity extends Activity {
         finishAndRemoveTask();
     }
 
+    /** Light enough to read on the dark picture. */
+    private static int soft(int c) {
+        int out = 0xFF;
+        for (int shift = 16; shift >= 0; shift -= 8) { int v = c >> shift & 0xFF; out = out << 8 | v + (255 - v) * 45 / 100; }
+        return out;
+    }
+
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private View draw() {
         FrameLayout page = new FrameLayout(this);
         page.setBackgroundColor(getColor(R.color.brand));
+        int colour = call.getIntExtra("colour", getColor(R.color.zord));
         String name = call.getStringExtra("name");
         Bitmap face = Build.VERSION.SDK_INT >= 33 ? call.getParcelableExtra("face", Bitmap.class) : call.getParcelableExtra("face");
-        page.addView(new GlowView(this, face, name), new FrameLayout.LayoutParams(-1, -1));
+        page.addView(new GlowView(this, face, name, colour), new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout words = new LinearLayout(this);
         words.setOrientation(LinearLayout.VERTICAL);
         words.setGravity(Gravity.CENTER_HORIZONTAL);
-        words.addView(line(name, 32, 0xFFFFFFFF, true));
-        words.addView(line(call.getStringExtra("text"), 17, 0xD9FFFFFF, false));
-        words.addView(line(getString(R.string.app_name), 14, getColor(R.color.zord_soft), true));
+        words.addView(line(name, 28, 0xFFFFFFFF, true));
+        words.addView(line(call.getStringExtra("text"), 16, 0xD9FFFFFF, false));
+        words.addView(line(getString(R.string.app_name), 14, soft(colour), true));
         FrameLayout.LayoutParams top = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
-        top.setMargins(dp(24), dp(84), dp(24), 0);
+        top.setMargins(dp(24), dp(40), dp(24), 0);
         page.addView(words, top);
 
         LinearLayout row = new LinearLayout(this);
-        row.setGravity(Gravity.CENTER);
+        row.setGravity(Gravity.BOTTOM);
         boolean video = call.getBooleanExtra("video", false);
         row.addView(button(R.drawable.ic_decline, R.drawable.round_red, R.string.decline, v -> decline()), new LinearLayout.LayoutParams(0, -2, 1));
+        row.addView(button(R.drawable.ic_say, R.drawable.round_grey, R.string.say, v -> say()), new LinearLayout.LayoutParams(0, -2, 1));
         row.addView(button(video ? R.drawable.ic_video : R.drawable.ic_answer, R.drawable.round_green, R.string.answer, v -> answer()), new LinearLayout.LayoutParams(0, -2, 1));
         FrameLayout.LayoutParams low = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
         low.setMargins(dp(20), 0, dp(20), dp(56));
         page.addView(row, low);
-        page.setOnApplyWindowInsetsListener((v, in) -> { page.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
+        // The picture runs under the phone's bars; the words and buttons keep clear of them.
+        page.setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
+        page.setOnApplyWindowInsetsListener((v, in) -> {
+            words.setPadding(0, in.getSystemWindowInsetTop(), 0, 0);
+            row.setPadding(0, 0, 0, in.getSystemWindowInsetBottom());
+            return in;
+        });
         return page;
     }
 
@@ -150,7 +172,8 @@ public class CallActivity extends Activity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         ImageButton b = new ImageButton(this);
         b.setImageResource(icon); b.setBackgroundResource(back); b.setContentDescription(getString(label)); b.setOnClickListener(act);
-        box.addView(b, new ViewGroup.LayoutParams(dp(76), dp(76)));
+        int size = dp(back == R.drawable.round_grey ? 56 : 72);
+        box.addView(b, new ViewGroup.LayoutParams(size, size));
         box.addView(line(getString(label), 15, 0xFFFFFFFF, false));
         return box;
     }

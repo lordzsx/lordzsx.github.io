@@ -47,7 +47,7 @@ export default function ChatHost({ userId }) {
     const q = new URLSearchParams(search);
     if (!joined || !onChat() || !(q.get('call') || q.has('answer'))) return;
     navigate(pathname, { replace: true }); // a refresh must not answer again
-    openCall(q.get('call'), q.has('answer')).catch(tell);
+    openCall(q.get('call'), q.has('answer'), q.has('say')).catch(tell);
   }, [joined, pathname, search]);
 
   // An app too old for full-screen calls was sent here to get the new one.
@@ -65,7 +65,7 @@ export default function ChatHost({ userId }) {
       if (data?.type !== 'zord-go' || !/^\/chat([/?]|$)/.test(data.path)) return;
       ports[0]?.postMessage(true);
       const q = new URL(data.path, window.location.origin).searchParams;
-      if (q.get('call')) openCall(q.get('call'), q.has('answer')).catch(tell); else navigate(data.path);
+      if (q.get('call')) openCall(q.get('call'), q.has('answer'), q.has('say')).catch(tell); else navigate(data.path);
     };
     navigator.serviceWorker.addEventListener('message', go);
     return () => navigator.serviceWorker.removeEventListener('message', go);

@@ -521,14 +521,15 @@ function quietNotice(id) {
 }
 /* Its notification was pressed: show the call whole, and answer it if that was the button. */
 let pressed = null;
-export async function openCall(id, answer) {
+/** `say`: the app's own call screen asked to decline with a message. */
+export async function openCall(id, answer, say = false) {
   pressed = id;
   try {
     if (!s) { const k = await api.callRinging(); if (k) incoming(k, false); }
     if (!s) throw new Error('call_over');
     if (id && s.id !== id) return;
     if (state.phase !== 'ringing') { set({ small: false }); return; } // the call that is already running
-    set({ small: false });
+    set({ small: false, saying: say });
     if (answer) await answerCall();
   } finally { pressed = null; }
 }
