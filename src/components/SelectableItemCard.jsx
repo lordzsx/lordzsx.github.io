@@ -11,6 +11,7 @@ import { getDisplayStatus } from '../lib/smartStatus';
 import { resolveWorkStatus } from '../lib/workStatus';
 import { useContinueIndex } from '../lib/continueIndex';
 import { believableTotal } from '../lib/cardFacts';
+import { usePrimaryCover } from '../lib/covers';
 import { useLang } from '../lib/i18n';
 import { detailPathFor, workIdFor } from '../lib/workId';
 import { comixInfoFor } from '../lib/libraryUpdater';
@@ -40,6 +41,7 @@ export default function SelectableItemCard({
   const typeLabel = typeLabelAr(item, lang);
 
   // In your own library the card says how far you are, not only how long it is.
+  const newest = usePrimaryCover(section, item.malId);
   const place = useContinueIndex().get(`${section}:${item.malId}`);
   const unit = section === 'manga' ? 'chapter' : 'episode';
   const total = Number(section === 'manga' ? item.chapters : item.episodes) || 0;
@@ -98,6 +100,7 @@ export default function SelectableItemCard({
       style={index < 12 ? { animationDelay: `${Math.min(index * 0.03, 0.3)}s` } : undefined}
     >
       <Volume
+        newest={newest}
         image={item.imageUrl || comixInfoFor(item.id)?.cover || ''}
         title={item.title}
         tone={statusColor}

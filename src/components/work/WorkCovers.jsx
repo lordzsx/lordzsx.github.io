@@ -7,12 +7,11 @@ import { useLang } from '@/lib/i18n';
 import { useBackClose } from '@/hooks/useBackClose';
 
 /**
- * Floating cover gallery for a work. The first item is the newest official
- * cover and is therefore the one used as the work's primary poster.
+ * Floating gallery of every cover a work has had, newest first. The first one is
+ * the primary cover shown on the work's cards (see supabase/functions/covers).
  */
-export default function WorkCovers({ images = [], title = '', open, onClose, onPick }) {
+export default function WorkCovers({ covers = [], title = '', open, onClose, onPick }) {
   const { t, dir } = useLang();
-  const covers = [...new Set(images.filter(Boolean))];
   useBodyScrollLock(open);
   useBackClose(open, onClose);
 
@@ -63,15 +62,16 @@ export default function WorkCovers({ images = [], title = '', open, onClose, onP
             <p className="px-4 pt-3 text-[10.5px] leading-relaxed text-white/40">{t('workCovers.hint')}</p>
 
             <div className="grid grid-cols-3 gap-2.5 p-4">
-              {covers.map((src, i) => (
+              {covers.map((cover, i) => (
                 <button
-                  key={`${src}-${i}`}
+                  key={cover.full}
                   type="button"
                   onClick={() => onPick?.(i)}
                   aria-label={t('workCovers.coverN', { n: i + 1 })}
                   className="vol-card vol-press"
                 >
-                  <Volume image={src} title={String(i + 1)} tab={i === 0 ? t('workCovers.primary') : i + 1} tabAccent={i === 0} />
+                  <Volume {.../** @type {any} */ ({})} image={cover.thumb} title={String(i + 1)} tab={i === 0 ? t('workCovers.primary') : i + 1} tabAccent={i === 0}
+                    main={cover.volume !== null && cover.volume !== undefined ? t('workCovers.volume', { n: cover.volume }) : null} />
                 </button>
               ))}
             </div>

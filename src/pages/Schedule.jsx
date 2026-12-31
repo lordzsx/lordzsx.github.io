@@ -114,7 +114,7 @@ function ScheduleCard({ anime, state, time, onOpen }) {
       data-state={state.kind}
     >
       <span className="sched-card-art">
-        <Cover src={getBestImage(anime.images)} title={getDisplayTitle(anime)} loading="lazy" />
+        <Cover src={getBestImage(anime.images)} workId={anime.mal_id} title={getDisplayTitle(anime)} loading="lazy" />
         {pick.selecting ? null : <LibraryMark section="anime" workId={anime.mal_id} item={anime} className="absolute start-1.5 top-1.5" />}
         <span className="sched-card-time">{time || t('schedule.noTime')}</span>
         {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
@@ -338,7 +338,7 @@ export default function Schedule() {
             className="sched-next"
           >
             <span className="sched-next-thumb">
-              <Cover src={getBestImage(nextUp.anime.images)} title={getDisplayTitle(nextUp.anime)} loading="lazy" />
+              <Cover src={getBestImage(nextUp.anime.images)} workId={nextUp.anime.mal_id} title={getDisplayTitle(nextUp.anime)} loading="lazy" />
             </span>
             <span className="min-w-0 flex-1 text-start">
               <span className="sched-next-kicker">{isEn ? 'Next up' : 'التالي'} <LibraryMark section="anime" workId={nextUp.anime.mal_id} className="ms-1.5 align-middle" /></span>

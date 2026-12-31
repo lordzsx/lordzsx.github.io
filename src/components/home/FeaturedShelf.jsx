@@ -164,7 +164,7 @@ export default function FeaturedShelf({ items }) {
                 onPointerDown={() => { if (active) prefetchDetail('anime', book.mal_id, book); }}
                 onClick={() => (active ? open() : setIdx(i))}
               >
-                <Cover ref={active ? artRef : undefined} src={getBestImage(book.images)} title={name} draggable={false} />
+                <Cover ref={active ? artRef : undefined} src={getBestImage(book.images)} workId={book.mal_id} title={name} draggable={false} />
                 <span className="fs-spine" aria-hidden="true"><span dir="auto">{name}</span></span>
                 {active ? (
                   <span className="fs-band">

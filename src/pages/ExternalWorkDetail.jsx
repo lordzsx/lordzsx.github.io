@@ -12,6 +12,8 @@ import {
 import { getWorkBundleByAniListId, airedEpisodes, episodeTitles, getAniListCharacters } from '../lib/anilistWork';
 import { findMangaDexForMal, getMangaDexChaptersFull, getChapterPages, getMangaDexManga } from '../lib/mangadex';
 import { useLang } from '../lib/i18n';
+import CoversButton from '@/components/work/CoversButton';
+import { useWorkCovers } from '@/hooks/useWorkCovers';
 import { getLibraryEntry } from '../lib/libraryMarks';
 import { aniListWorkId, mangaDexWorkId } from '../lib/workId';
 import { getDisplayTitle } from '../lib/titleSystem';
@@ -505,6 +507,9 @@ export default function ExternalWorkDetail({ source = 'al' }) {
     } catch { /* user cancelled */ }
   }, [bundle]);
 
+  const { image: cover, covers, onDead } = useWorkCovers(isManga ? 'manga' : 'anime', isMangaDex ? mangaDexWorkId(id) : aniListWorkId(id),
+    bundle?.coverImage?.extraLarge || bundle?.coverImage?.large || bundle?.coverImage?.medium);
+
   if (loading) {
     return <WorkPageSkeleton />;
   }
@@ -522,7 +527,6 @@ export default function ExternalWorkDetail({ source = 'al' }) {
   }
 
   const title = workTitle(bundle);
-  const cover = bundle.coverImage?.extraLarge || bundle.coverImage?.large || bundle.coverImage?.medium;
   const year = bundle.startDate?.year;
   const sourceUrl = isMangaDex ? `https://mangadex.org/title/${id}` : `https://anilist.co/${isManga ? 'manga' : 'anime'}/${id}`;
   const paragraphs = descriptionParagraphs(bundle.description);
@@ -607,18 +611,21 @@ export default function ExternalWorkDetail({ source = 'al' }) {
 
         <div className="relative z-10 max-w-3xl lg:max-w-6xl mx-auto px-4 pt-14 pb-6 work-hero" dir={dir}>
           <div className="work-hero-top flex gap-4 items-start mb-4">
+            <div className="work-hero-cover w-[132px] flex-shrink-0">
             <motion.button
               data-work-cover
               onClick={() => cover && setImageViewerOpen(true)}
-              className="work-hero-cover relative w-[132px] flex-shrink-0 rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
+              className="relative w-full rounded-2xl overflow-hidden border border-white/15 active:scale-95 transition-transform shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)] no-callout"
               style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
             >
               {cover && !posterBroken
-                ? <img decoding="async" src={cover} alt={title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
+                ? <img decoding="async" src={cover} alt={title} className="w-full h-full object-cover" onError={() => { if (!onDead()) setPosterBroken(true); }} />
                 : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{title?.charAt(0)}</span></div>
               }
               <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
             </motion.button>
+            <CoversButton covers={covers} title={title} />
+            </div>
 
             <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.35, delay: 0.05 }}
               className="work-hero-info flex-1 min-w-0 pt-1">
@@ -869,7 +876,7 @@ export default function ExternalWorkDetail({ source = 'al' }) {
         )}
       </div>
 
-      <ImageViewer images={cover ? [cover] : []} title={title} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
+      <ImageViewer images={covers.map((c) => c.full)} title={title} open={imageViewerOpen} onClose={() => setImageViewerOpen(false)} />
     </div>
   );
 }

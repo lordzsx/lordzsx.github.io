@@ -21,7 +21,7 @@ import { motion } from 'framer-motion';
 import {
   ArrowRight, Star, Heart, Bell,
   Info, Film, Users,
-  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2, Images,
+  BookOpen, ChevronDown, ChevronUp, AlertCircle, Share2,
   PlayCircle, CalendarDays, Clapperboard,
   Clock3, Hash, ShieldHalf, Trophy, MessageCircle, Tag
 } from 'lucide-react';
@@ -81,7 +81,8 @@ import EpisodeList from '../components/work/EpisodeList';
 import TalkCard from '../components/talk/TalkCard';
 import ChapterPanel from '../components/work/ChapterPanel';
 import WorkTitles from '../components/work/WorkTitles';
-import WorkCovers from '../components/work/WorkCovers';
+import CoversButton from '../components/work/CoversButton';
+import { useWorkCovers } from '../hooks/useWorkCovers';
 import AutoRetry from '../components/AutoRetry';
 import LoadFailed from '../components/media/LoadFailed';
 import ReportProblem from '../components/work/ReportProblem';
@@ -255,7 +256,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   const [activeTab, setActiveTab]           = useState(deepEpisode ? 'episodes' : deepChapter !== null ? 'chapters' : (location.state?.autoTab || 'overview'));
   const [imageViewerOpen, setImageViewerOpen] = useState(false);
   const [imageViewerStart, setImageViewerStart] = useState(0);
-  const [coversOpen, setCoversOpen] = useState(false);
   const [bundle, setBundle]                 = useState(null);   // AniList: latest cover, counts, trailer, titles
   const [trailerOpen, setTrailerOpen]        = useState(false);
   const isMovie = isAnime && (item?.type === 'Movie' || bundle?.format === 'MOVIE');
@@ -267,7 +267,6 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   useEffect(() => {
     if (!cinema && !immersive && isMovie) navigate(`/movies/${id}`, { replace: true });
   }, [cinema, immersive, isMovie, id, navigate]);
-  const [pictures, setPictures]             = useState([]);     // all official pictures (newest first)
   const [latestCh, setLatestCh]             = useState(0);      // true latest chapter number
   const [comixInfo, setComixInfo]           = useState(null);   // newest Comix chapter: number, page, status, date
   const [seasonNumber, setSeasonNumber]     = useState(null);   // anime season number (for finale labels)
@@ -319,7 +318,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
   // A poster URL that 404s must show a placeholder, not a black rectangle.
   const [posterBroken, setPosterBroken] = useState(false);
 
-  const posterSrc = bundle?.coverImage?.extraLarge || getBestImage(item?.images);
+  const { image: posterSrc, covers, onDead } = useWorkCovers(type, id, bundle?.coverImage?.extraLarge || getBestImage(item?.images));
   useEffect(() => { setPosterBroken(false); }, [posterSrc, id]);
 
   // ── Main data fetch ─────────────────────────────────────────────────────────
@@ -436,16 +435,11 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
 
   }, [id, type, isAnime, retryKey]);
 
-  // ── AniList bundle, official pictures, true chapter count, read marks ──────
+  // ── AniList bundle, true chapter count, read marks ──────
   useEffect(() => {
     let on = true;
-    setBundle(null); setPictures([]); setLatestCh(0); setMdxStatus(null); setMarksState(getMarks(type, id)); setCurEp(1);
+    setBundle(null); setLatestCh(0); setMdxStatus(null); setMarksState(getMarks(type, id)); setCurEp(1);
     getWorkBundle(type, id).then(b => { if (on) setBundle(b); }).catch(() => {});
-    jikanGet(`/${type}/${id}/pictures`).then(j => {
-      if (!on) return;
-      const urls = (Array.isArray(j?.data) ? j.data : []).map(p => p?.jpg?.large_image_url || p?.webp?.large_image_url || p?.jpg?.image_url).filter(Boolean);
-      setPictures(urls.reverse()); // MyAnimeList lists the oldest first
-    }).catch(() => {});
     const refreshBundle = () => {
       if (document.visibilityState !== 'visible') return;
       getWorkBundle(type, id, { fresh: true }).then(b => { if (on && b) setBundle(b); }).catch(() => {});
@@ -1375,8 +1369,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
     />
   );
 
-  const image = bundle?.coverImage?.extraLarge || getBestImage(item.images);
-  const gallery = [...new Set([image, ...pictures].filter(Boolean))];
+  const image = posterSrc;
   const studios = item.studios?.map(s => s.name) || item.authors?.map(a => a.name) || [];
   // Arabic first (cached or freshly translated), fallback to English
   const originalSynopsis = item.synopsis || String(bundle?.description || '').replace(/<[^>]+>/g, ' ') || '';
@@ -1507,22 +1500,12 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
                 style={{ aspectRatio: '2/3', WebkitTouchCallout: 'none' }}
               >
                 {image && !posterBroken
-                  ? <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" onError={() => setPosterBroken(true)} />
+                  ? <img decoding="async" src={image} alt={item.title} className="w-full h-full object-cover" onError={() => { if (!onDead()) setPosterBroken(true); }} />
                   : <div className="w-full h-full bg-muted/30 flex items-center justify-center"><span className="text-4xl text-muted-foreground/30">{item.title?.charAt(0)}</span></div>
                 }
                 <div className="absolute inset-0 ring-1 ring-inset ring-white/10 rounded-2xl pointer-events-none" />
               </motion.button>
-              {gallery.length > 0 && (
-                <button
-                  type="button"
-                  onClick={() => setCoversOpen(true)}
-                  aria-label={t('workCovers.title')}
-                  className="mt-2 w-full h-8 rounded-lg flex items-center justify-center gap-1.5 border border-white/10 bg-white/[0.04] text-[10px] font-bold text-white/60 hover:text-white active:scale-95 transition-transform"
-                >
-                  <Images size={12} className="text-primary" />
-                  <span className="truncate">{t('workCovers.button', { n: gallery.length })}</span>
-                </button>
-              )}
+              <CoversButton covers={covers} title={getDisplayTitle(titleItem)} />
             </div>
 
             {/* Right side: title + meta + actions */}
@@ -1978,14 +1961,7 @@ export default function AnimeDetail({ immersive = null, cinema = false }) {
       </div>
 
       {/* ── Modals ── */}
-      <ImageViewer images={gallery} title={getDisplayTitle(titleItem)} open={imageViewerOpen} startIndex={imageViewerStart} onClose={() => setImageViewerOpen(false)} />
-      <WorkCovers
-        images={gallery}
-        title={getDisplayTitle(titleItem)}
-        open={coversOpen}
-        onClose={() => setCoversOpen(false)}
-        onPick={(i) => { setCoversOpen(false); setImageViewerStart(i); setImageViewerOpen(true); }}
-      />
+      <ImageViewer images={covers.map((c) => c.full)} title={getDisplayTitle(titleItem)} open={imageViewerOpen} startIndex={imageViewerStart} onClose={() => setImageViewerOpen(false)} />
       {franchiseAsk && <FranchiseAddDialog type={type} malId={id} addedStatus={franchiseAsk} onClose={() => setFranchiseAsk(null)} />}
 
       {!inlinePlayer && sourceOpen && (sourceOpen.sources?.length || sourceOpen.source) ? (

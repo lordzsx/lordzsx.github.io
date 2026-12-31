@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.10.0',
+    date: '2026-12-31',
+    summary: { ar: 'كل أغلفة العمل، والأحدث هو الأساسي', en: 'Every cover of a work, the newest one first' },
+    features: {
+      ar: ['زر «الأغلفة» في صفحة العمل يعرض كل أغلفته السابقة، ومنها غلاف كل مجلد من المانجا مع رقمه', 'أحدث غلاف صدر يصبح غلاف العمل في كل البطاقات والصفحات'],
+      en: ['The Covers button on a work page shows every cover it has had, with one for each manga volume and its number', 'The newest cover becomes the work’s cover on every card and page'],
+    },
+    improvements: { ar: ['الأغلفة الجديدة تُجمع تلقائيا كل 10 دقائق، حتى والتطبيق مغلق'], en: ['New covers are collected every 10 minutes, even while the app is closed'] },
+    fixes: { ar: ['قائمة الأغلفة كانت تعرض غلافا واحدا فقط لأن مصدرها القديم توقف'], en: ['The cover list showed a single cover because its old source had shut down'] },
+  },
+  {
     version: '3.9.0',
     date: '2026-12-31',
     summary: { ar: 'شاشة مكالمات جديدة، والرد من الإشعار', en: 'New call screen, and replies from the notification' },

@@ -17,6 +17,8 @@ import { getWorkBundle, getWorkStaff } from '@/lib/anilistWork';
 import { cachedSynopsisAr, getSynopsisAr } from '@/lib/synopsisAr';
 import { isBlocked, isAdultWork, sourceName } from '@/lib/contentFilter';
 import { getBestImage } from '@/lib/imageUtils';
+import CoversButton from '@/components/work/CoversButton';
+import { useWorkCovers } from '@/hooks/useWorkCovers';
 import { getDisplayTitle } from '@/lib/titleSystem';
 import { addItem, deleteItem, getSection, isFavorite, toggleFavorite, updateItem, useLibraryVersion } from '@/lib/storage';
 import { shareWork } from '@/lib/shareCard';
@@ -87,6 +89,7 @@ export default function MovieDetail() {
 
   const [item, setItem] = useState(null);
   const [bundle, setBundle] = useState(null);
+  const { image, covers, onDead } = useWorkCovers('anime', id, bundle?.coverImage?.extraLarge || getBestImage(item?.images));
   const [staff, setStaff] = useState([]);
   const [relations, setRelations] = useState([]);
   const [officialLinks, setOfficialLinks] = useState([]);
@@ -228,7 +231,6 @@ export default function MovieDetail() {
     );
   }
 
-  const image = bundle?.coverImage?.extraLarge || getBestImage(item.images);
   const backdrop = bundle?.bannerImage || image;
   const studios = (item.studios || []).map((studio) => studio.name).filter(Boolean);
   const year = item.year || yearOf(item.aired?.from);
@@ -346,17 +348,20 @@ export default function MovieDetail() {
           </span>
 
           <div className="work-hero-top mb-4 flex items-start gap-4">
+            <div className="work-hero-cover w-[132px] flex-shrink-0">
             <motion.div data-work-cover
-              className="work-hero-cover w-[132px] flex-shrink-0 overflow-hidden rounded-2xl border border-white/15 bg-muted/20 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)]"
+              className="w-full overflow-hidden rounded-2xl border border-white/15 bg-muted/20 shadow-[0_18px_40px_-12px_rgba(0,0,0,0.75)]"
               style={{ aspectRatio: '2/3' }}>
               {image ? (
-                <img src={image} alt={getDisplayTitle(titleItem)} className="h-full w-full object-cover" />
+                <img src={image} alt={getDisplayTitle(titleItem)} className="h-full w-full object-cover" onError={onDead} />
               ) : (
                 <div className="flex h-full w-full items-center justify-center text-4xl font-black text-muted-foreground/25">
                   {getDisplayTitle(titleItem).charAt(0)}
                 </div>
               )}
             </motion.div>
+            <CoversButton covers={covers} title={getDisplayTitle(titleItem)} />
+            </div>
 
             <div className="work-hero-info min-w-0 flex-1 pt-1 lg:mb-2">
               {soon ? <div className="mb-1.5"><WorkStatusBadge status={status} /></div> : null}

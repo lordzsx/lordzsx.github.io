@@ -7,6 +7,7 @@ import { useLibraryEntry } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
 import SelectMark from './SelectMark';
 import Volume, { Score, WorkBadges, VolumeText, countLabel, releaseLabel } from './Volume';
+import { usePrimaryCover } from '@/lib/covers';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, moviePathFor, workIdFor } from '@/lib/workId';
 import { cardRelease } from '@/lib/cardRelease';
@@ -78,6 +79,7 @@ function WorkCard({
   }), [cardSection, menuItem, selectItem?.bundle]);
 
   const menuWorkId = menuItem?.workId || workIdFor(menuItem) || libraryId;
+  const newest = usePrimaryCover(cardSection, menuWorkId);
   // Cards outside Latest have no explicit release prop. Derive the latest
   // chapter/episode (or total count) so every page ends with the same line.
   const autoLatest = release?.number == null ? cardRelease(menuItem, selectSection || librarySection) : null;
@@ -143,6 +145,7 @@ function WorkCard({
       >
         <Volume
           image={image}
+          newest={newest}
           title={label}
           onError={onImageError}
           tone={markEntry?.color}

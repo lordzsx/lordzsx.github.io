@@ -1,6 +1,7 @@
 import Volume from './Volume';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
 import { useLibraryEntry } from '@/lib/libraryMarks';
+import { usePrimaryCover } from '@/lib/covers';
 import { useLang } from '@/lib/i18n';
 
 /**
@@ -12,8 +13,9 @@ import { useLang } from '@/lib/i18n';
 export default function WorkVolume({ section, workId, item = null, tab = null, tabAccent = false, corner = null, ...rest }) {
   const { t, lang } = useLang();
   const entry = useLibraryEntry(section, workId, item);
-  if (!entry) return <Volume {...rest} tab={tab} tabAccent={tabAccent} corner={corner} />;
+  const newest = usePrimaryCover(section, workId);
+  if (!entry) return <Volume {...rest} newest={newest} tab={tab} tabAccent={tabAccent} corner={corner} />;
   return (
-    <Volume {...rest} tone={entry.color} tab={libraryLabel(entry, lang, t)} tabIcon={LIBRARY_ICONS[entry.icon]} corner={corner ?? tab} />
+    <Volume {...rest} newest={newest} tone={entry.color} tab={libraryLabel(entry, lang, t)} tabIcon={LIBRARY_ICONS[entry.icon]} corner={corner ?? tab} />
   );
 }

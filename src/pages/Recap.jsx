@@ -116,7 +116,7 @@ export default function Recap() {
               {recap.top.map((w, i) => (
                 <li key={`${w.section}:${w.malId}`}>
                   <Link to={detailPathFor(w.section, w.malId)} className="group block">
-                    <span className="year-cover" data-first={i === 0 ? '' : undefined}><Cover src={w.imageUrl} title={w.title} loading="lazy" /><b dir="ltr">{i + 1}</b></span>
+                    <span className="year-cover" data-first={i === 0 ? '' : undefined}><Cover src={w.imageUrl} section={w.section} workId={w.malId} title={w.title} loading="lazy" /><b dir="ltr">{i + 1}</b></span>
                     <bdi className="mt-2 line-clamp-2 text-right text-[13.5px] font-black leading-[1.5] text-foreground">{w.title}</bdi>
                     {w.units > 0 && <span className="block text-[12.5px] text-muted-foreground">{countOf(w.units, w.section === 'manga' ? 'chapter' : w.movie ? 'movie' : 'episode', lang)}</span>}
                   </Link>

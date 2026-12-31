@@ -41,12 +41,15 @@ export function Score({ value, size = 10 }) {
  * soon      not released yet; the band is purple whatever the list
  * live      airing right now; the band takes the accent colour
  * progress  0–100; the band fills up
+ * newest    the work's newest cover; `image` stands in while it is unknown or dead
  */
 export default function Volume({
-  image, title = '', tab, tabIcon: TabIcon, tabAccent = false, corner, score, main,
+  image: given, newest = null, title = '', tab, tabIcon: TabIcon, tabAccent = false, corner, score, main,
   tone, soon = false, live = false, progress = null, portrait = false, onError, className = '', children,
 }) {
   const [broken, setBroken] = useState(false);
+  const [dead, setDead] = useState('');
+  const image = newest && newest !== dead ? newest : given;
   const [loaded, setLoaded] = useState(false);
   // A cover whose URL is dead shows the initial, never an empty dark box.
   useEffect(() => { setBroken(false); }, [image]);
@@ -72,7 +75,7 @@ export default function Volume({
             decoding="async"
             draggable={false}
             onLoad={() => setLoaded(true)}
-            onError={(e) => { setBroken(true); onError?.(e); }}
+            onError={(e) => { if (image !== given) { setDead(image); return; } setBroken(true); onError?.(e); }}
             className={`transition-opacity duration-300 ${loaded ? 'opacity-100' : 'opacity-0'}`}
           />
           {!loaded && <span className="shimmer !absolute inset-0" aria-hidden="true" />}

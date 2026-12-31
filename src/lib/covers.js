@@ -100,7 +100,7 @@ export function usePrimaryCover(section, workId) {
   return coverSrc(url, SUPABASE_URL, saver() ? '256' : '512');
 }
 
-/** Every cover of one work, newest first: [{ url, src, full, source, volume, at }]. */
+/** Every cover of one work, newest first: [{ url, src, thumb, full, source, volume, at }]. */
 export async function workCovers(section, workId) {
   const key = coverKey(section, workId);
   if (!key || !SUPABASE_URL) return [];
@@ -108,5 +108,5 @@ export async function workCovers(section, workId) {
   if (!res.ok) throw new Error(`covers ${res.status}`);
   const { primary, covers } = await res.json();
   if (primary) remember(key, primary);
-  return (covers || []).map((c) => ({ ...c, src: coverSrc(c.url, SUPABASE_URL), full: coverSrc(c.url, SUPABASE_URL, 'full') }));
+  return (covers || []).map((c) => ({ ...c, src: coverSrc(c.url, SUPABASE_URL), thumb: coverSrc(c.url, SUPABASE_URL, '256'), full: coverSrc(c.url, SUPABASE_URL, 'full') }));
 }

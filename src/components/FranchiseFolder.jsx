@@ -1,6 +1,7 @@
 import { partOrder } from '@/lib/partOrder';
 import { sheetTransition } from '@/lib/motion';
 import { memo, useState, useMemo } from 'react';
+import { usePrimaryCover } from '../lib/covers';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Layers, X } from 'lucide-react';
@@ -113,6 +114,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
   const coverRank = (p) => (hasRelease ? releaseMs(p) : ts(p));
   const cover = coverPool.reduce((a, b) => (coverRank(b) > coverRank(a) ? b : a), coverPool[0]);
   const coverImg = cover.imageUrl;
+  const newest = usePrimaryCover(cover.section || section, cover.malId);
   const partsCount = group.length;
 
   const seriesStatus = computeSeriesStatus(group, section);
@@ -154,6 +156,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
         {/* A box set: the newest part in front, the older ones behind it. */}
         <span className="vol-set block" data-count={Math.min(partsCount, 3)} style={{ '--tone': accentColor }}>
           <Volume
+            newest={newest}
             image={coverImg}
             title={cover.title}
             tone={accentColor}
@@ -198,7 +201,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
               {/* Header */}
               <div className="sticky top-0 z-10 flex items-center gap-3 px-4 py-3 border-b border-border/25" style={{ background: 'rgba(10,10,10,0.99)' }}>
                 <div className="vol-mini w-10">
-                  {coverImg && <img loading="lazy" decoding="async" src={coverImg} alt="" className="w-full h-full object-cover" />}
+                  {(newest || coverImg) && <img loading="lazy" decoding="async" src={newest || coverImg} alt="" className="w-full h-full object-cover" />}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-black text-white line-clamp-1">{seriesName}</p>
