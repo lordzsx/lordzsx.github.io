@@ -1,11 +1,11 @@
 import { useMemo } from 'react';
-import { Check } from 'lucide-react';
 import { useLongPress } from '@/hooks/useLongPress';
 import { useSelectable } from '@/lib/multiSelect';
 import { isMouseEvent } from '@/lib/pointerKind';
 import { isBlocked, withSection } from '@/lib/contentFilter';
 import { useLibraryEntry } from '@/lib/libraryMarks';
 import { LIBRARY_ICONS, libraryLabel } from './LibraryMark';
+import SelectMark from './SelectMark';
 import Volume, { Score, WorkBadges, VolumeText, countLabel, releaseLabel } from './Volume';
 import { useLang } from '@/lib/i18n';
 import { detailPathFor, moviePathFor, workIdFor } from '@/lib/workId';
@@ -90,9 +90,8 @@ function WorkCard({
   };
 
   const handleClick = (e) => {
-    if (e?.shiftKey && selectItem) pick.rangeTo(); // Shift+click starts or extends a selection
-    else if (pick.selecting) pick.toggle();
-    else if ((e?.metaKey || e?.ctrlKey) && detailPath) {
+    if (pick.press(e)) return;
+    if ((e?.metaKey || e?.ctrlKey) && detailPath) {
       e.preventDefault();
       openInNewTab();
     } else onClick?.();
@@ -156,28 +155,7 @@ function WorkCard({
           live={live}
           progress={progress}
         >
-          {selecting ? (
-            <span className="vol-check" data-on={isSel ? '' : undefined}>
-              {isSel && <Check size={14} strokeWidth={3.5} />}
-            </span>
-          ) : null}
-
-          {selectItem && !selecting && (
-            <span
-              role="checkbox"
-              tabIndex={-1}
-              aria-checked={isSel}
-              aria-label={t('multiSelectBar.select') || 'Select'}
-              title={t('multiSelectBar.select') || 'Select'}
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.preventDefault();
-                event.stopPropagation();
-                if (event.shiftKey) pick.rangeTo(); else pick.toggle();
-              }}
-              className="vol-check zord-mouse-only !top-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 hover:!border-neon"
-            />
-          )}
+          <SelectMark pick={pick} />
         </Volume>
 
         {row ? (

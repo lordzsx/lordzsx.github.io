@@ -1,5 +1,6 @@
-import { Check, Heart } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import Volume, { VolumeText, countLabel, releaseLabel } from './media/Volume';
+import SelectMark from './media/SelectMark';
 import { LIBRARY_STATUS_KEYS } from './media/LibraryMark';
 import { LIBRARY_MARK_META } from '../lib/libraryMarks';
 import { useLongPress } from '../hooks/useLongPress';
@@ -60,10 +61,9 @@ export default function SelectableItemCard({
   const detailPath = menuWorkId ? detailPathFor(section, menuWorkId) : null;
   const openInNewTab = () => { if (detailPath) window.open(detailPath, '_blank', 'noopener,noreferrer'); };
   const handleClick = (e) => {
-    if (!detailPath && item.comixUrl && !selecting) { window.open(item.comixUrl, '_blank', 'noopener,noreferrer'); return; }
-    if (e?.shiftKey) pick.rangeTo();
-    else if (selecting) pick.toggle();
-    else if ((e?.metaKey || e?.ctrlKey) && detailPath) { e.preventDefault(); openInNewTab(); }
+    if (pick.press(e)) return;
+    if (!detailPath && item.comixUrl) { window.open(item.comixUrl, '_blank', 'noopener,noreferrer'); return; }
+    if ((e?.metaKey || e?.ctrlKey) && detailPath) { e.preventDefault(); openInNewTab(); }
     else onClick?.();
   };
 
@@ -107,22 +107,7 @@ export default function SelectableItemCard({
         main={main}
         progress={outOf ? Math.min(100, (at / outOf) * 100) : null}
       >
-        {selecting ? (
-          <span className="vol-check" data-on={selected ? '' : undefined}>
-            {selected && <Check size={14} strokeWidth={3.5} />}
-          </span>
-        ) : (
-          <span
-            role="checkbox"
-            tabIndex={-1}
-            aria-checked={false}
-            aria-label={t('multiSelectBar.select')}
-            title={t('multiSelectBar.select')}
-            onPointerDown={(e) => e.stopPropagation()}
-            onClick={(e) => { e.preventDefault(); e.stopPropagation(); if (e.shiftKey) pick.rangeTo(); else pick.toggle(); }}
-            className="vol-check zord-mouse-only !top-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100 hover:!border-neon"
-          />
-        )}
+        <SelectMark pick={pick} />
         {onFavorite && !selecting ? (
           <button
             type="button"

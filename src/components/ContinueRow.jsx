@@ -9,6 +9,28 @@ import { detailPathFor } from '@/lib/workId';
 import { believableTotal } from '@/lib/cardFacts';
 import { VolumeText } from '@/components/media/Volume';
 import WorkVolume from '@/components/media/WorkVolume';
+import SelectMark from '@/components/media/SelectMark';
+import { savedWork, useSelectable } from '@/lib/multiSelect';
+
+function ContinueCard({ item, main, progress, onOpen, onRemove }) {
+  const { t } = useLang();
+  const pick = useSelectable([{ item: savedWork(item), section: item.type }]);
+  return (
+    <div {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} className="vol-card group relative w-[150px] flex-shrink-0">
+      <button onClick={(e) => { if (!pick.press(e)) onOpen(); }} className="vol-press block w-full text-start">
+        <WorkVolume section={item.type} workId={item.malId} image={item.imageUrl} title={item.title} main={main} progress={progress}>
+          <SelectMark pick={pick} />
+        </WorkVolume>
+        <VolumeText title={item.title} />
+      </button>
+      {pick.selecting ? null : (
+        <button onClick={onRemove} aria-label={t('continue.remove')} className="vol-btn">
+          <span><X size={13} /></span>
+        </button>
+      )}
+    </div>
+  );
+}
 
 function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
   const { t } = useLang();
@@ -34,18 +56,9 @@ function Shelf({ title, icon, items, navigate, onRemove, totalFor, trailing }) {
             ? t(isEpisode ? 'continue.episodeProgress' : 'continue.chapterProgress', { n: it.number, total })
             : t(isEpisode ? 'home.nextEpisode' : 'continue.chapterNumber', { n: it.number });
           return (
-            <div key={`${it.type}:${it.malId}`} className="vol-card relative w-[150px] flex-shrink-0">
-              <button
-                onClick={() => navigate(detailPathFor(it.type, it.malId))}
-                className="vol-press block w-full text-start"
-              >
-                <WorkVolume section={it.type} workId={it.malId} image={it.imageUrl} title={it.title} main={progress} progress={pct} />
-                <VolumeText title={it.title} />
-              </button>
-              <button onClick={() => onRemove(it.key || `${it.type}:${it.malId}`)} aria-label={t('continue.remove')} className="vol-btn">
-                <span><X size={13} /></span>
-              </button>
-            </div>
+            <ContinueCard key={`${it.type}:${it.malId}`} item={it} main={progress} progress={pct}
+              onOpen={() => navigate(detailPathFor(it.type, it.malId))}
+              onRemove={() => onRemove(it.key || `${it.type}:${it.malId}`)} />
           );
         })}
       </div>

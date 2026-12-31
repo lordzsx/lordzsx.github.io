@@ -9,6 +9,8 @@ import { getContinue, removeContinue, hydrateContinueFromCloud, CONTINUE_EVENT }
 import { formatRelativeTime } from '@/lib/relativeTime';
 import { VolumeText } from '@/components/media/Volume';
 import WorkVolume from '@/components/media/WorkVolume';
+import SelectMark from '@/components/media/SelectMark';
+import { savedWork, useSelectable } from '@/lib/multiSelect';
 
 const HISTORY_LIMIT = 30;
 
@@ -32,15 +34,20 @@ function HistoryCard({ item, lang, onOpen, onRemove, t }) {
   const unitLabel = isManga
     ? t('history.chapter', { n: item.number || 1 })
     : t('history.episode', { n: item.number || 1 });
+  const pick = useSelectable([{ item: savedWork(item), section: item.type }]);
   return (
-    <article className="vol-card relative min-w-0">
-      <button type="button" onClick={onOpen} className="vol-press block w-full text-start">
-        <WorkVolume section={item.type} workId={item.malId} image={item.imageUrl} title={item.title} main={unitLabel} progress={pct} />
+    <article {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} className="vol-card group relative min-w-0">
+      <button type="button" onClick={(e) => { if (!pick.press(e)) onOpen(); }} className="vol-press block w-full text-start">
+        <WorkVolume section={item.type} workId={item.malId} image={item.imageUrl} title={item.title} main={unitLabel} progress={pct}>
+          <SelectMark pick={pick} />
+        </WorkVolume>
         <VolumeText title={item.title} meta={formatRelativeTime(item.at, lang) || t('history.recent')} />
       </button>
-      <button type="button" onClick={onRemove} aria-label={t('continue.remove')} className="vol-btn">
-        <span><X size={13} /></span>
-      </button>
+      {pick.selecting ? null : (
+        <button type="button" onClick={onRemove} aria-label={t('continue.remove')} className="vol-btn">
+          <span><X size={13} /></span>
+        </button>
+      )}
     </article>
   );
 }

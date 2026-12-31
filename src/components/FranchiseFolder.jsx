@@ -3,8 +3,9 @@ import { sheetTransition } from '@/lib/motion';
 import { memo, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Check, Layers, Minus, X } from 'lucide-react';
+import { Layers, X } from 'lucide-react';
 import SelectableItemCard from './SelectableItemCard';
+import SelectMark from './media/SelectMark';
 import Volume, { VolumeText } from './media/Volume';
 import { useLang } from '../lib/i18n';
 import { useSelectable } from '../lib/multiSelect';
@@ -94,9 +95,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
   const pick = useSelectable(group.map((item) => ({ item, section: item.section || section })));
   const lp = useLongPress(() => { if (pick.selecting) pick.rangeTo(); else pick.toggle(); });
   const handleFolderClick = (e) => {
-    if (e.shiftKey) pick.rangeTo();
-    else if (pick.selecting) pick.toggle();
-    else setOpen(true);
+    if (!pick.press(e)) setOpen(true);
   };
 
   // Cover = the newest released part of the series' MAIN line: a TV-based
@@ -161,11 +160,7 @@ function FranchiseFolderImpl({ group, section, onClick, onFavorite, favorites })
             tab={pick.selecting ? null : (lang !== 'en' && LIBRARY_MARK_META[seriesStatus]?.short) || (lang === 'en' && PLAN.includes(seriesStatus) ? t('library.status.planned') : seriesStatusLabel(seriesStatus, t))}
             main={<span className="inline-flex items-center gap-1"><Layers size={11} /> <bdi>{t('franchiseFolder.partsCountPlain', { n: partsCount })}</bdi></span>}
           >
-            {pick.selecting ? (
-              <span className="vol-check" data-on={pick.state !== 'none' ? '' : undefined}>
-                {pick.state === 'all' ? <Check size={14} strokeWidth={3.5} /> : pick.state === 'some' ? <Minus size={14} strokeWidth={3.5} /> : null}
-              </span>
-            ) : null}
+            <SelectMark pick={pick} />
           </Volume>
         </span>
         <VolumeText title={seriesName} />

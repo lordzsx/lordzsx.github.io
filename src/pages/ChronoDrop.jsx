@@ -1,6 +1,8 @@
 import PageHead from '@/components/PageHead';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import WorkVolume from '@/components/media/WorkVolume';
+import SelectMark from '@/components/media/SelectMark';
+import { useSelectable } from '@/lib/multiSelect';
 import { WorkBadges } from '@/components/media/Volume';
 import { resolveWorkStatus } from '@/lib/workStatus';
 import { useNavigate } from 'react-router-dom';
@@ -182,7 +184,8 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   const isNew = isNewInKSA(item.aired?.from || item.published?.from);
   const d = startDate(item);
   const dateLabel = formatReleaseDate(d, lang) || t('chrono.dateUnknown');
-  const lp = useLongPress(() => openQuickActions(item, section));
+  const pick = useSelectable([{ item, section }]);
+  const lp = useLongPress(() => { if (pick.selecting) pick.rangeTo(); else openQuickActions(item, section); });
   const kind = typeLabelAr(item, lang);
   const status = resolveWorkStatus({ type: section, item });
   const soon = status?.code === 'UPCOMING';
@@ -201,8 +204,10 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
   const synopsis = arSyn || enSyn;
   return (
     <div
-      ref={cardRef}
-      onClick={lp.wrapClick(onClick)}
+      {...pick.cardProps}
+      ref={(node) => { cardRef.current = node; pick.cardProps.ref?.(node); }}
+      data-selected={pick.state === 'all' ? '' : undefined}
+      onClick={lp.wrapClick((e) => { if (!pick.press(e)) onClick(e); })}
       onPointerDown={(e) => { if (item.mal_id) prefetchDetail(section, item.mal_id, item); lp.onPointerDown(e); }}
       onPointerUp={lp.onPointerUp}
       onPointerLeave={lp.onPointerLeave}
@@ -211,11 +216,13 @@ function ChronoCard({ item, i, section, lang, t, onClick }) {
       role="link"
       tabIndex={0}
       onKeyDown={(e) => { if (e.key === 'Enter') onClick(e); }}
-      className={`slip !flex cursor-pointer gap-3.5 p-3 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
+      className={`slip group !flex cursor-pointer gap-3.5 p-3 ${i < 12 ? 'zord-card-in' : 'zord-card-fade'}`}
       style={i < 12 ? { animationDelay: `${Math.min(i * 0.03, 0.3)}s` } : undefined}
     >
       <WorkVolume section={section} workId={item.mal_id} item={item} className="w-[112px] flex-shrink-0 self-start" image={img} title={getDisplayTitle(item)}
-        tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} soon={soon} />
+        tab={isNew ? t('chrono.new') : null} tabAccent score={item.score} main={count} soon={soon}>
+        <SelectMark pick={pick} />
+      </WorkVolume>
       <div className="relative flex-1 min-w-0 flex flex-col">
         <p className={`text-[11.5px] font-extrabold ${soon ? 'soon-text' : 'text-neon'}`}>{dateLabel}</p>
         <h3 className="zord-title text-[15px] font-black text-foreground leading-snug line-clamp-2 mt-1" dir="auto">{getDisplayTitle(item)}</h3>

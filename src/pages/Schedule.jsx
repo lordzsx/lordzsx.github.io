@@ -1,5 +1,7 @@
 import Cover from '@/components/media/Cover';
 import LibraryMark from '@/components/media/LibraryMark';
+import SelectMark from '@/components/media/SelectMark';
+import { useSelectable } from '@/lib/multiSelect';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -90,6 +92,38 @@ function fullDate(date, isEn) {
       weekday: 'long', day: 'numeric', month: 'long', year: 'numeric',
     }).format(date);
   } catch { return date.toDateString(); }
+}
+
+function ScheduleCard({ anime, state, time, onOpen }) {
+  const { t, lang } = useLang();
+  const pick = useSelectable([{ item: anime, section: 'anime' }]);
+  return (
+    <motion.button
+      {...pick.cardProps}
+      data-selected={pick.state === 'all' ? '' : undefined}
+      type="button"
+      layout
+      variants={{
+        hide: { opacity: 0.85, y: 46, scale: 0.97 },
+        show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 1000, damping: 34, mass: 0.4 } },
+      }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.97 }}
+      onClick={(e) => { if (!pick.press(e)) onOpen(); }}
+      className="sched-card group"
+      data-state={state.kind}
+    >
+      <span className="sched-card-art">
+        <Cover src={getBestImage(anime.images)} title={getDisplayTitle(anime)} loading="lazy" />
+        {pick.selecting ? null : <LibraryMark section="anime" workId={anime.mal_id} item={anime} className="absolute start-1.5 top-1.5" />}
+        <span className="sched-card-time">{time || t('schedule.noTime')}</span>
+        {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
+        <SelectMark pick={pick} />
+      </span>
+      <span className="sched-card-title">{getDisplayTitle(anime)}</span>
+      <span className="sched-card-meta">{typeLabelAr(anime, lang === 'en' ? 'en' : 'ar')}</span>
+    </motion.button>
+  );
 }
 
 export default function Schedule() {
@@ -339,29 +373,8 @@ export default function Schedule() {
         <motion.div key={activeDay} className="sched-grid" initial={dayMoved.current ? 'hide' : false} animate="show"
           variants={{ show: { transition: { staggerChildren: 0.02, delayChildren: 0.18 } } }}>
           {cards.map(({ anime, state, time }) => (
-            <motion.button
-              key={anime.mal_id}
-              type="button"
-              layout
-              variants={{
-                hide: { opacity: 0.85, y: 46, scale: 0.97 },
-                show: { opacity: 1, y: 0, scale: 1, transition: { type: 'spring', stiffness: 1000, damping: 34, mass: 0.4 } },
-              }}
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.97 }}
-              onClick={() => navigate(detailPathFor('anime', anime.mal_id))}
-              className="sched-card"
-              data-state={state.kind}
-            >
-              <span className="sched-card-art">
-                <Cover src={getBestImage(anime.images)} title={getDisplayTitle(anime)} loading="lazy" />
-                <LibraryMark section="anime" workId={anime.mal_id} item={anime} className="absolute start-1.5 top-1.5" />
-                <span className="sched-card-time">{time || t('schedule.noTime')}</span>
-                {state.kind === 'live' && <span className="sched-card-live">{t('schedule.now')}</span>}
-              </span>
-              <span className="sched-card-title">{getDisplayTitle(anime)}</span>
-              <span className="sched-card-meta">{typeLabelAr(anime, isEn ? 'en' : 'ar')}</span>
-            </motion.button>
+            <ScheduleCard key={anime.mal_id} anime={anime} state={state} time={time}
+              onOpen={() => navigate(detailPathFor('anime', anime.mal_id))} />
           ))}
         </motion.div>
       )}

@@ -159,7 +159,7 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
 .vol-btn:active > span { transform: scale(.88); }
 
 /* Selected: the whole volume is outlined, nothing on the cover is hidden. */
-.vol-card[data-selected] .vol { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
+.vol-card[data-selected] .vol, .slip[data-selected] .vol, .sched-card[data-selected] .sched-card-art { outline: 2.5px solid rgb(var(--neon-rgb)); outline-offset: 2px; }
 .vol-check {
   position: absolute;
   top: 7px;
@@ -172,6 +172,11 @@ html.hide-scores .obi:not(:has(> :not([data-score]))) { display: none; }
   border: 2px solid #fff;
   border-radius: 999px;
   background: rgb(8 8 10 / .6);
+}
+.vol-pick { position: absolute; top: 0; inset-inline-start: 0; z-index: 6; width: 46px; height: 46px; cursor: pointer; }
+@media (hover: hover) {
+  .vol-pick { height: 56px; }
+  .vol-pick:hover > .vol-check { border-color: rgb(var(--neon-rgb)); }
 }
 .vol-check[data-on] {
   border-color: rgb(var(--neon-rgb));

@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.6.1',
+    date: '2026-12-31',
+    summary: { ar: 'تحديد الأعمال من زاوية الغلاف', en: 'Select works from the corner of the cover' },
+    features: { ar: [], en: [] },
+    improvements: {
+      ar: ['اضغط الزاوية العلوية اليمنى من غلاف أي بطاقة لتحديد العمل مباشرة، ثم المس بقية البطاقات لتضيفها', 'صار التحديد يعمل أيضا في المفضلة والسجل وتابع من حيث توقفت ورفوف حسابك وجدول البث'],
+      en: ['Press the top right corner of a card\'s cover to select the work at once, then tap other cards to add them', 'Selecting now also works in Favorites, History, Continue, your profile shelves and the schedule'],
+    },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.6.0',
     date: '2026-12-31',
     summary: { ar: 'شاشات تحميل جديدة وصفحات أسرع', en: 'New loading screens and faster pages' },

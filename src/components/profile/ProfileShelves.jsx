@@ -8,6 +8,8 @@ import { detailPathFor } from '@/lib/workId';
 import { scopedMigrate } from '@/lib/accountScope';
 import { VolumeText } from '@/components/media/Volume';
 import WorkVolume from '@/components/media/WorkVolume';
+import SelectMark from '@/components/media/SelectMark';
+import { savedWork, useSelectable } from '@/lib/multiSelect';
 
 function readActivity() {
   try {
@@ -52,9 +54,15 @@ function Shelf({ title, icon: Icon, action, onAction, children, empty, count = 0
 }
 
 function Cover({ item, sub, onClick }) {
+  // A library row keeps its own format; a favourite's `type` is its section.
+  const work = item.section ? item : savedWork(item, item.originalId);
+  const pick = useSelectable(work.malId ? [{ item: work, section: item.section || item.type }] : []);
   return (
-    <button onClick={onClick} className="vol-card vol-press w-[104px] flex-shrink-0 text-start">
-      <WorkVolume section={item.section || item.type} workId={item.malId ?? item.originalId} image={item.imageUrl} title={item.title} main={sub} />
+    <button {...pick.cardProps} data-selected={pick.state === 'all' ? '' : undefined} onClick={(e) => { if (!pick.press(e)) onClick(); }}
+      className="vol-card vol-press group relative w-[104px] flex-shrink-0 text-start">
+      <WorkVolume section={item.section || item.type} workId={item.malId ?? item.originalId} image={item.imageUrl} title={item.title} main={sub}>
+        <SelectMark pick={pick} />
+      </WorkVolume>
       <VolumeText title={item.title} />
     </button>
   );

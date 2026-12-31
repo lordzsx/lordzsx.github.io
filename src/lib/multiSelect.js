@@ -1,6 +1,6 @@
 // App-wide multi-select: one system for every card on every page.
 //
-// Touch: hold a card and drag without lifting, or tap "select several" in the
+// Touch: press the top corner of a card (SelectMark.jsx), hold a card and drag without lifting, or tap "select several" in the
 // long-press sheet. Then a tap switches a card, a sideways drag paints over
 // cards, and holding another card selects everything in between.
 // Mouse: the tick on a hovered card, Shift+click for a range, drag, Ctrl+A, Esc.
@@ -22,6 +22,15 @@ const subscribe = (fn) => { subs.add(fn); return () => subs.delete(fn); };
 const getVersion = () => version;
 
 const entryOf = (item, section) => ({ key: `${section}:${workIdFor(item) || item?.id}`, item, section });
+
+/**
+ * The work behind a saved row whose own `type` is a section name, not a format
+ * (favourites, the continue list), so the bar never files that as its format.
+ */
+export const savedWork = (row, malId = row.malId) => ({
+  malId: String(malId || '').replace(/^mal_/, ''), title: row.title, imageUrl: row.imageUrl,
+  score: row.score ?? null, genre: row.genre || '', rating: row.rating || null, airingStatus: row.airingStatus || null,
+});
 
 export const isSelecting = () => active;
 export const selectedEntries = () => [...selected.values()];
@@ -122,6 +131,15 @@ export function useSelectable(works) {
   }, []);
 
   return {
+    enabled,
+    /** Call first in the card's click: true when the press selected something. */
+    press: (event) => {
+      if (!enabled) return false;
+      if (event?.shiftKey && el.current) selectRangeTo(el.current);
+      else if (state !== 'off' || event?.target?.closest?.('[data-ms-corner]')) toggleGroup(latest.current);
+      else return false;
+      return true;
+    },
     cardProps: enabled ? { ref, 'data-ms-card': '' } : {},
     selecting: state !== 'off',
     state: state === 'off' ? 'none' : state,

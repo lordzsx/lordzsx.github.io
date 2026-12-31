@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { getSection, useLibraryVersion } from '../lib/storage';
 import { openQuickActions } from '../lib/quickActions';
 import { useScrollRestoration } from '../hooks/useScrollRestoration';
+import { savedWork } from '../lib/multiSelect';
 import StatusTabs from '../components/StatusTabs';
 import EmptyState from '../components/EmptyState';
 import { useLang } from '../lib/i18n';
@@ -121,6 +122,7 @@ function FavCard({ item, i, onClick, t }) {
         libraryId={String(item.originalId || '').replace(/^mal_/, '')}
         librarySection={type}
         contextItem={{ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }}
+        selectItem={savedWork(item, item.originalId)}
         selectSection={type}
         onLongPress={() => openQuickActions({ ...item, malId: String(item.originalId || '').replace(/^mal_/, '') }, type)}
       />
