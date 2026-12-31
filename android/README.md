@@ -39,3 +39,9 @@ Notifications (`AlertService.java`): the site's web notifications arrive here
 through the browser. Tags `chat-…` become the app's own message notifications,
 tags `call-…` with two buttons ring as a phone call (`CallActivity.java`), and
 everything else shows as the browser made it.
+
+`Direct.java` gets calls and messages without the browser. It asks Google Play
+services for an address over a connection (`Services.java`); do not go back to the
+`com.google.iid.TOKEN_REQUEST` broadcast, which newer Play services can leave unanswered.
+The call setup page (`myzord://calls`) shows whether the address was given, why
+not, and when something last arrived this way.

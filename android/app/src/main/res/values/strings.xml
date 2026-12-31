@@ -54,5 +54,10 @@
     <string name="trial_soon">المكالمة التجريبية بعد 5 ثوان</string>
     <string name="trial_text">مكالمة صوتية واردة (تجربة)</string>
     <string name="direct_on">المكالمات تصل إلى التطبيق مباشرة</string>
-    <string name="direct_off">المكالمات تصل عن طريق المتصفح</string>
+    <string name="direct_off">لم يتصل التطبيق بخدمات Google بعد، لذلك قد لا تصل المكالمات والتطبيق مغلق</string>
+    <string name="setup_line">وصول المكالمات والتطبيق مغلق</string>
+    <string name="direct_wait">جار الاتصال بخدمات Google…</string>
+    <string name="direct_again">حاول مرة أخرى</string>
+    <string name="direct_none">لم تصل أي مكالمة أو رسالة بهذا الطريق بعد</string>
+    <string name="direct_last">آخر ما وصل بهذا الطريق: %s</string>
 </resources>

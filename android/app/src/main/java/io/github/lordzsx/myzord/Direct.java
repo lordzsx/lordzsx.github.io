@@ -15,6 +15,8 @@ import android.graphics.BitmapFactory;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.PowerManager;
 import android.service.notification.StatusBarNotification;
 import android.util.Base64;
@@ -42,6 +44,7 @@ import java.security.SecureRandom;
 import java.security.interfaces.ECPublicKey;
 import java.security.spec.PKCS8EncodedKeySpec;
 import java.security.spec.X509EncodedKeySpec;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -55,7 +58,6 @@ import java.util.concurrent.TimeUnit;
  */
 public class Direct extends BroadcastReceiver {
     private static final String LOG = "MyZordDirect";
-    private static final String SERVICES = "com.google.android.gms";
     /** The server's public key: supabase/functions/push-check?action=key. */
     private static final String SERVER = "BOHb30mvp7GVYEmByWJQH_7HzduHZApVNHEkA80MKgcM1Qv5bEohhRnHO1WZ7oFVoYh58RgmZl5TTtIN8JfkgD0";
     private static final long RENEW = TimeUnit.DAYS.toMillis(1);
@@ -90,13 +92,70 @@ public class Direct extends BroadcastReceiver {
                     .putString("auth", Base64.encodeToString(auth, B64)).putString("line", UUID.randomUUID().toString()).commit();
         }
         if (kept.contains("token") && System.currentTimeMillis() - kept.getLong("at", 0) < RENEW) return;
-        String line = kept.getString("line", ""), kind = "wp:" + line;
-        c.sendBroadcast(new Intent("com.google.iid.TOKEN_REQUEST").setPackage(SERVICES)
-                .putExtra("scope", "GCM").putExtra("sender", SERVER)
-                .putExtra("subscription", SERVER).putExtra("X-subscription", SERVER)
-                .putExtra("subtype", kind).putExtra("X-subtype", kind)
-                .putExtra("kid", "0:" + line) // comes back in front of the token
-                .putExtra("app", PendingIntent.getBroadcast(c, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE)));
+        question(c.getApplicationContext(), 0);
+    }
+
+    private static final long[] AGAIN = {5_000, 30_000, 120_000};
+    private static boolean asking;
+    /** Told once there is an answer, good or bad: the screen that waits for one. */
+    static Runnable waiting;
+
+    /** No address yet, and Google's services have not kept the app waiting for nothing before. */
+    static boolean worthWaiting(Context c) { return !kept(c).contains("token") && kept(c).getInt("waited", 0) < 3; }
+
+    static void waits(Context c) { kept(c).edit().putInt("waited", kept(c).getInt("waited", 0) + 1).apply(); }
+
+    /** Asks for the address now, if there is none yet. */
+    static void hurry(Context c) {
+        try { ask(c); } catch (GeneralSecurityException | RuntimeException e) { failed(c, String.valueOf(e)); }
+    }
+
+    private static void question(Context app, int turn) {
+        if (asking) return;
+        asking = true;
+        String line = kept(app).getString("line", ""), kind = "wp:" + line;
+        Bundle q = new Bundle();
+        q.putString("scope", "GCM");
+        q.putString("sender", SERVER);
+        q.putString("subscription", SERVER);
+        q.putString("X-subscription", SERVER);
+        q.putString("subtype", kind);
+        q.putString("X-subtype", kind);
+        q.putString("kid", "0:" + line); // comes back in front of the token
+        Services.ask(app, Services.REGISTER, q, (said, why) -> {
+            asking = false;
+            if (said != null && took(app, said.getString("registration_id"))) return;
+            String error = said == null ? why : said.getString("error", "empty answer");
+            Log.w(LOG, "no address: " + error);
+            failed(app, error);
+            if (said == null) { // services too old for a connection listen to a broadcast
+                try {
+                    app.sendBroadcast(new Intent("com.google.iid.TOKEN_REQUEST").setPackage(Services.NAME).putExtras(q)
+                            .putExtra("app", PendingIntent.getBroadcast(app, 0, new Intent(), PendingIntent.FLAG_IMMUTABLE)));
+                } catch (RuntimeException refused) { Log.w(LOG, "no broadcast", refused); }
+            }
+            if (turn < AGAIN.length) new Handler(Looper.getMainLooper()).postDelayed(() -> question(app, turn + 1), AGAIN[turn]);
+        });
+    }
+
+    private static void failed(Context c, String error) {
+        kept(c).edit().putString("no", error == null ? "?" : error.length() > 120 ? error.substring(0, 120) : error).apply();
+        answered();
+    }
+
+    private static void answered() { Runnable r = waiting; if (r != null) new Handler(Looper.getMainLooper()).post(r); }
+
+    /** Keeps the address in Google's answer, 0:line:address. */
+    private static boolean took(Context c, String said) {
+        SharedPreferences kept = kept(c);
+        String before = "0:" + kept.getString("line", "") + ":";
+        if (said == null || !said.startsWith(before) || said.length() == before.length()) return false;
+        String token = said.substring(before.length());
+        SharedPreferences.Editor e = kept.edit().putLong("at", System.currentTimeMillis()).remove("no").remove("trouble");
+        if (!token.equals(kept.getString("token", null))) e.putString("token", token).putBoolean("ok", false);
+        e.apply();
+        answered();
+        return true;
     }
 
     private static ECPublicKey open(SharedPreferences kept) throws GeneralSecurityException {
@@ -107,7 +166,7 @@ public class Direct extends BroadcastReceiver {
      * The first page the app opens carries the address behind a #, which never leaves the phone. Anything there
      * already came from outside and is thrown away, so no link can point someone's messages elsewhere.
      */
-    private static void greet(Activity a) {
+    static void greet(Activity a) {
         try {
             Intent in = a.getIntent();
             Uri to = in.getData();
@@ -148,17 +207,25 @@ public class Direct extends BroadcastReceiver {
     }
 
     static final int ID = 7;
+    private static final List<String> WORDS = new ArrayList<>();
 
     @Override
     public void onReceive(Context c, Intent in) {
         SharedPreferences kept = kept(c);
         if ("com.google.android.c2dm.intent.REGISTRATION".equals(in.getAction())) {
-            String[] said = String.valueOf(in.getStringExtra("registration_id")).split(":", 3); // kid is 0:line
-            if (said.length == 3 && said[1].equals(kept.getString("line", null))) {
-                if (!said[2].equals(kept.getString("token", null))) kept.edit().putString("token", said[2]).putBoolean("ok", false).apply();
-                kept.edit().putLong("at", System.currentTimeMillis()).remove("trouble").apply();
-            } else trouble(c, "address: " + in.getStringExtra("error"));
+            if (!took(c, in.getStringExtra("registration_id"))) failed(c, in.getStringExtra("error"));
             return;
+        }
+        String word = in.getStringExtra("google.message_id");
+        Bundle seen = new Bundle();
+        if (word != null) {
+            // Without this Google may think the word was lost, and say it again or hold back the next one.
+            seen.putString("google.message_id", word);
+            if (in.hasExtra("google.product_id")) seen.putInt("google.product_id", in.getIntExtra("google.product_id", 0));
+            Bundle arrived = new Bundle(seen);
+            arrived.putBoolean("supports_message_handled", true);
+            Services.ask(c, Services.ARRIVED, arrived, (ok, why) -> { });
+            synchronized (WORDS) { if (WORDS.contains(word)) return; WORDS.add(word); if (WORDS.size() > 50) WORDS.remove(0); }
         }
         byte[] sealed = in.getByteArrayExtra("rawData");
         if (sealed == null || !("wp:" + kept.getString("line", "")).equals(in.getStringExtra("subtype"))) return;
@@ -167,12 +234,15 @@ public class Direct extends BroadcastReceiver {
         new Thread(() -> {
             try {
                 byte[] plain = Seal.open(sealed, KeyFactory.getInstance("EC").generatePrivate(new PKCS8EncodedKeySpec(Base64.decode(kept.getString("private", ""), B64))), open(kept), Base64.decode(kept.getString("auth", ""), B64));
-                kept.edit().putBoolean("ok", true).apply();
+                kept.edit().putBoolean("ok", true).putLong("heard", System.currentTimeMillis()).apply();
                 show(app, new JSONObject(new String(plain, StandardCharsets.UTF_8)));
             } catch (Exception e) {
                 Log.w(LOG, "lost", e);
                 trouble(app, String.valueOf(e));
-            } finally { wait.finish(); }
+            } finally {
+                if (word != null) Services.ask(app, Services.HANDLED, seen, (ok, why) -> { });
+                wait.finish();
+            }
         }, "direct").start();
     }
 

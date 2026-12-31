@@ -40,7 +40,15 @@ public class CallSetupActivity extends Activity {
     protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putBoolean("tried", tried); }
 
     @Override
-    protected void onResume() { super.onResume(); setContentView(draw()); } // back from the phone's settings: show what changed
+    protected void onResume() { // back from the phone's settings: show what changed
+        super.onResume();
+        Direct.waiting = () -> { if (!isFinishing()) setContentView(draw()); };
+        setContentView(draw());
+        Direct.hurry(this);
+    }
+
+    @Override
+    protected void onPause() { super.onPause(); Direct.waiting = null; }
 
     private View draw() {
         LinearLayout page = new LinearLayout(this);
@@ -69,7 +77,23 @@ public class CallSetupActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 34) step(page, R.string.setup_locked, locked, v -> open(new Intent(Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, self())));
         View gap = new View(this);
         page.addView(gap, new LinearLayout.LayoutParams(-1, dp(28)));
-        if (copy == null && heard && over && locked) page.addView(text(R.string.setup_ready, 17, 0xFF2FBF71, true));
+        android.content.SharedPreferences line = Direct.kept(this);
+        boolean linked = line.contains("token"), ready = copy == null && heard && over && locked && linked;
+        page.addView(text(R.string.setup_line, 18, 0xFFFFFFFF, true));
+        if (linked) {
+            page.addView(text(R.string.direct_on, 16, 0xFF2FBF71, true));
+            long at = line.getLong("heard", 0);
+            page.addView(words(at == 0 ? getString(R.string.direct_none) : getString(R.string.direct_last, android.text.format.DateUtils.formatDateTime(this, at,
+                    android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME)), 14, 0x99FFFFFF, false));
+        } else {
+            String no = line.getString("no", null);
+            page.addView(text(no == null ? R.string.direct_wait : R.string.direct_off, 16, 0xFFFFB020, true));
+            if (no != null) {
+                page.addView(words(no, 13, 0x99FFFFFF, false));
+                page.addView(button(R.string.direct_again, true, v -> { v.setEnabled(false); line.edit().remove("no").apply(); setContentView(draw()); Direct.hurry(this); }));
+            }
+        }
+        if (ready) page.addView(text(R.string.setup_ready, 17, 0xFF2FBF71, true));
         page.addView(text(R.string.trial_about, 15, 0xCCFFFFFF, false));
         page.addView(button(R.string.trial, false, v -> {
             v.setEnabled(false);
@@ -77,14 +101,13 @@ public class CallSetupActivity extends Activity {
             android.content.Context app = getApplicationContext();
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> Direct.trial(app), 5000);
         }));
-        String trouble = Direct.kept(this).getString("trouble", null);
-        page.addView(text(Direct.kept(this).contains("token") ? R.string.direct_on : R.string.direct_off, 14, 0x99FFFFFF, false));
+        String trouble = line.getString("trouble", null);
         if (trouble != null) {
-            TextView t = text(R.string.app_name, 12, 0x99FFFFFF, false);
-            t.setText(trouble); t.setTextIsSelectable(true);
+            TextView t = words(trouble, 12, 0x99FFFFFF, false);
+            t.setTextIsSelectable(true);
             page.addView(t);
         }
-        page.addView(button(R.string.setup_back, copy == null && heard && over && locked, v -> finish()));
+        page.addView(button(R.string.setup_back, ready, v -> finish()));
         ScrollView all = new ScrollView(this);
         all.setBackgroundColor(getColor(R.color.brand));
         all.setFillViewport(true);
@@ -108,7 +131,9 @@ public class CallSetupActivity extends Activity {
 
     private int dp(float v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
-    private TextView text(int words, int size, int colour, boolean strong) {
+    private TextView text(int words, int size, int colour, boolean strong) { return words(getString(words), size, colour, strong); }
+
+    private TextView words(String words, int size, int colour, boolean strong) {
         TextView t = new TextView(this);
         t.setText(words); t.setTextSize(size); t.setTextColor(colour); t.setLineSpacing(dp(3), 1);
         t.setGravity(Gravity.START);

@@ -40,5 +40,10 @@
     <string name="trial_soon">The trial call comes in 5 seconds</string>
     <string name="trial_text">Incoming voice call (trial)</string>
     <string name="direct_on">Calls reach the app directly</string>
-    <string name="direct_off">Calls arrive through the browser</string>
+    <string name="direct_off">The app has not reached Google services yet, so calls may not arrive while it is closed</string>
+    <string name="setup_line">Calls while the app is closed</string>
+    <string name="direct_wait">Connecting to Google services…</string>
+    <string name="direct_again">Try again</string>
+    <string name="direct_none">No call or message has come this way yet</string>
+    <string name="direct_last">Last arrival this way: %s</string>
 </resources>

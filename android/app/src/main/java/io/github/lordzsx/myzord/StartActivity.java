@@ -18,7 +18,7 @@ public class StartActivity extends LauncherActivity {
     private static final int WINDOW = 7;
     /** Android lets the app open a window only shortly after its own screen was in view. */
     private static final long SOON = 8_000;
-    private boolean plain, ours, held, back, away, found;
+    private boolean plain, ours, held, back, awaited, away, found;
     private long since;
 
     @Override
@@ -29,7 +29,8 @@ public class StartActivity extends LauncherActivity {
         plain = Intent.ACTION_MAIN.equals(getIntent().getAction()) && getIntent().getData() == null;
         super.onCreate(saved);
         if (!ours || !plain) return;
-        if (held) {
+        if (awaited) hold();
+        else if (held) {
             if (!back) startActivityForResult(new Intent(this, UpdateActivity.class), WINDOW);
             return;
         }
@@ -39,19 +40,40 @@ public class StartActivity extends LauncherActivity {
     @Override
     protected boolean shouldLaunchImmediately() {
         ours = true; // not reached when the library starts this screen over in a task of its own
-        held = back || (plain && Updates.due(this));
+        awaited = !back && plain && !Updates.due(this) && Direct.worthWaiting(this);
+        held = back || awaited || (plain && Updates.due(this));
         return !held;
     }
 
+    /** The very first opening: the page must take the app's own address to the server, or calls would not find it. */
+    private void hold() {
+        Handler main = new Handler(Looper.getMainLooper());
+        Runnable go = () -> {
+            if (!awaited || isDestroyed()) return;
+            awaited = held = false;
+            Direct.waiting = null;
+            open();
+        };
+        Direct.waits(this);
+        Direct.waiting = go;
+        main.postDelayed(go, 3_000);
+        Direct.hurry(this);
+    }
+
+    private void open() {
+        Direct.greet(this); // the address may have come since this screen was made
+        launchTwa();
+    }
+
     @Override
-    protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putBoolean("held", held); }
+    protected void onSaveInstanceState(Bundle out) { super.onSaveInstanceState(out); out.putBoolean("held", held && !awaited); }
 
     @Override
     protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
         if (request != WINDOW) return;
         held = false;
-        if (Updates.must(this)) finish(); else launchTwa();
+        if (Updates.must(this)) finish(); else open();
     }
 
     @Override
