@@ -34,6 +34,8 @@ import DesktopShortcuts from './components/DesktopShortcuts';
 import DesktopContextMenu from './components/DesktopContextMenu';
 import DesktopInputEnhancements from './components/DesktopInputEnhancements';
 import DesktopTools from './components/DesktopTools';
+import ChatGate from './components/chat/ChatGate';
+import { oldAddress } from './lib/chat/base';
 import FranchiseAskHost from './components/work/FranchiseAskHost';
 import { runFranchiseBackfill } from './lib/franchiseSync';
 import { updateLibraryOnce } from './lib/libraryUpdater';
@@ -58,7 +60,7 @@ const {
   Anime, Manga, Discover, DiscoverSectionPage, AnimeDetail, ExternalWorkDetail, Favorites, Schedule,
   ActivityLog, Seasons, SeasonYearPicker, ChronoDrop, CharacterDetail, CharactersDirectory, Movies,
   MovieDetail, AccountHub, LatestReleases, History, Search, News, NewsArticle, WeeklyDigest, Recap, ImportList, Library, Settings,
-  NotificationSettings, Admin, About, TranslateTeam,
+  NotificationSettings, Admin, About, TranslateTeam, Chat,
 } = pages;
 const GuestPage = lazy(() => import('./components/GuestPage'));
 const Login = lazy(() => import('./pages/Login'));
@@ -195,6 +197,12 @@ function LegacyDetailRedirect({ type, autoTab }) {
   return <Navigate to={`/discover/${type}/${id}`} state={{ ...location.state, autoTab, ...(bootEntry ? { restoredRoute: true } : {}) }} replace />;
 }
 
+/** Notifications sent by the server still name the old section. */
+function OldSocialAddress() {
+  const { pathname, search } = useLocation();
+  return <Navigate to={oldAddress(pathname, search)} replace />;
+}
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
   const { pathname } = useLocation();
@@ -273,6 +281,8 @@ const AuthenticatedApp = () => {
           <Route path="/library" element={<Library />} />
           <Route path="/notifications" element={<NotificationSettings />} />
           <Route path="/translate" element={<TranslateTeam />} />
+          <Route path="/chat/*" element={<Chat />} />
+          <Route path="/social/*" element={<OldSocialAddress />} />
           <Route path="/admin" element={<Admin />} />
           <Route path="/about" element={<About />} />
           <Route path="/contact" element={<Navigate to="/about#contact" replace />} />
@@ -548,6 +558,7 @@ function App() {
             <MultiSelectBar />
             <SelectionGestures />
             <FranchiseAskHost />
+            <ChatGate />
           </div>
         </PageTurnRouter>
 

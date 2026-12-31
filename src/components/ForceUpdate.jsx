@@ -5,9 +5,9 @@ import { useLang } from '@/lib/i18n';
 /* global __APP_BUILD__ */
 const CURRENT = typeof __APP_BUILD__ !== 'undefined' ? __APP_BUILD__ : 'dev';
 const APPLY_AFTER = 3000;
-// Never in the middle of an episode, a chapter, a call or a half-written text.
+// Never in the middle of an episode, a chapter, a call, a file on its way or a half-written text.
 const isImmersivePath = () => /^\/(read|watch)\//.test(window.location.pathname)
-  || !!document.querySelector('[data-zord-call]') || (document.activeElement?.tagName === 'TEXTAREA' && !!document.activeElement.value);
+  || !!document.querySelector('[data-zord-call], [data-zord-busy]') || (document.activeElement?.tagName === 'TEXTAREA' && !!document.activeElement.value);
 
 async function latestBuild() {
   const res = await fetch(`/version.json?ts=${Date.now()}`, { cache: 'no-store' });

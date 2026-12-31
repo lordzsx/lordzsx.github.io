@@ -30,6 +30,8 @@ self.addEventListener('notificationclose', (event) => { if (event.notification.d
 
 // Only addresses inside this site are ever opened.
 const inside = (path) => (/^\/(?!\/)/.test(path || '') ? path : '');
+/** The server still writes the old section's addresses (/social/chat/<id>); the chats now live under /chat. */
+const chatPath = (path) => { const m = /^\/social\/chat(\/.*)$/.exec(path || ''); return m ? `/chat${m[1]}` : /^\/social\/(alerts|people|u\/)/.test(path || '') ? '/chat/people' : `/chat${/\?.*$/.exec(path || '')?.[0] || ''}`; };
 const isSocial = (p) => !!(p.call || p.done || /^\/social(\/|$)/.test(p.path || ''));
 
 /**
@@ -77,7 +79,7 @@ self.addEventListener('push', (event) => {
     // An open, visible tab already shows social alerts itself.
     const tabs = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     if (tabs.some((c) => c.visibilityState === 'visible')) return;
-    const path = /^\/social(\/|$)/.test(p.path || '') ? p.path : '/social';
+    const path = chatPath(p.path);
     const options = { body: p.body, tag: p.tag, renotify: !!p.tag, icon: '/icon-192-v3.png', badge: '/badge-96.png', vibrate: [120], data: { path } };
     if (p.done) { // answered or declined on another device: say so for a moment, then leave
       await self.registration.showNotification(p.title, { ...options, silent: true, renotify: false, vibrate: undefined });

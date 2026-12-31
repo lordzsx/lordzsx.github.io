@@ -33,6 +33,7 @@ test('the push has the article text, picture and address, and fits', () => {
 async function worker(state) {
   const handlers = {}; const shown = []; let open = [];
   const self = {
+    clients: { matchAll: async () => [] },
     addEventListener: (type, fn) => { handlers[type] = fn; },
     registration: {
       showNotification: async (title, o) => { shown.push({ title, ...o }); open = [...open.filter((n) => n.tag !== o.tag), { tag: o.tag, close() { open = open.filter((n) => n !== this); } }]; },
@@ -57,6 +58,12 @@ test('news pushed together all reach the bell, and nothing rings twice', async (
   assert.equal(sw.shown[2].silent, true);
   assert.equal(sw.open(), 1);
   assert.equal(state.value.pending.length, 2);
+});
+
+test('a chat notification opens the chat, whatever address the server wrote', async () => {
+  const sw = await worker({ value: {} });
+  for (const path of ['/social/chat/abc', '/social/chat/abc?call=1', '/social/alerts', '/social']) await sw.push({ title: 'سارة', body: 'صورة', path });
+  assert.deepEqual(sw.shown.map((n) => n.data.path), ['/chat/abc', '/chat/abc?call=1', '/chat/people', '/chat']);
 });
 
 test('quiet hours silence news but not chapters', async () => {

@@ -1,6 +1,6 @@
 import { useState, useEffect, lazy, Suspense } from 'react';
 import { Link, useLocation } from 'react-router-dom';
-import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, Search, Zap } from 'lucide-react';
+import { BookOpen, CalendarDays, Home as HomeIcon, Layers, Menu, MessageCircle, Search, Zap } from 'lucide-react';
 import OrionMark from './orion/OrionMark';
 import SystemDrawer from './SystemDrawer';
 import NotificationsBell from './NotificationsBell';
@@ -11,6 +11,7 @@ import RepairCenter from './repair/RepairCenter';
 const NovaPanel = lazy(() => import('./NovaPanel'));
 const OrionPanel = lazy(() => import('./orion/OrionPanel'));
 const InstallSheet = lazy(() => import('./InstallSheet'));
+import { useBadge } from '@/lib/chat/live';
 import { useAuth } from '@/lib/AuthContext';
 import { currentManager } from '@/lib/siteAgents';
 import { useLang } from '@/lib/i18n';
@@ -32,6 +33,18 @@ export function isNewKSA(dateStr) {
   const ksaOffset = 3 * 60 * 60 * 1000;
   const nowKSA = Date.now() + ksaOffset;
   return (nowKSA - new Date(dateStr).getTime()) < 24 * 60 * 60 * 1000;
+}
+
+/** Messages waiting for me, and people who want to add me. */
+function ChatButton({ label }) {
+  const { chats, asks } = useBadge();
+  const n = chats + asks;
+  return (
+    <Link to="/chat" className="zord-icon-btn relative" aria-label={n ? `${label} (${n})` : label} title={label}>
+      <MessageCircle size={18} />
+      {n > 0 && <span aria-hidden="true" className="absolute -right-1 -top-1 grid h-[17px] min-w-[17px] place-items-center rounded-full bg-primary px-1 text-[10px] font-black text-primary-foreground">{n > 99 ? '99+' : n}</span>}
+    </Link>
+  );
 }
 
 export default function ZordHeader() {
@@ -179,6 +192,8 @@ export default function ZordHeader() {
           <button type="button" onClick={openSearch} className="zord-icon-btn md:hidden" aria-label={t('header.searchAria')}>
             <Search size={18} />
           </button>
+
+          <ChatButton label={t('drawer.nav.chat')} />
 
           <NotificationsBell />
 

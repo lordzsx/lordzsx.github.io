@@ -6,13 +6,13 @@
 // actually implemented and confirmed working. Never fabricate features, fixes,
 // version numbers, or dates. Categories with no confirmed changes stay empty.
 
-export const APP_VERSION = '3.0.4';
+export const APP_VERSION = '3.1.0';
 export const APP_RELEASE_DATE = '2026-12-31';
 // Bilingual from this release on: { ar, en }. Pick with splashNote(lang) below
 // rather than reading this directly, so every surface follows account language.
 export const SPLASH_NOTE = {
-  ar: 'حصادك في 2026، وإنجازات وتحديات، واستيراد قائمتك من AniList و MyAnimeList',
-  en: 'Your 2026, achievements and challenges, and list import from AniList and MyAnimeList',
+  ar: 'المحادثات في My Zord: أضف أصدقاءك، راسلهم واتصل بهم، وشاهدوا معا',
+  en: 'Chats in My Zord: add friends, message and call them, and watch together',
 };
 
 /** SPLASH_NOTE in the given app language, with an Arabic fallback. */

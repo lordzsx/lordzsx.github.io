@@ -32,6 +32,12 @@ const PAGE_LAYOUTS = [
   // The team's chat bar sits where the arrow would be.
   { pattern: '/admin', layout: { showBackButton: false } },
 
+  // Chats: the lists are main pages, one conversation fills the screen.
+  { pattern: '/chat', layout: { showBackButton: false } },
+  { pattern: '/chat/people', layout: { showBackButton: false } },
+  { pattern: '/chat/settings', layout: {} },
+  { pattern: '/chat/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
+
   // Detail / immersive pages — own back button, no global header or bottom nav
   { pattern: '/discover/:type/:id', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },
   { pattern: '/read/:id/:chapter', layout: { showGlobalHeader: false, showBottomNavigation: false, isFullscreen: true, hasCustomScroll: true, showBackButton: false } },

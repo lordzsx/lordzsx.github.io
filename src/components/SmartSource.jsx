@@ -5,7 +5,7 @@
  * The page is read through smartSource's reader relay; the app never injects
  * the remote HTML, only renders the extracted media URLs in its own UI.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, MotionConfig } from 'framer-motion';
 import { loadHls } from '../lib/loadHls';
@@ -13,13 +13,15 @@ import { useLang } from '../lib/i18n';
 import {
   ArrowLeft, ArrowRight, Camera, Captions, CheckCircle2, ChevronLeft, Film, Gauge, Languages, Link2, Loader2, Lock, Maximize2, PictureInPicture2,
   RectangleHorizontal, RotateCcw, Search, Settings, SkipForward, SlidersHorizontal, Sparkles,
-  Sun, TriangleAlert, Unlock, Volume2, X, BookOpen, ExternalLink,
+  Sun, TriangleAlert, Unlock, Users, Volume2, X, BookOpen, ExternalLink,
 } from 'lucide-react';
 import { findChapters, findAllChaptersUrl, findNextPage, findSearchFormUrl, findSiteEntry, findWorkLinks, extractMedia, mediaError, smartPage, canFocusUrl, relayProxyUrl } from '../lib/smartSource';
 import { isBlocked } from '../lib/contentFilter';
 import { resolveAutoSource } from '../lib/autoSource';
 import { resolveAnime4upStream, resolveAnime4upServer, extractVnxStream } from '../lib/anime4up';
 import { saveContinue, ensureContinue, getContinueFor } from '../lib/continueStore';
+import { openShelf, partyBlind } from '@/lib/chat/party';
+import PartyScreen from './chat/PartyScreen';
 import { captureEpisodeFrame } from '../lib/episodeThumbs';
 import MangaReader from './MangaReader';
 import EpisodeList from './work/EpisodeList';
@@ -51,6 +53,9 @@ import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
 import { getInstantSource, rememberInstantSource } from '../lib/media/instantCache';
 import { useBackClose } from '@/hooks/useBackClose';
+
+const PartyInvite = lazy(() => import('./chat/PartyInvite'));
+const PartyBar = lazy(() => import('./chat/PartyBar'));
 
 const ACCENT = PLAYER_ACCENT;
 const SUB_SIZE_PX = { sm: 17, md: 23, lg: 30, xl: 37 };
@@ -270,6 +275,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const [loading, setLoading] = useState(true);
   const [paused, setPaused] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [partyOpen, setPartyOpen] = useState(false);
+  const [partyLoaded, setPartyLoaded] = useState(false);
+  useEffect(() => { if (partyOpen) setPartyLoaded(true); }, [partyOpen]);
   const [trackList, setTrackList] = useState([]);
   const [levels, setLevels] = useState([]);
   const savedQualityRef = useRef(getPref('quality', 'auto'));
@@ -1697,6 +1705,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               >
               </video>
 
+              <PartyScreen videoRef={ref} quiet={chromeHidden} low={!chromeHidden} />
               {!!subtitleText && !hardcodedActive && (
                 <div className="pointer-events-none absolute inset-x-0 z-[18] flex flex-col items-center gap-1 px-3 sm:px-12"
                   style={{ bottom: subtitleBottom }}>
@@ -1914,6 +1923,11 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                         </div>
                       </div>
                       <SettingsSection icon={Settings} label={lang === 'ar' ? 'أدوات' : 'Tools'}>
+                        {!!malId && (
+                          <SettingsChip onClick={() => { closePanel(); setPartyOpen(true); }}>
+                            <Users size={14} className="me-1.5 inline" />{lang === 'ar' ? 'شاهد مع أصدقائك' : 'Watch with friends'}
+                          </SettingsChip>
+                        )}
                         {signsEnabled && (
                           <SettingsChip onClick={() => { closePanel(); scanFrame(); }}>
                             <Languages size={14} className="me-1.5 inline" />{lang === 'ar' ? 'ترجمة الشاشة' : 'Translate screen'}
@@ -2194,6 +2208,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
         )}
       </div>
       </MotionConfig>
+      {partyLoaded && <Suspense fallback={null}><PartyInvite open={partyOpen} onClose={() => setPartyOpen(false)} side={wide} what={{ work: String(malId), ep: Number(episodeNumber) || 1, title: showTitle || workTitle, pos: ref.current?.currentTime || 0 }} /></Suspense>}
     </StageShell>
   );
 }
@@ -2450,10 +2465,16 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
   }, [preferLang, onLangChange]);
 
   const isManga = kind !== 'anime';
+  const goEpisodeRef = useRef(null);
+  // Watching together follows the episode that is open here.
+  useEffect(() => (open && !isManga && malId && target ? openShelf({ work: String(malId), ep: Number(target) || 1, title: String(title || ''), go: (n) => goEpisodeRef.current?.(n) }) : undefined), [open, isManga, malId, target, title]);
+  const otherPlayer = !isManga && step === 'media' && ['embed', 'focus', 'external'].includes(media?.kind);
+  useEffect(() => { partyBlind(otherPlayer); return () => partyBlind(false); }, [otherPlayer]);
   const goEpisode = useCallback((n) => {
     if (!n || n < 1 || !onEpisodeNavigate) return;
     onEpisodeNavigate(n);
   }, [onEpisodeNavigate]);
+  goEpisodeRef.current = goEpisode;
   const targetNum = Number(target) || 0;
   const totalForNav = Math.max(Number(episodeTotal) || 0, targetNum, chapters.length || 0);
   const hasPrevEpisode = targetNum > 1;
@@ -2989,6 +3010,7 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
     );
   }
 
+  const partyBar = !isManga && <Suspense fallback={null}><PartyBar /></Suspense>;
   if (step === 'media' && shownMedia) {
     if (shownMedia.kind === 'pages') {
       return (
@@ -3007,17 +3029,17 @@ export default function SmartSource({ open, source, sources = [], auto = false, 
       );
     }
     if (shownMedia.kind === 'embed') {
-      return <SmartEmbed media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />;
+      return <><SmartEmbed media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
     }
     if (shownMedia.kind === 'focus') {
-      return <SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />;
+      return <><SmartFocus media={shownMedia} title={mediaTitle} onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
     }
     if (shownMedia.kind === 'external') {
-      return <SmartExternal media={shownMedia} title={mediaTitle} target={target}
+      return <><SmartExternal media={shownMedia} title={mediaTitle} target={target}
         sourceName={activeSource?.name || shownMedia.source || ''}
         officialLinks={officialLinks}
         onRetry={auto ? () => resolveAuto() : null}
-        onBack={back} onClose={onClose} embedded={embedded} />;
+        onBack={back} onClose={onClose} embedded={embedded} />{partyBar}</>;
     }
     return <SmartVideo media={shownMedia} title={mediaTitle} showTitle={title} onBack={back} onClose={onClose} embedded={embedded}
       workKey={String(malId || title || '')} malId={String(malId || '')} episodeNumber={Number(target) || null}

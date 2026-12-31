@@ -181,5 +181,6 @@ export function parentOf(pathname) {
   if (/^\/news\/./.test(pathname)) return '/news';
   if (/^\/character\/./.test(pathname)) return '/characters';
   if (/^\/seasons\/./.test(pathname)) return '/seasons';
+  if (/^\/chat\/./.test(pathname)) return '/chat';
   return '/';
 }

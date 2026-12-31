@@ -31,6 +31,7 @@ const MATCHERS = [
   [/^\/library$/, 'Library'],
   [/^\/notifications$/, 'NotificationSettings'],
   [/^\/translate$/, 'TranslateTeam'],
+  [/^\/chat(\/|$)/, 'Chat'],
   [/^\/admin$/, 'Admin'],
   [/^\/(about|contact|terms|privacy|help|sources)$/, 'About'],
 ];
@@ -49,5 +50,5 @@ export const IDLE_ORDER = [
   'Favorites', 'Movies', 'CharactersDirectory', 'NewsArticle', 'WeeklyDigest', 'ExternalWorkDetail',
   'MovieDetail', 'CharacterDetail', 'DiscoverSectionPage', 'About', 'ChronoDrop',
   'SeasonYearPicker', 'ActivityLog', 'Anime', 'Manga', 'TranslateTeam',
-  'Recap', 'ImportList',
+  'Recap', 'ImportList', 'Chat',
 ];

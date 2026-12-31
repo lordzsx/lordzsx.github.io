@@ -1,0 +1,99 @@
+import { useCallback, useEffect } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { MonitorPlay, X } from 'lucide-react';
+import { ToastAction } from '@/components/ui/toast';
+import { toast } from '@/components/ui/use-toast';
+import { at, isChatId, onChat } from '@/lib/chat/base';
+import { listenForCalls, openCall, useCall } from '@/lib/chat/call';
+import { errorText } from '@/lib/chat/format';
+import { forgetFriends, loadFriends } from '@/lib/chat/friends';
+import { startLive, stopLive, useLive } from '@/lib/chat/live';
+import { loadMine, useMine } from '@/lib/chat/me';
+import { backToParty, joinParty, keptParty, leaveParty, partyChat, partyHeard, partyRoute, setPartyNavigator, useParty } from '@/lib/chat/party';
+import { renewPush } from '@/lib/chat/push';
+import CallScreen from './CallScreen';
+import { forgetMessages } from './Chat';
+import { forgetChats, lastLine, loadChats } from './Chats';
+import WorkShare from './WorkShare';
+import { say, useText } from './ui';
+import './chat.css';
+
+/** Kept beside every page for members of the chat: the live line, calls, watching together and a word about new messages. */
+export default function ChatHost({ userId }) {
+  const L = useText();
+  const me = useMine();
+  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
+  const joined = !!me && me.user_id === userId;
+  useEffect(() => { loadMine(userId).catch(() => {}); return () => { leaveParty(); stopLive(); forgetMessages(); forgetChats(); forgetFriends(); }; }, [userId]);
+  useEffect(() => {
+    if (!joined) return undefined;
+    startLive(userId);
+    renewPush(userId);
+    const off = listenForCalls(userId);
+    const friends = () => loadFriends(userId).catch(() => {});
+    friends();
+    return () => { off(); stopLive(); };
+  }, [joined, userId]);
+  useLive('resync', () => { loadFriends(userId).catch(() => {}); });
+
+  const tell = useCallback((e) => say(errorText(e, L.lang)), [L.lang]);
+  // A call's notification was pressed.
+  useEffect(() => {
+    const q = new URLSearchParams(search);
+    if (!joined || !onChat() || !(q.get('call') || q.has('answer'))) return;
+    navigate(pathname, { replace: true }); // a refresh must not answer again
+    openCall(q.get('call'), q.has('answer')).catch(tell);
+  }, [joined, pathname, search]);
+
+  /* watching together */
+  useEffect(() => { setPartyNavigator(navigate); }, [navigate]);
+  useEffect(() => { partyRoute(pathname); }, [pathname]);
+  useEffect(() => {
+    const [, kind, work, ep] = pathname.split('/');
+    if (kind !== 'watch') return;
+    const asked = new URLSearchParams(search).get('party');
+    if (asked && me === null) { say(L('أنشئ اسمك في المحادثات أولا', 'Pick your chat name first')); navigate(at()); return; }
+    if (!joined) return;
+    if (asked) window.history.replaceState(window.history.state, '', pathname); // leaving must not bring it back
+    const chat = isChatId(asked) ? asked : keptParty();
+    if (chat && partyChat() !== chat) joinParty(chat, me, { work: decodeURIComponent(work || ''), ep: Number(ep) || 1 }).catch(tell);
+  }, [joined, me === null, pathname, search]);
+
+  // The call's window opens over the page, which a full screen player would hide.
+  const { phase } = useCall();
+  useEffect(() => { if (phase === 'ringing' && document.fullscreenElement) document.exitFullscreen?.()?.catch?.(() => {}); }, [phase]);
+
+  useLive('alert', async (a) => {
+    loadFriends(userId).catch(() => {});
+    if (onChat() || document.visibilityState !== 'visible' || !['request', 'accepted'].includes(a?.type)) return;
+    const open = () => navigate(at('/people'));
+    toast({ title: L('الأصدقاء', 'Friends'), description: a.type === 'request' ? L('شخص يريد إضافتك', 'Someone wants to add you') : L('قُبل طلب إضافتك', 'Your request was accepted'), action: <ToastAction altText={L('فتح', 'Open')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
+  });
+  useLive('message', async (m) => {
+    if (m.sender_id === userId || m.kind === 'call') return;
+    const watching = partyChat() === m.chat_id;
+    if (!watching && (onChat() || document.visibilityState !== 'visible')) return;
+    const all = await loadChats().catch(() => null);
+    const chat = all?.find((c) => c.id === m.chat_id);
+    if (!chat || chat.blocked) return;
+    if (watching && pathname.split('/')[1] === 'watch') { partyHeard(m, chat.last?.from || chat.other.display_name); return; }
+    if (onChat()) return;
+    const open = () => navigate(at(`/${chat.id}`));
+    toast({ title: chat.other.display_name, description: lastLine(chat.last?.id === m.id ? chat.last : m, false, L), action: <ToastAction altText={L('فتح المحادثة', 'Open chat')} onClick={open}>{L('فتح', 'Open')}</ToastAction> });
+  });
+  return joined ? <><CallScreen /><WorkShare /><BackToWatching here={pathname} /></> : null;
+}
+
+/** The others are still watching while I look at something else. */
+function BackToWatching({ here }) {
+  const L = useText();
+  const party = useParty();
+  if (!party.on || !party.away || here === at(`/${party.chat}`)) return null;
+  return (
+    <div data-zord-busy dir={L.dir} className="fixed inset-x-3 z-[70] mx-auto flex max-w-[400px] items-center gap-2 rounded-full bg-primary py-1 pe-1 ps-4 font-cairo text-primary-foreground shadow-2xl" style={{ bottom: 'calc(var(--safe-bottom) + 84px)' }}>
+      <button type="button" onClick={backToParty} className="flex min-h-11 min-w-0 flex-1 items-center gap-2.5 text-start text-[14px] font-black"><MonitorPlay size={19} className="shrink-0" /><span className="truncate">{L('العودة إلى المشاهدة معا', 'Back to watching together')}</span></button>
+      <button type="button" onClick={leaveParty} aria-label={L('مغادرة المشاهدة', 'Leave')} className="grid h-11 w-11 shrink-0 place-items-center rounded-full"><X size={19} /></button>
+    </div>
+  );
+}

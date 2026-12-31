@@ -11,6 +11,17 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.1.0',
+    date: '2026-12-31',
+    summary: { ar: 'المحادثات والمشاهدة معا', en: 'Chats and watching together' },
+    features: {
+      ar: ['محادثات داخل الموقع: أضف أصدقاءك بالاسم أو بالرابط، وأنشئ مجموعات', 'رسائل وصور ومقاطع وملفات ورسائل صوتية، مع الرد والتفاعل والتعديل والحذف', 'مشاهدة معا: يفتح كل واحد الحلقة عنده، والتشغيل والإيقاف والتقديم يتم عند الجميع معا', 'مكالمات صوت وفيديو بين الأصدقاء', 'ملفات حتى 2 غيغابايت تنتقل مباشرة بين جهازين مفتوحين على المحادثة'],
+      en: ['Chats inside the site: add friends by name or link, and make groups', 'Messages, photos, clips, files and voice messages, with replies, reactions, editing and deleting', 'Watch together: each of you opens the episode on your own device, and play, pause and skipping happen for everyone', 'Voice and video calls between friends', 'Files up to 2 GB go straight between two devices that both have the chat open'],
+    },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.0.4',
     date: '2026-12-31',
     summary: { ar: 'صفحة الأحدث مرتبة يوماً بيوم، وأدق وأسرع', en: 'Latest, day by day, more accurate and faster' },

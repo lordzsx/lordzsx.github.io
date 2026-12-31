@@ -4,8 +4,8 @@
 import { createClient } from '@supabase/supabase-js';
 import { readAllRows } from '@/lib/pagedRows';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
+export const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
+export const SUPABASE_ANON_KEY = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
 // Keep the auth session even when localStorage is unavailable/full (private
 // mode, quota reached after a large library). sessionStorage still survives a
@@ -276,7 +276,10 @@ const auth = {
   setToken() { /* sessions are managed by Supabase */ },
   async logout(redirectUrl) {
     const { data } = await supabase.auth.getSession();
-    clearLocalUserData(data.session?.user?.id);
+    const id = data.session?.user?.id;
+    // While still signed in: chat notifications must not reach the next person here.
+    if (id) await Promise.race([import('../lib/chat/push').then((m) => m.pausePush(id)).catch(() => {}), new Promise((resolve) => { setTimeout(resolve, 2500); })]);
+    clearLocalUserData(id);
     await supabase.auth.signOut();
     if (redirectUrl !== undefined) window.location.href = '/login';
   },
