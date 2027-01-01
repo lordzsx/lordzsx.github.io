@@ -53,8 +53,8 @@ function ring(kind) {
 }
 function stopRing() { ringing?.(); ringing = null; }
 
-const camera = (facing = 'user') => ({ facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 30, max: 30 } });
-const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true };
+const camera = (facing = 'user') => ({ facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30, max: 30 } });
+const SOUND = { echoCancellation: true, noiseSuppression: true, autoGainControl: true, voiceIsolation: true, channelCount: 1, sampleRate: 48000 };
 async function getMedia(kind) {
   const audio = SOUND;
   try {
@@ -248,11 +248,11 @@ async function stayAwake() {
 }
 
 /* Picture by what the line can carry; the voice always goes first. */
-const STEPS = [{ rate: 1700000, by: 1 }, { rate: 700000, by: 1.5 }, { rate: 260000, by: 3 }];
+const STEPS = [{ rate: 3200000, by: 1 }, { rate: 1100000, by: 1.5 }, { rate: 300000, by: 3 }];
 async function tune() {
   try {
     const a = s.audio.sender.getParameters();
-    if (a.encodings?.length) { Object.assign(a.encodings[0], { maxBitrate: 64000, priority: 'high', networkPriority: 'high' }); await s.audio.sender.setParameters(a); }
+    if (a.encodings?.length) { Object.assign(a.encodings[0], { maxBitrate: 96000, priority: 'high', networkPriority: 'high' }); await s.audio.sender.setParameters(a); }
   } catch { /* keep the browser's own choice */ }
   try {
     const p = s.video.sender.getParameters();
@@ -311,7 +311,7 @@ function insist() {
   }, 2000);
 }
 const tellOffer = () => { if (s?.pc?.localDescription) say({ sdp: s.pc.localDescription.toJSON(), turn: s.turn, ...flags() }); };
-const flags = () => ({ cam: state.cam || !!state.screen, mic: state.mic, screen: !!state.screen });
+const flags = () => ({ cam: state.cam || !!state.screen, mic: state.mic, screen: !!state.screen, look: state.look });
 async function hear(p) {
   if (p.emoji) { fly(p.emoji, false); return; }
   if (p.rings && s.caller) { if (state.phase === 'calling' && !state.rings) set({ rings: true }); return; }
@@ -328,6 +328,7 @@ async function hear(p) {
     if (!s.offered) { s.offered = true; await s.ready; await fill(); await offer(); } else tellOffer();
     return;
   }
+  if ('look' in p) set({ theirLook: LOOKS[p.look] ? p.look : 'none' });
   if ('cam' in p || 'mic' in p) set({ ...('cam' in p ? { theirCam: p.cam } : {}), ...('mic' in p ? { theirMic: p.mic } : {}), ...('screen' in p ? { theirScreen: p.screen } : {}) });
   if (p.sdp) {
     await s.ready;
@@ -352,7 +353,7 @@ function begin(patch, caller) {
   clearTimeout(overTimer);
   s = /** @type {any} */ ({ caller, waiting: [], id: patch.id, test: !!patch.test, closed: !!patch.test });
   s.ready = new Promise((resolve) => { s.isReady = resolve; });
-  set({ test: false, saying: false, ...patch, caller, speaker: null, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
+  set({ test: false, saying: false, ...patch, caller, speaker: null, mic: true, cam: patch.kind === 'video', theirCam: patch.kind === 'video', theirMic: true, screen: false, theirScreen: false, look: 'none', theirLook: 'none', facing: 'user', signal: 3, flying: [], weak: false, since: 0, remote: null, small: false, ended: '', rings: false, hushed: false });
 }
 let overTimer = null;
 export const canCallAgain = () => state.phase === 'over' && !!state.caller && ['no_answer', 'declined', 'unreached'].includes(state.ended);
@@ -443,6 +444,17 @@ export async function answerCall() {
     throw e;
   }
 }
+/* Picture filters: each side draws them on its own screen, so they cost no bandwidth or sharpness. */
+export const LOOKS = {
+  none: ['بدون', 'None', 'none'],
+  bright: ['إضاءة', 'Bright', 'brightness(1.18) contrast(1.04)'],
+  warm: ['دافئ', 'Warm', 'sepia(.25) saturate(1.3)'],
+  cool: ['بارد', 'Cool', 'hue-rotate(-12deg) saturate(1.1) brightness(1.04)'],
+  vivid: ['زاهي', 'Vivid', 'saturate(1.6) contrast(1.1)'],
+  soft: ['ناعم', 'Soft', 'brightness(1.08) contrast(.92) blur(.6px)'],
+  mono: ['أبيض وأسود', 'Mono', 'grayscale(1) contrast(1.15)'],
+};
+export function setLook(look) { if (!s || !LOOKS[look]) return; set({ look }); say({ look }); }
 export function toggleMic() {
   const [track] = s?.stream?.getAudioTracks() || [];
   if (!track) return;

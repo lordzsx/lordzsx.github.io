@@ -35,7 +35,9 @@ function dayBucket(iso) {
 const TABS = [
   { key: 'all', labelKey: 'notif.tab.all' },
   { key: 'unread', labelKey: 'notif.tab.unread' },
-  { key: 'updates', labelKey: 'notif.tab.updates' },
+  { key: 'anime', labelKey: 'notif.kind.anime' },
+  { key: 'manga', labelKey: 'notif.kind.manga' },
+  { key: 'news', labelKey: 'notif.kind.news' },
 ];
 
 export default function NotificationsBell() {
@@ -76,8 +78,7 @@ export default function NotificationsBell() {
   const unread = items.filter(n => !n.read).length;
   const shown = useMemo(() => {
     if (tab === 'unread') return items.filter(n => !n.read);
-    if (tab === 'updates') return items.filter(n => n.type === 'anime' || n.type === 'manga');
-    return items;
+    return tab === 'all' ? items : items.filter(n => n.type === tab);
   }, [items, tab]);
   const groups = useMemo(() => {
     const out = { today: [], yesterday: [], earlier: [] };
@@ -146,7 +147,7 @@ export default function NotificationsBell() {
                   {t('notif.title')}
                   {unread > 0 && <span className="rounded-full bg-primary/15 px-1.5 py-0.5 text-[9px] font-black text-primary">{unread}</span>}
                 </p>
-                <p className="mt-0.5 text-[9.5px] text-white/35">{t('notif.subtitle')}</p>
+                <p className="mt-0.5 text-[11.5px] text-white/50">{t('notif.subtitle')}</p>
               </div>
               <div className="flex items-center gap-1">
                 {items.length > 0 && (
@@ -162,13 +163,13 @@ export default function NotificationsBell() {
               </div>
             </div>
 
-            <div className="mx-3 mb-2 flex rounded-xl border border-white/[0.07] bg-white/[0.025] p-0.5 flex-shrink-0">
+            <div className="mx-3 mb-2 flex flex-shrink-0 gap-1.5 overflow-x-auto [scrollbar-width:none]">
               {TABS.map(({ key, labelKey }) => {
                 const active = tab === key;
-                const count = key === 'unread' ? unread : key === 'updates' ? items.filter(n => n.type === 'anime' || n.type === 'manga').length : items.length;
+                const count = key === 'unread' ? unread : key === 'all' ? items.length : items.filter(n => n.type === key).length;
                 return (
-                  <button key={key} onClick={() => setTab(key)} className={`relative flex-1 rounded-lg px-2 py-1.5 text-[10.5px] font-black transition-colors ${active ? 'text-white' : 'text-white/40'}`}>
-                    {active && <motion.span layoutId="notif-tab" transition={{ type: 'spring', stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-lg bg-white/[0.08] border border-white/10" />}
+                  <button key={key} onClick={() => setTab(key)} className={`relative min-h-9 shrink-0 rounded-full bg-white/[0.04] px-3.5 text-[12.5px] font-black transition-colors ${active ? 'text-white' : 'text-white/50'}`}>
+                    {active && <motion.span layoutId="notif-tab" transition={{ type: 'spring', stiffness: 500, damping: 36 }} className="absolute inset-0 rounded-full border border-primary/40 bg-primary/25" />}
                     <span className="relative">{t(labelKey)}{count > 0 ? ` ${count}` : ''}</span>
                   </button>
                 );
@@ -193,7 +194,13 @@ export default function NotificationsBell() {
                     <p className="sticky top-0 z-[1] bg-[#0b0b0d]/95 px-4 py-1.5 text-[9px] font-black uppercase tracking-wider text-white/30 backdrop-blur">
                       {t(`notif.bucket.${bucket}`)}
                     </p>
-                    {groups[bucket].map(n => <NotifCard key={n.id} n={n} onGo={go} onRemove={remove} t={t} lang={lang} />)}
+                    <AnimatePresence initial={false}>{groups[bucket].map(n => (
+                      <motion.div key={n.id} layout drag="x" dragSnapToOrigin dragDirectionLock dragElastic={0.7} dragConstraints={{ left: 0, right: 0 }}
+                        onDragEnd={(_, i) => { if (Math.abs(i.offset.x) > 110) { deleteNotification(n.id); refresh(); } }}
+                        exit={{ opacity: 0, height: 0 }} style={{ touchAction: 'pan-y' }}>
+                        <NotifCard n={n} onGo={go} onRemove={remove} t={t} lang={lang} />
+                      </motion.div>
+                    ))}</AnimatePresence>
                   </div>
                 )
               ))}
@@ -236,14 +243,14 @@ function NotifCard({ n, onGo, onRemove, t, lang }) {
           <Icon size={15} strokeWidth={2.1} />
         </span>
         <div className="min-w-0 flex-1">
-          <div className="mb-0.5 flex items-center gap-1.5 text-[9px] font-bold text-white/35">
+          <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-bold text-white/50">
             <span className="text-white/55">My Zord</span>
             {kind && <span>• {kind}</span>}
             <span>• {timeAgo(n.createdAt, t, lang)}</span>
             {!n.read && <span className="ms-auto h-1.5 w-1.5 rounded-full" style={{ background: accent }} aria-label={t('notif.unread')} />}
           </div>
-          {n.title && <p className={`${isNews || n.type === 'digest' ? 'line-clamp-2' : 'line-clamp-1'} text-[12px] font-black leading-snug text-white/90`} dir="auto">{n.title}</p>}
-          <p className="mt-0.5 line-clamp-2 text-[10.5px] leading-relaxed text-white/45">{n.message}</p>
+          {n.title && <p className={`${isNews || n.type === 'digest' ? 'line-clamp-2' : 'line-clamp-1'} text-[14px] font-black leading-snug text-white/90`} dir="auto">{n.title}</p>}
+          <p className="mt-0.5 line-clamp-2 text-[12.5px] leading-relaxed text-white/65">{n.message}</p>
         </div>
         {n.imageUrl && !isNews && (
           <img decoding="async" src={n.imageUrl} alt="" className="h-11 w-11 shrink-0 rounded-xl border border-white/10 object-cover" loading="lazy" />
@@ -251,7 +258,7 @@ function NotifCard({ n, onGo, onRemove, t, lang }) {
         <button
           onClick={(e) => onRemove(e, n.id)}
           aria-label={t('notif.delete')}
-          className="flex shrink-0 items-center justify-center rounded-lg p-1 text-white/20 opacity-0 transition-all hover:bg-red-500/10 hover:text-red-400 group-hover:opacity-100 active:scale-90"
+          className="flex shrink-0 items-center justify-center rounded-lg p-1 text-white/20 transition-all hover:bg-red-500/10 hover:text-red-400 [@media(hover:hover)]:opacity-0 group-hover:!opacity-100 active:scale-90"
         >
           <Trash2 size={13} />
         </button>

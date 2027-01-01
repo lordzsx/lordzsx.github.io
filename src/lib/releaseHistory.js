@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.14.0',
+    date: '2027-01-01',
+    summary: { ar: 'فلاتر للمكالمات وصورة وصوت أفضل وإشعارات جديدة', en: 'Call filters, better picture and sound, new notifications' },
+    features: { ar: ['فلاتر للصورة أثناء مكالمة الفيديو', 'تصفية المحادثات بالمتصلين والمثبتة', 'تصفية الإشعارات حسب النوع وحذفها بالسحب'], en: ['Picture filters in video calls', 'Online and Pinned chat filters', 'Filter notifications by kind and swipe them away'] },
+    improvements: { ar: ['كاميرا حتى 1080p وصوت أوضح', 'خط أكبر في الإشعارات'], en: ['Camera up to 1080p and clearer voice', 'Larger text in notifications'] },
+    fixes: { ar: ['زر حذف الإشعار صار ظاهرا على الهاتف'], en: ['The delete button on a notification now shows on phones'] },
+  },
+  {
     version: '3.13.1',
     date: '2026-12-31',
     summary: { ar: 'المكالمة الواردة إشعار أعلى الشاشة', en: 'Incoming calls show at the top of the screen' },

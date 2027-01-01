@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { AnimatePresence, animate, motion, useMotionValue, useReducedMotion } from 'framer-motion';
 import { ChevronDown, Ear, Ellipsis, Maximize2, MessageCircle, MessageSquareText, Mic, MicOff, MonitorOff, MonitorUp, Phone, PhoneOff, PictureInPicture2, SwitchCamera, Video, VideoOff, Volume2, X } from 'lucide-react';
-import { CALL_EMOJI, answerCall, callAgain, canCallAgain, canShareScreen, declineWith, dismissCall, flipCam, hangUp, hearNow, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, toggleSpeaker, useCall } from '@/lib/chat/call';
+import { CALL_EMOJI, answerCall, callAgain, canCallAgain, canShareScreen, declineWith, dismissCall, flipCam, hangUp, hearNow, sendEmoji, shrink, toggleCam, toggleMic, toggleScreen, toggleSpeaker, useCall, LOOKS, setLook } from '@/lib/chat/call';
 import { at } from '@/lib/chat/base';
 import { hueOf } from '@/lib/chat/extras';
 import { clock, errorText } from '@/lib/chat/format';
@@ -187,7 +187,9 @@ function Full({ c }) {
   const wake = useCallback(() => { setQuiet(false); clearTimeout(idle.current); idle.current = setTimeout(() => setQuiet(true), 4500); }, []);
   useEffect(() => { if (!theirs) { clearTimeout(idle.current); setQuiet(false); return undefined; } wake(); return () => clearTimeout(idle.current); }, [theirs, wake]);
   const away = quiet && theirs && !sheet;
-  const me = (cls) => <Stream key={c.tick} stream={c.local} muted mirror={c.facing === 'user'} className={cls} />;
+  const myFx = { filter: LOOKS[c.look || 'none'][2] };
+  const theirFx = { filter: c.theirScreen ? 'none' : LOOKS[c.theirLook || 'none'][2] };
+  const me = (cls) => <Stream key={c.tick} style={c.screen ? undefined : myFx} stream={c.local} muted mirror={c.facing === 'user'} className={cls} />;
   const inset = document.pictureInPictureEnabled && theirs && !swapped;
   const float = () => (document.pictureInPictureElement ? document.exitPictureInPicture() : big.current?.requestPictureInPicture())?.catch(() => {});
   const chat = () => { shrink(true); navigate(at(`/${c.chat}`)); };
@@ -203,7 +205,7 @@ function Full({ c }) {
       {!theirs && mine && ['calling', 'joining'].includes(c.phase) && <div className="absolute inset-0 opacity-60">{me('h-full w-full object-cover')}</div>}
       {theirs ? (
         <motion.div initial={{ opacity: 0, scale: 1.12 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }} className="absolute inset-0 bg-black" onClick={() => { if (sheet) setSheet(''); else if (away) wake(); else setQuiet(true); }}>
-          {swapped ? me('h-full w-full object-cover') : <Stream videoRef={big} stream={c.remote} muted className="h-full w-full object-contain" />}
+          {swapped ? me('h-full w-full object-cover') : <Stream videoRef={big} style={theirFx} stream={c.remote} muted className="h-full w-full object-contain" />}
         </motion.div>
       ) : null}
 
@@ -225,7 +227,7 @@ function Full({ c }) {
         </div>
       )}
       {theirs && !c.theirMic && <p className="absolute inset-x-0 z-10 mx-auto flex w-fit items-center gap-2 rounded-full bg-black/60 px-3.5 py-1.5 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 76px)' }}><MicOff size={14} />{L('الميكروفون مكتوم عنده', 'Their microphone is off')}</p>}
-      <AnimatePresence>{mine && (theirs || live) && <Mine key="mine" c={c} area={box} L={L} onSwap={() => theirs && setSwap((v) => !v)}>{swapped ? <Stream stream={c.remote} muted className="pointer-events-none h-full w-full object-cover" /> : me('pointer-events-none h-full w-full object-cover')}</Mine>}</AnimatePresence>
+      <AnimatePresence>{mine && (theirs || live) && <Mine key="mine" c={c} area={box} L={L} onSwap={() => theirs && setSwap((v) => !v)}>{swapped ? <Stream style={theirFx} stream={c.remote} muted className="pointer-events-none h-full w-full object-cover" /> : me('pointer-events-none h-full w-full object-cover')}</Mine>}</AnimatePresence>
       {c.screen && <p className="absolute inset-x-0 z-10 mx-auto w-fit rounded-full bg-black/60 px-4 py-2 text-[13px] font-bold" style={{ top: 'calc(var(--safe-top) + 116px)' }}>{L('شاشتك ظاهرة له الآن', 'They can see your screen')}</p>}
       {live && c.hushed && <button type="button" onClick={hearNow} className="absolute inset-x-0 z-20 mx-auto min-h-12 w-fit rounded-full bg-primary px-6 text-[15px] font-black text-primary-foreground" style={{ bottom: 'calc(var(--safe-bottom) + 128px)' }}>{L('اضغط لتسمع الصوت', 'Press to hear')}</button>}
       <Flying all={c.flying || []} />
@@ -254,6 +256,7 @@ function Full({ c }) {
               <motion.div key="more" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }} className="overflow-hidden">
                 <div className="p-2 pb-0">
                   {live && <div className="flex justify-between px-1 pb-1">{CALL_EMOJI.map((e) => <motion.button key={e} type="button" whileTap={{ scale: 1.5 }} onClick={() => { sendEmoji(e); wake(); }} aria-label={L(`أرسل ${e}`, `Send ${e}`)} className="grid h-12 w-12 place-items-center text-[26px]">{e}</motion.button>)}</div>}
+                  {c.cam && !c.screen && <div role="group" aria-label={L('فلاتر الصورة', 'Picture filters')} className="flex gap-2 overflow-x-auto px-1 pb-2 [scrollbar-width:none]">{Object.entries(LOOKS).map(([id, [ar, en]]) => <button key={id} type="button" aria-pressed={c.look === id} onClick={() => { setLook(id); wake(); }} className={`min-h-11 shrink-0 rounded-full px-4 text-[13.5px] font-bold ${c.look === id ? 'bg-primary text-primary-foreground' : 'bg-white/10'}`}>{L(ar, en)}</button>)}</div>}
                   {live && canShareScreen() && <button type="button" className={row} aria-pressed={c.screen} onClick={() => { setSheet(''); guard(toggleScreen()); }}>{c.screen ? <MonitorOff size={21} /> : <MonitorUp size={21} />}{c.screen ? L('إيقاف مشاركة الشاشة', 'Stop sharing') : L('مشاركة الشاشة', 'Share screen')}</button>}
                   {inset && <button type="button" className={row} onClick={() => { setSheet(''); float(); }}><PictureInPicture2 size={21} />{L('نافذة عائمة', 'Floating window')}</button>}
                   {c.chat && <button type="button" className={row} onClick={chat}><MessageCircle size={21} />{L('إرسال رسالة', 'Send a message')}</button>}
