@@ -141,7 +141,8 @@ export default memo(/** @param {any} props */ function Bubble({ all, mine, quote
   const words = !gone && !invite && text && (m.kind === 'text' || visual);
   const card = !gone && !visual && (m.kind !== 'text' || invite);
   const faces = !gone && !album && Object.keys(m.reactions || {}).length > 0;
-  const look = ['chat-bubble', mine && 'is-mine', joined && 'is-joined', !last && 'is-followed', fresh && !still && 'chat-new', huge && 'is-huge', gone && 'is-gone', visual && 'is-visual', visual && words && 'has-words', card && 'is-card'].filter(Boolean).join(' ');
+  const sticker = m.kind === 'image' && !gone && (m.media?.w === 511 && m.media?.h === 511 || m.media?.name?.startsWith('zsticker-'));
+  const look = [sticker && 'is-sticker', 'chat-bubble', mine && 'is-mine', joined && 'is-joined', !last && 'is-followed', fresh && !still && 'chat-new', huge && 'is-huge', gone && 'is-gone', visual && 'is-visual', visual && words && 'has-words', card && 'is-card'].filter(Boolean).join(' ');
   const body = (
     <div className={`group flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'} ${faces ? 'pb-[18px]' : ''}`}>
       {group && !mine && (last ? <span className="mb-0.5"><Avatar person={person || { display_name: name }} size={28} /></span> : <span className="w-7 shrink-0" />)}

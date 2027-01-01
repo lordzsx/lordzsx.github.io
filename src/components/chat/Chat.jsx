@@ -393,7 +393,7 @@ export default function Chat({ id, split }) {
           </div>
         ) : picked ? null
         : waiting && messages.length ? <p className="chat-foot px-4 py-5 text-center text-[13.5px] text-muted-foreground">{L('أُرسل طلبك. تكملان بعد أن يقبل.', 'Your request was sent. You can go on once they accept.')}</p>
-        : <Composer key={editing ? `edit-${editing.id}` : id} chat={id} editing={editing} onDropEdit={() => setEditing(null)} textOnly={waiting} reply={reply} replyName={reply?.sender_id === myId ? L('رسالتك', 'your message') : isGroup ? people?.get(reply?.sender_id)?.display_name : other.display_name} onDropReply={() => setReply(null)} onType={onType} onText={sendText} onFiles={chooseFiles} onSound={sendSound} onWork={() => setWork(true)} onWatch={together ? () => setWatch(true) : null} />}
+        : <Composer key={editing ? `edit-${editing.id}` : id} chat={id} editing={editing} onDropEdit={() => setEditing(null)} textOnly={waiting} reply={reply} replyName={reply?.sender_id === myId ? L('رسالتك', 'your message') : isGroup ? people?.get(reply?.sender_id)?.display_name : other.display_name} onDropReply={() => setReply(null)} onType={onType} onText={sendText} onFiles={chooseFiles} onSend={(file) => sendFiles([file])} onSound={sendSound} onWork={() => setWork(true)} onWatch={together ? () => setWatch(true) : null} />}
 
       <ActionSheet open={menu === 'chat'} onClose={() => setMenu(null)} title={other.display_name} actions={[
         isGroup && { Icon: Users, label: L('الأعضاء', 'Members'), run: () => setGroup(true) },

@@ -81,6 +81,8 @@ async function prepareVideo(file, onProgress) {
 /** Send one picked file to `folder` and describe it: what the message keeps. */
 export async function sendFile(file, folder, { onProgress = () => {} } = {}) {
   const path = (type, name) => `${folder}/${newId()}.${ext(type, (name?.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 8) || 'bin')}`;
+  // A sticker keeps its clear background; 511 wide and tall is how the other side knows one.
+  if (file.type === 'image/webp' && file.name?.startsWith('zsticker-')) return { type: 'image', path: await put(path(file.type), file), w: 511, h: 511, size: file.size };
   if (/^image\/(?!svg|gif)/.test(file.type)) {
     const { blob, w, h } = await shrinkImage(file);
     return { type: 'image', path: await put(path(blob.type), blob), w, h, size: blob.size };

@@ -118,3 +118,8 @@
 @keyframes chat-pop { from { transform: scale(0) rotate(-25deg); } }
 @media (prefers-reduced-motion: reduce) { .chat-call *, .chat-incoming *, .chat-screen, .chat-new, .chat-spoiler, .chat-react, .chat-dots i { animation: none !important; } .chat-fly { animation: chat-fade 2.5s both !important; } }
 @keyframes chat-fade { 0%, 100% { opacity: 0; } 20%, 70% { opacity: 1; } }
+
+/* Stickers stand on their own, with no bubble behind them. */
+.chat-bubble.is-sticker { background: none !important; box-shadow: none !important; border: 0 !important; max-width: 11rem; }
+.chat-bubble.is-sticker::before, .chat-bubble.is-sticker::after { display: none; }
+.chat-bubble.is-sticker .chat-media { background: none; object-fit: contain; }

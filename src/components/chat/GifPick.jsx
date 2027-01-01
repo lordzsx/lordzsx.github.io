@@ -1,18 +1,17 @@
 import { useEffect, useState } from 'react';
-import { Busy, Sheet, field, useText } from './ui';
+import { Busy, field, useText } from './ui';
 
 // A web key is meant to ship inside the page.
 const KEY = 'Ogy87Y32NgOO5FbPx2ffTmcaCcDAmB4W';
 
 /** GIFs from GIPHY: trending at first, then whatever is searched for. */
-export default function GifPick({ open, onClose, onPick }) {
+export default function GifPick({ onPick }) {
   const L = useText();
   const [q, setQ] = useState('');
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   const [sending, setSending] = useState(false);
   useEffect(() => {
-    if (!open) return undefined;
     const stop = new AbortController();
     setRows(null); setFailed(false);
     const t = setTimeout(() => {
@@ -23,17 +22,16 @@ export default function GifPick({ open, onClose, onPick }) {
         .catch((e) => { if (e.name !== 'AbortError') setFailed(true); });
     }, 350);
     return () => { clearTimeout(t); stop.abort(); };
-  }, [open, q]);
+  }, [q]);
   const pick = async (g) => {
     setSending(true);
     try {
       const blob = await (await fetch(g.images.downsized.url || g.images.original.url)).blob();
-      onClose(); onPick(new File([blob], `${g.id}.gif`, { type: 'image/gif' }));
+      onPick(new File([blob], `${g.id}.gif`, { type: 'image/gif' }));
     } catch { setFailed(true); } finally { setSending(false); }
   };
   return (
-    <Sheet open={open} onClose={onClose} title="GIF" tall>
-      <div className="flex min-h-0 flex-1 flex-col gap-3 px-4 pb-4">
+          <div className="flex h-full flex-col gap-2">
         <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث في صور GIF...', 'Search GIFs...')} aria-label={L('ابحث في صور GIF', 'Search GIFs')} className={`${field} h-12 shrink-0`} />
         <div className="min-h-0 flex-1 overflow-y-auto">
           {failed ? <p className="py-6 text-center text-[13.5px] text-muted-foreground">{L('تعذر التحميل، حاول مرة أخرى', 'Could not load, try again')}</p> : !rows || sending ? <Busy className="py-8" />
@@ -41,6 +39,5 @@ export default function GifPick({ open, onClose, onPick }) {
         </div>
         <p className="shrink-0 text-center text-[11px] text-muted-foreground" dir="ltr">Powered by GIPHY</p>
       </div>
-    </Sheet>
   );
 }

@@ -1,21 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Camera, Check, Clapperboard, EyeOff, FileText, Image, Mic, MonitorPlay, Pencil, Plus, Reply, Send, Smile, Trash2, X } from 'lucide-react';
+import { Camera, Check, Clapperboard, EyeOff, FileText, Image, Mic, MonitorPlay, Pencil, Reply, Send, Smile, Trash2, X, Paperclip } from 'lucide-react';
 import { draftOf, setDraft } from '@/lib/chat/extras';
 import { clock } from '@/lib/chat/format';
 import { recordVoice } from '@/lib/chat/media';
 import { textDir } from '@/lib/chat/rich';
 import { enterToSend } from '@/lib/enterToSend';
 import { quoteText } from './Bubble';
-import EmojiPicker from './EmojiPicker';
 import { iconBtn, useText, useTry } from './ui';
 
 const hasMouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
-import GifPick from './GifPick';
+import MediaPanel from './MediaPanel';
 
-export default function Composer({ chat, editing, onDropEdit, textOnly, reply, replyName, onDropReply, onType, onText, onFiles, onSound, onWatch, onWork }) {
-  const [gifs, setGifs] = useState(false);
+export default function Composer({ chat, editing, onDropEdit, textOnly, reply, replyName, onDropReply, onType, onText, onFiles, onSend, onSound, onWatch, onWork }) {
   const L = useText();
   const [text, setText] = useState(() => editing?.body || draftOf(chat));
   const [rec, setRec] = useState(null); // { secs, levels }
@@ -77,7 +75,6 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
           </motion.ul>
         )}
       </AnimatePresence>
-      {panel === 'emoji' && !rec && <EmojiPicker onPick={(e) => { insert(e); requestAnimationFrame(() => { const el = area.current; const p = el.selectionEnd; el.setSelectionRange(p, p); }); }} />}
       <input ref={media} type="file" accept="image/*,video/*" multiple hidden data-pick="media" onChange={picked} />
       <input ref={camera} type="file" accept="image/*" capture="environment" hidden onChange={picked} />
       <input ref={files} type="file" multiple hidden data-pick="files" onChange={picked} />
@@ -94,18 +91,18 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
       ) : (
         <div className="flex items-end gap-1.5">
           <div className="chat-write">
-            {!textOnly && !editing && <button type="button" onClick={() => setPanel(panel === 'more' ? '' : 'more')} aria-expanded={panel === 'more'} aria-label={L('إضافة إلى الرسالة', 'Add to the message')} className="chat-tool"><Plus size={23} className={`transition-transform duration-200 ${panel === 'more' ? 'rotate-45 text-primary' : ''}`} /></button>}
+            <button type="button" onClick={() => { area.current?.blur(); setPanel(panel === 'emoji' ? '' : 'emoji'); }} aria-expanded={panel === 'emoji'} aria-label={L('الإيموجي والملصقات', 'Emoji and stickers')} className="chat-tool"><Smile size={22} className={panel === 'emoji' ? 'text-primary' : ''} /></button>
             <textarea id="chat-compose" ref={area} rows={1} value={text} dir={text ? textDir(text, L.dir) : L.dir} maxLength={4000} onPaste={paste} onFocus={() => { if (!mouse) setPanel(''); }} onChange={(e) => { setText(e.target.value); onType(); }} onKeyDown={enterToSend(submit)}
-              placeholder={L('اكتب رسالة', 'Message')} aria-label={L('اكتب رسالة', 'Message')} className={textOnly || editing ? 'ps-4' : ''} />
-            {!textOnly && !editing && <button type="button" onClick={() => setGifs(true)} aria-label="GIF" className="chat-tool text-[12px] font-black">GIF</button>}
-            <GifPick open={gifs} onClose={() => setGifs(false)} onPick={(file) => onFiles([file])} />
-            {mouse && <button type="button" onClick={() => setPanel(panel === 'emoji' ? '' : 'emoji')} aria-expanded={panel === 'emoji'} aria-label={L('الرموز التعبيرية', 'Emoji')} className="chat-tool"><Smile size={21} className={panel === 'emoji' ? 'text-primary' : ''} /></button>}
+              placeholder={L('اكتب رسالة', 'Message')} aria-label={L('اكتب رسالة', 'Message')} className='' />
+            {!textOnly && !editing && <button type="button" onClick={() => setPanel(panel === 'more' ? '' : 'more')} aria-expanded={panel === 'more'} aria-label={L('إضافة إلى الرسالة', 'Add to the message')} className="chat-tool"><Paperclip size={21} className={panel === 'more' ? 'text-primary' : ''} /></button>}
+            {!textOnly && !editing && !text && <button type="button" onClick={() => camera.current.click()} aria-label={L('الكاميرا', 'Camera')} className="chat-tool"><Camera size={21} /></button>}
           </div>
           {text.trim() || textOnly || editing
             ? <button key="send" type="button" onClick={submit} onPointerDown={(e) => e.preventDefault()} disabled={!text.trim()} aria-label={L('إرسال', 'Send')} className="chat-send chat-react">{editing ? <Check size={21} /> : <Send size={19} className="rtl:-scale-x-100" />}</button>
             : <button key="mic" type="button" onClick={start} disabled={busy} aria-label={L('تسجيل رسالة صوتية', 'Record a voice message')} className="chat-send is-mic"><Mic size={21} /></button>}
         </div>
       )}
+      {panel === 'emoji' && !rec && <MediaPanel onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e); }} />}
     </div>
   );
 }

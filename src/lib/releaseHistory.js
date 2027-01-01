@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.17.0',
+    date: '2027-01-01',
+    summary: { ar: 'لوحة إيموجي وGIF وملصقات', en: 'Emoji, GIF and sticker drawer' },
+    features: { ar: ['إنشاء ملصقات من صورك وإرسالها', 'المفضلة والأخيرة للملصقات'], en: ['Make stickers from your pictures and send them', 'Recent and favourite stickers'] },
+    improvements: { ar: ['شريط كتابة جديد مع المرفقات والكاميرا'], en: ['New message bar with attach and camera'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.16.0',
     date: '2027-01-01',
     summary: { ar: 'صور GIF في المحادثات ورنة جديدة', en: 'GIFs in chats and a new ring' },

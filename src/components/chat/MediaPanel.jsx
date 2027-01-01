@@ -1,0 +1,80 @@
+import { useEffect, useRef, useState } from 'react';
+import { Clock, Plus, Smile, Star, Sticker } from 'lucide-react';
+import EmojiPicker from './EmojiPicker';
+import GifPick from './GifPick';
+import { field, useText } from './ui';
+
+// Stickers live on this device, in the browser's own database.
+const db = () => new Promise((ok, no) => {
+  const r = indexedDB.open('zord-stickers', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('s', { keyPath: 'id' });
+  r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+});
+const run = async (mode, work) => {
+  const base = await db();
+  return new Promise((ok, no) => {
+    const tx = base.transaction('s', mode); const req = work(tx.objectStore('s'));
+    tx.oncomplete = () => { base.close(); ok(req.result); }; tx.onerror = () => { base.close(); no(tx.error); };
+  });
+};
+const toSticker = async (file) => {
+  const img = await createImageBitmap(file);
+  const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
+  const k = 512 / Math.max(img.width, img.height);
+  canvas.getContext('2d').drawImage(img, (512 - img.width * k) / 2, (512 - img.height * k) / 2, img.width * k, img.height * k);
+  return new Promise((ok) => { canvas.toBlob(ok, 'image/webp', 0.9); });
+};
+
+function Stickers({ onSend }) {
+  const L = useText();
+  const [all, setAll] = useState([]);
+  const [tab, setTab] = useState('all');
+  const [q, setQ] = useState('');
+  const [failed, setFailed] = useState(false);
+  const hold = useRef(0); const held = useRef(false);
+  const load = () => run('readonly', (s) => s.getAll()).then(setAll, () => setFailed(true));
+  useEffect(() => { load(); }, []);
+  const save = (row) => run('readwrite', (s) => s.put(row)).then(load, () => setFailed(true));
+  const add = async (e) => {
+    const files = [...e.target.files]; e.target.value = '';
+    for (const f of files) {
+      try { await save({ id: crypto.randomUUID(), blob: await toSticker(f), tags: q.trim(), used: 0, fav: false }); } catch { setFailed(true); }
+    }
+    setQ('');
+  };
+  const send = (row) => {
+    save({ ...row, used: Date.now() });
+    onSend(new File([row.blob], `zsticker-${row.id}.webp`, { type: 'image/webp' }));
+  };
+  const rows = all.filter((r) => (tab === 'fav' ? r.fav : tab === 'recent' ? r.used : true) && (!q.trim() || r.tags.includes(q.trim()))).sort((a, b) => b.used - a.used);
+  return (
+    <div className="flex h-full flex-col gap-2">
+      <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث عن ملصق أو إيموجي...', 'Search stickers...')} aria-label={L('بحث الملصقات', 'Search stickers')} className={`${field} h-11 shrink-0`} />
+      <div className="grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
+        <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border border-dashed border-primary/60 text-primary" aria-label={L('إنشاء ملصق', 'Create sticker')}><Plus size={28} /><input type="file" accept="image/*" multiple hidden onChange={add} /></label>
+        {rows.map((r) => <Tile key={r.id} row={r} onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; save({ ...r, fav: !r.fav }); }, 500); }} onPointerUp={() => clearTimeout(hold.current)} onPointerLeave={() => clearTimeout(hold.current)} onClick={() => { if (!held.current) send(r); }} />)}
+      </div>
+      <p className="shrink-0 text-center text-[11px] text-muted-foreground">{failed ? L('تعذر حفظ الملصقات على هذا الجهاز', 'Stickers could not be saved on this device') : L('+ لإنشاء ملصق (اكتب وسمه في البحث أولا). اضغط مطولا للمفضلة', '+ makes a sticker. Hold one to favourite it')}</p>
+      <div className="flex shrink-0 justify-center gap-2">{[['recent', Clock, L('الأخيرة', 'Recent')], ['fav', Star, L('المفضلة', 'Favourites')], ['all', Sticker, L('الكل', 'All')]].map(([id, Icon, label]) => <button key={id} type="button" aria-pressed={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 w-14 place-items-center rounded-full ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}><Icon size={18} /></button>)}</div>
+    </div>
+  );
+}
+function Tile({ row, ...press }) {
+  const [url, setUrl] = useState('');
+  useEffect(() => { const u = URL.createObjectURL(row.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [row.blob]);
+  return <button type="button" {...press} onContextMenu={(e) => e.preventDefault()} aria-label={row.tags || 'sticker'} className="relative aspect-square select-none active:scale-95">{url && <img src={url} alt="" draggable="false" className="h-full w-full object-contain" />}{row.fav && <Star size={12} className="absolute end-0 top-0 fill-primary text-primary" />}</button>;
+}
+
+/** Emoji, GIFs and stickers in one drawer under the message box. */
+export default function MediaPanel({ onEmoji, onSend }) {
+  const L = useText();
+  const [tab, setTab] = useState('emoji');
+  return (
+    <div className="mt-2 rounded-t-3xl border border-ink/10 bg-ink/[0.04] p-2">
+      <div role="tablist" className="mx-auto mb-2 flex w-64 overflow-hidden rounded-full border border-ink/15">
+        {[['emoji', <Smile key="i" size={20} />, L('الإيموجي', 'Emoji')], ['gif', 'GIF', 'GIF'], ['stickers', <Sticker key="s" size={20} />, L('الملصقات', 'Stickers')]].map(([id, face, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 flex-1 place-items-center text-[13px] font-black ${tab === id ? 'bg-primary/25 text-primary' : ''}`}>{face}</button>)}
+      </div>
+      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div className="h-[300px]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
+    </div>
+  );
+}
