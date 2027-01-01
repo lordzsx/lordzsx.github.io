@@ -1,7 +1,33 @@
 {
-  "last_updated": "2026-12-31T21:54:41+03:00",
-  "last_checked": "2026-12-31T21:54:41+03:00",
+  "last_updated": "2027-01-01T03:50:22+03:00",
+  "last_checked": "2027-01-01T03:50:22+03:00",
   "articles": [
+    {
+      "headline": "سيدة NMB48 السابقة ساياكا ياماموتو تعلن زواجها",
+      "summary": "أعلنت المغنية زواجها قبل ساعات من حلول العام الجديد",
+      "headline_en": "Former NMB48 Idol Sayaka Yamamoto Announces Marriage",
+      "summary_en": "Singer announced her marriage hours before New Year's rolled in",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2026-12-31/former-nmb48-idol-sayaka-yamamoto-announces-marriage/.245358",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/245358/yamamoto-sayaka-dec-2026.jpg",
+      "published_at": "2026-12-31T23:40:01+00:00",
+      "image_w": 900,
+      "image_h": 1200
+    },
+    {
+      "headline": "فيلم City Hunter 2 الحيّ سيُعرض على Netflix في 10 أبريل",
+      "summary": "يعود القائدون الرئيسيون مع إخراج كاييتشيرو شيراكاي للنسخة الثانية",
+      "headline_en": "Live-Action City Hunter 2 Film to Stream on Netflix on April 10",
+      "summary_en": "3 main leads return with Keiichirō Shiraki directing sequel",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-31/live-action-city-hunter-2-film-to-stream-on-netflix-on-april-10/.245365",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245365/20270101-img01-819x1024.jpg",
+      "published_at": "2026-12-31T23:08:29+00:00",
+      "image_w": 819,
+      "image_h": 1024
+    },
     {
       "headline": "الإعلان عن جزء جديد: MONOGATARI Series: OFF & MONSTER Season - Yoimonogatari: Mayoi Snail",
       "summary": "أُعلن رسمياً عن جزء جديد من سلسلة MONOGATARI Series: OFF & MONSTER Season - Wazamonogatari: Karen Ogre بعنوان MONOGATARI Series: OFF & MONSTER Season - Yoimonogatari: Mayoi Snail.",
@@ -24,6 +50,19 @@
       },
       "image_w": 460,
       "image_h": 691
+    },
+    {
+      "headline": "فرقة Unison Square Garden تعود من إجازة",
+      "summary": "أعلنت الفرقة اليابانية أنشطة جديدة مع كوسوكي سايتو على الكور والقيثارة",
+      "headline_en": "Rock Band Unison Square Garden Returns from Hiatus",
+      "summary_en": "The official website of Japanese rock band Unison Square Garden announced on Friday that the band will resume activities with Kousuke Saitou on vocals and guitar, alongside bassist Tomoya Tabuchi, following a six-month hiatus. The band also announced its first live performances since resuming activities through a four-date joint-bill tour titled Un",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75117957?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798740533-35cd4e727c81a866a00008f9b3812966.jpeg",
+      "published_at": "2026-12-31T18:09:31+00:00",
+      "image_w": 1600,
+      "image_h": 1060
     },
     {
       "headline": "مراجعة فيلم أنمي 'CHIMNEY TOWN: Frozen in Time'",
@@ -76,6 +115,56 @@
       "checked": true
     },
     {
+      "headline": "أفضل 10 لحظات أنمي لعام 2026 للاحتفال بالسنة الجديدة",
+      "summary": "في عام 2026، شهدت الأنمي تحولات ملهمة، بدءًا من إطلاق قوى جديدة، مرورًا بالمعجزات المنتظرة، وانتهاءً بوعي شخصيات تتغير مفاهيمها. هذه اللحظات المميزة تعكس روح التغيير والتجدد، وتعد بمفاجآت لا تُنسى للمشاهدين.",
+      "headline_en": "10 Best Anime Moments of 2026 to Ring in the New Year",
+      "summary_en": "In 2026, anime showcased inspiring transformations, from unleashing new powers to long-awaited miracles, culminating in characters realizing their changed perceptions. These standout moments embody the spirit of change and renewal, promising unforgettable surprises for viewers.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/features/2026/12/31/best-anime-moments-2026",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/f10dd45eb5/witch-hat-atelier-episode-4.jpg",
+      "published_at": "2026-12-31T16:00:00+00:00",
+      "image_w": 960,
+      "image_h": 540
+    },
+    {
+      "headline": "فيلم Fate/EXTRA Record يشارك فيلم افتتاحي وموسيقى وملخص قصير",
+      "summary": "يُعلن عن إصدار لعبة Fate/EXTRA Record في 28 يناير 2027، مع عرض فيلم افتتاحي يضم أغنية الموضوع. كما يُقدّم ثلاثية قصيرة من الأنمي، تُظهر جانبًا جديدًا من عالم Fate. هذه الإضافات تُعزز تجربة اللاعبين وتوسع القصة.",
+      "headline_en": "Fate/EXTRA Record Game Shares Opening Movie, Theme Song Details, Anime Short",
+      "summary_en": "The Fate/EXTRA Record game is set to release on January 28, 2027, featuring an opening movie with the theme song. It also presents a three-part short anime, showcasing a new facet of the Fate universe. These additions enhance player experience and expand the storyline.",
+      "category": "ألعاب",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/31/fate-extra-record-game-opening-movie-theme-song",
+      "image_url": "https://a.storyblok.com/f/178900/1280x720/8e219c1855/fate-extra-record-opening-movie.png",
+      "published_at": "2026-12-31T16:00:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
+    },
+    {
+      "headline": "مونوجاتاري: الموسم الجديد متاح الآن على كرانشي رول",
+      "summary": "أُطلق الموسم الجديد من مونوجاتاري، \"OFF & MONSTER Season Wazamonogatari Karen Ogre\"، في 31 ديسمبر في اليابان، وتوفر الآن على كرانشي رول. يواصل المخرج Midori Yoshizawa العمل مع فريقه لإضفاء طابع جديد على السلسلة، مع مشاهد مثيرة ومفاجآت.",
+      "headline_en": "MONOGATARI Series OFF & MONSTER Season Wazamonogatari Karen Ogre Anime Available to Stream on Crunchyroll",
+      "summary_en": "The new season of MONOGATARI, \"OFF & MONSTER Season Wazamonogatari Karen Ogre,\" premiered in Japan on December 31 and is now streaming on Crunchyroll. Director Midori Yoshizawa continues with her team to bring a fresh tone to the series, featuring exciting scenes and surprises.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/announcements/2026/12/31/monogatari-series-off-monster-season-wazamonogatari-karen-ogre-anime-stream-crunchyroll",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/8266008b2a/monogatari-series-off-monster-season-wazamonogatari-karen-ogre.jpg",
+      "published_at": "2026-12-31T15:24:00+00:00",
+      "trailer": {
+        "id": "SJk6B_8NBx0",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/SJk6B_8NBx0/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "61968",
+        "type": "anime",
+        "title": "MONOGATARI Series: OFF & MONSTER Season - WAZAMONOGATARI Karen Ogre"
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
+    },
+    {
       "headline": "عرض شخصيات جديد للموسم الثاني من أنمي The World's Finest Assassin",
       "summary": "نشر الموقع الرسمي لأنمي The World's Finest Assassin Gets Reincarnated in Another World as an Aristocrat Season 2 عرضاً تشويقياً جديداً يركز على الشخصيتين الرئيسيتين لوغ وماها. ومن المقرر أن يبدأ عرض الموسم الجديد عبر منصة كرانشي رول ابتداءً من الثالث عشر من شهر يناير القادم.",
       "headline_en": "New Character Trailer for The World's Finest Assassin Season 2 Anime",
@@ -111,6 +200,30 @@
       "published_at": "2026-12-31T14:45:36+00:00",
       "image_w": 1280,
       "image_h": 720
+    },
+    {
+      "headline": "الإعلان عن حلقة خاصة جديدة لسلسلة أنمي Monogatari Off & Monster",
+      "summary": "أعلنت شركة أنيبلكس عن إنتاج حلقة خاصة جديدة لأنمي مونوجاتاري تحمل عنوان سلحفاة الضياع. يأتي هذا الإعلان بعد انتهاء عرض حلقة كارين أوغر، مع الكشف عن عرض تشويقي قصير ومزيد من التفاصيل قريباً.",
+      "headline_en": "Monogatari Off & Monster Season Anime Announces Yoimonogatari: Mayoi Snail Special Episode",
+      "summary_en": "Aniplex announced plans for a special titled Yoimonogatari: Mayoi Snail following the latest broadcast. A brief teaser trailer has been released, and more information will be revealed soon.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2026/12/31/monogatari-series-off-monster-season-anime-special-episode-yoimonogatari",
+      "image_url": "https://a.storyblok.com/f/178900/960x539/389456bdac/yoimonogarari-mayoi-snail.jpg",
+      "published_at": "2026-12-31T13:30:00+00:00",
+      "trailer": {
+        "id": "-c__dc_csNo",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/-c__dc_csNo/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "17074",
+        "type": "anime",
+        "title": "Monogatari Series Second Season"
+      },
+      "image_w": 960,
+      "image_h": 539,
+      "checked": true
     },
     {
       "headline": "مونوجاتاري: إصدار حلقة خاصة 'يويوموناجاتاري: سلحفاة الضياع'",
