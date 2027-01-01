@@ -26,6 +26,8 @@ export default function Chat() {
   const { pathname } = useLocation();
   const [failed, setFailed] = useState(false);
   const load = () => loadMine(user.id).then(() => setFailed(false), () => setFailed(true));
+  // Signing in to chat failed on a dropped line: try again by itself once it is back.
+  useEffect(() => { if (!failed) return undefined; window.addEventListener('online', load); return () => window.removeEventListener('online', load); }, [failed]);
   useEffect(() => { if (user?.id) load(); }, [user?.id]);
   const [view = '', raw = ''] = pathname.split('/').slice(2);
   let arg = raw;

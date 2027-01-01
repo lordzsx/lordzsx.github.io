@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.15.0',
+    date: '2027-01-01',
+    summary: { ar: 'صورة حسابك من شخصيات الأنمي، وسحب للرد على المكالمة', en: 'Character profile pictures, and swipe to answer' },
+    features: { ar: ['اختيار صورة الحساب من الشخصيات مع البحث أو من الجهاز', 'سحب إشعار المكالمة يمينا للرد ويسارا للرفض'], en: ['Pick a character or a device photo as your picture', 'Swipe the call banner right to answer, left to decline'] },
+    improvements: { ar: ['صورة المتصل أكبر وأوضح'], en: ['The caller picture is larger and clearer'] },
+    fixes: { ar: ['المحادثات تعيد المحاولة عند رجوع الاتصال'], en: ['Chats retry when the connection returns'] },
+  },
+  {
     version: '3.14.0',
     date: '2027-01-01',
     summary: { ar: 'فلاتر للمكالمات وصورة وصوت أفضل وإشعارات جديدة', en: 'Call filters, better picture and sound, new notifications' },

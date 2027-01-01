@@ -59,12 +59,13 @@ export function Failed({ onRetry }) {
 }
 
 export function Avatar({ person, size = 48, online = false }) {
-  const [broken, setBroken] = useState(false);
+  const [bad, setBad] = useState(''); // the address that failed, so a new picture is tried again
+  const broken = !!bad && bad === person?.avatar_url;
   const letter = String(person?.display_name || '?').trim().charAt(0).toUpperCase();
   return (
     <span className="relative inline-block shrink-0" style={{ width: size, height: size }}>
       <span className="grid h-full w-full place-items-center overflow-hidden rounded-full font-black text-white" style={{ fontSize: size * 0.4, background: `linear-gradient(145deg, hsl(${hueOf(person)} 62% 44%), hsl(${hueOf(person)} 66% 25%))` }}>
-        {person?.avatar_url && !broken ? <img src={person.avatar_url} alt="" loading="lazy" decoding="async" onError={() => setBroken(true)} className="h-full w-full object-cover" /> : person?.members ? <Users size={size * 0.44} strokeWidth={2} /> : letter}
+        {person?.avatar_url && !broken ? <img src={person.avatar_url} alt="" loading={size > 48 ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" onError={() => setBad(person.avatar_url)} className="h-full w-full object-cover object-top" /> : person?.members ? <Users size={size * 0.44} strokeWidth={2} /> : letter}
       </span>
       {online && <span className="absolute bottom-0 end-0 rounded-full bg-[#2fbf71] ring-[3px] ring-background" style={{ width: Math.max(10, size * 0.24), height: Math.max(10, size * 0.24) }} />}
     </span>

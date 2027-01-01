@@ -1,3 +1,4 @@
+import AvatarPick from './AvatarPick';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Palette, PhoneCall, PhoneIncoming } from 'lucide-react';
@@ -36,8 +37,8 @@ export default function SettingsView() {
   const manager = isSiteManager(staff);
   const s = me.settings || {};
   const swept = useRef(false);
-  const picker = useRef(null);
   useEffect(() => { if (!swept.current) { swept.current = true; api.sweepFiles().then(setStore, () => {}); } }, []);
+  const [picking, setPicking] = useState(false);
   const profile = (patch, done) => run(async () => { patchMine(await api.saveProfile(me.user_id, patch)); if (done) say(done); });
   const setting = (patch) => { const before = s; patchMine({ settings: { ...s, ...patch } }); api.saveSettings(me.user_id, patch).then((x) => patchMine({ settings: x }), () => { patchMine({ settings: before }); say(L('تعذر الحفظ', 'Could not save')); }); };
   const photo = /^https:\/\//.test(user?.profile_image || '') ? user.profile_image : null;
@@ -45,7 +46,7 @@ export default function SettingsView() {
   return (
     <div className="mx-auto max-w-[620px] space-y-8">
       <section className="space-y-3">
-        <div className="flex items-center gap-4"><Avatar person={me} size={68} /><div className="min-w-0 flex-1"><p className="text-[15px] font-black"><bdi dir="ltr">@{me.handle}</bdi></p><input ref={picker} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) run(async () => { const url = await api.uploadAvatar(me.user_id, await square(f)); patchMine(await api.saveProfile(me.user_id, { avatar_url: url })); say(L('حُدّثت الصورة', 'Picture updated')); }); }} /><button type="button" className="min-h-9 me-4 text-[13px] font-bold text-primary" onClick={() => picker.current.click()}>{L('اختيار صورة', 'Choose a picture')}</button>{photo && photo !== me.avatar_url && <button type="button" className="min-h-9 text-[13px] font-bold text-primary" onClick={() => profile({ avatar_url: photo }, L('حُدّثت الصورة', 'Picture updated'))}>{L('استخدام صورة My Zord', 'Use my My Zord picture')}</button>}</div></div>
+        <div className="flex items-center gap-4"><Avatar person={me} size={68} /><div className="min-w-0 flex-1"><p className="text-[15px] font-black"><bdi dir="ltr">@{me.handle}</bdi></p><AvatarPick open={picking} onClose={() => setPicking(false)} onUrl={(url) => profile({ avatar_url: url }, L('حُدّثت الصورة', 'Picture updated'))} onFile={(f) => run(async () => { const url = await api.uploadAvatar(me.user_id, await square(f)); patchMine(await api.saveProfile(me.user_id, { avatar_url: url })); say(L('حُدّثت الصورة', 'Picture updated')); })} /><button type="button" className="min-h-9 me-4 text-[13px] font-bold text-primary" onClick={() => setPicking(true)}>{L('اختيار صورة', 'Choose a picture')}</button>{photo && photo !== me.avatar_url && <button type="button" className="min-h-9 text-[13px] font-bold text-primary" onClick={() => profile({ avatar_url: photo }, L('حُدّثت الصورة', 'Picture updated'))}>{L('استخدام صورة My Zord', 'Use my My Zord picture')}</button>}</div></div>
         <label className="block"><span className="mb-1.5 block text-[13px] font-bold">{L('الاسم الظاهر', 'Display name')}</span><input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} dir="auto" className={`${field} h-12`} /></label>
         <label className="block"><span className="mb-1.5 block text-[13px] font-bold">{L('نبذة', 'Bio')}</span><textarea value={bio} onChange={(e) => setBio(e.target.value)} maxLength={160} rows={2} dir="auto" className={`${field} resize-none py-3`} /></label>
         <button type="button" disabled={!changed || busy} className={solid} onClick={() => profile({ display_name: name.trim(), bio: bio.trim() }, L('حُفظ', 'Saved'))}>{L('حفظ', 'Save')}</button>
