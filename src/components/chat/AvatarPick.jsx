@@ -1,8 +1,7 @@
+import { anilistCharactersDirectory } from '@/lib/anilist';
 import { useEffect, useState } from 'react';
 import { ImageUp, Search } from 'lucide-react';
 import { Busy, Sheet, field, solid, useText } from './ui';
-
-const QUERY = 'query($q:String){Page(perPage:30){characters(search:$q,sort:FAVOURITES_DESC){id name{full} image{large}}}}';
 
 /** A profile picture: an anime or manga character found by name, or one from the device. */
 export default function AvatarPick({ open, onClose, onUrl, onFile }) {
@@ -15,10 +14,9 @@ export default function AvatarPick({ open, onClose, onUrl, onFile }) {
     const stop = new AbortController();
     setRows(null); setFailed(false);
     const t = setTimeout(() => {
-      fetch('https://graphql.anilist.co', { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ query: QUERY, variables: q.trim() ? { q: q.trim() } : {} }) })
-        .then((r) => (r.ok ? r.json() : Promise.reject(new Error('busy'))))
-        .then((j) => setRows(j.data.Page.characters.filter((c) => c.image?.large && !c.image.large.includes('default.jpg'))))
-        .catch((e) => { if (e.name !== 'AbortError') setFailed(true); });
+      anilistCharactersDirectory({ search: q.trim() })
+        .then((d) => { if (!stop.signal.aborted) setRows(d.items.filter((c) => c.image && !c.image.includes('default.jpg'))); })
+        .catch(() => { if (!stop.signal.aborted) setFailed(true); });
     }, 350);
     return () => { clearTimeout(t); stop.abort(); };
   }, [open, q]);
@@ -33,7 +31,7 @@ export default function AvatarPick({ open, onClose, onUrl, onFile }) {
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto">
           {failed ? <p className="py-6 text-center text-[13.5px] text-muted-foreground">{L('تعذر البحث، حاول بعد قليل', 'Search failed, try again shortly')}</p> : !rows ? <Busy className="py-8" /> : !rows.length ? <p className="py-6 text-center text-[13.5px] text-muted-foreground">{L('لا نتائج', 'Nothing found')}</p>
-            : <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{rows.map((c) => <button key={c.id} type="button" onClick={() => { onClose(); onUrl(c.image.large); }} className="flex min-w-0 flex-col items-center gap-1.5 active:scale-95"><img src={c.image.large} alt="" loading="lazy" className="aspect-square w-full rounded-full object-cover object-top" /><span dir="auto" className="w-full truncate text-center text-[12px] font-bold">{c.name.full}</span></button>)}</div>}
+            : <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">{rows.map((c) => <button key={c.alId} type="button" onClick={() => { onClose(); onUrl(c.image); }} className="flex min-w-0 flex-col items-center gap-1.5 active:scale-95"><img src={c.image} alt="" loading="lazy" className="aspect-square w-full rounded-full object-cover object-top" /><span dir="auto" className="w-full truncate text-center text-[12px] font-bold">{c.name}</span></button>)}</div>}
         </div>
       </div>
     </Sheet>

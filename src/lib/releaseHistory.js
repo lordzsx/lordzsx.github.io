@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.16.0',
+    date: '2027-01-01',
+    summary: { ar: 'صور GIF في المحادثات ورنة جديدة', en: 'GIFs in chats and a new ring' },
+    features: { ar: ['البحث عن صور GIF وإرسالها', 'سحب زري الرد والرفض نحو المنتصف'], en: ['Search and send GIFs', 'Drag the answer and decline buttons to the middle'] },
+    improvements: { ar: ['صور الحساب من دليل شخصيات التطبيق', 'رنة أصلية جديدة في المتصفح'], en: ['Profile pictures from the app character directory', 'A new original ring in the browser'] },
+    fixes: { ar: ['أزيل زر المحادثات المكرر من القائمة'], en: ['Removed the duplicate chat entry in the menu'] },
+  },
+  {
     version: '3.15.0',
     date: '2027-01-01',
     summary: { ar: 'صورة حسابك من شخصيات الأنمي، وسحب للرد على المكالمة', en: 'Character profile pictures, and swipe to answer' },

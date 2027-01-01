@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useLocation } from 'react-router-dom';
 import {
-  Film, Flame, Heart, History, Info, LogOut, MessageCircle, Newspaper,
+  Film, Flame, Heart, History, Info, LogOut, Newspaper,
   Settings as SettingsIcon, Shield, Smartphone, Users, X,
 } from 'lucide-react';
 import CommunityLinks from '@/components/community/CommunityLinks';
@@ -27,7 +27,6 @@ const PLACES = [
   { path: '/settings', icon: SettingsIcon, labelKey: 'drawer.nav.settings' },
 ];
 const ROWS = [
-  { path: '/chat', icon: MessageCircle, labelKey: 'drawer.nav.chat' },
   { path: '/chrono', icon: Flame, label: 'Chrono Drop' },
   { event: 'zord-open-install', icon: Smartphone, labelKey: 'drawer.nav.install' },
   { path: '/about', icon: Info, labelKey: 'drawer.nav.about' },

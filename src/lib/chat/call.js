@@ -33,7 +33,7 @@ function blip(notes) {
   } catch { /* silent */ }
 }
 /* Zord's own ring, made here so nothing is downloaded. */
-export const TUNE = [[0, 659, 0.32], [0.16, 988, 0.32], [0.32, 1319, 0.7], [0.72, 988, 0.32], [0.88, 1175, 0.9]];
+export const TUNE = [[0, 587, 0.25], [0.12, 880, 0.25], [0.24, 1175, 0.4], [0.5, 1109, 0.25], [0.62, 880, 0.5], [1, 988, 0.25], [1.12, 1319, 0.25], [1.24, 1760, 0.9]];
 let ringing = null;
 function ring(kind) {
   stopRing();
@@ -41,7 +41,7 @@ function ring(kind) {
     const ctx = new AudioContext();
     const note = (at, freq, len) => {
       const osc = ctx.createOscillator(); const gain = ctx.createGain();
-      osc.frequency.value = freq; osc.connect(gain); gain.connect(ctx.destination);
+      osc.type = 'triangle'; osc.frequency.value = freq; osc.connect(gain); gain.connect(ctx.destination);
       gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(kind === 'in' ? 0.16 : 0.05, at + 0.04); gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
       osc.start(at); osc.stop(at + len);
     };

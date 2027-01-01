@@ -122,36 +122,32 @@ function Incoming({ c }) {
   const L = useText();
   const guard = (p) => Promise.resolve(p).catch((e) => say(errorText(e, L.lang)));
   const video = c.kind === 'video';
-  // Swipe the whole banner: right answers, left declines. Plain pointer events, as in Choice.
-  const from = useRef(null);
-  const moved = useRef(false);
-  const rest = (el) => { from.current = null; el.style.translate = ''; };
-  const swipe = {
-    onPointerDown: (e) => { from.current = { x: e.clientX, by: 0 }; moved.current = false; },
-    onPointerMove: (e) => {
-      if (!from.current) return;
-      const by = e.clientX - from.current.x; from.current.by = by;
-      if (Math.abs(by) > 12) { moved.current = true; e.currentTarget.setPointerCapture(e.pointerId); }
-      if (moved.current) e.currentTarget.style.translate = `${by}px 0`;
-    },
-    onPointerUp: (e) => { const by = from.current?.by || 0; rest(e.currentTarget); if (by > 110) guard(answerCall()); else if (by < -110) hangUp(); },
-    onPointerCancel: (e) => rest(e.currentTarget),
-    onClickCapture: (e) => { if (moved.current) { e.stopPropagation(); moved.current = false; } },
+  // Each button is dragged toward the middle to act; a tap works too.
+  const pull = (way, act) => {
+    const drag = { from: null, by: 0, moved: false };
+    const rest = (el) => { drag.from = null; el.style.translate = ''; };
+    return {
+      onPointerDown: (e) => { drag.from = e.clientX; drag.by = 0; drag.moved = false; e.currentTarget.setPointerCapture(e.pointerId); },
+      onPointerMove: (e) => { if (drag.from === null) return; drag.by = Math.max(0, (e.clientX - drag.from) * way); if (drag.by > 8) drag.moved = true; e.currentTarget.style.translate = `${drag.by * way}px 0`; },
+      onPointerUp: (e) => { const far = drag.by > 70; rest(e.currentTarget); if (far) act(); },
+      onPointerCancel: (e) => rest(e.currentTarget),
+      onClick: () => { if (!drag.moved) act(); },
+    };
   };
   const btn = 'flex h-[52px] flex-1 items-center justify-center gap-2.5 rounded-full text-[15px] font-black transition-transform active:scale-95';
   return (
-    <motion.section {...swipe} data-zord-call role="alertdialog" aria-label={L(`${c.other.display_name} يتصل بك`, `${c.other.display_name} is calling`)} dir={L.dir} initial={{ y: -190, scale: 0.9 }} animate={{ y: 0, scale: 1 }} exit={{ y: -210, opacity: 0 }} transition={{ type: 'spring', stiffness: 330, damping: 27 }}
-      className="chat-incoming on-dark touch-pan-y select-none fixed inset-x-2.5 z-[91] mx-auto max-w-[430px] overflow-hidden rounded-[30px] p-3.5 font-cairo text-white" style={{ top: 'calc(var(--safe-top) + 10px)' }}>
+    <motion.section data-zord-call role="alertdialog" aria-label={L(`${c.other.display_name} يتصل بك`, `${c.other.display_name} is calling`)} dir={L.dir} initial={{ y: -190, scale: 0.9 }} animate={{ y: 0, scale: 1 }} exit={{ y: -210, opacity: 0 }} transition={{ type: 'spring', stiffness: 330, damping: 27 }}
+      className="chat-incoming on-dark fixed inset-x-2.5 z-[91] mx-auto max-w-[430px] overflow-hidden rounded-[30px] p-3.5 font-cairo text-white" style={{ top: 'calc(var(--safe-top) + 10px)' }}>
       <Backdrop person={c.other} />
       <button type="button" onClick={() => shrink(false)} aria-label={L('عرض المكالمة كاملة', 'Open the call')} className="relative flex w-full items-center gap-4 text-start">
         <span className="chat-caller is-ringing m-1"><i /><i /><i /><Avatar person={c.other} size={68} /></span>
         <span className="min-w-0 flex-1"><b dir="auto" className="block truncate text-start text-[18px] font-black leading-snug">{c.other.display_name}</b><span className="flex items-center gap-1.5 text-[13.5px] text-white/80">{video ? <Video size={15} /> : <Phone size={14} />}{video ? L('مكالمة فيديو واردة', 'Incoming video call') : L('مكالمة صوتية واردة', 'Incoming voice call')}</span></span>
         <Maximize2 size={17} className="me-1 text-white/70" />
       </button>
-      <p className="relative mt-2 text-center text-[12px] text-white/70">{L('اسحب يمينا للرد، ويسارا للرفض', 'Swipe right to answer, left to decline')}</p>
-      <div className="relative mt-2 flex gap-2.5">
-        <button type="button" onClick={hangUp} className={`${btn} bg-[#d92f45]`}><PhoneOff size={20} />{L('رفض', 'Decline')}</button>
-        <button type="button" onClick={() => guard(answerCall())} className={`${btn} chat-answer bg-[#2fbf71] text-[#04150b]`}>{video ? <Video size={21} /> : <Phone size={20} />}{L('رد', 'Answer')}</button>
+      <p className="relative mt-2 text-center text-[12px] text-white/70">{L('اسحب الزر نحو المنتصف', 'Drag a button to the middle')}</p>
+      <div dir="ltr" className="relative mt-2 flex gap-2.5 [&>button]:touch-none [&>button]:select-none">
+        <button type="button" {...pull(1, hangUp)} className={`${btn} bg-[#d92f45]`}><PhoneOff size={20} />{L('رفض', 'Decline')}</button>
+        <button type="button" {...pull(-1, () => guard(answerCall()))} className={`${btn} chat-answer bg-[#2fbf71] text-[#04150b]`}>{video ? <Video size={21} /> : <Phone size={20} />}{L('رد', 'Answer')}</button>
       </div>
     </motion.section>
   );

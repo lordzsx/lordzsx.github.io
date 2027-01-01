@@ -12,7 +12,10 @@ import { iconBtn, useText, useTry } from './ui';
 
 const hasMouse = () => window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
+import GifPick from './GifPick';
+
 export default function Composer({ chat, editing, onDropEdit, textOnly, reply, replyName, onDropReply, onType, onText, onFiles, onSound, onWatch, onWork }) {
+  const [gifs, setGifs] = useState(false);
   const L = useText();
   const [text, setText] = useState(() => editing?.body || draftOf(chat));
   const [rec, setRec] = useState(null); // { secs, levels }
@@ -94,6 +97,8 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
             {!textOnly && !editing && <button type="button" onClick={() => setPanel(panel === 'more' ? '' : 'more')} aria-expanded={panel === 'more'} aria-label={L('إضافة إلى الرسالة', 'Add to the message')} className="chat-tool"><Plus size={23} className={`transition-transform duration-200 ${panel === 'more' ? 'rotate-45 text-primary' : ''}`} /></button>}
             <textarea id="chat-compose" ref={area} rows={1} value={text} dir={text ? textDir(text, L.dir) : L.dir} maxLength={4000} onPaste={paste} onFocus={() => { if (!mouse) setPanel(''); }} onChange={(e) => { setText(e.target.value); onType(); }} onKeyDown={enterToSend(submit)}
               placeholder={L('اكتب رسالة', 'Message')} aria-label={L('اكتب رسالة', 'Message')} className={textOnly || editing ? 'ps-4' : ''} />
+            {!textOnly && !editing && <button type="button" onClick={() => setGifs(true)} aria-label="GIF" className="chat-tool text-[12px] font-black">GIF</button>}
+            <GifPick open={gifs} onClose={() => setGifs(false)} onPick={(file) => onFiles([file])} />
             {mouse && <button type="button" onClick={() => setPanel(panel === 'emoji' ? '' : 'emoji')} aria-expanded={panel === 'emoji'} aria-label={L('الرموز التعبيرية', 'Emoji')} className="chat-tool"><Smile size={21} className={panel === 'emoji' ? 'text-primary' : ''} /></button>}
           </div>
           {text.trim() || textOnly || editing
