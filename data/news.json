@@ -1,7 +1,44 @@
 {
-  "last_updated": "2027-01-01T20:39:02+03:00",
-  "last_checked": "2027-01-01T20:39:02+03:00",
+  "last_updated": "2027-01-02T02:52:58+03:00",
+  "last_checked": "2027-01-02T02:52:58+03:00",
   "articles": [
+    {
+      "headline": "إصدارات الأنمي والمانغا في أمريكا الشمالية لشهر يناير",
+      "summary": "يستعرض هذا التقرير أحدث إصدارات الأنمي والمانغا واللائيت نوفيل في أمريكا الشمالية خلال الأسبوع الأول من يناير، مع تفاصيل حول العناوين مثل Mato Seihei no Slave 2 وAi no Irezumi وAkatsuki no Yona وغيرها.",
+      "headline_en": "North American Anime & Manga Releases for January",
+      "summary_en": "This report outlines the latest anime, manga, and light novel releases in North America during the first week of January, featuring titles such as Mato Seihei no Slave 2, Ai no Irezumi, Akatsuki no Yona, and more.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75122095?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798823696-1340c4a5b6bac5868ec89afafe397fa9.jpeg",
+      "published_at": "2027-01-01T19:03:08+00:00",
+      "image_w": 1052,
+      "image_h": 1500
+    },
+    {
+      "headline": "موسم Blue Box 2 – الحلقة 12: احتفال باليوم الحبّ",
+      "summary": "في هذه الحلقة، يتركّز القصة على أطفال يتعلّمون الاستمتاع بيوم الحبّ معًا، مع تأملات حول الأمل والتفاؤل في نهاية القصة.",
+      "headline_en": "Blue Box Season 2 – Episode 12: Valentine's Day Celebration",
+      "summary_en": "In this episode, the story focuses on children enjoying Valentine's Day together, reflecting on hope and optimism as the episode concludes.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/review/blue-box-season-2/episode-12/.245363",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gN5/cms/episode-review.5/245364/blue-box-s2-ep-12.png.jpg",
+      "published_at": "2027-01-01T18:30:00+00:00",
+      "trailer": {
+        "id": "uvvYMBLY-w4",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/uvvYMBLY-w4/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "57181",
+        "type": "anime",
+        "title": "Blue Box"
+      },
+      "image_w": 600,
+      "image_h": 315,
+      "checked": true
+    },
     {
       "headline": "مراجعة مانغا شونين ريكيت: قصة رياضية مميزة",
       "summary": "تقدّم مراجعة مانغا شونين ريكيت (Volumes 1-3) قصة رياضية استثنائية تتعامل مع فقدان الذاكرة بجدية، بعيداً عن الاعتماد على القوالب التقليدية. يبرز العمل شخصياته المتنوعة وتطورها، مع إيقاع مشوق يثير إعجاب محبي الأنمي والمانغا.",
@@ -122,6 +159,19 @@
       "image_h": 315
     },
     {
+      "headline": "أكثر من 100 عمل أنمي تحتفل بالعام الجديد برسومات وملصقات",
+      "summary": "يستعرض Crunchyroll مجموعة من الرسومات والملصقات التي احتفلت بالعام الجديد في 2027، معتمدة على سلسلة \"Reincarnated Witch Spells Doom\" وغيرها من الأعمال. تُظهر التصاميم شخصيات ترتدي صوفًا وتشارك في تقاليد اليابان.",
+      "headline_en": "Over 100 Anime New Year's Visuals and Illustrations Celebrate 2027",
+      "summary_en": "Crunchyroll showcases a collection of artwork and posters celebrating the 2027 New Year, featuring titles such as \"Reincarnated Witch Spells Doom\" and other anime. The visuals depict characters wearing fleece and engaging in traditional Japanese customs.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2027/1/1/2027-anime-new-year-illustrations-roundup",
+      "image_url": "https://a.storyblok.com/f/178900/1064x752/295bcd0ace/the-guy-she-was-interested-in-wasn-t-a-guy-at-all-new-years-artwork-2027.jpg",
+      "published_at": "2027-01-01T14:00:00+00:00",
+      "image_w": 1064,
+      "image_h": 752
+    },
+    {
       "headline": "انطلاق دليل استعراض أنميات موسم شتاء 2027",
       "summary": "يقدّم دليل استعراض أنمي شتاء 2027 نظرة شاملة على أبرز الأعمال المرتقبة لهذا الموسم. ويتناول الدليل انطباعات حول الاقتباس المنتظر لمانغا Spirit Circle، بالإضافة إلى عودة مواسم جديدة لأعمال بارزة مثل Shangri-La Frontier وMashle وDisney Twisted Wonderland.",
       "headline_en": "Winter 2027 Anime Preview Guide Launched",
@@ -170,6 +220,19 @@
       "image_w": 960,
       "image_h": 540,
       "checked": true
+    },
+    {
+      "headline": "كakao تنطلق مشروعًا جديدًا لتسويق ويبtoon وويبنول، وتبيعه إلى Kakao piccoma",
+      "summary": "أعلنت شركة Kakao Entertainment عن إنشاء شركة فرعية جديدة تُدعى KakaoPage، تهدف إلى تطوير وترويج الأعمال الرقمية مثل الويبtoon والويبنول. وخطط الشركة لبيع هذا المشروع إلى منصة Kakao piccoma لتوسيع نطاق التوزيع الرقمي.",
+      "headline_en": "Kakao Entertainment Launches New Webtoon & Web Novel Venture, Plans Sale to Kakao piccoma",
+      "summary_en": "Kakao Entertainment announced the creation of a new subsidiary, KakaoPage, aimed at developing and promoting digital works such as webtoons and web novels. The company plans to sell the venture to Kakao piccoma to expand its digital distribution reach.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/kakao-ent-to-spin-off-webtoon-and-web-novel-business-sell-it-to-kakao-piccoma/.245221",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gHD/cms/news.8/224338/kakaoentlogo.svg.png.jpg",
+      "published_at": "2027-01-01T13:15:00+00:00",
+      "image_w": 600,
+      "image_h": 315
     },
     {
       "headline": "سنة جديدة سعيدة من عالم الأنمي: عدد الغنم الجزء الرابع",
@@ -237,6 +300,30 @@
       "image_h": 1200
     },
     {
+      "headline": "موسم 2 من Jack‑of‑All‑Trades يُعرض في يوليو 2027",
+      "summary": "أعلنت شركة الإنتاج أن الموسم الثاني من أنمي Jack‑of‑All‑Trades, Party of None سيُعرض في يوليو 2027، مع عرض لقطات دعائية جديدة تُظهر الشخصيتين Orhun وFuka. يُتوقع أن يضيف الموسم الجديد مزيدًا من الإثارة والتشويق للمشاهدين.",
+      "headline_en": "Jack‑of‑All‑Trades, Party of None Season 2 to Air in July 2027",
+      "summary_en": "The second season of the anime Jack‑of‑All‑Trades, Party of None will premiere in July 2027, featuring a new teaser visual showcasing characters Orhun and Fuka. Fans can expect more excitement and drama in the upcoming episodes.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/jack-of-all-trades-party-of-none-season-2-reveals-july-2027-premiere-and-teaser-visual/",
+      "image_url": "https://static.animecorner.me/2027/01/1798780129-5e50880a3b74ec1b2b5b67c532ea7ce9-1024x576.png",
+      "published_at": "2027-01-01T05:09:40+00:00",
+      "trailer": {
+        "id": "dLDimMasKBM",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/dLDimMasKBM/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "61128",
+        "type": "anime",
+        "title": "Jack-of-All-Trades, Party of None"
+      },
+      "image_w": 1024,
+      "image_h": 576,
+      "checked": true
+    },
+    {
       "headline": "تذكير بالذكريات: نودع الأحباء في 2026",
       "summary": "في إطار تذكير بالذكريات، يسلط هذا الخبر الضوء على فقدان الأحباء في عام 2026، مع دعوة للمهتمين لتقدير اللحظات التي شاركوها. يذكر الخبر أن الذكريات ستظل حاضرة في قلوبنا، مع إشارة إلى أهمية الاحتفال بالذكريات.",
       "headline_en": "In Memoriam: Remembering Loved Ones of 2026",
@@ -261,6 +348,19 @@
       "published_at": "2027-01-01T04:47:05+00:00",
       "image_w": 450,
       "image_h": 700
+    },
+    {
+      "headline": "الممثلة الصوتية لين تعلن زواجها",
+      "summary": "أعلنت الممثلة الصوتية لين أنها تزوجت مؤخرًا، حيث شاركت الخبر عبر حسابها الرسمي على وسائل التواصل الاجتماعي. لم تُذكر تفاصيل الزواج، لكن المعجبون أعربوا عن تمنياتهم بالسعادة والنجاح في حياتها الجديدة.",
+      "headline_en": "Voice Actress Lynn Announces Marriage",
+      "summary_en": "Voice actress Lynn has announced that she has gotten married, sharing the news on her official social media account. While details of the wedding were not disclosed, fans expressed their well‑wishes for her new life.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/voice-actress-lynn-announces-marriage/",
+      "image_url": "https://static.animecorner.me/2027/01/1798774762-aedf4eebc8253100f23a838d7d5637b5.jpg",
+      "published_at": "2027-01-01T03:45:54+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "الممثل الصوتي جونيا إنوكي يعلن زواجه",
