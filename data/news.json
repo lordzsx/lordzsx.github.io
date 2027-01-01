@@ -1,7 +1,202 @@
 {
-  "last_updated": "2027-01-01T11:35:07+03:00",
-  "last_checked": "2027-01-01T11:35:07+03:00",
+  "last_updated": "2027-01-01T20:39:02+03:00",
+  "last_checked": "2027-01-01T20:39:02+03:00",
   "articles": [
+    {
+      "headline": "مراجعة مانغا شونين ريكيت: قصة رياضية مميزة",
+      "summary": "تقدّم مراجعة مانغا شونين ريكيت (Volumes 1-3) قصة رياضية استثنائية تتعامل مع فقدان الذاكرة بجدية، بعيداً عن الاعتماد على القوالب التقليدية. يبرز العمل شخصياته المتنوعة وتطورها، مع إيقاع مشوق يثير إعجاب محبي الأنمي والمانغا.",
+      "headline_en": "Shonen Racket Manga Review: A Distinctive Sports Story",
+      "summary_en": "The Shonen Racket (Volumes 1-3) review presents an exceptional sports narrative that treats amnesia with seriousness, avoiding typical tropes. The work highlights diverse characters and their development, with an engaging pace that captivates anime and manga enthusiasts.",
+      "category": "مانغا",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/review/shonen-racket/volumes-1-3/.244850",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/review.2/244850/shonenracketcover.jpg",
+      "published_at": "2027-01-01T17:00:00+00:00",
+      "work": {
+        "malId": "128455",
+        "type": "manga",
+        "title": "Shonen Racket"
+      },
+      "image_w": 800,
+      "image_h": 1200,
+      "checked": true
+    },
+    {
+      "headline": "إطلاق نسخة 3.5 من Zenless Zone Zero مع أحداث جديدة",
+      "summary": "تُعلن Zenless Zone Zero عن تحديث \"In Our Times\" بإصدار النسخة 3.5، يضيف اثنين من وكلاء S‑Rank، فعاليات عيد الميلاد، تصويت للملابس، وجائزة بقيمة 6.6 مليار بوليكروم. يهدف التحديث إلى إثراء تجربة اللاعبين وتقديم محتوى متجدد.",
+      "headline_en": "Zenless Zone Zero Version 3.5 Launches with New Events",
+      "summary_en": "Zenless Zone Zero announces the 'In Our Times' update with Version 3.5, adding two S‑Rank agents, anniversary events, an outfit vote, and a 6.6 billion Polychrome prize pool. The update aims to enrich player experience and deliver fresh content.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/zenless-zone-zero-version-3-5-january-13-cecilia-hugie/",
+      "image_url": "https://static.animecorner.me/2027/01/1798822424-1c11140ff07b5379b1443238a0360bae-1024x576.png",
+      "published_at": "2027-01-01T16:55:00+00:00",
+      "image_w": 1024,
+      "image_h": 576
+    },
+    {
+      "headline": "موسم 4 من ليد-باك كامب يُعرض في أبريل 2027",
+      "summary": "أعلنت شركة FuRyu Pictures أن الموسم الرابع من أنمي ليد-باك كامب سيبدأ عرضه في اليابان في 1 أبريل 2027. سيستمر شين توساكا في الإخراج، بينما يواصل أفر نشر المانغا الأصلية التي تضم 19 مجلدًا حتى الآن.",
+      "headline_en": "Laid-Back Camp Season 4 to Premiere on April 1, 2027",
+      "summary_en": "FuRyu Pictures announced that the fourth season of the Laid-Back Camp anime will debut in Japan on April 1, 2027. Director Shin Tosaka will return, and the original manga, serialized by Afro with 19 volumes, continues to be published by Yen Press.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2027/1/1/laid-back-camp-season-4-anime-april-1-2027-premiere-japan",
+      "image_url": "https://a.storyblok.com/f/178900/1920x1080/147062e229/laid-back-camp-season-3.png",
+      "published_at": "2027-01-01T16:38:00+00:00",
+      "trailer": {
+        "id": "vpH42sJ8t9c",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/vpH42sJ8t9c/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "34798",
+        "type": "anime",
+        "title": "Laid-Back Camp"
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
+    },
+    {
+      "headline": "أفلام Everyone’s Darling Has a Secret تكشف بصريًا جديدًا واغنية النهاية الثانية",
+      "summary": "كشف أنمي Everyone’s Darling Has a Secret بصريًا جديدًا يتضمن شخصية Indigo Impulse، مع عرض قصير لمدة 90 ثانية لاغنية النهاية “promise”. يُظهر التحديثات الجديدة حماسًا للمتابعين وتعد بإضافة عناصر جديدة للمسلسل.",
+      "headline_en": "Everyone’s Darling Has a Secret Reveals New Visual and Second Ending Theme",
+      "summary_en": "The anime Everyone’s Darling Has a Secret unveiled a fresh visual featuring Indigo Impulse, along with a 90‑second preview of its new ending theme, “promise.” The update signals fresh excitement for fans and hints at upcoming plot developments.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/everyones-darling-has-a-secret-reveals-new-visual-second-ending-theme-song/",
+      "image_url": "https://static.animecorner.me/2027/01/1798820862-008ef2a9996d38c12430ad266c15d727.jpg",
+      "published_at": "2027-01-01T16:34:25+00:00",
+      "trailer": {
+        "id": "FPSbVhbQAQY",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/FPSbVhbQAQY/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "65080",
+        "type": "anime",
+        "title": "Everyone’s Darling Has a Secret"
+      },
+      "image_w": 1920,
+      "image_h": 1080,
+      "checked": true
+    },
+    {
+      "headline": "Disney+ يقدّم ثلاث مسلسلات ويبtoon كورية حية",
+      "summary": "تعلن Disney+ و Hulu عن بث ثلاث مسلسلات حية مستوحاة من ويبtoon كورية: Portraits of Delusion و Born Guilty و A Man's Man. ستُعرض هذه السلسلة على المنصتين في 2027، وتعد بتقديم قصص درامية ومغامرات جديدة للمتابعين الكوريين والعالميين.",
+      "headline_en": "Disney+ Announces Three Live-Action Korean Webtoon Series",
+      "summary_en": "Disney+ and Hulu announce the streaming of three live‑action series based on Korean webtoons: Portraits of Delusion, Born Guilty, and A Man's Man. These shows will debut on the platforms in 2027, promising fresh drama and adventure for Korean and global audiences.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/disney-2027-korean-slate-includes-live-action-series-of-3-webtoons/.245356",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/oNHV0jcMLvI.jpg",
+      "published_at": "2027-01-01T15:15:00+00:00",
+      "image_w": 1280,
+      "image_h": 720
+    },
+    {
+      "headline": "White Album 2 يُعيد إصدار نسخة محمولة",
+      "summary": "يُعلن هذا الأسبوع عن إصدار نسخة محمولة مُحسّنة من لعبة White Album 2، بالإضافة إلى مقابلة مع فريق Digimon Alysion. يُتوقع أن تُعيد النسخة التجربة الأصلية مع تحسينات رسومية وتحديثات محتوى، بينما تُسلط المقابلة الضوء على التطورات الأخيرة في اللعبة.",
+      "headline_en": "White Album 2 Releases Remastered Mobile Version",
+      "summary_en": "This week announces a remastered mobile version of White Album 2, along with an interview with the Digimon Alysion team. The update is expected to bring back the original experience with graphical improvements and content updates, while the interview highlights recent developments in the game.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/this-week-in-games/2027-01-01/an-ultra-hiatus-and-interview-with-the-digimon-alysion-team/.245324",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/8pTWK9c0n3I.jpg",
+      "published_at": "2027-01-01T15:00:00+00:00",
+      "image_w": 1264,
+      "image_h": 716
+    },
+    {
+      "headline": "Currency Reform ويبtoon يتحول إلى مسلسل حية",
+      "summary": "تحول ويبtoon Currency Reform إلى مسلسل حية، يروي قصة رجل ينهار حياته بسبب مبلغ صغير من المال. ستُعرض القصة على منصات البث، مع التركيز على الدراما الاجتماعية والتحديات المالية التي يواجهها البطل.",
+      "headline_en": "Currency Reform Webtoon Adapts into Live-Action Series",
+      "summary_en": "The webtoon Currency Reform is being adapted into a live‑action series, telling the story of a man whose life collapses over a small sum of money. The drama will focus on social themes and the financial challenges faced by the protagonist.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/currency-reform-webtoon-gets-live-action-series/.245355",
+      "image_url": "https://www.animenewsnetwork.com/thumbnails/crop600x315gCG/cms/news.10/245355/instagram-12-30-2026-08-52-pm.png.jpg",
+      "published_at": "2027-01-01T14:15:00+00:00",
+      "image_w": 600,
+      "image_h": 315
+    },
+    {
+      "headline": "انطلاق دليل استعراض أنميات موسم شتاء 2027",
+      "summary": "يقدّم دليل استعراض أنمي شتاء 2027 نظرة شاملة على أبرز الأعمال المرتقبة لهذا الموسم. ويتناول الدليل انطباعات حول الاقتباس المنتظر لمانغا Spirit Circle، بالإضافة إلى عودة مواسم جديدة لأعمال بارزة مثل Shangri-La Frontier وMashle وDisney Twisted Wonderland.",
+      "headline_en": "Winter 2027 Anime Preview Guide Launched",
+      "summary_en": "The Winter 2027 Anime Preview Guide offers a comprehensive look at the season's upcoming titles. The guide features impressions for the anticipated adaptation of Spirit Circle, alongside returning shows like Shangri-La Frontier, Mashle, and Disney Twisted Wonderland.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/preview-guide/2027/winter/.244827",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/preview-guide/244827/winter-2027-preview-guide-placeholder.jpg",
+      "published_at": "2027-01-01T14:00:00+00:00",
+      "image_w": 2480,
+      "image_h": 965
+    },
+    {
+      "headline": "الإعلان عن لعبة جديدة لسلسلة The Quintessential Quintuplets لعام 2027",
+      "summary": "أُعلن رسمياً عن لعبة جديدة بعنوان The Quintessential Quintuplets: Quintet Memorial القادمة في عام 2027 على الحاسوب والهواتف الذكية. وستضم اللعبة قصة كوميدية رومانسية جديدة بالكامل، كما تم الكشف عن ملصق بصري خاص بمناسبة الذكرى العاشرة للمانغا.",
+      "headline_en": "New The Quintessential Quintuplets Game Announced for 2027",
+      "summary_en": "A new game titled The Quintessential Quintuplets: Quintet Memorial has been announced for release in 2027 on PC, iOS, and Android. The game will feature an all-new romantic comedy story alongside a visual celebrating the manga's 10th anniversary.",
+      "category": "ألعاب",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/the-quintessential-quintuplets-quintet-memorial-game-2027/",
+      "image_url": "https://static.animecorner.me/2027/01/1798810259-a85134e1c029c80849fb175d66bfa3c4-1024x576.png",
+      "published_at": "2027-01-01T13:54:26+00:00",
+      "image_w": 1024,
+      "image_h": 576
+    },
+    {
+      "headline": "موسم 3 من 'Mushoku Tensei' يُعرض في يوليو 2027",
+      "summary": "يُعلن أن الموسم الثالث من سلسلة \"Mushoku Tensei: Jobless Reincarnation\" سيُعرض في يوليو 2027، مع ظهور صورة جديدة تُظهر إله التنين أورتس. تم تأكيد موعد الإصدار رسميًا، وتُعدّ هذه الحلقة الجديدة إضافة مثيرة لعشاق السلسلة.",
+      "headline_en": "Mushoku Tensei Season 3 Cour 2 Premieres in July 2027",
+      "summary_en": "The third season of \"Mushoku Tensei: Jobless Reincarnation\" is set to premiere in July 2027, featuring a new visual of the Dragon God Orsted. The release date has been officially confirmed, promising an exciting addition for fans.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/latest/2027/1/1/mushoku-tensei-jobless-reincarnation-season-3-cour-2-anime-july-2027-visual",
+      "image_url": "https://a.storyblok.com/f/178900/960x540/9f323843b1/mushoku-tensei-s3-c2-date.jpg",
+      "published_at": "2027-01-01T13:35:00+00:00",
+      "trailer": {
+        "id": "JoS7Z8MCD6E",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/JoS7Z8MCD6E/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "39535",
+        "type": "anime",
+        "title": "Mushoku Tensei: Jobless Reincarnation"
+      },
+      "image_w": 960,
+      "image_h": 540,
+      "checked": true
+    },
+    {
+      "headline": "سنة جديدة سعيدة من عالم الأنمي: عدد الغنم الجزء الرابع",
+      "summary": "يحتفل عالم الأنمي بالعام الجديد مع سلسلة \"عدد الغنم\" الجزء الرابع، حيث تُعرض مجموعة من الأنميات الشهيرة مثل \"Jojo's Bizarre Adventure\" و\"Chainsaw Man\" و\"Digimon\"، مع تسليط الضوء على الموسيقى والأنشطة التي تُضيف جوًا احتفاليًا.",
+      "headline_en": "Happy New Year From Around the Anime World: Counting Sheep Part IV",
+      "summary_en": "The anime world celebrates the new year with \"Counting Sheep\" Part IV, featuring popular titles such as \"Jojo's Bizarre Adventure,\" \"Chainsaw Man,\" and \"Digimon,\" highlighting music and activities that add a festive atmosphere.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2027-01-01/happy-new-year-from-around-the-anime-world-counting-sheep-part-iv/.245377",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/245377/digimon-new-years-2027.jpg",
+      "published_at": "2027-01-01T12:30:00+00:00",
+      "image_w": 1500,
+      "image_h": 800
+    },
+    {
+      "headline": "المؤدية هيتومي أووادا والمؤدي يوهي أزاكامي يرزقان بمولودهما الأول",
+      "summary": "أعلن الثنائي في طاقم الأداء الصوتي لفتيات الأنمي والمسلسلات هيتومي أووادا ويوهي أزاكامي عن ولادة طفلهما الأول. وقد تلقى الثنائي العديد من تهاني الزملاء والمعجبين متمنين لهما وللمولود دوام الصحة.",
+      "headline_en": "Hitomi Owada and Yohei Azakami Announce Birth of First Child",
+      "summary_en": "Voice actors Hitomi Owada and Yohei Azakami have announced the birth of their first child, receiving warm congratulatory messages from fellow industry peers and fans alike.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/hitomi-owada-and-yohei-azakami-announce-birth-of-first-child/",
+      "image_url": "https://static.animecorner.me/2027/01/1798797675-79685c06b749720aa19d5945009c857d.png",
+      "published_at": "2027-01-01T10:01:35+00:00",
+      "image_w": 1920,
+      "image_h": 1080
+    },
     {
       "headline": "فيلم أنمي 'The Apothecary Diaries' يحتل المرتبة الثالثة",
       "summary": "يستمر فيلم أنمي 'The Apothecary Diaries' في صدارة شريط الترتيب، حيث يحتل المركز الثالث، بينما نزل فيلم 'Godzilla Minus Zero' إلى المركز السابع، وتراجعت 'Chiikawa the Movie' إلى العاشر.",
@@ -79,6 +274,19 @@
       "published_at": "2027-01-01T03:27:10+00:00",
       "image_w": 2400,
       "image_h": 1946
+    },
+    {
+      "headline": "بانغ دريم مايجو تكشف عن فيديو عد تنازلي لشخصية صويو",
+      "summary": "كشف مشروع الأنمي الغنائي BanG Dream! MyGO!!!!! عن فيديو تشويقي جديد للعد التنازلي يركز على الشخصية صويو ناغاسากي. يأتي هذا العرض ضمن سلسلة من المقاطع الترويجية للعمل المرتقب جذب انتباه المتابعين.",
+      "headline_en": "BanG Dream! MyGO!!!!! Anime Reveals Soyo Nagasaki Countdown Video",
+      "summary_en": "The BanG Dream! MyGO!!!!! anime project has revealed a new countdown teaser video focusing on the character Soyo Nagasaki, building excitement for the upcoming series.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/bang-dream-mygo-ave-mujica-anime-reveals-soyo-nagasaki-countdown-video/",
+      "image_url": "https://static.animecorner.me/2027/01/1798773661-a7469526edd04a9c78ad54e1fdb19692.png",
+      "published_at": "2027-01-01T03:21:20+00:00",
+      "image_w": 1280,
+      "image_h": 720
     },
     {
       "headline": "أُستضافت أول 4 دقائق من أنمي LONA الأصلي على HIDIVE",
