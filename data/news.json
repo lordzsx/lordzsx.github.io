@@ -1,7 +1,109 @@
 {
-  "last_updated": "2027-01-01T03:50:22+03:00",
-  "last_checked": "2027-01-01T03:50:22+03:00",
+  "last_updated": "2027-01-01T11:35:07+03:00",
+  "last_checked": "2027-01-01T11:35:07+03:00",
   "articles": [
+    {
+      "headline": "فيلم أنمي 'The Apothecary Diaries' يحتل المرتبة الثالثة",
+      "summary": "يستمر فيلم أنمي 'The Apothecary Diaries' في صدارة شريط الترتيب، حيث يحتل المركز الثالث، بينما نزل فيلم 'Godzilla Minus Zero' إلى المركز السابع، وتراجعت 'Chiikawa the Movie' إلى العاشر.",
+      "headline_en": "The Apothecary Diaries Anime Film Holds #3 Rank",
+      "summary_en": "The anime film 'The Apothecary Diaries' remains at number three on the box‑office chart, while 'Godzilla Minus Zero' fell to seventh and 'Chiikawa the Movie' slipped to tenth.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/the-apothecary-diaries-anime-film-stays-at-no.3-godzilla-minus-zero-drops-to-no.7/.245323",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.9/239226/the-apothecary-diaries-movie.jpg",
+      "published_at": "2027-01-01T07:30:00+00:00",
+      "image_w": 1000,
+      "image_h": 1415
+    },
+    {
+      "headline": "كوميت 109 يجذب 410,000 زائر خلال ثلاثة أيام",
+      "summary": "أقيمت فعالية كوميت 109 في اليابان، حيث حصدت أكثر من 410,000 حضورًا على مدار ثلاثة أيام من الثلاثاء إلى الخميس، ما يجعلها واحدة من أكبر معارض الأنمي والمانغا في العالم.",
+      "headline_en": "Comiket 109 Draws 410,000 Attendees Over 3 Days",
+      "summary_en": "The Comiket 109 convention in Japan attracted over 410,000 visitors across three days, from Tuesday to Thursday, making it one of the largest anime and manga events worldwide.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/comiket-109-draws-410000-attendees-across-3-days/.245367",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.6/198677/comiket.jpg",
+      "published_at": "2027-01-01T06:35:39+00:00",
+      "image_w": 400,
+      "image_h": 400
+    },
+    {
+      "headline": "النجمة الصوتية لين تعلن زواجها",
+      "summary": "أعلنت الممثلة الصوتية لين عبر حسابها الرسمي على وسائل التواصل الاجتماعي أنها تزوجت، معبرة عن سعادتها وتفاؤلها بمستقبلها المهني والشخصي. أرسلت رسالة مكتوبة بخط يدها كتحية لليوم الجديد، مؤكدة التزامها بالعمل الجاد مع التوازن بين الحياة المهنية والمنزلية.",
+      "headline_en": "Voice Actress Lynn Announces Marriage",
+      "summary_en": "Voice actress Lynn announced her marriage on her official social media account, expressing happiness and optimism about her future. She shared a handwritten message as a New Year's greeting, pledging to continue working hard while balancing her career and home life.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75120016?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798780693-b01d358600414a0c1ddc31e0f7d1179b.jpeg",
+      "published_at": "2027-01-01T05:19:12+00:00",
+      "image_w": 800,
+      "image_h": 1200
+    },
+    {
+      "headline": "تذكير بالذكريات: نودع الأحباء في 2026",
+      "summary": "في إطار تذكير بالذكريات، يسلط هذا الخبر الضوء على فقدان الأحباء في عام 2026، مع دعوة للمهتمين لتقدير اللحظات التي شاركوها. يذكر الخبر أن الذكريات ستظل حاضرة في قلوبنا، مع إشارة إلى أهمية الاحتفال بالذكريات.",
+      "headline_en": "In Memoriam: Remembering Loved Ones of 2026",
+      "summary_en": "This piece reflects on the loss of loved ones in 2026, urging readers to cherish shared moments. It emphasizes that memories will remain alive in our hearts, highlighting the importance of celebrating them.",
+      "category": "أفلام",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-31/in-memoriam/.245151",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245151/depositphotos-644419636-l.jpg",
+      "published_at": "2027-01-01T04:50:00+00:00",
+      "image_w": 2000,
+      "image_h": 1333
+    },
+    {
+      "headline": "النجمة الصوتية ماكي كاواسي تعلن زواجها",
+      "summary": "أعلنت الممثلة الصوتية ماكي كاواسي عبر حسابها على وسائل التواصل الاجتماعي أنها تزوجت مؤخرًا، مع شكرها للمتابعين على دعمهم. في منشورها، صرحت بأنها سعيدة بالخطوة الجديدة وتؤكد التزامها بالعمل. هذا الإعلان يضيف إلى قائمة النجوم الذين يعلنون عن حياتهم الشخصية.",
+      "headline_en": "Voice Actress Maki Kawase Announces Marriage",
+      "summary_en": "Voice actress Maki Kawase announced her recent marriage on her social media, thanking fans for their support. In her post, she expressed happiness about the new step and reaffirmed her commitment to her work. This announcement adds to the list of stars sharing their personal lives.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75119938?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798778789-7d6ba54994d0f99b4b2731ce7b782901.jpeg",
+      "published_at": "2027-01-01T04:47:05+00:00",
+      "image_w": 450,
+      "image_h": 700
+    },
+    {
+      "headline": "الممثل الصوتي جونيا إنوكي يعلن زواجه",
+      "summary": "أعلن الممثل الصوتي جونيا إنوكي عن زواجه من المذيعة يوكا تاكيزاكي، عبر حسابه الرسمي على وسائل التواصل الاجتماعي. في رسالته، شكر الجميع على دعمهم وأعرب عن سعادته بالخطوة الجديدة. هذا الإعلان يضيف إلى قائمة النجوم الذين يعلنون عن حياتهم الشخصية.",
+      "headline_en": "Voice Actor Junya Enoki Announces Marriage",
+      "summary_en": "Voice actor Junya Enoki announced his marriage to TV Tokyo announcer Yuka Takezaki via his official social media. In his message, he thanked supporters and expressed happiness about the new step. This announcement adds to the list of stars sharing their personal lives.",
+      "category": "أفلام",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75119815?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798773993-85119711088b1fa82f3aa2019a3fa660.jpeg",
+      "published_at": "2027-01-01T03:27:10+00:00",
+      "image_w": 2400,
+      "image_h": 1946
+    },
+    {
+      "headline": "أُستضافت أول 4 دقائق من أنمي LONA الأصلي على HIDIVE",
+      "summary": "أطلقت شركة Wit Studio أنميها الجديد LONA في أبريل، وقد تم بث أول 4 دقائق من الحلقة على منصة HIDIVE. يُظهر العرض بداية القصة وتقديم الشخصيات، مع إشارة إلى أن العمل سيستمر في نشر حلقات جديدة في المستقبل القريب.",
+      "headline_en": "First 4 Minutes of LONA Original Anime Streamed",
+      "summary_en": "Wit Studio's new anime LONA debuted in April, with the first 4 minutes streamed on HIDIVE. The preview introduces the story and characters, hinting at upcoming episodes.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2026-12-31/lona-original-anime-1st-4-minutes-streamed/.245366",
+      "image_url": "https://www.animenewsnetwork.com/images/youtube/Ne7K61aXGmU.jpg",
+      "published_at": "2027-01-01T03:01:40+00:00",
+      "trailer": {
+        "id": "zuhk83AZq2o",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/zuhk83AZq2o/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "64501",
+        "type": "anime",
+        "title": "LONA"
+      },
+      "image_w": 1251,
+      "image_h": 720,
+      "checked": true
+    },
     {
       "headline": "سيدة NMB48 السابقة ساياكا ياماموتو تعلن زواجها",
       "summary": "أعلنت المغنية زواجها قبل ساعات من حلول العام الجديد",
@@ -198,6 +300,19 @@
       "source_url": "https://www.animenewsnetwork.com/news/2026-12-31/fate-extra-record-game-unveils-opening-sequence-theme-song/.245359",
       "image_url": "https://www.animenewsnetwork.com/images/youtube/dgvKeSUqOSQ.jpg",
       "published_at": "2026-12-31T14:45:36+00:00",
+      "image_w": 1280,
+      "image_h": 720
+    },
+    {
+      "headline": "مراجعة فيلم الأنمي Ave Mujica Prima Aurora",
+      "summary": "تستعرض مراجعة فيلم الأنمي Ave Mujica Prima Aurora التفاصيل والأحداث المفصلية للعمل، مشيرة إلى أن الفيلم قدم تجربة سينمائية متكاملة تجاوزت التوقعات، مع إبراز جوانب الدراما والأداء الصوتي والشخصيات بشكل أعمق مما ظهر في العرض السلسلي.",
+      "headline_en": "Review of the Ave Mujica Prima Aurora Anime Movie",
+      "summary_en": "A review of the Ave Mujica Prima Aurora anime movie highlights its key details and events, noting that the film delivered a complete cinematic experience that exceeded expectations by delving deeper into the drama, voice acting, and characters.",
+      "category": "أفلام",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/review-ave-mujica-prima-aurora-movie-was-more-than-just-couldve-been-an-email/",
+      "image_url": "https://static.animecorner.me/2026/12/1798726949-b74087175c18d7e20afdaeb9d1ee3216.png",
+      "published_at": "2026-12-31T14:26:36+00:00",
       "image_w": 1280,
       "image_h": 720
     },
