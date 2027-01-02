@@ -19,6 +19,13 @@ const files = (mode, work) => new Promise((ok, no) => {
 });
 const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || { recent: [], saved: [] }; } catch { return { recent: [], saved: [] }; } };
 
+/** Keep a GIF from a chat in "Saved"; the file itself is stored, so it outlives the message. */
+export const addGif = async (blob, id) => {
+  await files('readwrite', (s) => s.put(blob, id));
+  const list = read();
+  localStorage.setItem(STORE, JSON.stringify({ ...list, saved: [{ id, local: true, name: 'GIF', pack: '' }, ...list.saved.filter((s) => s.id !== id)] }));
+};
+
 /** GIFs from GIPHY, page after page, plus the ones used lately and the ones kept under a name. */
 export default function GifPick({ onPick }) {
   const L = useText();

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.27.0',
+    date: '2027-01-02',
+    summary: { ar: 'إضافة GIF من المحادثة إلى محفوظاتك', en: 'Add a GIF from a chat to your own' },
+    features: { ar: ['خيار «إضافة إلى صور GIF خاصتي» في العارض وعند الضغط المطول'], en: ['Add to my GIFs, in the viewer and on a long press'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.26.0',
     date: '2027-01-02',
     summary: { ar: 'الصور تملأ العارض', en: 'Pictures fill the viewer' },
