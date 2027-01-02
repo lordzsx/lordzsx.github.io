@@ -1,7 +1,70 @@
 {
-  "last_updated": "2027-01-02T02:52:58+03:00",
-  "last_checked": "2027-01-02T02:52:58+03:00",
+  "last_updated": "2027-01-02T09:48:53+03:00",
+  "last_checked": "2027-01-02T09:48:53+03:00",
   "articles": [
+    {
+      "headline": "بث النسخة الإنجليزية لـ The Fledgling Demon Lord's Starter Shop",
+      "summary": "يبدأ بث النسخة الإنجليزية من سلسلة The Fledgling Demon Lord's Starter Shop على منصة Crunchyroll، مع عرض حلقات جديدة كل أسبوع. يشارك في التمثيل صوتي للبطولة Villager، ويقود فريق الإنتاج براندون ألان ماجلا.",
+      "headline_en": "The Fledgling Demon Lord's Starter Shop English Dub Now Streaming on Crunchyroll",
+      "summary_en": "The English dub of The Fledgling Demon Lord's Starter Shop is now streaming on Crunchyroll, with new episodes released weekly. Brandon Allan Majella voices Villager, and the production team is led by him.",
+      "category": "أنمي",
+      "source_name": "Crunchyroll News",
+      "source_url": "https://crunchyroll.com/news/announcements/2027/1/2/the-fledgling-demon-lords-starter-shop-anime-english-dub-now-streaming-on-crunchyroll",
+      "image_url": "https://a.storyblok.com/f/178900/1460x821/4aa58a6378/the-fledgling-demon-lords-starter-shop.jpg",
+      "published_at": "2027-01-02T04:00:00+00:00",
+      "trailer": {
+        "id": "7JCdAr1CsSQ",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/7JCdAr1CsSQ/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "64467",
+        "type": "anime",
+        "title": "The Fledgling Demon Lord's Starter Shop"
+      },
+      "image_w": 1460,
+      "image_h": 821,
+      "checked": true
+    },
+    {
+      "headline": "BanG Dream! MyGO!!!!! يبرز Umiri Yahata في فيديو العد التنازلي",
+      "summary": "في فيديو العد التنازلي الخامس، تعود مي إيكا إلى دورها كمغنيّة في BanG Dream! MyGO!!!!!، مع إبراز شخصية Umiri Yahata، التي تُعرف باسم Timoris، وتقديم لمحة عن أحداث الموسم القادم.",
+      "headline_en": "BanG Dream! MyGO!!!!! // Ave Mujica Anime Highlights Umiri Yahata in Fifth Countdown Video",
+      "summary_en": "In the fifth countdown video, Mei Okada reprises her role as bassist Umiri Yahata (also known as Timoris) in BanG Dream! MyGO!!!!!.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/bang-dream-mygo-ave-mujica-umiri-yahata-countdown-video/",
+      "image_url": "https://static.animecorner.me/2027/01/1798858991-2e97f7dc1a5e5a853cb2b8024680e862.png",
+      "published_at": "2027-01-02T03:04:14+00:00",
+      "image_w": 1920,
+      "image_h": 1080
+    },
+    {
+      "headline": "قائمة البث المتزامن لفصل الشتاء 2027",
+      "summary": "تحتوي هذه الخيط على قائمة شاملة للأنمي الذي تم الحصول عليه للبث المتزامن خلال فصل الشتاء 2027، مع تحديثات مستمرة عند الإعلان عن المزيد من البث، بالإضافة إلى روابط للمنصات التي ستعرضه.",
+      "headline_en": "Winter 2027 Simulcast List",
+      "summary_en": "This thread contains a comprehensive list of anime acquired for simulcast release during the Winter 2027 season, with ongoing updates as more simulcasts are announced.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75123022?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798848616-eb673d8f6022190b4a46c5a1175b448f.jpeg",
+      "published_at": "2027-01-02T00:11:05+00:00",
+      "image_w": 225,
+      "image_h": 318
+    },
+    {
+      "headline": "قائمة التراخيص للأنمي والمانغا للربع الأول 2027",
+      "summary": "يُقدّم هذا الخيط قائمة شاملة بالأنمي والمانغا التي تم ترخيصها في الربع الرابع (يناير-مارس) 2027، مع تفاصيل حول التراخيص المنزلية والبث المتزامن، بالإضافة إلى روابط للمنصات التي ستعرض هذه الأعمال.",
+      "headline_en": "Q1 2027 Anime & Manga Licenses",
+      "summary_en": "This thread provides a comprehensive list of anime and manga licensed in the fourth quarter (Jan-Mar) 2027, including details on home video and simulcast releases.",
+      "category": "أنمي",
+      "source_name": "MyAnimeList",
+      "source_url": "https://myanimelist.net/news/75123018?_location=rss",
+      "image_url": "https://cdn.myanimelist.net/s/common/uploaded_files/1798848510-9a32b78a44f43ed34e94974b1e0aab45.jpeg",
+      "published_at": "2027-01-02T00:09:19+00:00",
+      "image_w": 225,
+      "image_h": 318
+    },
     {
       "headline": "إصدارات الأنمي والمانغا في أمريكا الشمالية لشهر يناير",
       "summary": "يستعرض هذا التقرير أحدث إصدارات الأنمي والمانغا واللائيت نوفيل في أمريكا الشمالية خلال الأسبوع الأول من يناير، مع تفاصيل حول العناوين مثل Mato Seihei no Slave 2 وAi no Irezumi وAkatsuki no Yona وغيرها.",
@@ -72,6 +135,19 @@
       "image_h": 576
     },
     {
+      "headline": "الممثل الصوتي جونيا إنوكي يعلن زواجه من مذيعة يوكا تاكازاكي",
+      "summary": "الممثل الصوتي جونيا إنوكي، المعروف بصوته في شخصية يوجي إيتادوري من أنمي جوجوتسو كايسن، أعلن زواجه من المذيعة يوكا تاكازاكي التابعة لتلفزيون طوكيو في يوم رأس السنة. يُظهر هذا الإعلان التوازن بين حياته المهنية والشخصية، ويُشيد بهما في وسائل التواصل الاجتماعي.",
+      "headline_en": "Voice Actor Junya Enoki Announces Marriage to TV Tokyo Announcer Yuka Takezaki",
+      "summary_en": "Voice actor Junya Enoki, known for voicing Yūji Itadori in the anime Jujutsu Kaisen, announced his marriage to TV Tokyo announcer Yuka Takezaki on New Year's Day. The announcement highlighted his personal life balance and was celebrated by fans on social media.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2027-01-01/voice-actor-junya-enoki-announce-marriage-to-tv-tokyo-announcer-yuka-takezaki/.245384",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/245384/enoki-junya-dec-2026.jpg",
+      "published_at": "2027-01-01T16:50:43+00:00",
+      "image_w": 1108,
+      "image_h": 1477
+    },
+    {
       "headline": "موسم 4 من ليد-باك كامب يُعرض في أبريل 2027",
       "summary": "أعلنت شركة FuRyu Pictures أن الموسم الرابع من أنمي ليد-باك كامب سيبدأ عرضه في اليابان في 1 أبريل 2027. سيستمر شين توساكا في الإخراج، بينما يواصل أفر نشر المانغا الأصلية التي تضم 19 مجلدًا حتى الآن.",
       "headline_en": "Laid-Back Camp Season 4 to Premiere on April 1, 2027",
@@ -120,6 +196,19 @@
       "checked": true
     },
     {
+      "headline": "الممثلة الصوتية لين تعلن زواجها",
+      "summary": "الممثلة الصوتية لين، التي أدت صوت مورين من أنمي Gundam: The Witch From Mercury، أعلنت زواجها في يوم رأس السنة. لم يتم الإعلان عن شريكها، لكن يُشير الإعلان إلى بداية فصل جديد في حياتها الشخصية. حظي الخبر بدعم واسع من المعجبين على منصات التواصل.",
+      "headline_en": "Voice Actor Lynn Announces Marriage",
+      "summary_en": "Voice actor Lynn, known for voicing Miorine in the anime Gundam: The Witch From Mercury, announced her marriage on New Year's Day. While the partner was not disclosed, the announcement marked a new chapter in her personal life and was warmly received by fans on social media.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2027-01-01/voice-actor-lynn-announces-marriage/.245383",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/245383/lynn-sept-2026.jpg",
+      "published_at": "2027-01-01T16:18:40+00:00",
+      "image_w": 3072,
+      "image_h": 4096
+    },
+    {
       "headline": "Disney+ يقدّم ثلاث مسلسلات ويبtoon كورية حية",
       "summary": "تعلن Disney+ و Hulu عن بث ثلاث مسلسلات حية مستوحاة من ويبtoon كورية: Portraits of Delusion و Born Guilty و A Man's Man. ستُعرض هذه السلسلة على المنصتين في 2027، وتعد بتقديم قصص درامية ومغامرات جديدة للمتابعين الكوريين والعالميين.",
       "headline_en": "Disney+ Announces Three Live-Action Korean Webtoon Series",
@@ -157,6 +246,25 @@
       "published_at": "2027-01-01T14:15:00+00:00",
       "image_w": 600,
       "image_h": 315
+    },
+    {
+      "headline": "موسم 'Counting Sheep' الجزء الخامس يعلن عن بداية جديدة",
+      "summary": "يُعلن أنمي 'Counting Sheep' الجزء الخامس سيبدأ عرضه في يناير 2027، مع تقديم فيديو قصير للغناء الثاني للغناء النهائي، بالإضافة إلى عرض صورة رئيسية جديدة تُظهر الأبطال الثلاثة على المسرح. يُعد هذا الإعلان بداية جديدة للعام الجديد في عالم الأنمي.",
+      "headline_en": "Counting Sheep Season 5 Announces New Start",
+      "summary_en": "The anime 'Counting Sheep' Season 5 will premiere in January 2027, featuring a short video of the second ending theme and a new key visual showcasing the trio on stage. This announcement marks a fresh beginning for the new year in the anime world.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/interest/2027-01-01/happy-new-year-from-around-the-anime-world-counting-sheep-part-v/.245378",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/interest.3/245378/reincarnated-as-a-slime-new-years-2027.jpg",
+      "published_at": "2027-01-01T14:00:00+00:00",
+      "work": {
+        "malId": "23264",
+        "type": "manga",
+        "title": "Hitsuji ga Ippiki"
+      },
+      "image_w": 1384,
+      "image_h": 2048,
+      "checked": true
     },
     {
       "headline": "أكثر من 100 عمل أنمي تحتفل بالعام الجديد برسومات وملصقات",
@@ -222,6 +330,30 @@
       "checked": true
     },
     {
+      "headline": "موسم 4 من ليد-باك كامب يُظهر صورة جديدة وتاريخ العرض",
+      "summary": "أحدث موقع الويب الرسمي لمسلسل 'ليد-باك كامب' عرض صورة رئيسية جديدة للموسم الرابع، مع الإعلان عن تاريخ العرض في الأول من أبريل 2027. يُظهر التصميم الجديد طابعًا هادئًا يبرز روح المغامرة والراحة التي يميز بها المسلسل.",
+      "headline_en": "Laid-Back Camp Season 4 Unveils New Visual and Premiere Date",
+      "summary_en": "The official website for the 'Laid-Back Camp' anime updated its main visual for season four, revealing a new design and announcing a premiere on April 1, 2027. The fresh artwork captures the series' relaxed, adventure-filled spirit.",
+      "category": "أنمي",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/daily-briefs/2027-01-01/laid-back-camp-season-4-updated-visual-unveils-april-1-debut/.245379",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/daily-briefs/245379/visual2-1-pc.webp",
+      "published_at": "2027-01-01T13:29:56+00:00",
+      "trailer": {
+        "id": "vpH42sJ8t9c",
+        "site": "youtube",
+        "thumbnail": "https://i.ytimg.com/vi/vpH42sJ8t9c/hqdefault.jpg"
+      },
+      "work": {
+        "malId": "34798",
+        "type": "anime",
+        "title": "Laid-Back Camp"
+      },
+      "image_w": 2000,
+      "image_h": 2827,
+      "checked": true
+    },
+    {
       "headline": "كakao تنطلق مشروعًا جديدًا لتسويق ويبtoon وويبنول، وتبيعه إلى Kakao piccoma",
       "summary": "أعلنت شركة Kakao Entertainment عن إنشاء شركة فرعية جديدة تُدعى KakaoPage، تهدف إلى تطوير وترويج الأعمال الرقمية مثل الويبtoon والويبنول. وخطط الشركة لبيع هذا المشروع إلى منصة Kakao piccoma لتوسيع نطاق التوزيع الرقمي.",
       "headline_en": "Kakao Entertainment Launches New Webtoon & Web Novel Venture, Plans Sale to Kakao piccoma",
@@ -246,6 +378,19 @@
       "published_at": "2027-01-01T12:30:00+00:00",
       "image_w": 1500,
       "image_h": 800
+    },
+    {
+      "headline": "فرنچايز 'The Quintessential Quintuplets' يعلن عن لعبة جديدة",
+      "summary": "فرنچايز 'The Quintessential Quintuplets' يعلن عن تطوير لعبة جديدة تحت عنوان 'Gotōbun no Hanayome: Quintet Memorial' كجزء من احتفاله بالذكرى العاشرة. ستُعرض اللعبة في عام 2027، مع تفاصيل إضافية حول ميكانيكا اللعب والرسوم المتحركة.",
+      "headline_en": "The Quintessential Quintuplets Franchise Announces New Game",
+      "summary_en": "The 'The Quintessential Quintuplets' franchise reveals a new game titled 'Gotōbun no Hanayome: Quintet Memorial' as part of its 10th anniversary celebrations. The game, slated for release in 2027, will feature gameplay mechanics and animated visuals.",
+      "category": "ألعاب",
+      "source_name": "Anime News Network",
+      "source_url": "https://www.animenewsnetwork.com/news/2027-01-01/the-quintessential-quintuplets-franchise-reveals-10th-anniversary-visual-new-game-in-development/.245373",
+      "image_url": "https://www.animenewsnetwork.com/images/cms/news.10/245373/the-quintessential-quintupletsevent-main-visual.jpg",
+      "published_at": "2027-01-01T12:19:36+00:00",
+      "image_w": 2000,
+      "image_h": 1415
     },
     {
       "headline": "المؤدية هيتومي أووادا والمؤدي يوهي أزاكامي يرزقان بمولودهما الأول",
@@ -647,6 +792,19 @@
       "image_w": 960,
       "image_h": 539,
       "checked": true
+    },
+    {
+      "headline": "مونوجاتاري يعلن عن حلقة جديدة من يويومونوجاتاري",
+      "summary": "أعلنت شركة أنيكس عن أول تريلر للجزء الجديد من سلسلة يويومونوجاتاري: Mayoi Snail، الذي سيُعرض بعد بث ليلة رأس السنة للجزء السابق. يقدّم التريلر لمحة عن مغامرات جديدة مع شخصية Dragon God Orsted.",
+      "headline_en": "Monogatari Series Announces New Yoimonogatari: Mayoi Snail Episode",
+      "summary_en": "Aniplex released the first teaser for the new Yoimonogatari: Mayoi Snail episode, set to air after the New Year's Eve broadcast of the previous part. The trailer offers a glimpse of new adventures featuring the Dragon God Orsted.",
+      "category": "أنمي",
+      "source_name": "Anime Corner",
+      "source_url": "https://animecorner.me/monogatari-series-new-anime-episode-after-karen-ogre/",
+      "image_url": "https://static.animecorner.me/2026/12/1798723162-b0db6cd793163f599f1722bd9f73a69f.png",
+      "published_at": "2026-12-31T13:21:18+00:00",
+      "image_w": 1920,
+      "image_h": 1080
     },
     {
       "headline": "مونوجاتاري: إصدار حلقة خاصة 'يويوموناجاتاري: سلحفاة الضياع'",
