@@ -2,7 +2,7 @@ import React, { createContext, useState, useContext, useEffect, useCallback, use
 import { base44, supabase } from '@/api/base44Client';
 import { setCurrentUserEmail } from '@/lib/ownerAccount';
 import { initUserStore } from '@/lib/userStore';
-import { rememberAccount } from '@/lib/accountsStore';
+import { rememberAccount, dropToken } from '@/lib/accountsStore';
 import { enableCloudStorage, disableCloudStorage, syncSectionFromCloud, syncFavoritesFromCloud, clearUserData, applyRemoteLibraryChange } from '@/lib/storage';
 import { hydrateContinueFromCloud } from '@/lib/continueStore';
 import { hydrateLangFromAccount } from '@/lib/i18n';
@@ -236,6 +236,7 @@ export const AuthProvider = ({ children }) => {
   }, [user?.id, checkUserAuth]);
 
   const logout = (shouldRedirect = true) => {
+    if (user?.email) dropToken(user.email);
     shownIdRef.current = null;
     saveBootUser(null);
     setUser(null);

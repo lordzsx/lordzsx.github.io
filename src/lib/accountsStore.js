@@ -60,11 +60,23 @@ export function forgetAccount(email) {
   return list;
 }
 
+/** A signed-out account stays listed, but its ended session is not offered again. */
+export function dropToken(email) {
+  writeAccounts(readAccounts().map(a => (a.email === email ? { ...a, token: null } : a)));
+}
+
 /**
  * تبديل فوري: يعيد رمز الحساب المطلوب كجلسة نشطة.
  * يعيد false إذا لم يكن للحساب رمز صالح (يحتاج تسجيل دخول مرة واحدة).
  */
 export function switchToAccount(email) {
+  // Sessions renew their token as they go: keep the newest one of the account being left,
+  // or coming back to it would use a spent token and sign the person out.
+  try {
+    const raw = currentToken();
+    const leaving = raw && JSON.parse(raw)?.user?.email;
+    if (leaving) writeAccounts(readAccounts().map(a => (a.email === leaving ? { ...a, token: raw } : a)));
+  } catch { /* nothing readable to keep */ }
   const account = readAccounts().find(a => a.email === email);
   if (!account?.token) return false;
   try {

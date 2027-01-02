@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.35.0',
+    date: '2027-01-02',
+    summary: { ar: 'إصلاح تبديل الحسابات وتسجيل الدخول', en: 'Fixed account switching and sign-in' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['الرجوع إلى حساب لا يخرجك منه', 'تسجيل الخروج لا يخرج أجهزتك الأخرى', 'Google يسألك أي حساب تريد'], en: ['Switching back to an account no longer signs you out', 'Signing out keeps your other devices signed in', 'Google asks which account to use'] },
+  },
+  {
     version: '3.34.0',
     date: '2027-01-02',
     summary: { ar: 'سحب المحادثات ولوحة إيموجي وGIF وملصقات أكمل', en: 'Swipe chats; a fuller emoji, GIF and sticker drawer' },

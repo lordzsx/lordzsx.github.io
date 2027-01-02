@@ -270,7 +270,11 @@ const auth = {
     if (error) throw new Error(error.message);
   },
   async loginWithProvider(provider, redirect = '/') {
-    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}${redirect}` } });
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: {
+      redirectTo: `${window.location.origin}${redirect}`,
+      // Without this Google silently signs the same account in again, so a second one can never be added.
+      ...(provider === 'google' ? { queryParams: { prompt: 'select_account' } } : {}),
+    } });
     if (error) throw new Error(error.message);
   },
   setToken() { /* sessions are managed by Supabase */ },
@@ -280,7 +284,7 @@ const auth = {
     // While still signed in: chat notifications must not reach the next person here.
     if (id) await Promise.race([import('../lib/chat/push').then((m) => m.pausePush(id)).catch(() => {}), new Promise((resolve) => { setTimeout(resolve, 2500); })]);
     clearLocalUserData(id);
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: 'local' });
     if (redirectUrl !== undefined) window.location.href = '/login';
   },
   redirectToLogin(nextUrl) {
