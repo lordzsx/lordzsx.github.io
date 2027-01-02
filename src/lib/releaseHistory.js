@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.33.0',
+    date: '2027-01-02',
+    summary: { ar: 'مساحة أقل ومظاهر أكثر للمحادثة', en: 'Less storage, more chat looks' },
+    features: { ar: ['ثلاث خلفيات وثلاثة ألوان رسائل جديدة'], en: ['Three new wallpapers and three message colours'] },
+    improvements: { ar: ['الصور والصوت وصور GIF والملصقات أصغر حجما', 'الملفات فوق 8 ميغابايت ترسل مباشرة'], en: ['Smaller photos, voice, GIFs and stickers', 'Files over 8 MB travel directly'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.32.0',
     date: '2027-01-02',
     summary: { ar: 'حفظ أأمن للملصقات وصور GIF ورجوع بالتدريج', en: 'Safer sticker and GIF saving, step-by-step back' },

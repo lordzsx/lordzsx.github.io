@@ -23,7 +23,7 @@ export default function LookSheet({ open, onClose }) {
             </button>
           ))}
         </div>
-        <Choice title={L('لون رسائلي', 'My messages')} value={look.bubble} onChange={(bubble) => setLook({ bubble })} options={[['solid', L('قوي', 'Bold')], ['soft', L('هادئ', 'Calm')]]} />
+        <Choice title={L('لون رسائلي', 'My messages')} value={look.bubble} onChange={(bubble) => setLook({ bubble })} options={[['solid', L('قوي', 'Bold')], ['soft', L('هادئ', 'Calm')], ['ocean', L('بحري', 'Ocean')], ['forest', L('أخضر', 'Green')], ['violet', L('بنفسجي', 'Violet')]]} />
         <Choice title={L('حجم النص', 'Text size')} value={look.size} onChange={(size) => setLook({ size })} options={SIZES.map((n, i) => [n, [L('صغير', 'Small'), L('عادي', 'Normal'), L('كبير', 'Large'), L('أكبر', 'Larger')][i]])} />
       </div>
     </Sheet>

@@ -73,7 +73,7 @@ const ERRORS = {
   edit_late: ['يمكن تعديل الرسالة خلال ساعة من إرسالها', 'A message can be edited for an hour after sending'],
   no_screen: ['لم تبدأ مشاركة الشاشة', 'Screen sharing did not start'],
   not_found: ['لم نجد هذا الحساب', 'We could not find this account'],
-  too_big: ['الملف أكبر من 25 ميغابايت، ويصل مباشرة حين تكونان معًا في المحادثة', 'Files over 25 MB travel directly, when you are both in the chat'],
+  too_big: ['الملف أكبر من 8 ميغابايت، ويصل مباشرة حين تكونان معًا في المحادثة', 'Files over 8 MB travel directly, when you are both in the chat'],
   lost: ['انقطع الاتصال بين الجهازين', 'The connection between the devices dropped'],
   no_link: ['شبكة أحدكما لا تسمح بالاتصال المباشر', 'One of your networks does not allow a direct connection'],
   no_room: ['امتلأت مساحتك، احذف وسائط قديمة', 'Your space is full, delete some old media'],

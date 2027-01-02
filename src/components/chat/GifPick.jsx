@@ -66,7 +66,7 @@ export default function GifPick({ onPick }) {
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error('busy'))))
       .then((j) => {
         more.current = j.data.length > 0;
-        const got = j.data.map((g) => ({ id: g.id, name: g.title || 'GIF', small: g.images.fixed_width_small.mp4, full: g.images.downsized.url || g.images.original.url }));
+        const got = j.data.map((g) => ({ id: g.id, name: g.title || 'GIF', small: g.images.fixed_width_small.mp4, full: g.images.fixed_width.url || g.images.downsized.url }));
         setRows((now) => [...now, ...got.filter((g) => !now.some((n) => n.id === g.id))]); setBusy(false);
       })
       .catch((e) => { if (e.name !== 'AbortError') { setFailed(true); setBusy(false); } });

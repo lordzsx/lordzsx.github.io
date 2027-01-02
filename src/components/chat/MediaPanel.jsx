@@ -27,7 +27,7 @@ const toSticker = async (file) => {
   const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
   const k = 512 / Math.max(img.width, img.height);
   canvas.getContext('2d').drawImage(img, (512 - img.width * k) / 2, (512 - img.height * k) / 2, img.width * k, img.height * k);
-  return new Promise((ok) => { canvas.toBlob(ok, 'image/webp', 0.9); });
+  return new Promise((ok) => { canvas.toBlob(ok, 'image/webp', 0.75); });
 };
 
 /** Keep a picture as a sticker on this device. */

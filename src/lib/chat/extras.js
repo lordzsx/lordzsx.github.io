@@ -5,7 +5,8 @@ import { tellApp } from '@/lib/appLine';
 import { PREFS_EVENT, getPref, setPref } from '@/lib/prefs';
 
 const LOOK = { wall: 'glow', bubble: 'solid', size: 15 };
-export const WALLS = ['glow', 'plain', 'dots', 'speed', 'night'];
+export const WALLS = ['glow', 'plain', 'dots', 'speed', 'night', 'sakura', 'ocean', 'sunset'];
+export const BUBBLES = ['solid', 'soft', 'ocean', 'forest', 'violet'];
 export const SIZES = [14, 15, 17, 19];
 
 /** One saved value that keeps the same identity until it changes. */
@@ -20,7 +21,7 @@ const pins = saved('chat_pins', ids);
 const quiet = saved('chat_quiet', ids);
 const look = saved('chat_look', (v) => ({
   wall: WALLS.includes(v?.wall) ? v.wall : LOOK.wall,
-  bubble: v?.bubble === 'soft' ? 'soft' : LOOK.bubble,
+  bubble: BUBBLES.includes(v?.bubble) ? v.bubble : LOOK.bubble,
   size: SIZES.includes(v?.size) ? v.size : LOOK.size,
 }));
 

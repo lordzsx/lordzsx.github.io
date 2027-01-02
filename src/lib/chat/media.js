@@ -2,7 +2,7 @@
 import * as api from './api';
 import { toBars } from './format';
 
-export const MAX_BYTES = 25 * 1024 * 1024;
+export const MAX_BYTES = 8 * 1024 * 1024; // storage is small: bigger files go straight to the other phone
 const KEEP_BYTES = 6 * 1024 * 1024; // a clip already this light is sent as it is
 
 const canvasFor = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -13,13 +13,13 @@ const ext = (type, fallback = 'bin') => ({ 'image/webp': 'webp', 'image/jpeg': '
 const newId = () => crypto.randomUUID();
 
 /** Redrawing also drops the place and camera data photos carry. */
-async function shrinkImage(file, max = 1600) {
+async function shrinkImage(file, max = 1280) {
   const picture = await createImageBitmap(file, { imageOrientation: 'from-image' }).catch(() => { throw new Error('bad_media'); });
   const scale = Math.min(1, max / Math.max(picture.width, picture.height));
   const canvas = canvasFor(Math.round(picture.width * scale), Math.round(picture.height * scale));
   canvas.getContext('2d').drawImage(picture, 0, 0, canvas.width, canvas.height);
   picture.close();
-  return { blob: await toBlob(canvas, 0.82), w: canvas.width, h: canvas.height };
+  return { blob: await toBlob(canvas, 0.72), w: canvas.width, h: canvas.height };
 }
 
 /** Length, size and a still from a clip. */
@@ -124,7 +124,7 @@ export async function recordVoice(onLevel) {
   let stream;
   try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); } catch { throw new Error('no_mic'); }
   const type = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg'].find((t) => MediaRecorder.isTypeSupported?.(t)) || '';
-  const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 32000 });
+  const recorder = new MediaRecorder(stream, { ...(type ? { mimeType: type } : {}), audioBitsPerSecond: 20000 });
   const parts = [];
   const levels = [];
   recorder.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
