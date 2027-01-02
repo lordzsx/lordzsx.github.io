@@ -5,7 +5,6 @@ import PlayerSheet from '@/components/player/Sheet';
 import { SplitContext } from '@/components/player/splitContext';
 import { Avatar } from '@/components/chat/ui';
 import Rich from '@/components/chat/Rich';
-import '@/components/chat/chat.css';
 import { toast } from '@/components/ui/use-toast';
 import { countOf } from '@/lib/arCount';
 import { enterToSend } from '@/lib/enterToSend';

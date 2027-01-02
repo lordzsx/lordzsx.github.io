@@ -11,7 +11,6 @@ import { enterToSend } from '@/lib/enterToSend';
 import { useChats } from './Chats';
 import Rich from './Rich';
 import { Avatar, useText, useTry } from './ui';
-import './chat.css';
 
 /** The count everybody presses play on. */
 export function Count({ n, L }) {

@@ -2,6 +2,8 @@ import React from 'react'
 import ReactDOM from 'react-dom/client'
 import App from '@/App.jsx'
 import '@/index.css'
+// With the main stylesheet, so the chat can never open bare when a separate file fails to load.
+import '@/components/chat/chat.css'
 import '@/styles/cards.css'
 import '@/styles/news.css'
 import '@/styles/motion.css'

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.24.0',
+    date: '2027-01-02',
+    summary: { ar: 'إصلاح ظهور المحادثة بلا تصميم', en: 'Fixed the chat opening without its design' },
+    features: { ar: [], en: [] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['تنسيق المحادثة يُحمّل مع التطبيق نفسه'], en: ['The chat styles now load with the app itself'] },
+  },
+  {
     version: '3.23.0',
     date: '2027-01-02',
     summary: { ar: 'خيارات عارض الصور وحركة جديدة للوحة', en: 'Viewer options and a livelier drawer' },

@@ -20,7 +20,6 @@ import { forgetMessages } from './Chat';
 import { forgetChats, lastLine, loadChats } from './Chats';
 import WorkShare from './WorkShare';
 import { say, useText } from './ui';
-import './chat.css';
 
 /** Kept beside every page for members of the chat: the live line, calls, watching together and a word about new messages. */
 export default function ChatHost({ userId }) {

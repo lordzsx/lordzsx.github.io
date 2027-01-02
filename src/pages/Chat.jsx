@@ -16,7 +16,6 @@ import { useLook } from '@/lib/chat/extras';
 import { shortNumber } from '@/lib/chat/format';
 import { useBadge } from '@/lib/chat/live';
 import { loadMine, useMine } from '@/lib/chat/me';
-import '@/components/chat/chat.css';
 
 /** /chat: my conversations, friends, one conversation, settings. */
 export default function Chat() {
