@@ -949,6 +949,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://lordzsx.github.io/discover/anime/63476</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://lordzsx.github.io/discover/anime/63489</loc>
     <priority>0.6</priority>
   </url>
@@ -1222,6 +1226,10 @@
   </url>
   <url>
     <loc>https://lordzsx.github.io/discover/manga/1706</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/discover/manga/23264</loc>
     <priority>0.6</priority>
   </url>
   <url>
@@ -1553,6 +1561,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://lordzsx.github.io/discover/manga/164820</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://lordzsx.github.io/discover/manga/164926</loc>
     <priority>0.6</priority>
   </url>
@@ -1617,6 +1629,10 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://lordzsx.github.io/discover/manga/194872</loc>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://lordzsx.github.io/discover/manga/195081</loc>
     <priority>0.6</priority>
   </url>
@@ -1661,6 +1677,36 @@
     <priority>0.6</priority>
   </url>
   <url>
+    <loc>https://lordzsx.github.io/news/12x39by</loc>
+    <lastmod>2027-01-02T14:15:00.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/lp356c</loc>
+    <lastmod>2027-01-02T10:15:00.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/10p1ygg</loc>
+    <lastmod>2027-01-02T08:53:00.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/18vflg6</loc>
+    <lastmod>2027-01-02T07:49:17.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/rhrn4e</loc>
+    <lastmod>2027-01-02T07:34:23.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/r3gz5p</loc>
+    <lastmod>2027-01-02T07:31:48.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
     <loc>https://lordzsx.github.io/news/1myk36b</loc>
     <lastmod>2027-01-02T04:00:00.000Z</lastmod>
     <priority>0.6</priority>
@@ -1688,6 +1734,11 @@
   <url>
     <loc>https://lordzsx.github.io/news/5pv334</loc>
     <lastmod>2027-01-01T18:30:00.000Z</lastmod>
+    <priority>0.6</priority>
+  </url>
+  <url>
+    <loc>https://lordzsx.github.io/news/1tp5krh</loc>
+    <lastmod>2027-01-01T17:05:09.000Z</lastmod>
     <priority>0.6</priority>
   </url>
   <url>
