@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.25.0',
+    date: '2027-01-02',
+    summary: { ar: 'مجموعات لصور GIF وإضافتها من جهازك', en: 'GIF packs and your own GIFs' },
+    features: { ar: ['مجموعات GIF تسميها وترتبها', 'إضافة GIF من جهازك'], en: ['Named GIF packs', 'Add GIFs from your device'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.24.0',
     date: '2027-01-02',
     summary: { ar: 'إصلاح ظهور المحادثة بلا تصميم', en: 'Fixed the chat opening without its design' },

@@ -5,6 +5,18 @@ import { Busy, field, useHold, useText } from './ui';
 // A web key is meant to ship inside the page.
 const KEY = 'Ogy87Y32NgOO5FbPx2ffTmcaCcDAmB4W';
 const STORE = 'zord-gifs';
+const PACKS = 'zord-gif-packs';
+const readPacks = () => { try { return JSON.parse(localStorage.getItem(PACKS)) || []; } catch { return []; } };
+// GIFs added from the device are files, so they go in the browser's database.
+const files = (mode, work) => new Promise((ok, no) => {
+  const open = indexedDB.open('zord-gifs', 1);
+  open.onupgradeneeded = () => open.result.createObjectStore('g');
+  open.onerror = () => no(open.error);
+  open.onsuccess = () => {
+    const tx = open.result.transaction('g', mode); const req = work(tx.objectStore('g'));
+    tx.oncomplete = () => { open.result.close(); ok(req.result); }; tx.onerror = () => { open.result.close(); no(tx.error); };
+  };
+});
 const read = () => { try { return JSON.parse(localStorage.getItem(STORE)) || { recent: [], saved: [] }; } catch { return { recent: [], saved: [] }; } };
 
 /** GIFs from GIPHY, page after page, plus the ones used lately and the ones kept under a name. */
@@ -21,6 +33,21 @@ export default function GifPick({ onPick }) {
   const [acting, setActing] = useState(null);
   const [sending, setSending] = useState('');
   const lock = useRef(false);
+  const [packs, setPacks] = useState(readPacks);
+  const keepPacks = (next) => { setPacks(next); try { localStorage.setItem(PACKS, JSON.stringify(next)); } catch { /* lasts until closed */ } };
+  const pack = packs.find((p) => p.id === tab);
+  const add = async (e) => {
+    const picked = [...e.target.files]; e.target.value = '';
+    const added = [];
+    for (const f of picked) {
+      if (f.type !== 'image/gif') continue;
+      const id = crypto.randomUUID();
+      try { await files('readwrite', (s) => s.put(f, id)); added.push({ id, local: true, name: f.name.replace(/\.gif$/i, ''), pack: pack?.id || '' }); } catch { setFailed(true); }
+    }
+    if (!added.length) return;
+    keep({ ...mine, saved: [...added, ...mine.saved] });
+    if (!pack) setTab('saved');
+  };
   useEffect(() => {
     const t = setTimeout(() => { more.current = true; setRows([]); setPage({ q: q.trim(), at: 0 }); }, 350);
     return () => clearTimeout(t);
@@ -44,13 +71,15 @@ export default function GifPick({ onPick }) {
     if (lock.current) return;
     lock.current = true; setSending(g.id); setFailed(false);
     try {
-      const res = await fetch(g.full);
-      if (!res.ok) throw new Error('gone');
+      let blob;
+      if (g.local) blob = await files('readonly', (s) => s.get(g.id));
+      else { const res = await fetch(g.full); if (!res.ok) throw new Error('gone'); blob = await res.blob(); }
+      if (!blob) throw new Error('gone');
       keep({ ...mine, recent: [g, ...mine.recent.filter((r) => r.id !== g.id)].slice(0, 30) });
-      onPick(new File([await res.blob()], `${g.id}.gif`, { type: 'image/gif' }));
+      onPick(new File([blob], `${g.id}.gif`, { type: 'image/gif' }));
     } catch { setFailed(true); } finally { lock.current = false; setSending(''); }
   };
-  const shown = tab === 'all' ? rows : mine[tab].filter((g) => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase()));
+  const shown = tab === 'all' ? rows : (pack ? mine.saved.filter((s) => s.pack === pack.id) : mine[tab] || []).filter((g) => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase()));
   const scroll = (e) => {
     const el = e.currentTarget;
     if (tab === 'all' && !busy && more.current && el.scrollHeight - el.scrollTop - el.clientHeight < 400) { setBusy(true); setPage((p) => ({ ...p, at: p.at + 30 })); }
@@ -58,7 +87,13 @@ export default function GifPick({ onPick }) {
   return (
     <div className="flex h-full flex-col gap-2">
       <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث في صور GIF...', 'Search GIFs...')} aria-label={L('ابحث في صور GIF', 'Search GIFs')} className={`${field} h-11 shrink-0`} />
-      <div className="flex shrink-0 gap-2">{[['all', L('الكل', 'All')], ['recent', L('الأخيرة', 'Recent')], ['saved', L('محفوظاتي', 'Saved')]].map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-full px-4 text-[13px] font-bold ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}>{label}</button>)}</div>
+      <div className="flex shrink-0 gap-2 overflow-x-auto [scrollbar-width:none] [&>button]:shrink-0">{[['all', L('الكل', 'All')], ['recent', L('الأخيرة', 'Recent')], ['saved', L('محفوظاتي', 'Saved')]].map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-full px-4 text-[13px] font-bold ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}>{label}</button>)}
+        {packs.map((p) => <button key={p.id} type="button" aria-pressed={tab === p.id} onClick={() => setTab(p.id)} className={`min-h-9 max-w-28 truncate rounded-full px-4 text-[13px] font-bold ${tab === p.id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}>{p.name || '…'}</button>)}
+        <button type="button" onClick={() => { const id = crypto.randomUUID(); keepPacks([...packs, { id, name: `${L('مجموعة', 'Pack')} ${packs.length + 1}` }]); setTab(id); }} className="min-h-9 rounded-full border border-dashed border-primary/60 px-3 text-[13px] font-bold text-primary">+ {L('مجموعة', 'Pack')}</button>
+      </div>
+      {pack && <div className="flex shrink-0 items-center gap-2"><input value={pack.name} maxLength={30} onChange={(e) => keepPacks(packs.map((p) => (p.id === pack.id ? { ...p, name: e.target.value } : p)))} aria-label={L('اسم المجموعة', 'Pack name')} className={`${field} h-10 min-w-0 flex-1`} />
+        <button type="button" onClick={() => { keepPacks(packs.filter((p) => p.id !== pack.id)); setTab('saved'); }} className="min-h-10 shrink-0 rounded-full bg-ink/[0.07] px-4 text-[13px] font-bold text-danger">{L('حذف المجموعة', 'Delete pack')}</button></div>}
+      <label className="flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/60 text-[13px] font-bold text-primary">+ {L('إضافة GIF من جهازك', 'Add a GIF from your device')}<input type="file" accept="image/gif" multiple hidden onChange={add} /></label>
       <div onScroll={scroll} className="min-h-0 flex-1 overflow-y-auto">
         <div className="columns-2 gap-1.5 sm:columns-3">{shown.map((g) => <Gif key={g.id} g={g} saved={mine.saved.some((s) => s.id === g.id)} busy={sending === g.id} onSend={() => send(g)} onHold={() => setActing(g)} />)}</div>
         {busy && tab === 'all' && <Busy className="py-6" />}
@@ -66,9 +101,11 @@ export default function GifPick({ onPick }) {
         {failed && <p className="py-4 text-center text-[13px] text-muted-foreground">{L('تعذر التحميل، حاول مرة أخرى', 'Could not load, try again')}</p>}
       </div>
       {acting && <ItemBar key={acting.id} name={mine.saved.find((s) => s.id === acting.id)?.name || ''} fav={mine.saved.some((s) => s.id === acting.id)} onClose={() => setActing(null)}
-        onFav={() => { toggle(acting); setActing(null); }}
+        onFav={() => { if (!acting.local) toggle(acting); setActing(null); }}
         onName={(name) => { keep({ ...mine, saved: [{ ...acting, name: name || acting.name }, ...mine.saved.filter((s) => s.id !== acting.id)] }); setActing(null); }}
-        onDelete={tab === 'recent' ? () => { keep({ ...mine, recent: mine.recent.filter((r) => r.id !== acting.id) }); setActing(null); } : null} />}
+        packs={packs} pack={mine.saved.find((s) => s.id === acting.id)?.pack || ''}
+        onMove={(id) => { const had = mine.saved.find((s) => s.id === acting.id) || acting; keep({ ...mine, saved: [{ ...had, pack: id }, ...mine.saved.filter((s) => s.id !== acting.id)] }); setActing(null); }}
+        onDelete={tab === 'recent' ? () => { keep({ ...mine, recent: mine.recent.filter((r) => r.id !== acting.id) }); setActing(null); } : acting.local ? () => { keep({ recent: mine.recent.filter((r) => r.id !== acting.id), saved: mine.saved.filter((s) => s.id !== acting.id) }); files('readwrite', (s) => s.delete(acting.id)).catch(() => setFailed(true)); setActing(null); } : null} />}
       <p className="shrink-0 text-center text-[11px] text-muted-foreground">{L('اضغط مطولا للخيارات', 'Hold for options')} · <bdi>Powered by GIPHY</bdi></p>
     </div>
   );
@@ -76,9 +113,17 @@ export default function GifPick({ onPick }) {
 
 function Gif({ g, saved, busy, onSend, onHold }) {
   const press = useHold(onHold);
+  const [url, setUrl] = useState('');
+  useEffect(() => {
+    if (!g.local) return undefined;
+    let made = '';
+    files('readonly', (s) => s.get(g.id)).then((blob) => { if (blob) { made = URL.createObjectURL(blob); setUrl(made); } }, () => {});
+    return () => { if (made) URL.revokeObjectURL(made); };
+  }, [g.id, g.local]);
   return (
     <button type="button" {...press} onClick={onSend} aria-label={g.name} className={`mb-1.5 block w-full select-none overflow-hidden rounded-xl ${saved ? 'border-2 border-primary' : ''} ${busy ? 'animate-pulse opacity-50' : ''}`}>
-      <video src={g.small} autoPlay loop muted playsInline preload="metadata" className="pointer-events-none w-full" />
+      {g.local ? <img src={url || undefined} alt="" className="pointer-events-none min-h-16 w-full" />
+        : <video src={g.small} autoPlay loop muted playsInline preload="metadata" className="pointer-events-none w-full" />}
     </button>
   );
 }
