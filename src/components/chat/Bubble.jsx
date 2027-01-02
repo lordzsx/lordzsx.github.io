@@ -1,7 +1,6 @@
 import { memo, useRef } from 'react';
 import { animate, motion, useMotionValue, useTransform } from 'framer-motion';
 import { Check, CheckCheck, Clock, Download, FileText, MoreHorizontal, Paperclip, Phone, PhoneMissed, Reply, RotateCcw, Timer, Video } from 'lucide-react';
-import { hueOf } from '@/lib/chat/extras';
 import { clock, fileSize, onlyEmoji } from '@/lib/chat/format';
 import { readInvite } from '@/lib/chat/partySync';
 import { plainText, textDir } from '@/lib/chat/rich';
@@ -148,7 +147,7 @@ export default memo(/** @param {any} props */ function Bubble({ all, mine, quote
       {group && !mine && (last ? <span className="mb-0.5"><Avatar person={person || { display_name: name }} size={28} /></span> : <span className="w-7 shrink-0" />)}
       {mine && settled && !picking && !still && <More onClick={(e) => act.menu(all[0], e.currentTarget.closest('.group').querySelector('.chat-bubble'), all)} L={L} />}
       <div {...(still ? {} : hold)} onDoubleClick={can && settled && !picking && !still ? () => act.react(m, '❤️') : undefined} className={look}>
-        {group && !mine && !joined && !gone && <b dir="auto" className={`block truncate text-start text-[12.5px] leading-snug ${visual ? 'px-2 py-1' : 'pb-0.5'}`} style={{ color: `hsl(${hueOf(person || { display_name: name })} 85% 72%)` }}>{name}</b>}
+        {!joined && !gone && !sticker && <span className="mb-1 flex min-w-0 items-center gap-1.5 rounded-full border border-current/15 bg-black/20 py-0.5 pe-2.5 ps-0.5"><Avatar person={person || { display_name: name }} size={18} /><bdi className="truncate text-[12px] font-bold">{person?.display_name || name}</bdi></span>}
         {quoted && !gone && (
           <button type="button" onClick={() => act.jump(all[0].reply_to)} className="chat-quote text-start">
             {quotedName && <b dir="auto" className="truncate text-start">{quotedName}</b>}

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.18.0',
+    date: '2027-01-02',
+    summary: { ar: 'تمرير لا نهائي لصور GIF واسم المرسل على الرسائل', en: 'Endless GIFs and the sender on messages' },
+    features: { ar: ['تبويبا الأخيرة والمحفوظة لصور GIF', 'صورة المرسل واسمه على رسائله'], en: ['Recent and saved GIFs', 'Sender picture and name on messages'] },
+    improvements: { ar: ['لوحة GIF والملصقات أكبر'], en: ['A taller GIF and sticker drawer'] },
+    fixes: { ar: ['لوحة الإيموجي تبقى مفتوحة بعد الاختيار'], en: ['The emoji drawer stays open after a pick'] },
+  },
+  {
     version: '3.17.0',
     date: '2027-01-01',
     summary: { ar: 'لوحة إيموجي وGIF وملصقات', en: 'Emoji, GIF and sticker drawer' },

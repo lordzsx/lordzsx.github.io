@@ -31,11 +31,11 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
 
   const submit = () => { const body = text.trim(); if (!body) return; if (!editing) setDraft(chat, ''); setPanel(''); onText(body.slice(0, 4000)); setText(''); area.current?.focus(); };
   /** Put something where the writing is, or around what is marked. */
-  const insert = (before, after = '') => {
+  const insert = (before, after = '', quiet = false) => {
     const el = area.current;
     const from = el?.selectionStart ?? text.length; const to = el?.selectionEnd ?? text.length;
     setText((text.slice(0, from) + before + text.slice(from, to) + after + text.slice(to)).slice(0, 4000));
-    requestAnimationFrame(() => { el?.focus({ preventScroll: true }); el?.setSelectionRange(from + before.length, to + before.length); });
+    requestAnimationFrame(() => { if (!quiet) el?.focus({ preventScroll: true }); el?.setSelectionRange(from + before.length, to + before.length); });
   };
   const hide = () => {
     setPanel('');
@@ -102,7 +102,7 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
             : <button key="mic" type="button" onClick={start} disabled={busy} aria-label={L('تسجيل رسالة صوتية', 'Record a voice message')} className="chat-send is-mic"><Mic size={21} /></button>}
         </div>
       )}
-      {panel === 'emoji' && !rec && <MediaPanel onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e); }} />}
+      {panel === 'emoji' && !rec && <MediaPanel onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e, '', !mouse); }} />}
     </div>
   );
 }

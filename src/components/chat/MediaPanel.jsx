@@ -74,7 +74,7 @@ export default function MediaPanel({ onEmoji, onSend }) {
       <div role="tablist" className="mx-auto mb-2 flex w-64 overflow-hidden rounded-full border border-ink/15">
         {[['emoji', <Smile key="i" size={20} />, L('الإيموجي', 'Emoji')], ['gif', 'GIF', 'GIF'], ['stickers', <Sticker key="s" size={20} />, L('الملصقات', 'Stickers')]].map(([id, face, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 flex-1 place-items-center text-[13px] font-black ${tab === id ? 'bg-primary/25 text-primary' : ''}`}>{face}</button>)}
       </div>
-      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div className="h-[300px]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
+      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div className="h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
     </div>
   );
 }

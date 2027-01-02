@@ -296,7 +296,7 @@ export default function Chat({ id, split }) {
     const m = all[all.length - 1];
     const mine = m.sender_id === myId;
     const quoted = all[0].reply_to ? byId.get(all[0].reply_to) || NONE : null;
-    return { all, mine, quoted, quotedName: quoted?.sender_id ? nameOf(quoted.sender_id) : '', myId, name: mine ? '' : nameOf(m.sender_id), group: isGroup, person: isGroup && !mine ? people?.get(m.sender_id) : null, joined, last, fresh: m.created_at > opened, read: mine && !!readAt && m.created_at <= readAt, can: canSend, canCall: chat.friend && !chat.blocked, act, L };
+    return { all, mine, quoted, quotedName: quoted?.sender_id ? nameOf(quoted.sender_id) : '', myId, name: mine ? '' : nameOf(m.sender_id), group: isGroup, person: mine ? me : people?.get(m.sender_id), joined, last, fresh: m.created_at > opened, read: mine && !!readAt && m.created_at <= readAt, can: canSend, canCall: chat.friend && !chat.blocked, act, L };
   };
   const chosen = picked ? (messages || []).filter((m) => picked.includes(m.id)) : [];
   const canPass = (m) => !m.local && !m.deleted_at && !['call', 'post'].includes(m.kind) && !readInvite(m.body);
