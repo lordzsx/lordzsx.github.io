@@ -137,6 +137,24 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
   const [hover, setHover] = useState(null);
   const pct = total > 0 ? Math.max(0, Math.min(100, (now / total) * 100)) : 0;
   const max = Math.max(1, total);
+  // A finger that moves up or down is leaving full screen, not seeking: wait to see which way it goes.
+  const touch = useRef(null);
+  const down = (e) => {
+    touch.current = e.pointerType === 'touch' ? { x: e.clientX, y: e.clientY, way: '', value: null } : null;
+    onStart?.(e);
+  };
+  const move = (e) => {
+    const g = touch.current;
+    if (!g || g.way) return;
+    const dx = Math.abs(e.clientX - g.x); const dy = Math.abs(e.clientY - g.y);
+    if (dy > 10 && dy > dx) g.way = 'away';
+    else if (dx > 10) { g.way = 'seek'; if (g.value != null) onSeek(g.value); }
+  };
+  const up = () => { const g = touch.current; if (g && !g.way && g.value != null) onSeek(g.value); touch.current = null; };
+  const change = (value) => {
+    const g = touch.current;
+    if (!g || g.way === 'seek') onSeek(value); else if (!g.way) g.value = value;
+  };
   const track = (e) => {
     if (e.pointerType === 'touch' && !e.buttons) return;
     const rect = ref.current?.getBoundingClientRect();
@@ -144,7 +162,7 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
     setHover(Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width)));
   };
   return (
-    <div ref={ref} dir="ltr" className="group/seek relative flex h-7 items-center" onPointerMove={track} onPointerDown={track}
+    <div ref={ref} dir="ltr" className="player-seek group/seek relative flex h-7 items-center" onPointerMove={track} onPointerDown={track}
       onPointerUp={(e) => { if (e.pointerType === 'touch') setHover(null); }} onPointerLeave={() => setHover(null)} onPointerCancel={() => setHover(null)}>
       <div className="relative h-1.5 w-full transition-[height] duration-150 group-active/seek:h-2">
         <div className="absolute inset-0 overflow-hidden rounded-full bg-white/35 shadow-[0_0_3px_rgba(0,0,0,.7)]">
@@ -164,7 +182,7 @@ export function SeekBar({ now = 0, total = 0, buffered = 0, marks = [], format, 
       )}
       <input type="range" min={0} max={max} step={0.1} value={Math.min(now, max)} aria-label={label}
         aria-valuetext={`${format(now)} / ${format(total)}`}
-        onPointerDown={onStart} onChange={(e) => onSeek(Number(e.target.value))}
+        onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={() => { touch.current = null; }} onChange={(e) => change(Number(e.target.value))}
         className="absolute inset-0 h-full w-full cursor-pointer touch-none opacity-0" />
     </div>
   );

@@ -390,9 +390,9 @@ export async function findMangaDexForMal(malId, titles = [], { aniListId = null 
   return null;
 }
 
-// Languages used for a chapter that has no Arabic or English pages: the reader
-// can translate them inside the artwork.
-const EXTRA_LANGS = ['pt-br', 'es-la', 'es', 'fr', 'ru', 'id', 'it', 'de', 'tr', 'vi', 'pl', 'uk', 'zh', 'zh-hk', 'ja', 'ko'];
+// Chapter lists hold Arabic and English only: a number with neither shows as
+// unavailable instead of opening in another language.
+const EXTRA_LANGS = [];
 
 /**
  * Every chapter of a MangaDex entry: Arabic and English first (handed to

@@ -692,3 +692,6 @@ input, textarea, select { font-size: max(16px, 1em); }
 /* The bottom bar is fixed; on phones with a home indicator it needs its inset
    so the labels are not sitting under it. */
 .bottom-nav { padding-bottom: env(safe-area-inset-bottom); }
+
+/* In full screen on a phone the bar sits clear of the system's swipe edge. */
+@media (hover: none) { :fullscreen .player-seek { margin-inline: 14px; margin-bottom: 22px; } }

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.30.0',
+    date: '2027-01-02',
+    summary: { ar: 'فصول بالعربية والإنجليزية وخروج أسهل من ملء الشاشة', en: 'Arabic and English chapters, easier exit from full screen' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['أزيلت الترجمة الفرنسية', 'قوائم فصول بطلبات أقل'], en: ['French subtitles removed', 'Fewer requests for chapter lists'] },
+    fixes: { ar: ['السحب للأعلى فوق شريط الحلقة لم يعد يقدمها', 'خيار الترجمة اليابانية يولدها عند غيابها'], en: ['Swiping up over the seek bar no longer seeks', 'Japanese subtitles are generated when missing'] },
+  },
+  {
     version: '3.29.0',
     date: '2027-01-02',
     summary: { ar: 'علامة قراءة أوضح وأرشفة المحادثات', en: 'A clearer read mark and chat archive' },

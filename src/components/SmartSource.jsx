@@ -880,7 +880,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const madeRef = useRef(new Set());
   useEffect(() => {
     const want = subtitlePref;
-    if (!['ar', 'en', 'fr'].includes(want)) return;
+    if (!['ar', 'en', 'ja'].includes(want)) return;
     if (!trackList.length) return;
     if (trackList.some((track) => String(track.lang || '').toLowerCase().startsWith(want))) return;
     const source = trackList.find((track) => track.lang === 'ja')
@@ -1934,7 +1934,7 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
                   {settingsTab === 'subs' && (
                     <div className="space-y-3">
                       <SettingsSection icon={Languages} label={lang === 'ar' ? 'لغة الترجمة' : 'Subtitle language'}>
-                        {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['fr', lang === 'ar' ? 'فرنسي' : 'French'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
+                        {[['ar', lang === 'ar' ? 'عربي' : 'Arabic'], ['en', lang === 'ar' ? 'إنجليزي' : 'English'], ['ja', lang === 'ar' ? 'ياباني' : 'Japanese'], ['none', lang === 'ar' ? 'بدون' : 'None']].map(([code, label]) => (
                           <SettingsChip key={code} active={subtitlePref === code} onClick={() => setSubtitleLanguage(code)}>
                             {label}
                             {trackList.some((track) => track.lang === code && track.ai) ? ' · AI' : ''}
