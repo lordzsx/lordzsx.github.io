@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.37.0',
+    date: '2027-01-02',
+    summary: { ar: 'ملء شاشة بلا إشعار المتصفح وإغلاق الإشعارات بالسحب', en: 'Full screen without the browser notice; swipe notices away' },
+    features: { ar: ['اسحب أي إشعار يمينا أو يسارا لإغلاقه'], en: ['Swipe any notice left or right to close it'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: ['ملء الشاشة في التطبيق لا يظهر إشعار المتصفح'], en: ['Full screen in the app no longer shows the browser notice'] },
+  },
+  {
     version: '3.36.0',
     date: '2027-01-02',
     summary: { ar: 'مشغل أذكى ورسائل مميزة بنجمة', en: 'A smarter player and starred messages' },

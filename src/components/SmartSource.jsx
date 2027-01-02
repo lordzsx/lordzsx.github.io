@@ -51,6 +51,7 @@ import { reportError } from '../lib/errorMonitor';
 import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
 import { getPref, setPref } from '../lib/prefs';
+import { isInstalled, setAppFullscreen } from '../lib/appFullscreen';
 import { splitSpeakers } from '../lib/media/speakers';
 import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
@@ -1312,7 +1313,13 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     const stage = stageRef.current;
     const el = ref.current;
     try {
-      if (document.fullscreenElement) {
+      const full = stage?.classList.contains('zord-app-full');
+      if (stage && !document.fullscreenElement && (full || isInstalled())) {
+        setAppFullscreen(stage, !full);
+        setFullscreen(!full);
+        if (full) window.screen.orientation?.unlock?.();
+        else if (isCoarse() && !(el?.videoHeight > el?.videoWidth)) window.screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+      } else if (document.fullscreenElement) {
         try { window.screen.orientation?.unlock?.(); } catch { /* not supported */ }
         await document.exitFullscreen?.();
       } else if (stage?.requestFullscreen) {
@@ -1326,6 +1333,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
     } catch { /* browser denied fullscreen */ }
     bumpHud(true);
   }, [bumpHud]);
+  const appFull = () => stageRef.current?.classList.contains('zord-app-full');
+  useBackClose(fullscreen && !!appFull(), toggleFullscreen);
+  useEffect(() => () => { if (appFull()) { setAppFullscreen(stageRef.current, false); window.screen.orientation?.unlock?.(); } }, []);
 
   const togglePip = useCallback(async () => {
     const el = ref.current;

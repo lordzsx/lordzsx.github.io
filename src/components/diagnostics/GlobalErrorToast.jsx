@@ -1,3 +1,4 @@
+import { swipeAway } from '@/lib/swipeAway';
 import { useEffect, useState } from 'react';
 import { AlertTriangle, WifiOff, Wrench, X } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
@@ -30,7 +31,7 @@ export default function GlobalErrorToast() {
   const network = incident.classification?.category === 'network';
   return (
     <div className="fixed inset-x-0 bottom-20 z-[95] flex justify-center px-3 sm:bottom-6" dir={dir}>
-      <div className="w-full max-w-md rounded-2xl border border-crimson/35 bg-[#160b10]/95 p-3 shadow-2xl backdrop-blur-xl">
+      <div {...swipeAway(() => setIncident(null))} className="w-full max-w-md rounded-2xl border border-crimson/35 bg-[#160b10]/95 p-3 shadow-2xl backdrop-blur-xl">
         <div className="flex items-start gap-2">
           {network
             ? <WifiOff size={18} className="mt-0.5 shrink-0 text-amber-400" />

@@ -271,7 +271,7 @@ export function CountdownRing({ left, total }) {
 if (typeof document !== 'undefined') {
   let from = null;
   document.addEventListener('pointerdown', (e) => {
-    const full = document.fullscreenElement;
+    const full = document.fullscreenElement || document.querySelector('.zord-app-full');
     from = e.pointerType === 'touch' && full && (full.matches('video') || full.querySelector('video, iframe')) && e.clientY > window.innerHeight * 0.65 ? { x: e.clientX, y: e.clientY } : null;
   }, true);
   document.addEventListener('pointermove', (e) => {
@@ -280,6 +280,7 @@ if (typeof document !== 'undefined') {
     if (up < 80 || up < Math.abs(e.clientX - from.x) * 1.5) return;
     from = null;
     try { window.screen.orientation?.unlock?.(); } catch { /* not locked */ }
-    document.exitFullscreen?.().catch(() => {});
+    if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});
+    else window.history.back(); // the app's own full screen closes with Back
   }, true);
 }
