@@ -28,6 +28,9 @@ const toSticker = async (file) => {
   return new Promise((ok) => { canvas.toBlob(ok, 'image/webp', 0.9); });
 };
 
+/** Keep a picture as a sticker on this device. */
+export const addSticker = async (blob) => { const sticker = await toSticker(blob); await run('readwrite', (s) => s.put({ id: crypto.randomUUID(), blob: sticker, tags: '', used: 0, fav: false, pack: '' })); };
+
 function Stickers({ onSend }) {
   const L = useText();
   const [all, setAll] = useState([]);
@@ -87,11 +90,12 @@ export default function MediaPanel({ onEmoji, onSend }) {
   const L = useText();
   const [tab, setTab] = useState('emoji');
   return (
-    <div className="mt-2 rounded-t-3xl border border-ink/10 bg-ink/[0.04] p-2">
+    <div className="chat-drawer mt-2 rounded-t-3xl border border-ink/10 bg-ink/[0.04] p-2">
+      <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-ink/25" />
       <div role="tablist" className="mx-auto mb-2 flex w-64 overflow-hidden rounded-full border border-ink/15">
         {[['emoji', <Smile key="i" size={20} />, L('الإيموجي', 'Emoji')], ['gif', 'GIF', 'GIF'], ['stickers', <Sticker key="s" size={20} />, L('الملصقات', 'Stickers')]].map(([id, face, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 flex-1 place-items-center text-[13px] font-black ${tab === id ? 'bg-primary/25 text-primary' : ''}`}>{face}</button>)}
       </div>
-      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div className="h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
+      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div key={tab} className="chat-drawer-body h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
     </div>
   );
 }

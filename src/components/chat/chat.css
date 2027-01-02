@@ -130,3 +130,12 @@
   .chat-line img, .chat-line video { -webkit-user-drag: none; -webkit-touch-callout: none; }
   .chat-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }
+
+/* The drawer slides up, and what is in it settles in. */
+@keyframes chat-drawer-up { from { transform: translateY(40px); opacity: 0; } }
+@keyframes chat-drawer-pop { from { transform: scale(.9); opacity: 0; } }
+.chat-drawer { animation: chat-drawer-up .26s cubic-bezier(.22,1,.36,1); }
+.chat-drawer-body { animation: chat-drawer-up .2s ease-out; }
+.chat-drawer-body button:has(img), .chat-drawer-body button:has(video) { animation: chat-drawer-pop .24s ease-out backwards; transition: transform .12s; }
+.chat-drawer-body button:has(img):active, .chat-drawer-body button:has(video):active { transform: scale(.94); }
+@media (prefers-reduced-motion: reduce) { .chat-drawer, .chat-drawer-body, .chat-drawer-body button { animation: none !important; } }

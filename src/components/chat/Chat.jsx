@@ -435,7 +435,7 @@ export default function Chat({ id, split }) {
       </Sheet>
       <ReportSheet what={reporting} onClose={() => setReporting(null)} />
       <WatchPick open={watch} chat={id} onClose={() => setWatch(false)} />
-      <Gallery at={photo?.at} items={photo?.items || []} nameOf={nameOf} onClose={() => setPhoto(null)} onForward={(m) => setPassing([m])} />
+      <Gallery at={photo?.at} items={photo?.items || []} nameOf={nameOf} onClose={() => setPhoto(null)} onForward={(m) => setPassing([m])} more={{ reply: canSend ? answer : null, react, show: (m) => now.current.jump(m.id), canDelete: (m) => m.sender_id === myId, remove: (m) => remove([m]) }} />
       {isGroup && <GroupSheet open={group} chat={chat} people={people} onClose={() => setGroup(false)} />}
     </div>
   );

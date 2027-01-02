@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.23.0',
+    date: '2027-01-02',
+    summary: { ar: 'خيارات عارض الصور وحركة جديدة للوحة', en: 'Viewer options and a livelier drawer' },
+    features: { ar: ['مشاركة وإنشاء ملصق وعرض في المحادثة من عارض الصور', 'رد وتفاعل من العارض'], en: ['Share, make a sticker and show in chat from the viewer', 'Reply and react from the viewer'] },
+    improvements: { ar: ['حركة ناعمة للوحة GIF والملصقات'], en: ['Smooth motion in the GIF and sticker drawer'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.22.0',
     date: '2027-01-02',
     summary: { ar: 'مجموعات ملصقات وقائمة رسالة ثابتة', en: 'Sticker packs and a message menu that stays' },
