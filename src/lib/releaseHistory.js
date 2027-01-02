@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.22.0',
+    date: '2027-01-02',
+    summary: { ar: 'مجموعات ملصقات وقائمة رسالة ثابتة', en: 'Sticker packs and a message menu that stays' },
+    features: { ar: ['أنشئ مجموعات ملصقات وسمها ورتبها'], en: ['Make, name and fill sticker packs'] },
+    improvements: { ar: ['حذف الملصق من الأخيرة لا يحذفه من مجموعتك'], en: ['Removing from Recent keeps the sticker'] },
+    fixes: { ar: ['قائمة الرسالة تبقى حتى تلمس الفراغ'], en: ['The message menu stays until you tap outside it'] },
+  },
+  {
     version: '3.21.0',
     date: '2027-01-02',
     summary: { ar: 'ضغط مطول أسهل وخيارات للملصقات وصور GIF', en: 'Easier long press, options for stickers and GIFs' },

@@ -18,6 +18,8 @@ const run = async (mode, work) => {
     tx.oncomplete = () => { base.close(); ok(req.result); }; tx.onerror = () => { base.close(); no(tx.error); };
   });
 };
+const PACKS = 'zord-packs';
+const readPacks = () => { try { return JSON.parse(localStorage.getItem(PACKS)) || []; } catch { return []; } };
 const toSticker = async (file) => {
   const img = await createImageBitmap(file);
   const canvas = Object.assign(document.createElement('canvas'), { width: 512, height: 512 });
@@ -30,6 +32,9 @@ function Stickers({ onSend }) {
   const L = useText();
   const [all, setAll] = useState([]);
   const [tab, setTab] = useState('all');
+  const [packs, setPacks] = useState(readPacks);
+  const keepPacks = (next) => { setPacks(next); try { localStorage.setItem(PACKS, JSON.stringify(next)); } catch { /* lasts until closed */ } };
+  const pack = packs.find((p) => p.id === tab);
   const [q, setQ] = useState('');
   const [failed, setFailed] = useState(false);
   const [acting, setActing] = useState(null);
@@ -39,7 +44,7 @@ function Stickers({ onSend }) {
   const add = async (e) => {
     const files = [...e.target.files]; e.target.value = '';
     for (const f of files) {
-      try { await save({ id: crypto.randomUUID(), blob: await toSticker(f), tags: q.trim(), used: 0, fav: false }); } catch { setFailed(true); }
+      try { await save({ id: crypto.randomUUID(), blob: await toSticker(f), tags: q.trim(), used: 0, fav: false, pack: pack?.id || '' }); } catch { setFailed(true); }
     }
     setQ('');
   };
@@ -47,10 +52,12 @@ function Stickers({ onSend }) {
     save({ ...row, used: Date.now() });
     onSend(new File([row.blob], `zsticker-${row.id}.webp`, { type: 'image/webp' }));
   };
-  const rows = all.filter((r) => (tab === 'fav' ? r.fav : tab === 'recent' ? r.used : true) && (!q.trim() || r.tags.includes(q.trim()))).sort((a, b) => b.used - a.used);
+  const rows = all.filter((r) => (tab === 'fav' ? r.fav : tab === 'recent' ? r.used : pack ? r.pack === pack.id : true) && (!q.trim() || r.tags.includes(q.trim()))).sort((a, b) => b.used - a.used);
   return (
     <div className="flex h-full flex-col gap-2">
       <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث عن ملصق أو إيموجي...', 'Search stickers...')} aria-label={L('بحث الملصقات', 'Search stickers')} className={`${field} h-11 shrink-0`} />
+      {pack && <div className="flex shrink-0 items-center gap-2"><input value={pack.name} maxLength={30} onChange={(e) => keepPacks(packs.map((p) => (p.id === pack.id ? { ...p, name: e.target.value } : p)))} aria-label={L('اسم المجموعة', 'Pack name')} className={`${field} h-10 min-w-0 flex-1`} />
+        <button type="button" onClick={() => { keepPacks(packs.filter((p) => p.id !== pack.id)); setTab('all'); }} className="min-h-10 shrink-0 rounded-full bg-ink/[0.07] px-4 text-[13px] font-bold text-danger">{L('حذف المجموعة', 'Delete pack')}</button></div>}
       <div className="grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
         <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border border-dashed border-primary/60 text-primary" aria-label={L('إنشاء ملصق', 'Create sticker')}><Plus size={28} /><input type="file" accept="image/*" multiple hidden onChange={add} /></label>
         {rows.map((r) => <Tile key={r.id} row={r} onSend={() => send(r)} onHold={() => setActing(r)} />)}
@@ -58,9 +65,13 @@ function Stickers({ onSend }) {
       {acting && <ItemBar key={acting.id} name={acting.tags} fav={acting.fav} onClose={() => setActing(null)}
         onFav={() => { save({ ...acting, fav: !acting.fav }); setActing(null); }}
         onName={(tags) => { save({ ...acting, tags }); setActing(null); }}
-        onDelete={() => { run('readwrite', (s) => s.delete(acting.id)).then(load, () => setFailed(true)); setActing(null); }} />}
+        packs={packs} pack={acting.pack || ''} onMove={(id) => { save({ ...acting, pack: id }); setActing(null); }}
+        onDelete={() => { if (tab === 'recent') save({ ...acting, used: 0 }); else run('readwrite', (s) => s.delete(acting.id)).then(load, () => setFailed(true)); setActing(null); }} />}
       <p className="shrink-0 text-center text-[11px] text-muted-foreground">{failed ? L('تعذر حفظ الملصقات على هذا الجهاز', 'Stickers could not be saved on this device') : L('+ لإنشاء ملصق (اكتب وسمه في البحث أولا). اضغط مطولا للخيارات', '+ makes a sticker. Hold one for options')}</p>
-      <div className="flex shrink-0 justify-center gap-2">{[['recent', Clock, L('الأخيرة', 'Recent')], ['fav', Star, L('المفضلة', 'Favourites')], ['all', Sticker, L('الكل', 'All')]].map(([id, Icon, label]) => <button key={id} type="button" aria-pressed={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 w-14 place-items-center rounded-full ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}><Icon size={18} /></button>)}</div>
+      <div className="flex shrink-0 gap-2 overflow-x-auto [scrollbar-width:none]">{[['recent', Clock, L('الأخيرة', 'Recent')], ['fav', Star, L('المفضلة', 'Favourites')], ['all', Sticker, L('الكل', 'All')]].map(([id, Icon, label]) => <button key={id} type="button" aria-pressed={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-11 w-12 shrink-0 place-items-center rounded-2xl ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}><Icon size={18} /></button>)}
+        {packs.map((p) => <button key={p.id} type="button" aria-pressed={tab === p.id} onClick={() => setTab(p.id)} className={`h-11 max-w-28 shrink-0 truncate rounded-2xl px-3 text-[12.5px] font-bold ${tab === p.id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}>{p.name || '…'}</button>)}
+        <button type="button" aria-label={L('مجموعة جديدة', 'New pack')} onClick={() => { const id = crypto.randomUUID(); keepPacks([...packs, { id, name: `${L('مجموعة', 'Pack')} ${packs.length + 1}` }]); setTab(id); }} className="grid h-11 w-12 shrink-0 place-items-center rounded-2xl border border-dashed border-primary/60 text-primary"><Plus size={18} /></button>
+      </div>
     </div>
   );
 }

@@ -18,6 +18,7 @@ function Open({ what, actions, onReact, myId, onClose }) {
   const L = useText();
   const { m, box, bubble } = what;
   const stack = useRef(null);
+  const armed = useRef(false); // set by a new touch on the menu; the release that opened it is ignored
   const [top, setTop] = useState(null);
   const latest = useRef(onClose); latest.current = onClose;
   useBackClose(true, onClose);
@@ -44,7 +45,7 @@ function Open({ what, actions, onReact, myId, onClose }) {
   const spring = { type: 'spring', stiffness: 520, damping: 36 };
   const side = bubble.mine ? 'self-end' : 'self-start';
   return (
-    <div data-zord-overlay role="dialog" aria-modal="true" aria-label={L('الرسالة', 'Message')} dir={L.dir} className="fixed inset-0 z-[82] font-cairo text-foreground">
+    <div data-zord-overlay onPointerDownCapture={() => { armed.current = true; }} onClickCapture={(e) => { if (e.detail && !armed.current) { e.preventDefault(); e.stopPropagation(); } }} role="dialog" aria-modal="true" aria-label={L('الرسالة', 'Message')} dir={L.dir} className="fixed inset-0 z-[82] font-cairo text-foreground">
       <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={onClose} onContextMenu={(e) => e.preventDefault()} className="absolute inset-0 bg-black/75 backdrop-blur-[6px]" />
       <motion.div ref={stack} initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="pointer-events-none absolute flex flex-col gap-2" style={{ left: box.left, width: box.width, top: top ?? box.top, visibility: top === null ? 'hidden' : undefined }}>
         {onReact && (
