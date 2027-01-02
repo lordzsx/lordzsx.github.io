@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Clock, Plus, Smile, Star, Sticker } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import GifPick from './GifPick';
-import { field, useText } from './ui';
+import ItemBar from './ItemBar';
+import { field, useHold, useText } from './ui';
 
 // Stickers live on this device, in the browser's own database.
 const db = () => new Promise((ok, no) => {
@@ -31,7 +32,7 @@ function Stickers({ onSend }) {
   const [tab, setTab] = useState('all');
   const [q, setQ] = useState('');
   const [failed, setFailed] = useState(false);
-  const hold = useRef(0); const held = useRef(false);
+  const [acting, setActing] = useState(null);
   const load = () => run('readonly', (s) => s.getAll()).then(setAll, () => setFailed(true));
   useEffect(() => { load(); }, []);
   const save = (row) => run('readwrite', (s) => s.put(row)).then(load, () => setFailed(true));
@@ -52,17 +53,22 @@ function Stickers({ onSend }) {
       <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث عن ملصق أو إيموجي...', 'Search stickers...')} aria-label={L('بحث الملصقات', 'Search stickers')} className={`${field} h-11 shrink-0`} />
       <div className="grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
         <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border border-dashed border-primary/60 text-primary" aria-label={L('إنشاء ملصق', 'Create sticker')}><Plus size={28} /><input type="file" accept="image/*" multiple hidden onChange={add} /></label>
-        {rows.map((r) => <Tile key={r.id} row={r} onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; save({ ...r, fav: !r.fav }); }, 500); }} onPointerUp={() => clearTimeout(hold.current)} onPointerLeave={() => clearTimeout(hold.current)} onClick={() => { if (!held.current) send(r); }} />)}
+        {rows.map((r) => <Tile key={r.id} row={r} onSend={() => send(r)} onHold={() => setActing(r)} />)}
       </div>
-      <p className="shrink-0 text-center text-[11px] text-muted-foreground">{failed ? L('تعذر حفظ الملصقات على هذا الجهاز', 'Stickers could not be saved on this device') : L('+ لإنشاء ملصق (اكتب وسمه في البحث أولا). اضغط مطولا للمفضلة', '+ makes a sticker. Hold one to favourite it')}</p>
+      {acting && <ItemBar key={acting.id} name={acting.tags} fav={acting.fav} onClose={() => setActing(null)}
+        onFav={() => { save({ ...acting, fav: !acting.fav }); setActing(null); }}
+        onName={(tags) => { save({ ...acting, tags }); setActing(null); }}
+        onDelete={() => { run('readwrite', (s) => s.delete(acting.id)).then(load, () => setFailed(true)); setActing(null); }} />}
+      <p className="shrink-0 text-center text-[11px] text-muted-foreground">{failed ? L('تعذر حفظ الملصقات على هذا الجهاز', 'Stickers could not be saved on this device') : L('+ لإنشاء ملصق (اكتب وسمه في البحث أولا). اضغط مطولا للخيارات', '+ makes a sticker. Hold one for options')}</p>
       <div className="flex shrink-0 justify-center gap-2">{[['recent', Clock, L('الأخيرة', 'Recent')], ['fav', Star, L('المفضلة', 'Favourites')], ['all', Sticker, L('الكل', 'All')]].map(([id, Icon, label]) => <button key={id} type="button" aria-pressed={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 w-14 place-items-center rounded-full ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}><Icon size={18} /></button>)}</div>
     </div>
   );
 }
-function Tile({ row, ...press }) {
+function Tile({ row, onSend, onHold }) {
+  const press = useHold(onHold);
   const [url, setUrl] = useState('');
   useEffect(() => { const u = URL.createObjectURL(row.blob); setUrl(u); return () => URL.revokeObjectURL(u); }, [row.blob]);
-  return <button type="button" {...press} onContextMenu={(e) => e.preventDefault()} aria-label={row.tags || 'sticker'} className="relative aspect-square select-none active:scale-95">{url && <img src={url} alt="" draggable="false" className="h-full w-full object-contain" />}{row.fav && <Star size={12} className="absolute end-0 top-0 fill-primary text-primary" />}</button>;
+  return <button type="button" {...press} onClick={onSend} aria-label={row.tags || 'sticker'} className="relative aspect-square select-none active:scale-95">{url && <img src={url} alt="" draggable="false" className="h-full w-full object-contain" />}{row.fav && <Star size={12} className="absolute end-0 top-0 fill-primary text-primary" />}</button>;
 }
 
 /** Emoji, GIFs and stickers in one drawer under the message box. */

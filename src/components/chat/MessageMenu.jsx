@@ -45,7 +45,7 @@ function Open({ what, actions, onReact, myId, onClose }) {
   const side = bubble.mine ? 'self-end' : 'self-start';
   return (
     <div data-zord-overlay role="dialog" aria-modal="true" aria-label={L('الرسالة', 'Message')} dir={L.dir} className="fixed inset-0 z-[82] font-cairo text-foreground">
-      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={onClose} onContextMenu={(e) => { e.preventDefault(); onClose(); }} className="absolute inset-0 bg-black/75 backdrop-blur-[6px]" />
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }} onClick={onClose} onContextMenu={(e) => e.preventDefault()} className="absolute inset-0 bg-black/75 backdrop-blur-[6px]" />
       <motion.div ref={stack} initial={false} exit={{ opacity: 0 }} transition={{ duration: 0.12 }} className="pointer-events-none absolute flex flex-col gap-2" style={{ left: box.left, width: box.width, top: top ?? box.top, visibility: top === null ? 'hidden' : undefined }}>
         {onReact && (
           <motion.div initial={{ opacity: 0, scale: 0.7, y: 12 }} animate={{ opacity: 1, scale: 1, y: 0 }} transition={spring} className={`pointer-events-auto flex rounded-full bg-[#1d1b1f] p-1 shadow-2xl ${side}`}>

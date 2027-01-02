@@ -127,5 +127,6 @@
 /* On a phone the options come from a long press; the small button is for a mouse. */
 @media (hover: none) {
   .chat-more { display: none; }
+  .chat-line img, .chat-line video { -webkit-user-drag: none; -webkit-touch-callout: none; }
   .chat-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 }

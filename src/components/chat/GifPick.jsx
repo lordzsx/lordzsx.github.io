@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { Busy, field, useText } from './ui';
+import ItemBar from './ItemBar';
+import { Busy, field, useHold, useText } from './ui';
 
 // A web key is meant to ship inside the page.
 const KEY = 'Ogy87Y32NgOO5FbPx2ffTmcaCcDAmB4W';
@@ -17,7 +18,9 @@ export default function GifPick({ onPick }) {
   const [failed, setFailed] = useState(false);
   const [mine, setMine] = useState(read);
   const more = useRef(true);
-  const hold = useRef(0); const held = useRef(false);
+  const [acting, setActing] = useState(null);
+  const [sending, setSending] = useState('');
+  const lock = useRef(false);
   useEffect(() => {
     const t = setTimeout(() => { more.current = true; setRows([]); setPage({ q: q.trim(), at: 0 }); }, 350);
     return () => clearTimeout(t);
@@ -38,12 +41,14 @@ export default function GifPick({ onPick }) {
   const keep = (next) => { setMine(next); try { localStorage.setItem(STORE, JSON.stringify(next)); } catch { /* storage full or off: the list lasts until the panel closes */ } };
   const toggle = (g) => keep({ ...mine, saved: mine.saved.some((s) => s.id === g.id) ? mine.saved.filter((s) => s.id !== g.id) : [{ ...g, name: q.trim() || g.name }, ...mine.saved] });
   const send = async (g) => {
+    if (lock.current) return;
+    lock.current = true; setSending(g.id); setFailed(false);
     try {
       const res = await fetch(g.full);
       if (!res.ok) throw new Error('gone');
       keep({ ...mine, recent: [g, ...mine.recent.filter((r) => r.id !== g.id)].slice(0, 30) });
       onPick(new File([await res.blob()], `${g.id}.gif`, { type: 'image/gif' }));
-    } catch { setFailed(true); }
+    } catch { setFailed(true); } finally { lock.current = false; setSending(''); }
   };
   const shown = tab === 'all' ? rows : mine[tab].filter((g) => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase()));
   const scroll = (e) => {
@@ -55,14 +60,25 @@ export default function GifPick({ onPick }) {
       <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث في صور GIF...', 'Search GIFs...')} aria-label={L('ابحث في صور GIF', 'Search GIFs')} className={`${field} h-11 shrink-0`} />
       <div className="flex shrink-0 gap-2">{[['all', L('الكل', 'All')], ['recent', L('الأخيرة', 'Recent')], ['saved', L('محفوظاتي', 'Saved')]].map(([id, label]) => <button key={id} type="button" aria-pressed={tab === id} onClick={() => setTab(id)} className={`min-h-9 rounded-full px-4 text-[13px] font-bold ${tab === id ? 'bg-primary text-primary-foreground' : 'bg-ink/[0.07]'}`}>{label}</button>)}</div>
       <div onScroll={scroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="columns-2 gap-1.5 sm:columns-3">{shown.map((g) => <button key={g.id} type="button" aria-label={g.name} className="mb-1.5 block w-full select-none overflow-hidden rounded-xl"
-          onPointerDown={() => { held.current = false; hold.current = setTimeout(() => { held.current = true; toggle(g); }, 500); }} onPointerUp={() => clearTimeout(hold.current)} onPointerLeave={() => clearTimeout(hold.current)} onPointerCancel={() => clearTimeout(hold.current)}
-          onContextMenu={(e) => e.preventDefault()} onClick={() => { if (!held.current) send(g); }}>
-          <video src={g.small} autoPlay loop muted playsInline preload="metadata" className={`w-full ${mine.saved.some((s) => s.id === g.id) ? 'rounded-xl border-2 border-primary' : ''}`} /></button>)}</div>
+        <div className="columns-2 gap-1.5 sm:columns-3">{shown.map((g) => <Gif key={g.id} g={g} saved={mine.saved.some((s) => s.id === g.id)} busy={sending === g.id} onSend={() => send(g)} onHold={() => setActing(g)} />)}</div>
         {busy && tab === 'all' && <Busy className="py-6" />}
+        {!busy && !failed && !shown.length && <p className="py-6 text-center text-[13px] text-muted-foreground">{L('لا يوجد شيء هنا بعد', 'Nothing here yet')}</p>}
         {failed && <p className="py-4 text-center text-[13px] text-muted-foreground">{L('تعذر التحميل، حاول مرة أخرى', 'Could not load, try again')}</p>}
       </div>
-      <p className="shrink-0 text-center text-[11px] text-muted-foreground">{L('اضغط مطولا للحفظ', 'Hold to save')} · <bdi>Powered by GIPHY</bdi></p>
+      {acting && <ItemBar key={acting.id} name={mine.saved.find((s) => s.id === acting.id)?.name || ''} fav={mine.saved.some((s) => s.id === acting.id)} onClose={() => setActing(null)}
+        onFav={() => { toggle(acting); setActing(null); }}
+        onName={(name) => { keep({ ...mine, saved: [{ ...acting, name: name || acting.name }, ...mine.saved.filter((s) => s.id !== acting.id)] }); setActing(null); }}
+        onDelete={tab === 'recent' ? () => { keep({ ...mine, recent: mine.recent.filter((r) => r.id !== acting.id) }); setActing(null); } : null} />}
+      <p className="shrink-0 text-center text-[11px] text-muted-foreground">{L('اضغط مطولا للخيارات', 'Hold for options')} · <bdi>Powered by GIPHY</bdi></p>
     </div>
+  );
+}
+
+function Gif({ g, saved, busy, onSend, onHold }) {
+  const press = useHold(onHold);
+  return (
+    <button type="button" {...press} onClick={onSend} aria-label={g.name} className={`mb-1.5 block w-full select-none overflow-hidden rounded-xl ${saved ? 'border-2 border-primary' : ''} ${busy ? 'animate-pulse opacity-50' : ''}`}>
+      <video src={g.small} autoPlay loop muted playsInline preload="metadata" className="pointer-events-none w-full" />
+    </button>
   );
 }

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.21.0',
+    date: '2027-01-02',
+    summary: { ar: 'ضغط مطول أسهل وخيارات للملصقات وصور GIF', en: 'Easier long press, options for stickers and GIFs' },
+    features: { ar: ['تسمية وحذف وتفضيل الملصقات', 'تسمية وحفظ صور GIF'], en: ['Name, delete and favourite stickers', 'Name and save GIFs'] },
+    improvements: { ar: ['مؤشر أثناء إرسال GIF'], en: ['A sign while a GIF is sending'] },
+    fixes: { ar: ['قائمة الرسالة لم تعد تختفي عند إطالة الضغط', 'لا يرسل GIF مرتين'], en: ['The message menu no longer vanishes on a long hold', 'A GIF is not sent twice'] },
+  },
+  {
     version: '3.20.0',
     date: '2027-01-02',
     summary: { ar: 'رسائل منفصلة وخيارات بالضغط المطول', en: 'Separate messages and long-press options' },

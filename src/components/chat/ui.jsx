@@ -123,8 +123,8 @@ export function useHold(onHold) {
   if (!onHold) return {};
   const go = (el) => { stop(); held.current = true; eatRelease(); navigator.vibrate?.(14); latest.current(el); };
   return {
-    onPointerDown: (e) => { held.current = false; if (e.pointerType === 'mouse') return; const el = e.currentTarget; from.current = { x: e.clientX, y: e.clientY }; clearTimeout(t.current); t.current = setTimeout(() => go(el), 380); },
-    onPointerMove: (e) => { const f = from.current; if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 9) stop(); },
+    onPointerDown: (e) => { held.current = false; if (e.pointerType === 'mouse') return; const el = e.currentTarget; from.current = { x: e.clientX, y: e.clientY }; clearTimeout(t.current); t.current = setTimeout(() => go(el), 350); },
+    onPointerMove: (e) => { const f = from.current; if (f && Math.hypot(e.clientX - f.x, e.clientY - f.y) > 14) stop(); },
     onPointerUp: stop, onPointerCancel: stop, onPointerLeave: stop,
     onContextMenu: (e) => { if (e.target.closest?.('a')) return; e.preventDefault(); if (!held.current) go(e.currentTarget); },
     onClickCapture: (e) => { if (held.current) { held.current = false; e.preventDefault(); e.stopPropagation(); } },
