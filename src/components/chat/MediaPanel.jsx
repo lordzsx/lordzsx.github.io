@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Clock, Plus, Smile, Star, Sticker } from 'lucide-react';
+import { Clock, Delete, Plus, Smile, Star, Sticker } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import GifPick from './GifPick';
 import { exportLibrary, importLibrary } from '@/lib/chat/library';
@@ -63,8 +63,8 @@ function Stickers({ onSend }) {
       <input value={q} onChange={(e) => setQ(e.target.value)} dir="auto" placeholder={L('ابحث عن ملصق أو إيموجي...', 'Search stickers...')} aria-label={L('بحث الملصقات', 'Search stickers')} className={`${field} h-11 shrink-0`} />
       {pack && <div className="flex shrink-0 items-center gap-2"><input value={pack.name} maxLength={30} onChange={(e) => keepPacks(packs.map((p) => (p.id === pack.id ? { ...p, name: e.target.value } : p)))} aria-label={L('اسم المجموعة', 'Pack name')} className={`${field} h-10 min-w-0 flex-1`} />
         <button type="button" onClick={() => { keepPacks(packs.filter((p) => p.id !== pack.id)); setTab('all'); }} className="min-h-10 shrink-0 rounded-full bg-ink/[0.07] px-4 text-[13px] font-bold text-danger">{L('حذف المجموعة', 'Delete pack')}</button></div>}
-      <div className="grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto">
-        <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border border-dashed border-primary/60 text-primary" aria-label={L('إنشاء ملصق', 'Create sticker')}><Plus size={28} /><input type="file" accept="image/*" multiple hidden onChange={add} /></label>
+      <div className="grid min-h-0 flex-1 grid-cols-5 content-start gap-2 overflow-y-auto">
+        <label className="grid aspect-square cursor-pointer place-items-center rounded-2xl border border-dashed border-primary/60 text-primary" aria-label={L('إنشاء ملصق', 'Create sticker')}><span className="flex flex-col items-center gap-0.5 text-center text-[9.5px] font-bold leading-tight"><Plus size={22} />{L('إنشاء ملصق', 'Create')}</span><input type="file" accept="image/*" multiple hidden onChange={add} /></label>
         {rows.map((r) => <Tile key={r.id} row={r} onSend={() => send(r)} onHold={() => setActing(r)} />)}
       </div>
       {acting && <ItemBar key={acting.id} name={acting.tags} fav={acting.fav} onClose={() => setActing(null)}
@@ -88,7 +88,7 @@ function Tile({ row, onSend, onHold }) {
 }
 
 /** Emoji, GIFs and stickers in one drawer under the message box. */
-export default function MediaPanel({ onEmoji, onSend, onClose }) {
+export default function MediaPanel({ onEmoji, onBackspace, onSend, onClose }) {
   const L = useText();
   const [tab, setTab] = useState('emoji');
   const [loaded, setLoaded] = useState(0);
@@ -106,6 +106,7 @@ export default function MediaPanel({ onEmoji, onSend, onClose }) {
       <div role="tablist" className="mx-auto mb-2 flex w-64 overflow-hidden rounded-full border border-ink/15">
         {[['emoji', <Smile key="i" size={20} />, L('الإيموجي', 'Emoji')], ['gif', 'GIF', 'GIF'], ['stickers', <Sticker key="s" size={20} />, L('الملصقات', 'Stickers')]].map(([id, face, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 flex-1 place-items-center text-[13px] font-black ${tab === id ? 'bg-primary/25 text-primary' : ''}`}>{face}</button>)}
       </div>
+      {tab === 'emoji' && <div className="mb-1 flex justify-end"><button type="button" onClick={onBackspace} aria-label={L('حذف', 'Backspace')} className="grid h-10 w-14 place-items-center rounded-full bg-ink/[0.07]"><Delete size={19} /></button></div>}
       {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div key={`${tab}-${loaded}`} className="chat-drawer-body h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
       {tab !== 'emoji' && <div className="mt-2 flex gap-2 text-[12px] font-bold">
         <button type="button" onClick={() => exportLibrary().then(() => say(L('حُفظت النسخة في التنزيلات', 'Backup saved to Downloads')), () => say(L('تعذر النسخ', 'Backup failed')))} className="min-h-9 flex-1 rounded-full bg-ink/[0.07]">{L('نسخة احتياطية', 'Back up')}</button>

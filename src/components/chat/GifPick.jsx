@@ -40,6 +40,7 @@ export default function GifPick({ onPick }) {
   const [acting, setActing] = useState(null);
   const [sending, setSending] = useState('');
   const lock = useRef(false);
+  const [link, setLink] = useState('');
   const [packs, setPacks] = useState(readPacks);
   const keepPacks = (next) => { setPacks(next); try { localStorage.setItem(PACKS, JSON.stringify(next)); } catch { /* lasts until closed */ } };
   const pack = packs.find((p) => p.id === tab);
@@ -87,6 +88,16 @@ export default function GifPick({ onPick }) {
       onPick(new File([blob], `${g.id}.${type.split('/')[1]}`, { type }));
     } catch { setFailed(true); } finally { lock.current = false; setSending(''); }
   };
+  const addLink = async () => {
+    try {
+      const url = new URL(link.trim());
+      if (url.protocol !== 'https:') throw new Error('not_https');
+      const blob = await (await fetch(url)).blob();
+      if (blob.type !== 'image/gif' || blob.size > 8 * 1024 * 1024) throw new Error('not_gif');
+      await add({ target: { files: [new File([blob], 'link.gif', { type: 'image/gif' })], value: '' } });
+      setLink('');
+    } catch { setFailed(true); }
+  };
   const shown = tab === 'all' ? rows : (pack ? mine.saved.filter((s) => s.pack === pack.id) : mine[tab] || []).filter((g) => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase()));
   const scroll = (e) => {
     const el = e.currentTarget;
@@ -102,8 +113,10 @@ export default function GifPick({ onPick }) {
       {pack && <div className="flex shrink-0 items-center gap-2"><input value={pack.name} maxLength={30} onChange={(e) => keepPacks(packs.map((p) => (p.id === pack.id ? { ...p, name: e.target.value } : p)))} aria-label={L('اسم المجموعة', 'Pack name')} className={`${field} h-10 min-w-0 flex-1`} />
         <button type="button" onClick={() => { keepPacks(packs.filter((p) => p.id !== pack.id)); setTab('saved'); }} className="min-h-10 shrink-0 rounded-full bg-ink/[0.07] px-4 text-[13px] font-bold text-danger">{L('حذف المجموعة', 'Delete pack')}</button></div>}
       <label className="flex min-h-10 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-2xl border border-dashed border-primary/60 text-[13px] font-bold text-primary">+ {L('إضافة GIF من جهازك', 'Add a GIF from your device')}<input type="file" accept="image/gif" multiple hidden onChange={add} /></label>
+      {tab !== 'all' && tab !== 'recent' && <div className="flex shrink-0 gap-2"><input value={link} onChange={(e) => setLink(e.target.value)} dir="ltr" inputMode="url" placeholder="https://….gif" aria-label={L('رابط GIF', 'GIF link')} className={`${field} h-10 min-w-0 flex-1`} />
+        <button type="button" onClick={addLink} disabled={!link.trim()} className="min-h-10 shrink-0 rounded-full bg-primary px-4 text-[13px] font-bold text-primary-foreground disabled:opacity-40">{L('إضافة', 'Add')}</button></div>}
       <div onScroll={scroll} className="min-h-0 flex-1 overflow-y-auto">
-        <div className="columns-2 gap-1.5 sm:columns-3">{shown.map((g) => <Gif key={g.id} g={g} saved={mine.saved.some((s) => s.id === g.id)} busy={sending === g.id} onSend={() => send(g)} onHold={() => setActing(g)} />)}</div>
+        <div className="columns-3 gap-1.5">{shown.map((g) => <Gif key={g.id} g={g} saved={mine.saved.some((s) => s.id === g.id)} busy={sending === g.id} onSend={() => send(g)} onHold={() => setActing(g)} />)}</div>
         {busy && tab === 'all' && <Busy className="py-6" />}
         {!busy && !failed && !shown.length && <p className="py-6 text-center text-[13px] text-muted-foreground">{L('لا يوجد شيء هنا بعد', 'Nothing here yet')}</p>}
         {failed && <p className="py-4 text-center text-[13px] text-muted-foreground">{L('تعذر التحميل، حاول مرة أخرى', 'Could not load, try again')}</p>}
@@ -129,9 +142,10 @@ function Gif({ g, saved, busy, onSend, onHold }) {
     return () => { if (made) URL.revokeObjectURL(made); };
   }, [g.id, g.local]);
   return (
-    <button type="button" {...press} onClick={onSend} aria-label={g.name} className={`mb-1.5 block w-full select-none overflow-hidden rounded-xl ${saved ? 'border-2 border-primary' : ''} ${busy ? 'animate-pulse opacity-50' : ''}`}>
+    <button type="button" {...press} onClick={onSend} aria-label={g.name} className={`relative mb-1.5 block w-full select-none overflow-hidden rounded-xl ${saved ? 'border-2 border-primary' : ''} ${busy ? 'animate-pulse opacity-50' : ''}`}>
       {g.local ? <img src={url || undefined} alt="" className="pointer-events-none min-h-16 w-full" />
         : <video src={g.small} autoPlay loop muted playsInline preload="metadata" className="pointer-events-none w-full" />}
+      <span className="absolute bottom-1 left-1 rounded bg-black/65 px-1 text-[9px] font-black text-white">GIF</span>
     </button>
   );
 }

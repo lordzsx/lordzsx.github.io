@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Bell, BellOff, FileText, Image, MessageCircle, Mic, MonitorPlay, Phone, Pin, PinOff, Search, SquarePen, Star, Trash2, UserPlus, Users, Video, X, Archive } from 'lucide-react';
@@ -67,6 +67,7 @@ export default function Chats({ active = '' }) {
     setArchived(next);
     try { localStorage.setItem('zord-chat-archive', JSON.stringify(next)); } catch { /* lasts until the app closes */ }
   };
+  const swiped = useRef(false);
   const pins = usePins(); const quiet = useQuiet(); const drafts = useDrafts();
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
@@ -93,7 +94,12 @@ export default function Chats({ active = '' }) {
   const online = chats.filter((c) => c.online);
   const row = (c, i) => (
     <motion.li key={c.id} layout="position" initial={first ? { opacity: 0, y: 18 } : false} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38, delay: first ? Math.min(i, 9) * 0.03 : 0 }}>
+      <motion.div drag="x" dragSnapToOrigin dragDirectionLock dragElastic={0.5} dragConstraints={{ left: 0, right: 0 }} style={{ touchAction: 'pan-y' }}
+        onDragStart={() => { swiped.current = true; }}
+        onDragEnd={(_, i) => { if (i.offset.x > 90) togglePin(c.id); else if (i.offset.x < -90) toggleArchive(c.id); setTimeout(() => { swiped.current = false; }, 50); }}
+        onClickCapture={(e) => { if (swiped.current) { e.preventDefault(); e.stopPropagation(); } }}>
       <RowLink c={c} active={active} onHold={() => setHeld(c)} me={me} draft={active === c.id ? '' : drafts[c.id]} pinned={pins.includes(c.id)} quiet={quiet.includes(c.id)} L={L} />
+      </motion.div>
     </motion.li>
   );
   const chip = (id, text) => <button key={id} type="button" aria-pressed={only === id} onClick={() => setOnly(id)} className={`min-h-9 rounded-full px-4 text-[13px] font-bold ${only === id ? 'bg-ink text-black' : 'bg-ink/[0.07] text-foreground'}`}>{text}</button>;

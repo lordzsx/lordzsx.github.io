@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.34.0',
+    date: '2027-01-02',
+    summary: { ar: 'سحب المحادثات ولوحة إيموجي وGIF وملصقات أكمل', en: 'Swipe chats; a fuller emoji, GIF and sticker drawer' },
+    features: { ar: ['اسحب المحادثة يمينا للتثبيت ويسارا للأرشفة', 'زر حذف في لوحة الإيموجي', 'إضافة GIF من رابط'], en: ['Swipe a chat right to pin, left to archive', 'Backspace in the emoji drawer', 'Add a GIF from a link'] },
+    improvements: { ar: ['صور GIF بثلاثة أعمدة والملصقات بخمسة'], en: ['GIFs in three columns, stickers in five'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.33.0',
     date: '2027-01-02',
     summary: { ar: 'مساحة أقل ومظاهر أكثر للمحادثة', en: 'Less storage, more chat looks' },

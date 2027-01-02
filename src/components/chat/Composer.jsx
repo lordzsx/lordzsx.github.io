@@ -102,7 +102,11 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
             : <button key="mic" type="button" onClick={start} disabled={busy} aria-label={L('تسجيل رسالة صوتية', 'Record a voice message')} className="chat-send is-mic"><Mic size={21} /></button>}
         </div>
       )}
-      {panel === 'emoji' && !rec && <MediaPanel onClose={() => setPanel('')} onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e, '', !mouse); }} />}
+      {panel === 'emoji' && !rec && <MediaPanel onBackspace={() => setText((now) => {
+        // One press removes one whole emoji, however many code points it is made of.
+        const parts = typeof Intl.Segmenter === 'function' ? [...new Intl.Segmenter().segment(now)].map((p) => p.segment) : Array.from(now);
+        return parts.slice(0, -1).join('');
+      })} onClose={() => setPanel('')} onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e, '', !mouse); }} />}
     </div>
   );
 }
