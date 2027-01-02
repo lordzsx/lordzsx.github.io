@@ -412,7 +412,7 @@ export default function Chat({ id, split }) {
       <MessageMenu what={msg ? menu : null} onClose={() => setMenu(null)} myId={myId} onReact={canSend ? react : null} actions={msg ? [
         canSend && { Icon: Reply, label: L('رد', 'Reply'), run: () => answer(msg) },
         msg.body && !readInvite(msg.body) && { Icon: Copy, label: L('نسخ', 'Copy'), run: () => copy([msg]) },
-        /\.gif$/i.test(msg.media?.path || '') && { Icon: ImagePlus, label: L('إضافة إلى صور GIF خاصتي', 'Add to my GIFs'), run: () => run(async () => { await addGif(await (await fetch(await api.fileUrl(msg.media.path))).blob(), msg.id); say(L('أضيف إلى محفوظاتك', 'Added to Saved')); }) },
+        msg.kind === 'image' && msg.media?.path && msg.media.w !== 511 && { Icon: ImagePlus, label: L('إضافة إلى صور GIF خاصتي', 'Add to my GIFs'), run: () => run(async () => { await addGif(await (await fetch(await api.fileUrl(msg.media.path))).blob(), msg.id); say(L('أضيف إلى محفوظاتك', 'Added to Saved')); }) },
         canPass(msg) && { Icon: Forward, label: L('إعادة إرسال', 'Forward'), run: () => setPassing(menu.all) },
         msg.sender_id === myId && msg.kind === 'text' && !readInvite(msg.body) && !chat.blocked && Date.now() - Date.parse(msg.created_at) < 3600000 && { Icon: Pencil, label: L('تعديل', 'Edit'), run: () => { setReply(null); setEditing(msg); } },
         { Icon: ListChecks, label: L('تحديد', 'Select'), run: () => setPicked(menu.all.map((x) => x.id)) },

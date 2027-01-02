@@ -83,7 +83,8 @@ export default function GifPick({ onPick }) {
       else { const res = await fetch(g.full); if (!res.ok) throw new Error('gone'); blob = await res.blob(); }
       if (!blob) throw new Error('gone');
       keep({ ...mine, recent: [g, ...mine.recent.filter((r) => r.id !== g.id)].slice(0, 30) });
-      onPick(new File([blob], `${g.id}.gif`, { type: 'image/gif' }));
+      const type = blob.type || 'image/gif';
+      onPick(new File([blob], `${g.id}.${type.split('/')[1]}`, { type }));
     } catch { setFailed(true); } finally { lock.current = false; setSending(''); }
   };
   const shown = tab === 'all' ? rows : (pack ? mine.saved.filter((s) => s.pack === pack.id) : mine[tab] || []).filter((g) => !q.trim() || g.name.toLowerCase().includes(q.trim().toLowerCase()));

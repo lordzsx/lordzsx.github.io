@@ -70,7 +70,7 @@ function Open({ at, items, nameOf, onClose, onForward, more }) {
         })],
         [MessageSquare, L('عرض في المحادثة', 'Show in chat'), () => { onClose(); more.show(m); }],
         [Sticker, L('إنشاء ملصق', 'Create sticker'), () => run(async () => { await addSticker(await (await fetch(await api.fileUrl(m.media.path))).blob()); say(L('أضيف إلى ملصقاتك', 'Added to your stickers')); })],
-        /\.gif$/i.test(m.media.path) && [ImagePlus, L('إضافة إلى صور GIF خاصتي', 'Add to my GIFs'), () => run(async () => { await addGif(await (await fetch(await api.fileUrl(m.media.path))).blob(), m.id); say(L('أضيف إلى محفوظاتك', 'Added to Saved')); })],
+        !(m.media.w === 511 && m.media.h === 511) && [ImagePlus, L('إضافة إلى صور GIF خاصتي', 'Add to my GIFs'), () => run(async () => { await addGif(await (await fetch(await api.fileUrl(m.media.path))).blob(), m.id); say(L('أضيف إلى محفوظاتك', 'Added to Saved')); })],
         more.canDelete(m) && [Trash2, sure ? L('اضغط مرة أخرى للحذف', 'Press again to delete') : L('حذف عند الجميع', 'Delete for everyone'), () => { if (!sure) { setSure(true); return false; } onClose(); more.remove(m); return true; }],
         ].filter(Boolean).map(([Icon, label, act], i) => <button key={i} type="button" onClick={() => { if (act() !== false) setMenu(false); }} className="flex min-h-12 w-full items-center gap-3 px-4 text-start text-[14.5px] font-bold active:bg-white/10"><Icon size={19} />{label}</button>)}
       </motion.div>}

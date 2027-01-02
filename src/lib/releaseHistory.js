@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.28.0',
+    date: '2027-01-02',
+    summary: { ar: 'إضافة أي صورة متحركة إلى محفوظاتك', en: 'Add any moving picture to your own' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['اسم الموقع My Zord أوضح لمحركات البحث'], en: ['The site name My Zord is clearer to search engines'] },
+    fixes: { ar: ['خيار الإضافة إلى صور GIF يظهر للصور في المحادثة'], en: ['Add to my GIFs now shows for chat pictures'] },
+  },
+  {
     version: '3.27.0',
     date: '2027-01-02',
     summary: { ar: 'إضافة GIF من المحادثة إلى محفوظاتك', en: 'Add a GIF from a chat to your own' },
