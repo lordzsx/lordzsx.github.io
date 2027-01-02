@@ -1,7 +1,7 @@
 import AvatarPick from './AvatarPick';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Palette, PhoneCall, PhoneIncoming } from 'lucide-react';
+import { Palette, PhoneCall, PhoneIncoming, Volume2 } from 'lucide-react';
 import * as api from '@/lib/chat/api';
 import { forgetMine, patchMine, useMine } from '@/lib/chat/me';
 import { myLink } from '@/lib/chat/base';
@@ -16,6 +16,7 @@ import { isSiteManager } from '@/lib/adminAccess';
 import { forgetMessages } from './Chat';
 import { Choice } from './Choice';
 import LookSheet from './LookSheet';
+import SoundSheet from './SoundSheet';
 import { forgetChats } from './Chats';
 import { Avatar, Busy, Empty, PersonRow, Sheet, field, plain, say, solid, useText, useTry } from './ui';
 
@@ -39,6 +40,7 @@ export default function SettingsView() {
   const swept = useRef(false);
   useEffect(() => { if (!swept.current) { swept.current = true; api.sweepFiles().then(setStore, () => {}); } }, []);
   const [picking, setPicking] = useState(false);
+  const [sounding, setSounding] = useState(false);
   const profile = (patch, done) => run(async () => { patchMine(await api.saveProfile(me.user_id, patch)); if (done) say(done); });
   const setting = (patch) => { const before = s; patchMine({ settings: { ...s, ...patch } }); api.saveSettings(me.user_id, patch).then((x) => patchMine({ settings: x }), () => { patchMine({ settings: before }); say(L('تعذر الحفظ', 'Could not save')); }); };
   const photo = /^https:\/\//.test(user?.profile_image || '') ? user.profile_image : null;
@@ -54,6 +56,8 @@ export default function SettingsView() {
       <ShareLink link={myLink(me.handle)} name={me.display_name} />
       <button type="button" onClick={() => setLooking(true)} className="flex min-h-[64px] w-full items-center gap-4 rounded-2xl bg-ink/[0.05] px-4 text-start"><Palette size={21} className="text-primary" /><span className="flex-1"><b className="block text-[14.5px]">{L('مظهر المحادثات', 'Chat look')}</b><span className="block text-[12.5px] text-muted-foreground">{L('الخلفية ولون رسائلك وحجم النص', 'Background, your messages, text size')}</span></span></button>
       <LookSheet open={looking} onClose={() => setLooking(false)} />
+      <button type="button" onClick={() => setSounding(true)} className="flex min-h-[64px] w-full items-center gap-4 rounded-2xl bg-ink/[0.05] px-4 text-start font-bold"><Volume2 size={21} className="text-primary" />{L('الأصوات والرنات', 'Sounds and ringtones')}</button>
+      <SoundSheet open={sounding} onClose={() => setSounding(false)} />
       <Group title={L('الخصوصية', 'Privacy')}>
         <Choice title={L('من يراسلني', 'Who can message me')} value={s.dm_from} onChange={(v) => setting({ dm_from: v })} options={[['everyone', L('الجميع', 'Everyone')], ['friends', L('الأصدقاء', 'Friends')], ['none', L('لا أحد', 'Nobody')]]} note={L('من ليس صديقك يرسل طلبًا واحدًا أولًا', 'People who are not friends send one request first')} />
         <Switch on={s.calls} onChange={(v) => setting({ calls: v })} title={L('استقبال المكالمات', 'Receive calls')} note={L('من الأصدقاء فقط. المكالمات والمشاهدة معا تنتقل مباشرة بين الأجهزة، فقد يُعرف عنوان شبكتك.', 'From friends only. Calls and watching together go straight between devices, so your network address may be visible.')} />

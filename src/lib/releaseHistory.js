@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.19.0',
+    date: '2027-01-02',
+    summary: { ar: 'رنات ونغمات أصلية تختارها', en: 'Original ringtones and tones to pick' },
+    features: { ar: ['أربع رنات للمكالمات وخمس نغمات للرسائل', 'صوت خفيف داخل المحادثة المفتوحة'], en: ['Four call ringtones and five message tones', 'A soft pop inside the open chat'] },
+    improvements: { ar: [], en: [] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.18.0',
     date: '2027-01-02',
     summary: { ar: 'تمرير لا نهائي لصور GIF واسم المرسل على الرسائل', en: 'Endless GIFs and the sender on messages' },

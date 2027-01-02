@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { MonitorPlay, X } from 'lucide-react';
 import { ToastAction } from '@/components/ui/toast';
 import { toast } from '@/components/ui/use-toast';
+import { messageSound } from '@/lib/chat/tones';
 import { at, isChatId, onChat } from '@/lib/chat/base';
 import { listenForCalls, openCall, useCall, hangUp, startCall, testCall } from '@/lib/chat/call';
 import { forgetDrafts, isQuiet, tellWorker } from '@/lib/chat/extras';
@@ -144,11 +145,13 @@ export default function ChatHost({ userId }) {
     if (m.sender_id === userId || m.kind === 'call') return;
     if (document.visibilityState !== 'visible') return; // the server's push speaks then
     const reading = () => pathname === at() || pathname === at(`/${m.chat_id}`);
+    if (pathname === at(`/${m.chat_id}`) && !isQuiet(m.chat_id)) messageSound(true);
     if (reading()) return;
     const all = await loadChats().catch(() => null);
     const chat = all?.find((c) => c.id === m.chat_id);
     if (!chat || chat.blocked) return;
     if (reading() || isQuiet(chat.id)) return;
+    messageSound(false);
     const open = () => navigate(at(`/${chat.id}`));
     const body = lastLine(chat.last?.id === m.id ? chat.last : m, false, L);
     if (await tellPhone({ title: chat.other.display_name, body, tag: `chat-${chat.id}`, path: at(`/${chat.id}`), icon: chat.other.avatar_url })) return;

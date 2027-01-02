@@ -1,3 +1,4 @@
+import { RINGS, chosen, play } from './tones';
 // One voice or video call. Sound and picture go straight between the two
 // devices over WebRTC, encrypted by the browsers; the server only rings, and
 // the private chat:<id> channel carries the handshake. When no direct way opens,
@@ -33,23 +34,16 @@ function blip(notes) {
   } catch { /* silent */ }
 }
 /* Zord's own ring, made here so nothing is downloaded. */
-export const TUNE = [[0, 587, 0.25], [0.12, 880, 0.25], [0.24, 1175, 0.4], [0.5, 1109, 0.25], [0.62, 880, 0.5], [1, 988, 0.25], [1.12, 1319, 0.25], [1.24, 1760, 0.9]];
+export const TUNE = RINGS.zord[4];
 let ringing = null;
 function ring(kind) {
   stopRing();
-  try {
-    const ctx = new AudioContext();
-    const note = (at, freq, len) => {
-      const osc = ctx.createOscillator(); const gain = ctx.createGain();
-      osc.type = 'triangle'; osc.frequency.value = freq; osc.connect(gain); gain.connect(ctx.destination);
-      gain.gain.setValueAtTime(0, at); gain.gain.linearRampToValueAtTime(kind === 'in' ? 0.16 : 0.05, at + 0.04); gain.gain.exponentialRampToValueAtTime(0.0001, at + len);
-      osc.start(at); osc.stop(at + len);
-    };
-    const play = () => { const t = ctx.currentTime + 0.05; if (kind === 'in') { TUNE.forEach(([at, freq, len]) => { note(t + at, freq, len); }); navigator.vibrate?.([350, 150, 350]); } else note(t, 440, 1); };
-    play();
-    const timer = setInterval(play, kind === 'in' ? 2400 : 3000);
-    ringing = () => { clearInterval(timer); navigator.vibrate?.(0); ctx.close().catch(() => {}); };
-  } catch { /* silent */ }
+  const tone = kind === 'in' ? RINGS[chosen('zord-ring', RINGS, 'zord')] : ['', '', 'sine', 3, [[0, 440, 1]]];
+  let cut = () => {};
+  const once = () => { cut = play(tone, kind === 'in' ? 0.16 : 0.05); if (kind === 'in') navigator.vibrate?.([350, 150, 350]); };
+  once();
+  const timer = setInterval(once, tone[3] * 1000);
+  ringing = () => { clearInterval(timer); cut(); navigator.vibrate?.(0); };
 }
 function stopRing() { ringing?.(); ringing = null; }
 
