@@ -26,6 +26,7 @@ import { Monitor, Play,
 import { addToActivityLog } from '../pages/ActivityLog';
 import { getSection } from '../lib/storage';
 import { saveContinue } from '../lib/continueStore';
+import { splitSpeakers } from '../lib/media/speakers';
 import { parseSubtitles, activeCues, guessLangFromText } from '../lib/media/subtitleCues';
 import { readSubtitle } from '../lib/subtitleText';
 import { parseSkipTimes, hasBonusScene } from '../lib/skipSegments';
@@ -1499,10 +1500,16 @@ export default function VideoPlayer({
         )}
 
         {/* Custom subtitles */}
+        {!!splitSpeakers(cuesNow).others && (
+          <div className="absolute inset-x-0 top-[8%] z-[6] flex justify-center px-4 pointer-events-none">
+            <span dir="auto" className="whitespace-pre-line text-center leading-snug rounded-md px-2 py-0.5 max-w-[92%]"
+              style={{ ...subtitleLook, fontSize: `${Math.round(subPx * 0.9)}px` }}>{splitSpeakers(cuesNow).others}</span>
+          </div>
+        )}
         {cuesNow.length > 0 && (
           <div className="absolute inset-x-0 z-[6] flex flex-col items-center gap-1 px-4 pointer-events-none"
             style={{ bottom: `${subOffset}%` }}>
-            {cuesNow.map((c, i) => (
+            {[{ start: 0, text: splitSpeakers(cuesNow).main }].map((c, i) => (
               <span key={`${c.start}-${i}`} dir="auto" className="whitespace-pre-line text-center leading-snug rounded-md px-2 py-0.5 max-w-[92%]"
                 style={{
                   ...subtitleLook,

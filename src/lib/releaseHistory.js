@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.31.0',
+    date: '2027-01-02',
+    summary: { ar: 'السحب للأعلى يخرج من ملء الشاشة وترجمة لا تتداخل', en: 'Swipe up to leave full screen, subtitles no longer pile up' },
+    features: { ar: ['اسحب من الأسفل للأعلى للخروج من ملء الشاشة'], en: ['Swipe up from the bottom to leave full screen'] },
+    improvements: { ar: ['عند تداخل الكلام: الأول في الأسفل والباقي في الأعلى'], en: ['Overlapping speech: the first stays at the bottom, the rest go to the top'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.30.0',
     date: '2027-01-02',
     summary: { ar: 'فصول بالعربية والإنجليزية وخروج أسهل من ملء الشاشة', en: 'Arabic and English chapters, easier exit from full screen' },

@@ -266,3 +266,20 @@ export function CountdownRing({ left, total }) {
     </span>
   );
 }
+
+// In full screen, a swipe from the lower part of the screen upwards leaves the episode's full screen.
+if (typeof document !== 'undefined') {
+  let from = null;
+  document.addEventListener('pointerdown', (e) => {
+    const full = document.fullscreenElement;
+    from = e.pointerType === 'touch' && full && (full.matches('video') || full.querySelector('video, iframe')) && e.clientY > window.innerHeight * 0.65 ? { x: e.clientX, y: e.clientY } : null;
+  }, true);
+  document.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const up = from.y - e.clientY;
+    if (up < 80 || up < Math.abs(e.clientX - from.x) * 1.5) return;
+    from = null;
+    try { window.screen.orientation?.unlock?.(); } catch { /* not locked */ }
+    document.exitFullscreen?.().catch(() => {});
+  }, true);
+}

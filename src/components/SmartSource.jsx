@@ -51,6 +51,7 @@ import { reportError } from '../lib/errorMonitor';
 import { openMiniScreen } from '../lib/miniScreen';
 import { logPlaybackFailure } from '../lib/playbackLog';
 import { getPref, setPref } from '../lib/prefs';
+import { splitSpeakers } from '../lib/media/speakers';
 import { parseSubtitles, activeCues } from '../lib/media/subtitleCues';
 import { useLivePlayerPrefs } from '../hooks/useLivePlayerPrefs';
 import useMediaSession from '../hooks/useMediaSession';
@@ -1536,9 +1537,9 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
   const secondaryTrack = dualSubs
     ? trackList.find((track) => track !== subtitleTrack && ['ar', 'en'].includes(track.lang)) || null
     : null;
-  const subtitleText = subtitlePref !== 'none' && subtitleTrack
-    ? activeCues(subtitleTrack.cues || [], now, subDelay).map((cue) => cue.text).join('\n')
-    : '';
+  const { main: subtitleText, others: otherText } = splitSpeakers(subtitlePref !== 'none' && subtitleTrack
+    ? activeCues(subtitleTrack.cues || [], now, subDelay)
+    : []);
   const secondaryText = subtitlePref !== 'none' && secondaryTrack
     ? activeCues(secondaryTrack.cues || [], now, subDelay).map((cue) => cue.text).join('\n')
     : '';
@@ -1687,6 +1688,11 @@ function SmartVideo({ media, onClose, onBack, title, showTitle = '', onProgress,
               </video>
 
               <PartyScreen videoRef={ref} quiet={chromeHidden} low={!chromeHidden} />
+              {!!otherText && !hardcodedActive && (
+                <div className="pointer-events-none absolute inset-x-0 top-[8%] z-[18] flex justify-center px-3 sm:px-12">
+                  <span dir="auto" style={{ ...subtitleStyle, whiteSpace: 'pre-line', fontSize: Math.max(12, subtitlePx * 0.85) }}>{otherText}</span>
+                </div>
+              )}
               {!!subtitleText && !hardcodedActive && (
                 <div className="pointer-events-none absolute inset-x-0 z-[18] flex flex-col items-center gap-1 px-3 sm:px-12"
                   style={{ bottom: subtitleBottom }}>
