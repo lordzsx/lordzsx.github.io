@@ -123,3 +123,9 @@
 .chat-bubble.is-sticker { background: none !important; box-shadow: none !important; border: 0 !important; max-width: 11rem; }
 .chat-bubble.is-sticker::before, .chat-bubble.is-sticker::after { display: none; }
 .chat-bubble.is-sticker .chat-media { background: none; object-fit: contain; }
+
+/* On a phone the options come from a long press; the small button is for a mouse. */
+@media (hover: none) {
+  .chat-more { display: none; }
+  .chat-line { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+}

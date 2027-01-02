@@ -45,7 +45,9 @@ export function textDir(text, fallback = 'rtl') {
   return !m ? fallback : /[\u0591-\u07FF\uFB1D-\uFDFD\uFE70-\uFEFC]/.test(m[0]) ? 'rtl' : 'ltr';
 }
 
-const inAlbum = (m) => m.kind === 'image' && !m.deleted_at && m.local !== 'failed';
+// GIFs and stickers always stand alone; only photos make a grid.
+const moving = (m) => /\.gif$/i.test(m.media?.path || m.media?.name || '') || (m.media?.w === 511 && m.media?.h === 511) || !!m.media?.name?.startsWith('zsticker-');
+const inAlbum = (m) => m.kind === 'image' && !m.deleted_at && m.local !== 'failed' && !moving(m);
 /**
  * Messages, oldest first, as days holding blocks. A block is one message, or a
  * run of pictures sent together, which shows as one grid under the first one's words.

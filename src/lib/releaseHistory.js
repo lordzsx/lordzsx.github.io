@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.20.0',
+    date: '2027-01-02',
+    summary: { ar: 'رسائل منفصلة وخيارات بالضغط المطول', en: 'Separate messages and long-press options' },
+    features: { ar: ['اضغط مطولا على الرسالة أو الفراغ بجانبها لعرض الخيارات'], en: ['Hold a message or the space beside it for options'] },
+    improvements: { ar: ['مسافة أوضح بين الرسائل'], en: ['Clearer space between messages'] },
+    fixes: { ar: ['صور GIF والملصقات لم تعد تتجمع في شبكة'], en: ['GIFs and stickers no longer merge into a grid'] },
+  },
+  {
     version: '3.19.0',
     date: '2027-01-02',
     summary: { ar: 'رنات ونغمات أصلية تختارها', en: 'Original ringtones and tones to pick' },

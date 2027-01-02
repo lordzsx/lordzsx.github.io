@@ -358,7 +358,7 @@ export default function Chat({ id, split }) {
           <section key={day} className="chat-day">
             <p className="chat-date"><span className="chat-pill px-3.5 py-1">{dayName(blocks[0].all[0].created_at, L)}</span></p>
             {blocks.map((b) => (
-              <div key={b.key} id={b.all.length > 1 ? undefined : `m-${b.key}`} data-row className={`rounded-xl ${b.joined ? 'mt-[3px]' : 'mt-3'}`}>
+              <div key={b.key} id={b.all.length > 1 ? undefined : `m-${b.key}`} data-row className={`rounded-xl ${b.joined ? 'mt-2' : 'mt-3.5'}`}>
                 {b.all.some((m) => m.id === newFrom) && <p id="chat-new-from" className="chat-new-line"><span>{L('رسائل جديدة', 'New messages')}</span></p>}
                 <Bubble {...bubble(b)} picking={!!picked} picked={!!picked && b.all.every((m) => picked.includes(m.id))} />
               </div>

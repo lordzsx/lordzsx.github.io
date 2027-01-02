@@ -107,10 +107,9 @@ function Album({ all, act, picking, L, still }) {
   );
 }
 function Tile({ m, act, picking, L, still }) {
-  const hold = useHold(still || picking || m.local ? null : (el) => act.menu(m, el));
   const faces = [...new Set(Object.values(m.reactions || {}))];
   return (
-    <span id={still ? undefined : `m-${m.id}`} data-hold className="relative block" {...hold}>
+    <span id={still ? undefined : `m-${m.id}`} data-hold className="relative block">
       {m.local ? <Going m={m} L={L} /> : <Photo item={{ path: m.media.path }} onClick={() => act.photo(m)} alt={L('صورة، اضغط للتكبير', 'Photo, press to enlarge')} className="h-full w-full" />}
       {faces.length > 0 && <span className="absolute bottom-1.5 start-1.5 rounded-full bg-black/65 px-1.5 py-0.5 text-[12px] leading-none">{faces.join('')}</span>}
     </span>
@@ -130,8 +129,8 @@ export default memo(/** @param {any} props */ function Bubble({ all, mine, quote
   const { body: text } = all[0]; // an album's words came with its first picture
   const gone = !!m.deleted_at;
   const settled = !m.local && !gone;
-  const hold = useHold(still || picking || album || m.local ? null : (el) => act.menu(m, el));
-  const holdAll = useHold(still || picking || !album || m.local ? null : (el) => act.menu(all[0], el.closest('.chat-bubble'), all));
+  // A long press anywhere on the line opens the options: on the message or on the space beside it.
+  const line = useHold(still || picking || m.local ? null : (el) => act.menu(all[0], el.querySelector('.chat-bubble'), all));
   if (m.kind === 'call') return <CallLine m={m} mine={mine} L={L} onCall={canCall ? act.call : null} />;
   const invited = !gone && m.kind === 'text' ? readInvite(m.body) : null;
   const invite = invited?.chat === m.chat_id ? invited : null;
@@ -143,10 +142,10 @@ export default memo(/** @param {any} props */ function Bubble({ all, mine, quote
   const sticker = m.kind === 'image' && !gone && (m.media?.w === 511 && m.media?.h === 511 || m.media?.name?.startsWith('zsticker-'));
   const look = [sticker && 'is-sticker', 'chat-bubble', mine && 'is-mine', joined && 'is-joined', !last && 'is-followed', fresh && !still && 'chat-new', huge && 'is-huge', gone && 'is-gone', visual && 'is-visual', visual && words && 'has-words', card && 'is-card'].filter(Boolean).join(' ');
   const body = (
-    <div className={`group flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'} ${faces ? 'pb-[18px]' : ''}`}>
+    <div {...line} className={`chat-line group flex items-end gap-1.5 ${mine ? 'justify-end' : 'justify-start'} ${faces ? 'pb-[18px]' : ''}`}>
       {group && !mine && (last ? <span className="mb-0.5"><Avatar person={person || { display_name: name }} size={28} /></span> : <span className="w-7 shrink-0" />)}
       {mine && settled && !picking && !still && <More onClick={(e) => act.menu(all[0], e.currentTarget.closest('.group').querySelector('.chat-bubble'), all)} L={L} />}
-      <div {...(still ? {} : hold)} onDoubleClick={can && settled && !picking && !still ? () => act.react(m, '❤️') : undefined} className={look}>
+      <div onDoubleClick={can && settled && !picking && !still ? () => act.react(m, '❤️') : undefined} className={look}>
         {!joined && !gone && !sticker && <span className="mb-1 flex min-w-0 items-center gap-1.5 rounded-full border border-current/15 bg-black/20 py-0.5 pe-2.5 ps-0.5"><Avatar person={person || { display_name: name }} size={18} /><bdi className="truncate text-[12px] font-bold">{person?.display_name || name}</bdi></span>}
         {quoted && !gone && (
           <button type="button" onClick={() => act.jump(all[0].reply_to)} className="chat-quote text-start">
@@ -164,7 +163,7 @@ export default memo(/** @param {any} props */ function Bubble({ all, mine, quote
           : m.kind === 'work' ? <WorkCard work={m.media} />
           : m.kind === 'post' ? <span className="italic">{L('منشور لم يعد متاحا', 'A post that is no longer available')}</span>
           : invite ? <InviteCard chat={m.chat_id} invite={invite} /> : null}
-        {words && !huge ? <p dir={textDir(text, L.dir)} className="chat-words" {...holdAll}><Rich text={text} /><Stamp m={m} mine={mine} read={read} L={L} /></p>
+        {words && !huge ? <p dir={textDir(text, L.dir)} className="chat-words"><Rich text={text} /><Stamp m={m} mine={mine} read={read} L={L} /></p>
           : <>{huge && <p className="chat-huge">{m.body}</p>}<Stamp m={m} mine={mine} read={read} L={L} /></>}
         {!album && <Faces m={m} myId={myId} can={can && !still} act={act} L={L} />}
       </div>
