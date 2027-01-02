@@ -100,7 +100,7 @@ function Picture({ m, here, onTap, onZoom }) {
       onTouchStart={(e) => { if (e.touches.length === 2) pinch.current = { d: apart(e), scale }; }}
       onTouchMove={(e) => { if (pinch.current && e.touches.length === 2) put(pinch.current.scale * (apart(e) / pinch.current.d)); }}
       onTouchEnd={() => { pinch.current = null; }}>
-      {url && <motion.img src={url} alt="" draggable={false} drag={scale > 1} dragConstraints={reach} dragElastic={0.1} style={{ x, y }} animate={{ scale }} transition={{ duration: 0.16 }} className="max-h-dvh max-w-full select-none object-contain" />}
+      {url && <motion.img src={url} alt="" draggable={false} drag={scale > 1} dragConstraints={reach} dragElastic={0.1} style={{ x, y }} animate={{ scale }} transition={{ duration: 0.16 }} className="h-full w-full select-none object-contain" />}
     </div>
   );
 }

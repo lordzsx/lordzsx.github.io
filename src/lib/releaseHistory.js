@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.26.0',
+    date: '2027-01-02',
+    summary: { ar: 'الصور تملأ العارض', en: 'Pictures fill the viewer' },
+    features: { ar: [], en: [] },
+    improvements: { ar: ['الصور وصور GIF الصغيرة تكبر لتملأ عرض الشاشة'], en: ['Small photos and GIFs now fill the screen width'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.25.0',
     date: '2027-01-02',
     summary: { ar: 'مجموعات لصور GIF وإضافتها من جهازك', en: 'GIF packs and your own GIFs' },

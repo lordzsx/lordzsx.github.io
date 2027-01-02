@@ -6,7 +6,7 @@
 // Every release with a new feature (3.11 -> 3.12) must review this file: update
 // the intro and features if the release changes them, then set ABOUT_REVIEWED.
 // The About page adds the version, date and latest updates by itself.
-export const ABOUT_REVIEWED = '3.25';
+export const ABOUT_REVIEWED = '3.26';
 
 export const BRAND = {
   ar: {
