@@ -102,7 +102,7 @@ export default function Composer({ chat, editing, onDropEdit, textOnly, reply, r
             : <button key="mic" type="button" onClick={start} disabled={busy} aria-label={L('تسجيل رسالة صوتية', 'Record a voice message')} className="chat-send is-mic"><Mic size={21} /></button>}
         </div>
       )}
-      {panel === 'emoji' && !rec && <MediaPanel onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e, '', !mouse); }} />}
+      {panel === 'emoji' && !rec && <MediaPanel onClose={() => setPanel('')} onSend={textOnly || editing ? () => {} : onSend} onEmoji={(e) => { insert(e, '', !mouse); }} />}
     </div>
   );
 }

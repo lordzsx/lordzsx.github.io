@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.32.0',
+    date: '2027-01-02',
+    summary: { ar: 'حفظ أأمن للملصقات وصور GIF ورجوع بالتدريج', en: 'Safer sticker and GIF saving, step-by-step back' },
+    features: { ar: ['نسخة احتياطية واستعادة للملصقات وصور GIF'], en: ['Back up and restore stickers and GIFs'] },
+    improvements: { ar: ['مقبض لإغلاق اللوحة'], en: ['A handle to close the drawer'] },
+    fixes: { ar: ['Esc وزر الرجوع يغلقان اللوحة قبل مغادرة المحادثة'], en: ['Esc and Back close the drawer before leaving the chat'] },
+  },
+  {
     version: '3.31.0',
     date: '2027-01-02',
     summary: { ar: 'السحب للأعلى يخرج من ملء الشاشة وترجمة لا تتداخل', en: 'Swipe up to leave full screen, subtitles no longer pile up' },

@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { Clock, Plus, Smile, Star, Sticker } from 'lucide-react';
 import EmojiPicker from './EmojiPicker';
 import GifPick from './GifPick';
+import { exportLibrary, importLibrary } from '@/lib/chat/library';
+import { useLayer } from './useLayer';
 import ItemBar from './ItemBar';
-import { field, useHold, useText } from './ui';
+import { field, say, useHold, useText } from './ui';
 
 // Stickers live on this device, in the browser's own database.
 const db = () => new Promise((ok, no) => {
@@ -86,16 +88,29 @@ function Tile({ row, onSend, onHold }) {
 }
 
 /** Emoji, GIFs and stickers in one drawer under the message box. */
-export default function MediaPanel({ onEmoji, onSend }) {
+export default function MediaPanel({ onEmoji, onSend, onClose }) {
   const L = useText();
   const [tab, setTab] = useState('emoji');
+  const [loaded, setLoaded] = useState(0);
+  useLayer(true, onClose);
+  // Ask the browser not to clear the saved stickers and GIFs when space runs low.
+  useEffect(() => { navigator.storage?.persist?.().catch(() => {}); }, []);
+  const restore = async (e) => {
+    const file = e.target.files[0]; e.target.value = '';
+    if (!file) return;
+    try { await importLibrary(file); setLoaded((n) => n + 1); say(L('تمت الاستعادة', 'Restored')); } catch { say(L('الملف غير صالح أو لا توجد مساحة', 'Bad file, or no space left')); }
+  };
   return (
     <div className="chat-drawer mt-2 rounded-t-3xl border border-ink/10 bg-ink/[0.04] p-2">
-      <span aria-hidden="true" className="mx-auto mb-2 block h-1 w-10 rounded-full bg-ink/25" />
+      <button type="button" onClick={onClose} aria-label={L('إغلاق اللوحة', 'Close drawer')} className="mx-auto flex h-6 w-24 items-start justify-center"><span className="h-1.5 w-12 rounded-full bg-ink/30" /></button>
       <div role="tablist" className="mx-auto mb-2 flex w-64 overflow-hidden rounded-full border border-ink/15">
         {[['emoji', <Smile key="i" size={20} />, L('الإيموجي', 'Emoji')], ['gif', 'GIF', 'GIF'], ['stickers', <Sticker key="s" size={20} />, L('الملصقات', 'Stickers')]].map(([id, face, label]) => <button key={id} type="button" role="tab" aria-selected={tab === id} aria-label={label} onClick={() => setTab(id)} className={`grid h-10 flex-1 place-items-center text-[13px] font-black ${tab === id ? 'bg-primary/25 text-primary' : ''}`}>{face}</button>)}
       </div>
-      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div key={tab} className="chat-drawer-body h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
+      {tab === 'emoji' ? <EmojiPicker onPick={onEmoji} /> : <div key={`${tab}-${loaded}`} className="chat-drawer-body h-[55dvh]">{tab === 'gif' ? <GifPick onPick={onSend} /> : <Stickers onSend={onSend} />}</div>}
+      {tab !== 'emoji' && <div className="mt-2 flex gap-2 text-[12px] font-bold">
+        <button type="button" onClick={() => exportLibrary().then(() => say(L('حُفظت النسخة في التنزيلات', 'Backup saved to Downloads')), () => say(L('تعذر النسخ', 'Backup failed')))} className="min-h-9 flex-1 rounded-full bg-ink/[0.07]">{L('نسخة احتياطية', 'Back up')}</button>
+        <label className="grid min-h-9 flex-1 cursor-pointer place-items-center rounded-full bg-ink/[0.07]">{L('استعادة', 'Restore')}<input type="file" accept="application/json,.json" hidden onChange={restore} /></label>
+      </div>}
     </div>
   );
 }

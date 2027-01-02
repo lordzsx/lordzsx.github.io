@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { Check, Star, Trash2, X } from 'lucide-react';
 import { field, useText } from './ui';
+import { useLayer } from './useLayer';
 
 /** What can be done with one sticker or GIF: name it, keep it, remove it. */
 export default function ItemBar({ name, fav, onName, onFav, onDelete, onClose, packs, pack, onMove }) {
   const L = useText();
   const [text, setText] = useState(name || '');
+  useLayer(true, onClose);
   const tool = 'grid h-11 w-11 shrink-0 place-items-center rounded-full bg-ink/[0.07]';
   return (
     <div className="flex shrink-0 flex-wrap items-center gap-1.5">

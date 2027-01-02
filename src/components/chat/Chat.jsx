@@ -268,6 +268,15 @@ export default function Chat({ id, split }) {
   const [act] = useState(() => Object.fromEntries(['menu', 'photo', 'react', 'answer', 'jump', 'call', 'pick'].map((k) => [k, (...all) => now.current[k]?.(...all)])));
   useBackClose(!!picked, () => setPicked(null));
   useBackClose(finding, () => setFinding(false));
+  // Esc with nothing else open leaves the chat for the list.
+  useEffect(() => {
+    const key = (e) => {
+      if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('[data-zord-overlay], [role="dialog"]') || e.target.value) return;
+      navigate(at(''));
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  }, [navigate]);
   // Start where the unread ones start, when they do not fit.
   const placed = useRef(false);
   useLayoutEffect(() => {
