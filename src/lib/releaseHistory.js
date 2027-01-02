@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.29.0',
+    date: '2027-01-02',
+    summary: { ar: 'علامة قراءة أوضح وأرشفة المحادثات', en: 'A clearer read mark and chat archive' },
+    features: { ar: ['أرشفة المحادثة بالضغط المطول'], en: ['Archive a chat with a long press'] },
+    improvements: { ar: ['زر تعليم الفصل مقروءا أكبر وأوضح'], en: ['A larger, clearer read mark on chapters'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.28.0',
     date: '2027-01-02',
     summary: { ar: 'إضافة أي صورة متحركة إلى محفوظاتك', en: 'Add any moving picture to your own' },

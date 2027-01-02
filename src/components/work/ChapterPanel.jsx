@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown, Tag, ExternalLink } from 'lucide-react';
+import { Search, ArrowUpDown, Check, ListChecks, X, BookOpen, PlayCircle, ChevronDown, Tag, ExternalLink, Eye } from 'lucide-react';
 import { useLang } from '@/lib/i18n';
 import { formatRelativeTime, formatReleaseDate } from '@/lib/relativeTime';
 import { labelText } from '@/lib/releaseLabels';
@@ -440,13 +440,15 @@ export default function ChapterPanel({
                 <button
                   type="button"
                   onClick={() => onToggleMark?.(ch)}
+                  aria-pressed={read}
                   aria-label={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
                   title={read ? t('animeDetail.chapters.read') : t('animeDetail.chapters.unread')}
-                  className={`w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 transition-all ${
-                    read ? 'bg-emerald-500 text-black opacity-100' : 'border-2 border-white/30 text-white/30'
+                  className={`h-11 min-w-11 rounded-2xl flex flex-col items-center justify-center gap-0.5 px-1 flex-shrink-0 transition-all active:scale-90 ${
+                    read ? 'bg-emerald-500 text-black' : 'border border-white/25 bg-white/[0.04] text-white/55'
                   }`}
                 >
-                  <Check size={12} strokeWidth={3} />
+                  {read ? <Check size={16} strokeWidth={3} /> : <Eye size={16} />}
+                  <span className="text-[9px] font-black leading-none">{read ? (lang === 'ar' ? 'مقروء' : 'Read') : (lang === 'ar' ? 'علّم' : 'Mark')}</span>
                 </button>
               )}
             </div>

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Bell, BellOff, FileText, Image, MessageCircle, Mic, MonitorPlay, Phone, Pin, PinOff, Search, SquarePen, Star, Trash2, UserPlus, Users, Video, X } from 'lucide-react';
+import { Bell, BellOff, FileText, Image, MessageCircle, Mic, MonitorPlay, Phone, Pin, PinOff, Search, SquarePen, Star, Trash2, UserPlus, Users, Video, X, Archive } from 'lucide-react';
 import * as api from '@/lib/chat/api';
 import { at } from '@/lib/chat/base';
 import { togglePin, toggleQuiet, useDrafts, usePins, useQuiet } from '@/lib/chat/extras';
@@ -61,6 +61,12 @@ export default function Chats({ active = '' }) {
   const L = useText();
   const me = useMine();
   const chats = useChats();
+  const [archived, setArchived] = useState(() => { try { return JSON.parse(localStorage.getItem('zord-chat-archive')) || []; } catch { return []; } });
+  const toggleArchive = (id) => {
+    const next = archived.includes(id) ? archived.filter((x) => x !== id) : [...archived, id];
+    setArchived(next);
+    try { localStorage.setItem('zord-chat-archive', JSON.stringify(next)); } catch { /* lasts until the app closes */ }
+  };
   const pins = usePins(); const quiet = useQuiet(); const drafts = useDrafts();
   const [failed, setFailed] = useState(false);
   const [q, setQ] = useState('');
@@ -82,7 +88,8 @@ export default function Chats({ active = '' }) {
 
   if (!chats) return failed ? <Failed onRetry={load} /> : <Busy />;
   const asks = chats.filter((c) => c.status === 'request' && !c.mine);
-  const shown = sorted.filter((c) => !asks.includes(c) && (ask ? `${c.other.display_name} ${c.other.handle || ''}`.toLowerCase().includes(ask) : only === 'unread' ? c.unread > 0 || c.id === active : only === 'groups' ? c.group : only === 'online' ? c.online : only === 'pinned' ? pins.includes(c.id) : true));
+  // A search looks everywhere; otherwise an archived chat is only under its own filter.
+  const shown = sorted.filter((c) => !asks.includes(c) && (ask || (only === 'archived') === archived.includes(c.id)) && (ask ? `${c.other.display_name} ${c.other.handle || ''}`.toLowerCase().includes(ask) : only === 'unread' ? c.unread > 0 || c.id === active : only === 'groups' ? c.group : only === 'online' ? c.online : only === 'pinned' ? pins.includes(c.id) : true));
   const online = chats.filter((c) => c.online);
   const row = (c, i) => (
     <motion.li key={c.id} layout="position" initial={first ? { opacity: 0, y: 18 } : false} animate={{ opacity: 1, y: 0 }} transition={{ type: 'spring', stiffness: 420, damping: 38, delay: first ? Math.min(i, 9) * 0.03 : 0 }}>
@@ -101,7 +108,7 @@ export default function Chats({ active = '' }) {
         </div>
         <button type="button" onClick={() => setMaking('new')} aria-label={L('محادثة جديدة', 'New chat')} className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground active:scale-95"><SquarePen size={20} /></button>
       </div>}
-      {!ask && chats.length > 2 && <div className="mb-2 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&>button]:shrink-0" role="group" aria-label={L('تصفية', 'Filter')}>{chip('all', L('الكل', 'All'))}{chip('unread', `${L('غير مقروءة', 'Unread')}${unreadChats ? ` ${unreadChats}` : ''}`)}{chip('online', L('متصلون', 'Online'))}{chip('pinned', L('المثبتة', 'Pinned'))}{chip('groups', L('المجموعات', 'Groups'))}</div>}
+      {!ask && chats.length > 2 && <div className="mb-2 flex gap-2 overflow-x-auto px-1 [scrollbar-width:none] [&>button]:shrink-0" role="group" aria-label={L('تصفية', 'Filter')}>{chip('all', L('الكل', 'All'))}{chip('unread', `${L('غير مقروءة', 'Unread')}${unreadChats ? ` ${unreadChats}` : ''}`)}{chip('online', L('متصلون', 'Online'))}{chip('pinned', L('المثبتة', 'Pinned'))}{archived.length > 0 && chip('archived', `${L('المؤرشفة', 'Archived')} ${archived.length}`)}{chip('groups', L('المجموعات', 'Groups'))}</div>}
       {!ask && !active && online.length > 1 && only === 'all' && (
         <section aria-label={L('متصلون الآن', 'Online now')} className="mb-1 flex gap-1 overflow-x-auto px-1 py-1 [scrollbar-width:none]">
           {online.map((c) => <Link key={c.id} to={at(`/${c.id}`)} className="flex w-[72px] shrink-0 flex-col items-center gap-1.5 rounded-2xl py-1.5 active:bg-ink/[0.07]"><Avatar person={c.other} size={54} online /><span dir="auto" className="w-full truncate px-1 text-center text-[12px] font-bold">{c.other.display_name}</span></Link>)}
@@ -113,7 +120,7 @@ export default function Chats({ active = '' }) {
         </Empty>
       ) : <>
         {asks.length > 0 && !ask && <section className="mb-3 rounded-2xl bg-primary/10 p-1"><h2 className="px-3 pb-1 pt-2 text-[13px] font-black text-primary">{L('طلبات مراسلة', 'Message requests')}</h2><ul>{asks.map(row)}</ul></section>}
-        {shown.length > 0 ? <ul>{shown.map(row)}</ul> : !ask && <Empty title={only === 'unread' ? L('قرأت كل شيء', 'You are all caught up') : only === 'online' ? L('لا أحد متصل الآن', 'Nobody is online') : only === 'pinned' ? L('لا محادثات مثبتة', 'No pinned chats') : L('لا مجموعات بعد', 'No groups yet')}>{only === 'groups' && <button type="button" onClick={() => setMaking('group')} className={solid}><Users size={16} />{L('مجموعة جديدة', 'New group')}</button>}</Empty>}
+        {shown.length > 0 ? <ul>{shown.map(row)}</ul> : !ask && <Empty title={only === 'archived' ? L('لا محادثات مؤرشفة', 'No archived chats') : only === 'unread' ? L('قرأت كل شيء', 'You are all caught up') : only === 'online' ? L('لا أحد متصل الآن', 'Nobody is online') : only === 'pinned' ? L('لا محادثات مثبتة', 'No pinned chats') : L('لا مجموعات بعد', 'No groups yet')}>{only === 'groups' && <button type="button" onClick={() => setMaking('group')} className={solid}><Users size={16} />{L('مجموعة جديدة', 'New group')}</button>}</Empty>}
         {ask.length > 1 && <Found q={ask} chats={chats} none={!shown.length} me={me} />}
       </>}
       <NewChat open={making === 'new'} onClose={() => setMaking('')} onGroup={() => setMaking('group')} />
@@ -121,6 +128,7 @@ export default function Chats({ active = '' }) {
       <ActionSheet open={!!held} onClose={() => setHeld(null)} title={held?.other.display_name || ''} actions={held ? [
         { Icon: pins.includes(held.id) ? PinOff : Pin, label: pins.includes(held.id) ? L('إلغاء التثبيت', 'Unpin') : L('تثبيت في الأعلى', 'Pin to top'), run: () => togglePin(held.id) },
         { Icon: quiet.includes(held.id) ? Bell : BellOff, label: quiet.includes(held.id) ? L('إلغاء الكتم', 'Unmute') : L('كتم التنبيهات', 'Mute alerts'), run: () => toggleQuiet(held.id) },
+        { Icon: Archive, label: archived.includes(held.id) ? L('إلغاء الأرشفة', 'Unarchive') : L('أرشفة', 'Archive'), run: () => toggleArchive(held.id) },
         held.unread > 0 && held.status === 'open' && { Icon: MessageCircle, label: L('اعتبارها مقروءة', 'Mark as read'), run: () => run(async () => { await api.markRead(held.id); await loadChats(); }) },
         !held.group && { Icon: Trash2, label: L('حذف المحادثة عند الطرفين', 'Delete chat for both'), danger: true, run: () => setDropping(held) },
       ] : []} />
