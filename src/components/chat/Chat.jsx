@@ -5,8 +5,9 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowDown, ArrowRight, Ban, Bell, BellOff, Check, Clock, Copy, Flag, Forward, ListChecks, LogOut, MonitorPlay, MoreVertical, Palette, Pencil, Phone, Pin, PinOff, Reply, Search, Timer, Trash2, Upload, Users, Video, X,
-  ImagePlus } from 'lucide-react';
+  ImagePlus, Star } from 'lucide-react';
 import * as api from '@/lib/chat/api';
+import { readStars, toggleStar } from '@/lib/chat/stars';
 import { on, useLive } from '@/lib/chat/live';
 import { useMine } from '@/lib/chat/me';
 import { startCall } from '@/lib/chat/call';
@@ -68,6 +69,7 @@ export default function Chat({ id, split }) {
   const [over, setOver] = useState(false); // files held above the chat
   const [work, setWork] = useState(false);
   const [picked, setPicked] = useState(null); // ids while choosing several, else null
+  const [starred, setStarred] = useState(null); // the list, while it is open
   const [passing, setPassing] = useState(null); // messages to send on
   const [newFrom, setNewFrom] = useState(null); // where the unread ones start
   const look = useLook();
@@ -411,6 +413,7 @@ export default function Chat({ id, split }) {
         together && { Icon: MonitorPlay, label: L('المشاهدة معا', 'Watch together'), run: () => setWatch(true) },
         { Icon: pinned ? PinOff : Pin, label: pinned ? L('إلغاء التثبيت', 'Unpin') : L('تثبيت في الأعلى', 'Pin to top'), run: () => togglePin(id) },
         { Icon: quiet ? Bell : BellOff, label: quiet ? L('إلغاء الكتم', 'Unmute') : L('كتم التنبيهات', 'Mute alerts'), run: () => toggleQuiet(id) },
+        { Icon: Star, label: L('الرسائل المميزة', 'Starred messages'), run: () => setStarred(readStars(myId).filter((s) => s.chat === chat.id)) },
         { Icon: Palette, label: L('مظهر المحادثات', 'Chat look'), run: () => setLooking(true) },
         chat.status === 'open' && (!isGroup || chat.mine) && { Icon: Timer, label: L('الرسائل المختفية', 'Disappearing messages'), run: () => setTimer(true) },
         !isGroup && { Icon: Flag, label: L('إبلاغ عن الحساب', 'Report account'), run: () => setReporting({ kind: 'user', target: other.user_id }) },
@@ -422,6 +425,7 @@ export default function Chat({ id, split }) {
         canSend && { Icon: Reply, label: L('رد', 'Reply'), run: () => answer(msg) },
         msg.body && !readInvite(msg.body) && { Icon: Copy, label: L('نسخ', 'Copy'), run: () => copy([msg]) },
         msg.kind === 'image' && msg.media?.path && msg.media.w !== 511 && { Icon: ImagePlus, label: L('إضافة إلى صور GIF خاصتي', 'Add to my GIFs'), run: () => run(async () => { await addGif(await (await fetch(await api.fileUrl(msg.media.path))).blob(), msg.id); say(L('أضيف إلى محفوظاتك', 'Added to Saved')); }) },
+        { Icon: Star, label: readStars(myId).some((s) => s.id === msg.id) ? L('إزالة النجمة', 'Unstar') : L('تمييز بنجمة', 'Star'), run: () => say(toggleStar(myId, msg) ? L('أضيفت للمميزة', 'Starred') : L('أزيلت النجمة', 'Unstarred')) },
         canPass(msg) && { Icon: Forward, label: L('إعادة إرسال', 'Forward'), run: () => setPassing(menu.all) },
         msg.sender_id === myId && msg.kind === 'text' && !readInvite(msg.body) && !chat.blocked && Date.now() - Date.parse(msg.created_at) < 3600000 && { Icon: Pencil, label: L('تعديل', 'Edit'), run: () => { setReply(null); setEditing(msg); } },
         { Icon: ListChecks, label: L('تحديد', 'Select'), run: () => setPicked(menu.all.map((x) => x.id)) },
@@ -434,6 +438,13 @@ export default function Chat({ id, split }) {
       <WorkPick open={work} onClose={() => setWork(false)} onPick={sendWork} />
       <PickChat open={!!passing} layer="z-[86]" onClose={() => { setPassing(null); setPicked(null); }} title={L('إعادة إرسال إلى', 'Forward to')} act={L('إرسال', 'Send')} done={L('أُرسلت', 'Sent')} onPick={async (c) => { for (const m of passing) await forward(m, c.id, myId); }} />
       <ActionSheet open={timer} onClose={() => setTimer(false)} title={L('تختفي الرسائل الجديدة بعد', 'New messages disappear after')} actions={[['ttl_24', 24, L('24 ساعة', '24 hours')], ['ttl_168', 168, L('7 أيام', '7 days')], ['ttl_0', null, L('لا تختفي', 'Never')]].map(([a, h, label]) => ({ Icon: (chat.ttl_hours || null) === h ? Check : Clock, label, run: () => setTo(a) }))} />
+      <Sheet open={!!starred} onClose={() => setStarred(null)} title={L('الرسائل المميزة', 'Starred messages')} tall>
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-5">
+          {starred?.length ? starred.map((s) => <button key={s.id} type="button" onClick={() => { setStarred(null); now.current.jump(s.id); }} className="mb-2 block w-full rounded-2xl bg-ink/[0.06] p-3 text-start">
+            <b className="block text-[12px] text-primary">{nameOf(s.who)}</b><span dir="auto" className="line-clamp-2 text-[14px]">{s.text || L('صورة أو مرفق', 'Picture or attachment')}</span></button>)
+            : <p className="py-8 text-center text-[13.5px] text-muted-foreground">{L('اضغط مطولا على رسالة ثم اختر «تمييز بنجمة»', 'Long press a message, then choose Star')}</p>}
+        </div>
+      </Sheet>
       <Sheet open={confirm} onClose={() => setConfirm(false)} title={L('حذف المحادثة؟', 'Delete this chat?')}>
         <div className="space-y-4 px-5 pb-5">
           <p className="text-[14px] leading-relaxed text-muted-foreground">{isGroup ? L('تُحذف كل الرسائل عند كل الأعضاء، ولا يمكن استرجاعها.', 'Every message goes, for every member. This cannot be undone.') : L('تُحذف كل الرسائل عندك وعنده، ولا يمكن استرجاعها.', 'Every message goes, for you and for them. This cannot be undone.')}</p>

@@ -11,6 +11,14 @@
 // keep working.
 export const RELEASE_HISTORY = [
   {
+    version: '3.36.0',
+    date: '2027-01-02',
+    summary: { ar: 'مشغل أذكى ورسائل مميزة بنجمة', en: 'A smarter player and starred messages' },
+    features: { ar: ['مباعدة إصبعين تملأ الشاشة', 'إعادة 5 ثوان بعد توقف طويل', 'تمييز الرسائل بنجمة'], en: ['Spread two fingers to fill the screen', 'Replays 5 seconds after a long pause', 'Star messages'] },
+    improvements: { ar: ['الشاشة تبقى مضاءة أثناء المشاهدة'], en: ['The screen stays on while watching'] },
+    fixes: { ar: [], en: [] },
+  },
+  {
     version: '3.35.0',
     date: '2027-01-02',
     summary: { ar: 'إصلاح تبديل الحسابات وتسجيل الدخول', en: 'Fixed account switching and sign-in' },
